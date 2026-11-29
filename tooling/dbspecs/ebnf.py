@@ -10,11 +10,18 @@ Grammar syntax (compatible with https://www.bottlecaps.de/rr/ui):
               which apply to the single item that follows (wrap sequences in parens).
 
 Built-in terminals (not defined in grammar files):
-    identifier      unquoted word that is not a keyword of this grammar, or a quoted identifier
-    string_literal  quoted string as defined by the engine's lexical spec
+    identifier      unquoted word that is not a keyword of this grammar, or a quoted identifier;
+                    with the engine's reserved-word list only the grammar keywords that the engine
+                    reserves are excluded (non-reserved keywords such as KEY or DATA are names too)
+    word            unquoted word that is not a keyword of this grammar at all (function and option
+                    names in slots where a grammar keyword means something else)
+    string_literal  quoted string as defined by the engine's lexical spec, including prefixed
+                    forms (N'x', X'00', b'1', E'x', _utf8mb4'x')
     integer         digits
+    number          integer, decimal, exponent (1.5e3) or hex (0x1F) number
     expression      non-empty, parenthesis-balanced token run without top-level ','
                     (a deliberately loose stand-in for a full expression grammar)
+    tokens          non-empty, parenthesis-balanced token run that may contain ',' (a SELECT list)
 
 AST nodes are tuples:
     ("seq", [nodes]) ("alt", [nodes]) ("opt", node) ("star", node) ("plus", node)
@@ -29,7 +36,7 @@ from functools import lru_cache
 
 from .specs import in_range
 
-BUILTINS = ("identifier", "string_literal", "integer", "number", "expression")
+BUILTINS = ("identifier", "word", "string_literal", "integer", "number", "expression", "tokens")
 
 
 class GrammarError(ValueError):
@@ -287,11 +294,23 @@ def _active(entry: dict) -> bool:
 DEFAULT_WORD = r"[A-Za-z_][A-Za-z0-9_$]*"
 
 
+def _prefix_matches(q: dict, word: str) -> bool:
+    prefix = q["prefix"]
+    if prefix == "_":  # character set introducer: _utf8mb4'x'
+        return len(word) > 1 and word.startswith("_")
+    if q.get("prefix_case_insensitive"):
+        return word.upper() == prefix.upper()
+    return word == prefix
+
+
 def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[Tok]:
     """word_pattern overrides what a bare word is (e.g. for languages embedded in strings)."""
     word_re = re.compile(word_pattern or DEFAULT_WORD)
     ident_quotes = [q for q in lexical["identifiers"]["quotes"] if _active(q)]
     string_quotes = [q for q in lexical["strings"] if _active(q) and q.get("kind") == "string"]
+    prefixed = [q for q in lexical["strings"] if "prefix" in q and q["open"] == "'"]
+    # T-SQL: #temp / ##global names are single words
+    hash_words = "#" in lexical["identifiers"].get("unquoted_pattern", "").split("]")[0]
     line_comments = [c["open"].strip() for c in lexical["comments"] if c["kind"] == "line"]
     out: list[Tok] = []
     i, n = 0, len(sql)
@@ -346,10 +365,23 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[T
             continue
         m = word_re.match(sql, i)
         if m and m.end() > i:
-            out.append(Tok("word", m.group(0)))
+            word = m.group(0)
+            if m.end() < n and sql[m.end()] == "'":
+                q = next((q for q in prefixed if _prefix_matches(q, word)), None)
+                if q:
+                    i = m.end()
+                    out.append(Tok("string", read_quoted(q)))
+                    continue
+            out.append(Tok("word", word))
             i = m.end()
             continue
-        m = re.match(r"\d+(\.\d+)?", sql[i:])
+        if hash_words and ch == "#":
+            m = re.compile(r"##?" + (word_pattern or DEFAULT_WORD)).match(sql, i)
+            if m:
+                out.append(Tok("word", m.group(0)))
+                i = m.end()
+                continue
+        m = re.match(r"0[xX][0-9A-Fa-f]+|(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?", sql[i:])
         if m:
             out.append(Tok("number", m.group(0)))
             i += m.end()
@@ -368,8 +400,10 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[T
 
 # --- matching ---------------------------------------------------------------
 
-def matches(grammar: Grammar, start: str, tokens: list[Tok]) -> bool:
-    keywords = grammar.keywords()
+def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None) -> bool:
+    """reserved: the engine's reserved words; when given, only grammar keywords in it are not names."""
+    all_keywords = grammar.keywords()
+    keywords = all_keywords & reserved if reserved is not None else all_keywords
     toks = tuple(tokens)
 
     @lru_cache(maxsize=None)
@@ -385,13 +419,17 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok]) -> bool:
         if name == "identifier":
             ok = t.kind == "qident" or (t.kind == "word" and t.text.upper() not in keywords)
             return frozenset({pos + 1}) if ok else frozenset()
+        if name == "word":
+            ok = t.kind == "word" and t.text.upper() not in all_keywords
+            return frozenset({pos + 1}) if ok else frozenset()
         if name == "string_literal":
             return frozenset({pos + 1}) if t.kind == "string" else frozenset()
         if name == "integer":
             return frozenset({pos + 1}) if t.kind == "number" and t.text.isdigit() else frozenset()
         if name == "number":
             return frozenset({pos + 1}) if t.kind == "number" else frozenset()
-        if name == "expression":
+        if name in ("expression", "tokens"):
+            commas = name == "tokens"
             ends, depth = set(), 0
             for j in range(pos, len(toks)):
                 tj = toks[j]
@@ -401,9 +439,9 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok]) -> bool:
                     if depth == 0:
                         break
                     depth -= 1
-                elif tj == Tok("punct", ",") and depth == 0:
+                elif tj == Tok("punct", ",") and depth == 0 and not commas:
                     break
-                if depth == 0:
+                if depth == 0 and tj != Tok("punct", ","):
                     ends.add(j + 1)
             return frozenset(ends)
         raise GrammarError(f"unknown rule '{name}'")

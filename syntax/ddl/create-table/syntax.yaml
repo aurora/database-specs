@@ -15,17 +15,19 @@ grammars:
     since: "5.6"
     notes:
       - "Type names are names (INT, VARCHAR(20), DECIMAL(10,2), JSON, ...); UNSIGNED / ZEROFILL follow the type, CHARACTER SET / COLLATE the character types."
-      - "Generated columns (AS (expr) VIRTUAL | STORED) since 5.7; DEFAULT (expression) since 8.0.13; CHECK is parsed by every version but enforced only since 8.0.16; INVISIBLE columns since 8.0.23."
+      - "Generated columns (AS (expr) VIRTUAL | STORED) since 5.7 (5.7.6); DEFAULT (expression) and expression key parts since 8.0.13; CHECK is parsed by every version but enforced only since 8.0.16, which also added [NOT] ENFORCED; SRID since 8.0.3; INVISIBLE indexes since 8.0, INVISIBLE columns since 8.0.23."
       - "Inline INDEX / KEY, UNIQUE, FULLTEXT and SPATIAL definitions are table elements; a column-level REFERENCES is parsed but creates no foreign key before 9.x (see operation ddl.add-foreign-key)."
-      - "Table options (ENGINE, DEFAULT CHARSET, COLLATE, AUTO_INCREMENT, COMMENT, ROW_FORMAT, ...) follow the closing parenthesis, optionally comma-separated. Partitioning (PARTITION BY ...) is accepted without detail."
+      - "Table options (ENGINE, DEFAULT CHARSET, COLLATE, AUTO_INCREMENT, COMMENT, ROW_FORMAT, KEY_BLOCK_SIZE, ...) follow the closing parenthesis, optionally comma-separated. Partitioning: RANGE / LIST [COLUMNS], [LINEAR] HASH / KEY, PARTITIONS n, subpartitions and partition definitions with their main options."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
     start: create_table
     since: "10.3"
     notes:
-      - "As MySQL, plus CREATE OR REPLACE TABLE, PERSISTENT as synonym of STORED, INVISIBLE columns, system versioning (WITH SYSTEM VERSIONING, PERIOD FOR SYSTEM_TIME) and application-time periods."
-      - "DEFAULT takes any expression without extra parentheses rules (DEFAULT (a + 1), DEFAULT uuid()); CHECK is enforced (no ENFORCED keyword); a column-level REFERENCES creates a foreign key."
+      - "As MySQL, plus CREATE OR REPLACE TABLE, PERSISTENT as synonym of STORED, INVISIBLE columns, system versioning (WITH SYSTEM VERSIONING, GENERATED ALWAYS AS ROW START / END columns, PERIOD FOR SYSTEM_TIME, PARTITION BY SYSTEM_TIME) and application-time periods."
+      - "DEFAULT takes a literal, a function call (DEFAULT uuid(), DEFAULT concat('a', 'b')), CURRENT_USER, NEXT VALUE FOR a sequence or a parenthesized expression (DEFAULT (a + 1)); a bare operator expression (DEFAULT 1 + 1) is a syntax error. CHECK is enforced (no ENFORCED keyword)."
+      - "A column-level REFERENCES creates a foreign key since 10.5; 10.3 / 10.4 parse and ignore it (like MySQL before 9.0)."
+      - "Application-time periods (PERIOD FOR p) since 10.4, WITHOUT OVERLAPS keys since 10.5, IGNORED indexes since 10.6, VECTOR columns and indexes since 11.7. COMPRESSED goes after the length (VARCHAR(100) COMPRESSED); the deprecated position after the character set is a syntax error since 11.5."
       - "JSON is an alias of LONGTEXT with a JSON_VALID check."
     sources: [{ evidence: tested }]
   postgresql:
@@ -34,8 +36,10 @@ grammars:
     since: "11"
     notes:
       - "Identity columns (GENERATED ALWAYS | BY DEFAULT AS IDENTITY) and serial / bigserial (expanded by the parser to a sequence default) both give auto-increment."
-      - "Generated columns: STORED since 12, VIRTUAL since 18. UNIQUE NULLS NOT DISTINCT since 15."
-      - "A table can be declared empty: CREATE TABLE t (). LIKE copies columns (INCLUDING ALL / DEFAULTS / CONSTRAINTS / INDEXES / ...); PARTITION OF creates a partition."
+      - "Generated columns: STORED since 12, VIRTUAL since 18 (also the default without a keyword). UNIQUE NULLS NOT DISTINCT and ON DELETE SET NULL (columns) since 15. USING access_method since 12 (WITH OIDS until 12). Column COMPRESSION since 14, STORAGE since 16."
+      - "PostgreSQL 18: named NOT NULL table constraints, NOT NULL NO INHERIT, CHECK / FOREIGN KEY NOT ENFORCED, temporal keys (WITHOUT OVERLAPS) and temporal foreign keys (PERIOD)."
+      - "DEFERRABLE is allowed for UNIQUE, PRIMARY KEY, EXCLUDE and foreign keys only, NOT ENFORCED for CHECK and foreign keys (misplaced ... clause otherwise)."
+      - "A table can be declared empty: CREATE TABLE t (). LIKE copies columns (INCLUDING ALL / DEFAULTS / CONSTRAINTS / INDEXES / ...); PARTITION OF creates a partition, OF type a typed table (both add options to inherited columns with WITH OPTIONS)."
       - "Arrays: integer[], text[][], integer ARRAY. Multi-word types: double precision, character varying(n), timestamp with time zone."
     sources: [{ evidence: tested }]
   sqlserver:
@@ -46,7 +50,9 @@ grammars:
       - "No IF NOT EXISTS, no CREATE TABLE AS SELECT (use SELECT ... INTO), no TEMPORARY keyword: #name is a local, ##name a global temporary table."
       - "IDENTITY(seed, increment) gives auto-increment; computed columns are name AS expression [PERSISTED]; defaults and CHECKs are named constraints (generated names if CONSTRAINT is omitted)."
       - "Inline INDEX definitions in the column list since 2014; ON filegroup / TEXTIMAGE_ON / WITH (DATA_COMPRESSION = ..., SYSTEM_VERSIONING = ON (...)) follow the list."
-      - "System-versioned tables (PERIOD FOR SYSTEM_TIME, GENERATED ALWAYS AS ROW START / END) are in the grammar; they are not exercised by examples because DROP TABLE needs SYSTEM_VERSIONING = OFF first."
+      - "System-versioned tables (PERIOD FOR SYSTEM_TIME, GENERATED ALWAYS AS ROW START / END HIDDEN, WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = ...))); DROP TABLE needs SYSTEM_VERSIONING = OFF first. Ledger tables since 2022 (16)."
+      - "Memory-optimized tables (WITH (MEMORY_OPTIMIZED = ON)) need a NONCLUSTERED [HASH WITH (BUCKET_COUNT = n)] index and a MEMORY_OPTIMIZED_DATA filegroup, so they are in the grammar without an example."
+      - "DEFAULT takes literals (also N'x'), function calls (DEFAULT dateadd(day, 1, getdate())) and parenthesized expressions; ON DELETE / UPDATE has no RESTRICT."
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
@@ -56,7 +62,8 @@ grammars:
       - "The column type is optional free text; only its affinity matters, except in STRICT tables (3.37+), which allow INT, INTEGER, REAL, TEXT, BLOB and ANY."
       - "INTEGER PRIMARY KEY makes the column the rowid alias; AUTOINCREMENT is allowed only there. WITHOUT ROWID tables need a PRIMARY KEY."
       - "Generated columns (AS (expr) VIRTUAL | STORED) since 3.31. Constraints take a conflict clause (ON CONFLICT REPLACE / IGNORE / ...)."
-      - "Foreign keys are only enforced with PRAGMA foreign_keys = ON."
+      - "Foreign keys are only enforced with PRAGMA foreign_keys = ON. REFERENCES takes an unqualified table name (the referenced table is in the same schema)."
+      - "Table constraints may follow each other without commas; names may also be string literals (legacy, not in the grammar)."
     sources: [{ evidence: tested }]
   manticore:
     file: manticore.ebnf
@@ -66,22 +73,44 @@ grammars:
       - "Real-time tables: TEXT columns are full-text fields, all other types are attributes (INT / UINT / BIGINT / FLOAT / BOOL / TIMESTAMP / STRING / JSON / MULTI / MULTI64 / FLOAT_VECTOR / BIT(n)). The document id is implicit."
       - "No NULL / NOT NULL, DEFAULT or constraints: a column has a type and options (name = 'value'), the table has settings (morphology, min_infix_len, rt_mem_limit, ...)."
       - "type = 'percolate' and type = 'distributed' (with local = '...' / agent = '...') create the other table kinds."
+      - "Column option names are a fixed list (engine, secondary_index, knn_type, model_name, ...; chunking options since 29.9) and all values are quoted strings; table settings are separated by spaces, not commas, and also take quoted values only (rt_mem_limit = '256M')."
+      - "Type names are checked by the server, not the parser: an unknown one (DATETIME) is an error. FLOAT_VECTOR_ARRAY since 29.9."
     sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: create_table
+    since: "3"
+    notes:
+      - "Sphinx 3 only (datadir mode): Sphinx 2 has no CREATE TABLE, its indexes are defined in the config file."
+      - "Columns follow the id / fields / attributes order: id BIGINT first (required), at least one FIELD / FIELD_STRING, then attributes (UINT, UINT:N, BIGINT, FLOAT, BOOL, STRING, BLOB, JSON, UINT_SET, BIGINT_SET, INT[N] / INT8[N] / FLOAT[N])."
+      - "Index settings go into an OPTION clause, comma-separated (OPTION rt_mem_limit = 256M, min_prefix_len = 3)."
+    sources: [{ evidence: tested }, { evidence: docs, url: "https://sphinxsearch.com/docs/sphinx3.html#create-table-syntax" }]
 
 setup:
   mysql: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)"]
-  mariadb: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)"]
-  postgresql: ["CREATE TABLE t_ct_ref (id int PRIMARY KEY)"]
+  mariadb: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)", "CREATE SEQUENCE s_ct"]
+  postgresql:
+    - "CREATE TABLE t_ct_ref (id int PRIMARY KEY)"
+    - "CREATE TABLE t_ct_ref2 (x int, y int, PRIMARY KEY (x, y))"
+    - "CREATE TYPE t_ct_type AS (a int, b text)"
+    - "CREATE TABLE t_ct_parts (id int) PARTITION BY HASH (id)"
   sqlserver: ["CREATE TABLE t_ct_ref (id int PRIMARY KEY)"]
   sqlite: ["CREATE TABLE t_ct_ref (id INTEGER PRIMARY KEY)"]
   manticore: ["CREATE TABLE t_ct_ref (title TEXT)"]
 cleanup:
   mysql: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
-  mariadb: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
-  postgresql: [DROP TABLE IF EXISTS t_ct CASCADE, DROP TABLE IF EXISTS t_ct_ref CASCADE]
-  sqlserver: [DROP TABLE IF EXISTS t_ct, "DROP TABLE IF EXISTS #t_ct", DROP TABLE IF EXISTS t_ct_ref]
+  mariadb: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref, DROP SEQUENCE IF EXISTS s_ct]
+  postgresql: [DROP TABLE IF EXISTS t_ct CASCADE, DROP TABLE IF EXISTS t_ct_parts, DROP TABLE IF EXISTS t_ct_ref CASCADE, DROP TABLE IF EXISTS t_ct_ref2, DROP TYPE IF EXISTS t_ct_type]
+  sqlserver:
+    - "IF OBJECTPROPERTY(OBJECT_ID('t_ct'), 'TableTemporalType') = 2 ALTER TABLE t_ct SET (SYSTEM_VERSIONING = OFF)"
+    - DROP TABLE IF EXISTS t_ct
+    - DROP TABLE IF EXISTS t_ct_history
+    - "DROP TABLE IF EXISTS #t_ct"
+    - "DROP TABLE IF EXISTS ##t_ct"
+    - DROP TABLE IF EXISTS t_ct_ref
   sqlite: [DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
   manticore: [DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
+  sphinx: [DROP TABLE t_ct]
 
 examples:
   # --- common ---------------------------------------------------------------
@@ -113,6 +142,9 @@ examples:
     expect: invalid
     engines: { sqlserver: {} }
   - sql: CREATE TABLE t_ct AS SELECT 1 AS a
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct AS SELECT 1 AS a, 'x' AS b
     expect: valid
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
   - sql: CREATE TABLE t_ct AS SELECT 1 AS a
@@ -176,6 +208,121 @@ examples:
   - sql: CREATE TABLE t_ct (id INT, d DATE) WITH SYSTEM VERSIONING
     expect: valid
     engines: { mariadb: {} }
+  - sql: CREATE TABLE t_ct (comment TEXT, engine INT, status INT, action INT)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["Non-reserved keywords are column names."]
+  - sql: CREATE TABLE t_ct (key INT)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["KEY is reserved: it needs backquotes."]
+  - sql: CREATE TABLE t_ct (a BIT(1) DEFAULT b'1', b VARBINARY(4) DEFAULT 0x01, id BINARY(16) PRIMARY KEY, c TIMESTAMP NULL DEFAULT LOCALTIMESTAMP, n NATIONAL VARCHAR(10)) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["SHOW CREATE TABLE prints BIT defaults as b'1' and KEY_BLOCK_SIZE as a table option."]
+  - sql: CREATE TABLE t_ct (a INT, CONSTRAINT ck_ct CHECK (a > 0) NOT ENFORCED, b INT CHECK (b > 0) ENFORCED)
+    expect: valid
+    engines: { mysql: { since: "8.0.16" } }
+  - sql: CREATE TABLE t_ct (a INT, CONSTRAINT ck_ct CHECK (a > 0) NOT ENFORCED, b INT CHECK (b > 0) ENFORCED)
+    expect: invalid
+    engines: { mysql: { until: "8.0.16" }, mariadb: {} }
+  - sql: CREATE TABLE t_ct (p POINT NOT NULL SRID 4326)
+    expect: valid
+    engines: { mysql: { since: "8.0.3" } }
+  - sql: CREATE TABLE t_ct (p POINT NOT NULL SRID 4326)
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct ((a + 1)))
+    expect: valid
+    engines: { mysql: { since: "8.0.13" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct ((a + 1)))
+    expect: invalid
+    engines: { mysql: { until: "8.0.13" }, mariadb: {} }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct (a) INVISIBLE)
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct (a) INVISIBLE)
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct (a) VISIBLE)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "10.5" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct (a) VISIBLE)
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "10.5" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct (a) IGNORED)
+    expect: valid
+    engines: { mariadb: { since: "10.6" } }
+  - sql: CREATE TABLE t_ct (a INT, KEY ix_ct (a) IGNORED)
+    expect: invalid
+    engines: { mariadb: { until: "10.6" } }
+  - sql: CREATE TABLE t_ct (a INT, PRIMARY KEY pk_ignored (a))
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["The name is accepted and ignored: the primary key is always called PRIMARY."]
+  - sql: CREATE TABLE t_ct (a INT PRIMARY KEY) IGNORE SELECT 1 AS a UNION ALL SELECT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (a INT DEFAULT 1 + 1)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["An expression default needs parentheses (MySQL since 8.0.13: DEFAULT (1 + 1))."]
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE (YEAR(d)) (PARTITION p0 VALUES LESS THAN (2000), PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT 'rest')
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT, c CHAR(2)) PARTITION BY LIST COLUMNS (c) (PARTITION p0 VALUES IN ('a', 'b'), PARTITION p1 VALUES IN ('c'))
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE (id) SUBPARTITION BY HASH (YEAR(d)) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT) PARTITION BY LINEAR KEY ALGORITHM = 2 (id) PARTITIONS 4
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT) PARTITION BY HASH id
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (a INT, s DATE, e DATE, PERIOD FOR p (s, e))
+    expect: valid
+    engines: { mariadb: { since: "10.4" } }
+  - sql: CREATE TABLE t_ct (a INT, s DATE, e DATE, PERIOD FOR p (s, e))
+    expect: invalid
+    engines: { mariadb: { until: "10.4" } }
+  - sql: CREATE TABLE t_ct (a INT, s DATE, e DATE, PERIOD FOR p (s, e), UNIQUE (a, p WITHOUT OVERLAPS))
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: CREATE TABLE t_ct (a INT, s DATE, e DATE, PERIOD FOR p (s, e), UNIQUE (a, p WITHOUT OVERLAPS))
+    expect: invalid
+    engines: { mariadb: { until: "10.5" } }
+  - sql: CREATE TABLE t_ct (a INT, rs TIMESTAMP(6) GENERATED ALWAYS AS ROW START INVISIBLE, re TIMESTAMP(6) GENERATED ALWAYS AS ROW END INVISIBLE, PERIOD FOR SYSTEM_TIME (rs, re)) WITH SYSTEM VERSIONING
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 (PARTITION p0 HISTORY, PARTITION pn CURRENT)
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: CREATE TABLE t_ct (a VARCHAR(20) DEFAULT concat('a', 'b'), u VARCHAR(80) DEFAULT current_user(), v VARCHAR(80) DEFAULT CURRENT_USER, n INT DEFAULT NEXT VALUE FOR s_ct)
+    expect: valid
+    engines: { mariadb: {} }
+    notes: ["SHOW CREATE TABLE prints function defaults without parentheses: DEFAULT concat('a','b')."]
+  - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED CHARACTER SET utf8mb4)
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: CREATE TABLE t_ct (a VARCHAR(100) CHARACTER SET utf8mb4 COMPRESSED)
+    expect: valid
+    engines: { mariadb: { until: "11.5" } }
+  - sql: CREATE TABLE t_ct (a VARCHAR(100) CHARACTER SET utf8mb4 COMPRESSED)
+    expect: invalid
+    engines: { mariadb: { since: "11.5" } }
+    notes: ["COMPRESSED after the character set was a deprecated position; 11.5 removed it (observed: 11.4 accepts, 11.5 rejects)."]
+  - sql: CREATE TABLE t_ct (v VECTOR(3) NOT NULL, VECTOR INDEX (v) M = 6 DISTANCE = cosine)
+    expect: valid
+    engines: { mariadb: { since: "11.7" } }
+  - sql: CREATE TABLE t_ct (v VECTOR(3) NOT NULL, VECTOR INDEX (v))
+    expect: invalid
+    engines: { mariadb: { until: "11.7" } }
+  - sql: CREATE OR REPLACE TEMPORARY TABLE t_ct (a INT)
+    expect: valid
+    engines: { mariadb: {} }
 
   # --- PostgreSQL ---------------------------------------------------------------
   - sql: CREATE TABLE t_ct (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, tags text[], created timestamp with time zone DEFAULT now(), doc jsonb)
@@ -217,6 +364,119 @@ examples:
   - sql: CREATE TABLE t_ct (id int REFERENCES t_ct_ref DEFERRABLE INITIALLY DEFERRED)
     expect: valid
     engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (data jsonb, key int, time time, start int, cache int, action text)
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Non-reserved keywords are column names."]
+  - sql: CREATE TABLE t_ct (x, y) AS SELECT 1, 'a' WITH NO DATA
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct AS TABLE t_ct_ref
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE GLOBAL TEMPORARY TABLE t_ct (a int) ON COMMIT DELETE ROWS
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["GLOBAL / LOCAL are accepted for compatibility and ignored (a deprecation warning)."]
+  - sql: CREATE TABLE t_ct (a int, b int, FOREIGN KEY (a, b) REFERENCES t_ct_ref2 (x, y) ON DELETE SET NULL (a))
+    expect: valid
+    engines: { postgresql: { since: "15" } }
+  - sql: CREATE TABLE t_ct (a int, b int, FOREIGN KEY (a, b) REFERENCES t_ct_ref2 (x, y) ON DELETE SET NULL (a))
+    expect: invalid
+    engines: { postgresql: { until: "15" } }
+  - sql: CREATE TABLE t_ct (a int) USING heap
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+  - sql: CREATE TABLE t_ct (a int) USING heap
+    expect: invalid
+    engines: { postgresql: { until: "12" } }
+  - sql: CREATE TABLE t_ct (a int) WITH OIDS
+    expect: valid
+    engines: { postgresql: { until: "12" } }
+  - sql: CREATE TABLE t_ct (a int) WITH OIDS
+    expect: invalid
+    engines: { postgresql: { since: "12" } }
+  - sql: CREATE TABLE t_ct (a text COMPRESSION pglz)
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: CREATE TABLE t_ct (a text COMPRESSION pglz)
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: CREATE TABLE t_ct (a text STORAGE EXTERNAL)
+    expect: valid
+    engines: { postgresql: { since: "16" } }
+  - sql: CREATE TABLE t_ct (a text STORAGE EXTERNAL)
+    expect: invalid
+    engines: { postgresql: { until: "16" } }
+  - sql: CREATE TABLE t_ct (a text COLLATE pg_catalog."C", b interval day to second(3), c interval year to month)
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["pg_dump writes schema-qualified collations."]
+  - sql: CREATE TABLE t_ct (a int GENERATED BY DEFAULT AS IDENTITY (SEQUENCE NAME s_ct_id START WITH 10), b text)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (a int, b int GENERATED ALWAYS AS (a * 2) VIRTUAL, c int GENERATED ALWAYS AS (a * 3))
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+    notes: ["Without STORED / VIRTUAL a generated column is virtual (18+)."]
+  - sql: CREATE TABLE t_ct (a int, b int GENERATED ALWAYS AS (a * 2) VIRTUAL)
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: CREATE TABLE t_ct (a int, b int GENERATED ALWAYS AS (a * 2))
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: CREATE TABLE t_ct (a int, b int NOT NULL NO INHERIT, CONSTRAINT nn_ct NOT NULL a, CONSTRAINT ck_ct CHECK (a > 0) NOT ENFORCED)
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: CREATE TABLE t_ct (a int, CONSTRAINT ck_ct CHECK (a > 0) NOT ENFORCED)
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: CREATE TABLE t_ct (a int, CONSTRAINT nn_ct NOT NULL a)
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: CREATE TABLE t_ct (a int4range, b daterange, PRIMARY KEY (a, b WITHOUT OVERLAPS))
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: CREATE TABLE t_ct (a int4range, b daterange, PRIMARY KEY (a, b WITHOUT OVERLAPS))
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: CREATE TABLE t_ct (a int PRIMARY KEY NOT ENFORCED)
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["NOT ENFORCED goes with CHECK and foreign keys only (18: misplaced NOT ENFORCED clause)."]
+  - sql: CREATE TABLE t_ct (a int CHECK (a > 0) DEFERRABLE)
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["DEFERRABLE goes with UNIQUE, PRIMARY KEY, EXCLUDE and foreign keys only (misplaced DEFERRABLE clause)."]
+  - sql: CREATE TABLE t_ct (a int, CONSTRAINT ck_ct CHECK (a > 0) NOT VALID)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct OF t_ct_type (a WITH OPTIONS NOT NULL, PRIMARY KEY (a))
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct PARTITION OF t_ct_parts FOR VALUES WITH (MODULUS 2, REMAINDER 0)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct PARTITION OF t_ct_parts (id WITH OPTIONS NOT NULL) FOR VALUES WITH (MODULUS 2, REMAINDER 1)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct PARTITION OF t_ct_parts DEFAULT
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["A hash-partitioned table cannot have a default partition."]
+  - sql: CREATE TABLE t_ct (a text, b int) PARTITION BY LIST (lower(a))
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (r int4range, EXCLUDE USING gist (r range_ops WITH &&) WHERE (r IS NOT NULL))
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (a int UNIQUE WITH (fillfactor = 90), b int, UNIQUE (b) INCLUDE (a)) INHERITS (t_ct_ref)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (a int UNIQUE INCLUDE (b), b int)
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["INCLUDE belongs to table constraints only."]
 
   # --- SQL Server -------------------------------------------------------------
   - sql: CREATE TABLE t_ct (id INT IDENTITY(1, 1) PRIMARY KEY, name NVARCHAR(MAX), price DECIMAL(10, 2) CONSTRAINT df_price DEFAULT 0, created DATETIME2 DEFAULT SYSDATETIME(), guid UNIQUEIDENTIFIER DEFAULT NEWID())
@@ -237,6 +497,69 @@ examples:
   - sql: CREATE TABLE t_ct (id INT AUTO_INCREMENT)
     expect: invalid
     engines: { sqlserver: {}, postgresql: {} }
+  - sql: CREATE TABLE t_ct (start int, hidden int, row int, max int)
+    expect: valid
+    engines: { sqlserver: {} }
+    notes: ["Non-reserved keywords are column names."]
+  - sql: CREATE TABLE t_ct (a NVARCHAR(10) DEFAULT N'x', d DATETIME DEFAULT DATEADD(day, 1, GETDATE()))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: "CREATE TABLE ##t_ct (id int,)"
+    expect: valid
+    engines: { sqlserver: {} }
+    notes: ["A trailing comma in the column list is accepted."]
+  - sql: "CREATE TABLE # t_ct (a int)"
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int, b int, c int INDEX ix_c, INDEX ix_ab NONCLUSTERED (a, b DESC) WITH (FILLFACTOR = 80))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int, b int, c int, INDEX ix_ab NONCLUSTERED (a, b) INCLUDE (c))
+    expect: valid
+    engines: { sqlserver: { since: "15" } }
+  - sql: CREATE TABLE t_ct (a int, b int, c int, INDEX ix_ab NONCLUSTERED (a, b) INCLUDE (c))
+    expect: invalid
+    engines: { sqlserver: { until: "15" } }
+    notes: ["Inline indexes take INCLUDE since 2019 (15)."]
+  - sql: CREATE TABLE t_ct (a int, b int, INDEX ix_cs NONCLUSTERED COLUMNSTORE (b))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int PRIMARY KEY WITH (FILLFACTOR = 80), b int UNIQUE WITH FILLFACTOR = 80)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int IDENTITY(1, 1) NOT FOR REPLICATION, b int CHECK NOT FOR REPLICATION (b > 0), c varchar(10) MASKED WITH (FUNCTION = 'default()'), d int SPARSE NULL, e uniqueidentifier ROWGUIDCOL, f xml COLUMN_SET FOR ALL_SPARSE_COLUMNS)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int NOT NULL PRIMARY KEY NONCLUSTERED, ValidFrom datetime2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, ValidTo datetime2 GENERATED ALWAYS AS ROW END HIDDEN NOT NULL, PERIOD FOR SYSTEM_TIME (ValidFrom, ValidTo)) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t_ct_history))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int) AS NODE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int) WITH (DATA_COMPRESSION = ROW)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int) WITH (DATA_COMPRESSION = PAGE) ON [PRIMARY]
+    expect: invalid
+    engines: { sqlserver: {} }
+    notes: ["ON filegroup comes before WITH (...)."]
+  - sql: CREATE TABLE t_ct (a int REFERENCES t_ct_ref (id) ON DELETE RESTRICT)
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (a int) WITH (LEDGER = ON (APPEND_ONLY = ON))
+    expect: valid
+    engines: { sqlserver: { since: "16" } }
+  - sql: CREATE TABLE t_ct (a int) WITH (LEDGER = ON (APPEND_ONLY = ON))
+    expect: semantic-error
+    engines: { sqlserver: { until: "16" } }
+    notes: ["Before 2022 LEDGER is an unknown table option; the grammar takes option names as names."]
+  - sql: CREATE TABLE t_ct (a json)
+    expect: valid
+    engines: { sqlserver: { since: "17" } }
+  - sql: CREATE TABLE t_ct (a json)
+    expect: semantic-error
+    engines: { sqlserver: { until: "17" } }
+    notes: ["The json type exists since 2025 (17); before, it is an unknown type (Msg 2715)."]
   - sql: CREATE TABLE t_ct (id INT AUTO_INCREMENT)
     expect: valid
     engines: { sqlite: {} }
@@ -268,6 +591,44 @@ examples:
   - sql: CREATE TABLE t_ct (id, name UNSIGNED BIG INT, d DEFAULT CURRENT_TIMESTAMP)
     expect: valid
     engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (key INT, action TEXT, no INT, temp INT, data BLOB)
+    expect: valid
+    engines: { sqlite: {} }
+    notes: ["Non-reserved keywords are column names."]
+  - sql: CREATE TABLE t_ct (a REAL DEFAULT 1.5e3, b BLOB DEFAULT x'00', c INT DEFAULT 0x10, d INT DEFAULT -1)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INT, b INT, PRIMARY KEY (a) UNIQUE (b) CHECK (b > 0) ON CONFLICT FAIL)
+    expect: valid
+    engines: { sqlite: {} }
+    notes: ["Table constraints may follow each other without commas; a table-level CHECK takes a conflict clause."]
+  - sql: CREATE TABLE t_ct (a INT CHECK (a > 0) ON CONFLICT FAIL)
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INTEGER, b TEXT, PRIMARY KEY (a AUTOINCREMENT))
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INTEGER PRIMARY KEY, b TEXT) STRICT, WITHOUT ROWID
+    expect: valid
+    engines: { sqlite: { since: "3.37" } }
+  - sql: CREATE TABLE t_ct (a INT) WITHOUT FOO
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INT) WITHOUT ROWID
+    expect: semantic-error
+    engines: { sqlite: {} }
+    notes: ["A WITHOUT ROWID table needs a PRIMARY KEY."]
+  - sql: CREATE TABLE t_ct (a INT PRIMARY KEY AUTOINCREMENT)
+    expect: semantic-error
+    engines: { sqlite: {} }
+    notes: ["AUTOINCREMENT is allowed on INTEGER PRIMARY KEY only (INT is not enough)."]
+  - sql: CREATE TABLE t_ct (a INT REFERENCES t_ct_ref (id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INT REFERENCES main.t_ct_ref (id))
+    expect: invalid
+    engines: { sqlite: {} }
+    notes: ["The referenced table cannot be schema-qualified."]
 
   # --- Manticore ----------------------------------------------------------------
   - sql: CREATE TABLE t_ct (title TEXT, price FLOAT, qty INT, tags MULTI, meta JSON)
@@ -292,3 +653,63 @@ examples:
   - sql: CREATE TABLE t_ct (title TEXT NOT NULL)
     expect: invalid
     engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (data TEXT, flags BIT(4), label STRING INDEXED ATTRIBUTE, v FLOAT_VECTOR knn_type='hnsw' knn_dims='4' hnsw_similarity='l2')
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (title TEXT) rt_mem_limit='256M'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (title TEXT) rt_mem_limit=256
+    expect: invalid
+    engines: { manticore: {} }
+    notes: ["Table settings take quoted values only."]
+  - sql: CREATE TABLE t_ct (title TEXT) min_infix_len='2', morphology='stem_en'
+    expect: invalid
+    engines: { manticore: {} }
+    notes: ["Settings are separated by spaces, not commas."]
+  - sql: CREATE TABLE t_ct (title TEXT, n INT foo='1')
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (title TEXT, d DATETIME)
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Unknown column type (use timestamp)."]
+  - sql: CREATE TABLE t_ct (title TEXT, v FLOAT_VECTOR_ARRAY knn_type='hnsw' knn_dims='4' hnsw_similarity='l2')
+    expect: valid
+    engines: { manticore: { since: "29.9" } }
+  - sql: CREATE TABLE t_ct (title TEXT, v FLOAT_VECTOR_ARRAY knn_type='hnsw' knn_dims='4' hnsw_similarity='l2')
+    expect: semantic-error
+    engines: { manticore: { until: "29.9" } }
+  - sql: CREATE TABLE t_ct LIKE t_ct_ref WITH DATA
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct ()
+    expect: invalid
+    engines: { manticore: {} }
+
+  # --- Sphinx -------------------------------------------------------------------
+  - sql: CREATE TABLE t_ct (id BIGINT, title FIELD_STRING, content FIELD, price BIGINT, lat FLOAT, vec INT8[4])
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: CREATE TABLE t_ct (title FIELD STORED)
+    expect: invalid
+    engines: { sphinx: { since: "3" } }
+    notes: ["The first column must be the id column."]
+  - sql: CREATE TABLE t_ct (id BIGINT, title FIELD INDEXED, flags UINT:4, tags UINT_SET, j JSON) OPTION rt_mem_limit = 256M, min_prefix_len = 3
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: CREATE TABLE IF NOT EXISTS t_ct (id BIGINT, title FIELD)
+    expect: invalid
+    engines: { sphinx: { since: "3" } }
+    notes: ["IF NOT EXISTS is a semantic of config-defined RT indexes, not CREATE TABLE syntax."]
+  - sql: CREATE TABLE t_ct (id BIGINT, price BIGINT)
+    expect: invalid
+    engines: { sphinx: { since: "3" } }
+    notes: ["At least one full-text field is required."]
+  - sql: CREATE TABLE t_ct (id BIGINT, price BIGINT, title FIELD)
+    expect: invalid
+    engines: { sphinx: { since: "3" } }
+    notes: ["Fields come before attributes."]

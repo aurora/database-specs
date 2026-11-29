@@ -53,7 +53,7 @@ column_ref ::= identifier ( '.' identifier | '[' ( string_literal | integer ) ']
 sysvar ::= '@' '@' identifier ( '.' identifier )*
 
 /* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... */
-function_call ::= identifier '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
+function_call ::= word '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
 
 literal ::= string_literal | '-'? number
 

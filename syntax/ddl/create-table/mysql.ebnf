@@ -1,17 +1,20 @@
 /* MySQL - CREATE TABLE (5.6 - 9.x), curated: columns, data types, column and table constraints,
-   inline indexes and common table options. Partitioning is accepted as a trailing clause without
-   detail. Built-ins: identifier, string_literal, integer, number, expression.
+   inline indexes, table options and partitioning (RANGE / LIST [COLUMNS], [LINEAR] HASH / KEY,
+   subpartitions). Built-ins: identifier, word, string_literal, integer, number, expression, tokens.
    Version annotations apply to the item that follows them. */
 
 create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
-                 ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? ( 'AS'? query )?
+                 ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? select_part?
                  | 'LIKE' table_name
                  | '(' 'LIKE' table_name ')'
-                 | table_options? 'AS'? query )
+                 | table_options? partition_by? select_part )
 
 table_name ::= identifier ( '.' identifier )?
 
-query ::= 'SELECT' expression
+/* IGNORE / REPLACE decide what happens with rows that violate a unique key */
+select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? query
+
+query ::= 'SELECT' tokens
 
 table_element ::= column_definition | table_constraint | index_definition
 
@@ -19,46 +22,51 @@ column_definition ::= identifier data_type column_attribute*
 
 /* type names are names, not keywords (INT, VARCHAR(20), DECIMAL(10,2), DATETIME(3), JSON, POINT, ...);
    ENUM / SET take value lists */
-data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset?
+data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset*
             | 'DOUBLE' 'PRECISION'? length? numeric_flag*
-            | 'NATIONAL'? ( 'CHAR' | 'CHARACTER' ) 'VARYING'? length? charset?
-            | identifier length? numeric_flag* charset?
+            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? charset*
+            | 'BINARY' length?
+            | 'SERIAL'
+            | word length? numeric_flag* charset*
 
 length ::= '(' integer ( ',' integer )? ')'
 
 numeric_flag ::= 'UNSIGNED' | 'SIGNED' | 'ZEROFILL'
 
-charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) identifier ( 'COLLATE' identifier )?
+charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) identifier
           | 'COLLATE' identifier
-          | 'BINARY'
+          | 'BINARY' | 'ASCII' | 'UNICODE' | 'BYTE'
 
 column_attribute ::= 'NOT'? 'NULL'
                    | 'DEFAULT' default_value
                    | 'ON' 'UPDATE' current_timestamp
                    | 'AUTO_INCREMENT'
+                   | 'SERIAL' 'DEFAULT' 'VALUE'
                    | 'UNIQUE' 'KEY'?
                    | 'PRIMARY'? 'KEY'
                    | 'COMMENT' string_literal
                    | 'COLLATE' identifier
                    | /* @since 5.7 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'VIRTUAL' | 'STORED' )? )
                    | /* @since 8.0.23 */ ( 'VISIBLE' | 'INVISIBLE' )
-                   | 'SRID' integer
-                   | 'COLUMN_FORMAT' identifier
-                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expression ')' ( 'NOT'? 'ENFORCED' )?
+                   | /* @since 8.0.3 */ ( 'SRID' integer )
+                   | 'COLUMN_FORMAT' ( 'FIXED' | 'DYNAMIC' | 'DEFAULT' )
+                   | 'STORAGE' ( 'DISK' | 'MEMORY' | 'DEFAULT' )
+                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expression ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )?
                    | references
 
-/* literal, CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13 */
+/* a literal (also b'1', 0x01, _utf8mb4'x'), CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13 */
 default_value ::= literal | current_timestamp | /* @since 8.0.13 */ ( '(' expression ')' )
 
-current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' ) ( '(' integer? ')' )?
+current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )?
 
 literal ::= string_literal | ( '-' | '+' )? number | 'NULL' | 'TRUE' | 'FALSE'
 
+/* the name after PRIMARY KEY is accepted and ignored (the primary key is always called PRIMARY) */
 table_constraint ::= ( 'CONSTRAINT' identifier? )?
-                     ( 'PRIMARY' 'KEY' index_type? key_list index_option*
+                     ( 'PRIMARY' 'KEY' identifier? index_type? key_list index_option*
                      | 'UNIQUE' ( 'KEY' | 'INDEX' )? identifier? index_type? key_list index_option*
                      | 'FOREIGN' 'KEY' identifier? '(' identifier ( ',' identifier )* ')' references
-                     | 'CHECK' '(' expression ')' ( 'NOT'? 'ENFORCED' )? )
+                     | 'CHECK' '(' expression ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )? )
 
 index_definition ::= ( 'INDEX' | 'KEY' ) identifier? index_type? key_list index_option*
                    | ( 'FULLTEXT' | 'SPATIAL' ) ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
@@ -70,6 +78,7 @@ key_part ::= ( identifier ( '(' integer ')' )? | /* @since 8.0.13 */ ( '(' expre
 index_type ::= 'USING' ( 'BTREE' | 'HASH' )
 
 index_option ::= 'COMMENT' string_literal | index_type | 'KEY_BLOCK_SIZE' '='? integer
+               | 'WITH' 'PARSER' identifier
                | /* @since 8.0 */ ( 'VISIBLE' | 'INVISIBLE' )
 
 references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
@@ -79,14 +88,43 @@ references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
 ref_action ::= 'RESTRICT' | 'CASCADE' | 'SET' 'NULL' | 'SET' 'DEFAULT' | 'NO' 'ACTION'
 
 /* ENGINE = InnoDB, DEFAULT CHARSET = utf8mb4, AUTO_INCREMENT = 100, COMMENT = '...', ROW_FORMAT = DYNAMIC,
-   KEY_BLOCK_SIZE = 8, ... (options may be separated by commas) */
+   KEY_BLOCK_SIZE = 8, STATS_PERSISTENT = DEFAULT, ... (options may be separated by commas) */
 table_options ::= table_option ( ','? table_option )*
 
-table_option ::= 'ENGINE' '='? identifier
+table_option ::= 'ENGINE' '='? ( identifier | string_literal )
                | 'AUTO_INCREMENT' '='? integer
+               | 'KEY_BLOCK_SIZE' '='? integer
                | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? identifier
                | 'DEFAULT'? 'COLLATE' '='? identifier
                | 'COMMENT' '='? string_literal
-               | identifier '='? ( identifier | integer | string_literal )
+               | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
+               | 'UNION' '='? '(' table_name ( ',' table_name )* ')'
+               | word '='? option_value
 
-partition_by ::= 'PARTITION' 'BY' expression
+/* 4M / 64K sizes are a number followed by a unit */
+option_value ::= 'DEFAULT' | identifier | integer identifier? | string_literal
+
+partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' integer )?
+                 ( 'SUBPARTITION' 'BY' subpartition_type ( 'SUBPARTITIONS' integer )? )?
+                 ( '(' partition_definition ( ',' partition_definition )* ')' )?
+
+partition_type ::= subpartition_type
+                 | ( 'RANGE' | 'LIST' ) ( '(' expression ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
+
+subpartition_type ::= 'LINEAR'? 'HASH' '(' expression ')'
+                    | 'LINEAR'? 'KEY' ( 'ALGORITHM' '=' integer )? '(' ( identifier ( ',' identifier )* )? ')'
+
+/* VALUES LESS THAN (10) | LESS THAN MAXVALUE | LESS THAN (10, MAXVALUE) for RANGE COLUMNS | IN (1, 2) */
+partition_definition ::= 'PARTITION' identifier
+                         ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' expression ( ',' expression )* ')' )
+                                    | 'IN' '(' expression ( ',' expression )* ')' ) )?
+                         partition_option*
+                         ( '(' subpartition ( ',' subpartition )* ')' )?
+
+subpartition ::= 'SUBPARTITION' identifier partition_option*
+
+partition_option ::= 'STORAGE'? 'ENGINE' '='? identifier
+                   | 'COMMENT' '='? string_literal
+                   | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
+                   | ( 'MAX_ROWS' | 'MIN_ROWS' ) '='? integer
+                   | 'TABLESPACE' '='? identifier

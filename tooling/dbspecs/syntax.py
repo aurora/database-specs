@@ -37,7 +37,18 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
         tokens = tokenize(sql, lexical, entry.get("word_pattern"))
     except ValueError:  # e.g. unterminated string: not a valid statement
         return False
-    return matches(g, entry["start"], tokens)
+    # embedded languages (own lexical) have no reserved-word list: all their keywords stay keywords
+    reserved = None if entry.get("lexical") else reserved_words(engine, version)
+    return matches(g, entry["start"], tokens, reserved)
+
+
+@lru_cache(maxsize=None)
+def reserved_words(engine: str, version: str) -> frozenset[str] | None:
+    """The engine's reserved words for a version (generated keyword lists), None without a list."""
+    from .keywords import resolve
+
+    found = resolve(engine, version)
+    return frozenset(w.upper() for w in found[0]["reserved"]) if found else None
 
 
 def server_sql(specs: Specs, syn_id: str, engine: str, sql: str) -> str:

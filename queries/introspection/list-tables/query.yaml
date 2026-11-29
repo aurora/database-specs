@@ -36,7 +36,7 @@ variants:
     file: mysql.sql
     notes:
       - "Since 8.0 TABLE_ROWS / DATA_LENGTH / INDEX_LENGTH come from cached statistics (information_schema_stats_expiry, default 24h) and can be NULL or stale for new tables; ANALYZE TABLE refreshes them."
-      - "Views report TABLE_COMMENT = 'VIEW'; mapped to NULL."
+      - "Views report TABLE_COMMENT = 'VIEW'; mapped to NULL. Early 8.0 releases (observed on 8.0.15) report TABLE_ROWS = 0 for views; row_estimate is NULL for views."
       - "Partitioned tables are detected via CREATE_OPTIONS ('partitioned')."
   - engine: mariadb
     since: "10.6"

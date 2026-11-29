@@ -39,7 +39,7 @@ arith_operand ::= '(' select_expr ')' | expr_call | value_expr
 arith_operator ::= '+' | '-' | '*' | '/' | '%' | '&' | '|' | 'DIV' | 'MOD'
 
 /* function call with expression arguments (select list only) */
-expr_call ::= identifier '(' ( '*' | select_expr ( ',' select_expr )* )? ')'
+expr_call ::= word '(' ( '*' | select_expr ( ',' select_expr )* )? ')'
 
 /* MATCH() items belong to the top-level AND chain only (not in OR, not under NOT; parentheses
    only around a single MATCH). Several MATCH items need a JOIN: one per table, named by the
@@ -88,7 +88,7 @@ column_ref ::= identifier ( '.' identifier | '[' ( string_literal | arith_expr )
 sysvar ::= '@' '@' identifier ( '.' identifier )*
 
 /* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... */
-function_call ::= identifier '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
+function_call ::= word '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
 
 literal ::= string_literal | '-'? number
 

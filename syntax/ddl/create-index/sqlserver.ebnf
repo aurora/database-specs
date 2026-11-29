@@ -13,7 +13,7 @@ create_index ::= 'CREATE' 'UNIQUE'? ( 'CLUSTERED' | 'NONCLUSTERED' )? 'INDEX' id
                  ( 'FILESTREAM_ON' identifier )?
 
 /* #local / ##global temporary tables too */
-table_name ::= ( '#' '#'? )? identifier ( '.' identifier ( '.' identifier )? )?
+table_name ::= ( identifier '.' ( identifier? '.' )? )? identifier
 
 index_column ::= identifier ( 'ASC' | 'DESC' )?
 

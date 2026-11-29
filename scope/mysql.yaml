@@ -133,7 +133,7 @@ rules:
   - match: ["sql:opt_insert_update: *", "sql:opt_values_reference: *", "sql:opt_insert_update_list: *"]
     status: covered
     specs: ["capability:dml.upsert"]
-  - match: ["sql:ident_keywords_*"]
+  - match: ["sql:ident_keywords_*", "sql:ident_keyword: *"]
     status: covered
     specs: ["keywords:keyword-list"]
     reason: "Keywords the grammar also accepts as identifiers; listed in keywords/mysql/."
@@ -166,7 +166,7 @@ rules:
             "sql:part_*", "sql:partition*", "sql:opt_part*", "sql:sub_part*", "sql:opt_sub_part*", "sql:opt_num_parts: *",
             "sql:opt_num_subparts: *", "sql:opt_linear: *", "sql:opt_key_algo: *", "sql:part_func_max: *",
             "sql:duplicate: *", "sql:opt_duplicate: *", "sql:file_attribute: *", "sql:opt_temporary_or_external: *", "sql:opt_duplicate_as_qe: *", "sql:table_options: *",
-            "help:Geographic Features*", "help:Data Definition: CREATE TABLE", "help:Data Types: *", "help:Storage Engines: *"]
+            "help:Geographic Features*", "help:Data Definition: CREATE TABLE", "help:Data Types: *", "help:Storage Engines: *", "sql:opt_constraint: *", "help:Data Definition: CONSTRAINT"]
     status: covered
     specs: ["syntax:ddl.create-table"]
   - match: ["sql:create: CREATE DATABASE *", "sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:alter_database_stmt: *",
@@ -232,7 +232,8 @@ rules:
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:user_func: *", "sql:opt_gconcat_separator: *",
             "sql:opt_gorder_clause: *", "sql:grouping_operation: *", "sql:now: *", "sql:func_datetime_precision: *",
             "sql:json_on_response: *", "sql:on_empty: *", "sql:on_error: *", "sql:opt_returning_type: *",
-            "sql:opt_json_constructor_null_clause: *", "sql:ws_*", "sql:opt_ws_levels: *", "func:*", "help:Functions / *"]
+            "sql:opt_json_constructor_null_clause: *", "sql:ws_*", "sql:opt_ws_levels: *", "func:*", "help:Functions / *", "sql:opt_on_empty: *", "sql:opt_on_error: *",
+            "help:Functions and Modifiers for Use with GROUP BY: *", "help:Geographic / *"]
     status: planned
     roadmap: lexical.functions
   - match: ["sql:derived_table: LATERAL *"]
@@ -280,7 +281,7 @@ rules:
     status: planned
     roadmap: admin.user-management
   - match: ["sql:start_option_value_list: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
-            "sql:transaction_access_mode_types: *", "help:Transactions: SET TRANSACTION"]
+            "sql:transaction_access_mode_types: *", "help:Transactions: SET TRANSACTION", "help:Transactions: ISOLATION"]
     status: planned
     roadmap: transactions.isolation-levels
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *", "sql:option_type: *",
@@ -299,7 +300,7 @@ rules:
   - match: ["sql:begin*", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
             "sql:start: *", "sql:start_transaction_option: *", "sql:lock: LOCK <table_or_tables> *", "sql:unlock: UNLOCK <table_or_tables>",
             "sql:table_locking_list: *", "sql:lock_option: *", "help:Transactions: BEGIN", "help:Transactions: COMMIT", "help:Transactions: ROLLBACK", "help:Transactions: START TRANSACTION",
-            "help:Transactions: LOCK TABLES"]
+            "help:Transactions: LOCK TABLES", "help:Transactions: LOCK"]
     status: planned
     roadmap: transactions.control
 
@@ -318,7 +319,7 @@ rules:
             "sql:opt_default_auth_option: *", "sql:show_grants_stmt: *", "sql:show_create_user_stmt: *", "sql:show_privileges_stmt: *",
             "help:Account Management: *USER", "help:Account Management: *ROLE", "help:Account Management: GRANT",
             "help:Account Management: REVOKE", "help:Account Management: SET PASSWORD", "help:Administration: SHOW GRANTS",
-            "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES"]
+            "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES", "sql:create_or_alter_user: *", "sql:create_user: *"]
     status: planned
     roadmap: admin.user-management
 
@@ -344,7 +345,10 @@ rules:
             "sql:binlog_*", "sql:opt_binlog_in: *", "sql:purge*", "sql:privilege_check_def: *", "sql:assign_gtids_to_anonymous_transactions_def: *",
             "sql:table_primary_key_check_def: *", "sql:reset: RESET <reset_options>", "sql:reset_option: *", "sql:opt_ssl: *",
             "sql:opt_plugin_dir_option: *", "sql:opt_compression_algorithm: *",
-            "help:Replication Statements: *", "help:Administration: BINLOG", "help:Administration: RESET"]
+            "help:Replication Statements: *", "help:Administration: BINLOG", "help:Administration: RESET", "sql:opt_for_replication: *",
+            "help:Transactions: CHANGE *", "help:Transactions: PURGE *", "help:Transactions: RESET *",
+            "help:Transactions: SET GLOBAL SQL_SLAVE_SKIP_COUNTER", "help:Transactions: SET SQL_LOG_BIN", "help:Transactions: START SLAVE",
+            "help:Transactions: STOP SLAVE"]
     status: out-of-scope
     reason: "Replication (sources, replicas, filters, group replication) and binary logs: server administration, not something a database client edits."
   - match: ["sql:ts_*", "sql:opt_ts_*", "sql:tablespace_info: *", "sql:alter_tablespace*", "sql:drop_tablespace_stmt: *",
@@ -382,7 +386,10 @@ rules:
             "help:Transactions: XA", "help:Transactions: LOCK INSTANCE FOR BACKUP", "help:Utility: HELP STATEMENT"]
     status: out-of-scope
     reason: "Administration and low-level statements a client passes through without specs: HANDLER, key caches, FLUSH, SHUTDOWN / RESTART, instance locks, spatial reference systems, masking policies (Enterprise), IMPORT TABLE, XA, DO, HELP."
-  - match: ["sql:opt_histogram*"]
+  - match: ["sql:opt_as_or_eq: *", "sql:opt_where_clause_expr: *"]
+    status: out-of-scope
+    reason: "Rules of the 8.0.12 - 8.0.15 grammar that no other rule references (dead code in sql_yacc.yy)."
+  - match: ["sql:opt_histogram*", "sql:opt_num_buckets: *"]
     status: out-of-scope
     reason: "Histogram statistics (ANALYZE TABLE ... UPDATE / DROP HISTOGRAM): optimizer administration."
   - match: ["sql:analyze*", "sql:check_table_stmt: *", "sql:check: *", "sql:checksum: *", "sql:optimize*", "sql:repair*", "sql:mi_*",
@@ -390,7 +397,7 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
     reason: "Object-tree actions Analyze / Optimize / Check / Repair / Checksum table."
-  - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "help:Prepared Statements: *"]
+  - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "help:Prepared Statements: *", "help:Transactions: DEALLOCATE PREPARE", "help:Transactions: DROP PREPARE", "help:Transactions: EXECUTE STATEMENT", "help:Transactions: PREPARE"]
     status: planned
     roadmap: ddl.create-routine
     reason: "Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE)."

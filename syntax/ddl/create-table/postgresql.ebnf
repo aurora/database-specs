@@ -1,19 +1,21 @@
 /* PostgreSQL - CREATE TABLE (11 - 18), curated: columns, data types, column and table constraints,
-   identity and generated columns, LIKE, INHERITS, partitioning and storage options.
-   Built-ins: identifier, string_literal, integer, number, expression.
+   identity and generated columns, LIKE, INHERITS, typed tables (OF type), partitioning and storage
+   options. Built-ins: identifier, word, string_literal, integer, number, expression, tokens.
    Version annotations apply to the item that follows them. */
 
 create_table ::= 'CREATE' ( ( 'GLOBAL' | 'LOCAL' )? ( 'TEMPORARY' | 'TEMP' ) | 'UNLOGGED' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
                  ( '(' ( table_element ( ',' table_element )* )? ')' ( 'INHERITS' '(' table_name ( ',' table_name )* ')' )?
                    partition_by? table_tail
-                 | 'PARTITION' 'OF' table_name ( '(' table_element ( ',' table_element )* ')' )? partition_bound partition_by? table_tail
+                 | 'OF' table_name ( '(' typed_element ( ',' typed_element )* ')' )? partition_by? table_tail
+                 | 'PARTITION' 'OF' table_name ( '(' typed_element ( ',' typed_element )* ')' )? partition_bound partition_by? table_tail
                  | ( '(' identifier ( ',' identifier )* ')' )? table_tail 'AS' query ( 'WITH' 'NO'? 'DATA' )? )
 
 table_name ::= identifier ( '.' identifier )?
 
-query ::= ( 'SELECT' | 'VALUES' | 'TABLE' | 'WITH' ) expression
+query ::= ( 'SELECT' | 'VALUES' | 'TABLE' | 'WITH' ) tokens
 
-table_tail ::= ( 'USING' identifier )? ( 'WITH' '(' storage_parameter ( ',' storage_parameter )* ')' | 'WITHOUT' 'OIDS' )?
+table_tail ::= /* @since 12 */ ( 'USING' identifier )?
+               ( 'WITH' '(' storage_parameter ( ',' storage_parameter )* ')' | 'WITHOUT' 'OIDS' | /* @until 12 */ ( 'WITH' 'OIDS' ) )?
                ( 'ON' 'COMMIT' ( 'PRESERVE' 'ROWS' | 'DELETE' 'ROWS' | 'DROP' ) )? ( 'TABLESPACE' identifier )?
 
 storage_parameter ::= identifier ( '.' identifier )? ( '=' ( identifier | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | '-'? number | string_literal ) )?
@@ -21,7 +23,15 @@ storage_parameter ::= identifier ( '.' identifier )? ( '=' ( identifier | 'ON' |
 table_element ::= column_definition | table_constraint
                 | 'LIKE' table_name ( ( 'INCLUDING' | 'EXCLUDING' ) identifier )*
 
-column_definition ::= identifier data_type ( 'COLLATE' identifier )? column_constraint*
+/* columns of typed tables and partitions come from the type / parent: only options are added */
+typed_element ::= identifier ( 'WITH' 'OPTIONS' )? column_constraint* | table_constraint
+
+column_definition ::= identifier data_type
+                      /* @since 16 */ ( 'STORAGE' ( identifier | 'DEFAULT' ) )?
+                      /* @since 14 */ ( 'COMPRESSION' identifier )?
+                      ( 'COLLATE' collation )? column_constraint*
+
+collation ::= identifier ( '.' identifier )?
 
 /* type names are names (integer, text, numeric(10,2), timestamptz, jsonb, uuid, pg_catalog.int4, ...);
    multi-word SQL types and arrays are spelled out */
@@ -31,55 +41,83 @@ base_type ::= 'DOUBLE' 'PRECISION'
             | ( 'CHARACTER' | 'CHAR' | 'NATIONAL' 'CHARACTER' ) 'VARYING'? length?
             | 'BIT' 'VARYING'? length?
             | ( 'TIMESTAMP' | 'TIME' ) length? ( ( 'WITH' | 'WITHOUT' ) 'TIME' 'ZONE' )?
-            | 'INTERVAL' identifier? length?
-            | identifier ( '.' identifier )? length?
+            | 'INTERVAL' interval_fields? length?
+            | word ( '.' identifier )? length?
+
+/* interval day to second(3), interval year to month, interval hour */
+interval_fields ::= ( 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' )
+                    ( 'TO' ( 'MONTH' | 'HOUR' | 'MINUTE' | 'SECOND' ) )?
 
 length ::= '(' integer ( ',' integer )? ')'
 
+/* DEFERRABLE goes with UNIQUE / PRIMARY KEY / REFERENCES (and EXCLUDE), NOT ENFORCED (18) with CHECK
+   and REFERENCES; anywhere else they are a "misplaced ... clause" error */
 column_constraint ::= ( 'CONSTRAINT' identifier )?
-                      ( 'NOT' 'NULL' | 'NULL'
-                      | 'CHECK' '(' expression ')' ( 'NO' 'INHERIT' )?
+                      ( 'NOT' 'NULL' /* @since 18 */ ( 'NO' 'INHERIT' )?
+                      | 'NULL'
+                      | 'CHECK' '(' expression ')' ( 'NO' 'INHERIT' )? enforced?
                       | 'DEFAULT' expression
-                      | /* @since 12 */ ( 'GENERATED' 'ALWAYS' 'AS' '(' expression ')' ( 'STORED' | /* @since 18 */ 'VIRTUAL' ) )
+                      | /* @since 12 */ ( 'GENERATED' 'ALWAYS' 'AS' '(' expression ')' generated_kind )
                       | 'GENERATED' ( 'ALWAYS' | 'BY' 'DEFAULT' ) 'AS' 'IDENTITY' ( '(' sequence_option+ ')' )?
-                      | 'UNIQUE' /* @since 15 */ nulls_distinct? index_parameters
-                      | 'PRIMARY' 'KEY' index_parameters
-                      | references )
-                      deferrable*
+                      | 'UNIQUE' /* @since 15 */ nulls_distinct? column_index_parameters deferrable*
+                      | 'PRIMARY' 'KEY' column_index_parameters deferrable*
+                      | references deferrable* enforced? )
+
+/* STORED (12+), VIRTUAL (18+); without a keyword the column is virtual (18+) */
+generated_kind ::= 'STORED' | /* @since 18 */ ( 'VIRTUAL'? )
+
+enforced ::= /* @since 18 */ ( 'NOT'? 'ENFORCED' )
 
 sequence_option ::= ( 'START' 'WITH'? | 'INCREMENT' 'BY'? | 'MINVALUE' | 'MAXVALUE' | 'CACHE' ) '-'? integer
                   | 'NO' ( 'MINVALUE' | 'MAXVALUE' | 'CYCLE' ) | 'CYCLE' | 'AS' identifier
+                  | 'SEQUENCE' 'NAME' table_name
 
 nulls_distinct ::= 'NULLS' 'NOT'? 'DISTINCT'
+
+/* INCLUDE is for table constraints only */
+column_index_parameters ::= ( 'WITH' '(' storage_parameter ( ',' storage_parameter )* ')' )?
+                            ( 'USING' 'INDEX' 'TABLESPACE' identifier )?
 
 index_parameters ::= ( 'INCLUDE' '(' identifier ( ',' identifier )* ')' )?
                      ( 'WITH' '(' storage_parameter ( ',' storage_parameter )* ')' )?
                      ( 'USING' 'INDEX' 'TABLESPACE' identifier )?
 
+/* NOT VALID skips the check of existing rows (meaningful in ALTER TABLE, accepted here) */
 table_constraint ::= ( 'CONSTRAINT' identifier )?
-                     ( 'CHECK' '(' expression ')' ( 'NO' 'INHERIT' )?
-                     | 'UNIQUE' /* @since 15 */ nulls_distinct? '(' identifier ( ',' identifier )* ')' index_parameters
-                     | 'PRIMARY' 'KEY' '(' identifier ( ',' identifier )* ')' index_parameters
+                     ( 'CHECK' '(' expression ')' ( 'NO' 'INHERIT' )? enforced? ( 'NOT' 'VALID' )?
+                     | /* @since 18 */ ( 'NOT' 'NULL' identifier ( 'NO' 'INHERIT' )? )
+                     | 'UNIQUE' /* @since 15 */ nulls_distinct? key_columns index_parameters deferrable*
+                     | 'PRIMARY' 'KEY' key_columns index_parameters deferrable*
                      | 'EXCLUDE' ( 'USING' identifier )? '(' exclude_element ( ',' exclude_element )* ')' index_parameters
-                       ( 'WHERE' '(' expression ')' )?
-                     | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references )
-                     deferrable*
+                       ( 'WHERE' '(' expression ')' )? deferrable*
+                     | 'FOREIGN' 'KEY' fk_columns references deferrable* enforced? ( 'NOT' 'VALID' )? )
 
-exclude_element ::= ( identifier | '(' expression ')' ) 'WITH' operator
+/* (a, b) - PG 18 temporal keys: (a, valid WITHOUT OVERLAPS) */
+key_columns ::= '(' identifier ( ',' identifier )* /* @since 18 */ ( 'WITHOUT' 'OVERLAPS' )? ')'
+
+/* PG 18 temporal foreign keys: (a, PERIOD valid) */
+fk_columns ::= '(' identifier ( ',' identifier )* /* @since 18 */ ( ',' 'PERIOD' identifier )? ')'
+
+exclude_element ::= ( identifier | '(' expression ')' ) ( 'COLLATE' collation )? identifier? ( 'ASC' | 'DESC' )?
+                    ( 'NULLS' ( 'FIRST' | 'LAST' ) )? 'WITH' operator
 
 operator ::= '=' | '&' '&' | '<>' | '-' '|' '-' | identifier
 
-references ::= 'REFERENCES' table_name ( '(' identifier ( ',' identifier )* ')' )?
+references ::= 'REFERENCES' table_name fk_columns?
                ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?
                ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )*
 
-ref_action ::= 'NO' 'ACTION' | 'RESTRICT' | 'CASCADE' | 'SET' ( 'NULL' | 'DEFAULT' ) ( '(' identifier ( ',' identifier )* ')' )?
+/* ON DELETE SET NULL (a): a column list for SET NULL / SET DEFAULT since 15 */
+ref_action ::= 'NO' 'ACTION' | 'RESTRICT' | 'CASCADE'
+             | 'SET' ( 'NULL' | 'DEFAULT' ) /* @since 15 */ ( '(' identifier ( ',' identifier )* ')' )?
 
-deferrable ::= 'NOT'? 'DEFERRABLE' | 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' ) | /* @since 18 */ ( 'NOT'? 'ENFORCED' )
+deferrable ::= 'NOT'? 'DEFERRABLE' | 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' )
 
 partition_by ::= 'PARTITION' 'BY' ( 'RANGE' | 'LIST' | 'HASH' ) '(' partition_key ( ',' partition_key )* ')'
 
-partition_key ::= ( identifier | '(' expression ')' ) ( 'COLLATE' identifier )? identifier?
+/* a column, a function call (lower(a)) or a parenthesized expression, then collation / operator class */
+partition_key ::= ( identifier | word '(' ( expression ( ',' expression )* )? ')' | '(' expression ')' )
+                  ( 'COLLATE' collation )? identifier?
 
 partition_bound ::= 'FOR' 'VALUES' ( 'IN' '(' expression ( ',' expression )* ')'
                                    | 'FROM' '(' expression ( ',' expression )* ')' 'TO' '(' expression ( ',' expression )* ')'

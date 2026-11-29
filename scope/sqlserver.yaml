@@ -218,10 +218,20 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
     reason: "REBUILD / REORGANIZE / DISABLE of indexes."
-  - match: ["docs:statements: CREATE TABLE*", "docs:statements: *PARTITION FUNCTION",
-            "docs:statements: *PARTITION SCHEME", "docs:statements: CREATE STATISTICS", "docs:statements: DROP STATISTICS",
-            "docs:statements: *DEFAULT", "docs:statements: *RULE", "docs:statements: *JSON INDEX", "docs:statements: *VECTOR INDEX",
-            "docs:statements: *SELECTIVE XML INDEX*", "docs:statements: *XML SCHEMA COLLECTION", "docs:statements: COLLATION*",
+  - match: ["docs:statements: *PARTITION FUNCTION", "docs:statements: *PARTITION SCHEME"]
+    status: open
+    reason: "Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet."
+  - match: ["docs:statements: CREATE STATISTICS", "docs:statements: DROP STATISTICS"]
+    status: open
+    reason: "Manual statistics objects (sys.stats); introspection.table-statistics reads them, the DDL has no spec yet."
+  - match: ["docs:statements: *JSON INDEX", "docs:statements: *VECTOR INDEX", "docs:statements: *SELECTIVE XML INDEX*",
+            "docs:statements: *XML SCHEMA COLLECTION"]
+    status: open
+    reason: "Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet."
+  - match: ["docs:statements: *DEFAULT", "docs:statements: *RULE"]
+    status: out-of-scope
+    reason: "CREATE DEFAULT / CREATE RULE are deprecated bound objects; a table editor uses DEFAULT and CHECK constraints."
+  - match: ["docs:statements: CREATE TABLE*", "docs:statements: COLLATION*",
             "docs:statements: *COLLATION NAME", "docs:data-types: *", "type:*"]
     status: covered
     specs: ["syntax:ddl.create-table"]

@@ -1,15 +1,24 @@
 /* SQL Server - CREATE TABLE (2017 - 2025), curated: columns, data types, IDENTITY, computed columns,
-   column and table constraints, inline indexes, filegroups and system-versioned (temporal) tables.
-   Built-ins: identifier, string_literal, integer, number, expression.
+   column and table constraints, inline indexes (also memory-optimized HASH indexes), filegroups,
+   system-versioned (temporal), ledger and graph tables.
+   Built-ins: identifier, word, string_literal, integer, number, expression.
    Version annotations apply to the item that follows them. */
 
-create_table ::= 'CREATE' 'TABLE' table_name '(' table_element ( ',' table_element )* ','? ')'
-                 ( 'ON' identifier ( '(' identifier ')' )? )?
+create_table ::= 'CREATE' 'TABLE' table_name
+                 ( 'AS' ( 'FILETABLE' | 'NODE' | 'EDGE' ) )?
+                 '(' table_element ( ',' table_element )* ','? ')'
+                 ( 'AS' ( 'NODE' | 'EDGE' ) )?
+                 storage?
                  ( 'TEXTIMAGE_ON' identifier )?
+                 ( 'FILESTREAM_ON' identifier )?
                  ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
 
-/* db.schema.table, schema.table; #local / ##global temporary tables */
-table_name ::= ( '#' '#'? )? identifier ( '.' identifier ( '.' identifier )? )?
+/* db.schema.table, schema.table, db..table (default schema); #local / ##global temporary tables
+   (#name is a single word) */
+table_name ::= ( identifier '.' ( identifier? '.' )? )? identifier
+
+/* ON filegroup, ON partition_scheme (column), ON "default" */
+storage ::= 'ON' identifier ( '(' identifier ')' )?
 
 table_element ::= column_definition | computed_column | table_constraint | table_index
                 | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')'
@@ -17,48 +26,63 @@ table_element ::= column_definition | computed_column | table_constraint | table
 column_definition ::= identifier data_type column_attribute*
 
 /* int, varchar(50), varchar(max), decimal(10, 2), datetime2(3), nvarchar(max), uniqueidentifier, ... */
-data_type ::= ( identifier '.' )? identifier ( '(' ( integer ( ',' integer )? | 'MAX' ) ')' )?
+data_type ::= ( identifier '.' )? word ( '(' ( integer ( ',' integer )? | 'MAX' ) ')' )?
 
 column_attribute ::= 'NOT'? 'NULL'
-                   | 'IDENTITY' ( '(' '-'? integer ',' '-'? integer ')' )?
+                   | 'IDENTITY' ( '(' '-'? integer ',' '-'? integer ')' )? not_for_replication?
                    | 'COLLATE' identifier
                    | 'SPARSE'
                    | 'ROWGUIDCOL'
-                   | 'GENERATED' 'ALWAYS' 'AS' 'ROW' ( 'START' | 'END' ) 'HIDDEN'?
+                   | 'FILESTREAM'
+                   | 'COLUMN_SET' 'FOR' 'ALL_SPARSE_COLUMNS'
+                   | 'GENERATED' 'ALWAYS' 'AS' ( 'ROW' | 'TRANSACTION_ID' | 'SEQUENCE_NUMBER' ) ( 'START' | 'END' ) 'HIDDEN'?
                    | 'HIDDEN'
+                   | 'MASKED' 'WITH' '(' 'FUNCTION' '=' string_literal ')'
+                   | 'ENCRYPTED' 'WITH' '(' table_option ( ',' table_option )* ')'
                    | column_constraint
-                   | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )?
+                   | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'HASH'? index_with? storage?
+
+not_for_replication ::= 'NOT' 'FOR' 'REPLICATION'
 
 column_constraint ::= ( 'CONSTRAINT' identifier )?
                       ( 'DEFAULT' default_value
-                      | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) ( 'CLUSTERED' | 'NONCLUSTERED' )?
-                      | 'CHECK' '(' expression ')'
+                      | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? index_with? storage?
+                      | 'CHECK' not_for_replication? '(' expression ')'
                       | ( 'FOREIGN' 'KEY' )? references )
 
-/* DEFAULT 0, DEFAULT 'x', DEFAULT (getdate()), DEFAULT NEWID(), DEFAULT CURRENT_TIMESTAMP */
+clustering ::= ( 'CLUSTERED' | 'NONCLUSTERED' ) 'HASH'?
+
+/* WITH (FILLFACTOR = 80), WITH (BUCKET_COUNT = 1024) for HASH, legacy WITH FILLFACTOR = 80 */
+index_with ::= 'WITH' ( '(' table_option ( ',' table_option )* ')' | 'FILLFACTOR' '=' integer )
+
+/* DEFAULT 0, DEFAULT 'x', DEFAULT N'x', DEFAULT (getdate()), DEFAULT NEWID(), DEFAULT CURRENT_TIMESTAMP,
+   DEFAULT dateadd(day, 1, getdate()) */
 default_value ::= '(' expression ')' | ( '-' | '+' )? number | string_literal | 'NULL' | 'CURRENT_TIMESTAMP'
-                | identifier '(' expression? ')'
+                | word '(' ( expression ( ',' expression )* )? ')'
 
 computed_column ::= identifier 'AS' expression ( 'PERSISTED' ( 'NOT' 'NULL' )? )? column_constraint*
 
 table_constraint ::= ( 'CONSTRAINT' identifier )?
-                     ( ( 'PRIMARY' 'KEY' | 'UNIQUE' ) ( 'CLUSTERED' | 'NONCLUSTERED' )? key_list
-                       ( 'WITH' '(' table_option ( ',' table_option )* ')' )? ( 'ON' identifier )?
+                     ( ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list index_with? storage?
                      | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references
-                     | 'CHECK' '(' expression ')' )
+                     | 'CHECK' not_for_replication? '(' expression ')' )
 
-table_index ::= 'INDEX' identifier 'UNIQUE'? ( 'CLUSTERED' | 'NONCLUSTERED' )? key_list
-              | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' key_list?
+/* INDEX ix (a) INCLUDE (b) WHERE a > 0 WITH (FILLFACTOR = 80) ON fg */
+table_index ::= 'INDEX' identifier 'UNIQUE'? clustering? key_list
+                /* @since 15 */ ( 'INCLUDE' '(' identifier ( ',' identifier )* ')' )? ( 'WHERE' expression )? index_with? storage?
+              | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' key_list? index_with? storage?
 
 key_list ::= '(' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )* ')'
 
 references ::= 'REFERENCES' table_name ( '(' identifier ( ',' identifier )* ')' )?
-               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )* ( 'NOT' 'FOR' 'REPLICATION' )?
+               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )* not_for_replication?
 
 ref_action ::= 'NO' 'ACTION' | 'CASCADE' | 'SET' ( 'NULL' | 'DEFAULT' )
 
-/* DATA_COMPRESSION = PAGE, MEMORY_OPTIMIZED = ON,
-   SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t_history), LEDGER = ON (2022) */
-table_option ::= identifier '=' ( 'ON' ( '(' history_option ( ',' history_option )* ')' )? | 'OFF' | integer | identifier )
+/* DATA_COMPRESSION = PAGE, MEMORY_OPTIMIZED = ON, DURABILITY = SCHEMA_ONLY,
+   SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t_history), LEDGER = ON (APPEND_ONLY = ON) (2022),
+   ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k, ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = '...') */
+table_option ::= ( word | 'FILLFACTOR' ) '=' ( 'ON' ( '(' history_option ( ',' history_option )* ')' )? | 'OFF' | integer | identifier | string_literal )
+               | 'DATA_COMPRESSION' '=' identifier ( 'ON' 'PARTITIONS' '(' expression ( ',' expression )* ')' )?
 
-history_option ::= identifier '=' ( identifier ( '.' identifier )? | 'ON' | 'OFF' | integer identifier? )
+history_option ::= word '=' ( identifier ( '.' identifier )? | 'ON' | 'OFF' | integer identifier? )

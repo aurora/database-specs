@@ -8,7 +8,8 @@ SELECT
     END                                                   AS table_type,
     CAST(NULL AS CHAR)                                    AS partition_of,
     t.ENGINE                                              AS storage_engine,
-    t.TABLE_ROWS                                          AS row_estimate,
+    CASE WHEN t.TABLE_TYPE = 'VIEW' THEN NULL
+         ELSE t.TABLE_ROWS END                            AS row_estimate,
     t.DATA_LENGTH                                         AS data_bytes,
     t.INDEX_LENGTH                                        AS index_bytes,
     t.TABLE_COLLATION                                     AS collation,

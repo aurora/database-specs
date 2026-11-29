@@ -29,7 +29,7 @@ comparison_operator ::= '=' | '!=' | '<>' | '<' | '<=' | '>' | '>='
 
 value_expr ::= match_against | function_call | identifier | literal
 
-function_call ::= identifier '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
+function_call ::= word '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
 
 literal ::= string_literal | '-'? number
 

@@ -1,6 +1,6 @@
 /* Manticore - CREATE TABLE (25 - 32), after the ddl parser (src/ddl.y): full-text fields (TEXT) and
    attributes with their types and options, table settings as name = 'value' pairs, CREATE TABLE ... LIKE.
-   Built-ins: identifier, string_literal, integer, number. */
+   Built-ins: identifier, word, string_literal, integer. */
 
 create_table ::= 'CREATE' 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
                  ( ( '(' column ( ',' column )* ')' )? table_setting*
@@ -13,17 +13,24 @@ table_name ::= ( identifier ':' )? identifier
 column ::= identifier column_type column_option*
 
 /* TEXT = full-text field (stored and indexed unless INDEXED / STORED narrows it); STRING = string attribute,
-   with INDEXED / ATTRIBUTE also a field */
+   with INDEXED / ATTRIBUTE also a field. Other type names (int, uint, bigint, float, bool, timestamp, json,
+   multi, multi64, float_vector, float_vector_array (29.9+)) are names checked by the server: an unknown
+   one is an error ("unknown column type") */
 column_type ::= ( 'TEXT' | 'STRING' ) field_flag*
               | 'BIT' '(' integer ')'
-              | identifier
+              | word
 
 field_flag ::= 'INDEXED' | 'STORED' | 'ATTRIBUTE'
 
-/* engine='columnar', secondary_index='0', fast_fetch='0', knn_type='hnsw', knn_dims='4',
-   hnsw_similarity='l2', model_name='...', from='title' (auto embeddings), ... */
-column_option ::= identifier '=' string_literal
+/* the parser knows a fixed list of column options; all values are quoted strings */
+column_option ::= column_option_name '=' string_literal
+
+column_option_name ::= 'ENGINE' | 'FAST_FETCH' | 'SECONDARY_INDEX' | 'HASH'
+                     | 'KNN_TYPE' | 'KNN_DIMS' | 'HNSW_SIMILARITY' | 'HNSW_M' | 'HNSW_EF_CONSTRUCTION' | 'QUANTIZATION'
+                     | 'MODEL_NAME' | 'FROM' | 'API_KEY' | 'API_URL' | 'API_TIMEOUT' | 'CACHE_PATH' | 'USE_GPU'
+                     | /* @since 29.9 */ ( 'CHUNK_STRATEGY' | 'MAX_CHUNKS' | 'MAX_TOKENS' | 'OVERLAP_TOKENS' | 'MAX_INPUT_TOKENS' )
 
 /* morphology='stem_en', min_infix_len='2', rt_mem_limit='256M', engine='columnar',
-   type='distributed' local='t1' local='t2', type='percolate', ... */
-table_setting ::= identifier '=' ( string_literal | integer )
+   type='distributed' local='t1' local='t2', type='percolate', ... - values are quoted strings,
+   settings are separated by spaces (not commas) */
+table_setting ::= identifier '=' string_literal

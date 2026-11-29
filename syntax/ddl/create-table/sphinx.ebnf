@@ -1,0 +1,21 @@
+/* Sphinx 3 - CREATE TABLE (3.x; Sphinx 2 has none: indexes are defined in the config file), after the
+   manual's "CREATE TABLE syntax" section: RT indexes in datadir mode. Columns follow the id / fields /
+   attributes order: the id column first (id BIGINT; observed as required on 3.9.1), at least one
+   full-text field, then attributes. No IF NOT EXISTS. Built-ins: identifier, word, string_literal, integer. */
+
+create_table ::= 'CREATE' 'TABLE' identifier
+                 '(' 'ID' word ',' field ( ',' field )* ( ',' attribute )* ')'
+                 ( 'OPTION' option ( ',' option )* )?
+
+/* FIELD: indexed, not stored; FIELD_STRING: also kept as a string attribute; STORED keeps the text in DocStore */
+field ::= identifier ( 'FIELD' | 'FIELD_STRING' ) field_flag*
+
+field_flag ::= 'INDEXED' | 'STORED' | 'HIGHLIGHTED'
+
+/* UINT, UINT:N bitfields (1 - 31), BIGINT, FLOAT, BOOL, STRING, BLOB, JSON, UINT_SET, BIGINT_SET,
+   arrays INT[N] / INT8[N] / FLOAT[N] - type names are names checked by the server */
+attribute ::= identifier ( 'UINT' ( ':' integer )? | word ( '[' integer ']' )? )
+
+/* index settings from the config reference: rt_mem_limit = 256M, min_prefix_len = 3,
+   charset_table = 'english, 0..9', stopwords = 'a.txt b.txt' */
+option ::= identifier '=' ( string_literal | integer identifier? | identifier )

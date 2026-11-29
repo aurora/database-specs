@@ -64,16 +64,18 @@ rules:
             "docs-page:sphinx3: ALTER COLUMN syntax"]
     status: covered
     specs: ["operation:ddl.add-column", "operation:ddl.drop-column"]
-  - match: ["docs-page:sphinx3: Schemas: CREATE TABLE", "docs-page:sphinx3: CREATE TABLE syntax", "docs-page:sphinx3: DROP TABLE syntax",
-            "docs-page:sphinx3: CREATE and DROP index performance"]
+  - match: ["docs-page:sphinx3: Schemas: CREATE TABLE", "docs-page:sphinx3: CREATE TABLE syntax"]
     status: covered
-    specs: ["operation:introspection.table-ddl", "operation:ddl.drop-table"]
+    specs: ["syntax:ddl.create-table", "operation:introspection.table-ddl"]
+  - match: ["docs-page:sphinx3: DROP TABLE syntax", "docs-page:sphinx3: CREATE and DROP index performance"]
+    status: covered
+    specs: ["operation:ddl.drop-table"]
   - match: ["docs-page:sphinx3: Schemas*", "docs-page:sphinx3: `*` directive", "docs-page:conf-*", "docs-page:confgroup-*",
             "docs-page:fields: *", "docs-page:attributes: *", "docs-page:mva: *", "docs-page:rt-*"]
     status: open
+    reason: "Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec."
 
   # --- introspection, session, transactions ---------------------------------------------------------------
-    reason: "syntax ddl.create-table has no Sphinx grammar yet (Sphinx 2.x has no CREATE TABLE; Sphinx 3 not covered)."
   - match: ["sphinxql:show_tables: *", "docs-page:sphinxql-show-tables: *"]
     status: covered
     specs: ["query:introspection.list-tables"]

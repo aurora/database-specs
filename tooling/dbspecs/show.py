@@ -179,7 +179,7 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
         grammar = grammar.for_version(version)
     res.update({"engine": engine, "version": version, "start": g["start"], "notes": g.get("notes", []),
                 "ebnf": grammar_to_ebnf(grammar),
-                "builtins": "identifier, string_literal, integer, expression (loose: balanced tokens)"})
+                "builtins": "identifier (not reserved), word (no grammar keyword), string_literal, integer, number, expression (loose: balanced tokens), tokens (balanced, with commas)"})
     if version:
         res["examples"] = [{"sql": ex["sql"], "expect": ex["expect"]} for _, ex in examples_for(syn, engine, version)]
     if sql is not None:

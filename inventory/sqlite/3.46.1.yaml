@@ -16,12 +16,21 @@ sources:
   files:
   - pragma_function_list
   - pragma_pragma_list
+  - pragma_module_list
+  - pragma_collation_list
 notes:
 - 'Grammar: the Lemon grammar src/parse.y at the release tag (optional SQLITE_OMIT_* parts included); keywords from tool/mkkeywordhash.c
-  (tokens such as LIKE_KW / JOIN_KW stand for several words).'
-- 'func: / opt:PRAGMA: items are read from pragma_function_list / pragma_pragma_list of the library that runs the tests (3.30+;
-  extensions loaded by the build, such as JSON or FTS5, are included). Grammar items ending in (name) are words the actions
-  compare a name with (WITHOUT ROWID, STRICT).'
+  (tokens such as LIKE_KW / JOIN_KW stand for several words). Alternatives inside %ifdef SQLITE_ENABLE_* carry a condition:
+  they exist only in builds with that option (WITHIN GROUP, UPDATE / DELETE ... ORDER BY LIMIT).'
+- 'func: / opt: / module: items come from the library build that runs the tests (docker.io/library/python:3.13-slim-trixie):
+  functions, pragmas and modules depend on compile options and loaded extensions, not only on the version (e.g. SOUNDEX, GEOPOLY_*,
+  FTS5 test functions).'
+- 'Not inventoried: words the C code compares (STORED / VIRTUAL of generated columns, REINDEX EXPRESSIONS, JOIN_KW combinations),
+  implicit names (rowid, excluded, new / old, sqlite_schema, sqlite_sequence, ...), STRICT type names, PRAGMA values, date
+  modifiers and strftime codes, number literal forms, FTS5 table options / commands / query language, pragmas that pragma_pragma_list
+  omits (debug builds), and grammar alternatives without a keyword of their own.'
+- 'func: / opt:PRAGMA: / opt:COLLATE: / module: items are read from pragma_function_list / pragma_pragma_list / pragma_collation_list
+  / pragma_module_list (3.30+). Grammar items ending in (name) are words the actions compare a name with (WITHOUT ROWID, STRICT).'
 - 'docs: items come from the current SQL language index on sqlite.org (names and links only): it describes the newest release,
   not this version.'
 items:
@@ -412,12 +421,14 @@ items:
 - id: 'sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>'
   kind: grammar
   parser: sql
+  condition: SQLITE_ENABLE_UPDATE_DELETE_LIMIT
 - id: 'sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>'
   kind: grammar
   parser: sql
 - id: 'sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>'
   kind: grammar
   parser: sql
+  condition: SQLITE_ENABLE_UPDATE_DELETE_LIMIT
 - id: 'sql:cmd: ALTER TABLE <add_column_fullname> ADD <kwcolumn_opt> <columnname> <carglist>'
   kind: grammar
   parser: sql
@@ -1547,6 +1558,38 @@ items:
   kind: option
 - id: 'opt:PRAGMA: WRITABLE_SCHEMA'
   kind: option
+- id: 'opt:COLLATE: BINARY'
+  kind: option
+- id: 'opt:COLLATE: NOCASE'
+  kind: option
+- id: 'opt:COLLATE: RTRIM'
+  kind: option
+- id: module:DBSTAT
+  kind: module
+- id: module:FTS3
+  kind: module
+- id: module:FTS3TOKENIZE
+  kind: module
+- id: module:FTS4
+  kind: module
+- id: module:FTS4AUX
+  kind: module
+- id: module:FTS5
+  kind: module
+- id: module:FTS5VOCAB
+  kind: module
+- id: module:JSON_EACH
+  kind: module
+- id: module:JSON_TREE
+  kind: module
+- id: module:RTREE
+  kind: module
+- id: module:RTREE_I32
+  kind: module
+- id: module:SQLITE_DBPAGE
+  kind: module
+- id: module:SQLITE_STMT
+  kind: module
 - id: 'docs:SQL language: SQL keywords'
   kind: docs
   url: https://www.sqlite.org/lang_keywords.html
@@ -1637,6 +1680,9 @@ items:
 - id: 'docs:SQL language: ON CONFLICT clause'
   kind: docs
   url: https://www.sqlite.org/lang_conflict.html
+- id: 'docs:SQL language: PRAGMA'
+  kind: docs
+  url: https://www.sqlite.org/pragma.html#syntax
 - id: 'docs:SQL language: REINDEX'
   kind: docs
   url: https://www.sqlite.org/lang_reindex.html

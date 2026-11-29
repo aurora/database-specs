@@ -125,13 +125,48 @@ def parse_lemon(text: str) -> dict[str, list[list[str]]]:
     Directives (%type, %include {...}, %ifdef ...) and actions are dropped; X|Y multi-terminals
     stay one token. Optional SQLITE_OMIT_* blocks are kept (default builds have them)."""
     body = _strip_actions(_strip_c(text))
-    body = re.sub(r"(?m)^%.*$", " ", body)
+    # remember which lines sit inside %ifdef / %if SQLITE_ENABLE_* (features of some builds only)
+    lines, stack, cond_at = body.splitlines(keepends=True), [], []
+    for line in lines:
+        m = re.match(r"^%(ifdef|ifndef|if|else|endif)\b\s*(.*)", line)
+        if m:
+            if m.group(1) in ("ifdef", "if"):
+                flag = re.search(r"SQLITE_ENABLE_\w+", m.group(2))
+                stack.append(flag.group(0) if flag else None)
+            elif m.group(1) == "ifndef":
+                stack.append(None)
+            elif m.group(1) == "else" and stack:
+                stack[-1] = None  # the branch without the option is the standard form
+            elif m.group(1) == "endif" and stack:
+                stack.pop()
+            cond_at.append(None)
+            continue
+        cond_at.append(next((c for c in reversed(stack) if c), None))
+    offsets, pos = [], 0
+    for line in lines:
+        offsets.append(pos)
+        pos += len(line)
+    body = re.sub(r"(?m)^%.*$", lambda m: " " * len(m.group(0)), body)
     rules: dict[str, list[list[str]]] = {}
+    unconditional: set = set()
+    import bisect
     for m in re.finditer(r"([a-z_][a-z0-9_]*)(?:\(\w+\))?\s*::=([^.]*)\.", body):
         rhs = re.sub(r"\(\w+\)", "", m.group(2))
         toks = re.findall(r"[A-Za-z_][A-Za-z0-9_]*(?:\|[A-Za-z_][A-Za-z0-9_]*)*", rhs)
-        rules.setdefault(m.group(1), []).append([f"'{LEMON_PUNCT[t]}'" if t in LEMON_PUNCT else t for t in toks])
+        alt = [f"'{LEMON_PUNCT[t]}'" if t in LEMON_PUNCT else t for t in toks]
+        rules.setdefault(m.group(1), []).append(alt)
+        cond = cond_at[bisect.bisect_right(offsets, m.start()) - 1] if lines else None
+        key = (m.group(1), tuple(alt))
+        if cond and key not in unconditional:
+            LEMON_CONDITIONS[key] = cond
+        elif not cond:  # the same form also exists without the option
+            unconditional.add(key)
+            LEMON_CONDITIONS.pop(key, None)
     return rules
+
+
+# (rule, alternative) -> compile option the alternative depends on (filled by parse_lemon)
+LEMON_CONDITIONS: dict[tuple[str, tuple[str, ...]], str] = {}
 
 
 # SQLite token names of punctuation and operators -> the characters they stand for
@@ -232,7 +267,10 @@ def grammar_items(parser: str, grammar: str, lexer: str | None, keywords: dict[s
             sigil = any(t in SIGIL_TOKENS for t in alt)
             lead = len(alt) > 1 and alt[0] in keyword_rules
             if kws or punct or sigil or lead or (tokens and len(alt) > 1 and not keywords):
-                items.append({"id": f"{parser}:{rule}: {form}", "kind": "grammar", "parser": parser})
+                item = {"id": f"{parser}:{rule}: {form}", "kind": "grammar", "parser": parser}
+                if LEMON_CONDITIONS.get((rule, tuple(alt))):
+                    item["condition"] = LEMON_CONDITIONS[(rule, tuple(alt))]
+                items.append(item)
     # names the actions compare an identifier with (ALGORITHM = INSTANT, FORMAT = TREE): words of the
     # language that the grammar itself reads as <ident>
     for rule, names in (lemon_values(grammar) if "%token_prefix" in grammar else identifier_values(grammar)).items():
@@ -685,6 +723,8 @@ SQLITE_KEYWORDS = "tool/mkkeywordhash.c"
 SQLITE_DOCS = "https://www.sqlite.org/lang.html"
 SQLITE_FUNCTIONS_SQL = "SELECT DISTINCT name FROM pragma_function_list ORDER BY 1"   # 3.30+
 SQLITE_PRAGMAS_SQL = "SELECT name FROM pragma_pragma_list ORDER BY 1"                # 3.30+
+SQLITE_MODULES_SQL = "SELECT name FROM pragma_module_list ORDER BY 1"                 # 3.30+
+SQLITE_COLLATIONS_SQL = "SELECT name FROM pragma_collation_list ORDER BY 1"
 
 
 def parse_sqlite_keywords(text: str) -> dict[str, str]:
@@ -699,12 +739,13 @@ def parse_sqlite_keywords(text: str) -> dict[str, str]:
 def sqlite_docs_items(html: str) -> list[dict]:
     """Statement / clause pages of the SQL language index (lang.html): names and links only."""
     items = []
-    for href, title in re.findall(r"""href=['"]((?:lang_[a-z_]+|pragma|json1|windowfunctions|gencol|fts5|rtree)\.html)['"]>([^<]+)<""", html):
+    for href, title in re.findall(r"""href=['"]((?:lang_[a-z_]+|pragma|json1|windowfunctions)\.html(?:#[\w-]+)?)['"]>([^<]+)<""", html):
         items.append({"id": f"docs:SQL language: {' '.join(title.split())}", "kind": "docs", "url": f"https://www.sqlite.org/{href}"})
     return items
 
 
-def generate_sqlite(version: str, functions: list[tuple] | None, pragmas: list[tuple] | None) -> dict:
+def generate_sqlite(version: str, functions: list[tuple] | None, pragmas: list[tuple] | None,
+                    modules: list[tuple] | None = None, collations: list[tuple] | None = None, build: str = "") -> dict:
     commit = resolve_commit(SQLITE_REPO, f"version-{version}")
     tokens = parse_sqlite_keywords(fetch(SQLITE_REPO, commit, SQLITE_KEYWORDS))
     grammar = fetch(SQLITE_REPO, commit, SQLITE_GRAMMAR)
@@ -713,15 +754,20 @@ def generate_sqlite(version: str, functions: list[tuple] | None, pragmas: list[t
     kw_items = [{"id": f"kw:{w}", "kind": "keyword"} for w in words]
     funcs = [{"id": f"func:{name.upper()}", "kind": "function"} for (name,) in (functions or [])]
     prag = [{"id": f"opt:PRAGMA: {name.upper()}", "kind": "option"} for (name,) in (pragmas or [])]
+    prag += [{"id": f"opt:COLLATE: {name.upper()}", "kind": "option"} for (name,) in (collations or [])]
+    mods = [{"id": f"module:{name.upper()}", "kind": "module"} for (name,) in (modules or [])
+            if not name.startswith("pragma_")]  # eponymous pragma_* tables are the PRAGMAs above
     req = urllib.request.Request(SQLITE_DOCS, headers={"User-Agent": "dbspecs-inventory"})
     with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
         docs = sqlite_docs_items(resp.read().decode("utf-8", "replace"))
     unique = {}
-    for it in kw_items + sorted(items, key=lambda i: i["id"]) + funcs + prag + docs:
+    for it in kw_items + sorted(items, key=lambda i: i["id"]) + funcs + prag + mods + docs:
         unique.setdefault(it["id"], it)
     notes = [
-        "Grammar: the Lemon grammar src/parse.y at the release tag (optional SQLITE_OMIT_* parts included); keywords from tool/mkkeywordhash.c (tokens such as LIKE_KW / JOIN_KW stand for several words).",
-        "func: / opt:PRAGMA: items are read from pragma_function_list / pragma_pragma_list of the library that runs the tests (3.30+; extensions loaded by the build, such as JSON or FTS5, are included). Grammar items ending in (name) are words the actions compare a name with (WITHOUT ROWID, STRICT).",
+        "Grammar: the Lemon grammar src/parse.y at the release tag (optional SQLITE_OMIT_* parts included); keywords from tool/mkkeywordhash.c (tokens such as LIKE_KW / JOIN_KW stand for several words). Alternatives inside %ifdef SQLITE_ENABLE_* carry a condition: they exist only in builds with that option (WITHIN GROUP, UPDATE / DELETE ... ORDER BY LIMIT).",
+        f"func: / opt: / module: items come from the library build that runs the tests ({build or 'unknown build'}): functions, pragmas and modules depend on compile options and loaded extensions, not only on the version (e.g. SOUNDEX, GEOPOLY_*, FTS5 test functions).",
+        "Not inventoried: words the C code compares (STORED / VIRTUAL of generated columns, REINDEX EXPRESSIONS, JOIN_KW combinations), implicit names (rowid, excluded, new / old, sqlite_schema, sqlite_sequence, ...), STRICT type names, PRAGMA values, date modifiers and strftime codes, number literal forms, FTS5 table options / commands / query language, pragmas that pragma_pragma_list omits (debug builds), and grammar alternatives without a keyword of their own.",
+        "func: / opt:PRAGMA: / opt:COLLATE: / module: items are read from pragma_function_list / pragma_pragma_list / pragma_collation_list / pragma_module_list (3.30+). Grammar items ending in (name) are words the actions compare a name with (WITHOUT ROWID, STRICT).",
         "docs: items come from the current SQL language index on sqlite.org (names and links only): it describes the newest release, not this version.",
     ]
     if functions is None:
@@ -733,7 +779,7 @@ def generate_sqlite(version: str, functions: list[tuple] | None, pragmas: list[t
         "sources": [
             {"kind": "grammar", "repository": SQLITE_REPO, "commit": commit, "files": [SQLITE_GRAMMAR, SQLITE_KEYWORDS]},
             {"kind": "docs-index", "files": [SQLITE_DOCS]},
-            {"kind": "server", "files": ["pragma_function_list", "pragma_pragma_list"]},
+            {"kind": "server", "files": ["pragma_function_list", "pragma_pragma_list", "pragma_module_list", "pragma_collation_list"]},
         ],
         "notes": notes,
         "items": list(unique.values()),

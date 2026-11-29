@@ -164,6 +164,16 @@ items:
     priority: medium
     engines: [mysql, mariadb]
     notes: ["Counterpart of fulltext.manticore-query; referenced from the lexical specs' embedded_languages."]
+  - id: fulltext.sqlite-fts5-query
+    kind: syntax
+    title: FTS5 query language inside MATCH (AND / OR / NOT, NEAR(), column filters, prefix *, ^)
+    priority: low
+    engines: [sqlite]
+  - id: ddl.create-virtual-table
+    kind: syntax
+    title: CREATE VIRTUAL TABLE with the module arguments of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands
+    priority: low
+    engines: [sqlite]
   - id: fulltext.postgresql-tsquery
     kind: syntax
     title: tsquery / websearch_to_tsquery input syntax

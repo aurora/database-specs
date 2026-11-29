@@ -37,7 +37,7 @@ implementations:
     - status: supported
       template: "DROP INDEX {{#schema}}{{schema}}.{{/schema}}{{index}}"
       transactional: true
-      caveats: ["sqlite_autoindex_* indexes of constraints cannot be dropped."]
+      caveats: ["sqlite_autoindex_* indexes of constraints cannot be dropped.", "DROP INDEX IF EXISTS [schema.]i is a no-op when the index is missing; the template does not generate it."]
       sources: [{ evidence: tested }]
   manticore:
     - status: unsupported

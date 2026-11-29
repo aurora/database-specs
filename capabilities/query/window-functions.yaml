@@ -32,7 +32,9 @@ support:
       status: unsupported
     - since: "3.25"
       status: supported
-      notes: ["GROUPS frames, EXCLUDE and FILTER on window aggregates since 3.28."]
+      notes:
+        - "GROUPS frames and EXCLUDE since 3.28 (3.27.2: syntax error). FILTER on window aggregates already works on 3.27.2 (observed); FILTER on plain aggregates (without OVER) since 3.30."
+        - "Named windows (WINDOW w AS (...), OVER w) work on 3.27.2; window chaining (OVER (w ROWS ...)) is a syntax error there (observed), newer versions accept it."
   manticore:
     - status: unsupported
       notes: ["Grouping is GROUP BY / GROUP n BY / WITHIN GROUP ORDER BY and FACET; no OVER()."]

@@ -7,6 +7,39 @@
 engine: sqlite
 
 rules:
+  # --- corrections from the SQLite audit (before the generic rules) --------------------------------
+  - match: ["sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP *"]
+    status: planned
+    roadmap: dml.select
+    reason: "Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested)."
+  - match: ["sql:term: *"]
+    status: planned
+    roadmap: dml.select
+    reason: "Literal values of expr (expr ::= term), not only column defaults."
+  - match: ["sql:orconf: *", "docs:SQL language: ON CONFLICT clause"]
+    status: planned
+    roadmap: dml.insert
+    reason: "INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype."
+  - match: ["sql:expr: <expr> -> <expr>"]
+    status: planned
+    roadmap: query.json
+  - match: ["sql:joinop: *"]
+    status: planned
+    roadmap: query.full-outer-join
+    reason: "RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select."
+  - match: ["sql:filter_clause: *"]
+    status: planned
+    roadmap: dml.select
+    reason: "FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions."
+  - match: ["func:SQLITE_VERSION", "func:LAST_INSERT_ROWID", "func:GROUP_CONCAT", "func:BM25", "func:HIGHLIGHT", "func:SNIPPET"]
+    status: planned
+    roadmap: lexical.functions
+    reason: "Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search."
+  - match: ["func:FTS5_DECODE*", "func:FTS5_EXPR*", "func:FTS5_FOLD", "func:FTS5_ISALNUM", "func:FTS5_ROWID", "func:RTREENODE",
+            "func:RTREEDEPTH", "func:RTREECHECK", "func:GEOPOLY_DEBUG"]
+    status: out-of-scope
+    reason: "Debug / test functions of FTS5, R*Tree and Geopoly, present only in some builds (3.34.1 Debian, 3.53.1 local)."
+
   # --- specs that exist ---------------------------------------------------------------------------
   - match: ["sql:cmd: <createkw> <uniqueflag> INDEX *", "sql:uniqueflag: *", "sql:sortorder: *", "sql:collate: *",
             "docs:SQL language: CREATE INDEX"]
@@ -34,8 +67,12 @@ rules:
             "sql:cmd: ALTER TABLE <fullname> ALTER <kwcolumn_opt> <nm> DROP NOT NULL"]
     status: covered
     specs: ["operation:ddl.set-column-nullable"]
+  - match: ["sql:cmd: ALTER TABLE <fullname> DROP CONSTRAINT *"]
+    status: covered
+    specs: ["capability:ddl.check-constraints", "operation:ddl.set-column-nullable"]
+    reason: "Drops named CHECK and NOT NULL constraints (observed 3.53.1); named UNIQUE / REFERENCES are refused there."
   - match: ["sql:cmd: ALTER TABLE <fullname> ADD CHECK *", "sql:cmd: ALTER TABLE <fullname> ADD CONSTRAINT <nm> CHECK *",
-            "sql:cmd: ALTER TABLE <fullname> DROP CONSTRAINT *", "sql:ccons: CHECK *", "sql:tcons: CHECK *"]
+            "sql:ccons: CHECK *", "sql:tcons: CHECK *"]
     status: covered
     specs: ["capability:ddl.check-constraints"]
   - match: ["sql:explain: *", "sql:ecmd: *", "docs:SQL language: EXPLAIN"]
@@ -45,7 +82,7 @@ rules:
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive"]
   - match: ["sql:over_clause: *", "sql:window*", "sql:windowdefn: *", "sql:part_opt: *", "sql:frame_*", "sql:range_or_rows: *",
-            "sql:filter_clause: *", "sql:filter_opt: *", "docs:SQL language: window functions"]
+            "sql:filter_opt: *", "docs:SQL language: window functions"]
     status: covered
     specs: ["capability:query.window-functions"]
   - match: ["sql:limit_opt: *"]
@@ -70,18 +107,19 @@ rules:
   - match: ["docs:SQL language: ALTER TABLE"]
     status: planned
     roadmap: ddl.alter-table
+    reason: "The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned."
   - match: ["sql:create_table*", "sql:createkw: *", "sql:temp: *", "sql:ifnotexists: *", "sql:table_option*", "sql:ccons: *", "sql:tcons: *",
             "sql:autoinc: *", "sql:generated: *", "sql:typetoken: *", "sql:refarg: *", "sql:refact: *", "sql:defer_subclause: *",
-            "sql:init_deferred_pred_opt: *", "sql:onconf: *", "sql:orconf: *", "sql:resolvetype: *", "sql:eidlist_opt: *",
-            "sql:plus_num: *", "sql:minus_num: *", "sql:term: *", "docs:SQL language: CREATE TABLE",
-            "docs:SQL language: ON CONFLICT clause"]
+            "sql:init_deferred_pred_opt: *", "sql:onconf: *", "sql:resolvetype: *", "sql:eidlist_opt: *",
+            "sql:plus_num: *", "sql:minus_num: *", "docs:SQL language: CREATE TABLE"]
     status: planned
     roadmap: ddl.create-table
     reason: "Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master."
   - match: ["sql:create_vtab: *", "sql:cmd: <create_vtab> *", "sql:vtabargtoken: *", "sql:anylist: *", "sql:lp: *",
-            "docs:SQL language: CREATE VIRTUAL TABLE"]
-    status: open
-    reason: "Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5)."
+            "docs:SQL language: CREATE VIRTUAL TABLE", "module:*"]
+    status: planned
+    roadmap: ddl.create-virtual-table
+    reason: "capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec."
   - match: ["sql:cmd: <createkw> <temp> VIEW *", "sql:cmd: DROP VIEW *", "docs:SQL language: CREATE VIEW", "docs:SQL language: DROP VIEW"]
     status: planned
     roadmap: ddl.create-view
@@ -100,10 +138,12 @@ rules:
   - match: ["sql:cmd: <with> UPDATE *", "sql:setlist: *", "docs:SQL language: UPDATE"]
     status: planned
     roadmap: dml.update
+    reason: "Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item)."
   - match: ["sql:cmd: <with> DELETE *", "docs:SQL language: DELETE"]
     status: planned
     roadmap: dml.delete
-  - match: ["sql:oneselect: *", "sql:selcollist: *", "sql:from: *", "sql:seltablist: *", "sql:joinop: *", "sql:on_opt: *",
+    reason: "Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item)."
+  - match: ["sql:oneselect: *", "sql:selcollist: *", "sql:from: *", "sql:seltablist: *", "sql:on_opt: *",
             "sql:on_using: *", "sql:using_opt: *", "sql:indexed_by: *", "sql:indexed_opt: *", "sql:where_opt: *", "sql:groupby_opt: *",
             "sql:having_opt: *", "sql:orderby_opt: *", "sql:nulls: *", "sql:distinct: *", "sql:multiselect_op: *", "sql:as: *",
             "sql:xfullname: *", "sql:fullname: *", "sql:dbnm: *", "sql:nm: *", "sql:expr: *", "sql:case_*", "sql:between_op: *",
@@ -127,7 +167,27 @@ rules:
             "docs:SQL language: ROLLBACK TRANSACTION"]
     status: planned
     roadmap: transactions.control
-  - match: ["sql:cmd: PRAGMA *", "sql:nmnum: *", "opt:PRAGMA: *"]
+  - match: ["opt:PRAGMA: TABLE_INFO", "opt:PRAGMA: TABLE_XINFO", "opt:PRAGMA: INDEX_LIST", "opt:PRAGMA: INDEX_XINFO",
+            "opt:PRAGMA: FOREIGN_KEY_LIST", "opt:PRAGMA: FOREIGN_KEYS", "opt:PRAGMA: DATABASE_LIST", "opt:PRAGMA: ENCODING",
+            "opt:PRAGMA: TABLE_LIST"]
+    status: covered
+    specs: ["query:introspection.list-columns", "query:introspection.list-indexes", "query:introspection.list-constraints",
+            "query:introspection.list-foreign-keys", "query:introspection.list-schemas", "query:introspection.list-tables"]
+    reason: "Pragma functions the tested SQLite query variants read (pragma_table_info, pragma_index_list, ...)."
+  - match: ["opt:PRAGMA: COLLATION_LIST", "opt:COLLATE: *"]
+    status: planned
+    roadmap: introspection.list-collations
+  - match: ["opt:PRAGMA: INTEGRITY_CHECK", "opt:PRAGMA: QUICK_CHECK", "opt:PRAGMA: FOREIGN_KEY_CHECK", "opt:PRAGMA: OPTIMIZE",
+            "opt:PRAGMA: INCREMENTAL_VACUUM", "opt:PRAGMA: WAL_CHECKPOINT", "opt:PRAGMA: SHRINK_MEMORY"]
+    status: planned
+    roadmap: admin.table-maintenance
+  - match: ["opt:PRAGMA: READ_UNCOMMITTED"]
+    status: planned
+    roadmap: transactions.isolation-levels
+  - match: ["opt:PRAGMA: FUNCTION_LIST", "opt:PRAGMA: MODULE_LIST"]
+    status: planned
+    roadmap: lexical.functions
+  - match: ["sql:cmd: PRAGMA *", "sql:nmnum: *", "opt:PRAGMA: *", "docs:SQL language: PRAGMA"]
     status: planned
     roadmap: introspection.server-variables
     reason: "PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...)."

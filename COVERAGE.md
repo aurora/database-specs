@@ -142,11 +142,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 711 | 3757 | 20 | 272 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 372 | 294 | 75 | 120 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 40 | 223 | 166 | 22 |  |
-| sqlite | 3.27.2 | 421 (136 / 243 / 0 / 0 / 42) | 194 | 221 | 6 |  |  |
-| sqlite | 3.34.1 | 605 (145 / 252 / 101 / 65 / 42) | 217 | 382 | 6 |  |  |
-| sqlite | 3.40.1 | 649 (147 / 265 / 129 / 66 / 42) | 228 | 415 | 6 |  |  |
-| sqlite | 3.46.1 | 669 (147 / 266 / 148 / 66 / 42) | 228 | 435 | 6 |  |  |
-| sqlite | 3.53.1 | 700 (148 / 272 / 172 / 66 / 42) | 234 | 460 | 6 |  |  |
+| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 194 | 231 |  |  |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 224 | 387 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 236 | 426 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 236 | 447 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 242 | 468 |  | 4 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -1447,106 +1447,150 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5). | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `dml.select` | 76 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 51 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: COLLATE <ids>`; `sql:ccons: CONSTRAINT <nm>` |
+| planned | roadmap `dml.select` | 72 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 47 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: COLLATE <ids>`; `sql:ccons: CONSTRAINT <nm>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
 | planned | roadmap `transactions.control` | 12 | `sql:cmd: BEGIN <transtype> <trans_opt>`; `sql:cmd: COMMIT\|END <trans_opt>`; `sql:cmd: ROLLBACK <trans_opt>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> <select> <upsert>`; `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> DEFAULT VALUES`; `sql:idlist_opt: ( <idlist> )` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 8 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
-| planned | roadmap `dml.update` | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <where_opt>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <where_opt> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 9 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item). | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <where_opt>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <where_opt> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | Attached databases are SQLite's schemas (introspection.list-schemas lists them). | 6 | `sql:cmd: ATTACH <database_kw_opt> <expr> AS <expr> <key_opt>`; `sql:cmd: DETACH <database_kw_opt> <expr>`; `sql:database_kw_opt: DATABASE` |
 | planned | roadmap `transactions.savepoints` | 6 | `sql:cmd: RELEASE <savepoint_opt> <nm>`; `sql:cmd: ROLLBACK <trans_opt> TO <savepoint_opt> <nm>`; `sql:cmd: SAVEPOINT <nm>` |
 | planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 4 | `sql:cmd: <createkw> <temp> VIEW <ifnotexists> <nm> <dbnm> <eidlist_opt> AS <select>`; `sql:cmd: DROP VIEW <ifexists> <fullname>`; `docs:SQL language: CREATE VIEW` |
+| planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | roadmap `lexical.functions` | 4 | `docs:SQL language: aggregate functions`; `docs:SQL language: core functions`; `docs:SQL language: date and time functions` |
-| planned | roadmap `dml.delete` | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
-| planned | roadmap `ddl.alter-table` | 1 | `docs:SQL language: ALTER TABLE` |
+| planned | Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item). | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
+| planned | roadmap `introspection.list-collations` | 3 | `opt:COLLATE: BINARY`; `opt:COLLATE: NOCASE`; `opt:COLLATE: RTRIM` |
+| planned | INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype. | 2 | `sql:orconf: OR <resolvetype>`; `docs:SQL language: ON CONFLICT clause` |
+| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
+| planned | The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned. | 1 | `docs:SQL language: ALTER TABLE` |
 | planned | roadmap `query.json` | 1 | `docs:SQL language: JSON functions` |
 
 ### sqlite 3.34.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5). | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `lexical.functions` | 79 | `func:ABS`; `func:AVG`; `func:BM25` |
-| planned | roadmap `dml.select` | 78 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 73 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 55 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
+| planned | roadmap `dml.select` | 74 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
+| planned | roadmap `lexical.functions` | 63 | `func:ABS`; `func:AVG`; `func:CHANGES` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 55 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 51 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
+| planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `query.json` | 16 | `func:JSON`; `func:JSON_ARRAY`; `func:JSON_ARRAY_LENGTH` |
 | planned | roadmap `transactions.control` | 12 | `sql:cmd: BEGIN <transtype> <trans_opt>`; `sql:cmd: COMMIT\|END <trans_opt>`; `sql:cmd: ROLLBACK <trans_opt>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> <select> <upsert>`; `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> DEFAULT VALUES`; `sql:idlist_opt: ( <idlist> )` |
-| planned | roadmap `dml.update` | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item). | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | Attached databases are SQLite's schemas (introspection.list-schemas lists them). | 6 | `sql:cmd: ATTACH <database_kw_opt> <expr> AS <expr> <key_opt>`; `sql:cmd: DETACH <database_kw_opt> <expr>`; `sql:database_kw_opt: DATABASE` |
 | planned | roadmap `transactions.savepoints` | 6 | `sql:cmd: RELEASE <savepoint_opt> <nm>`; `sql:cmd: ROLLBACK <trans_opt> TO <savepoint_opt> <nm>`; `sql:cmd: SAVEPOINT <nm>` |
+| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 4 | `sql:cmd: <createkw> <temp> VIEW <ifnotexists> <nm> <dbnm> <eidlist_opt> AS <select>`; `sql:cmd: DROP VIEW <ifexists> <fullname>`; `docs:SQL language: CREATE VIEW` |
-| planned | roadmap `dml.delete` | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
-| planned | roadmap `ddl.alter-table` | 1 | `docs:SQL language: ALTER TABLE` |
+| planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
+| planned | roadmap `introspection.list-collations` | 4 | `opt:PRAGMA: COLLATION_LIST`; `opt:COLLATE: BINARY`; `opt:COLLATE: NOCASE` |
+| planned | Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item). | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
+| planned | INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype. | 2 | `sql:orconf: OR <resolvetype>`; `docs:SQL language: ON CONFLICT clause` |
+| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
+| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
+| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
+| planned | The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned. | 1 | `docs:SQL language: ALTER TABLE` |
 
 ### sqlite 3.40.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5). | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `lexical.functions` | 105 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
-| planned | roadmap `dml.select` | 81 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 74 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 56 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
+| planned | roadmap `lexical.functions` | 96 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
+| planned | roadmap `dml.select` | 76 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 55 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 52 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
+| planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `query.json` | 18 | `func:->`; `func:->>`; `func:JSON` |
 | planned | roadmap `transactions.control` | 12 | `sql:cmd: BEGIN <transtype> <trans_opt>`; `sql:cmd: COMMIT\|END <trans_opt>`; `sql:cmd: ROLLBACK <trans_opt>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> <select> <upsert>`; `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> DEFAULT VALUES <returning>`; `sql:idlist_opt: ( <idlist> )` |
-| planned | roadmap `dml.update` | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item). | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | Attached databases are SQLite's schemas (introspection.list-schemas lists them). | 6 | `sql:cmd: ATTACH <database_kw_opt> <expr> AS <expr> <key_opt>`; `sql:cmd: DETACH <database_kw_opt> <expr>`; `sql:database_kw_opt: DATABASE` |
 | planned | roadmap `transactions.savepoints` | 6 | `sql:cmd: RELEASE <savepoint_opt> <nm>`; `sql:cmd: ROLLBACK <trans_opt> TO <savepoint_opt> <nm>`; `sql:cmd: SAVEPOINT <nm>` |
+| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 4 | `sql:cmd: <createkw> <temp> VIEW <ifnotexists> <nm> <dbnm> <eidlist_opt> AS <select>`; `sql:cmd: DROP VIEW <ifexists> <fullname>`; `docs:SQL language: CREATE VIEW` |
-| planned | roadmap `dml.delete` | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
-| planned | roadmap `ddl.alter-table` | 1 | `docs:SQL language: ALTER TABLE` |
+| planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
+| planned | roadmap `introspection.list-collations` | 4 | `opt:PRAGMA: COLLATION_LIST`; `opt:COLLATE: BINARY`; `opt:COLLATE: NOCASE` |
+| planned | Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item). | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
+| planned | INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype. | 2 | `sql:orconf: OR <resolvetype>`; `docs:SQL language: ON CONFLICT clause` |
+| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
+| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
+| planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
+| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
+| planned | The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned. | 1 | `docs:SQL language: ALTER TABLE` |
 
 ### sqlite 3.46.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5). | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `lexical.functions` | 111 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
-| planned | roadmap `dml.select` | 81 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 74 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 56 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
+| planned | roadmap `lexical.functions` | 102 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
+| planned | roadmap `dml.select` | 76 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 55 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 52 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
 | planned | roadmap `query.json` | 31 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
+| planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 19 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `transactions.control` | 12 | `sql:cmd: BEGIN <transtype> <trans_opt>`; `sql:cmd: COMMIT\|END <trans_opt>`; `sql:cmd: ROLLBACK <trans_opt>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 10 | `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> <select> <upsert>`; `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> DEFAULT VALUES <returning>`; `sql:idlist_opt: ( <idlist> )` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
-| planned | roadmap `dml.update` | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item). | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | Attached databases are SQLite's schemas (introspection.list-schemas lists them). | 6 | `sql:cmd: ATTACH <database_kw_opt> <expr> AS <expr> <key_opt>`; `sql:cmd: DETACH <database_kw_opt> <expr>`; `sql:database_kw_opt: DATABASE` |
 | planned | roadmap `transactions.savepoints` | 6 | `sql:cmd: RELEASE <savepoint_opt> <nm>`; `sql:cmd: ROLLBACK <trans_opt> TO <savepoint_opt> <nm>`; `sql:cmd: SAVEPOINT <nm>` |
+| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 4 | `sql:cmd: <createkw> <temp> VIEW <ifnotexists> <nm> <dbnm> <eidlist_opt> AS <select>`; `sql:cmd: DROP VIEW <ifexists> <fullname>`; `docs:SQL language: CREATE VIEW` |
-| planned | roadmap `dml.delete` | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
-| planned | roadmap `ddl.alter-table` | 1 | `docs:SQL language: ALTER TABLE` |
+| planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
+| planned | roadmap `introspection.list-collations` | 4 | `opt:PRAGMA: COLLATION_LIST`; `opt:COLLATE: BINARY`; `opt:COLLATE: NOCASE` |
+| planned | Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item). | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
+| planned | INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype. | 2 | `sql:orconf: OR <resolvetype>`; `docs:SQL language: ON CONFLICT clause` |
+| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
+| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
+| planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
+| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
+| planned | The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned. | 1 | `docs:SQL language: ALTER TABLE` |
 
 ### sqlite 3.53.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5). | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `lexical.functions` | 133 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
-| planned | roadmap `dml.select` | 83 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 74 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 56 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
+| planned | roadmap `lexical.functions` | 123 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
+| planned | roadmap `dml.select` | 76 | `sql:as: AS <nm>`; `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 55 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master. | 52 | `sql:autoinc: AUTOINCREMENT`; `sql:ccons: AS <generated>`; `sql:ccons: COLLATE <ids>` |
 | planned | roadmap `query.json` | 33 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 22 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <expr> )` |
+| planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `transactions.control` | 12 | `sql:cmd: BEGIN <transtype> <trans_opt>`; `sql:cmd: COMMIT\|END <trans_opt>`; `sql:cmd: ROLLBACK <trans_opt>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 10 | `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> <select> <upsert>`; `sql:cmd: <with> <insert_cmd> INTO <xfullname> <idlist_opt> DEFAULT VALUES <returning>`; `sql:idlist_opt: ( <idlist> )` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
-| planned | roadmap `dml.update` | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item). | 7 | `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret>`; `sql:cmd: <with> UPDATE <orconf> <xfullname> <indexed_opt> SET <setlist> <from> <where_opt_ret> <orderby_opt> <limit_opt>`; `sql:setlist: ( <idlist> ) = <expr>` |
+| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | Attached databases are SQLite's schemas (introspection.list-schemas lists them). | 6 | `sql:cmd: ATTACH <database_kw_opt> <expr> AS <expr> <key_opt>`; `sql:cmd: DETACH <database_kw_opt> <expr>`; `sql:database_kw_opt: DATABASE` |
 | planned | roadmap `transactions.savepoints` | 6 | `sql:cmd: RELEASE <savepoint_opt> <nm>`; `sql:cmd: ROLLBACK <trans_opt> TO <savepoint_opt> <nm>`; `sql:cmd: SAVEPOINT <nm>` |
+| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 4 | `sql:cmd: <createkw> <temp> VIEW <ifnotexists> <nm> <dbnm> <eidlist_opt> AS <select>`; `sql:cmd: DROP VIEW <ifexists> <fullname>`; `docs:SQL language: CREATE VIEW` |
-| planned | roadmap `dml.delete` | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
-| planned | roadmap `ddl.alter-table` | 1 | `docs:SQL language: ALTER TABLE` |
+| planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
+| planned | roadmap `introspection.list-collations` | 4 | `opt:PRAGMA: COLLATION_LIST`; `opt:COLLATE: BINARY`; `opt:COLLATE: NOCASE` |
+| planned | Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item). | 3 | `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret>`; `sql:cmd: <with> DELETE FROM <xfullname> <indexed_opt> <where_opt_ret> <orderby_opt> <limit_opt>`; `docs:SQL language: DELETE` |
+| planned | Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested). | 2 | `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> )`; `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> ) <filter_over>` |
+| planned | INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype. | 2 | `sql:orconf: OR <resolvetype>`; `docs:SQL language: ON CONFLICT clause` |
+| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
+| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
+| planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
+| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
+| planned | The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned. | 1 | `docs:SQL language: ALTER TABLE` |
 
 ## Planned
 
@@ -1590,7 +1634,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `ddl.create-event` | CREATE / ALTER / DROP EVENT (schedule grammar) | mysql, mariadb |
 | low | syntax | `ddl.create-trigger` | CREATE / DROP TRIGGER | all |
 | low | syntax | `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types) | postgresql, sqlserver |
+| low | syntax | `ddl.create-virtual-table` | CREATE VIRTUAL TABLE with the module arguments of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |
 | low | syntax | `dml.load-data` | Bulk import / export statements (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | all |
 | low | syntax | `fulltext.postgresql-tsquery` | tsquery / websearch_to_tsquery input syntax | postgresql |
+| low | syntax | `fulltext.sqlite-fts5-query` | FTS5 query language inside MATCH (AND / OR / NOT, NEAR(), column filters, prefix *, ^) | sqlite |
 | low | syntax | `query.optimizer-hints` | Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints | all |
 | low | syntax | `syntax.show-statements` | SHOW statements (query-editor autocomplete; the object tree uses the introspection queries) | mysql, mariadb, manticore, sphinx |

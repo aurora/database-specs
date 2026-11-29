@@ -37,7 +37,7 @@ implementations:
     - status: supported
       template: "DROP TABLE {{table}}"
       transactional: true
-      caveats: ["With PRAGMA foreign_keys = ON an implicit DELETE checks referencing rows first."]
+      caveats: ["With PRAGMA foreign_keys = ON an implicit DELETE checks referencing rows first.", "DROP TABLE IF EXISTS t is a no-op when t is missing; the template does not generate it."]
       sources: [{ evidence: tested }]
   manticore:
     - status: supported

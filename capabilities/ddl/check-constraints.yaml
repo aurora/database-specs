@@ -26,7 +26,7 @@ support:
     - status: supported
       notes:
         - "PRAGMA ignore_check_constraints = ON disables checking per connection."
-        - "Since 3.52 checks can be added and removed without a table rebuild: ALTER TABLE t ADD [CONSTRAINT c] CHECK (...) and ALTER TABLE t DROP CONSTRAINT c (observed 3.53.1; the stored CREATE TABLE text is rewritten). Before 3.52 only CREATE TABLE declares them."
+        - "Since 3.53.0 checks can be added and removed without a table rebuild: ALTER TABLE t ADD [CONSTRAINT c] CHECK (...) and ALTER TABLE t DROP CONSTRAINT c (observed 3.53.1, rejected by 3.51.2; the 3.52.0 release that first had the grammar was withdrawn). The stored CREATE TABLE text is rewritten. DROP CONSTRAINT also drops named NOT NULL constraints, but refuses named UNIQUE and REFERENCES constraints on 3.53.1 ('constraint may not be dropped'); a report that 3.54 drops named foreign keys is unverified (no 3.54 target)."
   manticore:
     - status: unsupported
       notes: ["CREATE TABLE has no CHECK clause (parse error); Manticore tables have no constraints besides the unique document id."]

@@ -165,9 +165,14 @@ def cmd_inventory(args) -> int:
                     functions = cur.fetchall()
                     cur.execute(inv.SQLITE_PRAGMAS_SQL)
                     pragmas = cur.fetchall()
+                    cur.execute(inv.SQLITE_MODULES_SQL)
+                    modules = cur.fetchall()
                 except Exception:  # noqa: BLE001 - before 3.30
-                    functions = pragmas = None
-            doc = inv.generate_sqlite(version, functions, pragmas)
+                    functions = pragmas = modules = None
+                cur.execute(inv.SQLITE_COLLATIONS_SQL)
+                collations = cur.fetchall()
+            build = target.get("image") or "local Python"
+            doc = inv.generate_sqlite(version, functions, pragmas, modules, collations, build)
             path = inv.write(doc)
             print(f"{target['id']:16} {version:10} {len(doc['items'])} items -> {path.relative_to(ROOT)}", flush=True)
             continue

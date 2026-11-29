@@ -32,10 +32,11 @@
         "required": ["id", "kind"],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "description": "kw:<KEYWORD> | <parser>:<rule>: <form> | docs:<section>: <entry> | docs-page:<page>: <heading> | buddy:<plugin> | func:<NAME> (built-in function table) | priv:<NAME> | type:<NAME> | opt:<command>: <NAME> | op:<operator>" },
-          "kind": { "enum": ["keyword", "grammar", "function", "type", "option", "operator", "privilege", "docs", "plugin"] },
+          "id": { "type": "string", "description": "kw:<KEYWORD> | <parser>:<rule>: <form> | docs:<section>: <entry> | docs-page:<page>: <heading> | buddy:<plugin> | func:<NAME> (built-in function table) | priv:<NAME> | type:<NAME> | opt:<command>: <NAME> | op:<operator> | module:<NAME> (virtual table modules)" },
+          "kind": { "enum": ["keyword", "grammar", "function", "type", "option", "operator", "module", "privilege", "docs", "plugin"] },
           "parser": { "type": "string" },
           "parsers": { "type": "array", "items": { "type": "string" } },
+          "condition": { "type": "string", "description": "Grammar items: the compile option the form depends on (SQLite SQLITE_ENABLE_*)." },
           "group": { "enum": ["function", "hint", "plpgsql"], "description": "Keywords only: a function-like word or a word of the optimizer-hint parser, not an SQL keyword." },
           "url": { "type": "string" }
         }

@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=../schemas/scope.schema.json
+# Classifies every item of inventory/sqlite/*.yaml (generated from the Lemon grammar src/parse.y and
+# tool/mkkeywordhash.c at the release tag, pragma_function_list / pragma_pragma_list of the library,
+# and the SQL language index of sqlite.org). First matching rule wins; `dbspecs validate` fails on
+# unclassified items and on rules that match nothing. Keywords listed in keywords/sqlite/ are covered
+# automatically.
+engine: sqlite
+
+rules:
+  # --- specs that exist ---------------------------------------------------------------------------
+  - match: ["sql:cmd: <createkw> <uniqueflag> INDEX *", "sql:uniqueflag: *", "sql:sortorder: *", "sql:collate: *",
+            "docs:SQL language: CREATE INDEX"]
+    status: covered
+    specs: ["syntax:ddl.create-index"]
+  - match: ["sql:cmd: DROP INDEX *", "docs:SQL language: DROP INDEX"]
+    status: covered
+    specs: ["operation:ddl.drop-index"]
+  - match: ["sql:cmd: DROP TABLE *", "sql:ifexists: *", "docs:SQL language: DROP TABLE"]
+    status: covered
+    specs: ["operation:ddl.drop-table"]
+  - match: ["sql:cmd: ALTER TABLE <fullname> RENAME TO *"]
+    status: covered
+    specs: ["operation:ddl.rename-table"]
+  - match: ["sql:cmd: ALTER TABLE <fullname> RENAME <kwcolumn_opt> *", "sql:kwcolumn_opt: *"]
+    status: covered
+    specs: ["operation:ddl.rename-column"]
+  - match: ["sql:cmd: ALTER TABLE <add_column_fullname> ADD *", "sql:alter_add: *"]
+    status: covered
+    specs: ["operation:ddl.add-column"]
+  - match: ["sql:cmd: ALTER TABLE <fullname> DROP <kwcolumn_opt> *"]
+    status: covered
+    specs: ["operation:ddl.drop-column"]
+  - match: ["sql:cmd: ALTER TABLE <fullname> ALTER <kwcolumn_opt> <nm> SET NOT NULL *",
+            "sql:cmd: ALTER TABLE <fullname> ALTER <kwcolumn_opt> <nm> DROP NOT NULL"]
+    status: covered
+    specs: ["operation:ddl.set-column-nullable"]
+  - match: ["sql:cmd: ALTER TABLE <fullname> ADD CHECK *", "sql:cmd: ALTER TABLE <fullname> ADD CONSTRAINT <nm> CHECK *",
+            "sql:cmd: ALTER TABLE <fullname> DROP CONSTRAINT *", "sql:ccons: CHECK *", "sql:tcons: CHECK *"]
+    status: covered
+    specs: ["capability:ddl.check-constraints"]
+  - match: ["sql:explain: *", "sql:ecmd: *", "docs:SQL language: EXPLAIN"]
+    status: covered
+    specs: ["operation:query.explain"]
+  - match: ["sql:with: *", "sql:select: WITH *", "sql:wqlist: *", "sql:wqitem: *", "sql:wqas: *", "docs:SQL language: WITH clause"]
+    status: covered
+    specs: ["capability:query.cte", "capability:query.cte-recursive"]
+  - match: ["sql:over_clause: *", "sql:window*", "sql:windowdefn: *", "sql:part_opt: *", "sql:frame_*", "sql:range_or_rows: *",
+            "sql:filter_clause: *", "sql:filter_opt: *", "docs:SQL language: window functions"]
+    status: covered
+    specs: ["capability:query.window-functions"]
+  - match: ["sql:limit_opt: *"]
+    status: covered
+    specs: ["capability:query.limit-offset"]
+  - match: ["sql:upsert: ON CONFLICT *", "docs:SQL language: UPSERT"]
+    status: covered
+    specs: ["capability:dml.upsert"]
+  - match: ["sql:returning: *", "sql:upsert: RETURNING *", "sql:where_opt_ret: *", "docs:SQL language: RETURNING clause"]
+    status: covered
+    specs: ["capability:dml.returning"]
+  - match: ["sql:likeop: *", "sql:expr: <expr> <likeop> *"]
+    status: covered
+    specs: ["lexical:sqlite"]
+    reason: "LIKE / GLOB / REGEXP / MATCH operators (MATCH is the full-text entry point of FTS tables)."
+  - match: ["func:ROW_NUMBER", "func:RANK", "func:DENSE_RANK", "func:PERCENT_RANK", "func:CUME_DIST", "func:NTILE", "func:LAG",
+            "func:LEAD", "func:FIRST_VALUE", "func:LAST_VALUE", "func:NTH_VALUE"]
+    status: covered
+    specs: ["capability:query.window-functions"]
+
+  # --- planned ------------------------------------------------------------------------------------------
+  - match: ["docs:SQL language: ALTER TABLE"]
+    status: planned
+    roadmap: ddl.alter-table
+  - match: ["sql:create_table*", "sql:createkw: *", "sql:temp: *", "sql:ifnotexists: *", "sql:table_option*", "sql:ccons: *", "sql:tcons: *",
+            "sql:autoinc: *", "sql:generated: *", "sql:typetoken: *", "sql:refarg: *", "sql:refact: *", "sql:defer_subclause: *",
+            "sql:init_deferred_pred_opt: *", "sql:onconf: *", "sql:orconf: *", "sql:resolvetype: *", "sql:eidlist_opt: *",
+            "sql:plus_num: *", "sql:minus_num: *", "sql:term: *", "docs:SQL language: CREATE TABLE",
+            "docs:SQL language: ON CONFLICT clause"]
+    status: planned
+    roadmap: ddl.create-table
+    reason: "Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master."
+  - match: ["sql:create_vtab: *", "sql:cmd: <create_vtab> *", "sql:vtabargtoken: *", "sql:anylist: *", "sql:lp: *",
+            "docs:SQL language: CREATE VIRTUAL TABLE"]
+    status: open
+    reason: "Virtual tables (FTS5, R*Tree, ...): CREATE VIRTUAL TABLE t USING module(args) - module arguments are free text; no spec yet (query.fulltext-search names FTS5)."
+  - match: ["sql:cmd: <createkw> <temp> VIEW *", "sql:cmd: DROP VIEW *", "docs:SQL language: CREATE VIEW", "docs:SQL language: DROP VIEW"]
+    status: planned
+    roadmap: ddl.create-view
+    reason: "Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects."
+  - match: ["sql:cmd: <createkw> <trigger_decl> *", "sql:cmd: DROP TRIGGER *", "sql:trigger_*", "sql:trnm: *", "sql:tridxby: *",
+            "sql:foreach_clause: *", "sql:when_clause: *", "sql:raisetype: *", "sql:expr: RAISE *",
+            "docs:SQL language: CREATE TRIGGER", "docs:SQL language: DROP TRIGGER"]
+    status: planned
+    roadmap: ddl.create-trigger
+    reason: "Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects."
+  - match: ["sql:cmd: <with> <insert_cmd> *", "sql:insert_cmd: *", "sql:idlist_opt: *", "sql:values: *", "sql:mvalues: *",
+            "docs:SQL language: INSERT", "docs:SQL language: REPLACE"]
+    status: planned
+    roadmap: dml.insert
+    reason: "Full syntax planned; operation:dml.insert-row generates the single-row form."
+  - match: ["sql:cmd: <with> UPDATE *", "sql:setlist: *", "docs:SQL language: UPDATE"]
+    status: planned
+    roadmap: dml.update
+  - match: ["sql:cmd: <with> DELETE *", "docs:SQL language: DELETE"]
+    status: planned
+    roadmap: dml.delete
+  - match: ["sql:oneselect: *", "sql:selcollist: *", "sql:from: *", "sql:seltablist: *", "sql:joinop: *", "sql:on_opt: *",
+            "sql:on_using: *", "sql:using_opt: *", "sql:indexed_by: *", "sql:indexed_opt: *", "sql:where_opt: *", "sql:groupby_opt: *",
+            "sql:having_opt: *", "sql:orderby_opt: *", "sql:nulls: *", "sql:distinct: *", "sql:multiselect_op: *", "sql:as: *",
+            "sql:xfullname: *", "sql:fullname: *", "sql:dbnm: *", "sql:nm: *", "sql:expr: *", "sql:case_*", "sql:between_op: *",
+            "sql:in_op: *", "sql:paren_exprlist: *", "docs:SQL language: SELECT", "docs:SQL language: INDEXED BY",
+            "docs:SQL language: expression", "docs:SQL language: comment"]
+    status: planned
+    roadmap: dml.select
+  - match: ["func:JSON*", "func:->", "func:->>", "docs:SQL language: JSON functions"]
+    status: planned
+    roadmap: query.json
+  - match: ["func:*", "docs:SQL language: core functions", "docs:SQL language: aggregate functions",
+            "docs:SQL language: date and time functions", "docs:SQL language: math functions"]
+    status: planned
+    roadmap: lexical.functions
+  - match: ["sql:cmd: SAVEPOINT *", "sql:cmd: RELEASE *", "sql:cmd: ROLLBACK <trans_opt> TO *", "sql:savepoint_opt: *",
+            "docs:SQL language: SAVEPOINT", "docs:SQL language: RELEASE SAVEPOINT"]
+    status: planned
+    roadmap: transactions.savepoints
+  - match: ["sql:cmd: BEGIN *", "sql:cmd: COMMIT*", "sql:cmd: ROLLBACK *", "sql:transtype: *", "sql:trans_opt: *",
+            "docs:SQL language: BEGIN TRANSACTION", "docs:SQL language: COMMIT TRANSACTION", "docs:SQL language: END TRANSACTION",
+            "docs:SQL language: ROLLBACK TRANSACTION"]
+    status: planned
+    roadmap: transactions.control
+  - match: ["sql:cmd: PRAGMA *", "sql:nmnum: *", "opt:PRAGMA: *"]
+    status: planned
+    roadmap: introspection.server-variables
+    reason: "PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...)."
+  - match: ["sql:cmd: ATTACH *", "sql:cmd: DETACH *", "sql:database_kw_opt: *", "sql:key_opt: *", "docs:SQL language: ATTACH DATABASE",
+            "docs:SQL language: DETACH DATABASE"]
+    status: planned
+    roadmap: ddl.create-schema
+    reason: "Attached databases are SQLite's schemas (introspection.list-schemas lists them)."
+  - match: ["sql:cmd: ANALYZE*", "sql:cmd: REINDEX*", "sql:cmd: VACUUM *", "sql:vinto: *", "docs:SQL language: ANALYZE",
+            "docs:SQL language: REINDEX", "docs:SQL language: VACUUM"]
+    status: planned
+    roadmap: admin.table-maintenance
+  - match: ["docs:SQL language: SQL keywords", "docs:SQL language: keywords"]
+    status: covered
+    specs: ["keywords:keyword-list"]

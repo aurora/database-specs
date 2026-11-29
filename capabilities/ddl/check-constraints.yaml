@@ -24,7 +24,9 @@ support:
       notes: ["WITH NOCHECK skips existing rows; ALTER TABLE ... NOCHECK CONSTRAINT disables it."]
   sqlite:
     - status: supported
-      notes: ["PRAGMA ignore_check_constraints = ON disables checking per connection."]
+      notes:
+        - "PRAGMA ignore_check_constraints = ON disables checking per connection."
+        - "Since 3.52 checks can be added and removed without a table rebuild: ALTER TABLE t ADD [CONSTRAINT c] CHECK (...) and ALTER TABLE t DROP CONSTRAINT c (observed 3.53.1; the stored CREATE TABLE text is rewritten). Before 3.52 only CREATE TABLE declares them."
   manticore:
     - status: unsupported
       notes: ["CREATE TABLE has no CHECK clause (parse error); Manticore tables have no constraints besides the unique document id."]

@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: table-editing-sqlite-352
+description: >
+  Native ALTER TABLE ... ALTER COLUMN ... SET / DROP NOT NULL of SQLite 3.52+ (before: a table
+  rebuild), verified by introspection.
+engines: [sqlite]
+versions: { sqlite: { since: "3.52" } }
+
+setup:
+  sqlite:
+    - CREATE TABLE t_nn (id INTEGER PRIMARY KEY, title TEXT)
+
+cleanup:
+  sqlite:
+    - DROP TABLE IF EXISTS t_nn
+
+steps:
+  - operation: ddl.set-column-nullable
+    params: { table: t_nn, column: title, nullable: false }
+  - query: introspection.list-columns
+    params: { schema: "{{schema}}", table: t_nn }
+    expect:
+      rows:
+        - match: { column_name: title }
+          values: { is_nullable: false }
+  - operation: ddl.set-column-nullable
+    params: { table: t_nn, column: title, nullable: true }
+  - query: introspection.list-columns
+    params: { schema: "{{schema}}", table: t_nn }
+    expect:
+      rows:
+        - match: { column_name: title }
+          values: { is_nullable: true }

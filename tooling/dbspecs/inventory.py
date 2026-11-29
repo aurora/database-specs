@@ -120,6 +120,40 @@ def parse_bison(text: str) -> dict[str, list[list[str]]]:
     return rules
 
 
+def parse_lemon(text: str) -> dict[str, list[list[str]]]:
+    """Lemon grammar (SQLite parse.y): lhs(A) ::= SYM(X) other. {action} - rule -> alternatives.
+    Directives (%type, %include {...}, %ifdef ...) and actions are dropped; X|Y multi-terminals
+    stay one token. Optional SQLITE_OMIT_* blocks are kept (default builds have them)."""
+    body = _strip_actions(_strip_c(text))
+    body = re.sub(r"(?m)^%.*$", " ", body)
+    rules: dict[str, list[list[str]]] = {}
+    for m in re.finditer(r"([a-z_][a-z0-9_]*)(?:\(\w+\))?\s*::=([^.]*)\.", body):
+        rhs = re.sub(r"\(\w+\)", "", m.group(2))
+        toks = re.findall(r"[A-Za-z_][A-Za-z0-9_]*(?:\|[A-Za-z_][A-Za-z0-9_]*)*", rhs)
+        rules.setdefault(m.group(1), []).append([f"'{LEMON_PUNCT[t]}'" if t in LEMON_PUNCT else t for t in toks])
+    return rules
+
+
+# SQLite token names of punctuation and operators -> the characters they stand for
+LEMON_PUNCT = {"LP": "(", "RP": ")", "SEMI": ";", "COMMA": ",", "DOT": ".", "EQ": "=", "NE": "<>", "LT": "<", "GT": ">",
+               "LE": "<=", "GE": ">=", "PLUS": "+", "MINUS": "-", "STAR": "*", "SLASH": "/", "REM": "%", "CONCAT": "||",
+               "BITAND": "&", "BITOR": "|", "BITNOT": "~", "LSHIFT": "<<", "RSHIFT": ">>", "PTR": "->"}
+
+
+def lemon_values(text: str) -> dict[str, list[str]]:
+    """rule -> words its actions compare a name with: sqlite3_strnicmp(X.z,"rowid",5) (WITHOUT ROWID, STRICT)."""
+    out: dict[str, list[str]] = {}
+    body = _strip_c(text)
+    heads = list(re.finditer(r"(?m)^([a-z_][a-z0-9_]*)(?:\(\w+\))?\s*::=", body))
+    for k, m in enumerate(heads):
+        chunk = body[m.end():heads[k + 1].start() if k + 1 < len(heads) else len(body)]
+        names = [n.upper() for n in re.findall(r'sqlite3_strnicmp\([^,]+,\s*"(\w+)"', chunk)]
+        if names:
+            out.setdefault(m.group(1), [])
+            out[m.group(1)] += [n for n in dict.fromkeys(names) if n not in out[m.group(1)]]
+    return out
+
+
 def parse_flex_keywords(text: str) -> dict[str, str]:
     """TOK_X -> keyword text, from lexer lines like  "SELECT"  { ... return TOK_SELECT; }"""
     out = {}
@@ -140,6 +174,11 @@ def parse_bison_token_aliases(text: str) -> dict[str, str]:
 def _render(tokens: list[str], keywords: dict[str, str]) -> tuple[str, list[str]]:
     words, kws = [], []
     for t in tokens:
+        if "|" in t and not t.startswith("'"):  # Lemon multi-terminal ID|INDEXED
+            parts = [LEMON_PUNCT.get(p) or keywords.get(p) or f"<{p.lower()}>" for p in t.split("|")]
+            words.append("|".join(parts))
+            kws += [keywords[p] for p in t.split("|") if p in keywords]
+            continue
         if t in keywords:
             words.append(keywords[t])
             kws.append(keywords[t])
@@ -168,7 +207,7 @@ def _is_keyword_list(alts: list[list[str]], keywords: dict[str, str]) -> bool:
 def grammar_items(parser: str, grammar: str, lexer: str | None, keywords: dict[str, str] | None = None) -> list[dict]:
     """keywords: TOKEN -> text when the engine has no Flex lexer (MySQL: sql/lex.h)."""
     keywords = keywords if keywords is not None else (parse_flex_keywords(lexer) if lexer else {})
-    rules = parse_bison(grammar)
+    rules = parse_lemon(grammar) if "::=" in grammar and "%token_prefix" in grammar else parse_bison(grammar)
     items = []
     seen = set()
     for tok, kw in sorted(keywords.items(), key=lambda kv: kv[1]):
@@ -186,6 +225,7 @@ def grammar_items(parser: str, grammar: str, lexer: str | None, keywords: dict[s
         for alt in alts:
             form, kws = _render(alt, keywords)
             punct = {t.strip("'") for t in alt if t.startswith("'")} - {",", ";"}
+            punct |= {p for t in alt if "|" in t and not t.startswith("'") for p in t.split("|") if p in LEMON_PUNCT}
             # keyword forms, plus forms with syntax characters (j.a.b, cluster:table, name = (...)) and
             # operator tokens; pure sequences / list recursion of nonterminals are internal structure
             tokens = [t for t in alt if t.startswith("TOK_") and t not in keywords]
@@ -195,7 +235,7 @@ def grammar_items(parser: str, grammar: str, lexer: str | None, keywords: dict[s
                 items.append({"id": f"{parser}:{rule}: {form}", "kind": "grammar", "parser": parser})
     # names the actions compare an identifier with (ALGORITHM = INSTANT, FORMAT = TREE): words of the
     # language that the grammar itself reads as <ident>
-    for rule, names in identifier_values(grammar).items():
+    for rule, names in (lemon_values(grammar) if "%token_prefix" in grammar else identifier_values(grammar)).items():
         for name in names:
             items.append({"id": f"{parser}:{rule}: {name} (name)", "kind": "grammar", "parser": parser})
     return items
@@ -635,6 +675,67 @@ def generate_postgresql(version: str, functions: list[tuple], types: list[tuple]
             "Not inventoried: EXTRACT / date_part field names (datetime.c tables), configuration parameters (pg_settings), system catalog / information_schema views, number literal forms (scan.l), and grammar alternatives without a keyword of their own (CREATE INDEX ON t (a), FROM t) - their parent rules are items.",
             "psql meta-commands and client applications are not inventoried (client side).",
         ],
+        "items": list(unique.values()),
+    }
+
+
+SQLITE_REPO = "sqlite/sqlite"
+SQLITE_GRAMMAR = "src/parse.y"
+SQLITE_KEYWORDS = "tool/mkkeywordhash.c"
+SQLITE_DOCS = "https://www.sqlite.org/lang.html"
+SQLITE_FUNCTIONS_SQL = "SELECT DISTINCT name FROM pragma_function_list ORDER BY 1"   # 3.30+
+SQLITE_PRAGMAS_SQL = "SELECT name FROM pragma_pragma_list ORDER BY 1"                # 3.30+
+
+
+def parse_sqlite_keywords(text: str) -> dict[str, str]:
+    """TOKEN -> keyword(s) from mkkeywordhash.c: { "ABORT", "TK_ABORT", ... }; several words can share a
+    token (LIKE_KW: GLOB | LIKE | REGEXP, JOIN_KW: CROSS | INNER | ...)."""
+    out: dict[str, list[str]] = {}
+    for word, tok in re.findall(r'\{\s*"(\w+)"\s*,\s*"TK_(\w+)"', text):
+        out.setdefault(tok, []).append(word)
+    return {tok: "|".join(words) for tok, words in out.items()}
+
+
+def sqlite_docs_items(html: str) -> list[dict]:
+    """Statement / clause pages of the SQL language index (lang.html): names and links only."""
+    items = []
+    for href, title in re.findall(r"""href=['"]((?:lang_[a-z_]+|pragma|json1|windowfunctions|gencol|fts5|rtree)\.html)['"]>([^<]+)<""", html):
+        items.append({"id": f"docs:SQL language: {' '.join(title.split())}", "kind": "docs", "url": f"https://www.sqlite.org/{href}"})
+    return items
+
+
+def generate_sqlite(version: str, functions: list[tuple] | None, pragmas: list[tuple] | None) -> dict:
+    commit = resolve_commit(SQLITE_REPO, f"version-{version}")
+    tokens = parse_sqlite_keywords(fetch(SQLITE_REPO, commit, SQLITE_KEYWORDS))
+    grammar = fetch(SQLITE_REPO, commit, SQLITE_GRAMMAR)
+    items = [it for it in grammar_items("sql", grammar, None, tokens) if it["kind"] == "grammar"]
+    words = sorted({w for v in tokens.values() for w in v.split("|")})
+    kw_items = [{"id": f"kw:{w}", "kind": "keyword"} for w in words]
+    funcs = [{"id": f"func:{name.upper()}", "kind": "function"} for (name,) in (functions or [])]
+    prag = [{"id": f"opt:PRAGMA: {name.upper()}", "kind": "option"} for (name,) in (pragmas or [])]
+    req = urllib.request.Request(SQLITE_DOCS, headers={"User-Agent": "dbspecs-inventory"})
+    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
+        docs = sqlite_docs_items(resp.read().decode("utf-8", "replace"))
+    unique = {}
+    for it in kw_items + sorted(items, key=lambda i: i["id"]) + funcs + prag + docs:
+        unique.setdefault(it["id"], it)
+    notes = [
+        "Grammar: the Lemon grammar src/parse.y at the release tag (optional SQLITE_OMIT_* parts included); keywords from tool/mkkeywordhash.c (tokens such as LIKE_KW / JOIN_KW stand for several words).",
+        "func: / opt:PRAGMA: items are read from pragma_function_list / pragma_pragma_list of the library that runs the tests (3.30+; extensions loaded by the build, such as JSON or FTS5, are included). Grammar items ending in (name) are words the actions compare a name with (WITHOUT ROWID, STRICT).",
+        "docs: items come from the current SQL language index on sqlite.org (names and links only): it describes the newest release, not this version.",
+    ]
+    if functions is None:
+        notes.append("This library is older than 3.30: it has no pragma_function_list / pragma_pragma_list, so functions and pragmas are not inventoried.")
+    return {
+        "engine": "sqlite",
+        "version": version,
+        "generated_at": dt.date.today().isoformat(),
+        "sources": [
+            {"kind": "grammar", "repository": SQLITE_REPO, "commit": commit, "files": [SQLITE_GRAMMAR, SQLITE_KEYWORDS]},
+            {"kind": "docs-index", "files": [SQLITE_DOCS]},
+            {"kind": "server", "files": ["pragma_function_list", "pragma_pragma_list"]},
+        ],
+        "notes": notes,
         "items": list(unique.values()),
     }
 

@@ -35,8 +35,16 @@ implementations:
       caveats: ["column_definition is the type (with COLLATE) plus NULL / NOT NULL; the default constraint is kept. Fails if an index or constraint depends on the column."]
       sources: [{ evidence: tested }]
   sqlite:
-    - status: unsupported
+    - until: "3.52"
+      status: unsupported
       notes: ["No ALTER for this: rebuild the table (see the emulated steps of ddl.change-column-type)."]
+    - since: "3.52"
+      status: supported
+      template: "ALTER TABLE {{table}} ALTER COLUMN {{column}} {{#nullable}}DROP{{/nullable}}{{^nullable}}SET{{/nullable}} NOT NULL"
+      transactional: true
+      caveats:
+        - "Since 3.52 (grammar of src/parse.y; observed 3.53.1): the stored CREATE TABLE text in sqlite_master is rewritten, and SET NOT NULL fails when a row has NULL. 3.52 also added ALTER TABLE ... ADD [CONSTRAINT n] CHECK (...) and DROP CONSTRAINT n."
+      sources: [{ evidence: tested, notes: "sqlite 3.53.1 (local); the 3.52 boundary from the grammar" }]
   manticore:
     - status: unsupported
       caveats: ["No NULL / NOT NULL in column definitions (attributes are never NULL except json)."]

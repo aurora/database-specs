@@ -156,6 +156,21 @@ def cmd_inventory(args) -> int:
             path = inv.write(doc)
             print(f"{target['id']:16} {server.version:10} {len(doc['items'])} items -> {path.relative_to(ROOT)}", flush=True)
             continue
+        if target["engine"] == "sqlite":
+            with running(target) as server, server.connect() as conn:
+                version = server.detect_version()
+                cur = conn.cursor()
+                try:
+                    cur.execute(inv.SQLITE_FUNCTIONS_SQL)
+                    functions = cur.fetchall()
+                    cur.execute(inv.SQLITE_PRAGMAS_SQL)
+                    pragmas = cur.fetchall()
+                except Exception:  # noqa: BLE001 - before 3.30
+                    functions = pragmas = None
+            doc = inv.generate_sqlite(version, functions, pragmas)
+            path = inv.write(doc)
+            print(f"{target['id']:16} {version:10} {len(doc['items'])} items -> {path.relative_to(ROOT)}", flush=True)
+            continue
         if target["engine"] == "postgresql":
             with running(target) as server, server.connect() as conn, conn.cursor() as cur:
                 version = server.detect_version()

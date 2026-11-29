@@ -8,7 +8,7 @@ engine: sqlserver
 rules:
   # --- system objects the tested specs read --------------------------------------------------------
   - match: ["object:view: sys.columns", "object:view: sys.computed_columns", "object:view: sys.default_constraints",
-            "object:view: sys.types", "object:view: sys.identity_columns"]
+            "object:view: sys.types"]
     status: covered
     specs: ["query:introspection.list-columns"]
   - match: ["object:view: sys.check_constraints", "object:view: sys.key_constraints"]
@@ -64,7 +64,15 @@ rules:
   - match: ["object:procedure: sys.sp_settriggerorder"]
     status: covered
     specs: ["operation:introspection.trigger-ddl"]
-  - match: ["object:procedure: sys.sp_addextendedproperty", "object:procedure: sys.sp_updateextendedproperty",
+  - match: ["object:view: sys.identity_columns"]
+    status: covered
+    specs: ["operation:introspection.table-ddl"]
+    reason: "Seed and increment of IDENTITY columns in the reconstructed CREATE TABLE (list-columns only reads is_identity)."
+  - match: ["object:procedure: sys.sp_addextendedproperty"]
+    status: covered
+    specs: ["operation:introspection.table-ddl", "operation:introspection.routine-ddl", "operation:introspection.view-ddl"]
+    reason: "Emitted by the DDL reconstructions for comments; editing comments is planned (ddl.comment-on)."
+  - match: ["object:procedure: sys.sp_updateextendedproperty",
             "object:procedure: sys.sp_dropextendedproperty"]
     status: planned
     roadmap: ddl.comment-on
@@ -73,31 +81,71 @@ rules:
     roadmap: lexical.system-objects
     reason: "Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above."
 
+  # --- corrections from the SQL Server audit -----------------------------------------------------------
+  - match: ["docs:language-elements: STRING CONCATENATION PIPES", "docs:language-elements: COMPOUND ASSIGNMENT PIPES"]
+    status: covered
+    specs: ["lexical:tsql"]
+    reason: "|| and ||= since 2025 (lexical notes)."
+  - match: ["docs:language-elements: BEGIN DISTRIBUTED TRANSACTION"]
+    status: planned
+    roadmap: transactions.control
+  - match: ["docs:database-console-commands: DBCC INPUTBUFFER", "docs:database-console-commands: DBCC OPENTRAN"]
+    status: open
+    reason: "Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes."
+  - match: ["func:ROW_NUMBER", "func:RANK", "func:DENSE_RANK", "func:NTILE", "func:LAG", "func:LEAD", "func:FIRST_VALUE",
+            "func:LAST_VALUE", "func:PERCENT_RANK", "func:CUME_DIST"]
+    status: covered
+    specs: ["capability:query.window-functions"]
+  - match: ["docs:statements: OPEN SYMMETRIC KEY", "docs:statements: CLOSE SYMMETRIC KEY"]
+    status: open
+    reason: "Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope."
+  - match: ["func:@@SPID"]
+    status: covered
+    specs: ["engine:sqlserver"]
+    reason: "Session id query of the engine (identification)."
+  - match: ["func:JSON*", "func:ISJSON"]
+    status: planned
+    roadmap: query.json
+  - match: ["func:*", "opt:AT TIME ZONE: *"]
+    status: planned
+    roadmap: lexical.functions
+    reason: "Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info)."
+  - match: ["opt:USE HINT: *"]
+    status: planned
+    roadmap: query.optimizer-hints
+  - match: ["opt:database scoped configuration: *"]
+    status: planned
+    roadmap: introspection.server-variables
+
   # --- reference pages: specs that exist ---------------------------------------------------------------
-  - match: ["docs:statements: CREATE INDEX", "docs:statements: CREATE COLUMNSTORE INDEX", "docs:statements: CREATE SPATIAL INDEX",
-            "docs:statements: CREATE XML INDEX"]
+  - match: ["docs:statements: CREATE INDEX"]
     status: covered
     specs: ["syntax:ddl.create-index"]
+  - match: ["docs:statements: CREATE COLUMNSTORE INDEX", "docs:statements: CREATE SPATIAL INDEX", "docs:statements: CREATE XML INDEX"]
+    status: open
+    reason: "syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet."
   - match: ["docs:statements: DROP INDEX"]
     status: covered
     specs: ["operation:ddl.drop-index"]
+    reason: "operation form only (DROP INDEX i ON t); IF EXISTS, the legacy t.i form and DROP INDEX options are not described."
   - match: ["docs:statements: DROP TABLE"]
     status: covered
     specs: ["operation:ddl.drop-table"]
+    reason: "operation form only; IF EXISTS and several tables are not described."
   - match: ["docs:statements: TRUNCATE TABLE"]
     status: covered
     specs: ["operation:ddl.truncate-table"]
-  - match: ["docs:statements: RENAME"]
-    status: covered
-    specs: ["operation:ddl.rename-table", "operation:ddl.rename-column"]
+    reason: "operation form only; TRUNCATE TABLE ... WITH (PARTITIONS (...)) is not described."
+  - match: ["docs:statements: ALTER SEQUENCE"]
+    status: open
+    reason: "No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range."
   - match: ["docs:statements: *SEQUENCE"]
     status: covered
     specs: ["capability:schema.sequences", "query:introspection.list-sequences"]
   - match: ["docs:queries: OUTPUT CLAUSE"]
     status: covered
     specs: ["capability:dml.output-clause"]
-  - match: ["docs:queries: WITH COMMON TABLE EXPRESSION", "docs:queries: RECURSIVE COMMON TABLE EXPRESSION",
-            "docs:queries: NESTED COMMON TABLE EXPRESSION"]
+  - match: ["docs:queries: WITH COMMON TABLE EXPRESSION", "docs:queries: RECURSIVE COMMON TABLE EXPRESSION"]
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive"]
   - match: ["docs:queries: SELECT OVER CLAUSE", "docs:queries: SELECT WINDOW"]
@@ -106,11 +154,14 @@ rules:
   - match: ["docs:queries: SELECT ORDER BY CLAUSE"]
     status: covered
     specs: ["capability:query.fetch-first"]
-    reason: "OFFSET ... FETCH is part of ORDER BY."
+    reason: "Only OFFSET ... FETCH of ORDER BY is described; the rest of ORDER BY belongs to dml.select."
   - match: ["docs:queries: CONTAINS", "docs:queries: FREETEXT"]
     status: covered
     specs: ["capability:query.fulltext-search"]
-  - match: ["docs:statements: SET SHOWPLAN *", "docs:statements: SET STATISTICS *"]
+  - match: ["docs:statements: SET PARSEONLY", "docs:statements: SET NOEXEC"]
+    status: covered
+    specs: ["operation:session.validate-syntax"]
+  - match: ["docs:statements: SET SHOWPLAN *", "docs:statements: SET STATISTICS XML"]
     status: covered
     specs: ["operation:query.explain"]
   - match: ["docs:language-elements: KILL"]
@@ -136,12 +187,12 @@ rules:
             "docs:statements: RESTORE*", "docs:statements: *SERVER AUDIT*", "docs:statements: *DATABASE AUDIT SPECIFICATION",
             "docs:statements: *RESOURCE GOVERNOR", "docs:statements: *RESOURCE POOL", "docs:statements: *WORKLOAD *",
             "docs:statements: *EVENT SESSION", "docs:statements: *EVENT NOTIFICATION", "docs:language-elements: SHUTDOWN",
-            "docs:language-elements: CHECKPOINT", "docs:language-elements: KILL *", "docs:language-elements: BEGIN DISTRIBUTED TRANSACTION"]
+            "docs:language-elements: CHECKPOINT", "docs:language-elements: KILL *"]
     status: out-of-scope
     reason: "Server administration: high availability, mirroring, endpoints, backup / restore, auditing, resource governor, extended events, DBCC diagnostics, shutdown / checkpoint."
   - match: ["docs:statements: *KEY", "docs:statements: *CERTIFICATE*", "docs:statements: *CREDENTIAL", "docs:statements: *CRYPTOGRAPHIC PROVIDER",
             "docs:statements: *MASTER KEY", "docs:statements: *SIGNATURE", "docs:statements: *SENSITIVITY CLASSIFICATION",
-            "docs:statements: *ENCRYPTION KEY", "docs:statements: OPEN *", "docs:statements: CLOSE *",
+            "docs:statements: *ENCRYPTION KEY",
             "docs:statements: *ASYMMETRIC KEY*", "docs:statements: *SYMMETRIC KEY*"]
     status: out-of-scope
     reason: "Encryption keys, certificates, credentials and data classification: security administration."
@@ -150,10 +201,11 @@ rules:
             "docs:statements: SEND", "docs:statements: RECEIVE", "docs:statements: GET *"]
     status: out-of-scope
     reason: "Service Broker messaging."
-  - match: ["docs:statements: *EXTERNAL*", "docs:statements: *ASSEMBLY", "docs:statements: *SEARCH PROPERTY LIST",
-            "docs:statements: CREATE FUNCTION SQL DATA WAREHOUSE", "docs:statements: CREATE TABLE AS SELECT AZURE SQL DATA WAREHOUSE",
-            "docs:statements: CREATE TABLE AZURE SQL DATA WAREHOUSE", "docs:statements: SET RECOMMENDATIONS SQL",
-            "docs:statements: SET RESULT SET CACHING"]
+  - match: ["docs:statements: *ASSEMBLY", "docs:statements: *EXTERNAL TABLE*", "docs:statements: *EXTERNAL DATA SOURCE*",
+            "docs:statements: *EXTERNAL FILE FORMAT", "docs:statements: *EXTERNAL MODEL"]
+    status: open
+    reason: "Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet."
+  - match: ["docs:statements: *EXTERNAL*", "docs:statements: *SEARCH PROPERTY LIST"]
     status: out-of-scope
     reason: "PolyBase / external data, CLR assemblies, search property lists and Azure Synapse-only statements."
 
@@ -162,7 +214,11 @@ rules:
     status: planned
     roadmap: ddl.alter-table
     reason: "Single ALTER TABLE forms are covered by the ddl.* operations (add / drop / change column, defaults, nullability, foreign keys); a syntax spec is planned."
-  - match: ["docs:statements: CREATE TABLE*", "docs:statements: ALTER INDEX*", "docs:statements: *PARTITION FUNCTION",
+  - match: ["docs:statements: ALTER INDEX*"]
+    status: planned
+    roadmap: admin.table-maintenance
+    reason: "REBUILD / REORGANIZE / DISABLE of indexes."
+  - match: ["docs:statements: CREATE TABLE*", "docs:statements: *PARTITION FUNCTION",
             "docs:statements: *PARTITION SCHEME", "docs:statements: CREATE STATISTICS", "docs:statements: DROP STATISTICS",
             "docs:statements: *DEFAULT", "docs:statements: *RULE", "docs:statements: *JSON INDEX", "docs:statements: *VECTOR INDEX",
             "docs:statements: *SELECTIVE XML INDEX*", "docs:statements: *XML SCHEMA COLLECTION", "docs:statements: COLLATION*",
@@ -174,7 +230,7 @@ rules:
             "docs:statements: ALTER AUTHORIZATION"]
     status: planned
     roadmap: ddl.create-schema
-  - match: ["docs:statements: *VIEW", "docs:statements: CREATE MATERIALIZED VIEW AS SELECT", "docs:statements: ALTER MATERIALIZED VIEW"]
+  - match: ["docs:statements: *VIEW"]
     status: planned
     roadmap: ddl.create-view
     reason: "Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects."
@@ -200,14 +256,13 @@ rules:
   - match: ["docs:statements: *SYNONYM"]
     status: open
     reason: "Synonyms are object-tree objects (sys.synonyms) with no spec yet."
-  - match: ["docs:statements: GRANT*", "docs:statements: DENY*", "docs:statements: REVOKE*", "docs:statements: PERMISSIONS *",
-            "docs:statements: *LOGIN", "docs:statements: *USER", "docs:statements: *ROLE", "docs:statements: *APPLICATION ROLE",
+  - match: ["docs:statements: GRANT*", "docs:statements: DENY*", "docs:statements: REVOKE*", "docs:statements: *LOGIN", "docs:statements: *USER", "docs:statements: *ROLE", "docs:statements: *APPLICATION ROLE",
             "docs:statements: *SECURITY POLICY", "docs:statements: SETUSER"]
     status: planned
     roadmap: admin.user-management
   - match: ["docs:queries: SELECT*", "docs:queries: FROM*", "docs:queries: WHERE", "docs:queries: TOP", "docs:queries: SEARCH CONDITION",
             "docs:queries: PREDICATES", "docs:queries: IS NULL", "docs:queries: IS DISTINCT FROM", "docs:queries: TABLE VALUE CONSTRUCTOR",
-            "docs:queries: SUBQUERIES *", "docs:queries: ALIASING *", "docs:queries: QUERIES", "docs:queries: AT TIME ZONE",
+            "docs:queries: QUERIES", "docs:queries: AT TIME ZONE",
             "docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT", "docs:language-elements: *OPERATOR*", "docs:language-elements: ADD*",
             "docs:language-elements: ALL", "docs:language-elements: AND", "docs:language-elements: ANY", "docs:language-elements: BETWEEN",
             "docs:language-elements: BITWISE *", "docs:language-elements: CASE", "docs:language-elements: COALESCE",
@@ -216,9 +271,10 @@ rules:
             "docs:language-elements: LESS THAN*", "docs:language-elements: LIKE", "docs:language-elements: MODULO*",
             "docs:language-elements: MULTIPLY*", "docs:language-elements: NOT*", "docs:language-elements: NULL AND UNKNOWN",
             "docs:language-elements: NULLIF", "docs:language-elements: OR", "docs:language-elements: *WILDCARD*",
-            "docs:language-elements: SET OPERATORS *", "docs:language-elements: SOME ANY", "docs:language-elements: STRING *",
-            "docs:language-elements: SUBTRACT*", "docs:language-elements: UNARY OPERATORS *", "docs:language-elements: COMPOUND *",
-            "docs:language-elements: LANGUAGE ELEMENTS", "docs:queries: EXPLAIN"]
+            "docs:language-elements: SET OPERATORS *", "docs:language-elements: SOME ANY", "docs:language-elements: STRING COMPARISON ASSIGNMENT", "docs:language-elements: STRING CONCATENATION",
+            "docs:language-elements: STRING CONCATENATION EQUAL", "docs:language-elements: STRING OPERATORS",
+            "docs:language-elements: SUBTRACT*", "docs:language-elements: UNARY OPERATORS *", "docs:language-elements: COMPOUND OPERATORS",
+            "docs:language-elements: LANGUAGE ELEMENTS"]
     status: planned
     roadmap: dml.select
   - match: ["docs:queries: HINTS*", "docs:queries: OPTION CLAUSE"]
@@ -237,7 +293,8 @@ rules:
   - match: ["docs:statements: MERGE"]
     status: planned
     roadmap: dml.merge
-  - match: ["docs:statements: BULK INSERT", "docs:statements: COPY INTO"]
+    reason: "Full syntax planned; capability:dml.upsert already describes the MERGE upsert form."
+  - match: ["docs:statements: BULK INSERT"]
     status: planned
     roadmap: dml.load-data
   - match: ["docs:functions: *", "docs:spatial-geography: *", "docs:spatial-geometry: *", "docs:xml: *"]
@@ -256,9 +313,10 @@ rules:
   - match: ["docs:language-elements: USE"]
     status: planned
     roadmap: session.use-schema
-  - match: ["docs:statements: SET *", "docs:statements: STATEMENTS", "docs:statements: SET STATEMENTS"]
+  - match: ["docs:statements: SET *", "docs:statements: STATEMENTS", "docs:statements: SET STATEMENTS",
+            "docs:database-console-commands: DBCC USEROPTIONS", "opt:SET LANGUAGE: *"]
     status: planned
-    roadmap: connection-parameters
+    roadmap: introspection.server-variables
     reason: "Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data."
   - match: ["opt:sp_configure: *", "docs:language-elements: RECONFIGURE", "docs:statements: ALTER SERVER CONFIGURATION",
             "docs:statements: ALTER DATABASE SCOPED CONFIGURATION"]
@@ -274,9 +332,8 @@ rules:
     status: planned
     roadmap: introspection.table-statistics
   - match: ["docs:statements: *FULLTEXT*"]
-    status: planned
-    roadmap: introspection.table-statistics
-    reason: "Full-text catalogs / indexes / stoplists; query.fulltext-search describes searching, their DDL has no spec yet."
+    status: open
+    reason: "Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet."
   - match: ["docs:database-console-commands: *"]
     status: out-of-scope
     reason: "Remaining DBCC commands: diagnostics, caches and trace flags (server administration)."

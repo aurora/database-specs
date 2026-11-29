@@ -63,7 +63,7 @@ setup:
   mysql: ["CREATE TABLE t_idx (a INT, b VARCHAR(50), c TEXT, d INT, g POINT NOT NULL)"]
   mariadb: ["CREATE TABLE t_idx (a INT, b VARCHAR(50), c TEXT, d INT, g POINT NOT NULL)"]
   postgresql: ["CREATE TABLE t_idx (a int, b varchar(50), c text, d int)"]
-  sqlserver: ["CREATE TABLE t_idx (a int, b varchar(50), c varchar(200), d int)"]
+  sqlserver: ["CREATE TABLE t_idx (a int, b varchar(50), c varchar(200), d int)", "CREATE TABLE #t_idx_tmp (a int)"]
   sqlite: ["CREATE TABLE t_idx (a INT, b TEXT, c TEXT, d INT)"]
 cleanup:
   mysql: [DROP TABLE IF EXISTS t_idx]
@@ -277,6 +277,29 @@ examples:
   - sql: CREATE INDEX i_fg ON t_idx (a) ON [PRIMARY]
     expect: valid
     engines: { sqlserver: {} }
+  - sql: CREATE INDEX i_ff ON t_idx (b) WITH FILLFACTOR = 80
+    expect: valid
+    engines: { sqlserver: {} }
+    notes: ["Legacy form without parentheses."]
+  - sql: "CREATE INDEX i_tmp ON #t_idx_tmp (a)"
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE INDEX i_dc ON t_idx (a) WITH (DATA_COMPRESSION = PAGE)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE INDEX i_res ON t_idx (a) WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 10 MINUTES)
+    expect: valid
+    engines: { sqlserver: { since: "15" } }
+  - sql: CREATE INDEX i_res ON t_idx (a) WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 10 MINUTES)
+    expect: semantic-error
+    engines: { sqlserver: { until: "15" } }
+    notes: ["Resumable index creation since 2019; 2017: not a recognized CREATE INDEX option."]
+  - sql: CREATE INDEX i_lp ON t_idx (a) WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+    expect: valid
+    engines: { sqlserver: { since: "16" } }
+  - sql: CREATE INDEX i_lp ON t_idx (a) WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+    expect: semantic-error
+    engines: { sqlserver: { until: "16" } }
   - sql: CREATE INDEX i_b ON t_idx (b(10))
     expect: invalid
     engines: { sqlserver: {} }

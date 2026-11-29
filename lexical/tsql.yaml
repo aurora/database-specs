@@ -50,13 +50,16 @@ variables:
   - { pattern: '@[A-Za-z_][A-Za-z0-9_@#$]*', kind: local-variable }
   - { pattern: '@@[A-Za-z_]+', kind: system-function, notes: ["@@ROWCOUNT, @@IDENTITY, @@TRANCOUNT, ... (functions, not variables)."] }
 
-operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::"]
+operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::", "||", "||="]
 
 statements:
   terminator: ";"
   batch_separator: GO
   body_quoting: ["BEGIN ... END blocks inside procedures/functions/triggers (run as one batch)"]
   notes:
+    - "|| (string concatenation) and ||= exist since 2025 (17.x); 2017 rejects them (observed by the inventory audit on 14.0.3570 / 17.0.5065)."
+    - "Literals beyond the usual: money with a currency symbol ($1.5, £2), binary 0xFF (a backslash at line end continues it: 0x1\\<newline>2 = 0x12), float 1e3, and ODBC escapes {fn UCASE('a')}, {d '2024-01-02'}, {ts '...'} that the server parses itself (observed 17.0.5065)."
+    - "sqlcmd mode (:r, :setvar, :on error, $(var) scripting variables) is a client-side layer like GO, not T-SQL."
     - "';' is optional in most places but required before WITH (CTE) / WITH XMLNAMESPACES when another statement precedes it, after MERGE, and before THROW."
     - "GO is a client-side batch separator (sqlcmd/SSMS convention), never sent to the server. It must stand alone on its line (optionally 'GO n' to repeat). A client must split scripts on it."
     - "The line break before the GO line belongs to the separator: if it stays in the batch, CREATE VIEW / PROCEDURE / FUNCTION / TRIGGER store it as part of their text (observed via sys.sql_modules)."

@@ -24,14 +24,22 @@ sources:
   - sys.configurations
 notes:
 - 'SQL Server publishes no grammar: there are no grammar items. The statement / function index comes from the file names of
-  the T-SQL reference (MicrosoftDocs/sql-docs, CC BY 4.0) at the current docs commit - it describes the newest release (with
-  per-version notes on the pages), not this version.'
+  the T-SQL reference (MicrosoftDocs/sql-docs, CC BY 4.0) at the current docs commit; pages whose monikerRange / applies-to
+  names no SQL Server (Azure Synapse, Fabric, Azure SQL only) or only newer versions are left out. The docs floor is 2017,
+  so docs: items of 2017-era features are not version-exact.'
+- 'func: items are the function names of the reference (file names, db-id -> DB_ID) that this server accepts: SELECT f() /
+  SELECT @@f / SELECT * FROM f() is probed, error 195 / 208 means the function does not exist. Rowset functions that need
+  arguments before they parse (OPENJSON, OPENXML, CONTAINSTABLE, ...) are not found this way.'
+- 'opt: items also list USE HINT names, database scoped configurations, AT TIME ZONE names and SET LANGUAGE names of the server;
+  collations (fn_helpcollations, thousands of names) are not listed.'
 - 'kw: items are the reserved keywords of the reference page (first table; ODBC and future keywords are not included).'
 - 'object: items are the system views, functions and procedures shipped in sys / INFORMATION_SCHEMA of the running server
   (catalog views, DMVs, sp_* procedures); type: items are the system data types; opt:sp_configure: items the server configuration
   options.'
-- 'Not inventoried: built-in scalar functions (only as docs pages), SET options, database-scoped configurations, query / table
-  hints, DBCC options.'
+- 'Not inventoried: collation names, data type synonyms (DEC, INTEGER, DOUBLE PRECISION, ROWVERSION, ...) and the variable-only
+  types TABLE / CURSOR, datepart names, CONVERT styles, table / query / join hint names (docs pages only), pseudo-columns
+  ($IDENTITY, $ROWGUID, graph columns), inserted / deleted, CHANGETABLE / CHANGE_TRACKING_* (documented outside docs/t-sql),
+  sqlcmd mode (:r, :setvar, $(var)).'
 items:
 - id: kw:ADD
   kind: keyword
@@ -401,6 +409,534 @@ items:
   kind: keyword
 - id: kw:WRITETEXT
   kind: keyword
+- id: func:@@CONNECTIONS
+  kind: function
+- id: func:@@CPU_BUSY
+  kind: function
+- id: func:@@CURSOR_ROWS
+  kind: function
+- id: func:@@DATEFIRST
+  kind: function
+- id: func:@@DBTS
+  kind: function
+- id: func:@@ERROR
+  kind: function
+- id: func:@@FETCH_STATUS
+  kind: function
+- id: func:@@IDENTITY
+  kind: function
+- id: func:@@IDLE
+  kind: function
+- id: func:@@IO_BUSY
+  kind: function
+- id: func:@@LANGID
+  kind: function
+- id: func:@@LANGUAGE
+  kind: function
+- id: func:@@LOCK_TIMEOUT
+  kind: function
+- id: func:@@MAX_CONNECTIONS
+  kind: function
+- id: func:@@MAX_PRECISION
+  kind: function
+- id: func:@@NESTLEVEL
+  kind: function
+- id: func:@@OPTIONS
+  kind: function
+- id: func:@@PACKET_ERRORS
+  kind: function
+- id: func:@@PACK_RECEIVED
+  kind: function
+- id: func:@@PACK_SENT
+  kind: function
+- id: func:@@PROCID
+  kind: function
+- id: func:@@REMSERVER
+  kind: function
+- id: func:@@ROWCOUNT
+  kind: function
+- id: func:@@SERVERNAME
+  kind: function
+- id: func:@@SERVICENAME
+  kind: function
+- id: func:@@SPID
+  kind: function
+- id: func:@@TEXTSIZE
+  kind: function
+- id: func:@@TIMETICKS
+  kind: function
+- id: func:@@TOTAL_ERRORS
+  kind: function
+- id: func:@@TOTAL_READ
+  kind: function
+- id: func:@@TOTAL_WRITE
+  kind: function
+- id: func:@@TRANCOUNT
+  kind: function
+- id: func:ABS
+  kind: function
+- id: func:ACOS
+  kind: function
+- id: func:APPLOCK_MODE
+  kind: function
+- id: func:APPLOCK_TEST
+  kind: function
+- id: func:APPROX_COUNT_DISTINCT
+  kind: function
+- id: func:APP_NAME
+  kind: function
+- id: func:ASCII
+  kind: function
+- id: func:ASIN
+  kind: function
+- id: func:ASSEMBLYPROPERTY
+  kind: function
+- id: func:ASYMKEYPROPERTY
+  kind: function
+- id: func:ASYMKEY_ID
+  kind: function
+- id: func:ATAN
+  kind: function
+- id: func:ATN2
+  kind: function
+- id: func:AVG
+  kind: function
+- id: func:BINARY_CHECKSUM
+  kind: function
+- id: func:CEILING
+  kind: function
+- id: func:CERTENCODED
+  kind: function
+- id: func:CERTPRIVATEKEY
+  kind: function
+- id: func:CERTPROPERTY
+  kind: function
+- id: func:CERT_ID
+  kind: function
+- id: func:CHAR
+  kind: function
+- id: func:CHARINDEX
+  kind: function
+- id: func:CHECKSUM
+  kind: function
+- id: func:CHECKSUM_AGG
+  kind: function
+- id: func:COLUMNPROPERTY
+  kind: function
+- id: func:COLUMNS_UPDATED
+  kind: function
+- id: func:COL_LENGTH
+  kind: function
+- id: func:COL_NAME
+  kind: function
+- id: func:COMPRESS
+  kind: function
+- id: func:CONCAT
+  kind: function
+- id: func:CONCAT_WS
+  kind: function
+- id: func:CONNECTIONPROPERTY
+  kind: function
+- id: func:CONTEXT_INFO
+  kind: function
+- id: func:COS
+  kind: function
+- id: func:COT
+  kind: function
+- id: func:COUNT
+  kind: function
+- id: func:COUNT_BIG
+  kind: function
+- id: func:CRYPT_GEN_RANDOM
+  kind: function
+- id: func:CUME_DIST
+  kind: function
+- id: func:CURRENT_REQUEST_ID
+  kind: function
+- id: func:CURRENT_TIMEZONE
+  kind: function
+- id: func:CURRENT_TRANSACTION_ID
+  kind: function
+- id: func:CURSOR_STATUS
+  kind: function
+- id: func:DATABASEPROPERTYEX
+  kind: function
+- id: func:DATABASE_PRINCIPAL_ID
+  kind: function
+- id: func:DATALENGTH
+  kind: function
+- id: func:DATEADD
+  kind: function
+- id: func:DATEDIFF
+  kind: function
+- id: func:DATEDIFF_BIG
+  kind: function
+- id: func:DATEFROMPARTS
+  kind: function
+- id: func:DATENAME
+  kind: function
+- id: func:DATEPART
+  kind: function
+- id: func:DATETIME2FROMPARTS
+  kind: function
+- id: func:DATETIMEFROMPARTS
+  kind: function
+- id: func:DATETIMEOFFSETFROMPARTS
+  kind: function
+- id: func:DAY
+  kind: function
+- id: func:DB_ID
+  kind: function
+- id: func:DB_NAME
+  kind: function
+- id: func:DECOMPRESS
+  kind: function
+- id: func:DECRYPTBYASYMKEY
+  kind: function
+- id: func:DECRYPTBYCERT
+  kind: function
+- id: func:DECRYPTBYKEY
+  kind: function
+- id: func:DECRYPTBYKEYAUTOASYMKEY
+  kind: function
+- id: func:DECRYPTBYKEYAUTOCERT
+  kind: function
+- id: func:DECRYPTBYPASSPHRASE
+  kind: function
+- id: func:DEGREES
+  kind: function
+- id: func:DENSE_RANK
+  kind: function
+- id: func:DIFFERENCE
+  kind: function
+- id: func:EDGE_ID_FROM_PARTS
+  kind: function
+- id: func:ENCRYPTBYASYMKEY
+  kind: function
+- id: func:ENCRYPTBYCERT
+  kind: function
+- id: func:ENCRYPTBYKEY
+  kind: function
+- id: func:ENCRYPTBYPASSPHRASE
+  kind: function
+- id: func:EOMONTH
+  kind: function
+- id: func:ERROR_LINE
+  kind: function
+- id: func:ERROR_MESSAGE
+  kind: function
+- id: func:ERROR_NUMBER
+  kind: function
+- id: func:ERROR_PROCEDURE
+  kind: function
+- id: func:ERROR_SEVERITY
+  kind: function
+- id: func:ERROR_STATE
+  kind: function
+- id: func:EVENTDATA
+  kind: function
+- id: func:EXP
+  kind: function
+- id: func:FILEGROUPPROPERTY
+  kind: function
+- id: func:FILEGROUP_ID
+  kind: function
+- id: func:FILEGROUP_NAME
+  kind: function
+- id: func:FILEPROPERTY
+  kind: function
+- id: func:FILEPROPERTYEX
+  kind: function
+- id: func:FILE_ID
+  kind: function
+- id: func:FILE_IDEX
+  kind: function
+- id: func:FILE_NAME
+  kind: function
+- id: func:FIRST_VALUE
+  kind: function
+- id: func:FLOOR
+  kind: function
+- id: func:FORMAT
+  kind: function
+- id: func:FORMATMESSAGE
+  kind: function
+- id: func:FULLTEXTCATALOGPROPERTY
+  kind: function
+- id: func:FULLTEXTSERVICEPROPERTY
+  kind: function
+- id: func:GETANSINULL
+  kind: function
+- id: func:GETDATE
+  kind: function
+- id: func:GETUTCDATE
+  kind: function
+- id: func:GET_FILESTREAM_TRANSACTION_CONTEXT
+  kind: function
+- id: func:GRAPH_ID_FROM_EDGE_ID
+  kind: function
+- id: func:GRAPH_ID_FROM_NODE_ID
+  kind: function
+- id: func:GROUPING
+  kind: function
+- id: func:GROUPING_ID
+  kind: function
+- id: func:HASHBYTES
+  kind: function
+- id: func:HAS_DBACCESS
+  kind: function
+- id: func:HAS_PERMS_BY_NAME
+  kind: function
+- id: func:HOST_ID
+  kind: function
+- id: func:HOST_NAME
+  kind: function
+- id: func:IDENT_CURRENT
+  kind: function
+- id: func:IDENT_INCR
+  kind: function
+- id: func:IDENT_SEED
+  kind: function
+- id: func:INDEXKEY_PROPERTY
+  kind: function
+- id: func:INDEXPROPERTY
+  kind: function
+- id: func:INDEX_COL
+  kind: function
+- id: func:ISDATE
+  kind: function
+- id: func:ISJSON
+  kind: function
+- id: func:ISNULL
+  kind: function
+- id: func:ISNUMERIC
+  kind: function
+- id: func:IS_MEMBER
+  kind: function
+- id: func:IS_OBJECTSIGNED
+  kind: function
+- id: func:IS_ROLEMEMBER
+  kind: function
+- id: func:IS_SRVROLEMEMBER
+  kind: function
+- id: func:JSON_MODIFY
+  kind: function
+- id: func:JSON_QUERY
+  kind: function
+- id: func:JSON_VALUE
+  kind: function
+- id: func:KEY_GUID
+  kind: function
+- id: func:KEY_ID
+  kind: function
+- id: func:KEY_NAME
+  kind: function
+- id: func:LAG
+  kind: function
+- id: func:LAST_VALUE
+  kind: function
+- id: func:LEAD
+  kind: function
+- id: func:LEN
+  kind: function
+- id: func:LOG
+  kind: function
+- id: func:LOG10
+  kind: function
+- id: func:LOGINPROPERTY
+  kind: function
+- id: func:LOWER
+  kind: function
+- id: func:LTRIM
+  kind: function
+- id: func:MAX
+  kind: function
+- id: func:MIN
+  kind: function
+- id: func:MIN_ACTIVE_ROWVERSION
+  kind: function
+- id: func:MONTH
+  kind: function
+- id: func:NCHAR
+  kind: function
+- id: func:NEWID
+  kind: function
+- id: func:NEWSEQUENTIALID
+  kind: function
+- id: func:NODE_ID_FROM_PARTS
+  kind: function
+- id: func:NTILE
+  kind: function
+- id: func:OBJECTPROPERTY
+  kind: function
+- id: func:OBJECTPROPERTYEX
+  kind: function
+- id: func:OBJECT_DEFINITION
+  kind: function
+- id: func:OBJECT_ID
+  kind: function
+- id: func:OBJECT_ID_FROM_EDGE_ID
+  kind: function
+- id: func:OBJECT_ID_FROM_NODE_ID
+  kind: function
+- id: func:OBJECT_NAME
+  kind: function
+- id: func:OBJECT_SCHEMA_NAME
+  kind: function
+- id: func:ORIGINAL_DB_NAME
+  kind: function
+- id: func:ORIGINAL_LOGIN
+  kind: function
+- id: func:PARSENAME
+  kind: function
+- id: func:PATINDEX
+  kind: function
+- id: func:PERCENTILE_CONT
+  kind: function
+- id: func:PERCENTILE_DISC
+  kind: function
+- id: func:PERCENT_RANK
+  kind: function
+- id: func:PERMISSIONS
+  kind: function
+- id: func:PI
+  kind: function
+- id: func:POWER
+  kind: function
+- id: func:PWDCOMPARE
+  kind: function
+- id: func:PWDENCRYPT
+  kind: function
+- id: func:QUOTENAME
+  kind: function
+- id: func:RADIANS
+  kind: function
+- id: func:RAND
+  kind: function
+- id: func:RANK
+  kind: function
+- id: func:REPLACE
+  kind: function
+- id: func:REPLICATE
+  kind: function
+- id: func:REVERSE
+  kind: function
+- id: func:ROUND
+  kind: function
+- id: func:ROWCOUNT_BIG
+  kind: function
+- id: func:ROW_NUMBER
+  kind: function
+- id: func:RTRIM
+  kind: function
+- id: func:SCHEMA_ID
+  kind: function
+- id: func:SCHEMA_NAME
+  kind: function
+- id: func:SCOPE_IDENTITY
+  kind: function
+- id: func:SERVERPROPERTY
+  kind: function
+- id: func:SESSIONPROPERTY
+  kind: function
+- id: func:SESSION_CONTEXT
+  kind: function
+- id: func:SIGN
+  kind: function
+- id: func:SIGNBYASYMKEY
+  kind: function
+- id: func:SIGNBYCERT
+  kind: function
+- id: func:SIN
+  kind: function
+- id: func:SMALLDATETIMEFROMPARTS
+  kind: function
+- id: func:SOUNDEX
+  kind: function
+- id: func:SPACE
+  kind: function
+- id: func:SQL_VARIANT_PROPERTY
+  kind: function
+- id: func:SQRT
+  kind: function
+- id: func:SQUARE
+  kind: function
+- id: func:STATS_DATE
+  kind: function
+- id: func:STDEV
+  kind: function
+- id: func:STDEVP
+  kind: function
+- id: func:STR
+  kind: function
+- id: func:STRING_AGG
+  kind: function
+- id: func:STRING_ESCAPE
+  kind: function
+- id: func:STRING_SPLIT
+  kind: function
+- id: func:STUFF
+  kind: function
+- id: func:SUBSTRING
+  kind: function
+- id: func:SUM
+  kind: function
+- id: func:SUSER_ID
+  kind: function
+- id: func:SUSER_NAME
+  kind: function
+- id: func:SUSER_SID
+  kind: function
+- id: func:SUSER_SNAME
+  kind: function
+- id: func:SWITCHOFFSET
+  kind: function
+- id: func:SYMKEYPROPERTY
+  kind: function
+- id: func:SYSDATETIME
+  kind: function
+- id: func:SYSDATETIMEOFFSET
+  kind: function
+- id: func:SYSUTCDATETIME
+  kind: function
+- id: func:TAN
+  kind: function
+- id: func:TIMEFROMPARTS
+  kind: function
+- id: func:TODATETIMEOFFSET
+  kind: function
+- id: func:TRANSLATE
+  kind: function
+- id: func:TRIGGER_NESTLEVEL
+  kind: function
+- id: func:TRIM
+  kind: function
+- id: func:TYPEPROPERTY
+  kind: function
+- id: func:TYPE_ID
+  kind: function
+- id: func:TYPE_NAME
+  kind: function
+- id: func:UNICODE
+  kind: function
+- id: func:UPPER
+  kind: function
+- id: func:USER_ID
+  kind: function
+- id: func:USER_NAME
+  kind: function
+- id: func:VAR
+  kind: function
+- id: func:VARP
+  kind: function
+- id: func:VERIFYSIGNEDBYASYMKEY
+  kind: function
+- id: func:VERIFYSIGNEDBYCERT
+  kind: function
+- id: func:XACT_STATE
+  kind: function
+- id: func:YEAR
+  kind: function
 - id: type:BIGINT
   kind: type
 - id: type:BINARY
@@ -640,6 +1176,448 @@ items:
 - id: 'opt:sp_configure: version low part of SQL Server'
   kind: option
 - id: 'opt:sp_configure: xp_cmdshell'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP'
+  kind: option
+- id: 'opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION'
+  kind: option
+- id: 'opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_PARAMETER_SNIFFING'
+  kind: option
+- id: 'opt:USE HINT: ASSUME_MIN_SELECTIVITY_FOR_FILTER_ESTIMATES'
+  kind: option
+- id: 'opt:USE HINT: ASSUME_JOIN_PREDICATE_DEPENDS_ON_FILTERS'
+  kind: option
+- id: 'opt:USE HINT: ENABLE_HIST_AMENDMENT_FOR_ASC_KEYS'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_OPTIMIZER_ROWGOAL'
+  kind: option
+- id: 'opt:USE HINT: FORCE_DEFAULT_CARDINALITY_ESTIMATION'
+  kind: option
+- id: 'opt:USE HINT: DISALLOW_BATCH_MODE'
+  kind: option
+- id: 'opt:USE HINT: QUERY_PLAN_PROFILE'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_INTERLEAVED_EXECUTION_TVF'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_BATCH_MODE_MEMORY_GRANT_FEEDBACK'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_BATCH_MODE_ADAPTIVE_JOINS'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_ROW_MODE_MEMORY_GRANT_FEEDBACK'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_DEFERRED_COMPILATION_TV'
+  kind: option
+- id: 'opt:USE HINT: DISABLE_TSQL_SCALAR_UDF_INLINING'
+  kind: option
+- id: 'opt:USE HINT: QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_100'
+  kind: option
+- id: 'opt:USE HINT: QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_110'
+  kind: option
+- id: 'opt:USE HINT: QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_120'
+  kind: option
+- id: 'opt:USE HINT: QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_130'
+  kind: option
+- id: 'opt:USE HINT: QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_140'
+  kind: option
+- id: 'opt:USE HINT: QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150'
+  kind: option
+- id: 'opt:database scoped configuration: MAXDOP'
+  kind: option
+- id: 'opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION'
+  kind: option
+- id: 'opt:database scoped configuration: PARAMETER_SNIFFING'
+  kind: option
+- id: 'opt:database scoped configuration: QUERY_OPTIMIZER_HOTFIXES'
+  kind: option
+- id: 'opt:database scoped configuration: IDENTITY_CACHE'
+  kind: option
+- id: 'opt:database scoped configuration: INTERLEAVED_EXECUTION_TVF'
+  kind: option
+- id: 'opt:database scoped configuration: BATCH_MODE_MEMORY_GRANT_FEEDBACK'
+  kind: option
+- id: 'opt:database scoped configuration: BATCH_MODE_ADAPTIVE_JOINS'
+  kind: option
+- id: 'opt:database scoped configuration: TSQL_SCALAR_UDF_INLINING'
+  kind: option
+- id: 'opt:database scoped configuration: ELEVATE_ONLINE'
+  kind: option
+- id: 'opt:database scoped configuration: ELEVATE_RESUMABLE'
+  kind: option
+- id: 'opt:database scoped configuration: OPTIMIZE_FOR_AD_HOC_WORKLOADS'
+  kind: option
+- id: 'opt:database scoped configuration: XTP_PROCEDURE_EXECUTION_STATISTICS'
+  kind: option
+- id: 'opt:database scoped configuration: XTP_QUERY_EXECUTION_STATISTICS'
+  kind: option
+- id: 'opt:database scoped configuration: ROW_MODE_MEMORY_GRANT_FEEDBACK'
+  kind: option
+- id: 'opt:database scoped configuration: ISOLATE_SECURITY_POLICY_CARDINALITY'
+  kind: option
+- id: 'opt:database scoped configuration: BATCH_MODE_ON_ROWSTORE'
+  kind: option
+- id: 'opt:database scoped configuration: DEFERRED_COMPILATION_TV'
+  kind: option
+- id: 'opt:database scoped configuration: ACCELERATED_PLAN_FORCING'
+  kind: option
+- id: 'opt:database scoped configuration: GLOBAL_TEMPORARY_TABLE_AUTO_DROP'
+  kind: option
+- id: 'opt:database scoped configuration: LIGHTWEIGHT_QUERY_PROFILING'
+  kind: option
+- id: 'opt:database scoped configuration: VERBOSE_TRUNCATION_WARNINGS'
+  kind: option
+- id: 'opt:database scoped configuration: LAST_QUERY_PLAN_STATS'
+  kind: option
+- id: 'opt:AT TIME ZONE: Dateline Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC-11'
+  kind: option
+- id: 'opt:AT TIME ZONE: Aleutian Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Hawaiian Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Marquesas Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Alaskan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC-09'
+  kind: option
+- id: 'opt:AT TIME ZONE: Pacific Standard Time (Mexico)'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC-08'
+  kind: option
+- id: 'opt:AT TIME ZONE: Pacific Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: US Mountain Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Mountain Standard Time (Mexico)'
+  kind: option
+- id: 'opt:AT TIME ZONE: Mountain Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Yukon Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central America Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Easter Island Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central Standard Time (Mexico)'
+  kind: option
+- id: 'opt:AT TIME ZONE: Canada Central Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: SA Pacific Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Eastern Standard Time (Mexico)'
+  kind: option
+- id: 'opt:AT TIME ZONE: Eastern Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Haiti Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Cuba Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: US Eastern Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Turks And Caicos Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Paraguay Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Atlantic Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Venezuela Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central Brazilian Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: SA Western Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Pacific SA Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Newfoundland Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Tocantins Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: E. South America Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: SA Eastern Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Argentina Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Greenland Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Montevideo Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Magallanes Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Saint Pierre Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Bahia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC-02'
+  kind: option
+- id: 'opt:AT TIME ZONE: Mid-Atlantic Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Azores Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Cape Verde Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC'
+  kind: option
+- id: 'opt:AT TIME ZONE: GMT Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Greenwich Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Sao Tome Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Morocco Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: W. Europe Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central Europe Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Romance Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central European Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: W. Central Africa Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: GTB Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Middle East Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Egypt Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: E. Europe Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Syria Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: West Bank Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: South Africa Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: FLE Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Israel Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: South Sudan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Kaliningrad Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Sudan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Libya Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Namibia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Jordan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Arabic Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Turkey Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Arab Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Belarus Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Russian Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: E. Africa Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Volgograd Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Iran Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Arabian Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Astrakhan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Azerbaijan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Russia Time Zone 3'
+  kind: option
+- id: 'opt:AT TIME ZONE: Mauritius Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Saratov Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Georgian Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Caucasus Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Afghanistan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: West Asia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Ekaterinburg Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Pakistan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Qyzylorda Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: India Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Sri Lanka Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Nepal Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central Asia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Bangladesh Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Omsk Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Myanmar Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: SE Asia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Altai Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: W. Mongolia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: North Asia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: N. Central Asia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Tomsk Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: China Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: North Asia East Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Singapore Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: W. Australia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Taipei Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Ulaanbaatar Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Aus Central W. Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Transbaikal Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Tokyo Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: North Korea Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Korea Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Yakutsk Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Cen. Australia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: AUS Central Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: E. Australia Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: AUS Eastern Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: West Pacific Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Tasmania Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Vladivostok Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Lord Howe Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Bougainville Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Russia Time Zone 10'
+  kind: option
+- id: 'opt:AT TIME ZONE: Magadan Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Norfolk Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Sakhalin Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Central Pacific Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Russia Time Zone 11'
+  kind: option
+- id: 'opt:AT TIME ZONE: New Zealand Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC+12'
+  kind: option
+- id: 'opt:AT TIME ZONE: Fiji Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Kamchatka Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Chatham Islands Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: UTC+13'
+  kind: option
+- id: 'opt:AT TIME ZONE: Tonga Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Samoa Standard Time'
+  kind: option
+- id: 'opt:AT TIME ZONE: Line Islands Standard Time'
+  kind: option
+- id: 'opt:SET LANGUAGE: us_english'
+  kind: option
+- id: 'opt:SET LANGUAGE: Deutsch'
+  kind: option
+- id: 'opt:SET LANGUAGE: Français'
+  kind: option
+- id: 'opt:SET LANGUAGE: 日本語'
+  kind: option
+- id: 'opt:SET LANGUAGE: Dansk'
+  kind: option
+- id: 'opt:SET LANGUAGE: Español'
+  kind: option
+- id: 'opt:SET LANGUAGE: Italiano'
+  kind: option
+- id: 'opt:SET LANGUAGE: Nederlands'
+  kind: option
+- id: 'opt:SET LANGUAGE: Norsk'
+  kind: option
+- id: 'opt:SET LANGUAGE: Português'
+  kind: option
+- id: 'opt:SET LANGUAGE: Suomi'
+  kind: option
+- id: 'opt:SET LANGUAGE: Svenska'
+  kind: option
+- id: 'opt:SET LANGUAGE: čeština'
+  kind: option
+- id: 'opt:SET LANGUAGE: magyar'
+  kind: option
+- id: 'opt:SET LANGUAGE: polski'
+  kind: option
+- id: 'opt:SET LANGUAGE: română'
+  kind: option
+- id: 'opt:SET LANGUAGE: hrvatski'
+  kind: option
+- id: 'opt:SET LANGUAGE: slovenčina'
+  kind: option
+- id: 'opt:SET LANGUAGE: slovenski'
+  kind: option
+- id: 'opt:SET LANGUAGE: ελληνικά'
+  kind: option
+- id: 'opt:SET LANGUAGE: български'
+  kind: option
+- id: 'opt:SET LANGUAGE: русский'
+  kind: option
+- id: 'opt:SET LANGUAGE: Türkçe'
+  kind: option
+- id: 'opt:SET LANGUAGE: British'
+  kind: option
+- id: 'opt:SET LANGUAGE: eesti'
+  kind: option
+- id: 'opt:SET LANGUAGE: latviešu'
+  kind: option
+- id: 'opt:SET LANGUAGE: lietuvių'
+  kind: option
+- id: 'opt:SET LANGUAGE: Português (Brasil)'
+  kind: option
+- id: 'opt:SET LANGUAGE: 繁體中文'
+  kind: option
+- id: 'opt:SET LANGUAGE: 한국어'
+  kind: option
+- id: 'opt:SET LANGUAGE: 简体中文'
+  kind: option
+- id: 'opt:SET LANGUAGE: Arabic'
+  kind: option
+- id: 'opt:SET LANGUAGE: ไทย'
+  kind: option
+- id: 'opt:SET LANGUAGE: norsk (bokmål)'
   kind: option
 - id: 'object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS'
   kind: object
@@ -5322,9 +6300,6 @@ items:
 - id: 'docs:statements: ALTER DATABASE SCOPED CONFIGURATION'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/alter-database-scoped-configuration-transact-sql
-- id: 'docs:statements: ALTER DATABASE SCOPED CREDENTIAL'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/alter-database-scoped-credential-transact-sql
 - id: 'docs:statements: ALTER DATABASE TRANSACT SQL COMPATIBILITY LEVEL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/alter-database-transact-sql-compatibility-level
@@ -5358,9 +6333,6 @@ items:
 - id: 'docs:statements: ALTER EXTERNAL LIBRARY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/alter-external-library-transact-sql
-- id: 'docs:statements: ALTER EXTERNAL MODEL'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/alter-external-model-transact-sql
 - id: 'docs:statements: ALTER EXTERNAL RESOURCE POOL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/alter-external-resource-pool-transact-sql
@@ -5388,9 +6360,6 @@ items:
 - id: 'docs:statements: ALTER MASTER KEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/alter-master-key-transact-sql
-- id: 'docs:statements: ALTER MATERIALIZED VIEW'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/alter-materialized-view-transact-sql
 - id: 'docs:statements: ALTER MESSAGE TYPE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/alter-message-type-transact-sql
@@ -5496,9 +6465,6 @@ items:
 - id: 'docs:statements: BACKUP SERVICE MASTER KEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/backup-service-master-key-transact-sql
-- id: 'docs:statements: BACKUP SYMMETRIC KEY'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/backup-symmetric-key-transact-sql
 - id: 'docs:statements: BACKUP'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/backup-transact-sql
@@ -5523,9 +6489,6 @@ items:
 - id: 'docs:statements: COLLATIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/collations
-- id: 'docs:statements: COPY INTO'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/copy-into-transact-sql
 - id: 'docs:statements: CREATE AGGREGATE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-aggregate-transact-sql
@@ -5604,15 +6567,9 @@ items:
 - id: 'docs:statements: CREATE EXTERNAL LIBRARY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-external-library-transact-sql
-- id: 'docs:statements: CREATE EXTERNAL MODEL'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-external-model-transact-sql
 - id: 'docs:statements: CREATE EXTERNAL RESOURCE POOL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-external-resource-pool-transact-sql
-- id: 'docs:statements: CREATE EXTERNAL TABLE AS SELECT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-external-table-as-select-transact-sql
 - id: 'docs:statements: CREATE EXTERNAL TABLE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-external-table-transact-sql
@@ -5625,27 +6582,18 @@ items:
 - id: 'docs:statements: CREATE FULLTEXT STOPLIST'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-fulltext-stoplist-transact-sql
-- id: 'docs:statements: CREATE FUNCTION SQL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-function-sql-data-warehouse
 - id: 'docs:statements: CREATE FUNCTION'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-function-transact-sql
 - id: 'docs:statements: CREATE INDEX'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-index-transact-sql
-- id: 'docs:statements: CREATE JSON INDEX'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-json-index-transact-sql
 - id: 'docs:statements: CREATE LOGIN'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-login-transact-sql
 - id: 'docs:statements: CREATE MASTER KEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-master-key-transact-sql
-- id: 'docs:statements: CREATE MATERIALIZED VIEW AS SELECT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-materialized-view-as-select-transact-sql
 - id: 'docs:statements: CREATE MESSAGE TYPE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-message-type-transact-sql
@@ -5715,15 +6663,6 @@ items:
 - id: 'docs:statements: CREATE SYNONYM'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-synonym-transact-sql
-- id: 'docs:statements: CREATE TABLE AS CLONE OF'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-table-as-clone-of-transact-sql
-- id: 'docs:statements: CREATE TABLE AS SELECT AZURE SQL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-table-as-select-azure-sql-data-warehouse
-- id: 'docs:statements: CREATE TABLE AZURE SQL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-table-azure-sql-data-warehouse
 - id: 'docs:statements: CREATE TABLE SQL GRAPH'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-table-sql-graph
@@ -5742,15 +6681,9 @@ items:
 - id: 'docs:statements: CREATE USER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-user-transact-sql
-- id: 'docs:statements: CREATE VECTOR INDEX'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-vector-index-transact-sql
 - id: 'docs:statements: CREATE VIEW'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-view-transact-sql
-- id: 'docs:statements: CREATE WORKLOAD CLASSIFIER'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/create-workload-classifier-transact-sql
 - id: 'docs:statements: CREATE WORKLOAD GROUP'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/create-workload-group-transact-sql
@@ -5901,9 +6834,6 @@ items:
 - id: 'docs:statements: DROP EXTERNAL LIBRARY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/drop-external-library-transact-sql
-- id: 'docs:statements: DROP EXTERNAL MODEL'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/drop-external-model-transact-sql
 - id: 'docs:statements: DROP EXTERNAL RESOURCE POOL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/drop-external-resource-pool-transact-sql
@@ -6018,9 +6948,6 @@ items:
 - id: 'docs:statements: DROP VIEW'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/drop-view-transact-sql
-- id: 'docs:statements: DROP WORKLOAD CLASSIFIER'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/drop-workload-classifier-transact-sql
 - id: 'docs:statements: DROP WORKLOAD GROUP'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/drop-workload-group-transact-sql
@@ -6123,15 +7050,9 @@ items:
 - id: 'docs:statements: OPEN SYMMETRIC KEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/open-symmetric-key-transact-sql
-- id: 'docs:statements: PERMISSIONS GRANT DENY REVOKE AZURE SQL DATA WAREHOUSE PARALLEL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/permissions-grant-deny-revoke-azure-sql-data-warehouse-parallel-data-warehouse
 - id: 'docs:statements: RECEIVE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/receive-transact-sql
-- id: 'docs:statements: RENAME'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/rename-transact-sql
 - id: 'docs:statements: RESTORE MASTER KEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/restore-master-key-transact-sql
@@ -6162,9 +7083,6 @@ items:
 - id: 'docs:statements: RESTORE STATEMENTS VERIFYONLY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/restore-statements-verifyonly-transact-sql
-- id: 'docs:statements: RESTORE SYMMETRIC KEY'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/restore-symmetric-key-transact-sql
 - id: 'docs:statements: REVERT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/revert-transact-sql
@@ -6315,15 +7233,9 @@ items:
 - id: 'docs:statements: SET QUOTED IDENTIFIER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/set-quoted-identifier-transact-sql
-- id: 'docs:statements: SET RECOMMENDATIONS SQL'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/set-recommendations-sql
 - id: 'docs:statements: SET REMOTE PROC TRANSACTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/set-remote-proc-transactions-transact-sql
-- id: 'docs:statements: SET RESULT SET CACHING'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/set-result-set-caching-transact-sql
 - id: 'docs:statements: SET ROWCOUNT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/set-rowcount-transact-sql
@@ -6354,9 +7266,6 @@ items:
 - id: 'docs:statements: SET TEXTSIZE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/set-textsize-transact-sql
-- id: 'docs:statements: SET TIME ZONE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/statements/set-time-zone-transact-sql
 - id: 'docs:statements: SET TRANSACTION ISOLATION LEVEL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/statements/set-transaction-isolation-level-transact-sql
@@ -6390,42 +7299,9 @@ items:
 - id: 'docs:functions: AGGREGATE FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/aggregate-functions-transact-sql
-- id: 'docs:functions: AI ANALYZE SENTIMENT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-analyze-sentiment-transact-sql
-- id: 'docs:functions: AI CLASSIFY'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-classify-transact-sql
-- id: 'docs:functions: AI EXTRACT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-extract-transact-sql
-- id: 'docs:functions: AI FIX GRAMMAR'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-fix-grammar-transact-sql
-- id: 'docs:functions: AI FUNCTIONS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-functions-transact-sql
-- id: 'docs:functions: AI GENERATE CHUNKS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-generate-chunks-transact-sql
-- id: 'docs:functions: AI GENERATE EMBEDDINGS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-generate-embeddings-transact-sql
-- id: 'docs:functions: AI GENERATE RESPONSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-generate-response-transact-sql
-- id: 'docs:functions: AI SUMMARIZE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-summarize-transact-sql
-- id: 'docs:functions: AI TRANSLATE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/ai-translate-transact-sql
 - id: 'docs:functions: ANALYTIC FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/analytic-functions-transact-sql
-- id: 'docs:functions: ANY VALUE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/any-value-transact-sql
 - id: 'docs:functions: APP NAME'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/app-name-transact-sql
@@ -6438,18 +7314,12 @@ items:
 - id: 'docs:functions: APPROX COUNT DISTINCT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/approx-count-distinct-transact-sql
-- id: 'docs:functions: APPROX MEDIAN'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/approx-median-transact-sql
 - id: 'docs:functions: APPROX PERCENTILE CONT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/approx-percentile-cont-transact-sql
 - id: 'docs:functions: APPROX PERCENTILE DISC'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/approx-percentile-disc-transact-sql
-- id: 'docs:functions: APPROX QUANTILE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/approx-quantile-transact-sql
 - id: 'docs:functions: ASCII'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/ascii-transact-sql
@@ -6474,21 +7344,9 @@ items:
 - id: 'docs:functions: AVG'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/avg-transact-sql
-- id: 'docs:functions: BASE64 DECODE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/base64-decode-transact-sql
-- id: 'docs:functions: BASE64 ENCODE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/base64-encode-transact-sql
 - id: 'docs:functions: BINARY CHECKSUM'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/binary-checksum-transact-sql
-- id: 'docs:functions: BIT COUNT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/bit-count-transact-sql
-- id: 'docs:functions: BIT MANIPULATION FUNCTIONS OVERVIEW'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/bit-manipulation-functions-overview
 - id: 'docs:functions: CAST AND CONVERT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/cast-and-convert-transact-sql
@@ -6582,21 +7440,12 @@ items:
 - id: 'docs:functions: CUME DIST'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/cume-dist-transact-sql
-- id: 'docs:functions: CURRENT DATE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/current-date-transact-sql
 - id: 'docs:functions: CURRENT REQUEST ID'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/current-request-id-transact-sql
 - id: 'docs:functions: CURRENT TIMESTAMP'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/current-timestamp-transact-sql
-- id: 'docs:functions: CURRENT TIMEZONE ID'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/current-timezone-id-transact-sql
-- id: 'docs:functions: CURRENT TIMEZONE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/current-timezone-transact-sql
 - id: 'docs:functions: CURRENT TRANSACTION ID'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/current-transaction-id-transact-sql
@@ -6627,9 +7476,6 @@ items:
 - id: 'docs:functions: DATE AND TIME DATA TYPES AND FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/date-and-time-data-types-and-functions-transact-sql
-- id: 'docs:functions: DATE BUCKET'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/date-bucket-transact-sql
 - id: 'docs:functions: DATEADD'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/dateadd-transact-sql
@@ -6780,9 +7626,6 @@ items:
 - id: 'docs:functions: FILEPROPERTY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/fileproperty-transact-sql
-- id: 'docs:functions: FILEPROPERTYEX'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/filepropertyex-transact-sql
 - id: 'docs:functions: FIRST VALUE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/first-value-transact-sql
@@ -6807,9 +7650,6 @@ items:
 - id: 'docs:functions: GENERATE SERIES'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/generate-series-transact-sql
-- id: 'docs:functions: GET BIT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/get-bit-transact-sql
 - id: 'docs:functions: GET FILESTREAM TRANSACTION CONTEXT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/get-filestream-transaction-context-transact-sql
@@ -6870,6 +7710,15 @@ items:
 - id: 'docs:functions: IDLE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/idle-transact-sql
+- id: 'docs:functions: INDEX COL'
+  kind: docs
+  url: https://learn.microsoft.com/sql/t-sql/functions/index-col-transact-sql
+- id: 'docs:functions: INDEXKEY PROPERTY'
+  kind: docs
+  url: https://learn.microsoft.com/sql/t-sql/functions/indexkey-property-transact-sql
+- id: 'docs:functions: INDEXPROPERTY'
+  kind: docs
+  url: https://learn.microsoft.com/sql/t-sql/functions/indexproperty-transact-sql
 - id: 'docs:functions: IO BUSY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/io-busy-transact-sql
@@ -6903,30 +7752,12 @@ items:
 - id: 'docs:functions: JARO WINKLER SIMILARITY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/jaro-winkler-similarity-transact-sql
-- id: 'docs:functions: JSON ARRAY'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/json-array-transact-sql
-- id: 'docs:functions: JSON ARRAYAGG'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/json-arrayagg-transact-sql
-- id: 'docs:functions: JSON CONTAINS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/json-contains-transact-sql
 - id: 'docs:functions: JSON FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/json-functions-transact-sql
 - id: 'docs:functions: JSON MODIFY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/json-modify-transact-sql
-- id: 'docs:functions: JSON OBJECT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/json-object-transact-sql
-- id: 'docs:functions: JSON OBJECTAGG'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/json-objectagg-transact-sql
-- id: 'docs:functions: JSON PATH EXISTS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/json-path-exists-transact-sql
 - id: 'docs:functions: JSON QUERY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/json-query-transact-sql
@@ -6957,9 +7788,6 @@ items:
 - id: 'docs:functions: LEAD'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/lead-transact-sql
-- id: 'docs:functions: LEFT SHIFT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/left-shift-transact-sql
 - id: 'docs:functions: LEFT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/left-transact-sql
@@ -6978,15 +7806,9 @@ items:
 - id: 'docs:functions: LOGICAL FUNCTIONS CHOOSE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/logical-functions-choose-transact-sql
-- id: 'docs:functions: LOGICAL FUNCTIONS GREATEST'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/logical-functions-greatest-transact-sql
 - id: 'docs:functions: LOGICAL FUNCTIONS IIF'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/logical-functions-iif-transact-sql
-- id: 'docs:functions: LOGICAL FUNCTIONS LEAST'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/logical-functions-least-transact-sql
 - id: 'docs:functions: LOGINPROPERTY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/loginproperty-transact-sql
@@ -7008,9 +7830,6 @@ items:
 - id: 'docs:functions: MAX'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/max-transact-sql
-- id: 'docs:functions: MEDIAN'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/median-transact-sql
 - id: 'docs:functions: METADATA FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/metadata-functions-transact-sql
@@ -7140,18 +7959,12 @@ items:
 - id: 'docs:functions: PROCID'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/procid-transact-sql
-- id: 'docs:functions: PRODUCT AGGREGATE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/product-aggregate-transact-sql
 - id: 'docs:functions: PWDCOMPARE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/pwdcompare-transact-sql
 - id: 'docs:functions: PWDENCRYPT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/pwdencrypt-transact-sql
-- id: 'docs:functions: QUANTILE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/quantile-transact-sql
 - id: 'docs:functions: QUOTENAME'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/quotename-transact-sql
@@ -7167,27 +7980,6 @@ items:
 - id: 'docs:functions: RANKING FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/ranking-functions-transact-sql
-- id: 'docs:functions: REGEXP COUNT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-count-transact-sql
-- id: 'docs:functions: REGEXP INSTR'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-instr-transact-sql
-- id: 'docs:functions: REGEXP LIKE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-like-transact-sql
-- id: 'docs:functions: REGEXP MATCHES'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-matches-transact-sql
-- id: 'docs:functions: REGEXP REPLACE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-replace-transact-sql
-- id: 'docs:functions: REGEXP SPLIT TO TABLE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-split-to-table-transact-sql
-- id: 'docs:functions: REGEXP SUBSTR'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/regexp-substr-transact-sql
 - id: 'docs:functions: REMSERVER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/remserver-transact-sql
@@ -7203,9 +7995,6 @@ items:
 - id: 'docs:functions: REVERSE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/reverse-transact-sql
-- id: 'docs:functions: RIGHT SHIFT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/right-shift-transact-sql
 - id: 'docs:functions: RIGHT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/right-transact-sql
@@ -7248,18 +8037,12 @@ items:
 - id: 'docs:functions: SESSION CONTEXT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/session-context-transact-sql
-- id: 'docs:functions: SESSION ID'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/session-id-transact-sql
 - id: 'docs:functions: SESSION USER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/session-user-transact-sql
 - id: 'docs:functions: SESSIONPROPERTY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/sessionproperty-transact-sql
-- id: 'docs:functions: SET BIT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/set-bit-transact-sql
 - id: 'docs:functions: SIGN'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/sign-transact-sql
@@ -7425,9 +8208,6 @@ items:
 - id: 'docs:functions: UNICODE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/unicode-transact-sql
-- id: 'docs:functions: UNISTR'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/unistr-transact-sql
 - id: 'docs:functions: UPDATE TRIGGER FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/update-trigger-functions-transact-sql
@@ -7449,24 +8229,6 @@ items:
 - id: 'docs:functions: VARP'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/varp-transact-sql
-- id: 'docs:functions: VECTOR DISTANCE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/vector-distance-transact-sql
-- id: 'docs:functions: VECTOR FUNCTIONS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/vector-functions-transact-sql
-- id: 'docs:functions: VECTOR NORM'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/vector-norm-transact-sql
-- id: 'docs:functions: VECTOR NORMALIZE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/vector-normalize-transact-sql
-- id: 'docs:functions: VECTOR SEARCH'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/vector-search-transact-sql
-- id: 'docs:functions: VECTORPROPERTY'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/vectorproperty-transact-sql
 - id: 'docs:functions: VERIFYSIGNEDBYASYMKEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/verifysignedbyasymkey-transact-sql
@@ -7476,9 +8238,6 @@ items:
 - id: 'docs:functions: VERSION TRANSACT SQL CONFIGURATION FUNCTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/version-transact-sql-configuration-functions
-- id: 'docs:functions: VERSION TRANSACT SQL METADATA FUNCTIONS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/functions/version-transact-sql-metadata-functions
 - id: 'docs:functions: XACT STATE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/functions/xact-state-transact-sql
@@ -7557,9 +8316,6 @@ items:
 - id: 'docs:data-types: ISDESCENDANTOF DATABASE ENGINE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/data-types/isdescendantof-database-engine
-- id: 'docs:data-types: JSON DATA TYPE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/data-types/json-data-type
 - id: 'docs:data-types: MONEY AND SMALLMONEY'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/data-types/money-and-smallmoney-transact-sql
@@ -7608,12 +8364,6 @@ items:
 - id: 'docs:data-types: UNIQUEIDENTIFIER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/data-types/uniqueidentifier-transact-sql
-- id: 'docs:data-types: VECTOR DATA TYPE HALF PRECISION FLOAT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/data-types/vector-data-type-half-precision-float
-- id: 'docs:data-types: VECTOR DATA TYPE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/data-types/vector-data-type
 - id: 'docs:data-types: WRITE DATABASE ENGINE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/data-types/write-database-engine
@@ -7656,12 +8406,6 @@ items:
 - id: 'docs:database-console-commands: DBCC DROPCLEANBUFFERS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-dropcleanbuffers-transact-sql
-- id: 'docs:database-console-commands: DBCC DROPRESULTSETCACHE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-dropresultsetcache-transact-sql
-- id: 'docs:database-console-commands: DBCC FLUSHAUTHCACHE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-flushauthcache-transact-sql
 - id: 'docs:database-console-commands: DBCC FREEPROCCACHE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-freeproccache-transact-sql
@@ -7686,18 +8430,6 @@ items:
 - id: 'docs:database-console-commands: DBCC OUTPUTBUFFER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-outputbuffer-transact-sql
-- id: 'docs:database-console-commands: DBCC PDW SHOWEXECUTIONPLAN'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-pdw-showexecutionplan-transact-sql
-- id: 'docs:database-console-commands: DBCC PDW SHOWMATERIALIZEDVIEWOVERHEAD'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-pdw-showmaterializedviewoverhead-transact-sql
-- id: 'docs:database-console-commands: DBCC PDW SHOWPARTITIONSTATS'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-pdw-showpartitionstats-transact-sql
-- id: 'docs:database-console-commands: DBCC PDW SHOWSPACEUSED'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-pdw-showspaceused-transact-sql
 - id: 'docs:database-console-commands: DBCC PROCCACHE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-proccache-transact-sql
@@ -7707,18 +8439,12 @@ items:
 - id: 'docs:database-console-commands: DBCC SHOWCONTIG'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-showcontig-transact-sql
-- id: 'docs:database-console-commands: DBCC SHOWRESULTCACHESPACEUSED'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-showresultcachespaceused-transact-sql
 - id: 'docs:database-console-commands: DBCC SHRINKDATABASE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-shrinkdatabase-transact-sql
 - id: 'docs:database-console-commands: DBCC SHRINKFILE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-shrinkfile-transact-sql
-- id: 'docs:database-console-commands: DBCC SHRINKLOG AZURE SQL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-shrinklog-azure-sql-data-warehouse
 - id: 'docs:database-console-commands: DBCC SQLPERF'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-sqlperf-transact-sql
@@ -7827,9 +8553,6 @@ items:
 - id: 'docs:language-elements: COMPARISON OPERATORS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/comparison-operators-transact-sql
-- id: 'docs:language-elements: COMPOUND ASSIGNMENT PIPES'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/language-elements/compound-assignment-pipes-transact-sql
 - id: 'docs:language-elements: COMPOUND OPERATORS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/compound-operators-transact-sql
@@ -8025,9 +8748,6 @@ items:
 - id: 'docs:language-elements: STRING CONCATENATION EQUAL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/string-concatenation-equal-transact-sql
-- id: 'docs:language-elements: STRING CONCATENATION PIPES'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/language-elements/string-concatenation-pipes-transact-sql
 - id: 'docs:language-elements: STRING CONCATENATION'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/string-concatenation-transact-sql
@@ -8049,9 +8769,6 @@ items:
 - id: 'docs:language-elements: TRANSACTION ISOLATION LEVELS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/transaction-isolation-levels
-- id: 'docs:language-elements: TRANSACTIONS SQL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/language-elements/transactions-sql-data-warehouse
 - id: 'docs:language-elements: TRANSACTIONS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/transactions-transact-sql
@@ -8085,24 +8802,15 @@ items:
 - id: 'docs:language-elements: WILDCARD MATCH ONE CHARACTER'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/language-elements/wildcard-match-one-character-transact-sql
-- id: 'docs:queries: ALIASING AZURE SQL DATA WAREHOUSE PARALLEL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/aliasing-azure-sql-data-warehouse-parallel-data-warehouse
 - id: 'docs:queries: AT TIME ZONE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/at-time-zone-transact-sql
 - id: 'docs:queries: CONTAINS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/contains-transact-sql
-- id: 'docs:queries: EXPLAIN'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/explain-transact-sql
 - id: 'docs:queries: FREETEXT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/freetext-transact-sql
-- id: 'docs:queries: FROM SELECT'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/from-select-transact-sql
 - id: 'docs:queries: FROM'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/from-transact-sql
@@ -8121,18 +8829,12 @@ items:
 - id: 'docs:queries: HINTS'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/hints-transact-sql
-- id: 'docs:queries: IS DISTINCT FROM'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/is-distinct-from-transact-sql
 - id: 'docs:queries: IS NULL'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/is-null-transact-sql
 - id: 'docs:queries: MATCH SQL GRAPH'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/match-sql-graph
-- id: 'docs:queries: NESTED COMMON TABLE EXPRESSION'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/nested-common-table-expression
 - id: 'docs:queries: OPTION CLAUSE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/option-clause-transact-sql
@@ -8181,18 +8883,9 @@ items:
 - id: 'docs:queries: SELECT OVER CLAUSE'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/select-over-clause-transact-sql
-- id: 'docs:queries: SELECT QUALIFY CLAUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/select-qualify-clause-transact-sql
 - id: 'docs:queries: SELECT'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/select-transact-sql
-- id: 'docs:queries: SELECT WINDOW'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/select-window-transact-sql
-- id: 'docs:queries: SUBQUERIES AZURE SQL DATA WAREHOUSE PARALLEL DATA WAREHOUSE'
-  kind: docs
-  url: https://learn.microsoft.com/sql/t-sql/queries/subqueries-azure-sql-data-warehouse-parallel-data-warehouse
 - id: 'docs:queries: TABLE VALUE CONSTRUCTOR'
   kind: docs
   url: https://learn.microsoft.com/sql/t-sql/queries/table-value-constructor-transact-sql

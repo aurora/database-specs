@@ -130,6 +130,10 @@ def _candidates(engine: str) -> set[str]:
     for doc in stored().get(engine, {}).values():
         words |= {i["id"][3:] for i in doc["items"] if i["kind"] == "keyword" and not i.get("group")
                   and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", i["id"][3:])}
+        # function and predicate names can be reserved too (SQL Server 2025: REGEXP_LIKE)
+        words |= {i["id"][5:] for i in doc["items"] if i["kind"] == "function" and re.fullmatch(r"[A-Z_][A-Z0-9_]*", i["id"][5:])}
+    if engine == "sqlserver":
+        words |= {"REGEXP_LIKE"}  # a predicate since 2025 - no function page name gives it
     return words
 
 

@@ -166,7 +166,16 @@ def cmd_inventory(args) -> int:
                 types = cur.fetchall()
                 cur.execute(inv.SQLSERVER_CONFIG_SQL)
                 configs = cur.fetchall()
-            doc = inv.generate_sqlserver(version, objects, types, configs)
+                lists = {}
+                for label, sql in inv.SQLSERVER_LISTS.items():
+                    try:
+                        cur.execute(sql)
+                        lists[label] = cur.fetchall()
+                    except Exception:  # noqa: BLE001 - view missing in older versions
+                        pass
+                ref = inv.resolve_commit(inv.MSDOCS_REPO, "live")
+                functions = inv.probe_sqlserver_functions(cur, inv.msdocs_function_candidates(ref))
+            doc = inv.generate_sqlserver(version, objects, types, configs, functions, lists)
             path = inv.write(doc)
             print(f"{target['id']:16} {version:10} {len(doc['items'])} items -> {path.relative_to(ROOT)}", flush=True)
             continue

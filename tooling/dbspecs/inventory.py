@@ -811,18 +811,58 @@ def _contents(repo: str, ref: str, path: str) -> list[str]:
     return [e["name"] for e in json.loads(target.read_text()) if e["type"] == "file"]
 
 
-def msdocs_items(ref: str) -> list[dict]:
-    """T-SQL reference pages by file name (alter-table-transact-sql.md -> ALTER TABLE): names and links only."""
+SQLSERVER_YEAR_MAJOR = {"2016": 13, "2017": 14, "2019": 15, "2022": 16, "2025": 17}
+
+
+def msdocs_sqlserver_floor(text: str) -> int | None:
+    """Lowest SQL Server major version a reference page applies to, None = not SQL Server at all.
+    monikerRange (>=sql-server-ver16, =sql-server-ver17, >=sql-server-2017) decides; pages without one
+    name their products in the applies-to include (sql-asdbmi, sqlserver2022-and-later, fabric-se-dw)."""
+    m = re.search(r"(?m)^monikerRange:[ \t]*\"?([^\"\n]*)\"?", text[:4000])
+    moniker = m.group(1).strip() if m else ""
+    if moniker:
+        if "sql-server" not in moniker:
+            return None
+        vers = [int(v) for v in re.findall(r"sql-server(?:-linux)?-ver(\d+)", moniker)]
+        return min(vers) if vers else 0
+    inc = re.search(r"includes/applies-to-version/([\w-]+)\.md", text)
+    if not inc:
+        return 0
+    tokens = inc.group(1).split("-")
+    if not any(t.startswith("sql") for t in tokens):
+        return None
+    years = [SQLSERVER_YEAR_MAJOR.get(y) for t in tokens for y in re.findall(r"sqlserver(\d{4})", t)]
+    return max([y for y in years if y and y > 14] or [0])
+
+
+def msdocs_items(ref: str, major: int) -> list[dict]:
+    """T-SQL reference pages by file name (alter-table-transact-sql.md -> ALTER TABLE): names and links only.
+    Pages that do not apply to SQL Server, or only to newer versions than `major`, are left out."""
+    import concurrent.futures as cf
+    pages = [(d, n) for d in MSDOCS_DIRS for n in sorted(_contents(MSDOCS_REPO, ref, f"docs/t-sql/{d}"))
+             if n.endswith(".md") and n not in ("index.md", "toc.md")]
+    with cf.ThreadPoolExecutor(16) as ex:
+        texts = list(ex.map(lambda dn: fetch(MSDOCS_REPO, ref, f"docs/t-sql/{dn[0]}/{dn[1]}"), pages))
     items = []
-    for d in MSDOCS_DIRS:
-        for name in sorted(_contents(MSDOCS_REPO, ref, f"docs/t-sql/{d}")):
-            if not name.endswith(".md") or name.startswith(("index", "toc")):
-                continue
-            stem = name[:-3]
-            title = re.sub(r"-transact-sql$", "", stem).replace("-", " ").upper()
-            items.append({"id": f"docs:{d}: {title}", "kind": "docs",
-                          "url": f"https://learn.microsoft.com/sql/t-sql/{d}/{stem}"})
+    for (d, name), text in zip(pages, texts):
+        floor = msdocs_sqlserver_floor(text)
+        if floor is None or floor > major:
+            continue
+        stem = name[:-3]
+        title = re.sub(r"-transact-sql$", "", stem).replace("-", " ").upper()
+        items.append({"id": f"docs:{d}: {title}", "kind": "docs",
+                      "url": f"https://learn.microsoft.com/sql/t-sql/{d}/{stem}"})
     return items
+
+
+def msdocs_function_candidates(ref: str) -> list[str]:
+    """Function names to probe on the server, from the functions/*.md file names (db-id -> DB_ID)."""
+    out = []
+    for name in _contents(MSDOCS_REPO, ref, "docs/t-sql/functions"):
+        if name.endswith(".md"):
+            stem = re.sub(r"-transact-sql$", "", name[:-3])
+            out.append(stem.replace("-", "_").upper())
+    return sorted(set(out))
 
 
 def msdocs_keywords(text: str) -> list[str]:
@@ -831,17 +871,56 @@ def msdocs_keywords(text: str) -> list[str]:
     return sorted({w for w in re.findall(r":::column:::\s*([A-Z_][A-Z0-9_]*)\s*:::column-end:::", head)})
 
 
-def generate_sqlserver(version: str, objects: list[tuple], types: list[tuple], configs: list[tuple]) -> dict:
+SQLSERVER_LISTS = {
+    "USE HINT": "SELECT name FROM sys.dm_exec_valid_use_hints",
+    "database scoped configuration": "SELECT name FROM sys.database_scoped_configurations",
+    "AT TIME ZONE": "SELECT name FROM sys.time_zone_info",
+    "SET LANGUAGE": "SELECT name FROM sys.syslanguages",
+}
+
+
+def probe_sqlserver_functions(cur, names: list[str]) -> list[str]:
+    """Names that are built-in functions on this server: SELECT f() fails with 195 (not a recognized
+    built-in function name) only when f does not exist; @@x and table-valued forms are tried too."""
+    found = []
+    for name in names:
+        if not re.fullmatch(r"[A-Z_][A-Z0-9_]*", name):
+            continue
+        for sql, label in ((f"SELECT {name}()", name), (f"SELECT @@{name}", f"@@{name}"),
+                           (f"SELECT * FROM {name}()", name)):
+            try:
+                cur.execute(sql)
+                cur.fetchall()
+                found.append(label)
+                break
+            except Exception as e:  # noqa: BLE001 - the error number tells missing from present
+                msg = str(e)
+                if label.startswith("@@") and ("Must declare" in msg or "137" in msg or "Incorrect syntax" in msg):
+                    continue
+                if "is not a recognized" in msg or "(195" in msg or "Invalid object name" in msg or "(208" in msg \
+                        or "(4121" in msg or "Incorrect syntax" in msg:
+                    continue
+                found.append(label)
+                break
+    return sorted(set(found))
+
+
+def generate_sqlserver(version: str, objects: list[tuple], types: list[tuple], configs: list[tuple],
+                       functions: list[str] = (), lists: dict[str, list[tuple]] | None = None) -> dict:
     ref = resolve_commit(MSDOCS_REPO, "live")
+    major = int(version.split(".")[0])
     kw_items = [{"id": f"kw:{w}", "kind": "keyword"} for w in msdocs_keywords(fetch(MSDOCS_REPO, ref, MSDOCS_KEYWORDS))]
     kinds = {"V": "view", "FN": "function", "IF": "function", "TF": "function", "AF": "function", "FS": "function",
              "FT": "function", "P": "procedure", "X": "procedure", "PC": "procedure"}
     objs = [{"id": f"object:{kinds[t.strip()]}: {schema}.{name}", "kind": "object"} for schema, name, t in objects]
     tys = [{"id": f"type:{name.upper()}", "kind": "type"} for (name,) in types]
     opts = [{"id": f"opt:sp_configure: {name}", "kind": "option"} for (name,) in configs]
-    docs = msdocs_items(ref)
+    for label, rows in (lists or {}).items():
+        opts += [{"id": f"opt:{label}: {row[0]}", "kind": "option"} for row in rows]
+    funcs = [{"id": f"func:{name}", "kind": "function"} for name in functions]
+    docs = msdocs_items(ref, major)
     unique = {}
-    for it in kw_items + tys + opts + objs + docs:
+    for it in kw_items + funcs + tys + opts + objs + docs:
         unique.setdefault(it["id"], it)
     return {
         "engine": "sqlserver",
@@ -853,10 +932,12 @@ def generate_sqlserver(version: str, objects: list[tuple], types: list[tuple], c
             {"kind": "server", "files": ["sys.all_objects", "sys.types", "sys.configurations"]},
         ],
         "notes": [
-            "SQL Server publishes no grammar: there are no grammar items. The statement / function index comes from the file names of the T-SQL reference (MicrosoftDocs/sql-docs, CC BY 4.0) at the current docs commit - it describes the newest release (with per-version notes on the pages), not this version.",
+            "SQL Server publishes no grammar: there are no grammar items. The statement / function index comes from the file names of the T-SQL reference (MicrosoftDocs/sql-docs, CC BY 4.0) at the current docs commit; pages whose monikerRange / applies-to names no SQL Server (Azure Synapse, Fabric, Azure SQL only) or only newer versions are left out. The docs floor is 2017, so docs: items of 2017-era features are not version-exact.",
+            "func: items are the function names of the reference (file names, db-id -> DB_ID) that this server accepts: SELECT f() / SELECT @@f / SELECT * FROM f() is probed, error 195 / 208 means the function does not exist. Rowset functions that need arguments before they parse (OPENJSON, OPENXML, CONTAINSTABLE, ...) are not found this way.",
+            "opt: items also list USE HINT names, database scoped configurations, AT TIME ZONE names and SET LANGUAGE names of the server; collations (fn_helpcollations, thousands of names) are not listed.",
             "kw: items are the reserved keywords of the reference page (first table; ODBC and future keywords are not included).",
             "object: items are the system views, functions and procedures shipped in sys / INFORMATION_SCHEMA of the running server (catalog views, DMVs, sp_* procedures); type: items are the system data types; opt:sp_configure: items the server configuration options.",
-            "Not inventoried: built-in scalar functions (only as docs pages), SET options, database-scoped configurations, query / table hints, DBCC options.",
+            "Not inventoried: collation names, data type synonyms (DEC, INTEGER, DOUBLE PRECISION, ROWVERSION, ...) and the variable-only types TABLE / CURSOR, datepart names, CONVERT styles, table / query / join hint names (docs pages only), pseudo-columns ($IDENTITY, $ROWGUID, graph columns), inserted / deleted, CHANGETABLE / CHANGE_TRACKING_* (documented outside docs/t-sql), sqlcmd mode (:r, :setvar, $(var)).",
         ],
         "items": list(unique.values()),
     }

@@ -147,10 +147,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 236 | 426 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 236 | 447 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 242 | 468 |  | 4 |  |
-| sqlserver | 14.0.3570 | 3702 (184 / 0 / 34 / 2307 / 1177) | 257 | 3249 | 2 | 194 |  |
-| sqlserver | 15.0.4510 | 3799 (184 / 0 / 34 / 2404 / 1177) | 257 | 3346 | 2 | 194 |  |
-| sqlserver | 16.0.4325 | 4007 (184 / 0 / 34 / 2612 / 1177) | 257 | 3554 | 2 | 194 |  |
-| sqlserver | 17.0.5065 | 4143 (184 / 0 / 36 / 2746 / 1177) | 257 | 3690 | 2 | 194 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 261 | 3616 | 29 | 146 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 261 | 3743 | 29 | 156 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 262 | 4000 | 30 | 158 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 264 | 4197 | 33 | 158 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -1600,31 +1600,42 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
+| open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 11 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: CREATE ASSEMBLY` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
+| open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
+| open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2189 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 566 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 108 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
-| planned | roadmap `dml.select` | 90 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
+| planned | roadmap `lexical.functions` | 515 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
+| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 387 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 100 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
+| planned | roadmap `dml.select` | 82 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `introspection.server-variables` | 80 | `opt:sp_configure: access check cache bucket count`; `opt:sp_configure: access check cache quota`; `opt:sp_configure: Ad Hoc Distributed Queries` |
-| planned | roadmap `admin.user-management` | 62 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
+| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 68 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
+| planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
-| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 33 | `docs:statements: SET ANSI DEFAULTS`; `docs:statements: SET ANSI NULL DFLT OFF`; `docs:statements: SET ANSI NULL DFLT ON` |
-| planned | roadmap `admin.table-maintenance` | 16 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
+| planned | roadmap `query.optimizer-hints` | 15 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
+| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | roadmap `ddl.create-schema` | 10 | `docs:statements: ALTER AUTHORIZATION`; `docs:statements: ALTER DATABASE TRANSACT SQL COMPATIBILITY LEVEL`; `docs:statements: ALTER DATABASE TRANSACT SQL FILE AND FILEGROUP OPTIONS` |
-| planned | roadmap `transactions.control` | 9 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
-| planned | Full-text catalogs / indexes / stoplists; query.fulltext-search describes searching, their DDL has no spec yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| planned | roadmap `transactions.control` | 8 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
 | planned | Single ALTER TABLE forms are covered by the ddl.* operations (add / drop / change column, defaults, nullability, foreign keys); a syntax spec is planned. | 6 | `docs:statements: ALTER TABLE COLUMN CONSTRAINT`; `docs:statements: ALTER TABLE COLUMN DEFINITION`; `docs:statements: ALTER TABLE COMPUTED COLUMN DEFINITION` |
-| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 5 | `docs:statements: ALTER MATERIALIZED VIEW`; `docs:statements: ALTER VIEW`; `docs:statements: CREATE MATERIALIZED VIEW AS SELECT` |
+| planned | roadmap `introspection.server-variables` | 5 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form (READTEXT / WRITETEXT / UPDATETEXT: legacy text pointers). | 5 | `docs:statements: INSERT SQL GRAPH`; `docs:statements: INSERT`; `docs:queries: READTEXT` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
-| planned | roadmap `ddl.comment-on` | 3 | `object:procedure: sys.sp_addextendedproperty`; `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
-| planned | roadmap `dml.load-data` | 2 | `docs:statements: BULK INSERT`; `docs:statements: COPY INTO` |
+| planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
+| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 3 | `docs:statements: ALTER VIEW`; `docs:statements: CREATE VIEW`; `docs:statements: DROP VIEW` |
+| planned | roadmap `ddl.comment-on` | 2 | `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
+| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
+| planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
-| planned | roadmap `dml.merge` | 1 | `docs:statements: MERGE` |
+| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
+| planned | roadmap `transactions.control` | 1 | `docs:language-elements: BEGIN DISTRIBUTED TRANSACTION` |
 | planned | roadmap `transactions.savepoints` | 1 | `docs:language-elements: SAVE TRANSACTION` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | roadmap `dml.update` | 1 | `docs:queries: UPDATE` |
@@ -1633,31 +1644,42 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
+| open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 11 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: CREATE ASSEMBLY` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
+| open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
+| open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2277 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 566 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 108 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
-| planned | roadmap `dml.select` | 90 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
+| planned | roadmap `lexical.functions` | 516 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
+| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 390 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 100 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
 | planned | roadmap `introspection.server-variables` | 89 | `opt:sp_configure: access check cache bucket count`; `opt:sp_configure: access check cache quota`; `opt:sp_configure: Ad Hoc Distributed Queries` |
-| planned | roadmap `admin.user-management` | 62 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
+| planned | roadmap `dml.select` | 82 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
+| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 68 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
+| planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
-| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 33 | `docs:statements: SET ANSI DEFAULTS`; `docs:statements: SET ANSI NULL DFLT OFF`; `docs:statements: SET ANSI NULL DFLT ON` |
-| planned | roadmap `admin.table-maintenance` | 16 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
+| planned | roadmap `query.optimizer-hints` | 23 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
+| planned | roadmap `introspection.server-variables` | 23 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
+| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | roadmap `ddl.create-schema` | 10 | `docs:statements: ALTER AUTHORIZATION`; `docs:statements: ALTER DATABASE TRANSACT SQL COMPATIBILITY LEVEL`; `docs:statements: ALTER DATABASE TRANSACT SQL FILE AND FILEGROUP OPTIONS` |
-| planned | roadmap `transactions.control` | 9 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
-| planned | Full-text catalogs / indexes / stoplists; query.fulltext-search describes searching, their DDL has no spec yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| planned | roadmap `transactions.control` | 8 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
 | planned | Single ALTER TABLE forms are covered by the ddl.* operations (add / drop / change column, defaults, nullability, foreign keys); a syntax spec is planned. | 6 | `docs:statements: ALTER TABLE COLUMN CONSTRAINT`; `docs:statements: ALTER TABLE COLUMN DEFINITION`; `docs:statements: ALTER TABLE COMPUTED COLUMN DEFINITION` |
-| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 5 | `docs:statements: ALTER MATERIALIZED VIEW`; `docs:statements: ALTER VIEW`; `docs:statements: CREATE MATERIALIZED VIEW AS SELECT` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form (READTEXT / WRITETEXT / UPDATETEXT: legacy text pointers). | 5 | `docs:statements: INSERT SQL GRAPH`; `docs:statements: INSERT`; `docs:queries: READTEXT` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
-| planned | roadmap `ddl.comment-on` | 3 | `object:procedure: sys.sp_addextendedproperty`; `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
-| planned | roadmap `dml.load-data` | 2 | `docs:statements: BULK INSERT`; `docs:statements: COPY INTO` |
+| planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
+| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 3 | `docs:statements: ALTER VIEW`; `docs:statements: CREATE VIEW`; `docs:statements: DROP VIEW` |
+| planned | roadmap `ddl.comment-on` | 2 | `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
+| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
+| planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
-| planned | roadmap `dml.merge` | 1 | `docs:statements: MERGE` |
+| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
+| planned | roadmap `transactions.control` | 1 | `docs:language-elements: BEGIN DISTRIBUTED TRANSACTION` |
 | planned | roadmap `transactions.savepoints` | 1 | `docs:language-elements: SAVE TRANSACTION` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | roadmap `dml.update` | 1 | `docs:queries: UPDATE` |
@@ -1666,31 +1688,42 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
+| open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 12 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: CREATE ASSEMBLY` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
+| open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
+| open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2474 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 566 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 108 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
+| planned | roadmap `lexical.functions` | 530 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
+| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 401 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 100 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
 | planned | roadmap `introspection.server-variables` | 100 | `opt:sp_configure: access check cache bucket count`; `opt:sp_configure: access check cache quota`; `opt:sp_configure: Ad Hoc Distributed Queries` |
-| planned | roadmap `dml.select` | 90 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
-| planned | roadmap `admin.user-management` | 62 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
+| planned | roadmap `dml.select` | 83 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
+| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 68 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
+| planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
-| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 33 | `docs:statements: SET ANSI DEFAULTS`; `docs:statements: SET ANSI NULL DFLT OFF`; `docs:statements: SET ANSI NULL DFLT ON` |
-| planned | roadmap `admin.table-maintenance` | 16 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
+| planned | roadmap `introspection.server-variables` | 35 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
+| planned | roadmap `query.optimizer-hints` | 31 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
+| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | roadmap `ddl.create-schema` | 10 | `docs:statements: ALTER AUTHORIZATION`; `docs:statements: ALTER DATABASE TRANSACT SQL COMPATIBILITY LEVEL`; `docs:statements: ALTER DATABASE TRANSACT SQL FILE AND FILEGROUP OPTIONS` |
-| planned | roadmap `transactions.control` | 9 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
-| planned | Full-text catalogs / indexes / stoplists; query.fulltext-search describes searching, their DDL has no spec yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| planned | roadmap `transactions.control` | 8 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
+| planned | roadmap `query.json` | 7 | `func:ISJSON`; `func:JSON_ARRAY`; `func:JSON_MODIFY` |
 | planned | Single ALTER TABLE forms are covered by the ddl.* operations (add / drop / change column, defaults, nullability, foreign keys); a syntax spec is planned. | 6 | `docs:statements: ALTER TABLE COLUMN CONSTRAINT`; `docs:statements: ALTER TABLE COLUMN DEFINITION`; `docs:statements: ALTER TABLE COMPUTED COLUMN DEFINITION` |
-| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 5 | `docs:statements: ALTER MATERIALIZED VIEW`; `docs:statements: ALTER VIEW`; `docs:statements: CREATE MATERIALIZED VIEW AS SELECT` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form (READTEXT / WRITETEXT / UPDATETEXT: legacy text pointers). | 5 | `docs:statements: INSERT SQL GRAPH`; `docs:statements: INSERT`; `docs:queries: READTEXT` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
-| planned | roadmap `ddl.comment-on` | 3 | `object:procedure: sys.sp_addextendedproperty`; `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
-| planned | roadmap `dml.load-data` | 2 | `docs:statements: BULK INSERT`; `docs:statements: COPY INTO` |
+| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 3 | `docs:statements: ALTER VIEW`; `docs:statements: CREATE VIEW`; `docs:statements: DROP VIEW` |
+| planned | roadmap `ddl.comment-on` | 2 | `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
+| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
+| planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
-| planned | roadmap `dml.merge` | 1 | `docs:statements: MERGE` |
+| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
+| planned | roadmap `transactions.control` | 1 | `docs:language-elements: BEGIN DISTRIBUTED TRANSACTION` |
 | planned | roadmap `transactions.savepoints` | 1 | `docs:language-elements: SAVE TRANSACTION` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | roadmap `dml.update` | 1 | `docs:queries: UPDATE` |
@@ -1699,31 +1732,42 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
+| open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 15 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: ALTER EXTERNAL MODEL` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
+| open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
+| open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2598 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 566 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 110 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
+| planned | roadmap `lexical.functions` | 552 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
+| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 422 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
 | planned | roadmap `introspection.server-variables` | 110 | `opt:sp_configure: access check cache bucket count`; `opt:sp_configure: access check cache quota`; `opt:sp_configure: Ad Hoc Distributed Queries` |
-| planned | roadmap `dml.select` | 90 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
-| planned | roadmap `admin.user-management` | 62 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
+| planned | Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE. | 107 | `type:BIGINT`; `type:BINARY`; `type:BIT` |
+| planned | roadmap `dml.select` | 83 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
+| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 68 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
+| planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
+| planned | roadmap `introspection.server-variables` | 41 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
-| planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 33 | `docs:statements: SET ANSI DEFAULTS`; `docs:statements: SET ANSI NULL DFLT OFF`; `docs:statements: SET ANSI NULL DFLT ON` |
-| planned | roadmap `admin.table-maintenance` | 16 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
+| planned | roadmap `query.optimizer-hints` | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
+| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
+| planned | roadmap `query.json` | 10 | `func:ISJSON`; `func:JSON_ARRAY`; `func:JSON_ARRAYAGG` |
 | planned | roadmap `ddl.create-schema` | 10 | `docs:statements: ALTER AUTHORIZATION`; `docs:statements: ALTER DATABASE TRANSACT SQL COMPATIBILITY LEVEL`; `docs:statements: ALTER DATABASE TRANSACT SQL FILE AND FILEGROUP OPTIONS` |
-| planned | roadmap `transactions.control` | 9 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
-| planned | Full-text catalogs / indexes / stoplists; query.fulltext-search describes searching, their DDL has no spec yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| planned | roadmap `transactions.control` | 8 | `docs:statements: SET IMPLICIT TRANSACTIONS`; `docs:statements: SET XACT ABORT`; `docs:language-elements: BEGIN TRANSACTION` |
 | planned | Single ALTER TABLE forms are covered by the ddl.* operations (add / drop / change column, defaults, nullability, foreign keys); a syntax spec is planned. | 6 | `docs:statements: ALTER TABLE COLUMN CONSTRAINT`; `docs:statements: ALTER TABLE COLUMN DEFINITION`; `docs:statements: ALTER TABLE COMPUTED COLUMN DEFINITION` |
-| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 5 | `docs:statements: ALTER MATERIALIZED VIEW`; `docs:statements: ALTER VIEW`; `docs:statements: CREATE MATERIALIZED VIEW AS SELECT` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form (READTEXT / WRITETEXT / UPDATETEXT: legacy text pointers). | 5 | `docs:statements: INSERT SQL GRAPH`; `docs:statements: INSERT`; `docs:queries: READTEXT` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
-| planned | roadmap `ddl.comment-on` | 3 | `object:procedure: sys.sp_addextendedproperty`; `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
-| planned | roadmap `dml.load-data` | 2 | `docs:statements: BULK INSERT`; `docs:statements: COPY INTO` |
+| planned | Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects. | 3 | `docs:statements: ALTER VIEW`; `docs:statements: CREATE VIEW`; `docs:statements: DROP VIEW` |
+| planned | roadmap `ddl.comment-on` | 2 | `object:procedure: sys.sp_dropextendedproperty`; `object:procedure: sys.sp_updateextendedproperty` |
+| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
+| planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
-| planned | roadmap `dml.merge` | 1 | `docs:statements: MERGE` |
+| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
+| planned | roadmap `transactions.control` | 1 | `docs:language-elements: BEGIN DISTRIBUTED TRANSACTION` |
 | planned | roadmap `transactions.savepoints` | 1 | `docs:language-elements: SAVE TRANSACTION` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | roadmap `dml.update` | 1 | `docs:queries: UPDATE` |

@@ -1,0 +1,294 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.create-table
+title: CREATE TABLE
+description: >
+  Curated CREATE TABLE syntax per engine: columns and data types, column and table constraints,
+  identity / auto-increment and generated columns, and the table options a table editor offers.
+  Every example is checked offline against the grammar for each engine version series, and by
+  `dbspecs test` against real servers. operation:introspection.table-ddl reconstructs CREATE TABLE
+  for existing tables.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: create_table
+    since: "5.6"
+    notes:
+      - "Type names are names (INT, VARCHAR(20), DECIMAL(10,2), JSON, ...); UNSIGNED / ZEROFILL follow the type, CHARACTER SET / COLLATE the character types."
+      - "Generated columns (AS (expr) VIRTUAL | STORED) since 5.7; DEFAULT (expression) since 8.0.13; CHECK is parsed by every version but enforced only since 8.0.16; INVISIBLE columns since 8.0.23."
+      - "Inline INDEX / KEY, UNIQUE, FULLTEXT and SPATIAL definitions are table elements; a column-level REFERENCES is parsed but creates no foreign key before 9.x (see operation ddl.add-foreign-key)."
+      - "Table options (ENGINE, DEFAULT CHARSET, COLLATE, AUTO_INCREMENT, COMMENT, ROW_FORMAT, ...) follow the closing parenthesis, optionally comma-separated. Partitioning (PARTITION BY ...) is accepted without detail."
+    sources: [{ evidence: tested }]
+  mariadb:
+    file: mariadb.ebnf
+    start: create_table
+    since: "10.3"
+    notes:
+      - "As MySQL, plus CREATE OR REPLACE TABLE, PERSISTENT as synonym of STORED, INVISIBLE columns, system versioning (WITH SYSTEM VERSIONING, PERIOD FOR SYSTEM_TIME) and application-time periods."
+      - "DEFAULT takes any expression without extra parentheses rules (DEFAULT (a + 1), DEFAULT uuid()); CHECK is enforced (no ENFORCED keyword); a column-level REFERENCES creates a foreign key."
+      - "JSON is an alias of LONGTEXT with a JSON_VALID check."
+    sources: [{ evidence: tested }]
+  postgresql:
+    file: postgresql.ebnf
+    start: create_table
+    since: "11"
+    notes:
+      - "Identity columns (GENERATED ALWAYS | BY DEFAULT AS IDENTITY) and serial / bigserial (expanded by the parser to a sequence default) both give auto-increment."
+      - "Generated columns: STORED since 12, VIRTUAL since 18. UNIQUE NULLS NOT DISTINCT since 15."
+      - "A table can be declared empty: CREATE TABLE t (). LIKE copies columns (INCLUDING ALL / DEFAULTS / CONSTRAINTS / INDEXES / ...); PARTITION OF creates a partition."
+      - "Arrays: integer[], text[][], integer ARRAY. Multi-word types: double precision, character varying(n), timestamp with time zone."
+    sources: [{ evidence: tested }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: create_table
+    since: "14"
+    notes:
+      - "No IF NOT EXISTS, no CREATE TABLE AS SELECT (use SELECT ... INTO), no TEMPORARY keyword: #name is a local, ##name a global temporary table."
+      - "IDENTITY(seed, increment) gives auto-increment; computed columns are name AS expression [PERSISTED]; defaults and CHECKs are named constraints (generated names if CONSTRAINT is omitted)."
+      - "Inline INDEX definitions in the column list since 2014; ON filegroup / TEXTIMAGE_ON / WITH (DATA_COMPRESSION = ..., SYSTEM_VERSIONING = ON (...)) follow the list."
+      - "System-versioned tables (PERIOD FOR SYSTEM_TIME, GENERATED ALWAYS AS ROW START / END) are in the grammar; they are not exercised by examples because DROP TABLE needs SYSTEM_VERSIONING = OFF first."
+    sources: [{ evidence: tested }]
+  sqlite:
+    file: sqlite.ebnf
+    start: create_table
+    since: "3.27"
+    notes:
+      - "The column type is optional free text; only its affinity matters, except in STRICT tables (3.37+), which allow INT, INTEGER, REAL, TEXT, BLOB and ANY."
+      - "INTEGER PRIMARY KEY makes the column the rowid alias; AUTOINCREMENT is allowed only there. WITHOUT ROWID tables need a PRIMARY KEY."
+      - "Generated columns (AS (expr) VIRTUAL | STORED) since 3.31. Constraints take a conflict clause (ON CONFLICT REPLACE / IGNORE / ...)."
+      - "Foreign keys are only enforced with PRAGMA foreign_keys = ON."
+    sources: [{ evidence: tested }]
+  manticore:
+    file: manticore.ebnf
+    start: create_table
+    since: "25"
+    notes:
+      - "Real-time tables: TEXT columns are full-text fields, all other types are attributes (INT / UINT / BIGINT / FLOAT / BOOL / TIMESTAMP / STRING / JSON / MULTI / MULTI64 / FLOAT_VECTOR / BIT(n)). The document id is implicit."
+      - "No NULL / NOT NULL, DEFAULT or constraints: a column has a type and options (name = 'value'), the table has settings (morphology, min_infix_len, rt_mem_limit, ...)."
+      - "type = 'percolate' and type = 'distributed' (with local = '...' / agent = '...') create the other table kinds."
+    sources: [{ evidence: tested }]
+
+setup:
+  mysql: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)"]
+  mariadb: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)"]
+  postgresql: ["CREATE TABLE t_ct_ref (id int PRIMARY KEY)"]
+  sqlserver: ["CREATE TABLE t_ct_ref (id int PRIMARY KEY)"]
+  sqlite: ["CREATE TABLE t_ct_ref (id INTEGER PRIMARY KEY)"]
+  manticore: ["CREATE TABLE t_ct_ref (title TEXT)"]
+cleanup:
+  mysql: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
+  mariadb: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
+  postgresql: [DROP TABLE IF EXISTS t_ct CASCADE, DROP TABLE IF EXISTS t_ct_ref CASCADE]
+  sqlserver: [DROP TABLE IF EXISTS t_ct, "DROP TABLE IF EXISTS #t_ct", DROP TABLE IF EXISTS t_ct_ref]
+  sqlite: [DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
+  manticore: [DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
+
+examples:
+  # --- common ---------------------------------------------------------------
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, name VARCHAR(50) NOT NULL)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct (id INT, a INT DEFAULT 0, b VARCHAR(10) DEFAULT 'x', PRIMARY KEY (id))
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct (id INT NOT NULL, code VARCHAR(10) UNIQUE, qty INT CHECK (qty >= 0), CONSTRAINT pk_ct PRIMARY KEY (id))
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, ref_id INT, CONSTRAINT fk_ct FOREIGN KEY (ref_id) REFERENCES t_ct_ref (id) ON DELETE CASCADE)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INT, b INT, CONSTRAINT uq_ct UNIQUE (a, b), CONSTRAINT ck_ct CHECK (a < b))
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE TABLE IF NOT EXISTS t_ct (id INT)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: CREATE TABLE IF NOT EXISTS t_ct (id INT)
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: CREATE TEMPORARY TABLE t_ct (id INT)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: CREATE TEMPORARY TABLE t_ct (id INT)
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct AS SELECT 1 AS a
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct AS SELECT 1 AS a
+    expect: invalid
+    engines: { sqlserver: {} }
+    notes: ["SQL Server: SELECT 1 AS a INTO t_ct."]
+  - sql: CREATE TABLE t_ct (a)
+    expect: valid
+    engines: { sqlite: {} }
+    notes: ["SQLite: the type is optional."]
+  - sql: CREATE TABLE t_ct (a)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, CONSTRAINT)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+
+  # --- MySQL / MariaDB ------------------------------------------------------
+  - sql: CREATE TABLE t_ct (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, status ENUM('new', 'done') NOT NULL DEFAULT 'new', created TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'demo'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT, name VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin, KEY idx_name (name), FULLTEXT KEY ft_name (name)) ENGINE=InnoDB
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (a INT, b INT AS (a * 2) STORED, c INT GENERATED ALWAYS AS (a + 1) VIRTUAL)
+    expect: valid
+    engines: { mysql: { since: "5.7" }, mariadb: {} }
+  - sql: CREATE TABLE t_ct (a INT, b INT AS (a * 2) STORED, c INT GENERATED ALWAYS AS (a + 1) VIRTUAL)
+    expect: invalid
+    engines: { mysql: { until: "5.7" } }
+  - sql: CREATE TABLE t_ct (id INT, d DATE DEFAULT (CURRENT_DATE))
+    expect: valid
+    engines: { mysql: { since: "8.0.13" }, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT, d DATE DEFAULT (CURRENT_DATE))
+    expect: invalid
+    engines: { mysql: { until: "8.0.13" } }
+  - sql: CREATE TABLE t_ct (id INT, secret INT INVISIBLE)
+    expect: valid
+    engines: { mysql: { since: "8.0.23" }, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT, secret INT INVISIBLE)
+    expect: invalid
+    engines: { mysql: { until: "8.0.23" } }
+  - sql: CREATE TABLE t_ct LIKE t_ct_ref
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, manticore: {} }
+  - sql: CREATE TABLE t_ct (id INT, amount DECIMAL(10, 2) UNSIGNED ZEROFILL, flags SET('a', 'b'), note TEXT COMMENT 'free text')
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT) PARTITION BY HASH (id) PARTITIONS 4
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE OR REPLACE TABLE t_ct (id INT)
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: CREATE OR REPLACE TABLE t_ct (id INT)
+    expect: invalid
+    engines: { mysql: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE TABLE t_ct (id INT, v INT AS (id + 1) PERSISTENT)
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: CREATE TABLE t_ct (id INT, d DATE) WITH SYSTEM VERSIONING
+    expect: valid
+    engines: { mariadb: {} }
+
+  # --- PostgreSQL ---------------------------------------------------------------
+  - sql: CREATE TABLE t_ct (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, tags text[], created timestamp with time zone DEFAULT now(), doc jsonb)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (id bigserial PRIMARY KEY, price numeric(10, 2) NOT NULL DEFAULT 0, ratio double precision, code character varying(10))
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (id integer GENERATED BY DEFAULT AS IDENTITY (START WITH 100 INCREMENT BY 10), a int)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+  - sql: CREATE TABLE t_ct (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
+    expect: invalid
+    engines: { postgresql: { until: "12" } }
+  - sql: CREATE TABLE t_ct (a int, b int UNIQUE NULLS NOT DISTINCT)
+    expect: valid
+    engines: { postgresql: { since: "15" } }
+  - sql: CREATE TABLE t_ct (a int, b int UNIQUE NULLS NOT DISTINCT)
+    expect: invalid
+    engines: { postgresql: { until: "15" } }
+  - sql: CREATE TABLE t_ct (LIKE t_ct_ref INCLUDING ALL)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct ()
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE UNLOGGED TABLE t_ct (id int) WITH (fillfactor = 70)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (id int, d date) PARTITION BY RANGE (d)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (r int4range, EXCLUDE USING gist (r WITH &&))
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE TABLE t_ct (id int REFERENCES t_ct_ref DEFERRABLE INITIALLY DEFERRED)
+    expect: valid
+    engines: { postgresql: {} }
+
+  # --- SQL Server -------------------------------------------------------------
+  - sql: CREATE TABLE t_ct (id INT IDENTITY(1, 1) PRIMARY KEY, name NVARCHAR(MAX), price DECIMAL(10, 2) CONSTRAINT df_price DEFAULT 0, created DATETIME2 DEFAULT SYSDATETIME(), guid UNIQUEIDENTIFIER DEFAULT NEWID())
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (id INT NOT NULL, price DECIMAL(10, 2), total AS (price * 2) PERSISTED, CONSTRAINT pk_ct PRIMARY KEY CLUSTERED (id))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (id INT, code VARCHAR(10), INDEX ix_code NONCLUSTERED (code)) ON [PRIMARY]
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: "CREATE TABLE #t_ct (id INT)"
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (id INT) WITH (DATA_COMPRESSION = PAGE)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE TABLE t_ct (id INT AUTO_INCREMENT)
+    expect: invalid
+    engines: { sqlserver: {}, postgresql: {} }
+  - sql: CREATE TABLE t_ct (id INT AUTO_INCREMENT)
+    expect: valid
+    engines: { sqlite: {} }
+    notes: ["SQLite reads 'INT AUTO_INCREMENT' as a two-word type name (affinity INTEGER) - no auto-increment."]
+
+  # --- SQLite -----------------------------------------------------------------
+  - sql: CREATE TABLE t_ct (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT COLLATE NOCASE NOT NULL ON CONFLICT IGNORE)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (a INT, b INT AS (a * 2) STORED)
+    expect: valid
+    engines: { sqlite: { since: "3.31" } }
+  - sql: CREATE TABLE t_ct (a INT, b INT AS (a * 2) STORED)
+    expect: invalid
+    engines: { sqlite: { until: "3.31" } }
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, v TEXT) WITHOUT ROWID
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, v ANY) STRICT
+    expect: valid
+    engines: { sqlite: { since: "3.37" } }
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, v ANY) STRICT
+    expect: invalid
+    engines: { sqlite: { until: "3.37" } }
+  - sql: CREATE TABLE t_ct (id INT, v VARCHAR(10)) STRICT
+    expect: semantic-error
+    engines: { sqlite: { since: "3.37" } }
+    notes: ["STRICT tables allow INT, INTEGER, REAL, TEXT, BLOB and ANY only (unknown datatype)."]
+  - sql: CREATE TABLE t_ct (id, name UNSIGNED BIG INT, d DEFAULT CURRENT_TIMESTAMP)
+    expect: valid
+    engines: { sqlite: {} }
+
+  # --- Manticore ----------------------------------------------------------------
+  - sql: CREATE TABLE t_ct (title TEXT, price FLOAT, qty INT, tags MULTI, meta JSON)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (title TEXT INDEXED, label STRING ATTRIBUTE INDEXED, n INT engine='columnar') morphology='stem_en' min_infix_len='2'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE IF NOT EXISTS t_ct (title TEXT)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (title TEXT) type='percolate'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct type='distributed' local='t_ct_ref'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CREATE TABLE t_ct (id INT PRIMARY KEY, title TEXT)
+    expect: invalid
+    engines: { manticore: {} }
+    notes: ["No constraints; the document id is implicit."]
+  - sql: CREATE TABLE t_ct (title TEXT NOT NULL)
+    expect: invalid
+    engines: { manticore: {} }

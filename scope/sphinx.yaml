@@ -70,10 +70,10 @@ rules:
     specs: ["operation:introspection.table-ddl", "operation:ddl.drop-table"]
   - match: ["docs-page:sphinx3: Schemas*", "docs-page:sphinx3: `*` directive", "docs-page:conf-*", "docs-page:confgroup-*",
             "docs-page:fields: *", "docs-page:attributes: *", "docs-page:mva: *", "docs-page:rt-*"]
-    status: planned
-    roadmap: ddl.create-table
+    status: open
 
   # --- introspection, session, transactions ---------------------------------------------------------------
+    reason: "syntax ddl.create-table has no Sphinx grammar yet (Sphinx 2.x has no CREATE TABLE; Sphinx 3 not covered)."
   - match: ["sphinxql:show_tables: *", "docs-page:sphinxql-show-tables: *"]
     status: covered
     specs: ["query:introspection.list-tables"]

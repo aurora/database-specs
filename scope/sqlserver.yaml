@@ -223,9 +223,8 @@ rules:
             "docs:statements: *DEFAULT", "docs:statements: *RULE", "docs:statements: *JSON INDEX", "docs:statements: *VECTOR INDEX",
             "docs:statements: *SELECTIVE XML INDEX*", "docs:statements: *XML SCHEMA COLLECTION", "docs:statements: COLLATION*",
             "docs:statements: *COLLATION NAME", "docs:data-types: *", "type:*"]
-    status: planned
-    roadmap: ddl.create-table
-    reason: "Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE."
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["docs:statements: *DATABASE", "docs:statements: ALTER DATABASE TRANSACT SQL *", "docs:statements: *SCHEMA",
             "docs:statements: ALTER AUTHORIZATION"]
     status: planned

@@ -1,0 +1,92 @@
+/* MySQL - CREATE TABLE (5.6 - 9.x), curated: columns, data types, column and table constraints,
+   inline indexes and common table options. Partitioning is accepted as a trailing clause without
+   detail. Built-ins: identifier, string_literal, integer, number, expression.
+   Version annotations apply to the item that follows them. */
+
+create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
+                 ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? ( 'AS'? query )?
+                 | 'LIKE' table_name
+                 | '(' 'LIKE' table_name ')'
+                 | table_options? 'AS'? query )
+
+table_name ::= identifier ( '.' identifier )?
+
+query ::= 'SELECT' expression
+
+table_element ::= column_definition | table_constraint | index_definition
+
+column_definition ::= identifier data_type column_attribute*
+
+/* type names are names, not keywords (INT, VARCHAR(20), DECIMAL(10,2), DATETIME(3), JSON, POINT, ...);
+   ENUM / SET take value lists */
+data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset?
+            | 'DOUBLE' 'PRECISION'? length? numeric_flag*
+            | 'NATIONAL'? ( 'CHAR' | 'CHARACTER' ) 'VARYING'? length? charset?
+            | identifier length? numeric_flag* charset?
+
+length ::= '(' integer ( ',' integer )? ')'
+
+numeric_flag ::= 'UNSIGNED' | 'SIGNED' | 'ZEROFILL'
+
+charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) identifier ( 'COLLATE' identifier )?
+          | 'COLLATE' identifier
+          | 'BINARY'
+
+column_attribute ::= 'NOT'? 'NULL'
+                   | 'DEFAULT' default_value
+                   | 'ON' 'UPDATE' current_timestamp
+                   | 'AUTO_INCREMENT'
+                   | 'UNIQUE' 'KEY'?
+                   | 'PRIMARY'? 'KEY'
+                   | 'COMMENT' string_literal
+                   | 'COLLATE' identifier
+                   | /* @since 5.7 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'VIRTUAL' | 'STORED' )? )
+                   | /* @since 8.0.23 */ ( 'VISIBLE' | 'INVISIBLE' )
+                   | 'SRID' integer
+                   | 'COLUMN_FORMAT' identifier
+                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expression ')' ( 'NOT'? 'ENFORCED' )?
+                   | references
+
+/* literal, CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13 */
+default_value ::= literal | current_timestamp | /* @since 8.0.13 */ ( '(' expression ')' )
+
+current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' ) ( '(' integer? ')' )?
+
+literal ::= string_literal | ( '-' | '+' )? number | 'NULL' | 'TRUE' | 'FALSE'
+
+table_constraint ::= ( 'CONSTRAINT' identifier? )?
+                     ( 'PRIMARY' 'KEY' index_type? key_list index_option*
+                     | 'UNIQUE' ( 'KEY' | 'INDEX' )? identifier? index_type? key_list index_option*
+                     | 'FOREIGN' 'KEY' identifier? '(' identifier ( ',' identifier )* ')' references
+                     | 'CHECK' '(' expression ')' ( 'NOT'? 'ENFORCED' )? )
+
+index_definition ::= ( 'INDEX' | 'KEY' ) identifier? index_type? key_list index_option*
+                   | ( 'FULLTEXT' | 'SPATIAL' ) ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
+
+key_list ::= '(' key_part ( ',' key_part )* ')'
+
+key_part ::= ( identifier ( '(' integer ')' )? | /* @since 8.0.13 */ ( '(' expression ')' ) ) ( 'ASC' | 'DESC' )?
+
+index_type ::= 'USING' ( 'BTREE' | 'HASH' )
+
+index_option ::= 'COMMENT' string_literal | index_type | 'KEY_BLOCK_SIZE' '='? integer
+               | /* @since 8.0 */ ( 'VISIBLE' | 'INVISIBLE' )
+
+references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
+               ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?
+               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )*
+
+ref_action ::= 'RESTRICT' | 'CASCADE' | 'SET' 'NULL' | 'SET' 'DEFAULT' | 'NO' 'ACTION'
+
+/* ENGINE = InnoDB, DEFAULT CHARSET = utf8mb4, AUTO_INCREMENT = 100, COMMENT = '...', ROW_FORMAT = DYNAMIC,
+   KEY_BLOCK_SIZE = 8, ... (options may be separated by commas) */
+table_options ::= table_option ( ','? table_option )*
+
+table_option ::= 'ENGINE' '='? identifier
+               | 'AUTO_INCREMENT' '='? integer
+               | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? identifier
+               | 'DEFAULT'? 'COLLATE' '='? identifier
+               | 'COMMENT' '='? string_literal
+               | identifier '='? ( identifier | integer | string_literal )
+
+partition_by ::= 'PARTITION' 'BY' expression

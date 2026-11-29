@@ -79,8 +79,8 @@ rules:
     status: planned
     roadmap: ddl.create-schema
   - match: ["opt:storage parameter: *"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
     reason: "Table / index storage parameters (WITH (fillfactor = ...)); syntax ddl.create-index accepts any name, the names belong to the table / index editor."
   - match: ["op:*"]
     status: planned
@@ -225,14 +225,12 @@ rules:
             "sql:ConstInterval: *", "sql:opt_interval: *", "sql:interval_second: *", "sql:opt_timezone: *", "sql:opt_array_bounds: *",
             "sql:opt_type_modifiers: *", "sql:opt_collate: *", "sql:opt_collate_clause: *",
             "type:*", "docs:SQL Commands: CREATE TABLE", "docs:SQL Commands: CREATE TABLE AS", "docs:SQL Commands: SELECT INTO"]
-    status: planned
-    roadmap: ddl.create-table
-    reason: "Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE (round-trip tested)."
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["sql:CreateForeignTableStmt: *", "sql:AlterForeignTableStmt: *", "sql:ImportForeignSchemaStmt: *", "sql:import_qualification*",
             "sql:RenameStmt: ALTER FOREIGN TABLE *", "docs:SQL Commands: *FOREIGN TABLE", "docs:SQL Commands: IMPORT FOREIGN SCHEMA"]
-    status: planned
-    roadmap: ddl.create-table
-    reason: "Foreign tables appear in the object tree; their columns and OPTIONS belong to the table editor / DDL reconstruction."
+    status: open
+    reason: "Foreign tables appear in the object tree, but syntax ddl.create-table does not describe CREATE FOREIGN TABLE (SERVER, OPTIONS) or IMPORT FOREIGN SCHEMA."
   - match: ["sql:CreateFdwStmt: *", "sql:AlterFdwStmt: *", "sql:fdw_option: *", "sql:CreateForeignServerStmt: *", "sql:AlterForeignServerStmt: *",
             "sql:foreign_server_version: *", "sql:CreateUserMappingStmt: *", "sql:AlterUserMappingStmt: *", "sql:DropUserMappingStmt: *",
             "sql:create_generic_options: *", "sql:auth_ident: *", "sql:validator_clause: *", "sql:opt_inline_handler: *",

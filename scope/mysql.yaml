@@ -167,8 +167,8 @@ rules:
             "sql:opt_num_subparts: *", "sql:opt_linear: *", "sql:opt_key_algo: *", "sql:part_func_max: *",
             "sql:duplicate: *", "sql:opt_duplicate: *", "sql:file_attribute: *", "sql:opt_temporary_or_external: *", "sql:opt_duplicate_as_qe: *", "sql:table_options: *",
             "help:Geographic Features*", "help:Data Definition: CREATE TABLE", "help:Data Types: *", "help:Storage Engines: *"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["sql:create: CREATE DATABASE *", "sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:alter_database_stmt: *",
             "sql:alter_database_option: *", "sql:drop_database_stmt: *", "sql:opt_default: *","help:Data Definition: *DATABASE", "help:Data Definition: *SCHEMA"]
     status: planned

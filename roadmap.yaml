@@ -69,10 +69,6 @@ items:
     priority: low
 
   # --- syntax ------------------------------------------------------------------------
-  - id: ddl.create-table
-    kind: syntax
-    title: CREATE TABLE syntax (columns, constraints, table options)
-    priority: high
   - id: ddl.alter-table
     kind: syntax
     title: ALTER TABLE syntax

@@ -91,8 +91,8 @@ rules:
     status: covered
     specs: ["operation:dml.update-row"]
   - match: ["docs-page:Creating_a_table/Data_types: *"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["func:DATABASE", "func:USER", "func:CURRENT_USER", "func:VERSION", "func:CONNECTION_ID", "func:LAST_INSERT_ID"]
     status: covered
     specs: ["engine:manticore"]
@@ -172,8 +172,8 @@ rules:
             "docs:Common things: *", "docs:Common things / Common table settings: *",
             "docs:Common things / Distributed table settings: *", "docs:Common things / RT table settings: rt_mem_limit",
             "docs:Common things / RT table settings: diskchunk_*"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["docs:Common things / RT table settings: *", "docs:Common things / Plain table settings: *"]
     status: out-of-scope
     reason: "Configuration-file syntax of plain mode / plain tables (rt_attr_*, rt_field, source); SQL CREATE TABLE declares columns directly."

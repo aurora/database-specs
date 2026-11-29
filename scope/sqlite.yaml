@@ -112,9 +112,8 @@ rules:
             "sql:autoinc: *", "sql:generated: *", "sql:typetoken: *", "sql:refarg: *", "sql:refact: *", "sql:defer_subclause: *",
             "sql:init_deferred_pred_opt: *", "sql:onconf: *", "sql:resolvetype: *", "sql:eidlist_opt: *",
             "sql:plus_num: *", "sql:minus_num: *", "docs:SQL language: CREATE TABLE"]
-    status: planned
-    roadmap: ddl.create-table
-    reason: "Syntax planned; operation:introspection.table-ddl already reconstructs CREATE TABLE from sqlite_master."
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["sql:create_vtab: *", "sql:cmd: <create_vtab> *", "sql:vtabargtoken: *", "sql:anylist: *", "sql:lp: *",
             "docs:SQL language: CREATE VIRTUAL TABLE", "module:*"]
     status: planned

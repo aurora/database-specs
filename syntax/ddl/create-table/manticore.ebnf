@@ -1,0 +1,29 @@
+/* Manticore - CREATE TABLE (25 - 32), after the ddl parser (src/ddl.y): full-text fields (TEXT) and
+   attributes with their types and options, table settings as name = 'value' pairs, CREATE TABLE ... LIKE.
+   Built-ins: identifier, string_literal, integer, number. */
+
+create_table ::= 'CREATE' 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
+                 ( ( '(' column ( ',' column )* ')' )? table_setting*
+                 | 'LIKE' table_name ( 'WITH' 'DATA' )? )
+
+/* cluster:table for replication clusters */
+table_name ::= ( identifier ':' )? identifier
+
+/* id is implicit (bigint); a column named id may be declared as bigint only */
+column ::= identifier column_type column_option*
+
+/* TEXT = full-text field (stored and indexed unless INDEXED / STORED narrows it); STRING = string attribute,
+   with INDEXED / ATTRIBUTE also a field */
+column_type ::= ( 'TEXT' | 'STRING' ) field_flag*
+              | 'BIT' '(' integer ')'
+              | identifier
+
+field_flag ::= 'INDEXED' | 'STORED' | 'ATTRIBUTE'
+
+/* engine='columnar', secondary_index='0', fast_fetch='0', knn_type='hnsw', knn_dims='4',
+   hnsw_similarity='l2', model_name='...', from='title' (auto embeddings), ... */
+column_option ::= identifier '=' string_literal
+
+/* morphology='stem_en', min_infix_len='2', rt_mem_limit='256M', engine='columnar',
+   type='distributed' local='t1' local='t2', type='percolate', ... */
+table_setting ::= identifier '=' ( string_literal | integer )

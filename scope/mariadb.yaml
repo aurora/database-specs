@@ -142,8 +142,8 @@ rules:
   - match: ["help:Geographic Features: Geometry Types", "help:Geographic Features: Geometry Hierarchy",
             "help:Geographic Features: SPATIAL INDEX", "help:Geographic Features: GIS *", "help:Geographic Features: WKT Definition",
             "help:Geographic Features: MBR Definition", "help:Geographic Features: Well-Known Binary (WKB) Format"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
     reason: "Spatial data types and indexes."
   - match: ["help:Geographic Features*"]
     status: planned
@@ -178,8 +178,8 @@ rules:
     status: open
     reason: "VECTOR(n) column type (11.7+, probed with CREATE TEMPORARY TABLE): no spec for vector search yet."
   - match: ["type:INET4", "type:INET6", "type:UUID", "type:XMLTYPE"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
     reason: "Data types provided by type plugins (information_schema.PLUGINS), resolved by name - not keywords."
   - match: ["type:ASSOCIATIVE_ARRAY", "type:SYS_REFCURSOR"]
     status: planned
@@ -290,8 +290,8 @@ rules:
             "help:Data Definition: Generated*", "help:Data Definition: Invisible Columns", "help:Data Definition: Silent Column Changes",
             "help:Data Definition: Online Schema Change", "help:Data Definition: MERGE", "help:Data Definition: Renaming Databases",
             "help:Contents: Table Statements", "help:Contents: _rowid", "help:Functions: _rowid"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["sql:numeric_dyncol_type: *", "sql:temporal_dyncol_type: *", "sql:string_dyncol_type: *", "sql:opt_dyncol_type: *",
             "help:Data Definition: Dynamic Columns*", "help:Contents: Dynamic Column*",
             "help:Contents: COLUMN_*"]
@@ -399,8 +399,8 @@ rules:
             "sql:old_or_new_charset_name*", "sql:opt_collate*", "sql:part_*", "sql:partition*", "sql:opt_part*", "sql:sub_part*",
             "sql:opt_sub_part*", "sql:opt_num_parts: *", "sql:opt_num_subparts: *", "sql:opt_linear: *", "sql:opt_key_algo: *",
             "sql:part_func_max: *", "sql:opt_duplicate: *", "help:Data Definition: CREATE TABLE", "help:Data Types: *"]
-    status: planned
-    roadmap: ddl.create-table
+    status: covered
+    specs: ["syntax:ddl.create-table"]
   - match: ["sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:opt_default: *", "help:Data Definition: *DATABASE"]
     status: planned
     roadmap: ddl.create-schema

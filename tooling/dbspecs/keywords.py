@@ -128,6 +128,8 @@ def _candidates(engine: str) -> set[str]:
                 words |= set(doc["reserved"]) | set(doc.get("nonreserved", []))
     from .inventory import stored  # keywords an inventory knows without a grammar (SQL Server: the docs list)
     for doc in stored().get(engine, {}).values():
+        if any(src["kind"] == "grammar" for src in doc["sources"]):
+            continue  # engines with a parser grammar get complete lists from it
         words |= {i["id"][3:] for i in doc["items"] if i["kind"] == "keyword" and not i.get("group")
                   and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", i["id"][3:])}
         # function and predicate names can be reserved too (SQL Server 2025: REGEXP_LIKE)

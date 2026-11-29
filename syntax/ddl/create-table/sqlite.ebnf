@@ -1,0 +1,54 @@
+/* SQLite - CREATE TABLE (3.26 - 3.53), after src/parse.y: columns with an optional free-form type
+   name, column and table constraints with conflict clauses, generated columns (3.31),
+   WITHOUT ROWID and STRICT (3.37). Built-ins: identifier, string_literal, integer, number, expression.
+   Version annotations apply to the item that follows them. */
+
+create_table ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
+                 ( '(' column_definition ( ',' column_definition )* ( ',' table_constraint )* ')' table_options?
+                 | 'AS' query )
+
+/* the schema goes on the table name (main.t, temp.t, an attached database) */
+table_name ::= identifier ( '.' identifier )?
+
+query ::= ( 'SELECT' | 'VALUES' | 'WITH' ) expression
+
+/* WITHOUT ROWID, STRICT (3.37), both separated by a comma */
+table_options ::= table_option ( ',' table_option )*
+table_option ::= 'WITHOUT' identifier | /* @since 3.37 */ identifier
+
+/* the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
+   rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
+column_definition ::= identifier type_name? column_constraint*
+
+type_name ::= identifier+ ( '(' signed_number ( ',' signed_number )? ')' )?
+
+signed_number ::= ( '+' | '-' )? number
+
+column_constraint ::= ( 'CONSTRAINT' identifier )?
+                      ( 'PRIMARY' 'KEY' ( 'ASC' | 'DESC' )? conflict_clause? 'AUTOINCREMENT'?
+                      | 'NOT' 'NULL' conflict_clause?
+                      | 'NULL' conflict_clause?
+                      | 'UNIQUE' conflict_clause?
+                      | 'CHECK' '(' expression ')'
+                      | 'DEFAULT' ( '(' expression ')' | literal | identifier )
+                      | 'COLLATE' identifier
+                      | references
+                      | /* @since 3.31 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'STORED' | 'VIRTUAL' )? ) )
+
+literal ::= ( '+' | '-' )? number | string_literal | 'NULL' | 'TRUE' | 'FALSE'
+          | 'CURRENT_TIME' | 'CURRENT_DATE' | 'CURRENT_TIMESTAMP'
+
+conflict_clause ::= 'ON' 'CONFLICT' ( 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE' )
+
+table_constraint ::= ( 'CONSTRAINT' identifier )?
+                     ( ( 'PRIMARY' 'KEY' | 'UNIQUE' ) '(' indexed_column ( ',' indexed_column )* ')' conflict_clause?
+                     | 'CHECK' '(' expression ')'
+                     | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references )
+
+indexed_column ::= identifier ( 'COLLATE' identifier )? ( 'ASC' | 'DESC' )?
+
+references ::= 'REFERENCES' identifier ( '(' identifier ( ',' identifier )* ')' )?
+               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action | 'MATCH' identifier )*
+               ( 'NOT'? 'DEFERRABLE' ( 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' ) )? )?
+
+ref_action ::= 'SET' 'NULL' | 'SET' 'DEFAULT' | 'CASCADE' | 'RESTRICT' | 'NO' 'ACTION'

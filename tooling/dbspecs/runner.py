@@ -452,7 +452,7 @@ def run_syntax(specs: Specs, server: Server, report: Report):
             error = ""
             try:
                 with server.connect() as conn:
-                    _exec_all(conn, syn.get("setup", {}).get(server.engine, []))
+                    _exec_all(conn, _statements(syn.get("setup", {}).get(server.engine), server.version))
                     try:
                         _exec_all(conn, [server_sql(specs, syn_id, server.engine, ex["sql"])])
                         ok = True
@@ -462,7 +462,7 @@ def run_syntax(specs: Specs, server: Server, report: Report):
                 problems.append(f"setup failed: {exc}")
                 ok = None
             finally:
-                _cleanup(server, syn.get("cleanup", {}).get(server.engine, []))
+                _cleanup(server, _statements(syn.get("cleanup", {}).get(server.engine), server.version))
             if ok is not None and ok != server_should_accept(ex["expect"]):
                 problems.append(f"server {'accepts' if ok else 'rejects'}" + (f" ({error})" if error else ""))
             detail = "; ".join(problems)

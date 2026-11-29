@@ -105,9 +105,8 @@ rules:
 
   # --- planned ------------------------------------------------------------------------------------------
   - match: ["docs:SQL language: ALTER TABLE"]
-    status: planned
-    roadmap: ddl.alter-table
-    reason: "The single ALTER TABLE forms are covered by rename-table, rename-column, add-column, drop-column, set-column-nullable and check-constraints; a full ALTER TABLE syntax spec is planned."
+    status: covered
+    specs: ["syntax:ddl.alter-table"]
   - match: ["sql:create_table*", "sql:createkw: *", "sql:temp: *", "sql:ifnotexists: *", "sql:table_option*", "sql:ccons: *", "sql:tcons: *",
             "sql:autoinc: *", "sql:generated: *", "sql:typetoken: *", "sql:refarg: *", "sql:refact: *", "sql:defer_subclause: *",
             "sql:init_deferred_pred_opt: *", "sql:onconf: *", "sql:resolvetype: *", "sql:eidlist_opt: *",

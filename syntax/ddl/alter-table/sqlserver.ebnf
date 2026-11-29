@@ -1,0 +1,104 @@
+/* SQL Server - ALTER TABLE (2017 - 2025), curated: ALTER COLUMN, ADD columns / computed columns /
+   constraints / indexes / periods, DROP [IF EXISTS], CHECK / NOCHECK and ENABLE / DISABLE TRIGGER,
+   SET (...) options, REBUILD, SWITCH PARTITION and change tracking. Renames go through sp_rename
+   (operation ddl.rename-table). Column definitions and constraints are the rules of syntax
+   ddl.create-table. Built-ins: identifier, word, string_literal, integer, number, expression.
+   Version annotations apply to the item that follows them. */
+
+alter_table ::= 'ALTER' 'TABLE' table_name action
+
+table_name ::= ( identifier '.' ( identifier? '.' )? )? identifier
+
+action ::= 'ALTER' 'COLUMN' identifier
+           ( data_type ( 'COLLATE' identifier )? ( 'NOT'? 'NULL' )? ( 'SPARSE' 'NULL'? )? online?
+           | ( 'ADD' | 'DROP' ) ( 'ROWGUIDCOL' | 'PERSISTED' | 'NOT' 'FOR' 'REPLICATION' | 'SPARSE' | 'HIDDEN' | 'MASKED' ( 'WITH' '(' 'FUNCTION' '=' string_literal ')' )? ) )
+         | ( 'WITH' ( 'CHECK' | 'NOCHECK' ) )? 'ADD' add_element ( ',' add_element )*
+         | 'DROP' drop_element ( ',' drop_element )*
+         | 'WITH' ( 'CHECK' | 'NOCHECK' ) ( 'CHECK' | 'NOCHECK' ) 'CONSTRAINT' ( 'ALL' | identifier ( ',' identifier )* )
+         | ( 'CHECK' | 'NOCHECK' ) 'CONSTRAINT' ( 'ALL' | identifier ( ',' identifier )* )
+         | ( 'ENABLE' | 'DISABLE' ) 'TRIGGER' ( 'ALL' | identifier ( ',' identifier )* )
+         | ( 'ENABLE' | 'DISABLE' ) 'CHANGE_TRACKING' ( 'WITH' '(' 'TRACK_COLUMNS_UPDATED' '=' ( 'ON' | 'OFF' ) ')' )?
+         | 'SET' '(' table_option ( ',' table_option )* ')'
+         | 'REBUILD' ( 'PARTITION' '=' ( 'ALL' | integer ) )? ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
+         | 'SWITCH' ( 'PARTITION' expression )? 'TO' table_name ( 'PARTITION' expression )?
+           ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
+
+/* ON filegroup, ON partition_scheme (column), ON "default" */
+storage ::= 'ON' identifier ( '(' identifier ')' )?
+
+/* WITH (ONLINE = ON) for ALTER COLUMN */
+online ::= 'WITH' '(' table_option ( ',' table_option )* ')'
+
+add_element ::= column_definition | computed_column | table_constraint | table_index
+              | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')'
+              | 'CONSTRAINT' identifier 'DEFAULT' default_value 'FOR' identifier ( 'WITH' 'VALUES' )?
+              | 'DEFAULT' default_value 'FOR' identifier
+
+drop_element ::= 'CONSTRAINT'? ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
+               | 'COLUMN' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
+               | 'INDEX' ( 'IF' 'EXISTS' )? identifier
+               | 'PERIOD' 'FOR' 'SYSTEM_TIME'
+
+column_definition ::= identifier data_type column_attribute*
+
+/* int, varchar(50), varchar(max), decimal(10, 2), datetime2(3), nvarchar(max), uniqueidentifier, ... */
+data_type ::= ( identifier '.' )? word ( '(' ( integer ( ',' integer )? | 'MAX' ) ')' )?
+
+column_attribute ::= 'NOT'? 'NULL'
+                   | 'IDENTITY' ( '(' '-'? integer ',' '-'? integer ')' )? not_for_replication?
+                   | 'COLLATE' identifier
+                   | 'SPARSE'
+                   | 'ROWGUIDCOL'
+                   | 'FILESTREAM'
+                   | 'COLUMN_SET' 'FOR' 'ALL_SPARSE_COLUMNS'
+                   | 'GENERATED' 'ALWAYS' 'AS' ( 'ROW' | 'TRANSACTION_ID' | 'SEQUENCE_NUMBER' ) ( 'START' | 'END' ) 'HIDDEN'?
+                   | 'HIDDEN'
+                   | 'MASKED' 'WITH' '(' 'FUNCTION' '=' string_literal ')'
+                   | 'ENCRYPTED' 'WITH' '(' table_option ( ',' table_option )* ')'
+                   | column_constraint
+                   | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'HASH'? index_with? storage?
+
+not_for_replication ::= 'NOT' 'FOR' 'REPLICATION'
+
+column_constraint ::= ( 'CONSTRAINT' identifier )?
+                      ( 'DEFAULT' default_value
+                      | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? index_with? storage?
+                      | 'CHECK' not_for_replication? '(' expression ')'
+                      | ( 'FOREIGN' 'KEY' )? references )
+
+clustering ::= ( 'CLUSTERED' | 'NONCLUSTERED' ) 'HASH'?
+
+/* WITH (FILLFACTOR = 80), WITH (BUCKET_COUNT = 1024) for HASH, legacy WITH FILLFACTOR = 80 */
+index_with ::= 'WITH' ( '(' table_option ( ',' table_option )* ')' | 'FILLFACTOR' '=' integer )
+
+/* DEFAULT 0, DEFAULT 'x', DEFAULT N'x', DEFAULT (getdate()), DEFAULT NEWID(), DEFAULT CURRENT_TIMESTAMP,
+   DEFAULT dateadd(day, 1, getdate()) */
+default_value ::= '(' expression ')' | ( '-' | '+' )? number | string_literal | 'NULL' | 'CURRENT_TIMESTAMP'
+                | word '(' ( expression ( ',' expression )* )? ')'
+
+computed_column ::= identifier 'AS' expression ( 'PERSISTED' ( 'NOT' 'NULL' )? )? column_constraint*
+
+table_constraint ::= ( 'CONSTRAINT' identifier )?
+                     ( ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list index_with? storage?
+                     | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references
+                     | 'CHECK' not_for_replication? '(' expression ')' )
+
+/* INDEX ix (a) INCLUDE (b) WHERE a > 0 WITH (FILLFACTOR = 80) ON fg */
+table_index ::= 'INDEX' identifier 'UNIQUE'? clustering? key_list
+                /* @since 15 */ ( 'INCLUDE' '(' identifier ( ',' identifier )* ')' )? ( 'WHERE' expression )? index_with? storage?
+              | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' key_list? index_with? storage?
+
+key_list ::= '(' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )* ')'
+
+references ::= 'REFERENCES' table_name ( '(' identifier ( ',' identifier )* ')' )?
+               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )* not_for_replication?
+
+ref_action ::= 'NO' 'ACTION' | 'CASCADE' | 'SET' ( 'NULL' | 'DEFAULT' )
+
+/* DATA_COMPRESSION = PAGE, MEMORY_OPTIMIZED = ON, DURABILITY = SCHEMA_ONLY,
+   SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t_history), LEDGER = ON (APPEND_ONLY = ON) (2022),
+   ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k, ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = '...') */
+table_option ::= ( word | 'FILLFACTOR' ) '=' ( 'ON' ( '(' history_option ( ',' history_option )* ')' )? | 'OFF' | integer | identifier | string_literal )
+               | 'DATA_COMPRESSION' '=' identifier ( 'ON' 'PARTITIONS' '(' expression ( ',' expression )* ')' )?
+
+history_option ::= word '=' ( identifier ( '.' identifier )? | 'ON' | 'OFF' | integer identifier? )

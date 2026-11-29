@@ -1,0 +1,16 @@
+/* Sphinx - ALTER TABLE (2.2 - 3.x), after the 2.2 SphinxQL grammar (sphinxql.y) and the Sphinx 3
+   manual: ADD / DROP COLUMN of attributes, SET OPTION (3), ADD / DROP REMOTE agents of distributed
+   indexes (3), ALTER RTINDEX ... RECONFIGURE. Built-ins: identifier, word, string_literal, integer. */
+
+alter_table ::= 'ALTER' 'TABLE' identifier action
+              | 'ALTER' 'RTINDEX' identifier 'RECONFIGURE'
+
+/* attribute types: 2.2 INT / INTEGER / BIGINT / FLOAT / BOOL / MULTI / MULTI64 / JSON / STRING;
+   3.x the CREATE TABLE attribute types except arrays */
+action ::= 'ADD' 'COLUMN' identifier attribute_type
+         | 'DROP' 'COLUMN' identifier
+         | /* @since 3 */ ( 'SET' 'OPTION' identifier '=' ( integer | string_literal | identifier ) )
+         | /* @since 3 */ ( 'ADD' 'REMOTE' ( string_literal | integer 'MIRROR' string_literal ) )
+         | /* @since 3 */ ( 'DROP' 'REMOTE' integer ( 'MIRROR' integer )? )
+
+attribute_type ::= 'UINT' ( ':' integer )? | word

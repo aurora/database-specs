@@ -69,10 +69,6 @@ items:
     priority: low
 
   # --- syntax ------------------------------------------------------------------------
-  - id: ddl.alter-table
-    kind: syntax
-    title: ALTER TABLE syntax
-    priority: medium
   - id: dml.select
     kind: syntax
     title: SELECT skeleton (joins, grouping, paging, locking clauses)

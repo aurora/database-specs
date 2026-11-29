@@ -1,0 +1,55 @@
+/* SQLite - ALTER TABLE (3.27 - 3.53), after src/parse.y: RENAME TO, RENAME COLUMN, ADD COLUMN,
+   DROP COLUMN (3.35), and since 3.53 SET / DROP NOT NULL and CHECK constraints. Column definitions
+   are the rules of syntax ddl.create-table. Built-ins: identifier, string_literal, integer, number,
+   expression. Version annotations apply to the item that follows them. */
+
+alter_table ::= 'ALTER' 'TABLE' table_name
+                ( 'RENAME' 'TO' identifier
+                | 'RENAME' 'COLUMN'? identifier 'TO' identifier
+                | 'ADD' 'COLUMN'? column_definition
+                | /* @since 3.35 */ ( 'DROP' 'COLUMN'? identifier )
+                | /* @since 3.53 */ ( 'ALTER' 'COLUMN'? identifier ( 'SET' 'NOT' 'NULL' conflict_clause? | 'DROP' 'NOT' 'NULL' ) )
+                | /* @since 3.53 */ ( 'ADD' ( 'CONSTRAINT' identifier )? 'CHECK' '(' expression ')' conflict_clause? )
+                | /* @since 3.53 */ ( 'DROP' 'CONSTRAINT' identifier ) )
+
+/* the schema goes on the table name (main.t, temp.t, an attached database) */
+table_name ::= identifier ( '.' identifier )?
+
+/* names may also be string literals (legacy: CREATE TABLE 't' ('a' INT)) - not described here.
+   the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
+   rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
+column_definition ::= identifier type_name? column_constraint*
+
+type_name ::= identifier+ ( '(' signed_number ( ',' signed_number )? ')' )?
+
+signed_number ::= ( '+' | '-' )? number
+
+column_constraint ::= ( 'CONSTRAINT' identifier )?
+                      ( 'PRIMARY' 'KEY' ( 'ASC' | 'DESC' )? conflict_clause? 'AUTOINCREMENT'?
+                      | 'NOT' 'NULL' conflict_clause?
+                      | 'NULL' conflict_clause?
+                      | 'UNIQUE' conflict_clause?
+                      | 'CHECK' '(' expression ')'
+                      | 'DEFAULT' ( '(' expression ')' | literal | identifier )
+                      | 'COLLATE' identifier
+                      | references
+                      | /* @since 3.31 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'STORED' | 'VIRTUAL' )? ) )
+
+literal ::= ( '+' | '-' )? number | string_literal | 'NULL' | 'TRUE' | 'FALSE'
+          | 'CURRENT_TIME' | 'CURRENT_DATE' | 'CURRENT_TIMESTAMP'
+
+conflict_clause ::= 'ON' 'CONFLICT' ( 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE' )
+
+table_constraint ::= ( 'CONSTRAINT' identifier )?
+                     ( 'PRIMARY' 'KEY' '(' indexed_column ( ',' indexed_column )* 'AUTOINCREMENT'? ')' conflict_clause?
+                     | 'UNIQUE' '(' indexed_column ( ',' indexed_column )* ')' conflict_clause?
+                     | 'CHECK' '(' expression ')' conflict_clause?
+                     | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references )
+
+indexed_column ::= identifier ( 'COLLATE' identifier )? ( 'ASC' | 'DESC' )?
+
+references ::= 'REFERENCES' identifier ( '(' identifier ( ',' identifier )* ')' )?
+               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action | 'MATCH' identifier )*
+               ( 'NOT'? 'DEFERRABLE' ( 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' ) )? )?
+
+ref_action ::= 'SET' 'NULL' | 'SET' 'DEFAULT' | 'CASCADE' | 'RESTRICT' | 'NO' 'ACTION'

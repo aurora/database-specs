@@ -211,9 +211,8 @@ rules:
 
   # --- planned ----------------------------------------------------------------------------------------
   - match: ["docs:statements: ALTER TABLE*"]
-    status: planned
-    roadmap: ddl.alter-table
-    reason: "Single ALTER TABLE forms are covered by the ddl.* operations (add / drop / change column, defaults, nullability, foreign keys); a syntax spec is planned."
+    status: covered
+    specs: ["syntax:ddl.alter-table"]
   - match: ["docs:statements: ALTER INDEX*"]
     status: planned
     roadmap: admin.table-maintenance

@@ -45,13 +45,13 @@
       "additionalProperties": { "type": "string" }
     },
     "setup": {
-      "description": "Statements run before every example (per engine).",
+      "description": "Statements run before every example (per engine); {sql, since, until} for version-specific ones.",
       "type": "object",
-      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+      "additionalProperties": { "$ref": "test.schema.json#/$defs/statements" }
     },
     "cleanup": {
       "type": "object",
-      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+      "additionalProperties": { "$ref": "test.schema.json#/$defs/statements" }
     },
     "examples": {
       "type": "array",

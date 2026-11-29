@@ -163,8 +163,8 @@ rules:
   - match: ["ddl:alter: <alter_table_name> *", "ddl:alter: ALTER RTINDEX *",
             "docs:SQL commands / Schema management: ALTER TABLE REBUILD SECONDARY",
             "docs:SQL commands / Schema management: ALTER TABLE type='distributed'", "buddy:AlterDistributedTable", "ddl:alter_col_type: *"]
-    status: planned
-    roadmap: ddl.alter-table
+    status: covered
+    specs: ["syntax:ddl.alter-table"]
   - match: ["ddl:create_table: *", "ddl:create_table_item: *", "ddl:create_table_items: *", "ddl:create_table_option: *",
             "ddl:option_item: *", "buddy:CreateTable", "buddy:Sharding", "ddl:create_table_like: *", "ddl:_if_not_exists: *",
             "ddl:item_option: *", "ddl:attribute_type: *", "ddl:field_flag: *", "ddl:text_or_string: *", "ddl:opt_as: *",

@@ -1,0 +1,38 @@
+/* Manticore - ALTER TABLE (25 - 32), after the ddl parser (src/ddl.y) and the manual: add / drop /
+   modify columns of real-time tables, table settings, rebuilds, RENAME and distributed-table
+   reconfiguration. Built-ins: identifier, word, string_literal, integer. */
+
+alter_table ::= 'ALTER' 'TABLE' table_name action
+              | 'ALTER' 'RTINDEX' table_name 'RECONFIGURE'
+
+/* cluster:table for replication clusters */
+table_name ::= ( identifier ':' )? identifier
+
+action ::= 'ADD' 'COLUMN' identifier column_type column_option*
+         | 'DROP' 'COLUMN' identifier
+         | 'MODIFY' 'COLUMN' identifier ( ( 'TEXT' | 'STRING' ) field_flag* column_option* | word | api_option )
+         | 'REBUILD' ( 'SECONDARY' | 'KNN' | 'EMBEDDINGS' identifier )
+         | 'RECONFIGURE'
+         | 'KILLLIST_TARGET' '=' string_literal
+         | 'RENAME' identifier
+         | table_setting+
+
+/* MODIFY COLUMN changes a column type (int -> bigint; observed on 25+, parsed outside src/ddl.y), the flags of a
+   text / string column or the options of an auto-embeddings column */
+api_option ::= ( 'API_KEY' | 'API_URL' | 'API_TIMEOUT' | /* @since 29.9 */ 'MAX_INPUT_TOKENS' ) '=' string_literal
+
+column_type ::= ( 'TEXT' | 'STRING' ) field_flag*
+              | 'BIT' '(' integer ')'
+              | word
+
+field_flag ::= 'INDEXED' | 'STORED' | 'ATTRIBUTE'
+
+column_option ::= column_option_name '=' string_literal
+
+column_option_name ::= 'ENGINE' | 'FAST_FETCH' | 'SECONDARY_INDEX' | 'HASH'
+                     | 'KNN_TYPE' | 'KNN_DIMS' | 'HNSW_SIMILARITY' | 'HNSW_M' | 'HNSW_EF_CONSTRUCTION' | 'QUANTIZATION'
+                     | 'MODEL_NAME' | 'FROM' | 'API_KEY' | 'API_URL' | 'API_TIMEOUT' | 'CACHE_PATH' | 'USE_GPU'
+                     | /* @since 29.9 */ ( 'CHUNK_STRATEGY' | 'MAX_CHUNKS' | 'MAX_TOKENS' | 'OVERLAP_TOKENS' | 'MAX_INPUT_TOKENS' )
+
+/* rt_mem_limit = '1G', morphology = 'stem_en', type = 'distributed' local = 't1' (distributed tables) */
+table_setting ::= identifier '=' string_literal

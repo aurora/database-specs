@@ -1,0 +1,195 @@
+/* MariaDB - ALTER TABLE (10.3 - 12.x), curated: column, constraint, index and table-option changes
+   (with IF [NOT] EXISTS per item), system versioning and periods, ALGORITHM / LOCK, and partition
+   management. Column definitions, constraints, table options and partitioning are the rules of
+   syntax ddl.create-table. Built-ins: identifier, word, string_literal, integer, number, expression.
+   Version annotations apply to the item that follows them. */
+
+/* ALTER TABLE IF EXISTS since 10.5 (IF [NOT] EXISTS on single changes in every version) */
+alter_table ::= 'ALTER' 'ONLINE'? 'IGNORE'? 'TABLE' /* @since 10.5 */ ( 'IF' 'EXISTS' )? table_name ( 'WAIT' integer | 'NOWAIT' )? alter_body?
+
+table_name ::= identifier ( '.' identifier )?
+
+alter_body ::= alter_spec ( ',' alter_spec )* ( partition_by | 'REMOVE' 'PARTITIONING' )?
+             | partition_by
+             | 'REMOVE' 'PARTITIONING'
+             | ( modifier ',' )* partition_command
+
+if_exists ::= 'IF' 'EXISTS'
+
+if_not_exists ::= 'IF' 'NOT' 'EXISTS'
+
+alter_spec ::= modifier
+             | table_option
+             | 'ADD' 'COLUMN'? if_not_exists? column_definition place?
+             | 'ADD' 'COLUMN'? if_not_exists? '(' column_definition ( ',' column_definition )* ')'
+             | 'ADD' ( table_constraint | index_definition )
+             | 'ADD' 'CONSTRAINT' if_not_exists identifier 'CHECK' '(' expression ')'
+             | 'ADD' ( 'INDEX' | 'KEY' | 'FULLTEXT' ( 'INDEX' | 'KEY' )? ) if_not_exists identifier index_type? key_list index_option*
+             | 'ADD' ( 'CONSTRAINT' identifier? )? 'FOREIGN' 'KEY' if_not_exists identifier? '(' identifier ( ',' identifier )* ')' references
+             | 'CHANGE' 'COLUMN'? if_exists? identifier column_definition place?
+             | 'MODIFY' 'COLUMN'? if_exists? column_definition place?
+             | 'ALTER' 'COLUMN'? if_exists? identifier ( 'SET' 'DEFAULT' default_value | 'DROP' 'DEFAULT' )
+             | /* @since 10.6 */ ( 'ALTER' ( 'INDEX' | 'KEY' ) if_exists? identifier 'NOT'? 'IGNORED' )
+             | 'DROP' 'COLUMN'? if_exists? identifier ( 'RESTRICT' | 'CASCADE' )?
+             | 'DROP' ( 'INDEX' | 'KEY' ) if_exists? identifier
+             | 'DROP' 'PRIMARY' 'KEY'
+             | 'DROP' 'FOREIGN' 'KEY' if_exists? identifier
+             | 'DROP' 'CONSTRAINT' if_exists? identifier
+             | /* @since 10.5 */ ( 'RENAME' ( 'INDEX' | 'KEY' ) if_exists? identifier 'TO' identifier )
+             | /* @since 10.5 */ ( 'RENAME' 'COLUMN' if_exists? identifier 'TO' identifier )
+             | 'RENAME' ( 'TO' | 'AS' )? table_name
+             | 'CONVERT' 'TO' ( 'CHARACTER' 'SET' | 'CHARSET' ) ( identifier | 'DEFAULT' ) ( 'COLLATE' ( identifier | 'DEFAULT' ) )?
+             | ( 'ENABLE' | 'DISABLE' ) 'KEYS'
+             | 'FORCE'
+             | 'ORDER' 'BY' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )*
+             | ( 'DISCARD' | 'IMPORT' ) 'TABLESPACE'
+             | ( 'ADD' | 'DROP' ) 'SYSTEM' 'VERSIONING'
+             | 'ADD' 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')'
+             | 'DROP' 'PERIOD' 'FOR' 'SYSTEM_TIME'
+             | /* @since 10.4 */ ( 'ADD' 'PERIOD' if_not_exists? 'FOR' identifier '(' identifier ',' identifier ')' )
+             | /* @since 10.4 */ ( 'DROP' 'PERIOD' if_exists? 'FOR' identifier )
+
+place ::= 'FIRST' | 'AFTER' identifier
+
+/* the algorithm is a name: DEFAULT, COPY, INPLACE, NOCOPY, INSTANT */
+modifier ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'COPY' | 'INPLACE' | 'NOCOPY' | 'INSTANT' )
+           | 'LOCK' '='? ( 'DEFAULT' | 'NONE' | 'SHARED' | 'EXCLUSIVE' )
+
+/* WITHOUT VALIDATION for EXCHANGE / CONVERT since 11.4; CONVERT PARTITION / TABLE since 10.7 */
+partition_command ::= 'ADD' 'PARTITION' if_not_exists? ( '(' partition_definition ( ',' partition_definition )* ')' | 'PARTITIONS' integer )
+                    | 'DROP' 'PARTITION' if_exists? identifier ( ',' identifier )*
+                    | 'TRUNCATE' 'PARTITION' partition_names
+                    | 'COALESCE' 'PARTITION' integer
+                    | 'REORGANIZE' 'PARTITION' ( identifier ( ',' identifier )* 'INTO' '(' partition_definition ( ',' partition_definition )* ')' )?
+                    | 'EXCHANGE' 'PARTITION' identifier 'WITH' 'TABLE' table_name /* @since 11.4 */ ( 'WITHOUT' 'VALIDATION' )?
+                    | ( 'ANALYZE' | 'CHECK' | 'OPTIMIZE' | 'REBUILD' | 'REPAIR' ) 'PARTITION' partition_names
+                    | /* @since 10.7 */ ( 'CONVERT' 'PARTITION' identifier 'TO' 'TABLE' table_name /* @since 11.4 */ ( 'WITHOUT' 'VALIDATION' )? )
+                    | /* @since 10.7 */ ( 'CONVERT' 'TABLE' table_name 'TO' partition_definition /* @since 11.4 */ ( 'WITHOUT' 'VALIDATION' )? )
+
+partition_names ::= 'ALL' | identifier ( ',' identifier )*
+
+column_definition ::= identifier data_type column_attribute*
+
+/* type names are names, not keywords (INT, VARCHAR(20), DECIMAL(10,2), DATETIME(3), JSON, INET6, ...);
+   ENUM / SET take value lists; COMPRESSED belongs after the length (VARCHAR(100) COMPRESSED) */
+data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset*
+            | 'DOUBLE' 'PRECISION'? length? numeric_flag*
+            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? compressed? charset*
+            | 'BINARY' length?
+            | 'SERIAL'
+            | /* @since 11.7 */ ( 'VECTOR' '(' integer ')' )
+            | word length? numeric_flag* compressed? charset*
+
+compressed ::= 'COMPRESSED' ( '=' identifier )?
+
+length ::= '(' integer ( ',' integer )? ')'
+
+numeric_flag ::= 'UNSIGNED' | 'SIGNED' | 'ZEROFILL'
+
+charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) identifier
+          | 'COLLATE' identifier
+          | 'BINARY' | 'ASCII' | 'UNICODE' | 'BYTE'
+
+column_attribute ::= 'NOT'? 'NULL'
+                   | 'DEFAULT' default_value
+                   | 'ON' 'UPDATE' current_timestamp
+                   | 'AUTO_INCREMENT'
+                   | 'SERIAL' 'DEFAULT' 'VALUE'
+                   | 'UNIQUE' 'KEY'?
+                   | 'PRIMARY'? 'KEY'
+                   | 'COMMENT' string_literal
+                   | 'COLLATE' identifier
+                   | ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'VIRTUAL' | 'STORED' | 'PERSISTENT' )?
+                   | 'GENERATED' 'ALWAYS' 'AS' 'ROW' ( 'START' | 'END' )
+                   | 'INVISIBLE'
+                   | /* @until 11.5 */ 'COMPRESSED'
+                   | ( 'WITH' | 'WITHOUT' ) 'SYSTEM' 'VERSIONING'
+                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expression ')'
+                   | references
+
+/* a literal (also b'1', 0x01), CURRENT_TIMESTAMP[(n)], an expression in parentheses, a function call,
+   CURRENT_USER or NEXT VALUE FOR a sequence - but no bare operator expression (DEFAULT 1+1 is an error) */
+default_value ::= literal | current_timestamp | '(' expression ')'
+                | word '(' ( expression ( ',' expression )* )? ')'
+                | ( 'CURRENT_USER' | 'CURRENT_ROLE' ) ( '(' ')' )?
+                | 'NEXT' 'VALUE' 'FOR' table_name
+
+current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )?
+
+literal ::= string_literal | ( '-' | '+' )? number | 'NULL' | 'TRUE' | 'FALSE'
+
+table_constraint ::= ( 'CONSTRAINT' identifier? )?
+                     ( 'PRIMARY' 'KEY' identifier? index_type? key_list index_option*
+                     | 'UNIQUE' ( 'KEY' | 'INDEX' )? identifier? index_type? key_list index_option*
+                     | 'FOREIGN' 'KEY' identifier? '(' identifier ( ',' identifier )* ')' references
+                     | 'CHECK' '(' expression ')' )
+                   | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')'
+                   | /* @since 10.4 */ ( 'PERIOD' 'FOR' identifier '(' identifier ',' identifier ')' )
+
+index_definition ::= ( 'INDEX' | 'KEY' ) identifier? index_type? key_list index_option*
+                   | ( 'FULLTEXT' | 'SPATIAL' ) ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
+                   | /* @since 11.7 */ ( 'VECTOR' ( 'INDEX' | 'KEY' )? identifier? key_list index_option* )
+
+/* UNIQUE (a, p WITHOUT OVERLAPS): application-time period p must not overlap per a */
+key_list ::= '(' key_part ( ',' key_part )* /* @since 10.5 */ ( ',' identifier 'WITHOUT' 'OVERLAPS' )? ')'
+
+key_part ::= identifier ( '(' integer ')' )? ( 'ASC' | 'DESC' )?
+
+index_type ::= 'USING' ( 'BTREE' | 'HASH' | 'RTREE' )
+
+/* engine options: VECTOR M = 6, DISTANCE = cosine */
+index_option ::= 'COMMENT' string_literal | index_type | 'KEY_BLOCK_SIZE' '='? integer
+               | 'WITH' 'PARSER' identifier
+               | /* @since 10.6 */ ( 'NOT'? 'IGNORED' )
+               | /* @since 10.5 */ 'VISIBLE'
+               | word '=' ( integer | word | string_literal )
+
+references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
+               ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?
+               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )*
+
+ref_action ::= 'RESTRICT' | 'CASCADE' | 'SET' 'NULL' | 'SET' 'DEFAULT' | 'NO' 'ACTION'
+
+/* ENGINE = InnoDB, DEFAULT CHARSET = utf8mb4, AUTO_INCREMENT = 100, COMMENT = '...', ROW_FORMAT = DYNAMIC,
+   KEY_BLOCK_SIZE = 8, PAGE_COMPRESSED = 1, ... (options may be separated by commas) */
+table_options ::= table_option ( ','? table_option )*
+
+table_option ::= 'ENGINE' '='? ( identifier | string_literal )
+               | 'WITH' 'SYSTEM' 'VERSIONING'
+               | 'AUTO_INCREMENT' '='? integer
+               | 'KEY_BLOCK_SIZE' '='? integer
+               | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? identifier
+               | 'DEFAULT'? 'COLLATE' '='? identifier
+               | 'COMMENT' '='? string_literal
+               | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
+               | 'UNION' '='? '(' table_name ( ',' table_name )* ')'
+               | word '='? option_value
+
+option_value ::= 'DEFAULT' | identifier | integer identifier? | string_literal
+
+partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' integer )?
+                 ( 'SUBPARTITION' 'BY' subpartition_type ( 'SUBPARTITIONS' integer )? )?
+                 ( '(' partition_definition ( ',' partition_definition )* ')' )?
+
+/* SYSTEM_TIME partitions a system-versioned table into history partitions by INTERVAL or LIMIT */
+partition_type ::= subpartition_type
+                 | ( 'RANGE' | 'LIST' ) ( '(' expression ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
+                 | 'SYSTEM_TIME' ( 'INTERVAL' integer identifier ( 'STARTS' string_literal )? | 'LIMIT' integer )?
+
+subpartition_type ::= 'LINEAR'? 'HASH' '(' expression ')'
+                    | 'LINEAR'? 'KEY' ( 'ALGORITHM' '=' integer )? '(' ( identifier ( ',' identifier )* )? ')'
+
+partition_definition ::= 'PARTITION' identifier
+                         ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' expression ( ',' expression )* ')' )
+                                    | 'IN' '(' expression ( ',' expression )* ')' )
+                         | 'HISTORY' | 'CURRENT' )?
+                         partition_option*
+                         ( '(' subpartition ( ',' subpartition )* ')' )?
+
+subpartition ::= 'SUBPARTITION' identifier partition_option*
+
+partition_option ::= 'STORAGE'? 'ENGINE' '='? identifier
+                   | 'COMMENT' '='? string_literal
+                   | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
+                   | ( 'MAX_ROWS' | 'MIN_ROWS' ) '='? integer
+                   | 'TABLESPACE' '='? identifier

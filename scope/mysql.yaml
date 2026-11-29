@@ -147,8 +147,8 @@ rules:
             "sql:alter_order_clause: *", "sql:add_partition_rule: *", "sql:add_part_extra: *", "sql:opt_guided: *", "sql:reorg_partition_rule: *", "sql:reorg_parts_rule: *",
             "sql:remove_partitioning: *", "sql:adm_partition: *", "sql:all_or_alt_part_name_list: *", "sql:alter_table_partition_options: *",
             "sql:opt_validation_only: *", "sql:opt_validation_row_limit: *", "help:Data Definition: ALTER TABLE"]
-    status: planned
-    roadmap: ddl.alter-table
+    status: covered
+    specs: ["syntax:ddl.alter-table"]
   - match: ["sql:create_table_stmt: *", "sql:create: CREATE <opt_table_options> TABLE *", "sql:create2*", "sql:create3: *",
             "sql:create_select: *", "sql:as_create_query_expression: *", "sql:create_table_option: *", "sql:table_option: *",
             "sql:opt_temporary: *", "sql:opt_if_not_exists: *", "sql:field_def: *", "sql:column_attribute: *", "sql:attribute: *",

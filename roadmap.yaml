@@ -187,6 +187,11 @@ items:
     priority: medium
     notes:
       - "Manticore: the func: inventory items (function table g_dFuncs in src/sphinxexpr.cpp) are the complete name list; the Functions pages miss some (DATABASE, CURRENT_USER, VERSION, RANKFACTORS). MADD / MUL3 work but are undocumented helpers."
+  - id: lexical.system-objects
+    kind: lexical
+    title: Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete)
+    priority: low
+    notes: ["SQL Server: object: items of inventory/sqlserver (sys.*, INFORMATION_SCHEMA.*); PostgreSQL pg_catalog / information_schema views are not inventoried yet."]
   - id: connection-parameters
     kind: protocol
     title: Connection parameters, authentication plugins and TLS modes per protocol

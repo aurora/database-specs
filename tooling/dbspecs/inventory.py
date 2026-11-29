@@ -786,6 +786,82 @@ def generate_sqlite(version: str, functions: list[tuple] | None, pragmas: list[t
     }
 
 
+MSDOCS_REPO = "MicrosoftDocs/sql-docs"
+MSDOCS_DIRS = ["statements", "functions", "data-types", "database-console-commands", "language-elements", "queries",
+               "xml", "spatial-geography", "spatial-geometry"]
+MSDOCS_KEYWORDS = "docs/t-sql/language-elements/reserved-keywords-transact-sql.md"
+SQLSERVER_OBJECTS_SQL = """
+SELECT s.name, o.name, o.type FROM sys.all_objects o JOIN sys.schemas s ON s.schema_id = o.schema_id
+WHERE o.is_ms_shipped = 1 AND s.name IN ('sys', 'INFORMATION_SCHEMA')
+  AND o.type IN ('V', 'FN', 'IF', 'TF', 'AF', 'FS', 'FT', 'P', 'X', 'PC')
+ORDER BY 1, 2"""
+SQLSERVER_TYPES_SQL = "SELECT name FROM sys.types WHERE is_user_defined = 0 ORDER BY 1"
+SQLSERVER_CONFIG_SQL = "SELECT name FROM sys.configurations ORDER BY 1"
+
+
+def _contents(repo: str, ref: str, path: str) -> list[str]:
+    import json
+    url = f"https://api.github.com/repos/{repo}/contents/{path}?ref={ref}"
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
+    target = CACHE_DIR / repo.replace("/", "_") / ref / (path + ".listing.json")
+    if not target.exists():
+        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(resp.read())
+    return [e["name"] for e in json.loads(target.read_text()) if e["type"] == "file"]
+
+
+def msdocs_items(ref: str) -> list[dict]:
+    """T-SQL reference pages by file name (alter-table-transact-sql.md -> ALTER TABLE): names and links only."""
+    items = []
+    for d in MSDOCS_DIRS:
+        for name in sorted(_contents(MSDOCS_REPO, ref, f"docs/t-sql/{d}")):
+            if not name.endswith(".md") or name.startswith(("index", "toc")):
+                continue
+            stem = name[:-3]
+            title = re.sub(r"-transact-sql$", "", stem).replace("-", " ").upper()
+            items.append({"id": f"docs:{d}: {title}", "kind": "docs",
+                          "url": f"https://learn.microsoft.com/sql/t-sql/{d}/{stem}"})
+    return items
+
+
+def msdocs_keywords(text: str) -> list[str]:
+    """Reserved keywords of SQL Server: the first :::row::: table of the page (ODBC / future keywords follow)."""
+    head = re.split(r"\n## ", text.split(":::row:::", 1)[1] if ":::row:::" in text else "", maxsplit=1)[0]
+    return sorted({w for w in re.findall(r":::column:::\s*([A-Z_][A-Z0-9_]*)\s*:::column-end:::", head)})
+
+
+def generate_sqlserver(version: str, objects: list[tuple], types: list[tuple], configs: list[tuple]) -> dict:
+    ref = resolve_commit(MSDOCS_REPO, "live")
+    kw_items = [{"id": f"kw:{w}", "kind": "keyword"} for w in msdocs_keywords(fetch(MSDOCS_REPO, ref, MSDOCS_KEYWORDS))]
+    kinds = {"V": "view", "FN": "function", "IF": "function", "TF": "function", "AF": "function", "FS": "function",
+             "FT": "function", "P": "procedure", "X": "procedure", "PC": "procedure"}
+    objs = [{"id": f"object:{kinds[t.strip()]}: {schema}.{name}", "kind": "object"} for schema, name, t in objects]
+    tys = [{"id": f"type:{name.upper()}", "kind": "type"} for (name,) in types]
+    opts = [{"id": f"opt:sp_configure: {name}", "kind": "option"} for (name,) in configs]
+    docs = msdocs_items(ref)
+    unique = {}
+    for it in kw_items + tys + opts + objs + docs:
+        unique.setdefault(it["id"], it)
+    return {
+        "engine": "sqlserver",
+        "version": version,
+        "generated_at": dt.date.today().isoformat(),
+        "sources": [
+            {"kind": "docs-index", "repository": MSDOCS_REPO, "commit": ref,
+             "files": [f"docs/t-sql/{d}/*.md" for d in MSDOCS_DIRS] + [MSDOCS_KEYWORDS]},
+            {"kind": "server", "files": ["sys.all_objects", "sys.types", "sys.configurations"]},
+        ],
+        "notes": [
+            "SQL Server publishes no grammar: there are no grammar items. The statement / function index comes from the file names of the T-SQL reference (MicrosoftDocs/sql-docs, CC BY 4.0) at the current docs commit - it describes the newest release (with per-version notes on the pages), not this version.",
+            "kw: items are the reserved keywords of the reference page (first table; ODBC and future keywords are not included).",
+            "object: items are the system views, functions and procedures shipped in sys / INFORMATION_SCHEMA of the running server (catalog views, DMVs, sp_* procedures); type: items are the system data types; opt:sp_configure: items the server configuration options.",
+            "Not inventoried: built-in scalar functions (only as docs pages), SET options, database-scoped configurations, query / table hints, DBCC options.",
+        ],
+        "items": list(unique.values()),
+    }
+
+
 SPHINX_REPO = "sphinxsearch/sphinx"
 SPHINX2_PARSERS = {
     "sphinxql": ("src/sphinxql.y", "src/sphinxql.l"),

@@ -156,6 +156,20 @@ def cmd_inventory(args) -> int:
             path = inv.write(doc)
             print(f"{target['id']:16} {server.version:10} {len(doc['items'])} items -> {path.relative_to(ROOT)}", flush=True)
             continue
+        if target["engine"] == "sqlserver":
+            with running(target) as server, server.connect() as conn:
+                version = server.detect_version()
+                cur = conn.cursor()
+                cur.execute(inv.SQLSERVER_OBJECTS_SQL)
+                objects = cur.fetchall()
+                cur.execute(inv.SQLSERVER_TYPES_SQL)
+                types = cur.fetchall()
+                cur.execute(inv.SQLSERVER_CONFIG_SQL)
+                configs = cur.fetchall()
+            doc = inv.generate_sqlserver(version, objects, types, configs)
+            path = inv.write(doc)
+            print(f"{target['id']:16} {version:10} {len(doc['items'])} items -> {path.relative_to(ROOT)}", flush=True)
+            continue
         if target["engine"] == "sqlite":
             with running(target) as server, server.connect() as conn:
                 version = server.detect_version()

@@ -66,6 +66,7 @@ statements:
 keywords:
   notes:
     - "SQL Server has no system view listing reserved keywords. keywords/sqlserver/ holds the reserved words found by probing candidate words as column names (nonreserved keywords are not known)."
+    - "The reserved keyword list of the T-SQL reference (kw: items of inventory/sqlserver/) names DISK, DUMP, LOAD, PRECISION and SECURITYAUDIT, but 16.0.4325 accepts them as column names and aliases (observed); quoting them is still safe."
 
 sources:
   - evidence: unverified

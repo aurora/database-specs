@@ -126,6 +126,10 @@ def _candidates(engine: str) -> set[str]:
         for doc in versions.values():
             if doc["complete"] or eng == engine:
                 words |= set(doc["reserved"]) | set(doc.get("nonreserved", []))
+    from .inventory import stored  # keywords an inventory knows without a grammar (SQL Server: the docs list)
+    for doc in stored().get(engine, {}).values():
+        words |= {i["id"][3:] for i in doc["items"] if i["kind"] == "keyword" and not i.get("group")
+                  and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", i["id"][3:])}
     return words
 
 
@@ -159,8 +163,8 @@ def _grammar_list(engine: str, version: str) -> list[str] | None:
     """Keywords of the parser grammar, from the engine's inventory (inventory/<engine>/<version>.yaml)."""
     from .inventory import stored
     doc = stored().get(engine, {}).get(version)
-    if not doc:
-        return None
+    if not doc or not any(src["kind"] == "grammar" for src in doc["sources"]):
+        return None  # no parser grammar (SQL Server: reserved words from the docs only) - probe instead
     # words only: MySQL's sql/lex.h also lists operators (&&, <=>, ...)
     return [i["id"][3:] for i in doc["items"] if i["kind"] == "keyword" and not i.get("group") and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", i["id"][3:])]
 

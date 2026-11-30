@@ -23,7 +23,7 @@ action ::= 'ADD' 'COLUMN'? ( 'IF' 'NOT' 'EXISTS' )? column_definition
          | 'ALTER' 'COLUMN'? identifier column_action
          | 'ADD' table_constraint
          | 'ADD' ( 'CONSTRAINT' identifier )? ( 'UNIQUE' | 'PRIMARY' 'KEY' ) 'USING' 'INDEX' identifier deferrable*
-         | 'ALTER' 'CONSTRAINT' identifier ( deferrable+ | /* @since 18 */ ( 'NOT'? 'ENFORCED' | 'NO'? 'INHERIT' ) )
+         | 'ALTER' 'CONSTRAINT' identifier ( ( deferrable | /* @since 18 */ ( 'NOT'? 'ENFORCED' ) )+ | /* @since 18 */ ( 'NO'? 'INHERIT' ) )
          | 'VALIDATE' 'CONSTRAINT' identifier
          | 'DROP' 'CONSTRAINT' ( 'IF' 'EXISTS' )? identifier drop_behavior?
          | ( 'DISABLE' | 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? ) 'TRIGGER' ( identifier | 'ALL' | 'USER' )
@@ -41,7 +41,7 @@ action ::= 'ADD' 'COLUMN'? ( 'IF' 'NOT' 'EXISTS' )? column_definition
          | 'NO'? 'INHERIT' table_name
          | 'OF' table_name
          | 'NOT' 'OF'
-         | 'OWNER' 'TO' ( identifier | 'CURRENT_USER' | 'CURRENT_ROLE' | 'SESSION_USER' )
+         | 'OWNER' 'TO' ( identifier | 'CURRENT_USER' | /* @since 14 */ 'CURRENT_ROLE' | 'SESSION_USER' )
          | 'REPLICA' 'IDENTITY' ( 'DEFAULT' | 'FULL' | 'NOTHING' | 'USING' 'INDEX' identifier )
 
 /* SET DATA TYPE ... USING converts existing values */
@@ -154,10 +154,6 @@ ref_action ::= 'NO' 'ACTION' | 'RESTRICT' | 'CASCADE'
              | 'SET' ( 'NULL' | 'DEFAULT' ) /* @since 15 */ ( '(' identifier ( ',' identifier )* ')' )?
 
 deferrable ::= 'NOT'? 'DEFERRABLE' | 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' )
-
-/* a column, a function call (lower(a)) or a parenthesized expression, then collation / operator class */
-partition_key ::= ( identifier | word '(' ( expression ( ',' expression )* )? ')' | '(' expression ')' )
-                  ( 'COLLATE' collation )? identifier?
 
 partition_bound ::= 'FOR' 'VALUES' ( 'IN' '(' expression ( ',' expression )* ')'
                                    | 'FROM' '(' expression ( ',' expression )* ')' 'TO' '(' expression ( ',' expression )* ')'

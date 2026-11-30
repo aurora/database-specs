@@ -10,7 +10,7 @@ alter_table ::= 'ALTER' 'TABLE' table_name action
 table_name ::= ( identifier '.' ( identifier? '.' )? )? identifier
 
 action ::= 'ALTER' 'COLUMN' identifier
-           ( data_type ( 'COLLATE' identifier )? ( 'NOT'? 'NULL' )? ( 'SPARSE' 'NULL'? )? online?
+           ( data_type ( 'COLLATE' identifier )? 'SPARSE'? ( 'NOT'? 'NULL' )? online?
            | ( 'ADD' | 'DROP' ) ( 'ROWGUIDCOL' | 'PERSISTED' | 'NOT' 'FOR' 'REPLICATION' | 'SPARSE' | 'HIDDEN' | 'MASKED' ( 'WITH' '(' 'FUNCTION' '=' string_literal ')' )? ) )
          | ( 'WITH' ( 'CHECK' | 'NOCHECK' ) )? 'ADD' add_element ( ',' add_element )*
          | 'DROP' drop_element ( ',' drop_element )*
@@ -34,7 +34,8 @@ add_element ::= column_definition | computed_column | table_constraint | table_i
               | 'CONSTRAINT' identifier 'DEFAULT' default_value 'FOR' identifier ( 'WITH' 'VALUES' )?
               | 'DEFAULT' default_value 'FOR' identifier
 
-drop_element ::= 'CONSTRAINT'? ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
+/* DROP CONSTRAINT pk WITH (ONLINE = ON, MAXDOP = 2): options for dropping a clustered index */
+drop_element ::= 'CONSTRAINT'? ( 'IF' 'EXISTS' )? identifier ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
                | 'COLUMN' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
                | 'INDEX' ( 'IF' 'EXISTS' )? identifier
                | 'PERIOD' 'FOR' 'SYSTEM_TIME'
@@ -61,7 +62,7 @@ column_attribute ::= 'NOT'? 'NULL'
 not_for_replication ::= 'NOT' 'FOR' 'REPLICATION'
 
 column_constraint ::= ( 'CONSTRAINT' identifier )?
-                      ( 'DEFAULT' default_value
+                      ( 'DEFAULT' default_value ( 'WITH' 'VALUES' )?
                       | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? index_with? storage?
                       | 'CHECK' not_for_replication? '(' expression ')'
                       | ( 'FOREIGN' 'KEY' )? references )
@@ -83,7 +84,8 @@ table_constraint ::= ( 'CONSTRAINT' identifier )?
                      | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references
                      | 'CHECK' not_for_replication? '(' expression ')' )
 
-/* INDEX ix (a) INCLUDE (b) WHERE a > 0 WITH (FILLFACTOR = 80) ON fg */
+/* INDEX ix (a) INCLUDE (b) WHERE a > 0 WITH (FILLFACTOR = 80) ON fg; ALTER TABLE ... ADD INDEX is for
+   memory-optimized tables only, so the INCLUDE boundary (from create-table) is not exercised here */
 table_index ::= 'INDEX' identifier 'UNIQUE'? clustering? key_list
                 /* @since 15 */ ( 'INCLUDE' '(' identifier ( ',' identifier )* ')' )? ( 'WHERE' expression )? index_with? storage?
               | 'INDEX' identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' key_list? index_with? storage?
@@ -101,4 +103,6 @@ ref_action ::= 'NO' 'ACTION' | 'CASCADE' | 'SET' ( 'NULL' | 'DEFAULT' )
 table_option ::= ( word | 'FILLFACTOR' ) '=' ( 'ON' ( '(' history_option ( ',' history_option )* ')' )? | 'OFF' | integer | identifier | string_literal )
                | 'DATA_COMPRESSION' '=' identifier ( 'ON' 'PARTITIONS' '(' expression ( ',' expression )* ')' )?
 
+/* also nested: ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE)) */
 history_option ::= word '=' ( identifier ( '.' identifier )? | 'ON' | 'OFF' | integer identifier? )
+                 | word '(' history_option ( ',' history_option )* ')'

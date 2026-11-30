@@ -5,44 +5,48 @@
    Version annotations apply to the item that follows them. */
 
 /* ALTER TABLE IF EXISTS since 10.5 (IF [NOT] EXISTS on single changes in every version) */
-alter_table ::= 'ALTER' 'ONLINE'? 'IGNORE'? 'TABLE' /* @since 10.5 */ ( 'IF' 'EXISTS' )? table_name ( 'WAIT' integer | 'NOWAIT' )? alter_body?
+alter_table ::= 'ALTER' ( 'ONLINE' | 'IGNORE' )* 'TABLE' /* @since 10.5 */ ( 'IF' 'EXISTS' )? table_name ( 'WAIT' integer | 'NOWAIT' )? alter_body?
 
 table_name ::= identifier ( '.' identifier )?
 
+/* a list of changes, then an optional (re)partitioning; or one standalone command (partition management,
+   DISCARD / IMPORT TABLESPACE) - unlike MySQL without ALGORITHM / LOCK in front */
 alter_body ::= alter_spec ( ',' alter_spec )* ( partition_by | 'REMOVE' 'PARTITIONING' )?
              | partition_by
              | 'REMOVE' 'PARTITIONING'
-             | ( modifier ',' )* partition_command
+             | standalone_command
 
 if_exists ::= 'IF' 'EXISTS'
 
 if_not_exists ::= 'IF' 'NOT' 'EXISTS'
 
+/* table options may follow each other without a comma (ENGINE=InnoDB ROW_FORMAT=DYNAMIC); ADD of a key takes
+   IF NOT EXISTS for every key type */
 alter_spec ::= modifier
-             | table_option
+             | table_option+
              | 'ADD' 'COLUMN'? if_not_exists? column_definition place?
              | 'ADD' 'COLUMN'? if_not_exists? '(' column_definition ( ',' column_definition )* ')'
              | 'ADD' ( table_constraint | index_definition )
              | 'ADD' 'CONSTRAINT' if_not_exists identifier 'CHECK' '(' expression ')'
              | 'ADD' ( 'INDEX' | 'KEY' | 'FULLTEXT' ( 'INDEX' | 'KEY' )? ) if_not_exists identifier index_type? key_list index_option*
              | 'ADD' ( 'CONSTRAINT' identifier? )? 'FOREIGN' 'KEY' if_not_exists identifier? '(' identifier ( ',' identifier )* ')' references
+             | 'ADD' ( 'CONSTRAINT' identifier? )? ( 'PRIMARY' 'KEY' | 'UNIQUE' ( 'KEY' | 'INDEX' )? ) if_not_exists identifier? index_type? key_list index_option*
              | 'CHANGE' 'COLUMN'? if_exists? identifier column_definition place?
              | 'MODIFY' 'COLUMN'? if_exists? column_definition place?
              | 'ALTER' 'COLUMN'? if_exists? identifier ( 'SET' 'DEFAULT' default_value | 'DROP' 'DEFAULT' )
              | /* @since 10.6 */ ( 'ALTER' ( 'INDEX' | 'KEY' ) if_exists? identifier 'NOT'? 'IGNORED' )
              | 'DROP' 'COLUMN'? if_exists? identifier ( 'RESTRICT' | 'CASCADE' )?
              | 'DROP' ( 'INDEX' | 'KEY' ) if_exists? identifier
-             | 'DROP' 'PRIMARY' 'KEY'
+             | 'DROP' 'CONSTRAINT'? 'PRIMARY' 'KEY'
              | 'DROP' 'FOREIGN' 'KEY' if_exists? identifier
              | 'DROP' 'CONSTRAINT' if_exists? identifier
              | /* @since 10.5 */ ( 'RENAME' ( 'INDEX' | 'KEY' ) if_exists? identifier 'TO' identifier )
              | /* @since 10.5 */ ( 'RENAME' 'COLUMN' if_exists? identifier 'TO' identifier )
-             | 'RENAME' ( 'TO' | 'AS' )? table_name
+             | 'RENAME' ( 'TO' | 'AS' | '=' )? table_name
              | 'CONVERT' 'TO' ( 'CHARACTER' 'SET' | 'CHARSET' ) ( identifier | 'DEFAULT' ) ( 'COLLATE' ( identifier | 'DEFAULT' ) )?
              | ( 'ENABLE' | 'DISABLE' ) 'KEYS'
              | 'FORCE'
              | 'ORDER' 'BY' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )*
-             | ( 'DISCARD' | 'IMPORT' ) 'TABLESPACE'
              | ( 'ADD' | 'DROP' ) 'SYSTEM' 'VERSIONING'
              | 'ADD' 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')'
              | 'DROP' 'PERIOD' 'FOR' 'SYSTEM_TIME'
@@ -55,16 +59,24 @@ place ::= 'FIRST' | 'AFTER' identifier
 modifier ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'COPY' | 'INPLACE' | 'NOCOPY' | 'INSTANT' )
            | 'LOCK' '='? ( 'DEFAULT' | 'NONE' | 'SHARED' | 'EXCLUSIVE' )
 
-/* WITHOUT VALIDATION for EXCHANGE / CONVERT since 11.4; CONVERT PARTITION / TABLE since 10.7 */
-partition_command ::= 'ADD' 'PARTITION' if_not_exists? ( '(' partition_definition ( ',' partition_definition )* ')' | 'PARTITIONS' integer )
+/* WITH / WITHOUT VALIDATION for EXCHANGE / CONVERT since 11.4; CONVERT PARTITION / TABLE since 10.7 */
+standalone_command ::= ( 'DISCARD' | 'IMPORT' ) 'TABLESPACE'
+                    | 'ADD' 'PARTITION' if_not_exists? no_binlog? ( '(' partition_definition ( ',' partition_definition )* ')' | 'PARTITIONS' integer )
                     | 'DROP' 'PARTITION' if_exists? identifier ( ',' identifier )*
                     | 'TRUNCATE' 'PARTITION' partition_names
-                    | 'COALESCE' 'PARTITION' integer
-                    | 'REORGANIZE' 'PARTITION' ( identifier ( ',' identifier )* 'INTO' '(' partition_definition ( ',' partition_definition )* ')' )?
-                    | 'EXCHANGE' 'PARTITION' identifier 'WITH' 'TABLE' table_name /* @since 11.4 */ ( 'WITHOUT' 'VALIDATION' )?
-                    | ( 'ANALYZE' | 'CHECK' | 'OPTIMIZE' | 'REBUILD' | 'REPAIR' ) 'PARTITION' partition_names
-                    | /* @since 10.7 */ ( 'CONVERT' 'PARTITION' identifier 'TO' 'TABLE' table_name /* @since 11.4 */ ( 'WITHOUT' 'VALIDATION' )? )
-                    | /* @since 10.7 */ ( 'CONVERT' 'TABLE' table_name 'TO' partition_definition /* @since 11.4 */ ( 'WITHOUT' 'VALIDATION' )? )
+                    | 'COALESCE' 'PARTITION' no_binlog? integer
+                    | 'REORGANIZE' 'PARTITION' no_binlog? ( identifier ( ',' identifier )* 'INTO' '(' partition_definition ( ',' partition_definition )* ')' )?
+                    | 'EXCHANGE' 'PARTITION' identifier 'WITH' 'TABLE' table_name /* @since 11.4 */ ( ( 'WITH' | 'WITHOUT' ) 'VALIDATION' )?
+                    | ( 'ANALYZE' | 'OPTIMIZE' | 'REBUILD' ) 'PARTITION' no_binlog? partition_names
+                    | 'CHECK' 'PARTITION' partition_names check_type?
+                    | 'REPAIR' 'PARTITION' no_binlog? partition_names ( 'QUICK' | 'EXTENDED' | 'USE_FRM' )?
+                    | /* @since 10.7 */ ( 'CONVERT' 'PARTITION' identifier 'TO' 'TABLE' table_name /* @since 11.4 */ ( ( 'WITH' | 'WITHOUT' ) 'VALIDATION' )? )
+                    | /* @since 10.7 */ ( 'CONVERT' 'TABLE' table_name 'TO' partition_definition /* @since 11.4 */ ( ( 'WITH' | 'WITHOUT' ) 'VALIDATION' )? )
+
+/* LOCAL / NO_WRITE_TO_BINLOG keep the statement out of the binary log */
+no_binlog ::= 'LOCAL' | 'NO_WRITE_TO_BINLOG'
+
+check_type ::= 'QUICK' | 'FAST' | 'MEDIUM' | 'EXTENDED' | 'CHANGED' | 'FOR' 'UPGRADE'
 
 partition_names ::= 'ALL' | identifier ( ',' identifier )*
 

@@ -60,10 +60,10 @@ rules:
   - match: ["sphinxql:truncate: *", "docs-page:sphinxql-truncate-rtindex: *", "docs-page:sphinx3: TRUNCATE*"]
     status: covered
     specs: ["operation:ddl.truncate-table"]
-  - match: ["sphinxql:alter: ALTER TABLE *", "sphinxql:alter_col_type: *", "docs-page:sphinxql-attach: *", "docs-page:sphinx3: ALTER syntax",
-            "docs-page:sphinx3: ALTER COLUMN syntax"]
+  - match: ["sphinxql:alter: *", "sphinxql:alter_col_type: *", "docs-page:sphinxql-attach: ALTER syntax", "docs-page:sphinx3: ALTER syntax",
+            "docs-page:sphinx3: ALTER COLUMN syntax", "docs-page:sphinx3: ALTER OPTION syntax", "docs-page:sphinx3: ALTER REMOTE syntax"]
     status: covered
-    specs: ["operation:ddl.add-column", "operation:ddl.drop-column"]
+    specs: ["syntax:ddl.alter-table", "operation:ddl.add-column", "operation:ddl.drop-column"]
   - match: ["docs-page:sphinx3: Schemas: CREATE TABLE", "docs-page:sphinx3: CREATE TABLE syntax"]
     status: covered
     specs: ["syntax:ddl.create-table", "operation:introspection.table-ddl"]
@@ -122,12 +122,11 @@ rules:
             "docs-page:sphinx3: UDF*"]
     status: out-of-scope
     reason: "UDF and plugin libraries are server extensions."
-  - match: ["sphinxql:attach_index: *", "sphinxql:flush_*", "sphinxql:optimize_index: *", "sphinxql:alter: ALTER RTINDEX *",
+  - match: ["sphinxql:attach_index: *", "sphinxql:flush_*", "sphinxql:optimize_index: *",
             "sphinxql:index_or_table: *", "sphinxql:opt_chunk: *", "sphinxql:set_global_stmt: SET INDEX *",
             "docs-page:sphinxql-attach-index: *", "docs-page:sphinxql-flush-*", "docs-page:sphinxql-optimize-index: *",
             "docs-page:sphinxql-show-agent-status: *", "docs-page:sphinxql-log-format: *", "docs-page:sphinxql-upgrading-magics: *",
-            "docs-page:sphinx3: ATTACH*", "docs-page:sphinx3: FLUSH*", "docs-page:sphinx3: ALTER OPTION syntax",
-            "docs-page:sphinx3: ALTER REMOTE syntax", "docs-page:sphinx3: *replica*", "docs-page:sphinx3: *Replica*",
+            "docs-page:sphinx3: ATTACH*", "docs-page:sphinx3: FLUSH*", "docs-page:sphinx3: *replica*", "docs-page:sphinx3: *Replica*",
             "docs-page:sphinx3: *Agent*", "docs-page:sphinx3: LOCK USER syntax"]
     status: out-of-scope
     reason: "Maintenance, replication and agents: administration a client passes through."

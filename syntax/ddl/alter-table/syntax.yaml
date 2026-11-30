@@ -15,17 +15,19 @@ grammars:
     start: alter_table
     since: "5.6"
     notes:
-      - "Several changes are separated by commas; partition commands (ADD / DROP / TRUNCATE / REORGANIZE / EXCHANGE PARTITION, ...) stand alone, after optional ALGORITHM / LOCK modifiers."
+      - "Several changes are separated by commas; table options may also follow each other without one (ENGINE=InnoDB ROW_FORMAT=DYNAMIC, as SHOW CREATE TABLE prints them). Partition commands (ADD / DROP / TRUNCATE / REORGANIZE / EXCHANGE PARTITION, ...), DISCARD / IMPORT TABLESPACE and SECONDARY_LOAD / SECONDARY_UNLOAD stand alone, after optional ALGORITHM / LOCK modifiers."
       - "CHANGE renames and redefines a column, MODIFY redefines it, RENAME COLUMN (8.0) only renames it; FIRST / AFTER col place it."
-      - "Since 8.0: RENAME COLUMN, ALTER INDEX ... VISIBLE / INVISIBLE; 8.0.12: ALGORITHM = INSTANT; 8.0.13: SET DEFAULT (expression); 8.0.16: DROP / ALTER CHECK; 8.0.19: DROP / ALTER CONSTRAINT; 8.0.23: ALTER COLUMN ... SET VISIBLE / INVISIBLE. RENAME INDEX since 5.7; ALTER IGNORE TABLE was removed in 5.7."
+      - "Since 8.0: RENAME COLUMN, ALTER INDEX ... VISIBLE / INVISIBLE; 8.0.12: ALGORITHM = INSTANT; 8.0.13: SET DEFAULT (expression); 8.0.16: DROP / ALTER CHECK; 8.0.19: DROP / ALTER CONSTRAINT; 8.0.23: ALTER COLUMN ... SET VISIBLE / INVISIBLE. RENAME INDEX since 5.7; ALTER IGNORE TABLE was removed in 5.7, UPGRADE PARTITIONING exists in 5.7 only."
+      - "SECONDARY_LOAD / SECONDARY_UNLOAD (secondary engine, HeatWave) since 8.0.13 after the release notes (the 8.0.12 sources do not have it, 8.0.15 does; 8.0.13 / 8.0.14 have no target), with a PARTITION list since 8.4. Masking policies (ALTER COLUMN ... SET / DROP MASKING POLICY) and SECONDARY_LOAD ... VALIDATE ONLY / GUIDED are in 9.7; 9.0 - 9.6 have no target and are not checked."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
     start: alter_table
     since: "10.3"
     notes:
-      - "As MySQL, plus ALTER ONLINE TABLE, ALTER TABLE IF EXISTS (10.5), WAIT n / NOWAIT, IF [NOT] EXISTS on single changes (ADD COLUMN IF NOT EXISTS, DROP INDEX IF EXISTS, ...), ALGORITHM = NOCOPY / INSTANT, system versioning and periods."
-      - "RENAME COLUMN / RENAME INDEX since 10.5, ALTER INDEX ... [NOT] IGNORED since 10.6, application-time periods since 10.4, CONVERT PARTITION / TABLE since 10.7, WITHOUT VALIDATION since 11.4. No ALTER CHECK / ENFORCED: DROP CONSTRAINT removes a CHECK."
+      - "As MySQL, plus ALTER ONLINE / IGNORE TABLE (in any order), ALTER TABLE IF EXISTS (10.5), WAIT n / NOWAIT, IF [NOT] EXISTS on single changes (ADD COLUMN IF NOT EXISTS, ADD UNIQUE IF NOT EXISTS, DROP INDEX IF EXISTS, ...), ALGORITHM = NOCOPY / INSTANT, system versioning and periods."
+      - "Unlike MySQL, partition commands and DISCARD / IMPORT TABLESPACE take no ALGORITHM / LOCK in front (ALGORITHM = INPLACE, DROP PARTITION p1 is a syntax error)."
+      - "RENAME COLUMN / RENAME INDEX since 10.5, ALTER INDEX ... [NOT] IGNORED since 10.6, application-time periods since 10.4, CONVERT PARTITION / TABLE since 10.7, WITH / WITHOUT VALIDATION since 11.4, VECTOR columns and indexes since 11.7. No ALTER CHECK / ENFORCED: DROP CONSTRAINT removes a CHECK."
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
@@ -33,7 +35,7 @@ grammars:
     since: "11"
     notes:
       - "Several actions are separated by commas; RENAME, SET SCHEMA, ATTACH / DETACH PARTITION stand alone. ONLY limits the change to the table itself (no inheritance children)."
-      - "ALTER COLUMN ... TYPE ... USING expression converts existing values. DROP EXPRESSION since 13, SET COMPRESSION and DETACH PARTITION CONCURRENTLY / FINALIZE since 14, SET ACCESS METHOD since 15, SET STORAGE DEFAULT since 16, SET EXPRESSION and SET STATISTICS DEFAULT since 17, ALTER CONSTRAINT ... [NOT] ENFORCED / [NO] INHERIT since 18. SET WITH OIDS until 12."
+      - "ALTER COLUMN ... TYPE ... USING expression converts existing values. DROP EXPRESSION since 13, SET COMPRESSION and DETACH PARTITION CONCURRENTLY / FINALIZE since 14, SET ACCESS METHOD since 15, SET STORAGE DEFAULT since 16, SET EXPRESSION and SET STATISTICS DEFAULT since 17, ALTER CONSTRAINT ... [NOT] ENFORCED / [NO] INHERIT (ENFORCED combined with DEFERRABLE) and ADD CONSTRAINT name NOT NULL col since 18. OWNER TO CURRENT_ROLE since 14. SET WITH OIDS until 12."
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
@@ -58,14 +60,15 @@ grammars:
     start: alter_table
     since: "25"
     notes:
-      - "Real-time tables: ADD / DROP COLUMN, MODIFY COLUMN (type changes such as int -> bigint, text / string flags, options of auto-embedding columns), table settings (rt_mem_limit = '1G'), REBUILD SECONDARY / KNN / EMBEDDINGS, RENAME."
+      - "Real-time tables: ADD / DROP COLUMN, MODIFY COLUMN (type changes such as int -> bigint, text / string flags, options of auto-embedding columns), table settings (rt_mem_limit = '1G'), REBUILD SECONDARY / KNN / EMBEDDINGS, RENAME; distributed tables take local = / agent = settings. Chunking options of auto-embedding columns (chunk_strategy, max_chunks, ...) since 29.9."
     sources: [{ evidence: tested }]
   sphinx:
     file: sphinx.ebnf
     start: alter_table
     since: "2.2"
     notes:
-      - "ADD / DROP COLUMN of attributes on RT indexes; Sphinx 3 adds SET OPTION (rt_mem_limit, pq_max_rows, blackhole) and ADD / DROP REMOTE for distributed indexes."
+      - "ADD / DROP COLUMN of attributes on RT indexes: 2.2 knows a fixed type list (INT, BIGINT, FLOAT, BOOL, MULTI, MULTI64, JSON, STRING), Sphinx 3 most CREATE TABLE types except arrays and UINT:N bitfields."
+      - "Sphinx 3 adds SET OPTION (rt_mem_limit for RT, pq_max_rows for PQ, blackhole for distributed indexes) and ADD / DROP REMOTE and ADD / DROP LOCAL for distributed indexes; ALTER RTINDEX ... RECONFIGURE is 2.2 only."
     sources: [{ evidence: tested }, { evidence: docs, url: "https://sphinxsearch.com/docs/sphinx3.html#alter-syntax" }]
 
 setup:
@@ -223,6 +226,28 @@ examples:
     expect: invalid
     engines: { mysql: { since: "5.7" } }
     notes: ["ALTER IGNORE TABLE was removed in MySQL 5.7."]
+  - sql: ALTER TABLE t_at ENGINE = InnoDB ROW_FORMAT = DYNAMIC COMMENT = 'x', ADD COLUMN x INT
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_at RENAME = t_at_new
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_at DISABLE KEYS, ORDER BY a DESC, b
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_at ALTER CONSTRAINT ck_at ENFORCED
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: ALTER TABLE t_at ALTER CONSTRAINT ck_at ENFORCED
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {} }
+  - sql: ALTER TABLE t_at ALTER COLUMN b DROP MASKING POLICY
+    expect: valid
+    engines: { mysql: { since: "9.7" } }
+  - sql: ALTER TABLE t_at ALTER COLUMN b DROP MASKING POLICY
+    expect: invalid
+    engines: { mysql: { until: "9.7" }, mariadb: {} }
+
   # partitions
   - sql: ALTER TABLE t_atp ADD PARTITION (PARTITION p2 VALUES LESS THAN (30))
     expect: valid
@@ -258,6 +283,64 @@ examples:
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
     notes: ["Partition commands cannot be combined with other changes."]
+  - sql: ALTER TABLE t_atx DISCARD TABLESPACE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_at DISCARD TABLESPACE, ADD COLUMN x INT
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atp ADD COLUMN x INT, REMOVE PARTITIONING
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atx ADD COLUMN y INT PARTITION BY HASH (id) PARTITIONS 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atp REPAIR PARTITION p0 QUICK
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atp ANALYZE PARTITION LOCAL p0
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atp CHECK PARTITION ALL MEDIUM
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atp ALGORITHM = INPLACE, DROP PARTITION p1
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: ALTER TABLE t_atp ALGORITHM = INPLACE, DROP PARTITION p1
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_atp EXCHANGE PARTITION p0 WITH TABLE t_atx WITH VALIDATION
+    expect: valid
+    engines: { mysql: { since: "5.7" }, mariadb: { since: "11.4" } }
+  - sql: ALTER TABLE t_atp EXCHANGE PARTITION p0 WITH TABLE t_atx WITH VALIDATION
+    expect: invalid
+    engines: { mysql: { until: "5.7" }, mariadb: { until: "11.4" } }
+  - sql: ALTER TABLE t_atp UPGRADE PARTITIONING
+    expect: valid
+    engines: { mysql: { since: "5.7", until: "8.0" } }
+  - sql: ALTER TABLE t_atp UPGRADE PARTITIONING
+    expect: invalid
+    engines: { mysql: { since: "8.0" }, mariadb: {} }
+  - sql: ALTER TABLE t_at SECONDARY_UNLOAD
+    expect: semantic-error
+    engines: { mysql: { since: "8.0.13" } }
+  - sql: ALTER TABLE t_at SECONDARY_UNLOAD
+    expect: invalid
+    engines: { mysql: { until: "8.0.13" }, mariadb: {} }
+  - sql: ALTER TABLE t_atp SECONDARY_UNLOAD PARTITION (p0)
+    expect: semantic-error
+    engines: { mysql: { since: "8.4" } }
+  - sql: ALTER TABLE t_atp SECONDARY_UNLOAD PARTITION (p0)
+    expect: invalid
+    engines: { mysql: { until: "8.4" } }
+  - sql: ALTER TABLE t_at SECONDARY_LOAD VALIDATE ALL ROWS ONLY GUIDED OFF
+    expect: semantic-error
+    engines: { mysql: { since: "9.7" } }
+  - sql: ALTER TABLE t_at SECONDARY_LOAD VALIDATE ALL ROWS ONLY GUIDED OFF
+    expect: invalid
+    engines: { mysql: { until: "9.7" } }
+
   # MariaDB only
   - sql: ALTER TABLE t_at ADD COLUMN IF NOT EXISTS a INT, DROP COLUMN IF EXISTS zz, ADD INDEX IF NOT EXISTS ix_a (a), DROP FOREIGN KEY IF EXISTS fk_zz
     expect: valid
@@ -299,6 +382,43 @@ examples:
   - sql: ALTER TABLE t_atp CONVERT PARTITION p0 TO TABLE t_atc
     expect: invalid
     engines: { mariadb: { until: "10.7" }, mysql: {} }
+
+  - sql: ALTER IGNORE ONLINE TABLE t_at WAIT 5 ADD COLUMN x INT
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_at ADD UNIQUE IF NOT EXISTS uq_a (a), ADD PRIMARY KEY IF NOT EXISTS (id)
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_at ADD UNIQUE IF NOT EXISTS uq_a (a)
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: ALTER TABLE t_at DROP CONSTRAINT PRIMARY KEY
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_at RENAME COLUMN IF EXISTS zz TO zz2
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER TABLE t_atp ADD PARTITION IF NOT EXISTS (PARTITION p1 VALUES LESS THAN (20))
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_atp DROP PARTITION IF EXISTS p9
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_atp CONVERT TABLE t_atx TO PARTITION p2 VALUES LESS THAN (30)
+    expect: valid
+    engines: { mariadb: { since: "10.7" } }
+  - sql: ALTER TABLE t_atp CONVERT TABLE t_atx TO PARTITION p2 VALUES LESS THAN (30)
+    expect: invalid
+    engines: { mariadb: { until: "10.7" }, mysql: {} }
+  - sql: ALTER TABLE t_at ADD COLUMN v VECTOR(3) NOT NULL, ADD VECTOR INDEX (v)
+    expect: valid
+    engines: { mariadb: { since: "11.7" } }
+  - sql: ALTER TABLE t_at ADD COLUMN v VECTOR(3) NOT NULL, ADD VECTOR INDEX (v)
+    expect: invalid
+    engines: { mariadb: { until: "11.7" } }
+  - sql: ALTER TABLE t_at DROP PERIOD IF EXISTS FOR p
+    expect: valid
+    engines: { mariadb: { since: "10.4" } }
 
   # --- PostgreSQL ---------------------------------------------------------------
   - sql: ALTER TABLE t_at ADD COLUMN IF NOT EXISTS x int NOT NULL DEFAULT 0, ADD COLUMN y text, DROP COLUMN IF EXISTS zz, DROP COLUMN b CASCADE
@@ -425,6 +545,37 @@ examples:
     expect: invalid
     engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
 
+  - sql: ALTER TABLE t_at OWNER TO CURRENT_ROLE
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: ALTER TABLE t_at OWNER TO CURRENT_ROLE
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: ALTER TABLE t_at ADD CONSTRAINT nn_a NOT NULL a
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: ALTER TABLE t_at ADD CONSTRAINT nn_a NOT NULL a
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: ALTER TABLE t_at ALTER CONSTRAINT fk_at DEFERRABLE NOT ENFORCED
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: ALTER TABLE t_at ALTER CONSTRAINT fk_at DEFERRABLE NOT ENFORCED
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: ALTER TABLE t_at SET ACCESS METHOD DEFAULT
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: ALTER TABLE t_at SET ACCESS METHOD DEFAULT
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
+  - sql: ALTER TABLE ALL IN TABLESPACE pg_default SET TABLESPACE pg_default NOWAIT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER TABLE t_at SET WITHOUT CLUSTER, SET LOGGED, REPLICA IDENTITY USING INDEX t_at_pkey
+    expect: valid
+    engines: { postgresql: {} }
+
   # --- SQL Server -------------------------------------------------------------
   - sql: ALTER TABLE t_at ALTER COLUMN b varchar(50) NOT NULL
     expect: valid
@@ -496,6 +647,22 @@ examples:
     expect: invalid
     engines: { sqlserver: {} }
     notes: ["A default is a constraint: ADD CONSTRAINT df DEFAULT 0 FOR a."]
+
+  - sql: ALTER TABLE t_at ADD x int NULL CONSTRAINT df_x DEFAULT 0 WITH VALUES
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER TABLE t_at DROP CONSTRAINT pk_at WITH (ONLINE = ON)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER TABLE t_at REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE)))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER TABLE t_at ALTER COLUMN f int SPARSE NULL
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER TABLE t_at ALTER COLUMN f int NULL SPARSE
+    expect: invalid
+    engines: { sqlserver: {} }
 
   # --- SQLite -----------------------------------------------------------------
   - sql: ALTER TABLE t_at RENAME TO t_at_new
@@ -582,6 +749,19 @@ examples:
     expect: invalid
     engines: { manticore: {} }
 
+  - sql: ALTER TABLE t_at RENAME t_at_new
+    expect: valid
+    engines: { manticore: {} }
+  - sql: ALTER TABLE t_at RECONFIGURE
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: ALTER TABLE t_at ADD COLUMN e FLOAT_VECTOR model_name = 'x' from = 'title' chunk_strategy = 'sentence'
+    expect: semantic-error
+    engines: { manticore: { since: "29.9" } }
+  - sql: ALTER TABLE t_at ADD COLUMN e FLOAT_VECTOR model_name = 'x' from = 'title' chunk_strategy = 'sentence'
+    expect: invalid
+    engines: { manticore: { until: "29.9" } }
+
   # --- Sphinx -------------------------------------------------------------------
   - sql: ALTER TABLE t_ed ADD COLUMN x BIGINT
     expect: valid
@@ -598,4 +778,25 @@ examples:
     engines: { sphinx: { since: "3" } }
   - sql: ALTER TABLE t_at SET OPTION rt_mem_limit = 268435456
     expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: ALTER RTINDEX t_ed RECONFIGURE
+    expect: valid
+    engines: { sphinx: { until: "3" } }
+  - sql: ALTER RTINDEX t_at RECONFIGURE
+    expect: invalid
+    engines: { sphinx: { since: "3" } }
+  - sql: ALTER TABLE t_at ADD COLUMN x UINT:4
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: ALTER TABLE t_ed ADD COLUMN x UINT
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: ALTER TABLE t_at ADD COLUMN x UINT
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: ALTER TABLE t_at ADD LOCAL t_x
+    expect: semantic-error
+    engines: { sphinx: { since: "3" } }
+  - sql: ALTER TABLE t_at DROP REMOTE 1
+    expect: semantic-error
     engines: { sphinx: { since: "3" } }

@@ -1,16 +1,22 @@
 /* Sphinx - ALTER TABLE (2.2 - 3.x), after the 2.2 SphinxQL grammar (sphinxql.y) and the Sphinx 3
-   manual: ADD / DROP COLUMN of attributes, SET OPTION (3), ADD / DROP REMOTE agents of distributed
-   indexes (3), ALTER RTINDEX ... RECONFIGURE. Built-ins: identifier, word, string_literal, integer. */
+   manual: ADD / DROP COLUMN of attributes, SET OPTION (3), ADD / DROP REMOTE agents and ADD / DROP LOCAL
+   indexes of distributed indexes (3), ALTER RTINDEX ... RECONFIGURE (2.2 only: a syntax error on 3.9.1).
+   ALTER UNIVERSAL INDEX (3) belongs to the universal index statements, not here.
+   Built-ins: identifier, word, string_literal, integer. */
 
 alter_table ::= 'ALTER' 'TABLE' identifier action
-              | 'ALTER' 'RTINDEX' identifier 'RECONFIGURE'
+              | /* @until 3 */ ( 'ALTER' 'RTINDEX' identifier 'RECONFIGURE' )
 
-/* attribute types: 2.2 INT / INTEGER / BIGINT / FLOAT / BOOL / MULTI / MULTI64 / JSON / STRING;
-   3.x the CREATE TABLE attribute types except arrays */
 action ::= 'ADD' 'COLUMN' identifier attribute_type
          | 'DROP' 'COLUMN' identifier
          | /* @since 3 */ ( 'SET' 'OPTION' identifier '=' ( integer | string_literal | identifier ) )
          | /* @since 3 */ ( 'ADD' 'REMOTE' ( string_literal | integer 'MIRROR' string_literal ) )
          | /* @since 3 */ ( 'DROP' 'REMOTE' integer ( 'MIRROR' integer )? )
+         | /* @since 3 */ ( ( 'ADD' | 'DROP' ) 'LOCAL' identifier )
 
-attribute_type ::= 'UINT' ( ':' integer )? | word
+/* 2.2: a fixed list; 3.x: the CREATE TABLE attribute types (UINT, BIGINT, FLOAT, BOOL, STRING, JSON,
+   UINT_SET, ...) except arrays and UINT:N bitfields (a syntax error on 3.9.1) */
+attribute_type ::= /* @until 3 */ type_22
+                 | /* @since 3 */ ( type_22 | word )
+
+type_22 ::= 'INT' | 'INTEGER' | 'BIGINT' | 'FLOAT' | 'BOOL' | 'MULTI' | 'MULTI64' | 'JSON' | 'STRING'

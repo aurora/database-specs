@@ -204,7 +204,11 @@ rules:
     reason: "Keyword category list (type_func_name_keyword in pg_get_keywords())."
 
   # --- planned: tables -----------------------------------------------------------------------------
-  - match: ["sql:AlterTableStmt: ALTER TABLE *", "sql:alter_table_cmd: *", "sql:alter_identity_column_option*", "sql:alter_generic_option*",
+  - match: ["sql:alter_table_cmd: ALTER <opt_column> <ColId> <alter_generic_options>", "sql:alter_table_cmd: ALTER <opt_column> <Iconst> SET STATISTICS *",
+            "sql:alter_generic_option*"]
+    status: open
+    reason: "Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither."
+  - match: ["sql:AlterTableStmt: ALTER TABLE *", "sql:alter_table_cmd: *", "sql:alter_identity_column_option*",
             "sql:replica_identity: *", "sql:partition_cmd: *", "sql:enable_trigger: *",
             "sql:set_access_method_name: *", "sql:set_statistics_value: *", "sql:column_storage: *", "sql:column_compression: *",
             "sql:RenameStmt: ALTER TABLE *", "sql:AlterObjectSchemaStmt: ALTER TABLE *", "sql:opt_no: *", "sql:opt_if_exists: *",

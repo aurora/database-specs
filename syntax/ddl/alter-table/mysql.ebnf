@@ -9,14 +9,17 @@ alter_table ::= 'ALTER' /* @until 5.7 */ 'IGNORE'? 'TABLE' table_name alter_body
 
 table_name ::= identifier ( '.' identifier )?
 
-/* a list of changes, then an optional (re)partitioning; or one partition command, after modifiers */
+/* a list of changes, then an optional (re)partitioning; or one standalone command (partition
+   management, DISCARD / IMPORT TABLESPACE, secondary engine load), after modifiers */
 alter_body ::= alter_spec ( ',' alter_spec )* ( partition_by | 'REMOVE' 'PARTITIONING' )?
              | partition_by
              | 'REMOVE' 'PARTITIONING'
-             | ( modifier ',' )* partition_command
+             | ( modifier ',' )* standalone_command
 
+/* table options may follow each other without a comma (ENGINE=InnoDB ROW_FORMAT=DYNAMIC, as SHOW CREATE
+   TABLE prints them); UPGRADE PARTITIONING (5.7) is a list item */
 alter_spec ::= modifier
-             | table_option
+             | table_option+
              | 'ADD' 'COLUMN'? column_definition place?
              | 'ADD' 'COLUMN'? '(' column_definition ( ',' column_definition )* ')'
              | 'ADD' ( table_constraint | index_definition )
@@ -34,17 +37,19 @@ alter_spec ::= modifier
              | /* @since 8.0.19 */ ( 'DROP' 'CONSTRAINT' identifier )
              | /* @since 5.7 */ ( 'RENAME' ( 'INDEX' | 'KEY' ) identifier 'TO' identifier )
              | /* @since 8.0 */ ( 'RENAME' 'COLUMN' identifier 'TO' identifier )
-             | 'RENAME' ( 'TO' | 'AS' )? table_name
+             | 'RENAME' ( 'TO' | 'AS' | '=' )? table_name
              | 'CONVERT' 'TO' ( 'CHARACTER' 'SET' | 'CHARSET' ) ( identifier | 'DEFAULT' ) ( 'COLLATE' identifier )?
              | ( 'ENABLE' | 'DISABLE' ) 'KEYS'
              | 'FORCE'
              | 'ORDER' 'BY' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )*
-             | ( 'DISCARD' | 'IMPORT' ) 'TABLESPACE'
+             | /* @since 5.7 @until 8.0 */ ( 'UPGRADE' 'PARTITIONING' )
 
-/* SET DEFAULT (expression) since 8.0.13, SET VISIBLE / INVISIBLE since 8.0.23 */
+/* SET DEFAULT (expression) since 8.0.13, SET VISIBLE / INVISIBLE since 8.0.23; masking policies are in
+   9.7 (9.0 - 9.6 not checked) */
 column_change ::= 'SET' 'DEFAULT' ( literal | /* @since 8.0.13 */ ( '(' expression ')' ) )
                 | 'DROP' 'DEFAULT'
                 | /* @since 8.0.23 */ ( 'SET' ( 'VISIBLE' | 'INVISIBLE' ) )
+                | /* @since 9.7 */ ( 'SET' 'MASKING' 'POLICY' identifier | 'DROP' 'MASKING' 'POLICY' )
 
 place ::= 'FIRST' | 'AFTER' identifier
 
@@ -53,15 +58,33 @@ modifier ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'INPLACE' | 'COPY' | /* @since 8.0.1
            | 'LOCK' '='? ( 'DEFAULT' | 'NONE' | 'SHARED' | 'EXCLUSIVE' )
            | /* @since 5.7 */ ( ( 'WITH' | 'WITHOUT' ) 'VALIDATION' )
 
-partition_command ::= 'ADD' 'PARTITION' ( '(' partition_definition ( ',' partition_definition )* ')' | 'PARTITIONS' integer )
-                    | 'DROP' 'PARTITION' identifier ( ',' identifier )*
-                    | 'TRUNCATE' 'PARTITION' partition_names
-                    | 'COALESCE' 'PARTITION' integer
-                    | 'REORGANIZE' 'PARTITION' ( identifier ( ',' identifier )* 'INTO' '(' partition_definition ( ',' partition_definition )* ')' )?
-                    | 'EXCHANGE' 'PARTITION' identifier 'WITH' 'TABLE' table_name /* @since 5.7 */ ( ( 'WITH' | 'WITHOUT' ) 'VALIDATION' )?
-                    | ( 'ANALYZE' | 'CHECK' | 'OPTIMIZE' | 'REBUILD' | 'REPAIR' ) 'PARTITION' partition_names
-                    | ( 'DISCARD' | 'IMPORT' ) 'PARTITION' partition_names 'TABLESPACE'
-                    | /* @until 8.0 */ ( 'UPGRADE' 'PARTITIONING' )
+/* LOCAL / NO_WRITE_TO_BINLOG keep the statement out of the binary log; CHECK / REPAIR take the
+   options of CHECK TABLE / REPAIR TABLE. SECONDARY_LOAD / SECONDARY_UNLOAD move the table into / out of a
+   secondary engine (HeatWave): since 8.0.13 (release notes; the 8.0.12 sources do not have it), a
+   PARTITION list since 8.4, VALIDATE ... ONLY and GUIDED in 9.7 (9.0 - 9.6 not checked) */
+standalone_command ::= 'ADD' 'PARTITION' no_binlog? ( '(' partition_definition ( ',' partition_definition )* ')' | 'PARTITIONS' integer )
+                     | 'DROP' 'PARTITION' identifier ( ',' identifier )*
+                     | 'TRUNCATE' 'PARTITION' partition_names
+                     | 'COALESCE' 'PARTITION' no_binlog? integer
+                     | 'REORGANIZE' 'PARTITION' no_binlog? ( identifier ( ',' identifier )* 'INTO' '(' partition_definition ( ',' partition_definition )* ')' )?
+                     | 'EXCHANGE' 'PARTITION' identifier 'WITH' 'TABLE' table_name /* @since 5.7 */ ( ( 'WITH' | 'WITHOUT' ) 'VALIDATION' )?
+                     | ( 'ANALYZE' | 'OPTIMIZE' | 'REBUILD' ) 'PARTITION' no_binlog? partition_names
+                     | 'CHECK' 'PARTITION' partition_names check_type*
+                     | 'REPAIR' 'PARTITION' no_binlog? partition_names ( 'QUICK' | 'EXTENDED' | 'USE_FRM' )*
+                     | ( 'DISCARD' | 'IMPORT' ) 'PARTITION' partition_names 'TABLESPACE'
+                     | ( 'DISCARD' | 'IMPORT' ) 'TABLESPACE'
+                     | /* @since 8.0.13 */ ( 'SECONDARY_LOAD' use_partition? /* @since 9.7 */ validate_only? /* @since 9.7 */ guided? )
+                     | /* @since 8.0.13 */ ( 'SECONDARY_UNLOAD' use_partition? )
+
+no_binlog ::= 'LOCAL' | 'NO_WRITE_TO_BINLOG'
+
+check_type ::= 'QUICK' | 'FAST' | 'MEDIUM' | 'EXTENDED' | 'CHANGED' | 'FOR' 'UPGRADE'
+
+use_partition ::= /* @since 8.4 */ ( 'PARTITION' '(' identifier ( ',' identifier )* ')' )
+
+validate_only ::= 'VALIDATE' ( ( 'ALL' | integer ) 'ROWS' )? 'ONLY'
+
+guided ::= 'GUIDED' ( 'ON' | 'OFF' )
 
 partition_names ::= 'ALL' | identifier ( ',' identifier )*
 

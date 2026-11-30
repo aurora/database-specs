@@ -34,5 +34,6 @@ column_option_name ::= 'ENGINE' | 'FAST_FETCH' | 'SECONDARY_INDEX' | 'HASH'
                      | 'MODEL_NAME' | 'FROM' | 'API_KEY' | 'API_URL' | 'API_TIMEOUT' | 'CACHE_PATH' | 'USE_GPU'
                      | /* @since 29.9 */ ( 'CHUNK_STRATEGY' | 'MAX_CHUNKS' | 'MAX_TOKENS' | 'OVERLAP_TOKENS' | 'MAX_INPUT_TOKENS' )
 
-/* rt_mem_limit = '1G', morphology = 'stem_en', type = 'distributed' local = 't1' (distributed tables) */
+/* rt_mem_limit = '1G', morphology = 'stem_en'; local = 't1' agent = 'host:9312:t2' reconfigure a
+   distributed table (type = 'distributed' belongs to CREATE TABLE) */
 table_setting ::= identifier '=' string_literal

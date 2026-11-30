@@ -15,6 +15,8 @@ Built-in terminals (not defined in grammar files):
                     reserves are excluded (non-reserved keywords such as KEY or DATA are names too)
     word            unquoted word that is not a keyword of this grammar at all (function and option
                     names in slots where a grammar keyword means something else)
+                    "keyword of this grammar" counts the keywords of every version, also those whose
+                    annotation excludes them for the version checked
     string_literal  quoted string as defined by the engine's lexical spec, including prefixed
                     forms (N'x', X'00', b'1', E'x', _utf8mb4'x')
     integer         digits
@@ -83,8 +85,13 @@ def _ebnf_tokens(text: str):
 class Grammar:
     rules: dict[str, tuple]
     order: list[str]
+    # keywords of the whole grammar, kept by for_version: a keyword introduced in a later version
+    # (/* @since 14 */ 'CURRENT_ROLE') is still no name in earlier ones
+    all_versions_keywords: frozenset[str] | None = None
 
     def keywords(self) -> set[str]:
+        if self.all_versions_keywords is not None:
+            return set(self.all_versions_keywords)
         found: set[str] = set()
 
         def walk(n):
@@ -125,7 +132,7 @@ class Grammar:
 
     def for_version(self, version: str) -> "Grammar":
         return Grammar({k: normalize(filter_version(v, version) or ("seq", [])) for k, v in self.rules.items()},
-                       self.order)
+                       self.order, frozenset(self.keywords()))
 
 
 def parse_grammar(text: str) -> Grammar:

@@ -1,0 +1,21 @@
+/* SQL Server - CREATE / ALTER / DROP VIEW (2017 - 2025). CREATE VIEW must be the only statement of its batch.
+   Built-ins: identifier, tokens. */
+
+statement ::= create_view | drop_view
+
+/* CREATE OR ALTER creates or replaces; ALTER VIEW replaces the definition (and its attributes) */
+create_view ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) 'VIEW' view_name column_list?
+                ( 'WITH' view_attribute ( ',' view_attribute )* )? 'AS' query ( 'WITH' 'CHECK' 'OPTION' )? ';'?
+
+/* SCHEMABINDING is required for an indexed view (CREATE UNIQUE CLUSTERED INDEX on the view) */
+view_attribute ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'VIEW_METADATA'
+
+view_name ::= identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* one SELECT (with UNION / CTE); ORDER BY only together with TOP / OFFSET */
+query ::= ( 'SELECT' | 'WITH' ) tokens
+        | '(' tokens ')' tokens?
+
+drop_view ::= 'DROP' 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )*

@@ -1,0 +1,16 @@
+/* SQLite - CREATE / DROP VIEW (3.27 - 3.x). Views are read-only (INSTEAD OF triggers make them writable) and
+   cannot be altered: drop and create them again.
+   Built-ins: identifier, tokens. */
+
+statement ::= create_view | drop_view
+
+/* a TEMP view lives in the temp schema: TEMP with a schema other than temp is an error */
+create_view ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name column_list? 'AS' query
+
+view_name ::= ( identifier '.' )? identifier
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+query ::= ( 'SELECT' | 'VALUES' | 'WITH' ) tokens
+
+drop_view ::= 'DROP' 'VIEW' ( 'IF' 'EXISTS' )? view_name

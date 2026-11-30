@@ -29,8 +29,8 @@ steps:
     expect:
       row_count: 1
       rows:
-        - { match: {}, engine: mysql, until: "9", matches: { EXPLAIN: '"query_block"' } }
-        - { match: {}, engine: mysql, since: "9", matches: { EXPLAIN: '"json_schema_version": "2.0"' } }
+        - { match: {}, engine: mysql, until: "9.5", matches: { EXPLAIN: '"query_block"' } }
+        - { match: {}, engine: mysql, since: "9.5", matches: { EXPLAIN: '"json_schema_version": "2.0"' } }
         - { match: {}, engine: mariadb, matches: { EXPLAIN: '"query_block"' } }
         - { match: {}, engine: postgresql, matches: { QUERY PLAN: 'Node Type: "Index Scan"' } }
         - { match: {}, engine: sqlserver, matches: { Microsoft SQL Server 2005 XML Showplan: '^<ShowPlanXML ' } }

@@ -1,0 +1,88 @@
+/* PostgreSQL - views, materialized views and rules (11 - 18): CREATE / ALTER / DROP VIEW, CREATE / ALTER /
+   REFRESH / DROP MATERIALIZED VIEW, CREATE / ALTER / DROP RULE.
+   Built-ins: identifier, string_literal, integer, number, expression, tokens.
+   Version annotations apply to the item that follows them. */
+
+statement ::= create_view | alter_view | create_matview | alter_matview | refresh_matview | drop_view
+            | create_rule | alter_rule | drop_rule
+
+/* a recursive view needs its column list; options: check_option, security_barrier, security_invoker (15) */
+create_view ::= 'CREATE' ( 'OR' 'REPLACE' )? temp?
+                ( 'RECURSIVE' 'VIEW' view_name column_list | 'VIEW' view_name column_list? )
+                ( 'WITH' options )? 'AS' query check_option?
+
+temp ::= ( 'GLOBAL' | 'LOCAL' )? ( 'TEMPORARY' | 'TEMP' )
+
+view_name ::= identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+options ::= '(' option ( ',' option )* ')'
+
+option ::= identifier ( '.' identifier )? ( '=' ( identifier | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'LOCAL' | 'CASCADED' | '-'? number | string_literal ) )?
+
+query ::= ( 'SELECT' | 'VALUES' | 'TABLE' | 'WITH' ) tokens
+        | '(' tokens ')' tokens?
+
+check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'
+
+/* actions can be combined with commas; RENAME / SET SCHEMA stand alone. RENAME COLUMN since 13 */
+alter_view ::= 'ALTER' 'VIEW' ( 'IF' 'EXISTS' )? view_name
+               ( view_action ( ',' view_action )*
+               | 'RENAME' 'TO' identifier
+               | /* @since 13 */ ( 'RENAME' 'COLUMN'? identifier 'TO' identifier )
+               | 'SET' 'SCHEMA' identifier )
+
+view_action ::= 'ALTER' 'COLUMN'? identifier ( 'SET' 'DEFAULT' expression | 'DROP' 'DEFAULT' )
+              | 'OWNER' 'TO' role
+              | 'SET' options
+              | 'RESET' '(' identifier ( ',' identifier )* ')'
+
+/* USING access method since 12 */
+create_matview ::= 'CREATE' 'MATERIALIZED' 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name column_list?
+                   /* @since 12 */ ( 'USING' identifier )? ( 'WITH' options )? ( 'TABLESPACE' identifier )?
+                   'AS' query ( 'WITH' 'NO'? 'DATA' )?
+
+/* SET ACCESS METHOD since 15 (DEFAULT since 17), SET COMPRESSION since 14, STORAGE DEFAULT since 16,
+   SET STATISTICS DEFAULT since 17, NO DEPENDS since 13 */
+alter_matview ::= 'ALTER' 'MATERIALIZED' 'VIEW' ( 'IF' 'EXISTS' )? view_name
+                  ( matview_action ( ',' matview_action )*
+                  | 'RENAME' 'TO' identifier
+                  | 'RENAME' 'COLUMN'? identifier 'TO' identifier
+                  | 'SET' 'SCHEMA' identifier )
+                | 'ALTER' 'MATERIALIZED' 'VIEW' view_name /* @since 13 */ 'NO'? 'DEPENDS' 'ON' 'EXTENSION' identifier
+                | 'ALTER' 'MATERIALIZED' 'VIEW' 'ALL' 'IN' 'TABLESPACE' identifier ( 'OWNED' 'BY' role ( ',' role )* )?
+                  'SET' 'TABLESPACE' identifier 'NOWAIT'?
+
+matview_action ::= 'ALTER' 'COLUMN'? identifier
+                   ( 'SET' 'STATISTICS' ( '-'? integer | /* @since 17 */ 'DEFAULT' )
+                   | 'SET' options
+                   | 'RESET' '(' identifier ( ',' identifier )* ')'
+                   | 'SET' 'STORAGE' ( identifier | /* @since 16 */ 'DEFAULT' )
+                   | /* @since 14 */ ( 'SET' 'COMPRESSION' ( identifier | 'DEFAULT' ) ) )
+                 | 'CLUSTER' 'ON' identifier
+                 | 'SET' 'WITHOUT' 'CLUSTER'
+                 | /* @since 15 */ ( 'SET' 'ACCESS' 'METHOD' ( identifier | /* @since 17 */ 'DEFAULT' ) )
+                 | 'SET' 'TABLESPACE' identifier
+                 | 'SET' options
+                 | 'RESET' '(' identifier ( ',' identifier )* ')'
+                 | 'OWNER' 'TO' role
+
+/* CONCURRENTLY needs a unique index and a populated view */
+refresh_matview ::= 'REFRESH' 'MATERIALIZED' 'VIEW' 'CONCURRENTLY'? view_name ( 'WITH' 'NO'? 'DATA' )?
+
+drop_view ::= 'DROP' 'MATERIALIZED'? 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'CASCADE' | 'RESTRICT' )?
+
+/* rules rewrite queries on a table or view: DO INSTEAD NOTHING, or one or more actions */
+create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' identifier 'AS' 'ON' ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' )
+                'TO' view_name ( 'WHERE' expression )? 'DO' ( 'ALSO' | 'INSTEAD' )?
+                ( 'NOTHING' | rule_action | '(' rule_action ( ';' rule_action )* ')' )
+
+rule_action ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'NOTIFY' | 'VALUES' | 'WITH' ) tokens
+
+alter_rule ::= 'ALTER' 'RULE' identifier 'ON' view_name 'RENAME' 'TO' identifier
+
+drop_rule ::= 'DROP' 'RULE' ( 'IF' 'EXISTS' )? identifier 'ON' view_name ( 'CASCADE' | 'RESTRICT' )?
+
+/* CURRENT_ROLE since 14 */
+role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

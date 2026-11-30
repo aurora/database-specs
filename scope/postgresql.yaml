@@ -15,8 +15,8 @@ rules:
     status: covered
     specs: ["capability:schema.sequences"]
   - match: ["sql:drop_type_any_name: VIEW", "sql:drop_type_any_name: MATERIALIZED VIEW"]
-    status: planned
-    roadmap: ddl.create-view
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:sub_type: *"]
     status: planned
     roadmap: dml.select
@@ -25,8 +25,8 @@ rules:
     status: planned
     roadmap: ddl.create-trigger
   - match: ["sql:drop_type_name_on_any_name: RULE", "sql:object_type_name_on_any_name: RULE"]
-    status: planned
-    roadmap: ddl.create-view
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:drop_type_name_on_any_name: POLICY", "sql:object_type_name_on_any_name: POLICY", "sql:RenameStmt: ALTER USER *",
             "sql:object_type_name: ROLE", "sql:alter_table_cmd: *ROW LEVEL SECURITY"]
     status: planned
@@ -108,8 +108,8 @@ rules:
     specs: ["syntax:ddl.create-schema"]
   - match: ["sql:AlterObjectSchemaStmt: ALTER VIEW *", "sql:AlterObjectSchemaStmt: ALTER MATERIALIZED VIEW *",
             "sql:AlterObjectDependsStmt: ALTER MATERIALIZED VIEW *"]
-    status: planned
-    roadmap: ddl.create-view
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:AlterObjectSchemaStmt: ALTER EXTENSION *"]
     status: planned
     roadmap: introspection.list-extensions
@@ -257,9 +257,8 @@ rules:
             "sql:RenameStmt: ALTER MATERIALIZED VIEW *", "sql:RenameStmt: ALTER VIEW *", "sql:object_type_any_name: VIEW",
             "sql:object_type_any_name: MATERIALIZED VIEW", "sql:RuleStmt: *", "sql:RuleActionList: *", "sql:event: *", "sql:opt_instead: *",
             "sql:RenameStmt: ALTER RULE *", "docs:SQL Commands: *VIEW", "docs:SQL Commands: *RULE"]
-    status: planned
-    roadmap: ddl.create-view
-    reason: "Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects."
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:CreateTrigStmt: *", "sql:Trigger*", "sql:TransitionOldOrNew: *", "sql:TransitionRowOrTable: *", "sql:RenameStmt: ALTER TRIGGER *",
             "docs:SQL Commands: CREATE TRIGGER", "docs:SQL Commands: ALTER TRIGGER", "docs:SQL Commands: DROP TRIGGER"]
     status: planned

@@ -259,10 +259,13 @@ rules:
     status: planned
     roadmap: ddl.create-event
   - match: ["sql:create: <create_or_replace> <definer_opt> <opt_view_suid> VIEW *", "sql:create: <create_or_replace> <view_algorithm> *",
-            "sql:alter: ALTER <definer_opt> <opt_view_suid> VIEW *", "sql:opt_view_check_type: *", "sql:check_view_or_table: *",
-            "sql:opt_view_repair_type: *", "help:Contents: CHECK VIEW", "help:Contents: REPAIR VIEW"]
+            "sql:alter: ALTER <definer_opt> <opt_view_suid> VIEW *"]
+    status: covered
+    specs: ["syntax:ddl.create-view"]
+  - match: ["sql:opt_view_check_type: *", "sql:check_view_or_table: *", "sql:opt_view_repair_type: *", "help:Contents: CHECK VIEW",
+            "help:Contents: REPAIR VIEW"]
     status: planned
-    roadmap: ddl.create-view
+    roadmap: admin.table-maintenance
   - match: ["sql:create: <create_or_replace> DATABASE *", "sql:create_database_option: *"]
     status: covered
     specs: ["syntax:ddl.create-schema"]
@@ -405,8 +408,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-schema"]
   - match: ["sql:view_*", "sql:drop: DROP VIEW *", "sql:alter: ALTER <view_algorithm> *", "help:Data Definition: *VIEW"]
-    status: planned
-    roadmap: ddl.create-view
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:trigger_tail: *", "sql:trg_*", "sql:trigger_follows_precedes_clause: *", "sql:trigger_action_order: *",
             "sql:drop: DROP TRIGGER *", "help:Data Definition: *TRIGGER"]
     status: planned

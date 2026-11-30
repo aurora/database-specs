@@ -119,9 +119,8 @@ rules:
     roadmap: ddl.create-virtual-table
     reason: "capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec."
   - match: ["sql:cmd: <createkw> <temp> VIEW *", "sql:cmd: DROP VIEW *", "docs:SQL language: CREATE VIEW", "docs:SQL language: DROP VIEW"]
-    status: planned
-    roadmap: ddl.create-view
-    reason: "Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects."
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:cmd: <createkw> <trigger_decl> *", "sql:cmd: DROP TRIGGER *", "sql:trigger_*", "sql:trnm: *", "sql:tridxby: *",
             "sql:foreach_clause: *", "sql:when_clause: *", "sql:raisetype: *", "sql:expr: RAISE *",
             "docs:SQL language: CREATE TRIGGER", "docs:SQL language: DROP TRIGGER"]

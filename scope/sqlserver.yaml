@@ -239,9 +239,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-schema"]
   - match: ["docs:statements: *VIEW"]
-    status: planned
-    roadmap: ddl.create-view
-    reason: "Syntax planned; query:introspection.list-views and operation:introspection.view-ddl already describe the objects."
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["docs:statements: *TRIGGER"]
     status: planned
     roadmap: ddl.create-trigger

@@ -1,0 +1,31 @@
+/* MariaDB - CREATE / ALTER / DROP VIEW (10.3 - 12.x). The clauses before VIEW have a fixed order.
+   Built-ins: identifier, string_literal, tokens. Version annotations apply to the item that follows them. */
+
+statement ::= create_view | alter_view | drop_view
+
+/* OR REPLACE together with IF NOT EXISTS is a semantic error */
+create_view ::= 'CREATE' ( 'OR' 'REPLACE' )? view_head 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name
+                column_list? 'AS' query check_option?
+
+/* ALTER VIEW replaces the definition; renaming is RENAME TABLE */
+alter_view ::= 'ALTER' view_head 'VIEW' view_name column_list? 'AS' query check_option?
+
+/* RESTRICT / CASCADE are accepted and ignored */
+drop_view ::= 'DROP' 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'RESTRICT' | 'CASCADE' )?
+
+view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
+              ( 'DEFINER' '=' user )?
+              ( 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )?
+
+/* 'user'@'host', a role name, CURRENT_USER, CURRENT_ROLE */
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE'
+
+view_name ::= identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* VALUES (1, 2): table value constructor */
+query ::= ( 'SELECT' | 'WITH' | 'VALUES' ) tokens
+        | '(' tokens ')' tokens?
+
+check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

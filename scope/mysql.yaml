@@ -177,8 +177,8 @@ rules:
             "sql:alter: ALTER <definer_opt> <view_tail>", "sql:alter: ALTER <view_algorithm> *", "sql:jdv_*", "sql:opt_jdv_*",
             "sql:opt_json_duality: *", "sql:opt_relational: *", "sql:create: CREATE <view_or_trigger_or_sp_or_event>",
             "help:Data Definition: *VIEW"]
-    status: planned
-    roadmap: ddl.create-view
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:trigger_tail: *", "sql:trg_*", "sql:trigger_follows_precedes_clause: *", "sql:trigger_action_order: *", "sql:drop_trigger_stmt: *", "sql:drop: DROP TRIGGER *",
             "help:Data Definition: *TRIGGER"]
     status: planned

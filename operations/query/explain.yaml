@@ -16,7 +16,7 @@ implementations:
         - "Not described here: EXPLAIN FOR CONNECTION n (plan of another session's running statement), EXPLAIN ... INTO @var (8.0.32+, JSON only; observed 8.4.13) and FOR SCHEMA / FOR DATABASE (9.x)."
         - "Result columns differ per format: traditional id, select_type, table, ..., JSON / TREE a single column named EXPLAIN."
         - "Primary key lookups may be resolved during optimization: EXPLAIN ANALYZE then reports 'Rows fetched before execution'."
-        - "Two JSON layouts: version 1 with query_block (observed up to 8.4) and version 2 with query_plan / json_schema_version 2.0 (observed as default in 9.7). Selectable with SET explain_json_format_version = 1|2 (exact version of the default switch unverified)."
+        - "Two JSON layouts: version 1 with query_block (observed up to 8.4) and version 2 with query_plan / json_schema_version 2.0 (the default since 9.5: 9.0.1, 9.1.0 and 9.4.0 still use version 1, 9.5.0 and 9.7.4 version 2; 9.2 / 9.3 not tested). Selectable with SET explain_json_format_version = 1|2."
       sources: [{ evidence: tested }]
   mariadb:
     - status: supported

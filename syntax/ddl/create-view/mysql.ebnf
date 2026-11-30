@@ -1,0 +1,36 @@
+/* MySQL - CREATE / ALTER / DROP VIEW (5.6 - 9.x). The clauses before VIEW have a fixed order.
+   Built-ins: identifier, string_literal, tokens. Version annotations apply to the item that follows them. */
+
+statement ::= create_view | alter_view | drop_view
+
+/* IF NOT EXISTS (9.1) cannot be combined with OR REPLACE */
+create_view ::= 'CREATE' ( 'OR' 'REPLACE' view_head 'VIEW' view_name
+                         | view_head 'VIEW' /* @since 9.1 */ ( 'IF' 'NOT' 'EXISTS' )? view_name )
+                column_list? 'AS' query check_option?
+
+/* ALTER VIEW replaces the definition; renaming is RENAME TABLE */
+alter_view ::= 'ALTER' view_head 'VIEW' view_name column_list? 'AS' query check_option?
+
+/* RESTRICT / CASCADE are accepted and ignored */
+drop_view ::= 'DROP' 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'RESTRICT' | 'CASCADE' )?
+
+/* MATERIALIZED (9.5), JSON [RELATIONAL] DUALITY views (9.4): the query of a duality view is a SELECT of
+   JSON_DUALITY_OBJECT(...) */
+view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
+              /* @since 9.5 */ 'MATERIALIZED'?
+              ( 'DEFINER' '=' user )?
+              ( 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )?
+              /* @since 9.4 */ ( 'JSON' 'RELATIONAL'? 'DUALITY' )?
+
+/* 'user'@'host', CURRENT_USER, CURRENT_USER() */
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+
+view_name ::= identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* WITH (CTE) since 8.0, TABLE / VALUES statements since 8.0.19 */
+query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES' ) tokens
+        | '(' tokens ')' tokens?
+
+check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

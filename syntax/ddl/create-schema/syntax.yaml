@@ -1,0 +1,337 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.create-schema
+title: CREATE / ALTER / DROP DATABASE or SCHEMA
+description: >
+  Curated syntax for creating, changing and dropping the namespaces that hold tables: databases in MySQL
+  / MariaDB (where SCHEMA is a synonym), databases and schemas in PostgreSQL and SQL Server (a database is
+  a separate catalog, schemas are the namespaces inside it), and attached database files in SQLite.
+  Options cover character set / collation / encoding and locale, files and filegroups, owners and
+  per-database settings.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "SCHEMA is a synonym of DATABASE. A database is a directory of the data dictionary; its default character set and collation apply to new tables."
+      - "ALTER DATABASE without a name changes the current database. ENCRYPTION (default for new tables) since 8.0.16, READ ONLY (ALTER only) since 8.0.22; UPGRADE DATA DIRECTORY NAME and COLLATE DEFAULT exist until 8.0."
+    sources: [{ evidence: tested }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL 5.7, plus CREATE OR REPLACE DATABASE (drops an existing one first) and COMMENT (since 10.5). No ENCRYPTION / READ ONLY options."
+      - "COLLATE BINARY is accepted by later patch releases of some series (10.11, 11.4, 11.7+ sources), not by 11.5.2; it is left out of the grammar."
+    sources: [{ evidence: tested }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "A database is a separate catalog: a connection reaches one database, cross-database queries need extensions. CREATE / DROP DATABASE cannot run inside a transaction block."
+      - "Database options: LOCALE since 13; LOCALE_PROVIDER, ICU_LOCALE, COLLATION_VERSION, STRATEGY, OID since 15; ICU_RULES since 16; BUILTIN_LOCALE since 17. The parser takes any option name, the server rejects unknown ones; the grammar lists the known names per version."
+      - "DROP DATABASE ... WITH (FORCE) since 13, ALTER DATABASE ... REFRESH COLLATION VERSION since 15, OWNER TO CURRENT_ROLE since 14. ALTER DATABASE SET / RESET stores per-database defaults of settings."
+      - "CREATE SCHEMA may create tables, views, indexes, sequences, triggers and grants in the same statement (no separators between the elements)."
+    sources: [{ evidence: tested }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "A database is a separate catalog; schemas (dbo by default) are the namespaces inside it. CREATE SCHEMA must be the only statement of its batch."
+      - "ALTER DATABASE does one kind of change per statement (MODIFY NAME, COLLATE, SET options, files / filegroups); SET ... WITH ROLLBACK IMMEDIATE disconnects other sessions first. ALTER SCHEMA only moves objects in (TRANSFER); owners change with ALTER AUTHORIZATION."
+      - "Mirroring, availability groups (SET HADR), encryption keys, audit specifications and scoped configurations are not described here."
+    sources: [{ evidence: tested }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "No CREATE SCHEMA: ATTACH DATABASE 'file' AS name opens another database file under a schema name (created when missing; ':memory:' and '' are temporary); DETACH removes it. Attachments belong to the connection. main and temp always exist and cannot be attached or detached."
+    sources: [{ evidence: tested }]
+
+not_applicable:
+  manticore: "No databases or schemas: tables live in one namespace. CREATE DATABASE is accepted as a no-op for MySQL tools (see the engine notes)."
+  sphinx: "No databases or schemas: indexes live in one namespace."
+
+setup:
+  mysql: &mysql_setup
+    - "CREATE DATABASE db_cs"
+  mariadb: *mysql_setup
+  postgresql:
+    - "CREATE DATABASE db_cs"
+    - "CREATE SCHEMA s_cs"
+    - "CREATE TABLE s_cs.t (id int)"
+  sqlserver:
+    - "CREATE DATABASE db_cs"
+    - "CREATE SCHEMA s_cs"
+    - "CREATE TABLE dbo.t_cs (id int)"
+  sqlite:
+    - "ATTACH DATABASE ':memory:' AS aux_cs"
+cleanup:
+  mysql: &mysql_cleanup [DROP DATABASE IF EXISTS db_cs, DROP DATABASE IF EXISTS db_cs2, DROP DATABASE IF EXISTS db_cs_new]
+  mariadb: *mysql_cleanup
+  postgresql: [DROP DATABASE IF EXISTS db_cs, DROP DATABASE IF EXISTS db_cs2, DROP DATABASE IF EXISTS db_cs_new,
+               DROP SCHEMA IF EXISTS s_cs CASCADE, DROP SCHEMA IF EXISTS s_cs2 CASCADE, DROP SCHEMA IF EXISTS s_cs_new CASCADE,
+               DROP SCHEMA IF EXISTS postgres CASCADE]
+  sqlserver:
+    - DROP DATABASE IF EXISTS db_cs
+    - DROP DATABASE IF EXISTS db_cs2
+    - DROP DATABASE IF EXISTS db_cs_new
+    - DROP TABLE IF EXISTS s_cs.t_cs
+    - DROP TABLE IF EXISTS s_cs2.t
+    - DROP TABLE IF EXISTS dbo.t_cs
+    - DROP SCHEMA IF EXISTS s_cs
+    - DROP SCHEMA IF EXISTS s_cs2
+  sqlite: [DETACH DATABASE aux_cs, DETACH DATABASE aux, DETACH DATABASE aux2]
+
+examples:
+  # --- MySQL / MariaDB ----------------------------------------------------------
+  - sql: CREATE DATABASE db_cs2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: CREATE SCHEMA IF NOT EXISTS db_cs DEFAULT CHARACTER SET = utf8mb4 DEFAULT COLLATE = utf8mb4_bin
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE DATABASE db_cs2 CHARSET latin1 COLLATE latin1_general_ci
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CREATE DATABASE db_cs2 DEFAULT ENCRYPTION = 'N'
+    expect: valid
+    engines: { mysql: { since: "8.0.16" } }
+  - sql: CREATE DATABASE db_cs2 DEFAULT ENCRYPTION = 'N'
+    expect: invalid
+    engines: { mysql: { until: "8.0.16" }, mariadb: {} }
+  - sql: ALTER DATABASE db_cs CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER SCHEMA db_cs READ ONLY = DEFAULT
+    expect: valid
+    engines: { mysql: { since: "8.0.22" } }
+  - sql: ALTER SCHEMA db_cs READ ONLY = DEFAULT
+    expect: invalid
+    engines: { mysql: { until: "8.0.22" }, mariadb: {} }
+  - sql: ALTER DATABASE db_cs COLLATE DEFAULT
+    expect: valid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: ALTER DATABASE db_cs COLLATE DEFAULT
+    expect: invalid
+    engines: { mysql: { since: "8.0" } }
+  - sql: ALTER DATABASE db_cs UPGRADE DATA DIRECTORY NAME
+    expect: semantic-error
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: ALTER DATABASE db_cs UPGRADE DATA DIRECTORY NAME
+    expect: invalid
+    engines: { mysql: { since: "8.0" } }
+  - sql: CREATE OR REPLACE DATABASE db_cs
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: CREATE OR REPLACE DATABASE db_cs
+    expect: invalid
+    engines: { mysql: {}, postgresql: {}, sqlserver: {} }
+  - sql: CREATE DATABASE db_cs2 COMMENT = 'scratch'
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: CREATE DATABASE db_cs2 COMMENT = 'scratch'
+    expect: invalid
+    engines: { mariadb: { until: "10.5" }, mysql: {} }
+  - sql: DROP SCHEMA db_cs
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DROP DATABASE IF EXISTS db_missing
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: DROP DATABASE db_missing
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: DROP DATABASE db_cs CASCADE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: CREATE DATABASE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+
+  # --- PostgreSQL ---------------------------------------------------------------
+  - sql: CREATE DATABASE db_cs2 WITH OWNER = postgres TEMPLATE = template0 ENCODING = 'UTF8' LC_COLLATE = 'C' LC_CTYPE = 'C' CONNECTION LIMIT = 10 ALLOW_CONNECTIONS = true IS_TEMPLATE = false
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE 'C'
+    expect: valid
+    engines: { postgresql: { since: "13" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE 'C'
+    expect: invalid
+    engines: { postgresql: { until: "13" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en' STRATEGY = FILE_COPY
+    expect: valid
+    engines: { postgresql: { since: "15" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en' STRATEGY = FILE_COPY
+    expect: invalid
+    engines: { postgresql: { until: "15" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en' ICU_RULES '&a < b'
+    expect: valid
+    engines: { postgresql: { since: "16" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en' ICU_RULES '&a < b'
+    expect: invalid
+    engines: { postgresql: { until: "16" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C'
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C'
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
+  - sql: CREATE DATABASE IF NOT EXISTS db_cs
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: ALTER DATABASE db_cs RENAME TO db_cs_new
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs OWNER TO CURRENT_USER
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET TABLESPACE pg_default
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs WITH ALLOW_CONNECTIONS false CONNECTION LIMIT 5 IS_TEMPLATE false
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET search_path TO s_cs, public
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET work_mem = '64MB'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET statement_timeout FROM CURRENT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs RESET ALL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs REFRESH COLLATION VERSION
+    expect: valid
+    engines: { postgresql: { since: "15" } }
+  - sql: ALTER DATABASE db_cs REFRESH COLLATION VERSION
+    expect: invalid
+    engines: { postgresql: { until: "15" } }
+  - sql: DROP DATABASE IF EXISTS db_cs WITH (FORCE)
+    expect: valid
+    engines: { postgresql: { since: "13" } }
+  - sql: DROP DATABASE IF EXISTS db_cs WITH (FORCE)
+    expect: invalid
+    engines: { postgresql: { until: "13" } }
+  - sql: DROP DATABASE db_cs
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: CREATE SCHEMA s_cs2
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: CREATE SCHEMA IF NOT EXISTS s_cs AUTHORIZATION CURRENT_USER
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE SCHEMA AUTHORIZATION postgres
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE SCHEMA s_cs2 CREATE TABLE t (id int) CREATE VIEW v AS SELECT id FROM t GRANT SELECT ON t TO PUBLIC
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER SCHEMA s_cs RENAME TO s_cs_new
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER SCHEMA s_cs OWNER TO CURRENT_ROLE
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: ALTER SCHEMA s_cs OWNER TO CURRENT_ROLE
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: DROP SCHEMA IF EXISTS s_cs, s_missing CASCADE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DROP SCHEMA s_cs
+    expect: semantic-error
+    engines: { postgresql: {} }
+
+  # --- SQL Server ---------------------------------------------------------------
+  - sql: CREATE DATABASE db_cs2 COLLATE Latin1_General_CI_AS WITH DB_CHAINING OFF, TRUSTWORTHY OFF
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE DATABASE db_cs2 CONTAINMENT = NONE ON PRIMARY (NAME = db_cs2_data, FILENAME = '/var/opt/mssql/data/db_cs2.mdf', SIZE = 8MB, MAXSIZE = UNLIMITED, FILEGROWTH = 10%) LOG ON (NAME = db_cs2_log, FILENAME = '/var/opt/mssql/data/db_cs2.ldf', SIZE = 8 MB)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs MODIFY NAME = db_cs_new
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs COLLATE Latin1_General_BIN
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET COMPATIBILITY_LEVEL = 140
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET RECOVERY SIMPLE, PAGE_VERIFY CHECKSUM
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET SINGLE_USER WITH ROLLBACK AFTER 5 SECONDS
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET QUERY_STORE = ON (OPERATION_MODE = READ_WRITE)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs ADD FILEGROUP fg_cs
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs ADD FILE (NAME = db_cs_f2, FILENAME = '/var/opt/mssql/data/db_cs_f2.ndf', SIZE = 8MB)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs RENAME TO db_cs_new
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: DROP DATABASE IF EXISTS db_cs, db_missing
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE SCHEMA s_cs2 AUTHORIZATION dbo CREATE TABLE t (id int) GRANT SELECT ON t TO public
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER SCHEMA s_cs TRANSFER dbo.t_cs
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER SCHEMA s_cs TRANSFER OBJECT::dbo.t_cs
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER SCHEMA s_cs RENAME TO s_cs_new
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: ALTER AUTHORIZATION ON SCHEMA::s_cs TO dbo
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DROP SCHEMA IF EXISTS s_cs
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- SQLite -------------------------------------------------------------------
+  - sql: ATTACH DATABASE ':memory:' AS aux
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: ATTACH '' AS aux2
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: ATTACH DATABASE ':memory:' AS main
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: ATTACH ':memory:'
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: DETACH DATABASE aux_cs
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: DETACH aux_cs
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: DETACH main
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: CREATE SCHEMA aux
+    expect: invalid
+    engines: { sqlite: {} }

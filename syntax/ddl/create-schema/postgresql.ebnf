@@ -1,0 +1,51 @@
+/* PostgreSQL - CREATE / ALTER / DROP DATABASE and SCHEMA (11 - 18). A database is a separate catalog (a
+   connection reaches one database); schemas are the namespaces inside it.
+   Built-ins: identifier, string_literal, integer, number, tokens.
+   Version annotations apply to the item that follows them. */
+
+statement ::= create_database | alter_database | drop_database | create_schema | alter_schema | drop_schema
+
+/* CREATE DATABASE cannot run inside a transaction block */
+create_database ::= 'CREATE' 'DATABASE' identifier 'WITH'? db_option*
+
+/* SET param = value / FROM CURRENT, RESET param / ALL: per-database defaults of settings */
+alter_database ::= 'ALTER' 'DATABASE' identifier
+                   ( 'WITH'? db_option+
+                   | 'RENAME' 'TO' identifier
+                   | 'OWNER' 'TO' role
+                   | 'SET' 'TABLESPACE' identifier
+                   | /* @since 15 */ ( 'REFRESH' 'COLLATION' 'VERSION' )
+                   | 'SET' setting_name ( ( 'TO' | '=' ) ( setting_value ( ',' setting_value )* | 'DEFAULT' ) | 'FROM' 'CURRENT' )
+                   | 'RESET' ( setting_name | 'ALL' ) )
+
+/* WITH (FORCE) terminates the other connections first (13) */
+drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier /* @since 13 */ ( 'WITH'? '(' 'FORCE' ( ',' 'FORCE' )* ')' )?
+
+/* names are case-insensitive keywords or identifiers checked by the server; values are numbers, strings,
+   names or DEFAULT. CONNECTION LIMIT is also spelled CONNECTION_LIMIT */
+db_option ::= db_option_name '='? ( '-'? number | string_literal | identifier | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' | 'OFF' )
+
+db_option_name ::= 'OWNER' | 'TEMPLATE' | 'ENCODING' | 'LOCATION' | 'TABLESPACE' | 'CONNECTION' 'LIMIT'
+                 | 'ALLOW_CONNECTIONS' | 'CONNECTION_LIMIT' | 'IS_TEMPLATE' | 'LC_COLLATE' | 'LC_CTYPE'
+                 | /* @since 13 */ 'LOCALE'
+                 | /* @since 15 */ ( 'LOCALE_PROVIDER' | 'ICU_LOCALE' | 'COLLATION_VERSION' | 'STRATEGY' | 'OID' )
+                 | /* @since 16 */ 'ICU_RULES'
+                 | /* @since 17 */ 'BUILTIN_LOCALE'
+
+/* the name may be left out when AUTHORIZATION is given (the schema is then named after the role); the
+   elements (CREATE TABLE / VIEW / INDEX / SEQUENCE / TRIGGER, GRANT) are created in the new schema */
+create_schema ::= 'CREATE' 'SCHEMA' ( 'IF' 'NOT' 'EXISTS' )?
+                  ( identifier ( 'AUTHORIZATION' role )? | 'AUTHORIZATION' role ) schema_element*
+
+schema_element ::= ( 'CREATE' | 'GRANT' ) tokens
+
+alter_schema ::= 'ALTER' 'SCHEMA' identifier ( 'RENAME' 'TO' identifier | 'OWNER' 'TO' role )
+
+drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )* ( 'CASCADE' | 'RESTRICT' )?
+
+/* CURRENT_ROLE since 14 */
+role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+
+setting_name ::= identifier ( '.' identifier )?
+
+setting_value ::= '-'? number | string_literal | identifier | 'ON' | 'OFF' | 'TRUE' | 'FALSE'

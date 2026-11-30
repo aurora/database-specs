@@ -264,8 +264,8 @@ rules:
     status: planned
     roadmap: ddl.create-view
   - match: ["sql:create: <create_or_replace> DATABASE *", "sql:create_database_option: *"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["sql:create: <create_or_replace> USER *", "sql:create: <create_or_replace> ROLE *", "sql:drop: DROP ROLE *",
             "sql:account_locking_option: *", "sql:admin_option_for_role: *", "sql:auth_expression: *", "sql:opt_auth_str: *",
             "sql:via_or_with: *", "sql:using_or_as: *", "sql:opt_require_clause: *", "sql:resource_option: *", "sql:opt_resource_options: *",
@@ -402,8 +402,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-table"]
   - match: ["sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:opt_default: *", "help:Data Definition: *DATABASE"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["sql:view_*", "sql:drop: DROP VIEW *", "sql:alter: ALTER <view_algorithm> *", "help:Data Definition: *VIEW"]
     status: planned
     roadmap: ddl.create-view

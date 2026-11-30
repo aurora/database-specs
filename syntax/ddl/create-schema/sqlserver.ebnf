@@ -1,0 +1,77 @@
+/* SQL Server - CREATE / ALTER / DROP DATABASE and SCHEMA, ALTER AUTHORIZATION (2017 - 2025), curated:
+   database files and filegroups, collation, SET options, schema elements and transfers.
+   A database is a separate catalog; schemas are the namespaces inside it (dbo by default).
+   Built-ins: identifier, word, string_literal, integer, tokens.
+   Version annotations apply to the item that follows them. */
+
+statement ::= create_database | alter_database | drop_database | create_schema | alter_schema | drop_schema
+            | alter_authorization
+
+/* CONTAINMENT = PARTIAL for contained databases; FOR ATTACH opens existing files; AS SNAPSHOT OF creates a
+   read-only snapshot (its files must be listed with ON) */
+create_database ::= 'CREATE' 'DATABASE' identifier
+                    ( 'CONTAINMENT' '=' ( 'NONE' | 'PARTIAL' ) )?
+                    ( 'ON' 'PRIMARY'? file_list ( ',' filegroup )* )?
+                    ( 'LOG' 'ON' file_spec ( ',' file_spec )* )?
+                    ( 'COLLATE' identifier )?
+                    ( 'WITH' db_option ( ',' db_option )* )?
+                    ( 'FOR' ( 'ATTACH' | 'ATTACH_REBUILD_LOG' ) | 'AS' 'SNAPSHOT' 'OF' identifier )?
+
+file_list ::= file_spec ( ',' file_spec )*
+
+filegroup ::= 'FILEGROUP' identifier ( 'CONTAINS' ( 'FILESTREAM' | 'MEMORY_OPTIMIZED_DATA' ) )? 'DEFAULT'? file_list
+
+/* ( NAME = d1, FILENAME = '/var/opt/mssql/data/d1.mdf', SIZE = 8MB, MAXSIZE = UNLIMITED, FILEGROWTH = 10% ) */
+file_spec ::= '(' file_option ( ',' file_option )* ')'
+
+file_option ::= ( 'NAME' | 'NEWNAME' ) '=' ( identifier | string_literal )
+              | 'FILENAME' '=' string_literal
+              | ( 'SIZE' | 'MAXSIZE' | 'FILEGROWTH' ) '=' ( size | 'UNLIMITED' )
+              | 'OFFLINE'
+
+/* 8MB, 8 MB, 512KB, 10% - KB / MB / GB / TB or % (a number glued to its unit is one word) */
+size ::= integer ( identifier | '%' )? | word
+
+/* DB_CHAINING ON, TRUSTWORTHY OFF, CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = ON (2022), FILESTREAM (...) */
+db_option ::= word ( '=' option_value | 'ON' | 'OFF' | '(' tokens ')' )
+
+option_value ::= identifier | string_literal | integer | 'ON' | 'OFF' | 'NONE' | 'DEFAULT'
+
+/* CURRENT is the database of the connection */
+alter_database ::= 'ALTER' 'DATABASE' ( identifier | 'CURRENT' )
+                   ( 'MODIFY' 'NAME' '=' identifier
+                   | 'COLLATE' identifier
+                   | 'SET' set_option ( ',' set_option )* ( 'WITH' termination )?
+                   | 'ADD' 'LOG'? 'FILE' file_list ( 'TO' 'FILEGROUP' identifier )?
+                   | 'REMOVE' 'FILE' identifier
+                   | 'MODIFY' 'FILE' file_spec
+                   | 'ADD' 'FILEGROUP' identifier ( 'CONTAINS' ( 'FILESTREAM' | 'MEMORY_OPTIMIZED_DATA' ) )?
+                   | 'REMOVE' 'FILEGROUP' identifier
+                   | 'MODIFY' 'FILEGROUP' identifier ( 'READ_ONLY' | 'READ_WRITE' | 'READONLY' | 'READWRITE' | 'DEFAULT'
+                                                     | 'NAME' '=' identifier | 'AUTOGROW_SINGLE_FILE' | 'AUTOGROW_ALL_FILES' ) )
+
+/* COMPATIBILITY_LEVEL = 150, RECOVERY SIMPLE, READ_COMMITTED_SNAPSHOT ON, SINGLE_USER, READ_ONLY,
+   ALLOW_SNAPSHOT_ISOLATION ON, QUERY_STORE = ON (OPERATION_MODE = READ_WRITE), AUTO_CLOSE OFF, ... */
+set_option ::= word ( '='? option_value )? ( '(' tokens ')' )?
+             | ( 'OFFLINE' | 'ONLINE' | 'EMERGENCY' )
+
+termination ::= 'ROLLBACK' ( 'IMMEDIATE' | 'AFTER' integer 'SECONDS'? ) | 'NO_WAIT'
+
+drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
+
+/* the elements (CREATE TABLE / VIEW, GRANT / REVOKE / DENY) are created in the new schema; CREATE SCHEMA
+   must be the only statement of its batch */
+create_schema ::= 'CREATE' 'SCHEMA' ( identifier ( 'AUTHORIZATION' identifier )? | 'AUTHORIZATION' identifier )
+                  schema_element*
+
+schema_element ::= ( 'CREATE' | 'GRANT' | 'REVOKE' | 'DENY' ) tokens
+
+/* moves an object (table, view, function, ...) or a type into the schema */
+alter_schema ::= 'ALTER' 'SCHEMA' identifier 'TRANSFER' ( ( 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' ) '::' )?
+                 identifier ( '.' identifier )?
+
+drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? identifier
+
+/* changes the owner: ALTER AUTHORIZATION ON SCHEMA::s TO u, ON DATABASE::d TO login, ON t TO SCHEMA OWNER */
+alter_authorization ::= 'ALTER' 'AUTHORIZATION' 'ON' ( ( 'SCHEMA' | 'DATABASE' | 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' | word ) '::' )? identifier ( '.' identifier )?
+                        'TO' ( identifier | 'SCHEMA' 'OWNER' )

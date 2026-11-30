@@ -191,8 +191,8 @@ rules:
     reason: "PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...)."
   - match: ["sql:cmd: ATTACH *", "sql:cmd: DETACH *", "sql:database_kw_opt: *", "sql:key_opt: *", "docs:SQL language: ATTACH DATABASE",
             "docs:SQL language: DETACH DATABASE"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
     reason: "Attached databases are SQLite's schemas (introspection.list-schemas lists them)."
   - match: ["sql:cmd: ANALYZE*", "sql:cmd: REINDEX*", "sql:cmd: VACUUM *", "sql:vinto: *", "docs:SQL language: ANALYZE",
             "docs:SQL language: REINDEX", "docs:SQL language: VACUUM"]

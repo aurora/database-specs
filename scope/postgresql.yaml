@@ -32,8 +32,8 @@ rules:
     status: planned
     roadmap: admin.user-management
   - match: ["sql:object_type_name: DATABASE"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["func:PG_CANCEL_BACKEND", "func:PG_TERMINATE_BACKEND"]
     status: covered
     specs: ["operation:session.cancel-query"]
@@ -76,8 +76,8 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
   - match: ["opt:CREATE / ALTER DATABASE: *"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["opt:storage parameter: *"]
     status: covered
     specs: ["syntax:ddl.create-table"]
@@ -103,8 +103,8 @@ rules:
     status: planned
     roadmap: ddl.create-type
   - match: ["sql:AlterOwnerStmt: ALTER DATABASE *", "sql:AlterOwnerStmt: ALTER SCHEMA *"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["sql:AlterObjectSchemaStmt: ALTER VIEW *", "sql:AlterObjectSchemaStmt: ALTER MATERIALIZED VIEW *",
             "sql:AlterObjectDependsStmt: ALTER MATERIALIZED VIEW *"]
     status: planned
@@ -250,8 +250,8 @@ rules:
   - match: ["sql:CreateSchemaStmt: *", "sql:CreatedbStmt: *", "sql:createdb_opt_*", "sql:AlterDatabaseStmt: *", "sql:AlterDatabaseSetStmt: *",
             "sql:DropdbStmt: *", "sql:drop_option: *", "sql:drop_type_name: SCHEMA", "sql:RenameStmt: ALTER SCHEMA *", "sql:RenameStmt: ALTER DATABASE *",
             "docs:SQL Commands: *SCHEMA", "docs:SQL Commands: *DATABASE"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["sql:ViewStmt: *", "sql:CreateMatViewStmt: *", "sql:RefreshMatViewStmt: *", "sql:opt_check_option: *",
             "sql:RenameStmt: ALTER MATERIALIZED VIEW *", "sql:RenameStmt: ALTER VIEW *", "sql:object_type_any_name: VIEW",
             "sql:object_type_any_name: MATERIALIZED VIEW", "sql:RuleStmt: *", "sql:RuleActionList: *", "sql:event: *", "sql:opt_instead: *",

@@ -1,0 +1,19 @@
+/* MariaDB - CREATE / ALTER / DROP DATABASE (10.3 - 12.x). SCHEMA is a synonym of DATABASE everywhere.
+   Built-ins: identifier, string_literal. Version annotations apply to the item that follows them. */
+
+statement ::= create_database | alter_database | drop_database
+
+/* CREATE OR REPLACE drops an existing database first */
+create_database ::= 'CREATE' ( 'OR' 'REPLACE' )? ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'NOT' 'EXISTS' )? identifier create_option*
+
+/* without a name ALTER DATABASE changes the current database; ALTER DATABASE COMMENT = '...' (no name) as well.
+   UPGRADE DATA DIRECTORY NAME renames the directory of a database from before 5.1 */
+alter_database ::= 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier? create_option+
+                 | 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier 'UPGRADE' 'DATA' 'DIRECTORY' 'NAME'
+
+drop_database ::= 'DROP' ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'EXISTS' )? identifier
+
+/* DEFAULT CHARACTER SET = utf8mb4, CHARSET latin1, DEFAULT COLLATE utf8mb4_bin, COMMENT = '...' (10.5) */
+create_option ::= 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHAR' 'SET' | 'CHARSET' ) '='? ( identifier | 'BINARY' | 'DEFAULT' )
+                | 'DEFAULT'? 'COLLATE' '='? ( identifier | 'DEFAULT' )
+                | /* @since 10.5 */ ( 'COMMENT' '='? string_literal )

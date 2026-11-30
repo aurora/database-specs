@@ -236,8 +236,8 @@ rules:
     specs: ["syntax:ddl.create-table"]
   - match: ["docs:statements: *DATABASE", "docs:statements: ALTER DATABASE TRANSACT SQL *", "docs:statements: *SCHEMA",
             "docs:statements: ALTER AUTHORIZATION"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["docs:statements: *VIEW"]
     status: planned
     roadmap: ddl.create-view

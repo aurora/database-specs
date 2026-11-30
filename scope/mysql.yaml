@@ -171,8 +171,8 @@ rules:
     specs: ["syntax:ddl.create-table"]
   - match: ["sql:create: CREATE DATABASE *", "sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:alter_database_stmt: *",
             "sql:alter_database_option: *", "sql:drop_database_stmt: *", "sql:opt_default: *","help:Data Definition: *DATABASE", "help:Data Definition: *SCHEMA"]
-    status: planned
-    roadmap: ddl.create-schema
+    status: covered
+    specs: ["syntax:ddl.create-schema"]
   - match: ["sql:view_*", "sql:create_view_select*", "sql:alter_view_stmt: *", "sql:drop_view_stmt: *", "sql:drop: DROP VIEW *",
             "sql:alter: ALTER <definer_opt> <view_tail>", "sql:alter: ALTER <view_algorithm> *", "sql:jdv_*", "sql:opt_jdv_*",
             "sql:opt_json_duality: *", "sql:opt_relational: *", "sql:create: CREATE <view_or_trigger_or_sp_or_event>",

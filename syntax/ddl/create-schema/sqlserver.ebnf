@@ -15,7 +15,7 @@ create_database ::= 'CREATE' 'DATABASE' identifier
                     ( 'LOG' 'ON' file_spec ( ',' file_spec )* )?
                     ( 'COLLATE' identifier )?
                     ( 'WITH' db_option ( ',' db_option )* )?
-                    ( 'FOR' ( 'ATTACH' | 'ATTACH_REBUILD_LOG' ) | 'AS' 'SNAPSHOT' 'OF' identifier )?
+                    ( 'FOR' ( 'ATTACH' ( 'WITH' db_option ( ',' db_option )* )? | 'ATTACH_REBUILD_LOG' ) | 'AS' 'SNAPSHOT' 'OF' identifier )?
 
 file_list ::= file_spec ( ',' file_spec )*
 
@@ -32,8 +32,10 @@ file_option ::= ( 'NAME' | 'NEWNAME' ) '=' ( identifier | string_literal )
 /* 8MB, 8 MB, 512KB, 10% - KB / MB / GB / TB or % (a number glued to its unit is one word) */
 size ::= integer ( identifier | '%' )? | word
 
-/* DB_CHAINING ON, TRUSTWORTHY OFF, CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = ON (2022), FILESTREAM (...) */
-db_option ::= word ( '=' option_value | 'ON' | 'OFF' | '(' tokens ')' )
+/* DB_CHAINING ON, TRUSTWORTHY OFF, CATALOG_COLLATION = DATABASE_DEFAULT, FILESTREAM (...), ENABLE_BROKER,
+   PERSISTENT_LOG_BUFFER = ON (DIRECTORY_NAME = '...'), LEDGER = ON (2022) */
+db_option ::= ( word | 'FILESTREAM' ) ( '=' option_value ( '(' tokens ')' )? | 'ON' | 'OFF' | '(' tokens ')' )?
+            | /* @since 16 */ ( 'LEDGER' '=' ( 'ON' | 'OFF' ) )
 
 option_value ::= identifier | string_literal | integer | 'ON' | 'OFF' | 'NONE' | 'DEFAULT'
 
@@ -51,8 +53,11 @@ alter_database ::= 'ALTER' 'DATABASE' ( identifier | 'CURRENT' )
                                                      | 'NAME' '=' identifier | 'AUTOGROW_SINGLE_FILE' | 'AUTOGROW_ALL_FILES' ) )
 
 /* COMPATIBILITY_LEVEL = 150, RECOVERY SIMPLE, READ_COMMITTED_SNAPSHOT ON, SINGLE_USER, READ_ONLY,
-   ALLOW_SNAPSHOT_ISOLATION ON, QUERY_STORE = ON (OPERATION_MODE = READ_WRITE), AUTO_CLOSE OFF, ... */
-set_option ::= word ( '='? option_value )? ( '(' tokens ')' )?
+   ALLOW_SNAPSHOT_ISOLATION ON, QUERY_STORE = ON (OPERATION_MODE = READ_WRITE), QUERY_STORE CLEAR ALL,
+   TARGET_RECOVERY_TIME = 60 SECONDS, FILESTREAM (NON_TRANSACTED_ACCESS = OFF), AUTO_CLOSE OFF, ...
+   Option names are not checked */
+set_option ::= ( word | 'READ_ONLY' | 'READ_WRITE' | 'FILESTREAM' | 'CONTAINMENT' )
+               ( '='? option_value ( 'SECONDS' | 'MINUTES' | 'ALL' )? )? ( '(' tokens ')' )?
              | ( 'OFFLINE' | 'ONLINE' | 'EMERGENCY' )
 
 termination ::= 'ROLLBACK' ( 'IMMEDIATE' | 'AFTER' integer 'SECONDS'? ) | 'NO_WAIT'
@@ -64,7 +69,7 @@ drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier ( ',' identifi
 create_schema ::= 'CREATE' 'SCHEMA' ( identifier ( 'AUTHORIZATION' identifier )? | 'AUTHORIZATION' identifier )
                   schema_element*
 
-schema_element ::= ( 'CREATE' | 'GRANT' | 'REVOKE' | 'DENY' ) tokens
+schema_element ::= 'CREATE' ( 'TABLE' | 'VIEW' ) tokens | ( 'GRANT' | 'REVOKE' | 'DENY' ) tokens
 
 /* moves an object (table, view, function, ...) or a type into the schema */
 alter_schema ::= 'ALTER' 'SCHEMA' identifier 'TRANSFER' ( ( 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' ) '::' )?

@@ -10,11 +10,12 @@ create_database ::= 'CREATE' 'DATABASE' identifier 'WITH'? db_option*
 
 /* SET param = value / FROM CURRENT, RESET param / ALL: per-database defaults of settings */
 alter_database ::= 'ALTER' 'DATABASE' identifier
-                   ( 'WITH'? db_option+
+                   ( 'WITH'? alter_db_option+
                    | 'RENAME' 'TO' identifier
                    | 'OWNER' 'TO' role
                    | 'SET' 'TABLESPACE' identifier
                    | /* @since 15 */ ( 'REFRESH' 'COLLATION' 'VERSION' )
+                   | 'SET' special_setting
                    | 'SET' setting_name ( ( 'TO' | '=' ) ( setting_value ( ',' setting_value )* | 'DEFAULT' ) | 'FROM' 'CURRENT' )
                    | 'RESET' ( setting_name | 'ALL' ) )
 
@@ -24,6 +25,10 @@ drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier /* @since 13 *
 /* names are case-insensitive keywords or identifiers checked by the server; values are numbers, strings,
    names or DEFAULT. CONNECTION LIMIT is also spelled CONNECTION_LIMIT */
 db_option ::= db_option_name '='? ( '-'? number | string_literal | identifier | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' | 'OFF' )
+
+/* ALTER DATABASE takes only these; the others are fixed at creation */
+alter_db_option ::= ( 'ALLOW_CONNECTIONS' | 'CONNECTION' 'LIMIT' | 'CONNECTION_LIMIT' | 'IS_TEMPLATE' | 'TABLESPACE' )
+                    '='? ( '-'? number | string_literal | identifier | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' | 'OFF' )
 
 db_option_name ::= 'OWNER' | 'TEMPLATE' | 'ENCODING' | 'LOCATION' | 'TABLESPACE' | 'CONNECTION' 'LIMIT'
                  | 'ALLOW_CONNECTIONS' | 'CONNECTION_LIMIT' | 'IS_TEMPLATE' | 'LC_COLLATE' | 'LC_CTYPE'
@@ -37,7 +42,9 @@ db_option_name ::= 'OWNER' | 'TEMPLATE' | 'ENCODING' | 'LOCATION' | 'TABLESPACE'
 create_schema ::= 'CREATE' 'SCHEMA' ( 'IF' 'NOT' 'EXISTS' )?
                   ( identifier ( 'AUTHORIZATION' role )? | 'AUTHORIZATION' role ) schema_element*
 
-schema_element ::= ( 'CREATE' | 'GRANT' ) tokens
+schema_element ::= 'CREATE' ( 'OR' 'REPLACE' )? ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' | 'RECURSIVE' | 'UNIQUE' | 'CONSTRAINT' )*
+                   ( 'TABLE' | 'VIEW' | 'INDEX' | 'SEQUENCE' | 'TRIGGER' ) tokens
+                 | 'GRANT' tokens
 
 alter_schema ::= 'ALTER' 'SCHEMA' identifier ( 'RENAME' 'TO' identifier | 'OWNER' 'TO' role )
 
@@ -45,6 +52,12 @@ drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )
 
 /* CURRENT_ROLE since 14 */
 role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+
+/* settings with their own SET syntax: SET TIME ZONE 'UTC', SET SCHEMA 'public', SET NAMES 'UTF8', SET XML OPTION */
+special_setting ::= 'TIME' 'ZONE' ( string_literal | identifier | '-'? number | 'LOCAL' | 'DEFAULT' )
+                  | 'SCHEMA' string_literal
+                  | 'NAMES' ( string_literal | 'DEFAULT' )?
+                  | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
 
 setting_name ::= identifier ( '.' identifier )?
 

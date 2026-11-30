@@ -1,12 +1,15 @@
 /* SQLite - ATTACH / DETACH DATABASE (3.27 - 3.x). SQLite has no CREATE SCHEMA: a schema is a database file
    attached to the connection under a name (main and temp always exist). The file is created when it does
    not exist; '' or ':memory:' attach a temporary / in-memory database.
-   Built-ins: identifier, expression. */
+   Built-ins: identifier, string_literal, expression. */
 
 statement ::= attach | detach
 
-/* the file name and the schema name are expressions (usually a string literal and a name); KEY is for
-   encryption extensions (SEE, SQLCipher) */
-attach ::= 'ATTACH' 'DATABASE'? expression 'AS' expression ( 'KEY' expression )?
+/* the file name and the schema name are expressions for SQLite; in practice a string literal, a name or a
+   parameter (other expressions are described in parentheses only). KEY is for encryption extensions
+   (SEE, SQLCipher) */
+attach ::= 'ATTACH' 'DATABASE'? operand 'AS' operand ( 'KEY' operand )?
 
-detach ::= 'DETACH' 'DATABASE'? expression
+detach ::= 'DETACH' 'DATABASE'? operand
+
+operand ::= string_literal | identifier | '?' | '(' expression ')'

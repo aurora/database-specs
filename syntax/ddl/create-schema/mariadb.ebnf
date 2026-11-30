@@ -13,7 +13,8 @@ alter_database ::= 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier? create_option+
 
 drop_database ::= 'DROP' ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'EXISTS' )? identifier
 
-/* DEFAULT CHARACTER SET = utf8mb4, CHARSET latin1, DEFAULT COLLATE utf8mb4_bin, COMMENT = '...' (10.5) */
-create_option ::= 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHAR' 'SET' | 'CHARSET' ) '='? ( identifier | 'BINARY' | 'DEFAULT' )
-                | 'DEFAULT'? 'COLLATE' '='? ( identifier | 'DEFAULT' )
+/* DEFAULT CHARACTER SET = utf8mb4, CHARSET 'latin1', DEFAULT COLLATE utf8mb4_bin, COMMENT = '...' (10.5).
+   Names may be quoted; COLLATE BINARY since 11.7 (and in late 10.11 / 11.4 patch releases, not described) */
+create_option ::= 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHAR' 'SET' | 'CHARSET' ) '='? ( identifier | string_literal | 'BINARY' | 'DEFAULT' )
+                | 'DEFAULT'? 'COLLATE' '='? ( identifier | string_literal | 'DEFAULT' | /* @since 11.7 */ 'BINARY' )
                 | /* @since 10.5 */ ( 'COMMENT' '='? string_literal )

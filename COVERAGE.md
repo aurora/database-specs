@@ -146,11 +146,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1012 | 2923 | 67 | 274 |  |
 | postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1012 | 2924 | 67 | 275 |  |
 | postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1038 | 2993 | 67 | 277 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1061 | 3048 | 67 | 268 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1076 | 3085 | 67 | 273 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1091 | 3153 | 67 | 273 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1116 | 3229 | 67 | 273 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1136 | 3285 | 67 | 272 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1060 | 3049 | 67 | 268 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1075 | 3086 | 67 | 273 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1090 | 3154 | 67 | 273 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1115 | 3230 | 67 | 273 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1135 | 3286 | 67 | 272 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 373 | 99 | 270 | 119 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 42 | 93 | 296 | 20 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 248 | 177 |  |  |  |
@@ -1454,6 +1454,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | Only used by COMMENT ON / SECURITY LABEL ON DATABASE. | 1 | `sql:object_type_name: DATABASE` |
 | planned | roadmap `ddl.create-view` | 1 | `sql:object_type_name_on_any_name: RULE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -1500,6 +1501,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | Only used by COMMENT ON / SECURITY LABEL ON DATABASE. | 1 | `sql:object_type_name: DATABASE` |
 | planned | roadmap `ddl.create-view` | 1 | `sql:object_type_name_on_any_name: RULE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -1546,6 +1548,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | Only used by COMMENT ON / SECURITY LABEL ON DATABASE. | 1 | `sql:object_type_name: DATABASE` |
 | planned | roadmap `ddl.create-view` | 1 | `sql:object_type_name_on_any_name: RULE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -1593,6 +1596,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
+| planned | Only used by COMMENT ON / SECURITY LABEL ON DATABASE. | 1 | `sql:object_type_name: DATABASE` |
 | planned | roadmap `ddl.create-view` | 1 | `sql:object_type_name_on_any_name: RULE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -1640,6 +1644,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
+| planned | Only used by COMMENT ON / SECURITY LABEL ON DATABASE. | 1 | `sql:object_type_name: DATABASE` |
 | planned | roadmap `ddl.create-view` | 1 | `sql:object_type_name_on_any_name: RULE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 

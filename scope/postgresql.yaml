@@ -32,8 +32,9 @@ rules:
     status: planned
     roadmap: admin.user-management
   - match: ["sql:object_type_name: DATABASE"]
-    status: covered
-    specs: ["syntax:ddl.create-schema"]
+    status: planned
+    roadmap: ddl.comment-on
+    reason: "Only used by COMMENT ON / SECURITY LABEL ON DATABASE."
   - match: ["func:PG_CANCEL_BACKEND", "func:PG_TERMINATE_BACKEND"]
     status: covered
     specs: ["operation:session.cancel-query"]

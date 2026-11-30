@@ -15,7 +15,8 @@ grammars:
     since: "5.6"
     notes:
       - "SCHEMA is a synonym of DATABASE. A database is a directory of the data dictionary; its default character set and collation apply to new tables."
-      - "ALTER DATABASE without a name changes the current database. ENCRYPTION (default for new tables) since 8.0.16, READ ONLY (ALTER only) since 8.0.22; UPGRADE DATA DIRECTORY NAME and COLLATE DEFAULT exist until 8.0."
+      - "ALTER DATABASE without a name changes the current database. ENCRYPTION (default for new tables) since 8.0.16, READ ONLY (ALTER only) since 8.0.22; UPGRADE DATA DIRECTORY NAME and CHARACTER SET / COLLATE DEFAULT exist until 8.0, COLLATE binary since 8.0.19 (8.0.17 / 8.0.18 not tested). Character set and collation names may be quoted."
+      - "A read-only database cannot be dropped: set READ ONLY = 0 first."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
@@ -23,7 +24,7 @@ grammars:
     since: "10.3"
     notes:
       - "As MySQL 5.7, plus CREATE OR REPLACE DATABASE (drops an existing one first) and COMMENT (since 10.5). No ENCRYPTION / READ ONLY options."
-      - "COLLATE BINARY is accepted by later patch releases of some series (10.11, 11.4, 11.7+ sources), not by 11.5.2; it is left out of the grammar."
+      - "COLLATE BINARY is accepted since 11.7 and by later patch releases of 10.11 and 11.4 (10.11.19, 11.4.13 observed), not by 10.4 or 11.5.2; the grammar has it since 11.7 only."
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
@@ -31,9 +32,9 @@ grammars:
     since: "11"
     notes:
       - "A database is a separate catalog: a connection reaches one database, cross-database queries need extensions. CREATE / DROP DATABASE cannot run inside a transaction block."
-      - "Database options: LOCALE since 13; LOCALE_PROVIDER, ICU_LOCALE, COLLATION_VERSION, STRATEGY, OID since 15; ICU_RULES since 16; BUILTIN_LOCALE since 17. The parser takes any option name, the server rejects unknown ones; the grammar lists the known names per version."
-      - "DROP DATABASE ... WITH (FORCE) since 13, ALTER DATABASE ... REFRESH COLLATION VERSION since 15, OWNER TO CURRENT_ROLE since 14. ALTER DATABASE SET / RESET stores per-database defaults of settings."
-      - "CREATE SCHEMA may create tables, views, indexes, sequences, triggers and grants in the same statement (no separators between the elements)."
+      - "Database options: LOCALE since 13; LOCALE_PROVIDER, ICU_LOCALE, COLLATION_VERSION, STRATEGY, OID since 15; ICU_RULES since 16; BUILTIN_LOCALE since 17. The parser takes any option name, the server rejects unknown ones; the grammar lists the known names per version. ALTER DATABASE takes only ALLOW_CONNECTIONS, CONNECTION LIMIT, IS_TEMPLATE and TABLESPACE."
+      - "DROP DATABASE ... WITH (FORCE) since 13, ALTER DATABASE ... REFRESH COLLATION VERSION since 15, OWNER TO CURRENT_ROLE since 14. ALTER DATABASE SET / RESET stores per-database defaults of settings (also SET TIME ZONE / SCHEMA / NAMES / XML OPTION)."
+      - "CREATE SCHEMA may create tables, views, indexes, sequences, triggers and grants in the same statement (no separators between the elements); not together with IF NOT EXISTS."
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
@@ -42,6 +43,7 @@ grammars:
     notes:
       - "A database is a separate catalog; schemas (dbo by default) are the namespaces inside it. CREATE SCHEMA must be the only statement of its batch."
       - "ALTER DATABASE does one kind of change per statement (MODIFY NAME, COLLATE, SET options, files / filegroups); SET ... WITH ROLLBACK IMMEDIATE disconnects other sessions first. ALTER SCHEMA only moves objects in (TRANSFER); owners change with ALTER AUTHORIZATION."
+      - "SET option names are not checked by the grammar. LEDGER (2022) is the only versioned option described."
       - "Mirroring, availability groups (SET HADR), encryption keys, audit specifications and scoped configurations are not described here."
     sources: [{ evidence: tested }]
   sqlite:
@@ -71,12 +73,13 @@ setup:
   sqlite:
     - "ATTACH DATABASE ':memory:' AS aux_cs"
 cleanup:
-  mysql: &mysql_cleanup [DROP DATABASE IF EXISTS db_cs, DROP DATABASE IF EXISTS db_cs2, DROP DATABASE IF EXISTS db_cs_new]
+  mysql: &mysql_cleanup [ALTER DATABASE db_cs READ ONLY = 0, DROP DATABASE IF EXISTS db_cs, DROP DATABASE IF EXISTS db_cs2, DROP DATABASE IF EXISTS db_cs_new]
   mariadb: *mysql_cleanup
   postgresql: [DROP DATABASE IF EXISTS db_cs, DROP DATABASE IF EXISTS db_cs2, DROP DATABASE IF EXISTS db_cs_new,
                DROP SCHEMA IF EXISTS s_cs CASCADE, DROP SCHEMA IF EXISTS s_cs2 CASCADE, DROP SCHEMA IF EXISTS s_cs_new CASCADE,
                DROP SCHEMA IF EXISTS postgres CASCADE]
   sqlserver:
+    - DROP DATABASE IF EXISTS db_cs_snap
     - DROP DATABASE IF EXISTS db_cs
     - DROP DATABASE IF EXISTS db_cs2
     - DROP DATABASE IF EXISTS db_cs_new
@@ -125,6 +128,33 @@ examples:
   - sql: ALTER DATABASE db_cs UPGRADE DATA DIRECTORY NAME
     expect: invalid
     engines: { mysql: { since: "8.0" } }
+  - sql: CREATE DATABASE db_cs2 CHARACTER SET DEFAULT
+    expect: valid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: CREATE DATABASE db_cs2 CHARACTER SET DEFAULT
+    expect: invalid
+    engines: { mysql: { since: "8.0" } }
+  - sql: CREATE DATABASE db_cs2 COLLATE binary
+    expect: valid
+    engines: { mysql: { since: "8.0.19" }, mariadb: { since: "11.7" } }
+  - sql: CREATE DATABASE db_cs2 COLLATE binary
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: { until: "10.11" } }
+  - sql: CREATE DATABASE db_cs2 CHARACTER SET 'utf8mb4' COLLATE 'utf8mb4_bin'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER DATABASE db_cs DEFAULT ENCRYPTION = 'N'
+    expect: valid
+    engines: { mysql: { since: "8.0.16" } }
+  - sql: ALTER DATABASE db_cs READ ONLY = 1
+    expect: valid
+    engines: { mysql: { since: "8.0.22" } }
+  - sql: CREATE OR REPLACE DATABASE IF NOT EXISTS db_cs
+    expect: semantic-error
+    engines: { mariadb: {} }
+  - sql: CREATE DATABASE db_cs2 DEFAULT COMMENT 'scratch'
+    expect: invalid
+    engines: { mariadb: {} }
   - sql: CREATE OR REPLACE DATABASE db_cs
     expect: valid
     engines: { mariadb: {} }
@@ -244,6 +274,42 @@ examples:
   - sql: ALTER SCHEMA s_cs OWNER TO CURRENT_ROLE
     expect: invalid
     engines: { postgresql: { until: "14" } }
+  - sql: ALTER DATABASE db_cs WITH OWNER postgres
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET TIME ZONE 'UTC'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET XML OPTION DOCUMENT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs SET search_path TO DEFAULT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER DATABASE db_cs RESET work_mem
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE DATABASE db_cs2 TEMPLATE template0 STRATEGY = WAL_LOG OID = 99999 COLLATION_VERSION = '1'
+    expect: valid
+    engines: { postgresql: { since: "15" } }
+  - sql: DROP DATABASE db_cs (FORCE)
+    expect: valid
+    engines: { postgresql: { since: "13" } }
+  - sql: DROP DATABASE db_cs (FORCE)
+    expect: invalid
+    engines: { postgresql: { until: "13" } }
+  - sql: CREATE SCHEMA AUTHORIZATION CURRENT_ROLE
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: CREATE SCHEMA AUTHORIZATION CURRENT_ROLE
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: CREATE SCHEMA IF NOT EXISTS s_cs2 CREATE TABLE t (id int)
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: CREATE SCHEMA s_cs2 CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'select 1'
+    expect: invalid
+    engines: { postgresql: {} }
   - sql: DROP SCHEMA IF EXISTS s_cs, s_missing CASCADE
     expect: valid
     engines: { postgresql: {} }
@@ -285,6 +351,33 @@ examples:
   - sql: ALTER DATABASE db_cs ADD FILE (NAME = db_cs_f2, FILENAME = '/var/opt/mssql/data/db_cs_f2.ndf', SIZE = 8MB)
     expect: valid
     engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET READ_ONLY WITH NO_WAIT
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE [db_cs] SET READ_WRITE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET FILESTREAM (NON_TRANSACTED_ACCESS = OFF)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET CONTAINMENT = NONE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs SET TARGET_RECOVERY_TIME = 60 SECONDS
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE db_cs MODIFY FILE (NAME = db_cs, SIZE = 16MB)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE DATABASE db_cs2 WITH LEDGER = ON
+    expect: valid
+    engines: { sqlserver: { since: "16" } }
+  - sql: CREATE DATABASE db_cs2 WITH LEDGER = ON
+    expect: invalid
+    engines: { sqlserver: { until: "16" } }
+  - sql: CREATE DATABASE db_cs_snap ON (NAME = db_cs, FILENAME = '/var/opt/mssql/data/db_cs_snap.ss') AS SNAPSHOT OF db_cs
+    expect: valid
+    engines: { sqlserver: {} }
   - sql: ALTER DATABASE db_cs RENAME TO db_cs_new
     expect: invalid
     engines: { sqlserver: {} }
@@ -306,6 +399,15 @@ examples:
   - sql: ALTER AUTHORIZATION ON SCHEMA::s_cs TO dbo
     expect: valid
     engines: { sqlserver: {} }
+  - sql: CREATE SCHEMA s_cs2 CREATE PROCEDURE p AS SELECT 1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: ALTER AUTHORIZATION ON dbo.t_cs TO SCHEMA OWNER
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DROP SCHEMA s_cs, s_cs2
+    expect: invalid
+    engines: { sqlserver: {} }
   - sql: DROP SCHEMA IF EXISTS s_cs
     expect: valid
     engines: { sqlserver: {} }
@@ -321,6 +423,15 @@ examples:
     expect: semantic-error
     engines: { sqlite: {} }
   - sql: ATTACH ':memory:'
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: ATTACH DATABASE ':memory:' AS aux KEY 'secret'
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: ATTACH ':memory:' AS aux KEY
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: "ATTACH DATABASE :memory: AS aux"
     expect: invalid
     engines: { sqlite: {} }
   - sql: DETACH DATABASE aux_cs

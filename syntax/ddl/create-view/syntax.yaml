@@ -14,17 +14,20 @@ grammars:
     since: "5.6"
     notes:
       - "Clause order before VIEW is fixed: OR REPLACE, ALGORITHM, MATERIALIZED (9.5), DEFINER, SQL SECURITY, JSON [RELATIONAL] DUALITY (9.4). CREATE VIEW IF NOT EXISTS since 9.1, not together with OR REPLACE."
-      - "The view query may start with WITH since 8.0, with TABLE / VALUES since 8.0.19. It may not use user variables or parameters."
+      - "The view query may start with WITH since 8.0, with TABLE / VALUES ROW(...) since 8.0.19 (VALUES (...) without ROW is a syntax error). User variables in the query are a semantic error; ? parameters and SELECT ... INTO are syntax errors that the grammar does not see (the query is not parsed beyond its first keyword)."
+      - "DEFINER = CURRENT_ROLE is read as an account named CURRENT_ROLE, not as the active role (unlike MariaDB)."
       - "ALTER VIEW redefines the view; views are renamed with RENAME TABLE. DROP VIEW also drops materialized views (there is no DROP MATERIALIZED VIEW); RESTRICT / CASCADE are ignored."
       - "Duality views (9.4) map a JSON document to tables: the query is SELECT JSON_DUALITY_OBJECT(...) FROM a table with a primary key; a column list is a semantic error."
-      - "Boundaries from the 9.0.1 / 9.1.0 / 9.4.0 / 9.5.0 grammars and servers; 9.2 / 9.3 observed without duality views."
+      - "Duality-view table tags: WITH (INSERT, UPDATE, DELETE) since 9.4, NO INSERT / NO UPDATE / NO DELETE since 9.6. They are part of the query and not checked by the grammar."
+      - "Boundaries from the 9.0.1 / 9.1.0 / 9.4.0 / 9.5.0 / 9.6.0 grammars and servers; 9.3 observed without duality or materialized views, 9.2 not tested."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
     start: statement
     since: "10.3"
     notes:
-      - "As MySQL 5.7, plus CREATE VIEW IF NOT EXISTS (an error together with OR REPLACE), DEFINER = CURRENT_ROLE (an error without an active role) and VALUES (...) as view query. No TABLE statement."
+      - "As MySQL 5.7, plus WITH as start of the query, CREATE VIEW IF NOT EXISTS (an error together with OR REPLACE), DEFINER = CURRENT_ROLE[()] (an error without an active role: 1446 up to 10.11, 1959 on 12.3) and VALUES (...) as view query (without ROW). No TABLE statement."
+      - "DROP VIEW IF EXISTS on a table only warns."
       - "CHECK VIEW / REPAIR VIEW (view metadata after upgrades from MySQL) belong to table maintenance."
     sources: [{ evidence: tested }]
   postgresql:
@@ -35,7 +38,8 @@ grammars:
       - "Views are updatable when simple; WITH CHECK OPTION needs an updatable view. Options: check_option, security_barrier, security_invoker (since 15, an unknown parameter before)."
       - "ALTER VIEW changes defaults, owner, options, names and schema - not the query (CREATE OR REPLACE VIEW may only add columns at the end). RENAME COLUMN for views since 13."
       - "Materialized views store the result: REFRESH replaces it (CONCURRENTLY needs a unique index and a populated view). USING access method since 12, SET ACCESS METHOD since 15, NO DEPENDS ON EXTENSION since 13. Materialized views cannot be UNLOGGED."
-      - "Rules rewrite queries on a table or view (DO INSTEAD NOTHING, or actions in parentheses separated by semicolons); ALTER TABLE ... ENABLE / DISABLE RULE belongs to ddl.alter-table."
+      - "Rules rewrite queries on a table or view (DO INSTEAD NOTHING, or actions in parentheses separated by semicolons; () is the same as NOTHING). Rules on materialized views are not supported. ALTER TABLE ... ENABLE / DISABLE RULE belongs to ddl.alter-table."
+      - "UNLOGGED views and materialized views parse but always fail; the grammar leaves UNLOGGED out. The query is described only by its first keyword, so clauses that do not belong to it (WITH NO DATA on a view, WITH CHECK OPTION on a materialized view) are syntax errors the grammar does not see."
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
@@ -44,7 +48,8 @@ grammars:
     notes:
       - "CREATE / ALTER VIEW must be the only statement of its batch. CREATE OR ALTER replaces an existing view. ORDER BY needs TOP or OFFSET."
       - "WITH SCHEMABINDING ties the view to its tables (two-part names, no *), required for indexed views; ENCRYPTION hides the definition; VIEW_METADATA reports view instead of table metadata to clients."
-      - "Views are renamed with sp_rename. There are no materialized views (indexed views instead)."
+      - "Views are renamed with sp_rename. There are no materialized views (indexed views instead) and no temporary views (#name is a semantic error); names have at most two parts."
+      - "Only WITH CHECK OPTION exists. CASCADED / LOCAL CHECK OPTION, OPTION (...) and SELECT ... INTO are syntax errors that the grammar does not see (the query is not parsed beyond its first keyword)."
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
@@ -52,7 +57,7 @@ grammars:
     since: "3.27"
     notes:
       - "Views cannot be altered or renamed (ALTER TABLE rejects views); DROP VIEW takes one name. Views are read-only unless INSTEAD OF triggers handle writes."
-      - "A column list with a different number of columns than the query is accepted by CREATE VIEW and fails on use."
+      - "A column list with a different number of columns than the query is accepted by CREATE VIEW and fails on use. The column list takes plain names (COLLATE / ASC / DESC are syntax errors). DROP VIEW IF EXISTS on a table is an error."
       - "There is no WITH CHECK OPTION (a syntax error); the grammar describes the query only by its first keyword and cannot reject it."
     sources: [{ evidence: tested }]
 
@@ -60,10 +65,13 @@ not_applicable:
   sphinx: "No views."
 
 setup:
-  mysql: &mysql_setup
+  mysql:
     - "CREATE TABLE t_cv (id int PRIMARY KEY, a int, b varchar(10))"
     - "CREATE VIEW v_cv AS SELECT id, a FROM t_cv"
-  mariadb: *mysql_setup
+    - { sql: "CREATE JSON DUALITY VIEW jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv", since: "9.4" }
+  mariadb:
+    - "CREATE TABLE t_cv (id int PRIMARY KEY, a int, b varchar(10))"
+    - "CREATE VIEW v_cv AS SELECT id, a FROM t_cv"
   postgresql:
     - "CREATE TABLE t_cv (id int PRIMARY KEY, a int, b text)"
     - "CREATE VIEW v_cv AS SELECT id, a FROM t_cv"
@@ -76,7 +84,7 @@ setup:
     - "CREATE TABLE t_cv (id integer PRIMARY KEY, a int, b text)"
     - "CREATE VIEW v_cv AS SELECT id, a FROM t_cv"
 cleanup:
-  mysql: &mysql_cleanup ["DROP VIEW IF EXISTS v_cv, v_cv2, v_cv3, mv_cv, jv_cv", "DROP TABLE IF EXISTS t_cv"]
+  mysql: &mysql_cleanup ["DROP VIEW IF EXISTS v_cv, v_cv2, v_cv3, mv_cv, jv_cv, jv_cv2", "DROP TABLE IF EXISTS t_cv"]
   mariadb: *mysql_cleanup
   postgresql: ["DROP VIEW IF EXISTS v_cv2, v_cv3 CASCADE", "DROP TABLE IF EXISTS t_cv CASCADE"]
   sqlserver: ["DROP VIEW IF EXISTS v_cv, v_cv2, v_cv3", "DROP TABLE IF EXISTS dbo.t_cv"]
@@ -116,7 +124,7 @@ examples:
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: DROP VIEW t_cv
     expect: semantic-error
-    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: CREATE OR REPLACE VIEW v_cv AS SELECT id, a, b FROM t_cv
     expect: valid
     engines: { mysql: {}, mariadb: {}, postgresql: {} }
@@ -144,6 +152,21 @@ examples:
   - sql: CREATE MATERIALIZED VIEW mv_cv2 AS SELECT id FROM t_cv
     expect: invalid
     engines: { mysql: { until: "9.5" }, mariadb: {}, sqlserver: {}, sqlite: {} }
+  - sql: CREATE VIEW v_cv2 AS (SELECT 1 AS c)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: CREATE VIEW v_cv2 AS (SELECT 1 AS c)
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: DROP VIEW v_cv CASCADE
+    expect: invalid
+    engines: { sqlserver: {}, sqlite: {} }
+  - sql: DROP VIEW IF EXISTS t_cv
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: DROP VIEW IF EXISTS t_cv
+    expect: semantic-error
+    engines: { sqlite: {} }
 
   # --- MySQL / MariaDB ------------------------------------------------------------
   - sql: CREATE OR REPLACE ALGORITHM = MERGE DEFINER = CURRENT_USER SQL SECURITY INVOKER VIEW v_cv (x, y) AS SELECT id, a FROM t_cv WITH LOCAL CHECK OPTION
@@ -176,6 +199,18 @@ examples:
   - sql: CREATE VIEW v_cv2 AS VALUES (1, 2)
     expect: valid
     engines: { mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: CREATE VIEW v_cv2 AS VALUES (1, 2)
+    expect: invalid
+    engines: { mysql: {}, sqlserver: {} }
+  - sql: CREATE VIEW v_cv2 AS VALUES ROW(1, 2)
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {} }
+  - sql: CREATE VIEW v_cv2 AS VALUES ROW(1, 2), ROW(3, 4) UNION SELECT 5, 6
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: CREATE VIEW v_cv2 AS VALUES (1, 2) UNION SELECT 3, 4
+    expect: valid
+    engines: { mariadb: {}, postgresql: {}, sqlite: {} }
   - sql: CREATE VIEW v_cv2 AS SELECT @x
     expect: semantic-error
     engines: { mysql: {}, mariadb: {} }
@@ -188,6 +223,21 @@ examples:
   - sql: CREATE DEFINER = CURRENT_ROLE VIEW v_cv2 AS SELECT 1 AS c
     expect: semantic-error
     engines: { mariadb: {} }
+  - sql: CREATE DEFINER = CURRENT_ROLE() VIEW v_cv2 AS SELECT 1 AS c
+    expect: semantic-error
+    engines: { mariadb: {} }
+  - sql: CREATE DEFINER = root@localhost VIEW v_cv2 AS SELECT 1 AS c
+    expect: valid
+    engines: { mysql: {} }
+  - sql: CREATE VIEW v_cv2 AS SELECT id FROM t_cv FOR UPDATE
+    expect: valid
+    engines: { mysql: {} }
+  - sql: ALTER VIEW IF NOT EXISTS v_cv AS SELECT id FROM t_cv
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: ALTER VIEW IF EXISTS v_cv AS SELECT 1 AS c
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
   - sql: ALTER VIEW v_cv AS SELECT id FROM t_cv
     expect: valid
     engines: { mysql: {}, mariadb: {}, sqlserver: {} }
@@ -205,28 +255,46 @@ examples:
     engines: { mysql: {}, mariadb: {}, postgresql: {} }
 
   # MySQL 9: duality and materialized views
-  - sql: "CREATE JSON DUALITY VIEW jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id, 'a': a) FROM t_cv"
+  - sql: "CREATE JSON DUALITY VIEW jv_cv2 AS SELECT JSON_DUALITY_OBJECT('_id': id, 'a': a) FROM t_cv"
     expect: valid
     engines: { mysql: { since: "9.4" } }
-  - sql: "CREATE JSON DUALITY VIEW jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id, 'a': a) FROM t_cv"
+  - sql: "CREATE JSON DUALITY VIEW jv_cv2 AS SELECT JSON_DUALITY_OBJECT('_id': id, 'a': a) FROM t_cv"
     expect: invalid
     engines: { mysql: { until: "9.4" }, mariadb: {} }
   - sql: "CREATE OR REPLACE SQL SECURITY INVOKER JSON RELATIONAL DUALITY VIEW jv_cv AS SELECT JSON_DUALITY_OBJECT(WITH (INSERT, UPDATE, DELETE) '_id': id, 'b': b) FROM t_cv"
     expect: valid
     engines: { mysql: { since: "9.4" } }
-  - sql: "CREATE JSON DUALITY VIEW IF NOT EXISTS jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
+  - sql: "CREATE JSON DUALITY VIEW IF NOT EXISTS jv_cv2 AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
     expect: valid
     engines: { mysql: { since: "9.4" } }
-  - sql: "CREATE JSON DUALITY VIEW jv_cv (c) AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
+  - sql: "CREATE JSON DUALITY VIEW jv_cv2 (c) AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
     expect: semantic-error
     engines: { mysql: { since: "9.4" } }
+  - sql: "CREATE JSON DUALITY VIEW jv_cv2 AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv WITH CHECK OPTION"
+    expect: semantic-error
+    engines: { mysql: { since: "9.4" } }
+  - sql: "CREATE OR REPLACE JSON DUALITY VIEW IF NOT EXISTS jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
+    expect: invalid
+    engines: { mysql: { since: "9.4" } }
+  - sql: "ALTER JSON DUALITY VIEW jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id, 'a': a) FROM t_cv"
+    expect: valid
+    engines: { mysql: { since: "9.4" } }
+  - sql: "CREATE JSON DUALITY VIEW jv_cv2 AS SELECT JSON_DUALITY_OBJECT(WITH (NO UPDATE) '_id': id) FROM t_cv"
+    expect: valid
+    engines: { mysql: { since: "9.6" } }
   - sql: CREATE MATERIALIZED VIEW mv_cv AS SELECT id FROM t_cv
     expect: valid
+    engines: { mysql: { since: "9.5" } }
+  - sql: CREATE MATERIALIZED ALGORITHM = MERGE VIEW mv_cv AS SELECT id FROM t_cv
+    expect: invalid
+    engines: { mysql: { since: "9.5" } }
+  - sql: CREATE MATERIALIZED VIEW mv_cv AS SELECT id FROM t_cv WITH CHECK OPTION
+    expect: semantic-error
     engines: { mysql: { since: "9.5" } }
   - sql: CREATE OR REPLACE ALGORITHM = MERGE MATERIALIZED DEFINER = CURRENT_USER VIEW mv_cv AS SELECT id, a FROM t_cv
     expect: valid
     engines: { mysql: { since: "9.5" } }
-  - sql: "CREATE MATERIALIZED JSON DUALITY VIEW jv_cv AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
+  - sql: "CREATE MATERIALIZED JSON DUALITY VIEW jv_cv2 AS SELECT JSON_DUALITY_OBJECT('_id': id) FROM t_cv"
     expect: valid
     engines: { mysql: { since: "9.5" } }
   - sql: ALTER MATERIALIZED VIEW v_cv AS SELECT id FROM t_cv
@@ -264,6 +332,18 @@ examples:
   - sql: CREATE UNLOGGED VIEW v_cv2 AS SELECT 1 AS c
     expect: invalid
     engines: { postgresql: {} }
+  - sql: CREATE GLOBAL TEMP VIEW v_cv2 AS SELECT 1 AS c
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE LOCAL TEMPORARY VIEW v_cv2 AS SELECT 1 AS c
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE RECURSIVE VIEW v_cv2 (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v_cv2 WHERE n < 5 WITH CHECK OPTION
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: CREATE TEMP MATERIALIZED VIEW mv_cv2 AS SELECT 1
+    expect: invalid
+    engines: { postgresql: {} }
   - sql: ALTER VIEW v_cv ALTER COLUMN a SET DEFAULT 0, OWNER TO CURRENT_USER
     expect: valid
     engines: { postgresql: {} }
@@ -286,6 +366,18 @@ examples:
     expect: invalid
     engines: { postgresql: { until: "13" } }
   - sql: ALTER VIEW v_cv ADD COLUMN c int
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: ALTER VIEW v_cv OWNER TO CURRENT_ROLE
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: ALTER VIEW v_cv OWNER TO CURRENT_ROLE
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: ALTER VIEW v_cv OWNER TO CURRENT_USER, RENAME TO v_cv9
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: ALTER VIEW v_cv DEPENDS ON EXTENSION plpgsql
     expect: invalid
     engines: { postgresql: {} }
   - sql: ALTER VIEW v_cv AS SELECT 1
@@ -315,6 +407,9 @@ examples:
   - sql: REFRESH MATERIALIZED VIEW mv_cv WITH NO DATA
     expect: valid
     engines: { postgresql: {} }
+  - sql: REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cv WITH NO DATA
+    expect: semantic-error
+    engines: { postgresql: {} }
   - sql: ALTER MATERIALIZED VIEW mv_cv ALTER COLUMN id SET STATISTICS 100, CLUSTER ON mv_cv_id
     expect: valid
     engines: { postgresql: {} }
@@ -324,6 +419,18 @@ examples:
   - sql: ALTER MATERIALIZED VIEW mv_cv ALTER b SET STORAGE EXTERNAL
     expect: valid
     engines: { postgresql: {} }
+  - sql: ALTER MATERIALIZED VIEW mv_cv ALTER b SET STORAGE DEFAULT
+    expect: valid
+    engines: { postgresql: { since: "16" } }
+  - sql: ALTER MATERIALIZED VIEW mv_cv ALTER b SET STORAGE DEFAULT
+    expect: invalid
+    engines: { postgresql: { until: "16" } }
+  - sql: ALTER MATERIALIZED VIEW mv_cv ALTER b SET STATISTICS DEFAULT
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: ALTER MATERIALIZED VIEW mv_cv ALTER b SET STATISTICS DEFAULT
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
   - sql: ALTER MATERIALIZED VIEW mv_cv ALTER b SET COMPRESSION pglz
     expect: valid
     engines: { postgresql: { since: "14" } }
@@ -336,6 +443,12 @@ examples:
   - sql: ALTER MATERIALIZED VIEW mv_cv SET ACCESS METHOD heap
     expect: invalid
     engines: { postgresql: { until: "15" } }
+  - sql: ALTER MATERIALIZED VIEW mv_cv SET ACCESS METHOD DEFAULT
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: ALTER MATERIALIZED VIEW mv_cv SET ACCESS METHOD DEFAULT
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
   - sql: ALTER MATERIALIZED VIEW IF EXISTS mv_cv RENAME TO mv_cv_new
     expect: valid
     engines: { postgresql: {} }
@@ -351,6 +464,12 @@ examples:
   - sql: ALTER MATERIALIZED VIEW mv_cv NO DEPENDS ON EXTENSION plpgsql
     expect: invalid
     engines: { postgresql: { until: "13" } }
+  - sql: ALTER MATERIALIZED VIEW mv_cv DEPENDS ON EXTENSION plpgsql
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER MATERIALIZED VIEW IF EXISTS mv_cv DEPENDS ON EXTENSION plpgsql
+    expect: invalid
+    engines: { postgresql: {} }
   - sql: ALTER MATERIALIZED VIEW ALL IN TABLESPACE pg_default SET TABLESPACE pg_default NOWAIT
     expect: valid
     engines: { postgresql: {} }
@@ -371,6 +490,21 @@ examples:
     engines: { postgresql: {} }
   - sql: CREATE RULE r_cv AS ON TRUNCATE TO t_cv DO INSTEAD NOTHING
     expect: invalid
+    engines: { postgresql: {} }
+  - sql: CREATE RULE r_cv AS ON UPDATE TO t_cv DO ALSO TABLE t_cv
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE RULE r_cv AS ON INSERT TO v_cv DO INSTEAD ()
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE RULE r_cv AS ON INSERT TO v_cv DO INSTEAD (;;)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE RULE r_cv AS ON UPDATE TO t_cv DO ALSO ((SELECT 1); NOTIFY ch_cv)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CREATE RULE r_cv AS ON INSERT TO mv_cv DO INSTEAD NOTHING
+    expect: semantic-error
     engines: { postgresql: {} }
   - sql: ALTER RULE "_RETURN" ON v_cv RENAME TO r_cv
     expect: semantic-error
@@ -401,6 +535,27 @@ examples:
   - sql: CREATE VIEW v_cv2 WITH NOLOCK AS SELECT 1 AS c
     expect: invalid
     engines: { sqlserver: {} }
+  - sql: "CREATE VIEW #v_cv2 AS SELECT 1 AS c"
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: CREATE VIEW v_cv2 (c) AS SELECT 1 AS c, 2 AS d
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: CREATE VIEW dbspecs.dbo.v_cv2 AS SELECT 1 AS c
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: DROP VIEW dbspecs.dbo.v_cv
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: CREATE VIEW v_cv2 AS SELECT id FROM dbo.t_cv ORDER BY id OFFSET 0 ROWS
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE VIEW v_cv2 AS SELECT TOP (1) WITH TIES id FROM dbo.t_cv ORDER BY id
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: CREATE VIEW v_cv2 AS SELECT * FROM (VALUES (1, 2)) AS x (a, b)
+    expect: valid
+    engines: { sqlserver: {} }
   - sql: DROP VIEW IF EXISTS v_cv, dbo.v_missing
     expect: valid
     engines: { sqlserver: {} }
@@ -417,6 +572,15 @@ examples:
     engines: { sqlite: {} }
   - sql: CREATE VIEW v_cv2 AS SELECT ?
     expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: CREATE VIEW v_cv2 (x, y, z) AS SELECT id, a FROM t_cv
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: CREATE VIEW v_cv2 (x COLLATE nocase) AS SELECT id FROM t_cv
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: CREATE VIEW v_cv2 (x DESC) AS SELECT id FROM t_cv
+    expect: invalid
     engines: { sqlite: {} }
   - sql: ALTER TABLE v_cv RENAME TO v_cv2
     expect: invalid

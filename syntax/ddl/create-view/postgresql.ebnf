@@ -7,6 +7,7 @@ statement ::= create_view | alter_view | create_matview | alter_matview | refres
             | create_rule | alter_rule | drop_rule
 
 /* a recursive view needs its column list; options: check_option, security_barrier, security_invoker (15) */
+/* UNLOGGED parses but always fails (views have no storage), so it is left out */
 create_view ::= 'CREATE' ( 'OR' 'REPLACE' )? temp?
                 ( 'RECURSIVE' 'VIEW' view_name column_list | 'VIEW' view_name column_list? )
                 ( 'WITH' options )? 'AS' query check_option?
@@ -73,12 +74,14 @@ refresh_matview ::= 'REFRESH' 'MATERIALIZED' 'VIEW' 'CONCURRENTLY'? view_name ( 
 
 drop_view ::= 'DROP' 'MATERIALIZED'? 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'CASCADE' | 'RESTRICT' )?
 
-/* rules rewrite queries on a table or view: DO INSTEAD NOTHING, or one or more actions */
+/* rules rewrite queries on a table or view: DO INSTEAD NOTHING, or actions in parentheses separated by semicolons
+   (empty actions allowed, () is the same as NOTHING) */
 create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' identifier 'AS' 'ON' ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' )
                 'TO' view_name ( 'WHERE' expression )? 'DO' ( 'ALSO' | 'INSTEAD' )?
-                ( 'NOTHING' | rule_action | '(' rule_action ( ';' rule_action )* ')' )
+                ( 'NOTHING' | rule_action | '(' rule_action? ( ';' rule_action? )* ')' )
 
-rule_action ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'NOTIFY' | 'VALUES' | 'WITH' ) tokens
+rule_action ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'NOTIFY' | 'VALUES' | 'WITH' | 'TABLE' ) tokens
+              | '(' tokens ')' tokens?
 
 alter_rule ::= 'ALTER' 'RULE' identifier 'ON' view_name 'RENAME' 'TO' identifier
 

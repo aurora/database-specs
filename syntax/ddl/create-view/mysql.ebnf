@@ -22,15 +22,15 @@ view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
               ( 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )?
               /* @since 9.4 */ ( 'JSON' 'RELATIONAL'? 'DUALITY' )?
 
-/* 'user'@'host', CURRENT_USER, CURRENT_USER() */
+/* 'user'@'host', CURRENT_USER, CURRENT_USER(); CURRENT_ROLE here is an account name, not the active role */
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
 
 view_name ::= identifier ( '.' identifier )?
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
-/* WITH (CTE) since 8.0, TABLE / VALUES statements since 8.0.19 */
-query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES' ) tokens
+/* WITH (CTE) since 8.0, TABLE / VALUES statements since 8.0.19 (VALUES needs ROW(...): VALUES (1, 2) is a syntax error) */
+query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ ( 'VALUES' 'ROW' ) ) tokens
         | '(' tokens ')' tokens?
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

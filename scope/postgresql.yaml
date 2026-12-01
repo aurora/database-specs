@@ -216,10 +216,13 @@ rules:
             "docs:SQL Commands: ALTER TABLE"]
     status: covered
     specs: ["syntax:ddl.alter-table"]
+  - match: ["sql:AlterTableStmt: ALTER VIEW *", "sql:AlterTableStmt: ALTER MATERIALIZED VIEW *"]
+    status: covered
+    specs: ["syntax:ddl.create-view"]
   - match: ["sql:AlterTableStmt: *", "sql:index_partition_cmd: *", "sql:RenameStmt: ALTER INDEX *", "docs:SQL Commands: ALTER INDEX",
             "sql:AlterObjectSchemaStmt: *", "sql:AlterObjectDependsStmt: *"]
     status: open
-    reason: "ALTER for the other relation kinds (index, view, materialized view, sequence, foreign table) and SET SCHEMA / DEPENDS ON EXTENSION of other objects: syntax ddl.alter-table describes ALTER TABLE only."
+    reason: "ALTER for the other relation kinds (index, sequence, foreign table) and SET SCHEMA / DEPENDS ON EXTENSION of other objects: syntax ddl.alter-table describes ALTER TABLE only."
   - match: ["sql:CreateStmt: *", "sql:CreateAsStmt: *", "sql:OptTemp: *", "sql:OptTempTableName: *", "sql:OptInherit: *", "sql:OptWith: *",
             "sql:OnCommitOption: *", "sql:OptTableSpace: *", "sql:OptTypedTableElementList: *", "sql:table_access_method_clause: *",
             "sql:PartitionSpec: *", "sql:part_elem: *", "sql:PartitionBoundSpec: *", "sql:PartitionRangeDatum: *", "sql:partbound_datum: *",

@@ -218,8 +218,9 @@ rules:
     specs: ["query:introspection.list-tables", "query:introspection.list-columns", "operation:introspection.table-ddl"]
   - match: ["docs:SQL commands / Schema management: *SOURCE*", "docs:SQL commands / Schema management: *MATERIALIZED VIEW*",
             "docs:SQL commands / Schema management: *MV*", "buddy:Queue"]
-    status: open
-    reason: "Kafka sources and materialized views (Buddy): SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation."
+    status: planned
+    roadmap: ddl.kafka-integration
+    reason: "SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation."
   - match: ["docs-page:Searching/Conversational_search: *", "buddy:ConversationalSearch"]
     status: open
     reason: "Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet."

@@ -15,6 +15,7 @@ targets:
   - { id: mysql-9.1,      engine: mysql,      image: docker.io/library/mysql:9.1, tier: extended }
   - { id: mysql-9.4,      engine: mysql,      image: docker.io/library/mysql:9.4, tier: extended }
   - { id: mysql-9.5,      engine: mysql,      image: docker.io/library/mysql:9.5, tier: extended }
+  - { id: mysql-9.6,      engine: mysql,      image: docker.io/library/mysql:9.6, tier: extended }
   - { id: postgresql-11,  engine: postgresql, image: docker.io/library/postgres:11, tier: extended }
   - { id: postgresql-12,  engine: postgresql, image: docker.io/library/postgres:12, tier: extended }
   - { id: postgresql-13,  engine: postgresql, image: docker.io/library/postgres:13 }

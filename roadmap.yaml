@@ -89,6 +89,12 @@ items:
     kind: syntax
     title: Bulk import / export statements (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT)
     priority: low
+  - id: ddl.kafka-integration
+    kind: syntax
+    title: Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW)
+    priority: low
+    engines: [manticore]
+    notes: ["Manticore Buddy feature: a materialized view pipes a Kafka source into a table (... TO <table> AS SELECT ... FROM <source>); not a query view, so it is not part of ddl.create-view. Testing needs a Kafka broker container."]
   - id: ddl.create-event
     kind: syntax
     title: CREATE / ALTER / DROP EVENT (schedule grammar)

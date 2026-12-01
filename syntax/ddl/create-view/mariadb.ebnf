@@ -17,15 +17,16 @@ view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
               ( 'DEFINER' '=' user )?
               ( 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )?
 
-/* 'user'@'host', a role name, CURRENT_USER, CURRENT_ROLE */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE'
+/* 'user'@'host', a role name, CURRENT_USER, CURRENT_ROLE (both with optional parentheses) */
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE' ( '(' ')' )?
 
 view_name ::= identifier ( '.' identifier )?
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
-/* VALUES (1, 2): table value constructor */
-query ::= ( 'SELECT' | 'WITH' | 'VALUES' ) tokens
+/* VALUES (1, 2): table value constructor (no ROW keyword) */
+query ::= ( 'SELECT' | 'WITH' ) tokens
+        | 'VALUES' '(' tokens ')' tokens?
         | '(' tokens ')' tokens?
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

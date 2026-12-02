@@ -134,10 +134,6 @@ items:
     title: MERGE (WHEN MATCHED / NOT MATCHED actions)
     priority: medium
     engines: [postgresql, sqlserver]
-  - id: ddl.comment-on
-    kind: syntax
-    title: Object and column comments (COMMENT ON, sp_addextendedproperty, COMMENT '...' clauses)
-    priority: medium
   - id: ddl.create-type
     kind: syntax
     title: CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types)

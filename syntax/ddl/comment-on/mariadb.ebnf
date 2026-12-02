@@ -1,0 +1,28 @@
+/* MariaDB - setting comments (10.3 - 12.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
+   This grammar describes the ALTER forms that change the comment of an existing object; the other clauses of these
+   statements are in ddl.alter-table / ddl.create-routine / ddl.create-event.
+   Built-ins: identifier, string_literal, tokens. */
+
+statement ::= alter_table | alter_routine | alter_event | /* @since 10.5 */ alter_database
+
+/* a column comment is part of the column definition: MODIFY / CHANGE must repeat the whole definition (type,
+   NULL / NOT NULL, DEFAULT, ...), anything left out is dropped */
+alter_table ::= 'ALTER' 'TABLE' table_name comment_action ( ',' comment_action )*
+
+comment_action ::= 'COMMENT' '='? string_literal
+                 | 'MODIFY' 'COLUMN'? identifier tokens 'COMMENT' string_literal tokens?
+                 | 'CHANGE' 'COLUMN'? identifier identifier tokens 'COMMENT' string_literal tokens?
+
+alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) table_name characteristic+
+
+characteristic ::= 'COMMENT' string_literal
+                 | 'LANGUAGE' 'SQL'
+                 | 'CONTAINS' 'SQL' | 'NO' 'SQL' | 'READS' 'SQL' 'DATA' | 'MODIFIES' 'SQL' 'DATA'
+                 | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
+
+alter_event ::= 'ALTER' 'EVENT' table_name 'COMMENT' string_literal
+
+table_name ::= identifier ( '.' identifier )?
+
+/* database comments since 10.5; without a name the default database */
+alter_database ::= 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier? 'COMMENT' '='? string_literal

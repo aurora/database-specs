@@ -70,12 +70,12 @@ rules:
     reason: "Seed and increment of IDENTITY columns in the reconstructed CREATE TABLE (list-columns only reads is_identity)."
   - match: ["object:procedure: sys.sp_addextendedproperty"]
     status: covered
-    specs: ["operation:introspection.table-ddl", "operation:introspection.routine-ddl", "operation:introspection.view-ddl"]
-    reason: "Emitted by the DDL reconstructions for comments; editing comments is planned (ddl.comment-on)."
+    specs: ["syntax:ddl.comment-on", "operation:introspection.table-ddl", "operation:introspection.routine-ddl", "operation:introspection.view-ddl"]
+    reason: "Comments are extended properties (syntax ddl.comment-on); the DDL reconstructions emit them."
   - match: ["object:procedure: sys.sp_updateextendedproperty",
             "object:procedure: sys.sp_dropextendedproperty"]
-    status: planned
-    roadmap: ddl.comment-on
+    status: covered
+    specs: ["syntax:ddl.comment-on"]
   - match: ["object:*"]
     status: planned
     roadmap: lexical.system-objects

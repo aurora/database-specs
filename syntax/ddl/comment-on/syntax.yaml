@@ -1,0 +1,375 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.comment-on
+title: Object and column comments
+description: >
+  Setting and removing the comment of an existing object: COMMENT ON (PostgreSQL), extended properties
+  (SQL Server, property MS_Description by convention) and the COMMENT clauses of ALTER statements (MySQL,
+  MariaDB, which have no statement of their own for comments). Comments given at creation time are part of
+  the CREATE grammars (ddl.create-table, ddl.create-index, ddl.create-schema).
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "No COMMENT ON. Table comment: ALTER TABLE t COMMENT = '...'; column comment: MODIFY / CHANGE with the complete column definition (whatever is left out, e.g. DEFAULT or NOT NULL, is dropped); index comment: only by dropping and re-adding the index; routine comment: ALTER PROCEDURE / FUNCTION ... COMMENT; event comment: ALTER EVENT ... COMMENT."
+      - "An empty string removes a comment; NULL is a syntax error. The comment is one string literal (adjacent literals are a syntax error)."
+      - "The grammar does not check the column definition of MODIFY / CHANGE (described in ddl.alter-table)."
+    sources: [{ evidence: tested }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL, plus database comments with ALTER DATABASE [name] COMMENT [=] '...' since 10.5 (without a name: the default database)."
+    sources: [{ evidence: tested }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "COMMENT ON <object type> <name> IS '...' | NULL; NULL or an empty string removes the comment. One object per statement, no IF EXISTS. The same object types on 11 - 18."
+      - "COLUMN needs the table name (table.column). TABLE accepts only tables (a view needs VIEW, an index INDEX). Functions, procedures and routines may leave out the argument list when the name is unique; aggregates need it ((*) for argument-less ones)."
+      - "COMMENT ON DATABASE with an unknown name only warns. Comments on databases, roles and tablespaces are shared objects (visible from every database)."
+      - "A comment string may continue as a second literal on the next line (SQL standard continuation); on the same line that is a syntax error. Dollar-quoted strings are accepted (not tokenized by the grammar checks)."
+    sources: [{ evidence: tested }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "Comments are extended properties: sp_addextendedproperty (fails when the property exists), sp_updateextendedproperty (fails when it does not), sp_dropextendedproperty. Tools use the property name MS_Description; read them with fn_listextendedproperty or sys.extended_properties."
+      - "The object is given as levels: none (the database), SCHEMA s, then TABLE / VIEW / PROCEDURE / FUNCTION ... o, then COLUMN / INDEX / CONSTRAINT / TRIGGER / PARAMETER x. Missing levels or unknown objects are errors at execution."
+      - "Arguments are constants, variables or bare names, not expressions. Positional arguments must come before named ones (error 119)."
+    sources: [{ evidence: tested }]
+
+not_applicable:
+  sqlite: "No object comments. The schema keeps the original CREATE statement text, including SQL comments inside it."
+  manticore: "No object comments: comment = '...' is accepted by CREATE / ALTER TABLE like any unknown option and not stored (observed manticore:latest, 2026-12)."
+  sphinx: "No object comments."
+
+setup:
+  mysql: &mysql_setup
+    - "CREATE TABLE t_co (id int PRIMARY KEY, a int NOT NULL DEFAULT 0, b varchar(10), KEY i_a (a))"
+    - "CREATE PROCEDURE p_co() SELECT 1"
+    - "CREATE FUNCTION f_co() RETURNS int DETERMINISTIC RETURN 1"
+    - "CREATE EVENT e_co ON SCHEDULE EVERY 1 DAY DISABLE DO SELECT 1"
+  mariadb: *mysql_setup
+  postgresql:
+    - "CREATE TABLE t_co (id int PRIMARY KEY, a int CONSTRAINT ck_a CHECK (a > 0), b text)"
+    - "CREATE INDEX i_a ON t_co (a)"
+    - "CREATE VIEW v_co AS SELECT id, a FROM t_co"
+    - "CREATE MATERIALIZED VIEW mv_co AS SELECT id FROM t_co"
+    - "CREATE SEQUENCE s_co"
+    - "CREATE SCHEMA sc_co"
+    - "CREATE TYPE ty_co AS ENUM ('a', 'b')"
+    - "CREATE DOMAIN dm_co AS int CONSTRAINT ck_dm CHECK (VALUE > 0)"
+    - "CREATE FUNCTION f_co(int, text) RETURNS int LANGUAGE sql AS 'SELECT 1'"
+    - "CREATE PROCEDURE p_co() LANGUAGE sql AS 'SELECT 1'"
+    - "CREATE AGGREGATE ag_co (int) (sfunc = int4pl, stype = int)"
+    - "CREATE FUNCTION trf_co() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'"
+    - "CREATE TRIGGER tr_co BEFORE INSERT ON t_co FOR EACH ROW EXECUTE PROCEDURE trf_co()"
+    - "CREATE RULE r_co AS ON INSERT TO v_co DO INSTEAD NOTHING"
+    - "CREATE POLICY po_co ON t_co USING (true)"
+    - "CREATE STATISTICS st_co ON id, a FROM t_co"
+  sqlserver:
+    - "CREATE TABLE dbo.t_co (id int PRIMARY KEY, a int)"
+    - "CREATE VIEW dbo.v_co AS SELECT id, a FROM dbo.t_co"
+    - "EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'old', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co'"
+cleanup:
+  mysql: &mysql_cleanup ["DROP EVENT IF EXISTS e_co", "DROP PROCEDURE IF EXISTS p_co", "DROP FUNCTION IF EXISTS f_co", "DROP TABLE IF EXISTS t_co"]
+  mariadb:
+    - "DROP EVENT IF EXISTS e_co"
+    - "DROP PROCEDURE IF EXISTS p_co"
+    - "DROP FUNCTION IF EXISTS f_co"
+    - "DROP TABLE IF EXISTS t_co"
+    - { sql: "ALTER DATABASE COMMENT = ''", since: "10.5" }
+  postgresql:
+    - "DROP TABLE IF EXISTS t_co CASCADE"
+    - "DROP SEQUENCE IF EXISTS s_co"
+    - "DROP SCHEMA IF EXISTS sc_co"
+    - "DROP TYPE IF EXISTS ty_co"
+    - "DROP DOMAIN IF EXISTS dm_co"
+    - "DROP FUNCTION IF EXISTS f_co(int, text)"
+    - "DROP PROCEDURE IF EXISTS p_co()"
+    - "DROP AGGREGATE IF EXISTS ag_co(int)"
+    - "DROP FUNCTION IF EXISTS trf_co() CASCADE"
+  sqlserver:
+    - "DROP VIEW IF EXISTS dbo.v_co"
+    - "DROP TABLE IF EXISTS dbo.t_co"
+    - "EXEC sp_dropextendedproperty @name = N'Note'"
+    - "EXEC sp_dropextendedproperty @name = N'Version', @level0type = N'SCHEMA', @level0name = N'dbo'"
+
+examples:
+  # --- across engines ---------------------------------------------------------------
+  - sql: COMMENT ON TABLE t_co IS 'orders'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS 'orders'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: ALTER TABLE t_co COMMENT = 'orders'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = 'orders'
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+
+  # --- MySQL / MariaDB ----------------------------------------------------------------
+  - sql: ALTER TABLE t_co COMMENT 'orders'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE dbspecs.t_co COMMENT = ''
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = NULL
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = 'a' 'b'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co MODIFY a int NOT NULL DEFAULT 0 COMMENT 'amount'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co MODIFY COLUMN b varchar(10) COMMENT 'label' NULL, COMMENT = 'orders'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co CHANGE COLUMN a a int NOT NULL DEFAULT 0 COMMENT 'amount'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co ALTER COLUMN a COMMENT 'amount'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co ALTER INDEX i_a COMMENT 'by amount'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co MODIFY a COMMENT 'amount'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER PROCEDURE p_co COMMENT 'report'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER FUNCTION f_co COMMENT 'one' SQL SECURITY INVOKER
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER PROCEDURE p_co COMMENT = 'report'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER PROCEDURE p_missing COMMENT 'report'
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER EVENT e_co COMMENT 'nightly'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER DATABASE COMMENT = 'specs'
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER SCHEMA dbspecs COMMENT 'specs'
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER DATABASE dbspecs COMMENT = 'specs'
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "10.5" } }
+  - sql: ALTER VIEW v_co COMMENT 'x'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- PostgreSQL -----------------------------------------------------------------------
+  - sql: COMMENT ON TABLE public.t_co IS E'orders\nper day'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS ''
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON COLUMN t_co.a IS 'amount'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON COLUMN public.t_co.a IS 'amount'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON COLUMN t_co IS 'amount'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON VIEW v_co IS 'v'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE v_co IS 'v'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON VIEW t_co IS 'v'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON COLUMN v_co.a IS 'amount'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON MATERIALIZED VIEW mv_co IS 'mv'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON INDEX i_a IS 'by amount'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON SEQUENCE s_co IS 'ids'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON SCHEMA sc_co IS 'sc'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TYPE ty_co IS 'state'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON DOMAIN dm_co IS 'positive'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON DOMAIN ty_co IS 'state'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON CONSTRAINT ck_a ON t_co IS 'positive'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON CONSTRAINT ck_dm ON DOMAIN dm_co IS 'positive'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON FUNCTION f_co(int, text) IS 'f'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON FUNCTION f_co IS 'f'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON FUNCTION f_co(text) IS 'f'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON PROCEDURE p_co() IS 'p'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON ROUTINE p_co IS 'p'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON AGGREGATE ag_co (int) IS 'sum'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON AGGREGATE ag_co (*) IS 'sum'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TRIGGER tr_co ON t_co IS 'tr'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON RULE r_co ON v_co IS 'r'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON POLICY po_co ON public.t_co IS 'po'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON STATISTICS st_co IS 'st'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON OPERATOR + (int, int) IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON OPERATOR - (NONE, int) IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TYPE character varying(10) IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON CAST (int AS bigint) IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON CAST (int AS text) IS NULL
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON OPERATOR CLASS int4_ops USING btree IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TEXT SEARCH CONFIGURATION english IS NULL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON LARGE OBJECT 999999 IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TRANSFORM FOR int LANGUAGE sql IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON ROLE r_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLESPACE ts_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON SUBSCRIPTION su_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON DATABASE db_missing_co IS 'x'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_missing IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE IF EXISTS t_co IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co, v_co IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS 1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS 'a' 'b'
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- SQL Server -----------------------------------------------------------------------
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'amount', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'COLUMN', @level2name = N'a'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXECUTE sys.sp_updateextendedproperty @name = 'MS_Description', @value = 'orders', @level0type = 'SCHEMA', @level0name = 'dbo', @level1type = 'TABLE', @level1name = 't_co'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_dropextendedproperty N'MS_Description', N'SCHEMA', N'dbo', N'TABLE', N't_co'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty N'MS_Description', N'view', N'SCHEMA', dbo, N'VIEW', v_co
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty N'MS_Description', @value = NULL, @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'VIEW', @level1name = N'v_co', @level2type = N'COLUMN', @level2name = N'id'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @level0type = N'SCHEMA', @level0name = N'dbo', @value = 42, @name = N'Version'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: sp_addextendedproperty @name = N'Note', @value = N'database level'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'orders', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co'
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_updateextendedproperty @name = N'Missing', @value = N'x', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co'
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'x', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_missing'
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'x', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE'
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @value = N'x', N'MS_Description'
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description' @value = N'x'
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty (N'MS_Description', N'x')
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty N'p_' + N'x', N'v'
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_dropextendedproperty @name = N'MS_Description', @value = N'x'
+    expect: invalid
+    engines: { sqlserver: {} }

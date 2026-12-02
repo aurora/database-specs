@@ -32,8 +32,8 @@ rules:
     status: planned
     roadmap: admin.user-management
   - match: ["sql:object_type_name: DATABASE"]
-    status: planned
-    roadmap: ddl.comment-on
+    status: covered
+    specs: ["syntax:ddl.comment-on"]
     reason: "Only used by COMMENT ON / SECURITY LABEL ON DATABASE."
   - match: ["func:PG_CANCEL_BACKEND", "func:PG_TERMINATE_BACKEND"]
     status: covered
@@ -300,8 +300,8 @@ rules:
     roadmap: ddl.create-type
     reason: "Syntax planned; query:introspection.list-types already lists the objects."
   - match: ["sql:CommentStmt: *", "sql:comment_*", "docs:SQL Commands: COMMENT"]
-    status: planned
-    roadmap: ddl.comment-on
+    status: covered
+    specs: ["syntax:ddl.comment-on"]
   - match: ["sql:CreateExtensionStmt: *", "sql:create_extension_opt_item: *", "sql:AlterExtensionStmt: *", "sql:AlterExtensionContentsStmt: *",
             "sql:alter_extension_opt_item: *", "sql:drop_type_name: EXTENSION", "sql:add_drop: *", "docs:SQL Commands: *EXTENSION"]
     status: planned

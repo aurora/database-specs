@@ -1,0 +1,29 @@
+/* PostgreSQL - COMMENT ON (11 - 18): sets or removes (IS NULL, IS '') the comment of one object.
+   Built-ins: identifier, string_literal, integer, number, tokens. */
+
+statement ::= 'COMMENT' 'ON' object 'IS' ( string_literal | 'NULL' )
+
+object ::= ( 'TABLE' | 'VIEW' | 'MATERIALIZED' 'VIEW' | 'FOREIGN' 'TABLE' | 'INDEX' | 'SEQUENCE' | 'COLLATION' | 'CONVERSION'
+           | 'STATISTICS' | 'TEXT' 'SEARCH' ( 'CONFIGURATION' | 'DICTIONARY' | 'PARSER' | 'TEMPLATE' ) ) qualified_name
+         /* COLUMN needs table.column (or schema.table.column) */
+         | 'COLUMN' identifier '.' identifier ( '.' identifier )?
+         | ( 'SCHEMA' | 'DATABASE' | 'ROLE' | 'TABLESPACE' | 'EXTENSION' | 'PROCEDURAL'? 'LANGUAGE' | 'ACCESS' 'METHOD'
+           | 'EVENT' 'TRIGGER' | 'FOREIGN' 'DATA' 'WRAPPER' | 'SERVER' | 'PUBLICATION' | 'SUBSCRIPTION' ) identifier
+         | ( 'TRIGGER' | 'RULE' | 'POLICY' ) identifier 'ON' qualified_name
+         | 'CONSTRAINT' identifier 'ON' 'DOMAIN'? qualified_name
+         | ( 'TYPE' | 'DOMAIN' ) type_name
+         /* the argument list may be left out when the name is unique */
+         | ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) qualified_name ( '(' tokens? ')' )?
+         | 'AGGREGATE' qualified_name '(' ( '*' | tokens ) ')'
+         | 'OPERATOR' operator_name '(' ( type_name | 'NONE' ) ',' ( type_name | 'NONE' ) ')'
+         | 'OPERATOR' ( 'CLASS' | 'FAMILY' ) qualified_name 'USING' identifier
+         | 'CAST' '(' type_name 'AS' type_name ')'
+         | 'TRANSFORM' 'FOR' type_name 'LANGUAGE' identifier
+         | 'LARGE' 'OBJECT' integer
+
+qualified_name ::= identifier ( '.' identifier )?
+
+/* type names: int, character varying(10), integer[], public.my_type ... */
+type_name ::= identifier ( '.' identifier )? tokens?
+
+operator_name ::= ( identifier '.' )? tokens

@@ -1,0 +1,14 @@
+/* Manticore - transaction control: BEGIN / START TRANSACTION, COMMIT, ROLLBACK (real-time tables; one table per
+   transaction), autocommit, LOCK / UNLOCK TABLES. Built-ins: identifier, integer. */
+
+statement ::= begin | 'COMMIT' | 'ROLLBACK' | set_autocommit | lock_tables | 'UNLOCK' 'TABLES'
+
+begin ::= 'BEGIN' | 'START' 'TRANSACTION'
+
+/* only 0 / 1 / TRUE / FALSE work: any other value (ON, 'ON', DEFAULT, any word or string) is accepted and turns
+   autocommit off; '-'? so that -1 reaches the value check. @@autocommit is accepted without effect, GLOBAL is an error */
+set_autocommit ::= 'SET' 'SESSION'? 'AUTOCOMMIT' ( '=' | ':' '=' ) ( '-'? integer | 'TRUE' | 'FALSE' )
+
+/* READ blocks writes to the table from every session (also the locking one); WRITE is accepted without observed
+   effect; locks end with the session */
+lock_tables ::= 'LOCK' 'TABLES' identifier ( 'READ' | 'WRITE' ) ( ',' identifier ( 'READ' | 'WRITE' ) )*

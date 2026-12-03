@@ -1,0 +1,8 @@
+/* Sphinx - transaction control: BEGIN / START TRANSACTION, COMMIT, ROLLBACK on real-time indexes, autocommit.
+   Built-ins: integer. */
+
+statement ::= 'BEGIN' | 'START' 'TRANSACTION' | 'COMMIT' | 'ROLLBACK' | set_autocommit
+
+/* only 0 / 1 / TRUE / FALSE work (2.2 turns autocommit off for ON / OFF / strings; 3.x rejects ON). SET SESSION AUTOCOMMIT
+   is a syntax error in 2.2 and ignored in 3.x, SET GLOBAL AUTOCOMMIT and @@autocommit do nothing or fail */
+set_autocommit ::= 'SET' 'AUTOCOMMIT' '=' ( '-'? integer | 'TRUE' | 'FALSE' )

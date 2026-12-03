@@ -249,7 +249,7 @@ rules:
   - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:joined_table*", "sql:table_factor: *",
             "sql:from_clause: *", "sql:from_tables: *",
             "sql:where_clause: *", "sql:opt_where_clause: *", "sql:group_clause: *", "sql:opt_group_clause: *", "sql:having_clause: *", "sql:opt_having_clause: *", "sql:order_clause: *", "sql:order_dir: *", "sql:ordering_direction: *",
-            "sql:locking_clause: *", "sql:lock_strength: *", "sql:locked_row_action: *",
+            "sql:locking_clause: *", "sql:table_locking_list: *", "sql:lock_strength: *", "sql:locked_row_action: *",
             "sql:opt_select_lock_type: *", "sql:into: *", "sql:into_clause: *", "sql:union_*", "sql:table_value_constructor: *",
             "sql:row_value*", "sql:explicit_table: *", "sql:index_hint_*", "sql:opt_tablesample_clause: *", "sql:sampling_*",
             "sql:opt_qualify_clause: *", "sql:grouping_set_list: *", "sql:empty_grouping_set: *", "sql:opt_all: *", "sql:opt_distinct: *",
@@ -301,12 +301,12 @@ rules:
             "help:Transactions: *SAVEPOINT"]
     status: planned
     roadmap: transactions.savepoints
-  - match: ["sql:begin*", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
+  - match: ["sql:begin: *", "sql:begin_stmt: *", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
             "sql:start: *", "sql:start_transaction_option: *", "sql:lock: LOCK <table_or_tables> *", "sql:unlock: UNLOCK <table_or_tables>",
-            "sql:table_locking_list: *", "sql:lock_option: *", "help:Transactions: BEGIN", "help:Transactions: COMMIT", "help:Transactions: ROLLBACK", "help:Transactions: START TRANSACTION",
+            "sql:lock_option: *", "help:Transactions: BEGIN", "help:Transactions: COMMIT", "help:Transactions: ROLLBACK", "help:Transactions: START TRANSACTION",
             "help:Transactions: LOCK TABLES", "help:Transactions: LOCK"]
-    status: planned
-    roadmap: transactions.control
+    status: covered
+    specs: ["syntax:transactions.control"]
 
   # --- planned: users and privileges ------------------------------------------------------------------------
   - match: ["sql:flush_option: PRIVILEGES", "priv:*"]
@@ -381,7 +381,7 @@ rules:
             "sql:restart_server_stmt: *", "sql:alter_instance*", "sql:lock: LOCK INSTANCE *", "sql:unlock: UNLOCK INSTANCE",
             "sql:create_srs_stmt: *", "sql:drop_srs_stmt: *", "sql:srs_attributes: *", "sql:create_masking_policy_stmt: *",
             "sql:drop_masking_policy_stmt: *", "sql:help: *", "sql:import_stmt: *",
-            "sql:xa: *", "sql:opt_one_phase: *", "sql:opt_suspend: *", "sql:opt_join_or_resume: *", "sql:opt_convert_xid: *",
+            "sql:xa: *", "sql:begin_or_start: *", "sql:opt_one_phase: *", "sql:opt_suspend: *", "sql:opt_join_or_resume: *", "sql:opt_convert_xid: *",
             "sql:opt_migrate: *", "sql:do_stmt: *", "sql:do: *",
             "help:Administration: CACHE INDEX", "help:Administration: LOAD INDEX", "help:Administration: FLUSH*",
             "help:Administration: SHUTDOWN", "help:Administration: RESTART", "help:Administration: HELP COMMAND",

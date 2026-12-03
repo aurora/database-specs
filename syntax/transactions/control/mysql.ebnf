@@ -1,0 +1,42 @@
+/* MySQL - transaction control (5.6 - 9.x): BEGIN / START TRANSACTION, COMMIT / ROLLBACK, autocommit, LOCK / UNLOCK
+   TABLES. Savepoints are in transactions.savepoints, SET TRANSACTION (isolation level, access mode) in
+   transactions.isolation-levels, XA transactions are out of scope.
+   Built-ins: identifier, unreserved_identifier, integer, number, string_literal. */
+
+statement ::= begin | start_transaction | commit | rollback | set_autocommit | lock_tables | unlock_tables
+
+/* BEGIN takes no options (START TRANSACTION does) */
+begin ::= 'BEGIN' 'WORK'?
+
+/* a comma list; options may repeat, but READ ONLY and READ WRITE exclude each other */
+start_transaction ::= 'START' 'TRANSACTION' ( ro_option ( ',' ro_option )* | rw_option ( ',' rw_option )* )?
+
+ro_option ::= consistent_snapshot | 'READ' 'ONLY'
+
+rw_option ::= consistent_snapshot | 'READ' 'WRITE'
+
+consistent_snapshot ::= 'WITH' 'CONSISTENT' 'SNAPSHOT'
+
+commit ::= 'COMMIT' 'WORK'? completion
+
+rollback ::= 'ROLLBACK' 'WORK'? completion
+
+/* AND CHAIN starts a new transaction with the same characteristics, RELEASE disconnects; both together is an error */
+completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
+             | ( 'AND' 'NO' 'CHAIN' )? ( 'NO'? 'RELEASE' )?
+
+/* 0 / 1, ON / OFF, TRUE / FALSE ('-'? so that -1 reaches the server's value check); SET autocommit = 1 commits an
+   open transaction. A backquoted name, expressions and combined SET lists also work but are not described here */
+set_autocommit ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ 'PERSIST' | /* @since 8.0 */ 'PERSIST_ONLY' )? 'AUTOCOMMIT'
+                         | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ 'PERSIST' | /* @since 8.0 */ 'PERSIST_ONLY' ) '.' )? 'AUTOCOMMIT' )
+                   ( '=' | ':' '=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
+
+/* every table used while the locks are held must be listed (also under each alias it is used with);
+   LOCK TABLES commits an open transaction. LOW_PRIORITY WRITE until 8.4 (no effect since 5.6) */
+lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )*
+
+lock_item ::= table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'? | 'WRITE' | /* @until 8.4 */ ( 'LOW_PRIORITY' 'WRITE' ) )
+
+unlock_tables ::= 'UNLOCK' ( 'TABLES' | 'TABLE' )
+
+table_name ::= unreserved_identifier ( '.' identifier )?

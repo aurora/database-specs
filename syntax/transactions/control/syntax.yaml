@@ -1,0 +1,699 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: transactions.control
+title: Transaction control
+description: >
+  Starting and ending transactions (BEGIN / START TRANSACTION with their options, COMMIT / ROLLBACK with
+  AND CHAIN / RELEASE), the autocommit switch of the session, and explicit table locks (LOCK / UNLOCK
+  TABLES, LOCK TABLE, SET CONSTRAINTS). Savepoints are in transactions.savepoints, isolation levels and SET
+  TRANSACTION in transactions.isolation-levels. Each example runs on its own autocommit connection; examples
+  that need an open transaction start one in their own setup.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "BEGIN [WORK] takes no options; START TRANSACTION takes WITH CONSISTENT SNAPSHOT and READ ONLY / READ WRITE (not both access modes). Isolation levels are set with SET TRANSACTION before the transaction."
+      - "COMMIT / ROLLBACK [WORK] [AND [NO] CHAIN] [[NO] RELEASE]: AND CHAIN starts the next transaction with the same characteristics, RELEASE closes the connection; AND CHAIN together with RELEASE is a syntax error."
+      - "autocommit (session variable, default 1): 0 / 1, ON / OFF, TRUE / FALSE, DEFAULT; other numbers and strings other than 'ON' / 'OFF' are errors. Setting it to 1 commits an open transaction; BEGIN / START TRANSACTION work in both modes. The server also takes a backquoted name, expressions and combined SET lists (not described by the grammar). Global / persisted defaults (SET GLOBAL, SET PERSIST since 8.0) are server configuration."
+      - "LOCK TABLES commits an open transaction and replaces the session's earlier locks; while locks are held only the listed tables (and aliases) can be used, and a table may be listed once per alias. UNLOCK TABLES releases them. LOW_PRIORITY WRITE is accepted without effect up to 8.0 (observed 8.0.46) and a syntax error since 8.4 (8.1 - 8.3 not tested)."
+    sources: [{ evidence: tested }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL (without PERSIST); LOCK TABLES also takes WRITE CONCURRENT and LOW_PRIORITY WRITE, and WAIT n (seconds, also decimal) / NOWAIT after the table list (how long to wait for the locks)."
+      - "BEGIN NOT ATOMIC starts a compound statement (stored-program language), not a transaction."
+    sources: [{ evidence: tested }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "BEGIN [WORK | TRANSACTION] and START TRANSACTION take transaction modes (ISOLATION LEVEL ..., READ ONLY / READ WRITE, [NOT] DEFERRABLE), separated by commas or spaces; repeated or conflicting modes are accepted (the last one wins). END is COMMIT, ABORT is ROLLBACK; outside a transaction block they only warn."
+      - "COMMIT / ROLLBACK ... AND [NO] CHAIN since 12; AND CHAIN outside a transaction block is an error."
+      - "There is no server-side autocommit setting (SET autocommit is an unknown parameter): autocommit is a client / driver mode."
+      - "LOCK [TABLE] works only inside a transaction block (ONLY t or ONLY (t) without descendant tables, t * with them; default ACCESS EXCLUSIVE; locks are held until the transaction ends). SET CONSTRAINTS changes deferrable constraints for the current transaction; outside a transaction block it only warns."
+    sources: [{ evidence: tested }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "BEGIN TRAN[SACTION] [name [WITH MARK ['description']]]; BEGIN alone starts a statement block, there is no START TRANSACTION or BEGIN WORK. Transactions nest by count (@@TRANCOUNT): COMMIT decrements it, ROLLBACK rolls back everything."
+      - "COMMIT / ROLLBACK without an open transaction are errors (3902 / 3903). The name after COMMIT is not checked; after ROLLBACK it must be the outermost transaction or a savepoint."
+      - "Autocommit is the default; SET IMPLICIT_TRANSACTIONS ON makes the next statement open a transaction that must be committed explicitly. SET XACT_ABORT ON rolls back the whole transaction on a run-time error."
+      - "BEGIN DISTRIBUTED TRANSACTION starts a transaction coordinated by MSDTC (accepted by the Linux images used for the tests). The parser also accepts a mark on it and COMMIT WORK WITH (DELAYED_DURABILITY = ...), which are not documented."
+      - "SET takes several ON / OFF options in one statement (SET XACT_ABORT, IMPLICIT_TRANSACTIONS ON). BEGIN TRAN name WITH MARK needs the name (without it: error 3901); names have at most 32 characters."
+    sources: [{ evidence: tested }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "Autocommit outside BEGIN ... COMMIT. BEGIN DEFERRED (default) / IMMEDIATE / EXCLUSIVE; transactions do not nest (BEGIN inside a transaction is an error), use savepoints for that. COMMIT / END / ROLLBACK without a transaction are errors."
+      - "No START TRANSACTION, no WORK, no AND CHAIN, no table locks (locking is per database file, see PRAGMA locking_mode). The transaction name (also a string) is ignored."
+    sources: [{ evidence: tested }]
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "Transactions cover inserts / replaces / deletes on one real-time table; there is no WORK, AND CHAIN or START TRANSACTION option. SET autocommit = 0 makes the session transactional."
+      - "Only 0 / 1 / TRUE / FALSE set autocommit: any other value (ON, 'ON', DEFAULT, any word or string) is accepted and turns autocommit OFF. SET @@autocommit / @@session.autocommit are accepted without effect, SET GLOBAL autocommit is an error (observed 25.0.0, 27.1.5, 32.1.3)."
+      - "LOCK TABLES t READ blocks writes to the table from every session, including the locking one; WRITE is accepted and had no observed effect; locks end with the session. No LOCK TABLE, aliases or READ LOCAL (observed 25.0.0 - 32.1.3)."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "Transactions on real-time indexes: BEGIN / START TRANSACTION, COMMIT, ROLLBACK, SET AUTOCOMMIT = 0 | 1 | TRUE | FALSE (2.2.11 and 3.9.1 alike). No LOCK TABLES."
+      - "2.2 turns autocommit off for ON / OFF / strings / DEFAULT, 3.x rejects ON. SET SESSION AUTOCOMMIT is a syntax error in 2.2 and ignored in 3.x; SET GLOBAL AUTOCOMMIT is an error, @@autocommit is ignored."
+    sources: [{ evidence: tested }]
+
+setup:
+  mysql: &mysql_setup
+    - "CREATE TABLE t_tx (id int PRIMARY KEY, a int)"
+    - "CREATE TABLE t_tx2 (id int)"
+  mariadb: *mysql_setup
+  postgresql:
+    - "CREATE TABLE t_tx (id int PRIMARY KEY, a int)"
+    - "CREATE TABLE t_tx2 (id int CONSTRAINT fk_tx REFERENCES t_tx DEFERRABLE)"
+  sqlserver:
+    - "CREATE TABLE dbo.t_tx (id int PRIMARY KEY, a int)"
+  sqlite:
+    - "CREATE TABLE t_tx (id integer PRIMARY KEY, a int)"
+  manticore:
+    - "CREATE TABLE t_tx (title text, a int)"
+cleanup:
+  mysql: &mysql_cleanup ["DROP TABLE IF EXISTS t_tx, t_tx2"]
+  mariadb: *mysql_cleanup
+  postgresql: ["DROP TABLE IF EXISTS t_tx2, t_tx"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.t_tx"]
+  sqlite: ["DROP TABLE IF EXISTS t_tx"]
+  manticore: ["DROP TABLE IF EXISTS t_tx"]
+
+examples:
+  # --- across engines ------------------------------------------------------------------
+  - sql: BEGIN
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {}, manticore: {}, sphinx: {} }
+  - sql: BEGIN
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: START TRANSACTION
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  - sql: START TRANSACTION
+    expect: invalid
+    engines: { sqlserver: {}, sqlite: {} }
+  - sql: BEGIN TRANSACTION
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: BEGIN TRANSACTION
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, manticore: {}, sphinx: {} }
+  - sql: BEGIN WORK
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: BEGIN WORK
+    expect: invalid
+    engines: { sqlserver: {}, sqlite: {}, manticore: {}, sphinx: {} }
+  - sql: COMMIT
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  - sql: COMMIT
+    expect: valid
+    engines: { sqlserver: {}, sqlite: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"], sqlite: ["BEGIN"] }
+  - sql: COMMIT
+    expect: semantic-error
+    engines: { sqlserver: {}, sqlite: {} }
+  - sql: ROLLBACK
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  - sql: ROLLBACK
+    expect: valid
+    engines: { sqlserver: {}, sqlite: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"], sqlite: ["BEGIN"] }
+  - sql: COMMIT WORK
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: COMMIT WORK
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: COMMIT WORK
+    expect: invalid
+    engines: { sqlite: {}, manticore: {}, sphinx: {} }
+  - sql: COMMIT TRANSACTION
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMIT TRANSACTION
+    expect: valid
+    engines: { sqlserver: {}, sqlite: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"], sqlite: ["BEGIN"] }
+  - sql: COMMIT TRANSACTION
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, manticore: {} }
+  - sql: END
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: END
+    expect: valid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["BEGIN"] }
+  - sql: END
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: COMMIT AND CHAIN
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT AND CHAIN
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: COMMIT AND CHAIN
+    expect: invalid
+    engines: { postgresql: { until: "12" }, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: ROLLBACK WORK
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: ROLLBACK WORK
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: LOCK TABLES t_tx READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, manticore: {} }
+  - sql: LOCK TABLES t_tx READ
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {}, sphinx: {} }
+  - sql: UNLOCK TABLES
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, manticore: {} }
+  - sql: UNLOCK TABLES
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {}, sphinx: {} }
+  - sql: SET autocommit = 0
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, manticore: {}, sphinx: {} }
+  - sql: SET autocommit = 0
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+
+  # --- MySQL / MariaDB -----------------------------------------------------------------
+  - sql: SET autocommit = FALSE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = TRUE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = '1'
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = -1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: START TRANSACTION WITH CONSISTENT SNAPSHOT
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: START TRANSACTION READ ONLY, WITH CONSISTENT SNAPSHOT, READ ONLY
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT AND NO CHAIN RELEASE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ROLLBACK RELEASE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT NO RELEASE AND CHAIN
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx AS select READ
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx AS `select` READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx WRITE WAIT 0.5
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: LOCK TABLES t_tx WRITE WAIT
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: LOCK TABLES t_tx READ CONCURRENT
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: LOCK TABLES t_tx LOW_PRIORITY WRITE CONCURRENT
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: START TRANSACTION READ ONLY
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: START TRANSACTION WITH CONSISTENT SNAPSHOT, READ WRITE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: START TRANSACTION READ WRITE, WITH CONSISTENT SNAPSHOT
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT WORK AND NO CHAIN NO RELEASE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT AND CHAIN NO RELEASE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ROLLBACK AND CHAIN
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ROLLBACK WORK AND NO CHAIN
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT RELEASE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET SESSION autocommit = OFF
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET LOCAL autocommit = ON
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET @@session.autocommit = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET @@autocommit := 0
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = DEFAULT
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = 'ON'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLE t_tx WRITE, t_tx2 READ LOCAL
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx AS x READ, t_tx WRITE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx x READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES dbspecs.t_tx READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UNLOCK TABLE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: START TRANSACTION READ ONLY, READ WRITE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: START TRANSACTION ISOLATION LEVEL SERIALIZABLE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: BEGIN READ ONLY
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: COMMIT AND CHAIN RELEASE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ABORT
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx SHARE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UNLOCK TABLES t_tx
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES IF READ
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = 2
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_missing READ
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx READ, t_tx READ
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: LOCK TABLES t_tx LOW_PRIORITY WRITE
+    expect: valid
+    engines: { mysql: { until: "8.4" }, mariadb: {} }
+  - sql: LOCK TABLES t_tx LOW_PRIORITY WRITE
+    expect: invalid
+    engines: { mysql: { since: "8.4" } }
+  - sql: LOCK TABLES t_tx WRITE CONCURRENT
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: LOCK TABLES t_tx WRITE CONCURRENT
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: LOCK TABLES t_tx READ, t_tx2 WRITE NOWAIT
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: LOCK TABLES t_tx WRITE WAIT 5
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: LOCK TABLES t_tx WRITE WAIT 5
+    expect: invalid
+    engines: { mysql: {} }
+
+  # --- PostgreSQL ----------------------------------------------------------------------
+  - sql: BEGIN READ ONLY, READ WRITE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: BEGIN , READ ONLY
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: LOCK TABLE ONLY (t_tx)
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE dbspecs.public.t_tx IN SHARE MODE NOWAIT
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SET CONSTRAINTS dbspecs.public.fk_tx IMMEDIATE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK ONLY t_tx *
+    expect: invalid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE select
+    expect: invalid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE NOT DEFERRABLE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: START TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: START TRANSACTION READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: BEGIN READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: END TRANSACTION
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ABORT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ABORT WORK
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ROLLBACK TRANSACTION
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET CONSTRAINTS ALL DEFERRED
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ROLLBACK AND NO CHAIN
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: ROLLBACK AND NO CHAIN
+    expect: invalid
+    engines: { postgresql: { until: "12" } }
+  - sql: END AND CHAIN
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: END AND CHAIN
+    expect: invalid
+    engines: { postgresql: { until: "12" } }
+  - sql: ABORT AND CHAIN
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: ABORT AND CHAIN
+    expect: invalid
+    engines: { postgresql: { until: "12" } }
+  - sql: COMMIT AND CHAIN
+    expect: semantic-error
+    engines: { postgresql: { since: "12" } }
+  - sql: LOCK t_tx
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE t_tx IN ACCESS EXCLUSIVE MODE NOWAIT
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE ONLY t_tx, t_tx2 IN SHARE ROW EXCLUSIVE MODE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK t_tx * IN ROW SHARE MODE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE public.t_tx IN SHARE UPDATE EXCLUSIVE MODE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE t_tx IN SHARE MODE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SET CONSTRAINTS ALL IMMEDIATE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SET CONSTRAINTS fk_tx DEFERRED
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SET CONSTRAINTS public.fk_tx, fk_tx IMMEDIATE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: LOCK TABLE t_tx
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: SET CONSTRAINTS fk_missing DEFERRED
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: START WORK
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: BEGIN ISOLATION LEVEL SNAPSHOT
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: LOCK TABLE t_tx IN UPDATE MODE
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SET CONSTRAINTS ALL
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: ROLLBACK RELEASE
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- SQL Server ----------------------------------------------------------------------
+  - sql: SET XACT_ABORT, IMPLICIT_TRANSACTIONS ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET XACT_ABORT ON, IMPLICIT_TRANSACTIONS ON
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRANSACTION t1 WITH MARK
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRAN [my tran]
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRAN select
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: COMMIT WORK WITH (DELAYED_DURABILITY = ON)
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: ROLLBACK WITH (DELAYED_DURABILITY = ON)
+    expect: invalid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: BEGIN TRAN
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRAN t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRANSACTION t1 WITH MARK 'nightly load'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: BEGIN DISTRIBUTED TRANSACTION
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET IMPLICIT_TRANSACTIONS ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET IMPLICIT_TRANSACTIONS OFF
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET XACT_ABORT ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET CURSOR_CLOSE_ON_COMMIT OFF
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET REMOTE_PROC_TRANSACTIONS OFF
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: COMMIT TRAN t1
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRAN t1"] }
+  - sql: COMMIT TRANSACTION other_name
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRAN t1"] }
+  - sql: ROLLBACK TRANSACTION t1
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRAN t1"] }
+  - sql: COMMIT TRANSACTION WITH (DELAYED_DURABILITY = ON)
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: COMMIT WITH (DELAYED_DURABILITY = OFF)
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: ROLLBACK TRAN t_missing
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: ROLLBACK
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRAN @tran_name
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRANSACTION t123456789012345678901234567890123
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRANSACTION WITH MARK 'm'
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SET IMPLICIT_TRANSACTIONS 1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: BEGIN TRANSACTION READ ONLY
+    expect: invalid
+    engines: { sqlserver: {} }
+
+  # --- SQLite --------------------------------------------------------------------------
+  - sql: BEGIN TRANSACTION 'tx1'
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: BEGIN TRANSACTION select
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: BEGIN DEFERRED
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: BEGIN IMMEDIATE TRANSACTION
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: BEGIN EXCLUSIVE
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: BEGIN TRANSACTION tx1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: END TRANSACTION
+    expect: valid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["BEGIN"] }
+  - sql: COMMIT TRANSACTION tx1
+    expect: valid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["BEGIN"] }
+  - sql: ROLLBACK TRANSACTION
+    expect: valid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["BEGIN"] }
+  - sql: BEGIN
+    expect: semantic-error
+    engines: { sqlite: {} }
+    setup: { sqlite: ["BEGIN"] }
+  - sql: ROLLBACK
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: BEGIN CONCURRENT
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: BEGIN DEFERRED IMMEDIATE
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: END AND CHAIN
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: LOCK TABLE t_tx
+    expect: invalid
+    engines: { sqlite: {} }
+
+  # --- Manticore / Sphinx --------------------------------------------------------------
+  - sql: SET AUTOCOMMIT := 0
+    expect: valid
+    engines: { manticore: {} }
+  - sql: SET AUTOCOMMIT = 2
+    expect: semantic-error
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET GLOBAL autocommit = 0
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET AUTOCOMMIT = TRUE
+    expect: valid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: LOCK TABLE t_tx READ
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: LOCK TABLES t_tx AS x READ
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: SET SESSION AUTOCOMMIT = 0
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: SET AUTOCOMMIT = ON
+    expect: invalid
+    engines: { sphinx: { since: "3" } }
+  - sql: SET AUTOCOMMIT = 1
+    expect: valid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET SESSION autocommit = 0
+    expect: valid
+    engines: { manticore: {} }
+  - sql: LOCK TABLES t_tx WRITE
+    expect: valid
+    engines: { manticore: {} }
+  - sql: LOCK TABLES t_tx READ, t_tx WRITE
+    expect: valid
+    engines: { manticore: {} }
+  - sql: LOCK TABLES t_missing READ
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: START TRANSACTION READ ONLY
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: ROLLBACK WORK
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }

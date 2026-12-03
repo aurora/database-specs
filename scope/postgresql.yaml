@@ -389,8 +389,8 @@ rules:
   - match: ["sql:TransactionStmt*", "sql:opt_transaction*", "sql:LockStmt: *", "sql:opt_lock: *", "sql:lock_type: *", "sql:ConstraintsSetStmt: *",
             "sql:constraints_set_*", "docs:SQL Commands: ABORT", "docs:SQL Commands: BEGIN", "docs:SQL Commands: COMMIT", "docs:SQL Commands: END",
             "docs:SQL Commands: ROLLBACK", "docs:SQL Commands: START TRANSACTION", "docs:SQL Commands: LOCK", "docs:SQL Commands: SET CONSTRAINTS"]
-    status: planned
-    roadmap: transactions.control
+    status: covered
+    specs: ["syntax:transactions.control"]
   - match: ["sql:VariableSetStmt: *", "sql:VariableResetStmt: *", "sql:VariableShowStmt: *", "sql:set_rest*", "sql:generic_set: *",
             "sql:generic_reset: *", "sql:reset_rest: *", "sql:SetResetClause: *", "sql:var_name: *", "sql:zone_value: *", "sql:opt_encoding: *",
             "sql:opt_boolean_or_string: *", "sql:AlterSystemStmt: *", "sql:opt_default: *", "sql:opt_equal: *",

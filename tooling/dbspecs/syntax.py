@@ -89,6 +89,10 @@ def examples_for(syn: dict, engine: str, version: str):
 def offline_check(specs: Specs, syn_id: str) -> list[str]:
     syn = specs.get("syntax", syn_id)
     problems = []
+    for i, ex in enumerate(syn["examples"]):
+        stray = sorted(set(ex.get("setup", {})) - set(ex["engines"]))
+        if stray:
+            problems.append(f"example {i}: setup for engines it does not run on: {', '.join(stray)}")
     for engine in syn["grammars"]:
         for version in check_versions(specs, syn_id, engine):
             for i, ex in examples_for(syn, engine, version):

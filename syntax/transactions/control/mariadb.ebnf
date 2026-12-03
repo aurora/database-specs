@@ -1,0 +1,38 @@
+/* MariaDB - transaction control (10.3 - 12.x): BEGIN / START TRANSACTION, COMMIT / ROLLBACK, autocommit, LOCK / UNLOCK
+   TABLES. Savepoints are in transactions.savepoints, SET TRANSACTION in transactions.isolation-levels, XA transactions
+   are out of scope. BEGIN NOT ATOMIC starts a compound statement (stored-program language), not a transaction.
+   Built-ins: identifier, unreserved_identifier, integer, number, string_literal. */
+
+statement ::= begin | start_transaction | commit | rollback | set_autocommit | lock_tables | unlock_tables
+
+begin ::= 'BEGIN' 'WORK'?
+
+/* a comma list; options may repeat, but READ ONLY and READ WRITE exclude each other */
+start_transaction ::= 'START' 'TRANSACTION' ( ro_option ( ',' ro_option )* | rw_option ( ',' rw_option )* )?
+
+ro_option ::= consistent_snapshot | 'READ' 'ONLY'
+
+rw_option ::= consistent_snapshot | 'READ' 'WRITE'
+
+consistent_snapshot ::= 'WITH' 'CONSISTENT' 'SNAPSHOT'
+
+commit ::= 'COMMIT' 'WORK'? completion
+
+rollback ::= 'ROLLBACK' 'WORK'? completion
+
+/* AND CHAIN starts a new transaction with the same characteristics, RELEASE disconnects; both together is an error */
+completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
+             | ( 'AND' 'NO' 'CHAIN' )? ( 'NO'? 'RELEASE' )?
+
+set_autocommit ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'AUTOCOMMIT'
+                         | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? 'AUTOCOMMIT' )
+                   ( '=' | ':' '=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
+
+/* WAIT n / NOWAIT: how long to wait for the metadata locks */
+lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )* ( 'WAIT' number | 'NOWAIT' )?
+
+lock_item ::= table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'? | 'WRITE' 'CONCURRENT'? | 'LOW_PRIORITY' 'WRITE' )
+
+unlock_tables ::= 'UNLOCK' ( 'TABLES' | 'TABLE' )
+
+table_name ::= unreserved_identifier ( '.' identifier )?

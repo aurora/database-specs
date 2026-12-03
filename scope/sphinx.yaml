@@ -99,11 +99,13 @@ rules:
             "docs-page:sphinx3: *variable*", "docs-page:sphinx3: *variables*"]
     status: planned
     roadmap: introspection.server-variables
-  - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "sphinxql:set_transaction: *", "sphinxql:isolation_level: *",
-            "docs-page:sphinxql-commit: *", "docs-page:sphinxql-begin: *", "docs-page:sphinxql-rollback: *",
-            "docs-page:sphinxql-set-transaction: *"]
-    status: open
-    reason: "No transaction-control spec (see Manticore); BEGIN / COMMIT / ROLLBACK on one RT index."
+  - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "docs-page:sphinxql-commit: *", "docs-page:sphinxql-begin: *",
+            "docs-page:sphinxql-rollback: *"]
+    status: covered
+    specs: ["syntax:transactions.control"]
+  - match: ["sphinxql:set_transaction: *", "sphinxql:isolation_level: *", "docs-page:sphinxql-set-transaction: *"]
+    status: planned
+    roadmap: transactions.isolation-levels
   - match: ["docs-page:sphinxql-threads: *"]
     status: open
     reason: "session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x)."

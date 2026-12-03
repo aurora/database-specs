@@ -184,8 +184,7 @@ rules:
     specs: ["query:introspection.list-tables"]
   - match: ["buddy:Show", "buddy:Select", "buddy:Alias", "sphinxql_extra:show_fields: *", "sphinxql_extra:fields_or_columns: *",
             "sphinxql_extra:table_ident: *", "sphinxql_extra:table_db_ident: *", "sphinxql_extra:like_filter: *",
-            "sphinxql_extra:create_database: *", "sphinxql_extra:lock_tables: *", "sphinxql_extra:unlock_tables: *",
-            "sphinxql_extra:read_or_write: *"]
+            "sphinxql_extra:create_database: *"]
     status: covered
     specs: ["engine:manticore"]
   - match: ["sphinxql_extra:set_global_stmt: *", "sphinxql_extra:global_or_session: *"]
@@ -236,9 +235,10 @@ rules:
     roadmap: dml.select
 
   # --- session, variables, transactions ------------------------------------------------------------------------
-  - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "docs:SQL commands / Transactions: *"]
-    status: open
-    reason: "No transaction-control spec: transactions.transactional-ddl only mentions BEGIN / COMMIT / ROLLBACK in a note; START TRANSACTION and SET AUTOCOMMIT = 0 (observed: changes autocommit) are not described."
+  - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "docs:SQL commands / Transactions: *",
+            "sphinxql_extra:lock_tables: *", "sphinxql_extra:unlock_tables: *", "sphinxql_extra:read_or_write: *"]
+    status: covered
+    specs: ["syntax:transactions.control"]
   - match: ["sphinxql_second:set_transaction: *", "sphinxql_second:isolation_level: *"]
     status: planned
     roadmap: transactions.isolation-levels

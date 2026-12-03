@@ -348,9 +348,21 @@ rules:
             "help:Administration: SET*", "help:Contents: SET Variable", "help:Contents: Options, System & Status Variables"]
     status: planned
     roadmap: introspection.server-variables
-  - match: ["help:Transactions: *"]
+  - match: ["help:Transactions: SAVEPOINT"]
     status: planned
-    roadmap: transactions.control
+    roadmap: transactions.savepoints
+  - match: ["help:Transactions: SET TRANSACTION"]
+    status: planned
+    roadmap: transactions.isolation-levels
+  - match: ["help:Transactions: Transaction Timeouts"]
+    status: planned
+    roadmap: introspection.server-variables
+  - match: ["help:Transactions: XA Transactions"]
+    status: out-of-scope
+    reason: "XA transactions: transaction managers, not interactive clients."
+  - match: ["help:Transactions: *"]
+    status: covered
+    specs: ["syntax:transactions.control"]
   - match: ["sql:keyword_verb_clause: *"]
     status: covered
     specs: ["lexical:mariadb"]
@@ -501,11 +513,11 @@ rules:
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *"]
     status: planned
     roadmap: transactions.savepoints
-  - match: ["sql:begin*", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
+  - match: ["sql:begin_stmt_mariadb: *", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
             "sql:start: *", "sql:start_transaction_option: *", "sql:lock: LOCK <table_or_tables> *",
             "sql:unlock: UNLOCK <table_or_tables>", "sql:lock_option: *"]
-    status: planned
-    roadmap: transactions.control
+    status: covered
+    specs: ["syntax:transactions.control"]
 
   # --- planned: users and privileges ------------------------------------------------------------------------
   - match: ["sql:flush_option: PRIVILEGES", "priv:*"]
@@ -549,7 +561,7 @@ rules:
     status: out-of-scope
     reason: "Server extensions and instance management: CLONE, plugins / components, loadable (C) functions, FEDERATED server definitions."
   - match: ["sql:handler*", "sql:keycache*", "sql:key_cache_name: *", "sql:preload*", "sql:cache_key_list_or_empty: *",
-            "sql:opt_ignore_leaves: *", "sql:flush*", "sql:help: *", "sql:xa: *", "sql:opt_one_phase: *", "sql:opt_suspend: *",
+            "sql:opt_ignore_leaves: *", "sql:flush*", "sql:help: *", "sql:xa: *", "sql:begin_or_start: *", "sql:opt_one_phase: *", "sql:opt_suspend: *",
             "sql:opt_join_or_resume: *", "sql:opt_migrate: *", "sql:do: *", "help:Administration: CACHE INDEX",
             "help:Administration: LOAD INDEX", "help:Administration: FLUSH*", "help:Administration: SHUTDOWN"]
     status: out-of-scope

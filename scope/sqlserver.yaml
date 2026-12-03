@@ -87,8 +87,8 @@ rules:
     specs: ["lexical:tsql"]
     reason: "|| and ||= since 2025 (lexical notes)."
   - match: ["docs:language-elements: BEGIN DISTRIBUTED TRANSACTION"]
-    status: planned
-    roadmap: transactions.control
+    status: covered
+    specs: ["syntax:transactions.control"]
   - match: ["docs:database-console-commands: DBCC INPUTBUFFER", "docs:database-console-commands: DBCC OPENTRAN"]
     status: open
     reason: "Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes."
@@ -314,9 +314,10 @@ rules:
     status: planned
     roadmap: transactions.savepoints
   - match: ["docs:language-elements: BEGIN TRANSACTION", "docs:language-elements: COMMIT *", "docs:language-elements: ROLLBACK *",
-            "docs:language-elements: TRANSACTIONS*", "docs:statements: SET IMPLICIT TRANSACTIONS", "docs:statements: SET XACT ABORT"]
-    status: planned
-    roadmap: transactions.control
+            "docs:language-elements: TRANSACTIONS*", "docs:statements: SET IMPLICIT TRANSACTIONS", "docs:statements: SET XACT ABORT",
+            "docs:statements: SET CURSOR CLOSE ON COMMIT", "docs:statements: SET REMOTE PROC TRANSACTIONS"]
+    status: covered
+    specs: ["syntax:transactions.control"]
   - match: ["docs:language-elements: USE"]
     status: planned
     roadmap: session.use-schema

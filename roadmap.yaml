@@ -125,10 +125,6 @@ items:
     kind: syntax
     title: Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints
     priority: low
-  - id: transactions.control
-    kind: syntax
-    title: Transaction control (BEGIN / START TRANSACTION options, COMMIT / ROLLBACK [AND CHAIN], autocommit, LOCK TABLES)
-    priority: medium
   - id: dml.merge
     kind: syntax
     title: MERGE (WHEN MATCHED / NOT MATCHED actions)

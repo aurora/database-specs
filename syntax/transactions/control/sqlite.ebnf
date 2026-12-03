@@ -1,0 +1,16 @@
+/* SQLite - transaction control (3.27 - 3.x): BEGIN [DEFERRED | IMMEDIATE | EXCLUSIVE], COMMIT / END, ROLLBACK.
+   Outside BEGIN ... COMMIT every statement runs in its own transaction (autocommit). Savepoints (SAVEPOINT / RELEASE /
+   ROLLBACK TO) are in transactions.savepoints. Built-ins: unreserved_identifier, string_literal. */
+
+statement ::= begin | commit | rollback
+
+/* DEFERRED (default) takes locks on first use, IMMEDIATE starts a write transaction, EXCLUSIVE also blocks readers
+   (outside WAL mode). The transaction name is ignored */
+begin ::= 'BEGIN' ( 'DEFERRED' | 'IMMEDIATE' | 'EXCLUSIVE' )? ( 'TRANSACTION' tx_name? )?
+
+commit ::= ( 'COMMIT' | 'END' ) ( 'TRANSACTION' tx_name? )?
+
+rollback ::= 'ROLLBACK' ( 'TRANSACTION' tx_name? )?
+
+/* the name is ignored; a string works too */
+tx_name ::= unreserved_identifier | string_literal

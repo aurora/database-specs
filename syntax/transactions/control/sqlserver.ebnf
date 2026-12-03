@@ -1,0 +1,24 @@
+/* SQL Server - transaction control (2017 - 2025): BEGIN [DISTRIBUTED] TRAN, COMMIT, ROLLBACK, and the session options
+   IMPLICIT_TRANSACTIONS (the autocommit switch), XACT_ABORT, CURSOR_CLOSE_ON_COMMIT, REMOTE_PROC_TRANSACTIONS.
+   Savepoints (SAVE TRAN, ROLLBACK TRAN to a savepoint) are in transactions.savepoints, SET TRANSACTION ISOLATION LEVEL
+   in transactions.isolation-levels. Built-ins: identifier, unreserved_identifier, string_literal. */
+
+statement ::= begin | commit | rollback | set_option
+
+/* BEGIN alone starts a statement block, not a transaction. A mark needs a transaction name */
+begin ::= 'BEGIN' ( 'TRAN' | 'TRANSACTION' ) ( name ( 'WITH' 'MARK' string_literal? )? )?
+        | 'BEGIN' 'DISTRIBUTED' ( 'TRAN' | 'TRANSACTION' ) ( name ( 'WITH' 'MARK' string_literal? )? )?
+
+/* the name is only documentation for COMMIT; DELAYED_DURABILITY needs the database option ALLOWED or FORCED to take effect */
+commit ::= 'COMMIT' ( 'WORK' | ( 'TRAN' | 'TRANSACTION' ) name? )? ( 'WITH' '(' 'DELAYED_DURABILITY' '=' ( 'ON' | 'OFF' ) ')' )?
+
+/* ROLLBACK always rolls back the outermost transaction (a name must be the outermost one or a savepoint) */
+rollback ::= 'ROLLBACK' ( 'WORK' | ( 'TRAN' | 'TRANSACTION' ) name? )?
+
+/* transaction names: up to 32 characters, or a variable */
+name ::= unreserved_identifier | '@' identifier
+
+/* several ON / OFF options may share one SET (also other session options, not listed here) */
+set_option ::= 'SET' tx_option ( ',' tx_option )* ( 'ON' | 'OFF' )
+
+tx_option ::= 'IMPLICIT_TRANSACTIONS' | 'XACT_ABORT' | 'CURSOR_CLOSE_ON_COMMIT' | 'REMOTE_PROC_TRANSACTIONS'

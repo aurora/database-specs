@@ -453,6 +453,7 @@ def run_syntax(specs: Specs, server: Server, report: Report):
             try:
                 with server.connect() as conn:
                     _exec_all(conn, _statements(syn.get("setup", {}).get(server.engine), server.version))
+                    _exec_all(conn, _statements(ex.get("setup", {}).get(server.engine), server.version))
                     try:
                         _exec_all(conn, [server_sql(specs, syn_id, server.engine, ex["sql"])])
                         ok = True

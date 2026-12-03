@@ -1,0 +1,34 @@
+/* PostgreSQL - transaction control (11 - 18): BEGIN / START TRANSACTION with transaction modes, COMMIT / END,
+   ROLLBACK / ABORT [AND [NO] CHAIN], LOCK TABLE, SET CONSTRAINTS. There is no autocommit setting on the server:
+   every statement outside BEGIN ... COMMIT commits by itself. Savepoints are in transactions.savepoints,
+   SET TRANSACTION in transactions.isolation-levels, two-phase commit is out of scope.
+   Built-ins: identifier, unreserved_identifier. */
+
+statement ::= begin | commit | rollback | lock | set_constraints
+
+begin ::= ( 'BEGIN' ( 'WORK' | 'TRANSACTION' )? | 'START' 'TRANSACTION' ) ( mode ( ','? mode )* )?
+
+mode ::= 'ISOLATION' 'LEVEL' ( 'SERIALIZABLE' | 'REPEATABLE' 'READ' | 'READ' ( 'COMMITTED' | 'UNCOMMITTED' ) )
+       | 'READ' ( 'ONLY' | 'WRITE' )
+       | 'NOT'? 'DEFERRABLE'
+
+/* AND CHAIN since 12 */
+commit ::= ( 'COMMIT' | 'END' ) ( 'WORK' | 'TRANSACTION' )? /* @since 12 */ ( 'AND' 'NO'? 'CHAIN' )?
+
+rollback ::= ( 'ROLLBACK' | 'ABORT' ) ( 'WORK' | 'TRANSACTION' )? /* @since 12 */ ( 'AND' 'NO'? 'CHAIN' )?
+
+/* only inside a transaction block; default mode ACCESS EXCLUSIVE. ONLY / * : without / with descendant tables */
+lock ::= 'LOCK' 'TABLE'? lock_target ( ',' lock_target )* ( 'IN' lock_mode 'MODE' )? 'NOWAIT'?
+
+lock_target ::= qualified_name '*'? | 'ONLY' ( qualified_name | '(' qualified_name ')' )
+
+lock_mode ::= 'ACCESS' ( 'SHARE' | 'EXCLUSIVE' )
+            | 'ROW' ( 'SHARE' | 'EXCLUSIVE' )
+            | 'SHARE' ( 'UPDATE' 'EXCLUSIVE' | 'ROW' 'EXCLUSIVE' )?
+            | 'EXCLUSIVE'
+
+/* deferrable constraints only; outside a transaction block it only warns */
+set_constraints ::= 'SET' 'CONSTRAINTS' ( 'ALL' | qualified_name ( ',' qualified_name )* ) ( 'DEFERRED' | 'IMMEDIATE' )
+
+/* a third part (the current database) is allowed: dbspecs.public.t */
+qualified_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?

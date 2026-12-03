@@ -162,8 +162,8 @@ rules:
   - match: ["sql:cmd: BEGIN *", "sql:cmd: COMMIT*", "sql:cmd: ROLLBACK *", "sql:transtype: *", "sql:trans_opt: *",
             "docs:SQL language: BEGIN TRANSACTION", "docs:SQL language: COMMIT TRANSACTION", "docs:SQL language: END TRANSACTION",
             "docs:SQL language: ROLLBACK TRANSACTION"]
-    status: planned
-    roadmap: transactions.control
+    status: covered
+    specs: ["syntax:transactions.control"]
   - match: ["opt:PRAGMA: TABLE_INFO", "opt:PRAGMA: TABLE_XINFO", "opt:PRAGMA: INDEX_LIST", "opt:PRAGMA: INDEX_XINFO",
             "opt:PRAGMA: FOREIGN_KEY_LIST", "opt:PRAGMA: FOREIGN_KEYS", "opt:PRAGMA: DATABASE_LIST", "opt:PRAGMA: ENCODING",
             "opt:PRAGMA: TABLE_LIST"]

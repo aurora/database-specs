@@ -79,6 +79,12 @@
               }
             }
           },
+          "setup": {
+            "description": "Statements run after the spec's setup on the same connection, only for this example (per engine), e.g. BEGIN for a statement that needs an open transaction.",
+            "type": "object",
+            "propertyNames": { "$ref": "common.schema.json#/$defs/engineId" },
+            "additionalProperties": { "$ref": "test.schema.json#/$defs/statements" }
+          },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         }
       }

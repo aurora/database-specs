@@ -191,8 +191,8 @@ rules:
     status: planned
     roadmap: connection-parameters
   - match: ["sphinxql_extra:savepoint_sp: *"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["sphinxql:show_what: DATABASES *"]
     status: covered
     specs: ["query:introspection.list-schemas"]

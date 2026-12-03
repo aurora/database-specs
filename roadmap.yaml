@@ -46,10 +46,6 @@ items:
     priority: medium
 
   # --- capabilities ------------------------------------------------------------------
-  - id: transactions.savepoints
-    kind: capability
-    title: Savepoints
-    priority: medium
   - id: transactions.isolation-levels
     kind: capability
     title: Supported isolation levels and the default

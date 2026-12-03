@@ -349,8 +349,8 @@ rules:
     status: planned
     roadmap: introspection.server-variables
   - match: ["help:Transactions: SAVEPOINT"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["help:Transactions: SET TRANSACTION"]
     status: planned
     roadmap: transactions.isolation-levels
@@ -511,8 +511,8 @@ rules:
     status: planned
     roadmap: introspection.server-variables
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["sql:begin_stmt_mariadb: *", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
             "sql:start: *", "sql:start_transaction_option: *", "sql:lock: LOCK <table_or_tables> *",
             "sql:unlock: UNLOCK <table_or_tables>", "sql:lock_option: *"]

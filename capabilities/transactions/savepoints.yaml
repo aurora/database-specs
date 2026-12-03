@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: transactions.savepoints
+title: Savepoints (partial rollback inside a transaction)
+description: >
+  Whether a client can set a named point inside a transaction and roll back to it while keeping the earlier
+  changes and the transaction open - for "undo the last step" in a script, nested transactions in an ORM, or
+  continuing after a failed statement (PostgreSQL). The statements are the syntax spec transactions.savepoints.
+related: [transactions.transactional-ddl]
+support:
+  mysql:
+    - since: "5.6"
+      status: supported
+      notes:
+        - "InnoDB only: changes to non-transactional tables (MyISAM) are not undone. Outside a transaction SAVEPOINT succeeds without effect."
+        - "Older versions were not tested."
+      sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/savepoint.html" }]
+  mariadb:
+    - since: "10.3"
+      status: supported
+      notes: ["As MySQL. Older versions were not tested."]
+      sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/savepoint/" }]
+  postgresql:
+    - since: "11"
+      status: supported
+      notes:
+        - "ROLLBACK TO a savepoint is the only way to continue a transaction after a failed statement (otherwise every statement fails until the transaction ends)."
+        - "Older versions were not tested."
+      sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-savepoint.html" }]
+  sqlserver:
+    - since: "14"
+      status: supported
+      notes:
+        - "SAVE TRANSACTION / ROLLBACK TRANSACTION name; no RELEASE, and rolling back to a savepoint removes it. Not available in distributed transactions."
+        - "Older versions were not tested."
+      sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/save-transaction-transact-sql" }]
+  sqlite:
+    - since: "3.27"
+      status: supported
+      notes:
+        - "Savepoints also work without BEGIN (the outermost SAVEPOINT starts the transaction, its RELEASE commits)."
+        - "Older versions were not tested."
+      sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_savepoint.html" }]
+  manticore:
+    - since: "25"
+      status: unsupported
+      notes: ["SAVEPOINT is accepted and ignored; ROLLBACK TO / RELEASE SAVEPOINT are syntax errors (observed 25.0.0, 32.1.3)."]
+      sources: [{ evidence: tested }]
+  sphinx:
+    - since: "2.2"
+      status: unsupported
+      notes: ["SAVEPOINT is a syntax error (observed 2.2.11, 3.9.1)."]
+      sources: [{ evidence: tested }]
+probes:
+  - name: rollback-to-savepoint
+    engines: [mysql, mariadb]
+    setup: ["CREATE TABLE probe_sp (a INT) ENGINE=InnoDB"]
+    statements:
+      - "START TRANSACTION"
+      - "INSERT INTO probe_sp VALUES (1)"
+      - "SAVEPOINT s1"
+      - "INSERT INTO probe_sp VALUES (2)"
+      - "ROLLBACK TO SAVEPOINT s1"
+      - "COMMIT"
+    check: "SELECT COUNT(*) = 1 AND MAX(a) = 1 FROM probe_sp"
+    cleanup: ["DROP TABLE IF EXISTS probe_sp"]
+  - name: rollback-to-savepoint
+    engines: [postgresql, sqlite]
+    setup: ["CREATE TABLE probe_sp (a INT)"]
+    statements:
+      - "BEGIN"
+      - "INSERT INTO probe_sp VALUES (1)"
+      - "SAVEPOINT s1"
+      - "INSERT INTO probe_sp VALUES (2)"
+      - "ROLLBACK TO SAVEPOINT s1"
+      - "COMMIT"
+    check: "SELECT COUNT(*) = 1 AND MAX(a) = 1 FROM probe_sp"
+    cleanup: ["DROP TABLE IF EXISTS probe_sp"]
+  - name: rollback-to-savepoint
+    engines: [sqlserver]
+    setup: ["CREATE TABLE probe_sp (a INT)"]
+    statements:
+      - "BEGIN TRANSACTION"
+      - "INSERT INTO probe_sp VALUES (1)"
+      - "SAVE TRANSACTION s1"
+      - "INSERT INTO probe_sp VALUES (2)"
+      - "ROLLBACK TRANSACTION s1"
+      - "COMMIT TRANSACTION"
+    check: "SELECT CASE WHEN COUNT(*) = 1 AND MAX(a) = 1 THEN 1 ELSE 0 END FROM probe_sp"
+    cleanup: ["DROP TABLE IF EXISTS probe_sp"]
+  - name: rollback-to-savepoint
+    engines: [manticore]
+    setup: ["CREATE TABLE probe_sp (title text, a int)"]
+    statements:
+      - "BEGIN"
+      - "INSERT INTO probe_sp (id, a) VALUES (1, 1)"
+      - "SAVEPOINT s1"
+      - "INSERT INTO probe_sp (id, a) VALUES (2, 2)"
+      - "ROLLBACK TO SAVEPOINT s1"
+      - "COMMIT"
+    cleanup: ["DROP TABLE IF EXISTS probe_sp"]
+  - name: rollback-to-savepoint
+    engines: [sphinx]
+    statements:
+      - "BEGIN"
+      - "SAVEPOINT s1"
+      - "ROLLBACK TO SAVEPOINT s1"

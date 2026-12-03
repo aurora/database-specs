@@ -1,0 +1,14 @@
+/* SQL Server - savepoints (2017 - 2025): SAVE TRAN[SACTION] and ROLLBACK TRAN[SACTION] to a savepoint. There is no
+   RELEASE: savepoints end with the transaction. ROLLBACK TRAN with the outermost transaction's name (or without a
+   name) rolls back everything, see transactions.control. Built-ins: identifier, unreserved_identifier. */
+
+statement ::= save | rollback_to
+
+/* needs an open transaction (error 628); names may repeat */
+save ::= 'SAVE' ( 'TRAN' | 'TRANSACTION' ) name
+
+/* undoes the changes after the most recent savepoint of that name and removes it; @@TRANCOUNT is unchanged */
+rollback_to ::= 'ROLLBACK' ( 'TRAN' | 'TRANSACTION' ) name
+
+/* up to 32 characters, or a variable */
+name ::= unreserved_identifier | '@' identifier

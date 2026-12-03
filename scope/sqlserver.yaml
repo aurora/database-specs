@@ -311,8 +311,8 @@ rules:
     status: planned
     roadmap: transactions.isolation-levels
   - match: ["docs:language-elements: SAVE TRANSACTION"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["docs:language-elements: BEGIN TRANSACTION", "docs:language-elements: COMMIT *", "docs:language-elements: ROLLBACK *",
             "docs:language-elements: TRANSACTIONS*", "docs:statements: SET IMPLICIT TRANSACTIONS", "docs:statements: SET XACT ABORT",
             "docs:statements: SET CURSOR CLOSE ON COMMIT", "docs:statements: SET REMOTE PROC TRANSACTIONS"]

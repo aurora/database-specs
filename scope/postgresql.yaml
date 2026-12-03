@@ -380,8 +380,8 @@ rules:
     roadmap: transactions.isolation-levels
   - match: ["sql:TransactionStmt: SAVEPOINT *", "sql:TransactionStmt: RELEASE *", "sql:TransactionStmt: ROLLBACK <opt_transaction> TO *",
             "docs:SQL Commands: *SAVEPOINT"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["sql:TransactionStmt: PREPARE TRANSACTION *", "sql:TransactionStmt: COMMIT PREPARED *", "sql:TransactionStmt: ROLLBACK PREPARED *",
             "docs:SQL Commands: *PREPARED", "docs:SQL Commands: PREPARE TRANSACTION"]
     status: out-of-scope

@@ -1,0 +1,4 @@
+/* Manticore - savepoints (25 - 32.x): only SAVEPOINT, accepted without effect for clients that send it (MySQL
+   compatibility); there is no ROLLBACK TO or RELEASE SAVEPOINT. Built-ins: identifier. */
+
+statement ::= 'SAVEPOINT' identifier

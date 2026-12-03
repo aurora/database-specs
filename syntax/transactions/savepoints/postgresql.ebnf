@@ -1,0 +1,15 @@
+/* PostgreSQL - savepoints (11 - 18): SAVEPOINT, RELEASE [SAVEPOINT], ROLLBACK [WORK | TRANSACTION] TO [SAVEPOINT].
+   All three only work inside a transaction block. Built-ins: unreserved_identifier. */
+
+statement ::= savepoint | release | rollback_to
+
+/* a savepoint with an existing name hides the older one until it is released */
+savepoint ::= 'SAVEPOINT' name
+
+/* removes the savepoint and every later one (the changes stay part of the transaction) */
+release ::= 'RELEASE' 'SAVEPOINT'? name
+
+/* undoes the changes after the savepoint, which stays; also leaves the aborted state after an error. No ABORT TO */
+rollback_to ::= 'ROLLBACK' ( 'WORK' | 'TRANSACTION' )? 'TO' 'SAVEPOINT'? name
+
+name ::= unreserved_identifier

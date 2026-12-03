@@ -299,8 +299,8 @@ rules:
     roadmap: introspection.server-variables
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *", "sql:opt_savepoint: *",
             "help:Transactions: *SAVEPOINT"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["sql:begin: *", "sql:begin_stmt: *", "sql:commit: *", "sql:rollback: *", "sql:opt_chain: *", "sql:opt_release: *", "sql:opt_work: *",
             "sql:start: *", "sql:start_transaction_option: *", "sql:lock: LOCK <table_or_tables> *", "sql:unlock: UNLOCK <table_or_tables>",
             "sql:lock_option: *", "help:Transactions: BEGIN", "help:Transactions: COMMIT", "help:Transactions: ROLLBACK", "help:Transactions: START TRANSACTION",

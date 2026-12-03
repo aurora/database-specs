@@ -1,0 +1,16 @@
+/* SQLite - savepoints (3.27 - 3.x): SAVEPOINT, RELEASE [SAVEPOINT], ROLLBACK [TRANSACTION] TO [SAVEPOINT].
+   Savepoints nest and also work outside BEGIN ... COMMIT. Built-ins: unreserved_identifier, string_literal. */
+
+statement ::= savepoint | release | rollback_to
+
+/* outside a transaction it starts one (as BEGIN DEFERRED), which the RELEASE of this savepoint commits */
+savepoint ::= 'SAVEPOINT' name
+
+/* removes the savepoint and every later one */
+release ::= 'RELEASE' 'SAVEPOINT'? name
+
+/* undoes the changes after the savepoint, which stays; later savepoints are removed. No WORK */
+rollback_to ::= 'ROLLBACK' 'TRANSACTION'? 'TO' 'SAVEPOINT'? name
+
+/* a string works too */
+name ::= unreserved_identifier | string_literal

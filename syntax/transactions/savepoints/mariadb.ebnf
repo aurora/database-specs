@@ -1,0 +1,16 @@
+/* MariaDB - savepoints (10.3 - 12.x): SAVEPOINT, RELEASE SAVEPOINT, ROLLBACK [WORK] TO [SAVEPOINT].
+   Built-ins: unreserved_identifier. */
+
+statement ::= savepoint | release | rollback_to
+
+/* a savepoint with an existing name replaces it; outside a transaction (autocommit) SAVEPOINT succeeds without effect */
+savepoint ::= 'SAVEPOINT' name
+
+/* removes the savepoint and every later one; SAVEPOINT is required here */
+release ::= 'RELEASE' 'SAVEPOINT' name
+
+/* undoes the changes after the savepoint, which stays; later savepoints are removed. No AND CHAIN / RELEASE */
+rollback_to ::= 'ROLLBACK' 'WORK'? 'TO' 'SAVEPOINT'? name
+
+/* one identifier (no qualification, no strings, no variables) */
+name ::= unreserved_identifier

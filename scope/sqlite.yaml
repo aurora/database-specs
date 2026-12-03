@@ -157,8 +157,8 @@ rules:
     roadmap: lexical.functions
   - match: ["sql:cmd: SAVEPOINT *", "sql:cmd: RELEASE *", "sql:cmd: ROLLBACK <trans_opt> TO *", "sql:savepoint_opt: *",
             "docs:SQL language: SAVEPOINT", "docs:SQL language: RELEASE SAVEPOINT"]
-    status: planned
-    roadmap: transactions.savepoints
+    status: covered
+    specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["sql:cmd: BEGIN *", "sql:cmd: COMMIT*", "sql:cmd: ROLLBACK *", "sql:transtype: *", "sql:trans_opt: *",
             "docs:SQL language: BEGIN TRANSACTION", "docs:SQL language: COMMIT TRANSACTION", "docs:SQL language: END TRANSACTION",
             "docs:SQL language: ROLLBACK TRANSACTION"]

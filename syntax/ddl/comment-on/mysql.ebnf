@@ -1,25 +1,38 @@
 /* MySQL - setting comments (5.6 - 9.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
    This grammar describes the ALTER forms that change the comment of an existing object; the other clauses of these
-   statements are in ddl.alter-table / ddl.create-routine / ddl.create-event.
-   Built-ins: identifier, string_literal, tokens. */
+   statements are in ddl.alter-table / ddl.create-routine / ddl.create-event and are only loosely described here.
+   The comment is a plain string: no charset introducer, N'' or X'' (text_string).
+   Built-ins: identifier, unreserved_identifier, word, text_string, string_literal, number, tokens. */
 
-statement ::= alter_table | alter_routine | alter_event
+statement ::= alter_table | alter_routine | alter_event | /* @since 9.3 */ alter_library
 
-/* a column comment is part of the column definition: MODIFY / CHANGE must repeat the whole definition (type,
-   NULL / NOT NULL, DEFAULT, ...), anything left out is dropped */
-alter_table ::= 'ALTER' 'TABLE' table_name comment_action ( ',' comment_action )*
+/* table options may be separated by spaces or commas and repeated (the last COMMENT wins); IGNORE until 5.7.
+   A column comment is part of the column definition: MODIFY / CHANGE must repeat the whole definition. */
+alter_table ::= 'ALTER' /* @until 5.7 */ 'IGNORE'? 'TABLE' table_name
+                ( alter_option ','? )* comment_action ( ','? ( comment_action | alter_option ) )*
 
-comment_action ::= 'COMMENT' '='? string_literal
-                 | 'MODIFY' 'COLUMN'? identifier tokens 'COMMENT' string_literal tokens?
-                 | 'CHANGE' 'COLUMN'? identifier identifier tokens 'COMMENT' string_literal tokens?
+comment_action ::= 'COMMENT' '='? text_string
+                 | 'MODIFY' 'COLUMN'? identifier tokens 'COMMENT' text_string tokens?
+                 | 'CHANGE' 'COLUMN'? identifier identifier tokens 'COMMENT' text_string tokens?
+
+/* ALGORITHM / LOCK and the other table options (ENGINE, ROW_FORMAT, ...; see ddl.alter-table) */
+alter_option ::= ( 'ALGORITHM' | 'LOCK' ) '='? ( identifier | 'DEFAULT' )
+               | word '='? ( identifier | string_literal | number | 'DEFAULT' )
 
 alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) table_name characteristic+
 
-characteristic ::= 'COMMENT' string_literal
+characteristic ::= 'COMMENT' text_string
                  | 'LANGUAGE' 'SQL'
                  | 'CONTAINS' 'SQL' | 'NO' 'SQL' | 'READS' 'SQL' 'DATA' | 'MODIFIES' 'SQL' 'DATA'
                  | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
 
-alter_event ::= 'ALTER' 'EVENT' table_name 'COMMENT' string_literal
+/* COMMENT comes after ON SCHEDULE / ON COMPLETION / RENAME TO / ENABLE | DISABLE and before DO */
+alter_event ::= 'ALTER' ( 'DEFINER' '=' user )? 'EVENT' table_name tokens? 'COMMENT' text_string ( 'DO' tokens )?
 
-table_name ::= identifier ( '.' identifier )?
+/* JavaScript libraries (9.3) */
+alter_library ::= 'ALTER' 'LIBRARY' table_name 'COMMENT' text_string
+
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+
+/* an unquoted reserved word is not a table name (ALTER TABLE IF EXISTS ...) */
+table_name ::= unreserved_identifier ( '.' identifier )?

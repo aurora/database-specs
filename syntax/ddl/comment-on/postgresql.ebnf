@@ -1,12 +1,13 @@
 /* PostgreSQL - COMMENT ON (11 - 18): sets or removes (IS NULL, IS '') the comment of one object.
-   Built-ins: identifier, string_literal, integer, number, tokens. */
+   The comment is a character string (plain, E'', U&'', dollar-quoted; not N'' / B'' / X'') or NULL.
+   Built-ins: identifier, word, text_string, integer, tokens. */
 
-statement ::= 'COMMENT' 'ON' object 'IS' ( string_literal | 'NULL' )
+statement ::= 'COMMENT' 'ON' object 'IS' ( text_string | 'NULL' )
 
 object ::= ( 'TABLE' | 'VIEW' | 'MATERIALIZED' 'VIEW' | 'FOREIGN' 'TABLE' | 'INDEX' | 'SEQUENCE' | 'COLLATION' | 'CONVERSION'
            | 'STATISTICS' | 'TEXT' 'SEARCH' ( 'CONFIGURATION' | 'DICTIONARY' | 'PARSER' | 'TEMPLATE' ) ) qualified_name
-         /* COLUMN needs table.column (or schema.table.column) */
-         | 'COLUMN' identifier '.' identifier ( '.' identifier )?
+         /* COLUMN needs table.column (or schema.table.column, database.schema.table.column) */
+         | 'COLUMN' identifier '.' identifier ( '.' identifier ( '.' identifier )? )?
          | ( 'SCHEMA' | 'DATABASE' | 'ROLE' | 'TABLESPACE' | 'EXTENSION' | 'PROCEDURAL'? 'LANGUAGE' | 'ACCESS' 'METHOD'
            | 'EVENT' 'TRIGGER' | 'FOREIGN' 'DATA' 'WRAPPER' | 'SERVER' | 'PUBLICATION' | 'SUBSCRIPTION' ) identifier
          | ( 'TRIGGER' | 'RULE' | 'POLICY' ) identifier 'ON' qualified_name
@@ -15,15 +16,24 @@ object ::= ( 'TABLE' | 'VIEW' | 'MATERIALIZED' 'VIEW' | 'FOREIGN' 'TABLE' | 'IND
          /* the argument list may be left out when the name is unique */
          | ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) qualified_name ( '(' tokens? ')' )?
          | 'AGGREGATE' qualified_name '(' ( '*' | tokens ) ')'
-         | 'OPERATOR' operator_name '(' ( type_name | 'NONE' ) ',' ( type_name | 'NONE' ) ')'
+         /* prefix operators: (NONE, type); postfix operators (type, NONE) until 14 */
+         | 'OPERATOR' ( identifier '.' )? operator_symbol
+           '(' ( op_type ',' op_type | 'NONE' ',' op_type | /* @until 14 */ ( op_type ',' 'NONE' ) ) ')'
          | 'OPERATOR' ( 'CLASS' | 'FAMILY' ) qualified_name 'USING' identifier
          | 'CAST' '(' type_name 'AS' type_name ')'
          | 'TRANSFORM' 'FOR' type_name 'LANGUAGE' identifier
          | 'LARGE' 'OBJECT' integer
 
-qualified_name ::= identifier ( '.' identifier )?
+/* a third part (the current database) is allowed: dbspecs.public.t */
+qualified_name ::= identifier ( '.' identifier ( '.' identifier )? )?
 
 /* type names: int, character varying(10), integer[], public.my_type ... */
 type_name ::= identifier ( '.' identifier )? tokens?
 
-operator_name ::= ( identifier '.' )? tokens
+/* argument types of an operator: NONE is not a type (word excludes the keywords of this grammar; TEXT is one) */
+op_type ::= ( word | 'TEXT' ) ( '.' word )? tokens?
+
+operator_symbol ::= operator_char+
+
+operator_char ::= '+' | '-' | '*' | '/' | '<' | '>' | '=' | '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?'
+                | '<=' | '>=' | '<>' | '!=' | '||' | '<<' | '>>' | '->'

@@ -41,7 +41,8 @@
         },
         "prefix": { "type": "string", "description": "Literal prefix such as N, X, B, E, U&, _utf8mb4." },
         "prefix_case_insensitive": { "type": "boolean" },
-        "kind": { "type": "string", "description": "What the literal denotes (string, national, hex, bit, escape-string, unicode)." }
+        "kind": { "type": "string", "description": "What the literal denotes (string, national, hex, bit, escape-string, unicode)." },
+        "continuation": { "enum": ["newline"], "description": "newline: literals separated only by whitespace that contains a newline are one literal (SQL standard)." }
       }
     }
   },

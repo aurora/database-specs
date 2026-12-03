@@ -19,6 +19,11 @@ Built-in terminals (not defined in grammar files):
                     annotation excludes them for the version checked
     string_literal  quoted string as defined by the engine's lexical spec, including prefixed
                     forms (N'x', X'00', b'1', E'x', _utf8mb4'x')
+    text_string     character string without a national / hex / bit / charset prefix: plain
+                    quotes, escape strings (E'x'), unicode strings (U&'x') and dollar quotes
+    unreserved_identifier
+                    like identifier, but also excludes every reserved word of the engine (slots
+                    where the server takes a bare name only if it is not reserved)
     integer         digits
     number          integer, decimal, exponent (1.5e3) or hex (0x1F) number
     expression      non-empty, parenthesis-balanced token run without top-level ','
@@ -38,7 +43,11 @@ from functools import lru_cache
 
 from .specs import in_range
 
-BUILTINS = ("identifier", "word", "string_literal", "integer", "number", "expression", "tokens")
+BUILTINS = ("identifier", "unreserved_identifier", "word", "string_literal", "text_string", "integer", "number",
+            "expression", "tokens")
+
+# lexical string kinds that text_string accepts
+TEXT_STRING_KINDS = frozenset({"string", "escape-string", "unicode", "dollar-quoted"})
 
 
 class GrammarError(ValueError):
@@ -285,6 +294,7 @@ def grammar_to_ebnf(grammar: "Grammar") -> str:
 class Tok:
     kind: str  # word | qident | string | number | punct
     text: str
+    sub: str = ""  # strings: the lexical kind (string, national, hex, escape-string, dollar-quoted, ...)
 
 
 _PUNCT2 = ("<=", ">=", "<>", "!=", "::", "||", "->", "<<", ">>")
@@ -316,6 +326,10 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[T
     ident_quotes = [q for q in lexical["identifiers"]["quotes"] if _active(q)]
     string_quotes = [q for q in lexical["strings"] if _active(q) and q.get("kind") == "string"]
     prefixed = [q for q in lexical["strings"] if "prefix" in q and q["open"] == "'"]
+    # prefixes that are not words (U&'x')
+    symbol_prefixed = [q for q in prefixed if not re.fullmatch(DEFAULT_WORD, q["prefix"])]
+    dollar = any(_active(q) and q["open"].startswith("$") for q in lexical["strings"])
+    dollar_re = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)?\$")
     # T-SQL: #temp / ##global names are single words
     hash_words = "#" in lexical["identifiers"].get("unquoted_pattern", "").split("]")[0]
     line_comments = [c["open"].strip() for c in lexical["comments"] if c["kind"] == "line"]
@@ -368,8 +382,31 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[T
             continue
         q = next((q for q in string_quotes if sql.startswith(q["open"], i)), None)
         if q:
-            out.append(Tok("string", read_quoted(q)))
+            text = read_quoted(q)
+            # continuation: literals separated by whitespace with a newline are one literal
+            while q.get("continuation") == "newline":
+                m = re.compile(r"\s*").match(sql, i)
+                if "\n" not in m.group(0) or not sql.startswith(q["open"], m.end()):
+                    break
+                i = m.end()
+                text += read_quoted(q)
+            out.append(Tok("string", text, q.get("kind", "string")))
             continue
+        q = next((q for q in symbol_prefixed if sql[i:i + len(q["prefix"])].upper() == q["prefix"].upper()
+                  and sql.startswith("'", i + len(q["prefix"]))), None)
+        if q:
+            i += len(q["prefix"])
+            out.append(Tok("string", read_quoted(q), q.get("kind", "")))
+            continue
+        if dollar and ch == "$":
+            m = dollar_re.match(sql, i)
+            if m:
+                j = sql.find(m.group(0), m.end())
+                if j < 0:
+                    raise ValueError("unterminated dollar-quoted string")
+                out.append(Tok("string", sql[m.end():j], "dollar-quoted"))
+                i = j + len(m.group(0))
+                continue
         m = word_re.match(sql, i)
         if m and m.end() > i:
             word = m.group(0)
@@ -377,7 +414,7 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[T
                 q = next((q for q in prefixed if _prefix_matches(q, word)), None)
                 if q:
                     i = m.end()
-                    out.append(Tok("string", read_quoted(q)))
+                    out.append(Tok("string", read_quoted(q), q.get("kind", "")))
                     continue
             out.append(Tok("word", word))
             i = m.end()
@@ -426,11 +463,17 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         if name == "identifier":
             ok = t.kind == "qident" or (t.kind == "word" and t.text.upper() not in keywords)
             return frozenset({pos + 1}) if ok else frozenset()
+        if name == "unreserved_identifier":
+            excluded = keywords | (reserved or set())
+            ok = t.kind == "qident" or (t.kind == "word" and t.text.upper() not in excluded)
+            return frozenset({pos + 1}) if ok else frozenset()
         if name == "word":
             ok = t.kind == "word" and t.text.upper() not in all_keywords
             return frozenset({pos + 1}) if ok else frozenset()
         if name == "string_literal":
             return frozenset({pos + 1}) if t.kind == "string" else frozenset()
+        if name == "text_string":
+            return frozenset({pos + 1}) if t.kind == "string" and t.sub in TEXT_STRING_KINDS else frozenset()
         if name == "integer":
             return frozenset({pos + 1}) if t.kind == "number" and t.text.isdigit() else frozenset()
         if name == "number":

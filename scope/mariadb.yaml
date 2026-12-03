@@ -6,6 +6,13 @@
 engine: mariadb
 
 rules:
+  # --- comment clauses of ALTER statements (ddl.comment-on) ---------------------------------------------
+  - match: ["sql:sp_chistic: COMMENT *", "sql:opt_ev_comment: COMMENT *"]
+    status: covered
+    specs: ["syntax:ddl.comment-on"]
+  - match: ["sql:alter: ALTER DATABASE COMMENT *", "sql:create_database_option: COMMENT *"]
+    status: covered
+    specs: ["syntax:ddl.create-schema", "syntax:ddl.comment-on"]
   # --- keywords that are not SQL keywords (group in the inventory) ------------------------------------
   - match: ["kw:&&", "kw:<<", "kw:<=", "kw:<=>", "kw:<>", "kw:>=", "kw:>>", "kw:||"]
     status: covered
@@ -266,7 +273,7 @@ rules:
             "help:Contents: REPAIR VIEW"]
     status: planned
     roadmap: admin.table-maintenance
-  - match: ["sql:create: <create_or_replace> DATABASE *", "sql:create_database_option: *"]
+  - match: ["sql:create: <create_or_replace> DATABASE *"]
     status: covered
     specs: ["syntax:ddl.create-schema"]
   - match: ["sql:create: <create_or_replace> USER *", "sql:create: <create_or_replace> ROLE *", "sql:drop: DROP ROLE *",

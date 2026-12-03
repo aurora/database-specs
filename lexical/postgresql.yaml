@@ -25,6 +25,7 @@ strings:
     open: "'"
     close: "'"
     escape: [double]
+    continuation: newline
     notes: ["Backslash is literal while standard_conforming_strings = on (default since 9.1)."]
   - { kind: escape-string, prefix: "E", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash] }
   - { kind: unicode, prefix: "U&", prefix_case_insensitive: true, open: "'", close: "'", escape: [double] }

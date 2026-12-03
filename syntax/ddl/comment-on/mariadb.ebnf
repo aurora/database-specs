@@ -1,28 +1,43 @@
 /* MariaDB - setting comments (10.3 - 12.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
    This grammar describes the ALTER forms that change the comment of an existing object; the other clauses of these
-   statements are in ddl.alter-table / ddl.create-routine / ddl.create-event.
-   Built-ins: identifier, string_literal, tokens. */
+   statements are in ddl.alter-table / ddl.create-schema / ddl.create-routine / ddl.create-event and are only loosely
+   described here. The comment is a plain string: no charset introducer, N'' or X'' (text_string).
+   Built-ins: identifier, unreserved_identifier, word, text_string, string_literal, integer, number, tokens. */
 
 statement ::= alter_table | alter_routine | alter_event | /* @since 10.5 */ alter_database
 
-/* a column comment is part of the column definition: MODIFY / CHANGE must repeat the whole definition (type,
-   NULL / NOT NULL, DEFAULT, ...), anything left out is dropped */
-alter_table ::= 'ALTER' 'TABLE' table_name comment_action ( ',' comment_action )*
+/* table options may be separated by spaces or commas and repeated (the last COMMENT wins); IF EXISTS since 10.5.
+   A column comment is part of the column definition: MODIFY / CHANGE must repeat the whole definition. */
+alter_table ::= 'ALTER' ( 'ONLINE' | 'IGNORE' )* 'TABLE' /* @since 10.5 */ ( 'IF' 'EXISTS' )? table_name
+                ( 'WAIT' integer | 'NOWAIT' )?
+                ( alter_option ','? )* comment_action ( ','? ( comment_action | alter_option ) )*
 
-comment_action ::= 'COMMENT' '='? string_literal
-                 | 'MODIFY' 'COLUMN'? identifier tokens 'COMMENT' string_literal tokens?
-                 | 'CHANGE' 'COLUMN'? identifier identifier tokens 'COMMENT' string_literal tokens?
+comment_action ::= 'COMMENT' '='? text_string
+                 | 'MODIFY' 'COLUMN'? identifier tokens 'COMMENT' text_string tokens?
+                 | 'CHANGE' 'COLUMN'? identifier identifier tokens 'COMMENT' text_string tokens?
+
+/* ALGORITHM / LOCK and the other table options (ENGINE, ROW_FORMAT, ...; see ddl.alter-table) */
+alter_option ::= ( 'ALGORITHM' | 'LOCK' ) '='? ( identifier | 'DEFAULT' )
+               | word '='? ( identifier | string_literal | number | 'DEFAULT' )
 
 alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) table_name characteristic+
 
-characteristic ::= 'COMMENT' string_literal
+characteristic ::= 'COMMENT' text_string
                  | 'LANGUAGE' 'SQL'
                  | 'CONTAINS' 'SQL' | 'NO' 'SQL' | 'READS' 'SQL' 'DATA' | 'MODIFIES' 'SQL' 'DATA'
                  | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
 
-alter_event ::= 'ALTER' 'EVENT' table_name 'COMMENT' string_literal
+/* COMMENT comes after ON SCHEDULE / ON COMPLETION / RENAME TO / ENABLE | DISABLE and before DO */
+alter_event ::= 'ALTER' ( 'DEFINER' '=' user )? 'EVENT' table_name tokens? 'COMMENT' text_string ( 'DO' tokens )?
 
-table_name ::= identifier ( '.' identifier )?
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+       | 'CURRENT_ROLE' ( '(' ')' )?
 
-/* database comments since 10.5; without a name the default database */
-alter_database ::= 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier? 'COMMENT' '='? string_literal
+/* database comments (10.5); without a name: the default database. Other options as in ddl.create-schema */
+alter_database ::= 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier? db_option* 'COMMENT' '='? text_string
+                   ( db_option | 'COMMENT' '='? text_string )*
+
+db_option ::= 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' | 'COLLATE' ) '='? ( identifier | string_literal )
+
+/* an unquoted reserved word is not a table name (ALTER TABLE IF EXISTS ...) */
+table_name ::= unreserved_identifier ( '.' identifier )?

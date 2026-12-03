@@ -6,6 +6,10 @@
 engine: mysql
 
 rules:
+  # --- comment clauses of ALTER statements (ddl.comment-on) ---------------------------------------------
+  - match: ["sql:sp_chistic: COMMENT *", "sql:opt_ev_comment: COMMENT *", "sql:alter_library_stmt: *", "sql:lib_chistic: COMMENT *"]
+    status: covered
+    specs: ["syntax:ddl.comment-on"]
   # --- keywords that are not SQL keywords (group in the inventory) ------------------------------------
   - match: ["kw:&&", "kw:<", "kw:<<", "kw:<=", "kw:<=>", "kw:<>", "kw:=", "kw:>", "kw:>=", "kw:>>", "kw:||"]
     status: covered
@@ -196,7 +200,7 @@ rules:
   - match: ["sql:sp_*", "sql:sf_tail: *", "sql:stored_routine_body: *", "sql:lib_chistic: *", "sql:alter_function_stmt: *",
             "sql:alter_procedure_stmt: *", "sql:drop_function_stmt: *", "sql:drop_procedure_stmt: *", "sql:drop: DROP FUNCTION *",
             "sql:drop: DROP PROCEDURE *", "sql:alter: ALTER FUNCTION *", "sql:alter: ALTER PROCEDURE *",
-            "sql:create_library_stmt: *", "sql:alter_library_stmt: *", "sql:drop_library_stmt: *", "sql:opt_library_alias: *",
+            "sql:create_library_stmt: *", "sql:drop_library_stmt: *", "sql:opt_library_alias: *",
             "sql:show_create_library_stmt: *", "sql:show_library_status_stmt: *",
             "sql:signal_*", "sql:resignal_stmt: *", "sql:opt_set_signal_information: *", "sql:condition_information_item*",
             "sql:statement_information_item*", "sql:get_diagnostics: *", "sql:which_area: *", "sql:diagnostics_information: *",

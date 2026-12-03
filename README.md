@@ -44,7 +44,8 @@ partly covered, only documented, not applicable or missing, followed by the plan
   Identifier parameters are quoted by the consumer using the engine's lexical spec.
 - **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui). Version
   annotations in comments apply to the next item: `/* @since 8.0.13 */ ( '(' expression ')' )`.
-  Built-ins: `identifier`, `string_literal`, `integer`, `expression` (loose: any balanced token
+  Built-ins: `identifier`, `unreserved_identifier`, `word`, `string_literal`, `text_string` (no
+  N'' / X'' / charset prefix), `integer`, `number`, `expression` and `tokens` (loose: any balanced token
   run). This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers

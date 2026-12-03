@@ -1,19 +1,20 @@
 /* SQL Server - comments as extended properties (2017 - 2025): sp_addextendedproperty / sp_updateextendedproperty /
    sp_dropextendedproperty, by convention with the property name MS_Description. The object is given as up to
    three (type, name) levels, e.g. SCHEMA dbo / TABLE t / COLUMN c; a level needs the levels above it.
-   Built-ins: identifier, string_literal, number, tokens. */
+   Bracketed procedure names ([sys].[sp_addextendedproperty]) are accepted by the server but not by this grammar.
+   Built-ins: identifier, unreserved_identifier, string_literal, number. */
 
-statement ::= exec? ( add_or_update | drop )
+/* EXEC may be left out for the first statement of a batch; EXEC @rc = ... stores the return code */
+statement ::= ( exec ( variable '=' )? )? ( add_or_update | drop ) ( 'WITH' 'RECOMPILE' )?
 
-/* EXEC may be left out for the first statement of a batch */
 exec ::= 'EXEC' | 'EXECUTE'
 
 add_or_update ::= procedure_name ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' ) arguments_add
 
 drop ::= procedure_name 'sp_dropextendedproperty' arguments_drop
 
-/* [database.]sys. or dbo. prefix */
-procedure_name ::= ( ( identifier '.' )? identifier '.' )?
+/* sys. / dbo. / database.sys. / database.. prefix */
+procedure_name ::= ( identifier '.' ( identifier? '.' )? )?
 
 /* positional arguments first; once an argument is named, all following ones must be named */
 arguments_add ::= value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value )? )? )? )? )? )? )?
@@ -30,7 +31,8 @@ named_drop ::= level_parameter '=' value
 
 level_parameter ::= '@' ( 'name' | 'level0type' | 'level0name' | 'level1type' | 'level1name' | 'level2type' | 'level2name' )
 
-/* constants, variables or bare names - no expressions */
-value ::= string_literal | '-'? number | 'NULL' | 'DEFAULT' | variable | identifier
+/* constants, variables, @@ functions or bare names that are not reserved words - no expressions */
+value ::= string_literal | '-'? number | '$' '-'? number | 'NULL' | 'DEFAULT' | variable | '@' '@' identifier
+        | unreserved_identifier
 
 variable ::= '@' identifier

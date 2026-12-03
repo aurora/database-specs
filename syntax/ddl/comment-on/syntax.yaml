@@ -14,15 +14,18 @@ grammars:
     since: "5.6"
     notes:
       - "No COMMENT ON. Table comment: ALTER TABLE t COMMENT = '...'; column comment: MODIFY / CHANGE with the complete column definition (whatever is left out, e.g. DEFAULT or NOT NULL, is dropped); index comment: only by dropping and re-adding the index; routine comment: ALTER PROCEDURE / FUNCTION ... COMMENT; event comment: ALTER EVENT ... COMMENT."
-      - "An empty string removes a comment; NULL is a syntax error. The comment is one string literal (adjacent literals are a syntax error)."
-      - "The grammar does not check the column definition of MODIFY / CHANGE (described in ddl.alter-table)."
+      - "Library comment (JavaScript libraries, 9.3): ALTER LIBRARY ... COMMENT '...'. Account comments are user attributes (ALTER USER ... COMMENT / ATTRIBUTE, since 8.0.21), see admin.user-management."
+      - "An empty string removes a comment; NULL is a syntax error. The comment is one plain string literal: double quotes work (without ANSI_QUOTES), a charset introducer (_utf8mb4'x'), N'x' or X'41' and adjacent literals are syntax errors."
+      - "ALTER TABLE takes other table options and ALGORITHM / LOCK next to COMMENT, separated by spaces or commas; a repeated COMMENT is allowed (the last one wins). ALTER IGNORE TABLE exists until 5.7. ALTER EVENT takes COMMENT together with its other clauses."
+      - "The grammar does not check the column definition of MODIFY / CHANGE or the other ALTER TABLE / ALTER EVENT clauses (described in ddl.alter-table and ddl.create-event)."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
     start: statement
     since: "10.3"
     notes:
-      - "As MySQL, plus database comments with ALTER DATABASE [name] COMMENT [=] '...' since 10.5 (without a name: the default database)."
+      - "As MySQL (without libraries), plus database comments with ALTER DATABASE [name] COMMENT [=] '...' since 10.5 (without a name: the default database; other database options may be combined, see ddl.create-schema) and ALTER TABLE IF EXISTS since 10.5. ALTER ONLINE / IGNORE TABLE and WAIT n / NOWAIT on all versions."
+      - "Packages (sql_mode=ORACLE) have no ALTER: their comment changes only with CREATE OR REPLACE. A sequence comment is set with ALTER TABLE (ALTER SEQUENCE has no COMMENT)."
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
@@ -30,9 +33,10 @@ grammars:
     since: "11"
     notes:
       - "COMMENT ON <object type> <name> IS '...' | NULL; NULL or an empty string removes the comment. One object per statement, no IF EXISTS. The same object types on 11 - 18."
-      - "COLUMN needs the table name (table.column). TABLE accepts only tables (a view needs VIEW, an index INDEX). Functions, procedures and routines may leave out the argument list when the name is unique; aggregates need it ((*) for argument-less ones)."
+      - "Names may have a third part, the current database (dbspecs.public.t); another database is an error. COLUMN needs the table name (table.column). TABLE accepts only tables (a view needs VIEW, an index INDEX). Functions, procedures and routines may leave out the argument list when the name is unique; aggregates need it ((*) for argument-less ones)."
       - "COMMENT ON DATABASE with an unknown name only warns. Comments on databases, roles and tablespaces are shared objects (visible from every database)."
-      - "A comment string may continue as a second literal on the next line (SQL standard continuation); on the same line that is a syntax error. Dollar-quoted strings are accepted (not tokenized by the grammar checks)."
+      - "The comment is a character string: plain, E'...', U&'...' or dollar-quoted; N'...' and bit strings are syntax errors. A plain literal may continue as a second literal on the next line (SQL standard continuation); on the same line that is a syntax error."
+      - "OPERATOR takes the argument types (left, right); prefix operators have NONE on the left. Postfix operators (right NONE) parse until 13 and are rejected since 14. COMMENT replaces the existing description, also the built-in descriptions of system objects in the current database."
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
@@ -41,13 +45,14 @@ grammars:
     notes:
       - "Comments are extended properties: sp_addextendedproperty (fails when the property exists), sp_updateextendedproperty (fails when it does not), sp_dropextendedproperty. Tools use the property name MS_Description; read them with fn_listextendedproperty or sys.extended_properties."
       - "The object is given as levels: none (the database), SCHEMA s, then TABLE / VIEW / PROCEDURE / FUNCTION ... o, then COLUMN / INDEX / CONSTRAINT / TRIGGER / PARAMETER x. Missing levels or unknown objects are errors at execution."
-      - "Arguments are constants, variables or bare names, not expressions. Positional arguments must come before named ones (error 119)."
+      - "Arguments are constants, variables, @@ functions or bare names that are not reserved words (SCHEMA / TABLE unquoted are syntax errors), not expressions. Positional arguments must come before named ones (error 119). The server ignores one extra positional argument and accepts a repeated named one."
+      - "EXEC may be left out for the first statement of a batch. EXEC @rc = ... stores the return code; WITH RECOMPILE is accepted. Bracketed procedure names ([sys].[sp_addextendedproperty]) work on the server but are not described by the grammar."
     sources: [{ evidence: tested }]
 
 not_applicable:
-  sqlite: "No object comments. The schema keeps the original CREATE statement text, including SQL comments inside it."
-  manticore: "No object comments: comment = '...' is accepted by CREATE / ALTER TABLE like any unknown option and not stored (observed manticore:latest, 2026-12)."
-  sphinx: "No object comments."
+  sqlite: "No object comments. The schema keeps the original CREATE statement text, including SQL comments inside it (not a comment before CREATE)."
+  manticore: "No object comments: comment = '...' is accepted by CREATE / ALTER TABLE like any unknown option and not stored (observed 32.1.3)."
+  sphinx: "No object comments: neither inventory (2.2.11, 3.9.1) has a comment option for indexes or columns (not checked on a server)."
 
 setup:
   mysql: &mysql_setup
@@ -73,9 +78,14 @@ setup:
     - "CREATE RULE r_co AS ON INSERT TO v_co DO INSTEAD NOTHING"
     - "CREATE POLICY po_co ON t_co USING (true)"
     - "CREATE STATISTICS st_co ON id, a FROM t_co"
+    - "CREATE OPERATOR === (LEFTARG = int, RIGHTARG = int, PROCEDURE = int4eq)"
+    - "CREATE OPERATOR @@@ (RIGHTARG = int, PROCEDURE = int4um)"
+    - "CREATE CAST (ty_co AS int) WITH INOUT"
   sqlserver:
-    - "CREATE TABLE dbo.t_co (id int PRIMARY KEY, a int)"
+    - "CREATE TABLE dbo.t_co (id int CONSTRAINT pk_co PRIMARY KEY, a int)"
     - "CREATE VIEW dbo.v_co AS SELECT id, a FROM dbo.t_co"
+    - "CREATE PROCEDURE dbo.p_co @x int AS SELECT @x"
+    - "CREATE TRIGGER dbo.tr_co ON dbo.t_co AFTER INSERT AS SET NOCOUNT ON"
     - "EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'old', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co'"
 cleanup:
   mysql: &mysql_cleanup ["DROP EVENT IF EXISTS e_co", "DROP PROCEDURE IF EXISTS p_co", "DROP FUNCTION IF EXISTS f_co", "DROP TABLE IF EXISTS t_co"]
@@ -87,9 +97,11 @@ cleanup:
     - { sql: "ALTER DATABASE COMMENT = ''", since: "10.5" }
   postgresql:
     - "DROP TABLE IF EXISTS t_co CASCADE"
+    - "DROP OPERATOR IF EXISTS === (int, int)"
+    - "DROP OPERATOR IF EXISTS @@@ (NONE, int)"
     - "DROP SEQUENCE IF EXISTS s_co"
     - "DROP SCHEMA IF EXISTS sc_co"
-    - "DROP TYPE IF EXISTS ty_co"
+    - "DROP TYPE IF EXISTS ty_co CASCADE"
     - "DROP DOMAIN IF EXISTS dm_co"
     - "DROP FUNCTION IF EXISTS f_co(int, text)"
     - "DROP PROCEDURE IF EXISTS p_co()"
@@ -98,6 +110,7 @@ cleanup:
   sqlserver:
     - "DROP VIEW IF EXISTS dbo.v_co"
     - "DROP TABLE IF EXISTS dbo.t_co"
+    - "DROP PROCEDURE IF EXISTS dbo.p_co"
     - "EXEC sp_dropextendedproperty @name = N'Note'"
     - "EXEC sp_dropextendedproperty @name = N'Version', @level0type = N'SCHEMA', @level0name = N'dbo'"
 
@@ -129,6 +142,45 @@ examples:
   - sql: ALTER TABLE t_co COMMENT = 'a' 'b'
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = "orders"
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = _utf8mb4'orders'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = N'orders'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = X'41'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co ENGINE = InnoDB COMMENT = 'orders'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = 'orders', ALGORITHM = INPLACE, LOCK = NONE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co COMMENT = 'a' COMMENT = 'b'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER IGNORE TABLE t_co COMMENT = 'orders'
+    expect: valid
+    engines: { mysql: { until: "5.7" }, mariadb: {} }
+  - sql: ALTER IGNORE TABLE t_co COMMENT = 'orders'
+    expect: invalid
+    engines: { mysql: { since: "5.7" } }
+  - sql: ALTER TABLE IF EXISTS t_co COMMENT = 'orders'
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER TABLE IF EXISTS t_co COMMENT = 'orders'
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "10.5" } }
+  - sql: ALTER ONLINE TABLE t_co NOWAIT COMMENT = 'orders'
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: ALTER TABLE t_co WAIT 5 COMMENT = 'orders'
+    expect: valid
+    engines: { mariadb: {} }
   - sql: ALTER TABLE t_co MODIFY a int NOT NULL DEFAULT 0 COMMENT 'amount'
     expect: valid
     engines: { mysql: {}, mariadb: {} }
@@ -137,6 +189,12 @@ examples:
     engines: { mysql: {}, mariadb: {} }
   - sql: ALTER TABLE t_co CHANGE COLUMN a a int NOT NULL DEFAULT 0 COMMENT 'amount'
     expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co MODIFY a int NOT NULL DEFAULT 0 COMMENT 'amount' FIRST
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_co MODIFY a int COMMENT _utf8mb4'amount'
+    expect: invalid
     engines: { mysql: {}, mariadb: {} }
   - sql: ALTER TABLE t_co ALTER COLUMN a COMMENT 'amount'
     expect: invalid
@@ -156,17 +214,62 @@ examples:
   - sql: ALTER PROCEDURE p_co COMMENT = 'report'
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER PROCEDURE p_co COMMENT N'report'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER PROCEDURE p_co DETERMINISTIC COMMENT 'report'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
   - sql: ALTER PROCEDURE p_missing COMMENT 'report'
     expect: semantic-error
     engines: { mysql: {}, mariadb: {} }
   - sql: ALTER EVENT e_co COMMENT 'nightly'
     expect: valid
     engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER EVENT e_co COMMENT ''
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER EVENT e_co ON SCHEDULE EVERY 2 DAY DISABLE COMMENT 'nightly' DO SELECT 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER DEFINER = CURRENT_USER EVENT e_co COMMENT 'nightly'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER EVENT e_co COMMENT = 'nightly'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER LIBRARY lib_missing_co COMMENT 'x'
+    expect: semantic-error
+    engines: { mysql: { since: "9.3" } }
+  - sql: ALTER LIBRARY lib_missing_co COMMENT 'x'
+    expect: invalid
+    engines: { mysql: { until: "9.3" }, mariadb: {} }
+  - sql: ALTER LIBRARY lib_missing_co COMMENT = 'x'
+    expect: invalid
+    engines: { mysql: {} }
   - sql: ALTER DATABASE COMMENT = 'specs'
     expect: valid
     engines: { mariadb: { since: "10.5" } }
   - sql: ALTER SCHEMA dbspecs COMMENT 'specs'
     expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER DATABASE dbspecs COMMENT = 'specs'
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER DATABASE dbspecs CHARACTER SET utf8mb4 COMMENT 'specs'
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER DATABASE COMMENT = 'specs' CHARACTER SET utf8mb4
+    expect: valid
+    engines: { mariadb: { since: "10.5" } }
+  - sql: ALTER DATABASE dbspecs DEFAULT COMMENT 'specs'
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: ALTER DATABASE dbspecs COMMENT = _utf8mb4'specs'
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: ALTER DATABASE db_missing_co COMMENT 'x'
+    expect: semantic-error
     engines: { mariadb: { since: "10.5" } }
   - sql: ALTER DATABASE dbspecs COMMENT = 'specs'
     expect: invalid
@@ -266,26 +369,59 @@ examples:
   - sql: COMMENT ON STATISTICS st_co IS 'st'
     expect: valid
     engines: { postgresql: {} }
-  - sql: COMMENT ON OPERATOR + (int, int) IS NULL
+  - sql: COMMENT ON OPERATOR === (int, int) IS 'equal'
     expect: valid
     engines: { postgresql: {} }
-  - sql: COMMENT ON OPERATOR - (NONE, int) IS NULL
+  - sql: COMMENT ON OPERATOR public.=== (integer, integer) IS NULL
     expect: valid
     engines: { postgresql: {} }
-  - sql: COMMENT ON TYPE character varying(10) IS NULL
+  - sql: COMMENT ON OPERATOR @@@ (NONE, int) IS 'negate'
     expect: valid
     engines: { postgresql: {} }
-  - sql: COMMENT ON CAST (int AS bigint) IS NULL
+  - sql: COMMENT ON OPERATOR === (NONE, NONE) IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON OPERATOR OPERATOR(public.===) (int, int) IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON OPERATOR === (int, NONE) IS 'x'
+    expect: semantic-error
+    engines: { postgresql: { until: "14" } }
+  - sql: COMMENT ON OPERATOR === (int, NONE) IS 'x'
+    expect: invalid
+    engines: { postgresql: { since: "14" } }
+  - sql: COMMENT ON TYPE ty_co[] IS 'states'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TYPE ty_missing_co(10) IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON CAST (ty_co AS int) IS 'cast'
     expect: valid
     engines: { postgresql: {} }
   - sql: COMMENT ON CAST (int AS text) IS NULL
     expect: semantic-error
     engines: { postgresql: {} }
-  - sql: COMMENT ON OPERATOR CLASS int4_ops USING btree IS NULL
-    expect: valid
+  - sql: COMMENT ON OPERATOR CLASS opc_missing_co USING btree IS 'x'
+    expect: semantic-error
     engines: { postgresql: {} }
-  - sql: COMMENT ON TEXT SEARCH CONFIGURATION english IS NULL
-    expect: valid
+  - sql: COMMENT ON OPERATOR FAMILY opf_missing_co USING btree IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TEXT SEARCH CONFIGURATION tsc_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON EVENT TRIGGER et_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON SERVER sv_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON PUBLICATION pu_missing_co IS 'x'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON FOREIGN DATA WRAPPER fw_missing_co IS 'x'
+    expect: semantic-error
     engines: { postgresql: {} }
   - sql: COMMENT ON LARGE OBJECT 999999 IS 'x'
     expect: semantic-error
@@ -323,6 +459,51 @@ examples:
   - sql: COMMENT ON TABLE t_co IS 'a' 'b'
     expect: invalid
     engines: { postgresql: {} }
+  - sql: "COMMENT ON TABLE t_co IS 'orders'\n  ' per day'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS $$orders$$
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS $c$it's$c$
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS U&'\0041bc'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS N'orders'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE t_co IS B'101'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE dbspecs.public.t_co IS 'orders'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON COLUMN dbspecs.public.t_co.a IS 'amount'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TABLE other_db.public.t_co IS 'orders'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: COMMENT ON COLUMN mv_co.id IS 'id'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON SCHEMA public.sc_co IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON TRIGGER tr_co IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON AGGREGATE ag_co IS 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON AGGREGATE ag_co (x int) IS 'sum'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: COMMENT ON FUNCTION f_co(IN a int, VARIADIC b text) IS 'f'
+    expect: valid
+    engines: { postgresql: {} }
 
   # --- SQL Server -----------------------------------------------------------------------
   - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'amount', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'COLUMN', @level2name = N'a'
@@ -344,6 +525,48 @@ examples:
     expect: valid
     engines: { sqlserver: {} }
   - sql: sp_addextendedproperty @name = N'Note', @value = N'database level'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty Note, x
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty MS_Description, x, SCHEMA, dbo, TABLE, t_co
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC dbspecs..sp_addextendedproperty @name = N'Note', @value = N'x'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC dbspecs.sys.sp_addextendedproperty @name = N'Note', @value = N'x'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty N'Note', N'x' WITH RECOMPILE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC @rc = sp_addextendedproperty N'Note', N'x'
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty N'Note', @@SERVERNAME
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty N'Note', $5
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = NULL, @value = N'x'
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'pk', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'CONSTRAINT', @level2name = N'pk_co'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'pk index', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'INDEX', @level2name = N'pk_co'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'audit', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'TRIGGER', @level2name = N'tr_co'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'report', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'PROCEDURE', @level1name = N'p_co'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'input', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'PROCEDURE', @level1name = N'p_co', @level2type = N'PARAMETER', @level2name = N'@x'
     expect: valid
     engines: { sqlserver: {} }
   - sql: EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'orders', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co'

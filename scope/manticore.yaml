@@ -240,8 +240,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.control"]
   - match: ["sphinxql_second:set_transaction: *", "sphinxql_second:isolation_level: *"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sphinxql:set_stmt: SET PASSWORD *"]
     status: open
     reason: "User management needs a server with authentication enabled (see introspection.list-users gaps)."

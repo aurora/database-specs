@@ -46,10 +46,6 @@ items:
     priority: medium
 
   # --- capabilities ------------------------------------------------------------------
-  - id: transactions.isolation-levels
-    kind: capability
-    title: Supported isolation levels and the default
-    priority: medium
   - id: query.json
     kind: capability
     title: JSON type, functions and operators

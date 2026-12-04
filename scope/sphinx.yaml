@@ -104,8 +104,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.control"]
   - match: ["sphinxql:set_transaction: *", "sphinxql:isolation_level: *", "docs-page:sphinxql-set-transaction: *"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["docs-page:sphinxql-threads: *"]
     status: open
     reason: "session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x)."

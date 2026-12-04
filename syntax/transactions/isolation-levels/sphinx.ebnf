@@ -1,0 +1,7 @@
+/* Sphinx - isolation level (2.2 - 3.x): SET [GLOBAL | SESSION] TRANSACTION ISOLATION LEVEL is accepted
+   without effect (MySQL compatibility). Built-ins: none. */
+
+/* no LOCAL, no SNAPSHOT, no access mode */
+statement ::= 'SET' ( 'GLOBAL' | 'SESSION' )? 'TRANSACTION' 'ISOLATION' 'LEVEL' level
+
+level ::= 'READ' 'UNCOMMITTED' | 'READ' 'COMMITTED' | 'REPEATABLE' 'READ' | 'SERIALIZABLE'

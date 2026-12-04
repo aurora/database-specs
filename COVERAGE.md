@@ -10,9 +10,9 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 51 | 50 | 52 | 60 | 47 | 40 | 31 |
+| ✅ tested against real servers | 53 | 52 | 54 | 62 | 49 | 41 | 32 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
-| 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 1 | 1 |
+| 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 3 | 2 |  | 1 | 13 | 21 | 30 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
@@ -34,6 +34,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `query.window-functions` | Window functions (OVER ...) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `schema.sequences` | Sequence objects (CREATE SEQUENCE) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `schema.stored-routines` | Stored functions and procedures | 📄 | 📄 | 📄 | 📄 | 📄 | 📄 | 📄 |  |
+| `transactions.isolation-levels` | Selectable transaction isolation levels | ✅ | ✅ | ✅ | ✅ | ✅ | 📄 | 📄 |  |
 | `transactions.savepoints` | Savepoints (partial rollback inside a transaction) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.transactional-ddl` | DDL can be rolled back inside a transaction | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 
@@ -101,6 +102,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ✅ | ✅ | mysql: no grammar; mariadb: no grammar; postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ✅ | ✅ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar |
 | `transactions.control` | Transaction control | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `transactions.isolation-levels` | Isolation level and access mode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.savepoints` | Savepoints | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ |  |
 
 ## Protocol
@@ -121,58 +123,58 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 805 | 603 | 7 | 353 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 828 | 609 | 41 | 366 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 832 | 610 | 53 | 367 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 834 | 616 | 53 | 367 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 854 | 624 | 54 | 383 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 857 | 629 | 55 | 387 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1278 | 1892 | 29 | 208 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1279 | 1890 | 33 | 215 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1282 | 1930 | 34 | 216 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1304 | 1958 | 34 | 216 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1312 | 1967 | 34 | 184 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1387 | 2036 | 52 | 221 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1323 | 2004 | 37 | 187 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1327 | 2005 | 37 | 189 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1334 | 2019 | 38 | 191 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1334 | 2021 | 38 | 189 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1345 | 2102 | 38 | 196 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1015 | 1493 |  | 193 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1065 | 1674 | 1 | 225 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1251 | 1604 | 1 | 261 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1277 | 1628 | 1 | 271 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1301 | 1645 | 1 | 276 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1208 | 1819 | 1 | 285 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1240 | 1842 | 1 | 298 |  |
-| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 1287 | 1884 | 1 | 377 |  |
-| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 1269 | 1902 | 3 | 309 |  |
-| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 1271 | 1904 | 3 | 309 |  |
-| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 1272 | 1910 | 3 | 309 |  |
-| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 1277 | 1933 | 3 | 309 |  |
-| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 1319 | 1942 | 3 | 309 |  |
-| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1325 | 1942 | 3 | 309 |  |
-| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1333 | 1943 | 3 | 309 |  |
-| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1338 | 1948 | 3 | 311 |  |
-| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1147 | 2794 | 61 | 274 |  |
-| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1149 | 2793 | 61 | 275 |  |
-| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1177 | 2860 | 61 | 277 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1173 | 2942 | 61 | 268 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1188 | 2979 | 61 | 273 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1203 | 3047 | 61 | 273 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1228 | 3123 | 61 | 273 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1248 | 3179 | 61 | 272 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 380 | 105 | 257 | 119 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 810 | 598 | 7 | 353 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 833 | 604 | 41 | 366 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 837 | 605 | 53 | 367 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 839 | 611 | 53 | 367 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 859 | 619 | 54 | 383 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 862 | 624 | 55 | 387 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1288 | 1882 | 29 | 208 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1289 | 1880 | 33 | 215 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1292 | 1920 | 34 | 216 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1314 | 1948 | 34 | 216 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1322 | 1957 | 34 | 184 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1401 | 2022 | 52 | 221 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1333 | 1994 | 37 | 187 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1337 | 1995 | 37 | 189 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1344 | 2009 | 38 | 191 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1344 | 2011 | 38 | 189 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1355 | 2092 | 38 | 196 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1025 | 1483 |  | 193 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1075 | 1664 | 1 | 225 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1261 | 1594 | 1 | 261 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1287 | 1618 | 1 | 271 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1311 | 1635 | 1 | 276 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1218 | 1809 | 1 | 285 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1250 | 1832 | 1 | 298 |  |
+| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 1297 | 1874 | 1 | 377 |  |
+| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 1279 | 1892 | 3 | 309 |  |
+| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 1281 | 1894 | 3 | 309 |  |
+| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 1282 | 1900 | 3 | 309 |  |
+| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 1287 | 1923 | 3 | 309 |  |
+| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 1329 | 1932 | 3 | 309 |  |
+| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1335 | 1932 | 3 | 309 |  |
+| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1343 | 1933 | 3 | 309 |  |
+| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1348 | 1938 | 3 | 311 |  |
+| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1162 | 2779 | 61 | 274 |  |
+| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1164 | 2778 | 61 | 275 |  |
+| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1192 | 2845 | 61 | 277 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1188 | 2927 | 61 | 268 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1203 | 2964 | 61 | 273 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1218 | 3032 | 61 | 273 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1243 | 3108 | 61 | 273 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1263 | 3164 | 61 | 272 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 386 | 99 | 257 | 119 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 42 | 93 | 296 | 20 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 270 | 155 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 304 | 307 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 317 | 345 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 317 | 366 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 323 | 387 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 376 | 3483 | 43 | 150 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 376 | 3610 | 43 | 160 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 377 | 3867 | 44 | 162 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 384 | 4057 | 49 | 162 |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 305 | 306 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 318 | 344 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 318 | 365 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 324 | 386 |  | 4 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 378 | 3481 | 43 | 150 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 378 | 3608 | 43 | 160 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 379 | 3865 | 44 | 162 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 386 | 4055 | 49 | 162 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -192,7 +194,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `dml.insert` | 5 | `sphinxql:insert_val: ( )`; `sphinxql:insert_val: ( <const_list> )`; `buddy:DistributedInsert` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sphinxql_second:isolation_level: READ COMMITTED`; `sphinxql_second:isolation_level: READ UNCOMMITTED`; `sphinxql_second:isolation_level: REPEATABLE READ` |
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
@@ -222,7 +223,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sphinxql_second:isolation_level: READ COMMITTED`; `sphinxql_second:isolation_level: READ UNCOMMITTED`; `sphinxql_second:isolation_level: REPEATABLE READ` |
 | planned | roadmap `dml.insert` | 4 | `sphinxql:insert_val: ( )`; `sphinxql:insert_val: ( <const_list> )`; `buddy:Insert` |
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
@@ -253,7 +253,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sphinxql_second:isolation_level: READ COMMITTED`; `sphinxql_second:isolation_level: READ UNCOMMITTED`; `sphinxql_second:isolation_level: REPEATABLE READ` |
 | planned | roadmap `dml.insert` | 4 | `sphinxql:insert_val: ( )`; `sphinxql:insert_val: ( <const_list> )`; `buddy:Insert` |
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
@@ -284,7 +283,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sphinxql_second:isolation_level: READ COMMITTED`; `sphinxql_second:isolation_level: READ UNCOMMITTED`; `sphinxql_second:isolation_level: REPEATABLE READ` |
 | planned | roadmap `dml.insert` | 4 | `sphinxql:insert_val: ( )`; `sphinxql:insert_val: ( <const_list> )`; `buddy:Insert` |
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
@@ -316,7 +314,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sphinxql_second:isolation_level: READ COMMITTED`; `sphinxql_second:isolation_level: READ UNCOMMITTED`; `sphinxql_second:isolation_level: REPEATABLE READ` |
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
@@ -347,7 +344,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sphinxql_second:isolation_level: READ COMMITTED`; `sphinxql_second:isolation_level: READ UNCOMMITTED`; `sphinxql_second:isolation_level: REPEATABLE READ` |
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
@@ -375,7 +371,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 38 | `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>`; `sql:create: <create_or_replace> ROLE <opt_if_not_exists> <clear_privileges> <role_list> <opt_with_admin>`; `sql:create: <create_or_replace> USER <opt_if_not_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options>` |
 | planned | roadmap `ddl.create-routine` | 37 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create: <create_or_replace> <definer> AGGREGATE FUNCTION <sf_tail_aggregate>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 33 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `introspection.server-variables` | 33 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 32 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `query.json` | 29 | `help:Functions / JSON Functions: JSONPath Expressions`; `help:Functions / JSON Functions: JSON_ARRAY`; `help:Functions / JSON Functions: JSON_ARRAY_APPEND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
@@ -385,7 +381,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.insert` | 13 | `sql:insert2: INTO <insert_table>`; `sql:insert: INSERT <insert_lock_option> <opt_ignore> <insert2> <insert_field_spec> <opt_insert_update>`; `sql:insert_field_spec: ( ) <insert_values>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `transactions.isolation-levels` | 8 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
@@ -399,7 +394,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:option_value_no_option_type: PASSWORD <opt_for_user> <text_or_password>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 
@@ -421,7 +415,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 43 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `ddl.create-routine` | 36 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> ( <sp_fdparam_list> ) <sf_return_type> <sf_c_chistics_and_body>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 33 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `introspection.server-variables` | 33 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 32 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `query.json` | 29 | `help:Functions / JSON Functions: JSONPath Expressions`; `help:Functions / JSON Functions: JSON_ARRAY`; `help:Functions / JSON Functions: JSON_ARRAY_APPEND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
@@ -431,7 +425,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 10 | `sql:insert2: INTO <insert_table>`; `sql:insert: INSERT <insert_lock_option> <opt_ignore> <insert2> <insert_field_spec> <opt_insert_update>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )` |
-| planned | roadmap `transactions.isolation-levels` | 8 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
@@ -446,7 +439,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:option_value_no_option_type: PASSWORD <opt_for_user> <text_or_password>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 
@@ -468,9 +460,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `ddl.create-routine` | 42 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `introspection.server-variables` | 31 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `query.json` | 31 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
+| planned | roadmap `introspection.server-variables` | 30 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `introspection.server-variables` | 22 | `sql:keyword_set_special_case: NAMES`; `sql:keyword_set_special_case: PASSWORD`; `sql:keyword_set_special_case: ROLE` |
@@ -479,7 +471,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
@@ -492,9 +483,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 
@@ -517,8 +506,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 46 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 32 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
-| planned | roadmap `introspection.server-variables` | 31 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
+| planned | roadmap `introspection.server-variables` | 30 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `introspection.server-variables` | 26 | `sql:keyword_set_special_case: NAMES`; `sql:keyword_set_special_case: PASSWORD`; `sql:keyword_set_special_case: ROLE` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
@@ -527,7 +516,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -540,10 +528,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 
@@ -566,8 +552,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 44 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 34 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
-| planned | roadmap `introspection.server-variables` | 31 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
+| planned | roadmap `introspection.server-variables` | 30 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `introspection.server-variables` | 26 | `sql:keyword_set_special_case: NAMES`; `sql:keyword_set_special_case: PASSWORD`; `sql:keyword_set_special_case: ROLE` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:ADD_MONTHS`; `kw:BIT_AND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
@@ -576,7 +562,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -589,10 +574,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 
@@ -615,7 +598,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 77 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | roadmap `admin.user-management` | 45 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `introspection.server-variables` | 31 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 30 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `introspection.server-variables` | 28 | `sql:keyword_set_special_case: NAMES`; `sql:keyword_set_special_case: PASSWORD`; `sql:keyword_set_special_case: ROLE` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
@@ -627,8 +610,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 7 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
-| planned | roadmap `transactions.isolation-levels` | 5 | `sql:set_param: TRANSACTION <transaction_characteristics>`; `help:Transactions: READ COMMITTED`; `help:Transactions: READ UNCOMMITTED` |
 | planned | roadmap `lexical.functions` | 5 | `help:Contents: VEC_DISTANCE_COSINE`; `help:Contents: VEC_DISTANCE_EUCLIDEAN`; `help:Contents: VEC_FromText` |
 | planned | roadmap `introspection.server-variables` | 4 | `help:Data Types: Locales Plugin`; `help:Data Types: Server Locale`; `help:Data Types: Setting the Language for Error Messages` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
@@ -648,7 +629,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `dml.call` | 1 | `help:Contents: CALL` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 
 ### mariadb 11.4.13: open and planned
@@ -672,7 +652,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:keyword_options: READ_ONLY`; `sql:keyword_options: WRAPPER`; `sql:keyword_set_special_case: NAMES` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | roadmap `introspection.server-variables` | 28 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 27 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -680,7 +660,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -693,10 +672,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 
@@ -721,7 +698,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:keyword_options: READ_ONLY`; `sql:keyword_options: WRAPPER`; `sql:keyword_set_special_case: NAMES` |
-| planned | roadmap `introspection.server-variables` | 28 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 27 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -729,7 +706,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -742,10 +718,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 
@@ -771,7 +745,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:keyword_options: READ_ONLY`; `sql:keyword_options: WRAPPER`; `sql:keyword_set_special_case: NAMES` |
-| planned | roadmap `introspection.server-variables` | 28 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 27 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -779,7 +753,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -792,10 +765,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 
@@ -821,7 +792,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:keyword_options: READ_ONLY`; `sql:keyword_options: WRAPPER`; `sql:keyword_set_special_case: NAMES` |
-| planned | roadmap `introspection.server-variables` | 28 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 27 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -829,7 +800,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: DELETE <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -842,10 +812,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 
@@ -872,7 +840,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `introspection.server-variables` | 35 | `sql:keyword_options: CONNECTION`; `sql:keyword_options: READ_ONLY`; `sql:keyword_options: WRAPPER` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | roadmap `introspection.server-variables` | 28 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
+| planned | roadmap `introspection.server-variables` | 27 | `sql:opt_var_ident_type: GLOBAL .`; `sql:opt_var_ident_type: LOCAL .`; `sql:opt_var_ident_type: SESSION .` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -880,7 +848,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.insert` | 8 | `sql:insert: INSERT <opt_optimizer_hint> <insert_start> <insert_lock_option> <opt_ignore> <opt_into> <insert_table> <insert_field_spec> <opt_insert_update> <opt_returning> <insert_stmt_end>`; `sql:insert_field_list: <LEFT_PAREN_ALT> <opt_fields> )`; `sql:insert_field_spec: SET <ident_eq_list>` |
 | planned | roadmap `dml.delete` | 7 | `sql:delete: <opt_with_clause> DELETE <opt_optimizer_hint> <delete_part2>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
-| planned | roadmap `transactions.isolation-levels` | 7 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED. | 3 | `sql:opt_lock_wait_timeout_new: NOWAIT`; `sql:opt_lock_wait_timeout_new: SKIP LOCKED`; `sql:opt_lock_wait_timeout_new: WAIT <ulong_num>` |
@@ -893,10 +860,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `sql:set_param: TRANSACTION <transaction_characteristics>` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `help:Transactions: SET TRANSACTION` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 
@@ -911,7 +876,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 87 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 32 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 27 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_var_ident_type: GLOBAL .` |
+| planned | roadmap `introspection.server-variables` | 26 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_var_ident_type: GLOBAL .` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 22 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
@@ -919,7 +884,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `dml.delete` | 9 | `sql:delete: DELETE <opt_delete_options> <single_multi>`; `sql:opt_delete_option: IGNORE`; `sql:opt_delete_option: LOW_PRIORITY` |
 | planned | roadmap `ddl.create-trigger` | 9 | `sql:drop: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `help:Administration: SET CHARACTER SET` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
 | planned | roadmap `dml.update` | 3 | `sql:opt_low_priority: LOW_PRIORITY`; `sql:update: UPDATE <opt_low_priority> <opt_ignore> <join_table_list> SET <update_list> <where_clause> <opt_order_clause> <delete_limit_clause>`; `help:Data Manipulation: UPDATE` |
@@ -940,7 +904,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 32 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 27 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_var_ident_type: GLOBAL .` |
+| planned | roadmap `introspection.server-variables` | 26 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_var_ident_type: GLOBAL .` |
 | planned | roadmap `query.optimizer-hints` | 25 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `dml.insert` | 25 | `sql:expr_or_default: DEFAULT`; `sql:insert_from_constructor: ( ) <insert_values>`; `sql:insert_from_constructor: ( <fields> ) <insert_values>` |
@@ -949,7 +913,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 18 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: DELETE <opt_delete_options> <table_alias_ref_list> FROM <join_table_list> <opt_where_clause>`; `sql:delete_stmt: DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <join_table_list> <opt_where_clause>`; `sql:delete_stmt: DELETE <opt_delete_options> FROM <table_ident> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `help:Administration: SET CHARACTER SET` |
 | planned | roadmap `admin.user-management` | 4 | `sql:start_option_value_list: PASSWORD <equal> <password>`; `sql:start_option_value_list: PASSWORD <equal> PASSWORD ( <password> )`; `sql:start_option_value_list: PASSWORD FOR <user> <equal> <password>` |
@@ -971,7 +934,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 47 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
-| planned | roadmap `introspection.server-variables` | 32 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
+| planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
@@ -981,7 +944,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1003,7 +965,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 51 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
-| planned | roadmap `introspection.server-variables` | 32 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
+| planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
@@ -1013,7 +975,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1036,7 +997,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 53 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
-| planned | roadmap `introspection.server-variables` | 32 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
+| planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
@@ -1046,7 +1007,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1069,8 +1029,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 57 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
-| planned | roadmap `introspection.server-variables` | 32 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
+| planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1080,7 +1040,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
@@ -1103,7 +1062,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 59 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | roadmap `introspection.server-variables` | 32 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
+| planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1112,7 +1071,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1135,8 +1093,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 70 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | roadmap `dml.load-data` | 33 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1145,7 +1103,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1168,8 +1125,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 74 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | roadmap `dml.load-data` | 35 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1178,7 +1135,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1201,8 +1157,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 74 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | roadmap `dml.load-data` | 35 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1211,7 +1167,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1234,8 +1189,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 74 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | roadmap `dml.load-data` | 35 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1244,7 +1199,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1268,8 +1222,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 48 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `dml.insert` | 24 | `sql:expr_or_default: DEFAULT`; `sql:insert_from_constructor: ( ) <insert_values>`; `sql:insert_from_constructor: ( <insert_columns> ) <insert_values>` |
@@ -1277,7 +1231,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1301,8 +1254,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `dml.insert` | 24 | `sql:expr_or_default: DEFAULT`; `sql:insert_from_constructor: ( ) <insert_values>`; `sql:insert_from_constructor: ( <insert_columns> ) <insert_values>` |
@@ -1310,7 +1263,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1334,8 +1286,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `dml.insert` | 24 | `sql:expr_or_default: DEFAULT`; `sql:insert_from_constructor: ( ) <insert_values>`; `sql:insert_from_constructor: ( <insert_columns> ) <insert_values>` |
@@ -1343,7 +1295,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1367,8 +1318,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `dml.insert` | 24 | `sql:expr_or_default: DEFAULT`; `sql:insert_from_constructor: ( ) <insert_values>`; `sql:insert_from_constructor: ( <insert_columns> ) <insert_values>` |
@@ -1376,7 +1327,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1400,8 +1350,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `syntax.show-statements` | 66 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | roadmap `introspection.server-variables` | 41 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `introspection.server-variables` | 40 | `sql:lvalue_variable: <lvalue_ident> . <ident>`; `sql:lvalue_variable: DEFAULT . <ident>`; `sql:opt_rvalue_system_variable_type: GLOBAL .` |
 | planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `dml.insert` | 24 | `sql:expr_or_default: DEFAULT`; `sql:insert_from_constructor: ( ) <insert_values>`; `sql:insert_from_constructor: ( <insert_columns> ) <insert_values>` |
@@ -1409,7 +1359,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `transactions.isolation-levels` | 9 | `sql:isolation_level: ISOLATION LEVEL <isolation_types>`; `sql:isolation_types: READ COMMITTED`; `sql:isolation_types: READ UNCOMMITTED` |
 | planned | roadmap `dml.delete` | 8 | `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> <table_alias_ref_list> FROM <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_alias_ref_list> USING <table_reference_list> <opt_where_clause>`; `sql:delete_stmt: <opt_with_clause> DELETE <opt_delete_options> FROM <table_ident> <opt_table_alias> <opt_use_partition> <opt_where_clause> <opt_order_clause> <opt_simple_limit>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
@@ -1438,13 +1387,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 47 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `introspection.list-extensions` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 31 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `admin.table-maintenance` | 29 | `sql:AnalyzeStmt: <analyze_keyword> ( <analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
 | planned | roadmap `dml.load-data` | 28 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <opt_oids> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 16 | `type:ANY`; `type:ANYARRAY`; `type:ANYELEMENT` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `dml.load-data` | 13 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DELIMITER`; `opt:COPY: ENCODING` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
@@ -1476,13 +1424,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 45 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `introspection.list-extensions` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 31 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <vac_analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 17 | `type:ANY`; `type:ANYARRAY`; `type:ANYELEMENT` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `dml.load-data` | 12 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DELIMITER`; `opt:COPY: ENCODING` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
@@ -1515,13 +1462,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `introspection.list-extensions` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 31 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <vac_analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 21 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `dml.load-data` | 12 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DELIMITER`; `opt:COPY: ENCODING` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
@@ -1553,7 +1499,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
@@ -1561,7 +1507,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
 | planned | roadmap `admin.table-maintenance` | 14 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `dml.load-data` | 12 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DELIMITER`; `opt:COPY: ENCODING` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
@@ -1592,7 +1537,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
@@ -1601,7 +1546,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
 | planned | roadmap `dml.merge` | 16 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `admin.table-maintenance` | 14 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `dml.load-data` | 12 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DELIMITER`; `opt:COPY: ENCODING` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
@@ -1632,7 +1576,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
@@ -1641,7 +1585,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `dml.merge` | 16 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `dml.load-data` | 13 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
@@ -1672,7 +1615,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 29 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
@@ -1682,7 +1625,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.merge` | 20 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list> <returning_clause>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `dml.load-data` | 15 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
@@ -1713,7 +1655,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
-| planned | roadmap `introspection.server-variables` | 40 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
+| planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 29 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
@@ -1723,7 +1665,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.merge` | 20 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list> <returning_clause>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `dml.load-data` | 16 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
-| planned | roadmap `transactions.isolation-levels` | 13 | `sql:VariableShowStmt: SHOW TRANSACTION ISOLATION LEVEL`; `sql:iso_level: READ COMMITTED`; `sql:iso_level: READ UNCOMMITTED` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | Full syntax planned; operation:dml.insert-row generates the single-row form. | 9 | `sql:InsertStmt: <opt_with_clause> INSERT INTO <insert_target> <insert_rest> <opt_on_conflict> <returning_clause>`; `sql:insert_rest: ( <insert_column_list> ) <SelectStmt>`; `sql:insert_rest: ( <insert_column_list> ) OVERRIDING <override_kind> VALUE <SelectStmt>` |
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
@@ -1747,7 +1688,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.select` | 43 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:constlist_or_uservar: @<uservar>`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>` |
 | planned | roadmap `introspection.server-variables` | 40 | `sphinxql:boolean_value: FALSE`; `sphinxql:boolean_value: TRUE`; `sphinxql:opt_scope: GLOBAL` |
 | planned | roadmap `lexical.functions` | 11 | `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )`; `sphinxexpr:function: <func> ( <expr> <for_loop> )` |
-| planned | roadmap `transactions.isolation-levels` | 6 | `sphinxql:isolation_level: READ COMMITTED`; `sphinxql:isolation_level: READ UNCOMMITTED`; `sphinxql:isolation_level: REPEATABLE READ` |
 | planned | roadmap `dml.call` | 5 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 
 ### sphinx 3.9.1: open and planned
@@ -1802,7 +1742,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
 | planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
 
 ### sqlite 3.40.1: open and planned
 
@@ -1827,7 +1766,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
 
 ### sqlite 3.46.1: open and planned
 
@@ -1852,7 +1790,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
 
 ### sqlite 3.53.1: open and planned
 
@@ -1878,7 +1815,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
-| planned | roadmap `transactions.isolation-levels` | 1 | `opt:PRAGMA: READ_UNCOMMITTED` |
 
 ### sqlserver 14.0.3570: open and planned
 
@@ -1911,7 +1847,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
@@ -1950,7 +1885,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
@@ -1989,7 +1923,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
@@ -2028,7 +1961,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `transactions.isolation-levels` | 2 | `docs:statements: SET TRANSACTION ISOLATION LEVEL`; `docs:language-elements: TRANSACTION ISOLATION LEVELS` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | roadmap `dml.delete` | 1 | `docs:statements: DELETE` |
@@ -2041,7 +1973,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
 | medium | capability | `query.json` | JSON type, functions and operators | all |
-| medium | capability | `transactions.isolation-levels` | Supported isolation levels and the default | all |
 | medium | lexical | `lexical.functions` | Built-in function lists per version (autocomplete, highlighting) | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |

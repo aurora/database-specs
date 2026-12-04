@@ -1,0 +1,20 @@
+/* MariaDB - transaction characteristics (10.3 - 12.x): SET [GLOBAL | SESSION] TRANSACTION with an isolation level
+   and / or an access mode. START TRANSACTION READ ONLY / READ WRITE is in transactions.control; the variables
+   (tx_isolation; transaction_isolation in 11.4, not in 10.11) are server variables. Built-ins: none. */
+
+/* without a scope the setting applies to the next transaction only; inside a transaction that is error 1568.
+   SET TRANSACTION cannot be combined with other assignments in one SET */
+statement ::= 'SET' scope? 'TRANSACTION' characteristics
+
+/* LOCAL = SESSION (no PERSIST) */
+scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL'
+
+/* at most one isolation level and one access mode, in either order */
+characteristics ::= isolation ( ',' access )? | access ( ',' isolation )?
+
+isolation ::= 'ISOLATION' 'LEVEL' level
+
+/* REPEATABLE READ is the default (InnoDB) */
+level ::= 'REPEATABLE' 'READ' | 'READ' 'COMMITTED' | 'READ' 'UNCOMMITTED' | 'SERIALIZABLE'
+
+access ::= 'READ' 'WRITE' | 'READ' 'ONLY'

@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: transactions.isolation-levels
+title: Selectable transaction isolation levels
+description: >
+  Whether a client can choose the isolation level of its transactions, which levels exist and which one is the
+  default - for a client's session settings, and for knowing what concurrent changes a query may see. The statements
+  are the syntax spec transactions.isolation-levels; the probes set SERIALIZABLE for the session, read it back and
+  check the default of a new session.
+related: [transactions.savepoints, transactions.transactional-ddl]
+support:
+  mysql:
+    - since: "5.6"
+      status: supported
+      notes:
+        - "READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ (default), SERIALIZABLE (InnoDB; non-transactional engines ignore the level). Documented: REPEATABLE READ reads from the snapshot taken at the first read of the transaction; SERIALIZABLE turns plain SELECTs into shared-locking reads when autocommit is off."
+        - "Session default: @@transaction_isolation (since 5.7.20) or @@tx_isolation (up to 5.7), as 'REPEATABLE-READ'. The level of a running transaction: information_schema.innodb_trx.trx_isolation_level."
+        - "Older versions were not tested."
+      sources:
+        - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/set-transaction.html" }
+        - { evidence: docs, notes: "level semantics", url: "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html" }
+  mariadb:
+    - since: "10.3"
+      status: supported
+      notes:
+        - "As MySQL: four levels, REPEATABLE READ is the default. Session default: @@tx_isolation (all versions), @@transaction_isolation (11.4 and later)."
+        - "Older versions were not tested."
+      sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/set-transaction/" }]
+  postgresql:
+    - since: "11"
+      status: supported
+      notes:
+        - "READ COMMITTED (default), REPEATABLE READ (snapshot isolation; serialization failures, SQLSTATE 40001, must be retried) and SERIALIZABLE (SSI, also 40001). READ UNCOMMITTED is accepted and shown as set, and behaves as READ COMMITTED (documented)."
+        - "Current level: SHOW transaction_isolation or current_setting('transaction_isolation'), in lower case ('read committed')."
+        - "Older versions were not tested."
+      sources:
+        - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-set-transaction.html" }
+        - { evidence: docs, notes: "level semantics", url: "https://www.postgresql.org/docs/current/transaction-iso.html" }
+  sqlserver:
+    - since: "14"
+      status: supported
+      notes:
+        - "READ UNCOMMITTED, READ COMMITTED (default), REPEATABLE READ, SNAPSHOT, SERIALIZABLE. READ COMMITTED uses locks unless the database option READ_COMMITTED_SNAPSHOT is ON (row versions; off in a new database, observed on 2022); SNAPSHOT needs ALLOW_SNAPSHOT_ISOLATION ON in the database (error 3952 otherwise; off in new databases, on in master and msdb) and must be set before the transaction starts (error 3951 otherwise)."
+        - "Current level: transaction_isolation_level in sys.dm_exec_sessions (2 = READ COMMITTED) or DBCC USEROPTIONS."
+        - "Older versions were not tested."
+      sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql" }]
+  sqlite:
+    - since: "3.27"
+      status: partial
+      notes:
+        - "No choice of level: transactions are SERIALIZABLE (a WAL-mode reader sees a snapshot). PRAGMA read_uncommitted only affects connections in shared-cache mode (documented)."
+        - "Older versions were not tested."
+      sources:
+        - { evidence: tested, url: "https://www.sqlite.org/pragma.html#pragma_read_uncommitted" }
+        - { evidence: docs, url: "https://www.sqlite.org/isolation.html" }
+  manticore:
+    - since: "25"
+      status: unsupported
+      notes:
+        - "SET TRANSACTION ISOLATION LEVEL is accepted for MySQL compatibility and has no effect: @@transaction_isolation stays 'REPEATABLE-READ' (observed 25.0.0 - 32.1.3); transactions are per-table write batches."
+        - "No probe: the value cannot be compared in a query here, and the statement itself succeeds."
+      sources: [{ evidence: tested }]
+  sphinx:
+    - since: "2.2"
+      status: unsupported
+      notes: ["SET TRANSACTION ISOLATION LEVEL is accepted and has no effect (observed 2.2.11, 3.9.1). No probe: the statement succeeds and 2.2 cannot even return the variable."]
+      sources: [{ evidence: tested }]
+probes:
+  - name: set-and-read-back
+    engines: [mysql]
+    until: "8.0"
+    statements: ["SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE"]
+    check: "SELECT @@tx_isolation = 'SERIALIZABLE'"
+  - name: set-and-read-back
+    engines: [mysql]
+    since: "8.0"
+    statements: ["SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE"]
+    check: "SELECT @@transaction_isolation = 'SERIALIZABLE'"
+  - name: set-and-read-back
+    engines: [mariadb]
+    until: "11.4"
+    statements: ["SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE"]
+    check: "SELECT @@tx_isolation = 'SERIALIZABLE'"
+  - name: set-and-read-back
+    engines: [mariadb]
+    since: "11.4"
+    statements: ["SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE"]
+    check: "SELECT @@transaction_isolation = 'SERIALIZABLE'"
+  - name: set-and-read-back
+    engines: [postgresql]
+    statements: ["SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE"]
+    check: "SELECT current_setting('transaction_isolation') = 'serializable'"
+  - name: set-and-read-back
+    engines: [sqlserver]
+    statements: ["SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"]
+    check: "SELECT CASE WHEN transaction_isolation_level = 4 THEN 1 ELSE 0 END FROM sys.dm_exec_sessions WHERE session_id = @@SPID"
+  - name: read-uncommitted-pragma
+    engines: [sqlite]
+    statements: ["PRAGMA read_uncommitted = 1"]
+    check: "PRAGMA read_uncommitted"
+  - name: default-level
+    engines: [mysql]
+    until: "8.0"
+    statements: ["SELECT 1"]
+    check: "SELECT @@tx_isolation = 'REPEATABLE-READ'"
+  - name: default-level
+    engines: [mysql]
+    since: "8.0"
+    statements: ["SELECT 1"]
+    check: "SELECT @@transaction_isolation = 'REPEATABLE-READ'"
+  - name: default-level
+    engines: [mariadb]
+    until: "11.4"
+    statements: ["SELECT 1"]
+    check: "SELECT @@tx_isolation = 'REPEATABLE-READ'"
+  - name: default-level
+    engines: [mariadb]
+    since: "11.4"
+    statements: ["SELECT 1"]
+    check: "SELECT @@transaction_isolation = 'REPEATABLE-READ'"
+  - name: default-level
+    engines: [postgresql]
+    statements: ["SELECT 1"]
+    check: "SELECT current_setting('transaction_isolation') = 'read committed'"
+  - name: default-level
+    engines: [sqlserver]
+    statements: ["SELECT 1"]
+    check: "SELECT CASE WHEN transaction_isolation_level = 2 THEN 1 ELSE 0 END FROM sys.dm_exec_sessions WHERE session_id = @@SPID"

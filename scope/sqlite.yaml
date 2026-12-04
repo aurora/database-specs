@@ -179,8 +179,8 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
   - match: ["opt:PRAGMA: READ_UNCOMMITTED"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["opt:PRAGMA: FUNCTION_LIST", "opt:PRAGMA: MODULE_LIST"]
     status: planned
     roadmap: lexical.functions

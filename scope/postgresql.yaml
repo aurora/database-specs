@@ -375,9 +375,10 @@ rules:
   # --- planned: session, variables, transactions ------------------------------------------------------------
   - match: ["sql:set_rest: TRANSACTION *",
             "sql:set_rest: SESSION CHARACTERISTICS *", "sql:transaction_mode_item: *", "sql:iso_level: *", "sql:VariableShowStmt: SHOW TRANSACTION *",
+            "sql:set_rest_more: TRANSACTION SNAPSHOT *", "sql:reset_rest: TRANSACTION ISOLATION LEVEL",
             "docs:SQL Commands: SET TRANSACTION"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:TransactionStmt: SAVEPOINT *", "sql:TransactionStmt: RELEASE *", "sql:TransactionStmt: ROLLBACK <opt_transaction> TO *",
             "docs:SQL Commands: *SAVEPOINT"]
     status: covered

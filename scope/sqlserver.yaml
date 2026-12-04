@@ -308,8 +308,8 @@ rules:
     status: planned
     roadmap: lexical.functions
   - match: ["docs:statements: SET TRANSACTION ISOLATION LEVEL", "docs:language-elements: TRANSACTION ISOLATION LEVELS"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["docs:language-elements: SAVE TRANSACTION"]
     status: covered
     specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]

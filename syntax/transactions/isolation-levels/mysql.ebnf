@@ -1,0 +1,21 @@
+/* MySQL - transaction characteristics (5.6 - 9.x): SET [GLOBAL | SESSION | PERSIST] TRANSACTION with an isolation level
+   and / or an access mode. START TRANSACTION READ ONLY / READ WRITE is in transactions.control; the variables
+   (transaction_isolation, transaction_read_only) are server variables. Built-ins: none. */
+
+/* without a scope the setting applies to the next transaction only; inside a transaction that is error 1568.
+   SET TRANSACTION cannot be combined with other assignments in one SET */
+statement ::= 'SET' scope? 'TRANSACTION' characteristics
+
+/* LOCAL = SESSION; PERSIST (also written to mysqld-auto.cnf) and PERSIST_ONLY since 8.0 - since 9.4 the server rejects
+   them for TRANSACTION (error 6437; persist the variable transaction_isolation instead) */
+scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ ( 'PERSIST' | 'PERSIST_ONLY' )
+
+/* at most one isolation level and one access mode, in either order */
+characteristics ::= isolation ( ',' access )? | access ( ',' isolation )?
+
+isolation ::= 'ISOLATION' 'LEVEL' level
+
+/* REPEATABLE READ is the default (InnoDB) */
+level ::= 'REPEATABLE' 'READ' | 'READ' 'COMMITTED' | 'READ' 'UNCOMMITTED' | 'SERIALIZABLE'
+
+access ::= 'READ' 'WRITE' | 'READ' 'ONLY'

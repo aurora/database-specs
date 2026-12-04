@@ -1,0 +1,7 @@
+/* Manticore - isolation level (25 - 32.x): SET [GLOBAL | SESSION] TRANSACTION ISOLATION LEVEL is accepted
+   without effect (MySQL compatibility). Built-ins: none. */
+
+/* no LOCAL, no SNAPSHOT, no access mode; see the notes for the forms the Buddy sidecar accepts */
+statement ::= 'SET' ( 'GLOBAL' | 'SESSION' )? 'TRANSACTION' 'ISOLATION' 'LEVEL' level
+
+level ::= 'READ' 'UNCOMMITTED' | 'READ' 'COMMITTED' | 'REPEATABLE' 'READ' | 'SERIALIZABLE'

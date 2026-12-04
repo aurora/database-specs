@@ -1,0 +1,366 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: transactions.isolation-levels
+title: Isolation level and access mode
+description: >
+  Choosing the isolation level (and, where available, read-only mode) for the next transaction, the current one or
+  the session: SET TRANSACTION and its session variants, PostgreSQL's SET SESSION CHARACTERISTICS / SHOW TRANSACTION
+  ISOLATION LEVEL, SQLite's PRAGMA read_uncommitted. Which levels exist and which is the default is the capability
+  transactions.isolation-levels; BEGIN / START TRANSACTION with modes are in transactions.control. Each example runs
+  on its own autocommit connection; GLOBAL / PERSIST examples set the default level so later tests are not affected.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "SET TRANSACTION without a scope sets the characteristics of the next transaction only; inside a transaction it is error 1568. SESSION (= LOCAL) changes the session default (also inside a transaction), GLOBAL the default for new sessions, PERSIST / PERSIST_ONLY (8.0 - 9.3) also store it across restarts; since 9.4 SET PERSIST[_ONLY] TRANSACTION is error 6437, while SET PERSIST transaction_isolation = '...' still works (observed 9.3.0 / 9.4.0)."
+      - "One isolation level and one access mode at most, comma-separated in either order. SET TRANSACTION cannot be combined with other assignments in the same SET."
+      - "The session default is in @@transaction_isolation / @@transaction_read_only (values such as 'REPEATABLE-READ', with a hyphen); before 8.0 @@tx_isolation / @@tx_read_only (observed: 5.6.51 has only tx_*, 5.7.44 both, 8.0.12 only transaction_*). They do not show a scope-less SET TRANSACTION or the level of the running transaction: that is information_schema.innodb_trx.trx_isolation_level once the transaction has used a table."
+      - "Assigning the variable also works, with the same scopes: SET @@transaction_isolation = 'READ-COMMITTED' (no scope keyword) affects the next transaction only, SET transaction_isolation / SET SESSION transaction_isolation the session (observed 8.4.13)."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/set-transaction.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL, without PERSIST."
+      - "The session default is in @@tx_isolation / @@tx_read_only (all versions) and @@transaction_isolation / @@transaction_read_only (11.4 and later; not in 10.11; documented since 11.1, 11.0 - 11.3 not tested); as in MySQL they do not show a scope-less SET TRANSACTION, and SET @@tx_isolation = ... affects only the next transaction (observed 11.4.13)."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/set-transaction/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "SET TRANSACTION changes the current transaction only; outside a transaction block it only warns. SET SESSION / SET LOCAL TRANSACTION are the same statement. A different isolation level, a switch from READ ONLY to READ WRITE, [NOT] DEFERRABLE and SNAPSHOT must be set before the transaction's first query and not inside a savepoint; READ ONLY and the values already in effect can be set later."
+      - "The session default is SET SESSION CHARACTERISTICS AS TRANSACTION ... (or the parameter default_transaction_isolation); SET LOCAL SESSION CHARACTERISTICS changes it until the end of the current transaction."
+      - "Modes: ISOLATION LEVEL ..., READ ONLY / READ WRITE, [NOT] DEFERRABLE (only matters for SERIALIZABLE READ ONLY), separated by commas or spaces; conflicting modes are accepted, the last one wins."
+      - "SET TRANSACTION SNAPSHOT 'id' makes the transaction see the snapshot another session exported with pg_export_snapshot(); it needs REPEATABLE READ or SERIALIZABLE and must come first in the transaction; SET LOCAL TRANSACTION SNAPSHOT is not implemented."
+      - "SHOW TRANSACTION ISOLATION LEVEL = SHOW transaction_isolation (lower case: 'read committed'; READ UNCOMMITTED is shown as set, although it behaves as READ COMMITTED according to the documentation). RESET TRANSACTION ISOLATION LEVEL resets to the session default up to 15 and is an error since 16 (observed 15.20 / 16.16)."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-set-transaction.html" }
+      - { evidence: docs, notes: "READ UNCOMMITTED behaviour", url: "https://www.postgresql.org/docs/current/transaction-iso.html" }
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "SET TRANSACTION ISOLATION LEVEL changes the level for the rest of the session (documented: or until the procedure / trigger that set it returns), also in the middle of a transaction - except to SNAPSHOT: a transaction that did not start under SNAPSHOT then fails at its next data access with error 3951 and is rolled back. No read-only transactions."
+      - "SNAPSHOT can always be set, but the first data access then fails with error 3952 (which also ends the transaction) unless the database has ALLOW_SNAPSHOT_ISOLATION ON (off in new databases, on in master and msdb; observed 2017). With READ_COMMITTED_SNAPSHOT ON, READ COMMITTED reads row versions instead of taking shared locks."
+      - "Reading the setting: transaction_isolation_level in sys.dm_exec_sessions (1 READ UNCOMMITTED, 2 READ COMMITTED, 3 REPEATABLE READ, 4 SERIALIZABLE, 5 SNAPSHOT) or DBCC USEROPTIONS."
+    sources:
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql" }
+      - { evidence: docs, notes: "procedure / trigger scope", url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql" }
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "No SET TRANSACTION: transactions are SERIALIZABLE (in WAL mode a reader sees a snapshot of the database). PRAGMA read_uncommitted = 1 lets a connection read uncommitted changes of other connections that share its cache (shared-cache mode, documented); otherwise it has no effect."
+      - "The value is read as a boolean without an error: YES / ON / TRUE and positive numbers switch it on (cut to 8 bits: 256 is off), negative numbers, FULL / EXTRA and other words switch it off (observed 3.27.2)."
+    sources:
+      - { evidence: tested, url: "https://www.sqlite.org/pragma.html#pragma_read_uncommitted" }
+      - { evidence: docs, notes: "shared-cache semantics", url: "https://www.sqlite.org/sharedcache.html" }
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "SET [GLOBAL | SESSION] TRANSACTION ISOLATION LEVEL with the four standard levels is accepted for MySQL compatibility and has no effect; no LOCAL, SNAPSHOT or access mode."
+      - "The Buddy sidecar also answers SET SESSION TRANSACTION followed by anything (READ ONLY, SNAPSHOT, nonsense) with OK, but only while it is running (it rejected them during one start under load), so those forms are not part of the grammar and the examples use the forms without a scope. SELECT @@transaction_isolation returns 'REPEATABLE-READ' whatever was set (observed 25.0.0 - 32.1.3)."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "SET [GLOBAL | SESSION] TRANSACTION ISOLATION LEVEL with the four standard levels is accepted without effect; no LOCAL, SNAPSHOT or access mode (2.2.11 and 3.9.1 alike)."
+      - "SELECT @@transaction_isolation / @@tx_isolation return a malformed result on 2.2.11 (the client fails to read it and the connection is unusable afterwards): do not query them."
+    sources: [{ evidence: tested }]
+
+examples:
+  # --- SET TRANSACTION ISOLATION LEVEL --------------------------------------------------------
+  - sql: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL SNAPSHOT
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL SNAPSHOT
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL CHAOS
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL 'READ COMMITTED'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ_COMMITTED
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL DEFAULT
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ COMMITTED, SERIALIZABLE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, manticore: {}, sphinx: {} }
+
+  # --- scopes ----------------------------------------------------------------------------------
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SET LOCAL TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SET LOCAL TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: invalid
+    engines: { sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET GLOBAL TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, manticore: {}, sphinx: {} }
+  - sql: SET GLOBAL TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SET PERSIST TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { mysql: { since: "8.0", until: "9.4" } }
+  - sql: SET PERSIST_ONLY TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { mysql: { since: "8.0", until: "9.4" } }
+  - sql: SET PERSIST TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: semantic-error
+    engines: { mysql: { since: "9.4" } }
+  - sql: SET PERSIST_ONLY TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: semantic-error
+    engines: { mysql: { since: "9.4" } }
+  - sql: SET PERSIST TRANSACTION READ WRITE
+    expect: valid
+    engines: { mysql: { since: "8.0", until: "9.4" } }
+  - sql: SET PERSIST TRANSACTION READ WRITE
+    expect: semantic-error
+    engines: { mysql: { since: "9.4" } }
+  - sql: SET PERSIST TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: {}, manticore: {}, sphinx: {} }
+  - sql: SET @@SESSION.TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    setup: { mysql: ["START TRANSACTION"], mariadb: ["START TRANSACTION"] }
+  - sql: SET TRANSACTION READ ONLY
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    setup: { mysql: ["START TRANSACTION"], mariadb: ["START TRANSACTION"] }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+    setup: { mysql: ["START TRANSACTION"], mariadb: ["START TRANSACTION"] }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+    setup: { postgresql: ["BEGIN"], sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SELECT 1"] }
+  - sql: SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SELECT 1"] }
+  - sql: SET TRANSACTION READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SELECT 1"] }
+  - sql: SET TRANSACTION READ WRITE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SELECT 1"] }
+  - sql: SET TRANSACTION READ WRITE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SELECT 1", "SET TRANSACTION READ ONLY"] }
+  - sql: SET TRANSACTION NOT DEFERRABLE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SELECT 1"] }
+  - sql: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SAVEPOINT s1"] }
+
+  # --- access mode -----------------------------------------------------------------------------
+  - sql: SET TRANSACTION READ ONLY
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SET TRANSACTION READ ONLY
+    expect: invalid
+    engines: { sqlserver: {}, manticore: {}, sphinx: {} }
+  - sql: SET SESSION TRANSACTION READ ONLY
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SET SESSION TRANSACTION READ ONLY
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: SET GLOBAL TRANSACTION READ WRITE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET GLOBAL TRANSACTION READ ONLY
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET SESSION TRANSACTION READ WRITE, ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED, READ ONLY
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED, READ ONLY
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: SET SESSION TRANSACTION READ ONLY, READ WRITE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET SESSION TRANSACTION READ ONLY, READ WRITE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED READ ONLY
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED, ISOLATION LEVEL SERIALIZABLE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED, ISOLATION LEVEL SERIALIZABLE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SET TRANSACTION NOT DEFERRABLE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET TRANSACTION DEFERRABLE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- PostgreSQL: session characteristics, snapshot, SHOW / RESET -------------------------------
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY, DEFERRABLE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE NOT DEFERRABLE ISOLATION LEVEL READ COMMITTED
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET LOCAL SESSION CHARACTERISTICS AS TRANSACTION READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SET SESSION SESSION CHARACTERISTICS AS TRANSACTION READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SNAPSHOT
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION SNAPSHOT 'x'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SET SESSION CHARACTERISTICS AS TRANSACTION
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SET TRANSACTION SNAPSHOT '00000003-0000001B-1'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: SET TRANSACTION SNAPSHOT '00000003-0000001B-1'
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN ISOLATION LEVEL REPEATABLE READ"] }
+  - sql: SET LOCAL TRANSACTION SNAPSHOT '00000003-0000001B-1'
+    expect: invalid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN ISOLATION LEVEL REPEATABLE READ"] }
+  - sql: SET TRANSACTION SNAPSHOT 3
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SHOW TRANSACTION ISOLATION LEVEL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SHOW TRANSACTION ISOLATION LEVEL
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: RESET TRANSACTION ISOLATION LEVEL
+    expect: valid
+    engines: { postgresql: { until: "16" } }
+  - sql: RESET TRANSACTION ISOLATION LEVEL
+    expect: semantic-error
+    engines: { postgresql: { since: "16" } }
+
+  # --- SQLite: PRAGMA read_uncommitted -----------------------------------------------------------
+  - sql: PRAGMA read_uncommitted
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = ON
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = true
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted(0)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA main.read_uncommitted = 0
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = 'yes'
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = -1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = banana
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = 1 + 1
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = x'01'
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted = NULL
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: PRAGMA read_uncommitted =
+    expect: invalid
+    engines: { sqlite: {} }

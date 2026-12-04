@@ -341,8 +341,8 @@ rules:
     roadmap: dml.select
   - match: ["sql:set_param: TRANSACTION *", "help:Transactions: READ*", "help:Transactions: REPEATABLE READ",
             "help:Transactions: SERIALIZABLE"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:set_param: *", "sql:set_stmt_option: *", "sql:set_expr_misc: *", "sql:keyword_set_*", "sql:keyword_sysvar_*",
             "sql:option_value_following_option_type: *", "sql:keyword_options: *",
             "help:Administration: SET*", "help:Contents: SET Variable", "help:Contents: Options, System & Status Variables"]
@@ -352,8 +352,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["help:Transactions: SET TRANSACTION"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["help:Transactions: Transaction Timeouts"]
     status: planned
     roadmap: introspection.server-variables
@@ -500,10 +500,10 @@ rules:
   - match: ["sql:option_value_no_option_type: PASSWORD *"]
     status: planned
     roadmap: admin.user-management
-  - match: ["sql:start_option_value_list: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
+  - match: ["sql:start_option_value_list: TRANSACTION *", "sql:start_option_value_list_following_option_type: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
             "sql:transaction_access_mode_types: *"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *",
             "sql:option_type: *", "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:set_expr_or_default: *",
             "help:Administration: SHOW VARIABLES", "help:Administration: SHOW STATUS",

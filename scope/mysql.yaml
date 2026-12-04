@@ -284,10 +284,10 @@ rules:
   - match: ["sql:set_role_stmt: *", "sql:option_value_no_option_type: PASSWORD *", "sql:start_option_value_list: PASSWORD *"]
     status: planned
     roadmap: admin.user-management
-  - match: ["sql:start_option_value_list: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
+  - match: ["sql:start_option_value_list: TRANSACTION *", "sql:start_option_value_list_following_option_type: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
             "sql:transaction_access_mode_types: *", "help:Transactions: SET TRANSACTION", "help:Transactions: ISOLATION"]
-    status: planned
-    roadmap: transactions.isolation-levels
+    status: covered
+    specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *", "sql:option_type: *",
             "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:opt_set_var_ident_type: *", "sql:internal_variable_name: *",
             "sql:set_expr_or_default: *", "sql:rvalue_system*", "sql:opt_rvalue_system_variable_type: *", "sql:persisted_variable_ident: *",

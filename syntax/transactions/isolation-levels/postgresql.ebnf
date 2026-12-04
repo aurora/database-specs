@@ -1,0 +1,30 @@
+/* PostgreSQL - transaction characteristics (11 - 18): SET TRANSACTION (current transaction), SET SESSION CHARACTERISTICS
+   AS TRANSACTION (session default), SET TRANSACTION SNAPSHOT, SHOW / RESET TRANSACTION ISOLATION LEVEL. BEGIN / START
+   TRANSACTION with modes are in transactions.control; the parameters (transaction_isolation,
+   default_transaction_isolation, ...) are server variables. Built-ins: text_string. */
+
+statement ::= set_transaction | set_session_characteristics | show_isolation | reset_isolation
+
+/* SESSION / LOCAL change nothing here: SET TRANSACTION always applies to the current transaction (outside a
+   transaction block it only warns). A different level, a switch to READ WRITE, [NOT] DEFERRABLE and SNAPSHOT must come before the
+   transaction's first query and not inside a savepoint. SNAPSHOT imports a snapshot exported by pg_export_snapshot()
+   in another session (REPEATABLE READ / SERIALIZABLE only); SET LOCAL TRANSACTION SNAPSHOT is not implemented */
+set_transaction ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'TRANSACTION' mode_list
+                  | 'SET' 'SESSION'? 'TRANSACTION' 'SNAPSHOT' text_string
+
+/* SET LOCAL SESSION CHARACTERISTICS changes the session default until the end of the current transaction */
+set_session_characteristics ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'CHARACTERISTICS' 'AS' 'TRANSACTION' mode_list
+
+/* the current transaction's level (outside a transaction: the session default) */
+show_isolation ::= 'SHOW' 'TRANSACTION' 'ISOLATION' 'LEVEL'
+
+/* an error since 16 (the parameter cannot be reset) */
+reset_isolation ::= 'RESET' 'TRANSACTION' 'ISOLATION' 'LEVEL'
+
+/* modes separated by commas or spaces; repeated or conflicting modes are accepted, the last one wins */
+mode_list ::= mode ( ','? mode )*
+
+mode ::= 'ISOLATION' 'LEVEL' level | 'READ' 'WRITE' | 'READ' 'ONLY' | 'NOT'? 'DEFERRABLE'
+
+/* READ COMMITTED is the default; READ UNCOMMITTED is kept as such (SHOW returns it) but behaves as READ COMMITTED */
+level ::= 'SERIALIZABLE' | 'REPEATABLE' 'READ' | 'READ' 'COMMITTED' | 'READ' 'UNCOMMITTED'

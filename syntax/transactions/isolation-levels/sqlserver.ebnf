@@ -1,0 +1,10 @@
+/* SQL Server - isolation level (2017 - 2025): SET TRANSACTION ISOLATION LEVEL for the session (also inside a
+   transaction, except to SNAPSHOT: error 3951 at the next data access, the transaction is rolled back). There is no read-only transaction mode. The database options READ_COMMITTED_SNAPSHOT and
+   ALLOW_SNAPSHOT_ISOLATION (ALTER DATABASE) and table hints (NOLOCK, ...) are not part of this spec. Built-ins: none. */
+
+statement ::= 'SET' 'TRANSACTION' 'ISOLATION' 'LEVEL' level
+
+/* READ COMMITTED is the default (with row versions instead of locks when READ_COMMITTED_SNAPSHOT is ON); SNAPSHOT can be
+   set always, but reading data then fails (error 3952) unless the database allows snapshot isolation (new databases
+   do not; master and msdb do) */
+level ::= 'READ' 'UNCOMMITTED' | 'READ' 'COMMITTED' | 'REPEATABLE' 'READ' | 'SNAPSHOT' | 'SERIALIZABLE'

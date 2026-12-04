@@ -1,0 +1,13 @@
+/* SQLite - isolation (3.27 - 3.x): transactions are always SERIALIZABLE; the only setting is PRAGMA read_uncommitted,
+   which matters only for connections sharing a cache (shared-cache mode). Built-ins: unreserved_identifier,
+   text_string, number. */
+
+/* without a value it returns the setting (0 / 1); the setting belongs to the connection. The server also takes the
+   pragma name as a string ('read_uncommitted'), which the grammar leaves out */
+statement ::= 'PRAGMA' ( schema '.' )? 'READ_UNCOMMITTED' ( '=' value | '(' value ')' )?
+
+schema ::= unreserved_identifier | text_string
+
+/* read as a boolean without an error: YES / ON / TRUE and positive numbers switch it on (the number is cut to 8 bits,
+   so 256 is off); negative numbers, FULL / EXTRA and any other word switch it off */
+value ::= ( '+' | '-' )? number | unreserved_identifier | text_string | 'ON' | 'DELETE' | 'DEFAULT'

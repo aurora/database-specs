@@ -258,7 +258,10 @@ rules:
   - match: ["sql:opt_paren_expr_list: *"]
     status: planned
     roadmap: dml.call
-  - match: ["sql:field_ident: *", "sql:no_braces: *", "sql:optional_braces: *", "sql:row_value: *"]
+  - match: ["sql:optional_braces: *"]
+    status: planned
+    roadmap: query.expressions
+  - match: ["sql:field_ident: *", "sql:no_braces: *", "sql:row_value: *"]
     status: planned
     roadmap: dml.insert
   - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]

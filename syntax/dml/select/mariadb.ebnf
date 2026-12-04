@@ -14,8 +14,9 @@ query_expression ::= with_clause? query_body order_clause? ( limit_clause | /* @
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default */
 query_body ::= query_primary ( set_operator query_primary )*
 
+/* EXCEPT / INTERSECT ALL since 10.5; 10.3 parses ALL and rejects it (1221), 10.4 does not parse it */
 set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
-               | ( 'EXCEPT' | 'INTERSECT' ) ( /* @since 10.5 */ 'ALL' | 'DISTINCT' )?
+               | ( 'EXCEPT' | 'INTERSECT' ) ( /* @until 10.4 */ 'ALL' | /* @since 10.5 */ 'ALL' | 'DISTINCT' )?
 
 query_primary ::= query_specification | '(' query_expression locking_clause? ')' | values_constructor
 
@@ -26,10 +27,10 @@ with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
 cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
 
-/* WHERE without FROM since 10.4 */
-query_specification ::= 'SELECT' select_option* select_list into_clause?
-                        ( from_clause where_clause? | /* @since 10.4 */ where_clause )?
-                        group_clause? having_clause? window_clause?
+/* without FROM nothing may follow until 10.3 (WHERE / GROUP BY / HAVING without FROM since 10.4) */
+query_specification ::= 'SELECT' select_option* select_list into_clause? ( from_clause clauses | /* @since 10.4 */ clauses )?
+
+clauses ::= where_clause? group_clause? having_clause? window_clause?
 
 select_option ::= 'ALL' | 'DISTINCT' | 'DISTINCTROW' | 'HIGH_PRIORITY' | 'STRAIGHT_JOIN' | 'SQL_SMALL_RESULT'
                 | 'SQL_BIG_RESULT' | 'SQL_BUFFER_RESULT' | 'SQL_CACHE' | 'SQL_NO_CACHE' | 'SQL_CALC_FOUND_ROWS'
@@ -52,11 +53,12 @@ from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
 
 table_reference ::= table_factor join*
 
-/* FOR SYSTEM_TIME (system-versioned tables) comes before the alias; a derived table needs an alias, its column list
-   since 11.7 */
-table_factor ::= table_name system_time? partition? ( 'AS'? unreserved_identifier )? index_hint*
-               | '(' query_expression ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
+/* PARTITION, then FOR SYSTEM_TIME (system-versioned tables), then the alias; a derived table needs an alias, its
+   column list since 11.7 */
+table_factor ::= table_name partition? system_time? ( 'AS'? unreserved_identifier )? index_hint*
+               | '(' query_expression ')' system_time? 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
                | '(' table_reference ( ',' table_reference )* ')'
+               | '{' unreserved_identifier table_reference '}'
 
 table_name ::= unreserved_identifier ( '.' identifier )?
 
@@ -70,8 +72,10 @@ partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 index_hint ::= ( 'USE' | 'IGNORE' | 'FORCE' ) ( 'INDEX' | 'KEY' ) ( 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' ) )?
                '(' ( identifier ( ',' identifier )* )? ')'
 
-/* CROSS / INNER / plain JOIN take an optional condition; outer joins need ON or USING; no FULL JOIN */
+/* CROSS / INNER / plain JOIN take an optional condition, or a nested join (t1 JOIN t2 JOIN t3 ON ... ON ...); outer
+   joins need ON or USING; no FULL JOIN */
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition
        | 'STRAIGHT_JOIN' table_factor join_condition?
        | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
        | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor
@@ -97,7 +101,8 @@ order_item ::= expr ( 'ASC' | 'DESC' )?
 limit_clause ::= 'LIMIT' ( limit_value ( ( ',' | 'OFFSET' ) limit_value )? ( 'ROWS' 'EXAMINED' limit_value )?
                          | 'ROWS' 'EXAMINED' limit_value )
 
-limit_value ::= integer | '?' | '@' identifier
+/* literals, ? placeholders or (in stored programs) local variables, also row.field - no @user variables */
+limit_value ::= integer | '?' | identifier ( '.' identifier )?
 
 /* standard form: OFFSET n ROW[S] and / or FETCH FIRST | NEXT [n] ROW[S] ONLY | WITH TIES (WITH TIES needs ORDER BY) */
 fetch_clause ::= 'OFFSET' limit_value ( 'ROW' | 'ROWS' ) fetch_first?
@@ -109,10 +114,13 @@ fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( '
 locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
                    ( 'WAIT' number | 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
 
-/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions */
-expr ::= ( '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions. The
+   first token may also be a clause keyword that is not reserved (a column named window, ...) */
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
 
 clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
                  | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'LOCK' | 'AS' | 'ON' | 'USING'
                  | 'JOIN' | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'ASC' | 'DESC'
-                 | 'WITH'
+                 | 'WITH' | 'NULLS'

@@ -42,9 +42,10 @@ with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
 cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
 
-query_specification ::= 'SELECT' select_option* select_list into_clause?
-                        ( from_clause where_clause? | /* @since 8.0 */ where_clause )?
-                        group_clause? having_clause? /* @since 8.0 */ window_clause? /* @since 8.4 */ qualify_clause?
+/* without FROM nothing may follow until 5.7 (WHERE / GROUP BY / HAVING without FROM since 8.0) */
+query_specification ::= 'SELECT' select_option* select_list into_clause? ( from_clause clauses | /* @since 8.0 */ clauses )?
+
+clauses ::= where_clause? group_clause? having_clause? /* @since 8.0 */ window_clause? /* @since 8.3 */ qualify_clause?
 
 /* SQL_CACHE until 5.7; SQL_CALC_FOUND_ROWS is deprecated since 8.0.17 */
 select_option ::= 'ALL' | 'DISTINCT' | 'DISTINCTROW' | 'HIGH_PRIORITY' | 'STRAIGHT_JOIN' | 'SQL_SMALL_RESULT'
@@ -71,12 +72,14 @@ from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
 
 table_reference ::= table_factor join*
 
-table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint* /* @since 8.4 */ tablesample?
+/* until 5.7 also FROM .t; FROM t = alias until 8.0.15 */
+table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unreserved_identifier )? index_hint*
+                 /* @since 8.4 */ tablesample?
                | /* @since 8.0.14 */ 'LATERAL'? '(' query_expression ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
                | '(' table_reference ( ',' table_reference )* ')'
-               | '{' 'OJ' table_reference '}'
+               | '{' ( 'OJ' | /* @until 8.0 */ unreserved_identifier ) table_reference '}'
 
-table_name ::= unreserved_identifier ( '.' identifier )?
+table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
 
 /* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used */
 tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' tokens ')'
@@ -86,9 +89,11 @@ partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 index_hint ::= ( 'USE' | 'IGNORE' | 'FORCE' ) ( 'INDEX' | 'KEY' ) ( 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' ) )?
                '(' ( identifier ( ',' identifier )* )? ')'
 
-/* CROSS / INNER / plain JOIN take an optional condition (= comma join without one); STRAIGHT_JOIN reads the left
-   table first; outer joins need ON or USING; NATURAL joins take none. No FULL JOIN */
+/* CROSS / INNER / plain JOIN take an optional condition (= comma join without one), since 8.0 also a nested join
+   (t1 JOIN t2 JOIN t3 ON ... ON ...); STRAIGHT_JOIN reads the left table first; outer joins need ON or USING; NATURAL
+   joins take none. No FULL JOIN */
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | /* @since 8.0 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
        | 'STRAIGHT_JOIN' table_factor ( 'ON' expr | /* @since 8.0 */ ( 'USING' column_list ) )?
        | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
        | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | /* @since 8.0 */ 'INNER' )? 'JOIN' table_factor
@@ -99,10 +104,10 @@ column_list ::= '(' identifier ( ',' identifier )* ')'
 
 where_clause ::= 'WHERE' expr
 
-/* ASC / DESC after GROUP BY items until 8.0.13; WITH ROLLUP; ROLLUP() since 8.4; CUBE() (8.4) and GROUPING SETS (9.6)
+/* ASC / DESC after GROUP BY items until 8.0.13; WITH ROLLUP; ROLLUP() since 8.3; CUBE() (8.3) and GROUPING SETS (9.6)
    are parsed but rejected (error 3889: not supported) */
 group_clause ::= 'GROUP' 'BY' group_item ( ',' group_item )* ( 'WITH' 'ROLLUP' )?
-               | /* @since 8.4 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' )
+               | /* @since 8.3 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' )
                | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' tokens ')' )
 
 group_item ::= expr /* @until 8.0.13 */ ( 'ASC' | 'DESC' )?
@@ -111,17 +116,18 @@ having_clause ::= 'HAVING' expr
 
 window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
 
-/* parsed since 8.4, but rejected (error 6037) unless the hypergraph optimizer is used; TABLESAMPLE likewise (3889) */
+/* parsed since 8.3, but rejected (error 6037) unless the hypergraph optimizer is used; TABLESAMPLE (8.4) likewise (3889) */
 qualify_clause ::= 'QUALIFY' expr
 
 order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
 
 order_item ::= expr ( 'ASC' | 'DESC' )?
 
-/* LIMIT count | LIMIT offset, count | LIMIT count OFFSET offset; literals or ? placeholders */
+/* LIMIT count | LIMIT offset, count | LIMIT count OFFSET offset; literals, ? placeholders or (in stored programs)
+   local variables and parameters - no @user variables, no expressions */
 limit_clause ::= 'LIMIT' limit_value ( ( ',' | 'OFFSET' ) limit_value )?
 
-limit_value ::= integer | '?' | '@' identifier
+limit_value ::= integer | '?' | identifier
 
 /* FOR SHARE, OF, NOWAIT, SKIP LOCKED since 8.0; LOCK IN SHARE MODE = FOR SHARE */
 locking_clause ::= 'FOR' 'UPDATE' lock_options
@@ -130,10 +136,13 @@ locking_clause ::= 'FOR' 'UPDATE' lock_options
 
 lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )? )
 
-/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions */
-expr ::= ( '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions. The
+   first token may also be a clause keyword that is not reserved (a column named offset, window, ...) */
+expr ::= ( identifier - 'ROLLUP' | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
 
 clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'QUALIFY' | 'ORDER' | 'LIMIT'
                  | 'OFFSET' | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'LOCK' | 'AS' | 'ON' | 'USING' | 'JOIN'
                  | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'ASC' | 'DESC' | 'WITH'
-                 | 'ROLLUP' | 'TABLESAMPLE'
+                 | 'ROLLUP' | 'TABLESAMPLE' | 'NULLS'

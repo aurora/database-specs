@@ -7,7 +7,8 @@ Grammar syntax (compatible with https://www.bottlecaps.de/rr/ui):
                 followed by an optional ?, * or +.
     exception A - B: what A matches, except token runs that B matches too (W3C EBNF); for
                 names that the server does not take in one slot, e.g. unreserved_identifier - 'SAVEPOINT'.
-                The words in B do not count as keywords of the grammar.
+                Keywords written directly in B do not count as keywords of the grammar; a rule referenced in B
+                is an ordinary rule, so its keywords do.
     comments  /* ... */ are ignored, except version annotations:
               /* @since 8.0.13 */  /* @until 10.6 */  /* @since 10.2 @until 11 */
               which apply to the single item that follows (wrap sequences in parens).
@@ -32,7 +33,7 @@ Built-in terminals (not defined in grammar files):
     expression      non-empty, parenthesis-balanced token run without top-level ','
                     (a deliberately loose stand-in for a full expression grammar)
     tokens          non-empty, parenthesis-balanced token run that may contain ',' (a SELECT list)
-    token           any single token except '(', ')' and ','; with the exception operator a grammar builds
+    token           any single token except brackets, ',' and ';'; with the exception operator a grammar builds
                     an expression that stops at its clause keywords:
                     expr ::= ( '(' tokens? ')' | token - clause_keyword )+
 
@@ -504,7 +505,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         if name == "number":
             return frozenset({pos + 1}) if t.kind == "number" else frozenset()
         if name == "token":
-            ok = t.kind != "punct" or t.text not in ("(", ")", ",")
+            ok = t.kind != "punct" or t.text not in ("(", ")", ",", ";", "[", "]")
             return frozenset({pos + 1}) if ok else frozenset()
         if name in ("expression", "tokens"):
             commas = name == "tokens"

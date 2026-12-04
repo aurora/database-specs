@@ -229,7 +229,10 @@ rules:
   - match: ["sql:kill_type: *", "sql:kill_expr: *"]
     status: covered
     specs: ["operation:session.cancel-query"]
-  - match: ["sql:system_time_expr: *", "sql:history_point: *", "sql:opt_history_unit: *", "sql:opt_versioning_*",
+  - match: ["sql:system_time_expr: *", "sql:history_point: *", "sql:opt_history_unit: *"]
+    status: covered
+    specs: ["syntax:dml.select"]
+  - match: ["sql:opt_versioning_*",
             "sql:versioning_option: *", "sql:with_or_without_system: *", "sql:period_for_system_time: *",
             "sql:period_for_application_time: *", "sql:for_portion_of_time_clause: *", "sql:opt_without_overlaps: *",
             "sql:opt_vers_auto_part: *", "sql:opt_delete_system_time: *",
@@ -527,7 +530,10 @@ rules:
   - match: ["sql:table_function: JSON_TABLE *"]
     status: planned
     roadmap: query.json
-  - match: ["sql:field_ident: *", "sql:no_braces: *", "sql:optional_braces: *"]
+  - match: ["sql:optional_braces: *"]
+    status: planned
+    roadmap: query.expressions
+  - match: ["sql:field_ident: *", "sql:no_braces: *"]
     status: planned
     roadmap: dml.insert
   - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]

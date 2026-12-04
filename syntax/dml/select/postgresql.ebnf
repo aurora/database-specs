@@ -3,11 +3,12 @@
    functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
    clauses. Expressions are loose: any run of tokens and bracketed groups that contains no clause keyword (the
    expression grammar itself is not described). Not covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive
-   WITH, ROWS FROM (...). Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+   WITH, ROWS FROM (...), column definition lists of record-returning functions (AS x (a int)). Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
 
 statement ::= query_expression
 
-query_expression ::= with_clause? query_body order_clause? ( limit_offset | fetch_clause )? locking_clause*
+/* paging and locking clauses in either order */
+query_expression ::= with_clause? query_body order_clause? ( paging locking_clause* | locking_clause+ paging? )?
 
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default */
 query_body ::= query_primary ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' ) ( 'ALL' | 'DISTINCT' )? query_primary )*
@@ -30,12 +31,17 @@ distinct_clause ::= 'ALL' | 'DISTINCT' ( 'ON' '(' tokens ')' )?
 /* * may stand anywhere in the list */
 select_list ::= select_item ( ',' select_item )*
 
-select_item ::= '*' | qualified_wild | expr ( 'AS'? alias )?
+select_item ::= '*' | qualified_wild | expr ( 'AS' col_label | alias )?
 
 qualified_wild ::= unreserved_identifier ( '.' identifier )* '.' '*'
 
-/* without AS the alias must not be a keyword */
+/* after AS any word, keywords included (SELECT 1 AS select); without AS no keyword until 13 - since 14 most keywords
+   work there too (BareColLabel; not YEAR, VALUE, ...), which the grammar does not describe */
 alias ::= unreserved_identifier
+
+col_label ::= identifier | clause_keyword | 'ALL' | 'DISTINCT' | 'ONLY' | 'LATERAL' | 'TABLE' | 'VALUES' | 'NOT' | 'NULLS'
+            | 'NO' | 'KEY' | 'SHARE' | 'UPDATE' | 'OF' | 'NOWAIT' | 'SKIP' | 'LOCKED' | 'RECURSIVE' | 'MATERIALIZED'
+            | 'ROLLUP' | 'CUBE' | 'GROUPING' | 'SETS' | 'BY' | 'FIRST' | 'NEXT' | 'ROW' | 'ROWS' | 'ONLY' | 'TIES'
 
 /* SELECT INTO creates a table (as CREATE TABLE AS) */
 into_clause ::= 'INTO' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )? 'TABLE'? table_name
@@ -85,26 +91,32 @@ order_item ::= expr ( 'ASC' | 'DESC' | 'USING' operator )? ( 'NULLS' ( 'FIRST' |
 
 operator ::= ( '<' | '>' | '=' | '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?' | '+' | '-' | '*' | '/' )+
 
-/* LIMIT and OFFSET in either order; LIMIT ALL = no limit; values may be expressions */
-limit_offset ::= 'LIMIT' limit_count ( 'OFFSET' expr ( 'ROW' | 'ROWS' )? )?
-               | 'OFFSET' expr ( 'ROW' | 'ROWS' )? ( 'LIMIT' limit_count | fetch_first )?
+/* LIMIT / FETCH and OFFSET in either order; LIMIT ALL = no limit; values may be expressions */
+paging ::= limit_or_fetch ( 'OFFSET' expr ( 'ROW' | 'ROWS' )? )?
+         | 'OFFSET' expr ( 'ROW' | 'ROWS' )? limit_or_fetch?
+
+limit_or_fetch ::= 'LIMIT' limit_count | fetch_first
 
 limit_count ::= 'ALL' | expr
 
 /* FETCH FIRST | NEXT [n] ROW[S] ONLY | WITH TIES (WITH TIES since 13, needs ORDER BY) */
-fetch_clause ::= fetch_first
-
 fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) expr? ( 'ROW' | 'ROWS' ) ( 'ONLY' | /* @since 13 */ ( 'WITH' 'TIES' ) )
 
-/* several clauses allowed, for different tables */
+/* several clauses allowed, for different tables; FOR READ ONLY locks nothing */
 locking_clause ::= 'FOR' ( 'UPDATE' | 'NO' 'KEY' 'UPDATE' | 'SHARE' | 'KEY' 'SHARE' )
                    ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )?
+                 | 'FOR' 'READ' 'ONLY'
 
 /* loose expression: tokens and bracketed groups up to the next clause keyword; keyword sequences that occur inside
-   expressions (IS [NOT] DISTINCT FROM, WITHIN GROUP, ... WITH / WITHOUT TIME ZONE) are listed */
-expr ::= ( '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | 'WITHIN' 'GROUP' '(' tokens ')'
-         | ( 'WITH' | 'WITHOUT' ) 'TIME' 'ZONE' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+   expressions (IS [NOT] DISTINCT FROM, WITHIN GROUP, ... WITH / WITHOUT TIME ZONE, IS JSON WITH UNIQUE KEYS) are
+   listed. The first token may also be a clause keyword that is not reserved */
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | 'WITHIN' 'GROUP' '(' tokens ')'
+            | ( 'WITH' | 'WITHOUT' ) 'TIME' 'ZONE' | ( 'WITH' | 'WITHOUT' ) 'UNIQUE' 'KEYS'?
+            | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
 
 clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
                  | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'AS' | 'ON' | 'USING' | 'JOIN'
                  | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'FULL' | 'NATURAL' | 'ASC' | 'DESC' | 'WITH' | 'TABLESAMPLE'
+                 | 'NULLS'

@@ -3,7 +3,7 @@
    derived tables, table hints, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), FOR XML / JSON / BROWSE and
    OPTION. Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the
    expression grammar itself is not described). Not covered: FOR SYSTEM_TIME (temporal tables), MATCH (graph), the
-   content of query hints (query.optimizer-hints). Built-ins: identifier, unreserved_identifier,
+   content of query hints (query.optimizer-hints). WINDOW needs database compatibility level 160. Built-ins: identifier, unreserved_identifier,
    string_literal, integer, token, tokens. */
 
 statement ::= with_clause? query_expression for_clause? option_clause?
@@ -16,7 +16,8 @@ query_body ::= query_primary ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query
 
 query_primary ::= query_specification | '(' query_expression ')'
 
-with_clause ::= 'WITH' cte ( ',' cte )*
+/* XMLNAMESPACES declares prefixes for FOR XML / xml methods, before the CTEs */
+with_clause ::= 'WITH' ( 'XMLNAMESPACES' '(' tokens ')' ( ',' cte )* | cte ( ',' cte )* )
 
 /* recursion needs no RECURSIVE keyword */
 cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
@@ -49,7 +50,7 @@ table_reference ::= table_factor join*
 table_factor ::= table_name ( 'AS'? unreserved_identifier )? table_hints? tablesample? pivot*
                | '(' query_expression ')' 'AS'? unreserved_identifier column_list? pivot*
                | '(' values_constructor ')' 'AS'? unreserved_identifier column_list
-               | function_call ( 'AS'? unreserved_identifier column_list? )?
+               | function_call ( 'WITH' '(' tokens ')' )? ( 'AS'? unreserved_identifier column_list? )?
                | '(' table_reference ')'
                | '@' identifier ( 'AS'? unreserved_identifier )?
 
@@ -60,6 +61,8 @@ function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
 pivot ::= ( 'PIVOT' | 'UNPIVOT' ) '(' tokens ')' 'AS'? unreserved_identifier
 
 tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+
+/* OPENJSON / OPENXML take a result schema: WITH (col type 'path', ...) */
 
 /* locking happens through table hints (WITH (UPDLOCK, ROWLOCK), NOLOCK = READUNCOMMITTED); there is no FOR UPDATE */
 table_hints ::= 'WITH' '(' tokens ')'
@@ -98,10 +101,13 @@ for_clause ::= 'FOR' ( 'XML' | 'JSON' ) tokens | 'FOR' 'BROWSE'
 
 option_clause ::= 'OPTION' '(' tokens ')'
 
-expr ::= ( '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')'
-         | 'NEXT' 'VALUE' 'FOR' table_name | 'WITHIN' 'GROUP' '(' tokens ')' | token - clause_keyword )+
+/* the first token may also be a clause keyword that is not reserved (a column named offset, window, ...) */
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')'
+            | 'NEXT' 'VALUE' 'FOR' table_name | 'WITHIN' 'GROUP' '(' tokens ')' | token - clause_keyword
 
 clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'OFFSET' | 'FETCH'
                  | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'OPTION' | 'AS' | 'ON' | 'JOIN' | 'INNER'
                  | 'CROSS' | 'OUTER' | 'APPLY' | 'LEFT' | 'RIGHT' | 'FULL' | 'ASC' | 'DESC' | 'WITH' | 'PIVOT'
-                 | 'UNPIVOT' | 'TABLESAMPLE'
+                 | 'UNPIVOT' | 'TABLESAMPLE' | 'NULLS'

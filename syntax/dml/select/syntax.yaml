@@ -14,12 +14,13 @@ grammars:
     start: statement
     since: "5.6"
     notes:
-      - "Boundaries (bisected with intermediate images): WHERE without FROM, WITH, WINDOW, derived column lists, FOR SHARE / OF / NOWAIT / SKIP LOCKED and several locking clauses since 8.0; ASC / DESC after GROUP BY items removed in 8.0.13; LATERAL since 8.0.14; TABLE and VALUES ROW(...) since 8.0.19; EXCEPT / INTERSECT since 8.0.31; ROLLUP(...) since 8.4."
+      - "Boundaries (bisected with intermediate images): WHERE / GROUP BY / HAVING without FROM, WITH, WINDOW, derived column lists, nested joins, FOR SHARE / OF / NOWAIT / SKIP LOCKED and several locking clauses since 8.0; ASC / DESC after GROUP BY items removed in 8.0.13; LATERAL since 8.0.14; TABLE and VALUES ROW(...) since 8.0.19; EXCEPT / INTERSECT since 8.0.31; ROLLUP(...) since 8.3 (8.2.0: syntax error)."
       - "5.6: a parenthesized first member of a UNION requires all members to be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error, SELECT 1 UNION (SELECT 2) works); accepted since 5.7."
       - "INTO @var may stand before FROM or at the end; at the end before a locking clause it is a syntax error in 8.0.0 - 8.0.18 (accepted before and since 8.0.19), after a locking clause it works since 8.0."
-      - "Parsed but rejected: QUALIFY (error 6037) and TABLESAMPLE / CUBE() (3889) since 8.4, GROUPING SETS (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
+      - "Parsed but rejected: QUALIFY (error 6037) and CUBE() (3889) since 8.3, TABLESAMPLE (3889) since 8.4, GROUPING SETS (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
       - "No FULL JOIN: FULL is taken as a table alias, so t1 FULL JOIN t2 ON ... runs as an inner join or fails with an unknown column. A bare * only as the first select item. A derived table needs an alias (1248). DISTINCT ALL is error 1221; the number of INTO variables must match the columns (1222)."
-      - "LIMIT takes literals, ? placeholders and (in stored programs) variables, no expressions and no negative values; OFFSET needs LIMIT."
+      - "LIMIT takes literals, ? placeholders and (in stored programs) local variables / parameters - no @user variables, no expressions and no negative values; OFFSET needs LIMIT."
+      - "Until 5.7 also FROM .t and { any_word ... } instead of { OJ ... } (syntax errors since 8.0); FROM t = alias until 8.0.15 (8.0.16: syntax error)."
       - "{ OJ ... } is the ODBC escape for outer joins."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/select.html" }]
   mariadb:
@@ -29,7 +30,7 @@ grammars:
     notes:
       - "Boundaries: WHERE without FROM and INTO after a locking clause since 10.4; EXCEPT ALL / INTERSECT ALL since 10.5 (10.3: error 1221, 10.4: syntax error); OFFSET ... FETCH and SKIP LOCKED since 10.6; column lists for derived tables since 11.7 (11.6.2: syntax error)."
       - "Unlike MySQL: VALUES (...) without ROW, no TABLE statement, no LATERAL, no FOR SHARE / OF; WAIT n / NOWAIT after FOR UPDATE and LOCK IN SHARE MODE; LIMIT ... ROWS EXAMINED n; ASC / DESC after GROUP BY items and SQL_CACHE are still accepted; one locking clause only."
-      - "FOR SYSTEM_TIME (system-versioned tables) stands between the table name and the alias. No FULL JOIN (FULL is taken as an alias, as in MySQL)."
+      - "FOR SYSTEM_TIME (system-versioned tables) follows PARTITION (...) and precedes the alias, also after a derived table. No FULL JOIN (FULL is taken as an alias, as in MySQL). LIMIT takes literals, ? or (in stored programs) local variables, no @user variables."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/select/" }]
   postgresql:
     file: postgresql.ebnf
@@ -39,6 +40,7 @@ grammars:
       - "The select list may be empty (SELECT FROM t returns rows without columns); * may stand anywhere in it. DISTINCT ON (exprs) keeps the first row per group (by ORDER BY)."
       - "Paging: LIMIT n | ALL and OFFSET n in either order, or the standard OFFSET n ROWS FETCH FIRST n ROWS ONLY | WITH TIES (WITH TIES since 13); the values may be expressions."
       - "Locking: FOR UPDATE / NO KEY UPDATE / SHARE / KEY SHARE [OF table] [NOWAIT | SKIP LOCKED], several clauses allowed. FULL JOIN, LATERAL, functions in FROM (WITH ORDINALITY), ONLY (no child tables), TABLESAMPLE. SELECT INTO creates a table."
+      - "Paging and locking clauses may come in either order (FOR UPDATE LIMIT 1, FETCH ... OFFSET ...); FOR READ ONLY locks nothing. After AS any word works as an alias, keywords included; without AS keywords are refused until 13 and mostly accepted since 14 (not described by the grammar)."
       - "Boundaries from the grammar: [NOT] MATERIALIZED CTEs since 12, FETCH ... WITH TIES since 13, GROUP BY DISTINCT since 14, USING (...) AS alias since 14, derived tables without an alias since 16."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-select.html" }]
   sqlserver:
@@ -50,7 +52,7 @@ grammars:
       - "No row-locking clause: locks are requested with table hints (FROM t WITH (UPDLOCK, ROWLOCK)); FOR UPDATE exists only for cursors. FOR XML / FOR JSON format the result."
       - "Select items: expr [AS] alias, alias = expr, and @var = expr (assignment: then every item must assign and no result set is returned). SELECT INTO creates a table."
       - "Statements need no separator in a batch: SELECT 1 MINUS SELECT 2 runs as SELECT 1 (column alias MINUS) followed by SELECT 2, so a mistyped set operator does not fail."
-      - "CROSS / OUTER APPLY, FULL JOIN, join hints (INNER HASH JOIN, ...). No NATURAL JOIN, no USING. A derived table needs an alias. UNION takes ALL, EXCEPT / INTERSECT do not. WITH needs no RECURSIVE. WINDOW since 2022."
+      - "CROSS / OUTER APPLY, FULL JOIN, join hints (INNER HASH JOIN, ...), PIVOT / UNPIVOT, OPENJSON(...) WITH (schema). No NATURAL JOIN, no USING. A derived table needs an alias. UNION takes ALL, EXCEPT / INTERSECT do not. WITH needs no RECURSIVE; WITH XMLNAMESPACES declares XML prefixes. WINDOW since 2022 (with database compatibility level 160)."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
@@ -80,11 +82,14 @@ setup:
     - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10), KEY ka (a)) ENGINE=InnoDB"
     - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
     - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "CREATE TABLE t3 (`offset` int)"
   mariadb:
     - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10), KEY ka (a)) ENGINE=InnoDB"
     - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
     - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
     - "CREATE TABLE tv (id int) WITH SYSTEM VERSIONING"
+    - "CREATE TABLE tvp (id int) WITH SYSTEM VERSIONING PARTITION BY HASH (id) PARTITIONS 2"
+    - "CREATE TABLE t3 (`window` int)"
   postgresql:
     - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10))"
     - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int)"
@@ -93,21 +98,23 @@ setup:
     - "CREATE TABLE dbo.t1 (id int PRIMARY KEY, a int, b varchar(10))"
     - "CREATE TABLE dbo.t2 (id int PRIMARY KEY, t1_id int, c int)"
     - "CREATE SEQUENCE dbo.s1"
+    - "CREATE TABLE dbo.t3 ([offset] int, [window] int)"
   sqlite:
     - "CREATE TABLE t1 (id integer PRIMARY KEY, a int, b text)"
     - "CREATE INDEX ka ON t1 (a)"
     - "CREATE TABLE t2 (id integer PRIMARY KEY, t1_id int, c int)"
+    - 'CREATE TABLE t3 ("offset" int, "window" int, "asc" int, "left" int, "natural" int)'
   manticore:
     - "CREATE TABLE t1 (title text, a int, b string)"
     - "CREATE TABLE t2 (t1_id int, c int)"
   sphinx:
     - "TRUNCATE RTINDEX probe_rt"
 cleanup:
-  mysql: &my_cleanup ["DROP TABLE IF EXISTS t1, t2, tp"]
-  mariadb: ["DROP TABLE IF EXISTS t1, t2, tp, tv"]
+  mysql: ["DROP TABLE IF EXISTS t1, t2, tp, t3"]
+  mariadb: ["DROP TABLE IF EXISTS t1, t2, tp, tv, tvp, t3"]
   postgresql: ["DROP TABLE IF EXISTS tc, t2, t1"]
-  sqlserver: ["DROP TABLE IF EXISTS dbo.t1, dbo.t2", "DROP SEQUENCE IF EXISTS dbo.s1"]
-  sqlite: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.t1, dbo.t2, dbo.t3", "DROP SEQUENCE IF EXISTS dbo.s1"]
+  sqlite: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2", "DROP TABLE IF EXISTS t3"]
   manticore: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
 
 examples:
@@ -326,7 +333,7 @@ examples:
     expect: invalid
     engines: { mysql: { until: "8.0.14" }, mariadb: {} }
   - sql: SELECT * FROM t1, LATERAL (SELECT t1.a) AS l
-    expect: semantic-error
+    expect: invalid
     engines: { sqlite: {} }
   - sql: SELECT * FROM (t1, t2)
     expect: valid
@@ -539,16 +546,16 @@ examples:
     engines: { sqlserver: {} }
   - sql: SELECT a FROM t1 GROUP BY ROLLUP (a)
     expect: valid
-    engines: { mysql: { since: "8.4" }, postgresql: {}, sqlserver: {} }
+    engines: { mysql: { since: "8.3" }, postgresql: {}, sqlserver: {} }
   - sql: SELECT a FROM t1 GROUP BY ROLLUP (a)
     expect: invalid
-    engines: { mysql: { until: "8.4" } }
+    engines: { mysql: { until: "8.3" } }
   - sql: SELECT a FROM t1 GROUP BY CUBE (a)
     expect: valid
     engines: { postgresql: {}, sqlserver: {} }
   - sql: SELECT a FROM t1 GROUP BY CUBE (a)
     expect: semantic-error
-    engines: { mysql: { since: "8.4" } }
+    engines: { mysql: { since: "8.3" } }
   - sql: SELECT a, b FROM t1 GROUP BY GROUPING SETS ((a), (b), ())
     expect: valid
     engines: { postgresql: {}, sqlserver: {} }
@@ -572,10 +579,10 @@ examples:
     engines: { mysql: { until: "8.0" }, sqlserver: { until: "16" } }
   - sql: SELECT a FROM t1 QUALIFY a > 1
     expect: semantic-error
-    engines: { mysql: { since: "8.4" } }
+    engines: { mysql: { since: "8.3" } }
   - sql: SELECT a FROM t1 QUALIFY a > 1
     expect: invalid
-    engines: { mysql: { until: "8.4" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+    engines: { mysql: { until: "8.3" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: SELECT a FROM t1 TABLESAMPLE SYSTEM (50)
     expect: invalid
     engines: { mysql: { until: "8.4" } }
@@ -691,7 +698,10 @@ examples:
   - sql: SELECT a FROM t1 FOR KEY SHARE OF t1 SKIP LOCKED
     expect: valid
     engines: { postgresql: {} }
-  - sql: SELECT a FROM t1 FOR UPDATE OF t1 FOR SHARE OF t2
+  - sql: SELECT * FROM t1, t2 FOR UPDATE OF t1 FOR SHARE OF t2
+    expect: valid
+    engines: { mysql: { since: "8.0" }, postgresql: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE FOR SHARE
     expect: semantic-error
     engines: { mysql: { since: "8.0" } }
   - sql: SELECT a FROM t1 FOR UPDATE FOR SHARE
@@ -722,6 +732,89 @@ examples:
     engines: { sqlserver: {} }
   - sql: SELECT a FROM t1 ORDER BY a OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY FOR JSON AUTO
     expect: valid
+    engines: { sqlserver: {} }
+
+  # --- audit additions -----------------------------------------------------------------------
+  - sql: SELECT a FROM t1 LIMIT @x
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT offset FROM t3
+    expect: valid
+    engines: { mysql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT window FROM t3 WHERE window > 1
+    expect: valid
+    engines: { mariadb: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT asc, left, natural FROM t3
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT a FROM t1 ORDER BY a NULLS FIRST
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: { until: "3.30" } }
+  - sql: SELECT * FROM tvp PARTITION (p0) FOR SYSTEM_TIME ALL
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM tvp FOR SYSTEM_TIME ALL PARTITION (p0)
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM (SELECT * FROM tv) FOR SYSTEM_TIME ALL AS d
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM t1 FOR UPDATE LIMIT 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 ORDER BY a FETCH FIRST 1 ROW ONLY OFFSET 1 ROWS
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM t1 FOR READ ONLY
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT 1 AS select
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM OPENJSON('[1]') WITH (x int '$')
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: WITH XMLNAMESPACES ('urn:x' AS x) SELECT a FROM t1 FOR XML PATH
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: SELECT 1 GROUP BY 1
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "10.4" }, postgresql: {}, sqlite: {} }
+  - sql: SELECT 1 GROUP BY 1
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "10.4" } }
+  - sql: SELECT * FROM t1 = x
+    expect: valid
+    engines: { mysql: { until: "8.0.16" } }
+  - sql: SELECT * FROM t1 = x
+    expect: invalid
+    engines: { mysql: { since: "8.0.16" } }
+  - sql: SELECT * FROM .t1
+    expect: valid
+    engines: { mysql: { until: "8.0" } }
+  - sql: SELECT * FROM { x t1 LEFT JOIN t2 ON t1.id = t2.t1_id }
+    expect: valid
+    engines: { mysql: { until: "8.0" } }
+  - sql: SELECT * FROM { OJ t1 LEFT OUTER JOIN t2 ON t1.id = t2.t1_id }
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM (t1, t2)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT 1 INTERSECT ALL SELECT 1
+    expect: semantic-error
+    engines: { mariadb: { until: "10.4" } }
+  - sql: SELECT @v = a FROM t1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM @tv
+    expect: semantic-error
     engines: { sqlserver: {} }
 
   # --- Manticore / Sphinx skeleton ---------------------------------------------------------------

@@ -38,9 +38,9 @@ table_reference ::= table_factor join*
 
 /* INDEXED BY makes the query fail if that index cannot be used; NOT INDEXED forbids indexes */
 table_factor ::= table_name ( 'AS'? alias )? ( 'INDEXED' 'BY' identifier | 'NOT' 'INDEXED' )?
-               | table_name '(' tokens? ')' ( 'AS'? alias )?
+               | table_name '(' ( expr ( ',' expr )* )? ')' ( 'AS'? alias )?
                | '(' query_expression ')' ( 'AS'? alias )?
-               | '(' table_reference ')'
+               | '(' table_reference ( ',' table_reference )* ')'
 
 table_name ::= unreserved_identifier ( '.' identifier )?
 
@@ -67,8 +67,12 @@ order_item ::= expr ( 'ASC' | 'DESC' )? /* @since 3.30 */ ( 'NULLS' ( 'FIRST' | 
 /* LIMIT count [OFFSET skip] or LIMIT skip, count; both are expressions (a negative count means no limit) */
 limit_clause ::= 'LIMIT' expr ( ( 'OFFSET' | ',' ) expr )?
 
-expr ::= ( '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+/* the first token may also be a clause keyword that is not reserved: offset, window, asc, the join words, ... are
+   valid column names */
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
 
 clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
                  | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'AS' | 'ON' | 'USING' | 'JOIN' | 'INNER' | 'CROSS' | 'LEFT'
-                 | 'RIGHT' | 'FULL' | 'NATURAL' | 'ASC' | 'DESC' | 'INDEXED' | 'VALUES'
+                 | 'RIGHT' | 'FULL' | 'NATURAL' | 'ASC' | 'DESC' | 'INDEXED' | 'VALUES' | 'NULLS'

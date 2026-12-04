@@ -15,7 +15,7 @@ grammars:
     since: "5.6"
     notes:
       - "SCHEMA is a synonym of DATABASE. A database is a directory of the data dictionary; its default character set and collation apply to new tables."
-      - "ALTER DATABASE without a name changes the current database. ENCRYPTION (default for new tables) since 8.0.16, READ ONLY (ALTER only) since 8.0.22; UPGRADE DATA DIRECTORY NAME and CHARACTER SET / COLLATE DEFAULT exist until 8.0, COLLATE binary since 8.0.18 (8.0.16: syntax error, 8.0.17 not tested). Character set and collation names may be quoted."
+      - "ALTER DATABASE without a name changes the current database. ENCRYPTION (default for new tables) since 8.0.16, READ ONLY (ALTER only) since 8.0.22; UPGRADE DATA DIRECTORY NAME and CHARACTER SET / COLLATE DEFAULT exist until 8.0, COLLATE binary since 8.0.18 (8.0.17: syntax error). Character set and collation names may be quoted."
       - "A read-only database cannot be dropped: set READ ONLY = 0 first."
     sources: [{ evidence: tested }]
   mariadb:

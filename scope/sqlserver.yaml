@@ -148,13 +148,15 @@ rules:
   - match: ["docs:queries: WITH COMMON TABLE EXPRESSION", "docs:queries: RECURSIVE COMMON TABLE EXPRESSION"]
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive"]
-  - match: ["docs:queries: SELECT OVER CLAUSE", "docs:queries: SELECT WINDOW"]
+  - match: ["docs:queries: SELECT OVER CLAUSE"]
     status: covered
     specs: ["capability:query.window-functions"]
+  - match: ["docs:queries: SELECT WINDOW"]
+    status: covered
+    specs: ["capability:query.window-functions", "syntax:dml.select"]
   - match: ["docs:queries: SELECT ORDER BY CLAUSE"]
     status: covered
-    specs: ["capability:query.fetch-first"]
-    reason: "Only OFFSET ... FETCH of ORDER BY is described; the rest of ORDER BY belongs to dml.select."
+    specs: ["capability:query.fetch-first", "syntax:dml.select"]
   - match: ["docs:queries: CONTAINS", "docs:queries: FREETEXT"]
     status: covered
     specs: ["capability:query.fulltext-search"]

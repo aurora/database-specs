@@ -69,6 +69,11 @@ versions:
     notes:
       - "8.0 changed a lot within the series (e.g. 8.0.13 expression defaults, 8.0.19 dropped integer display width). Use patch-level ranges."
       - "information_schema is backed by the transactional data dictionary since 8.0; results may be cached (information_schema_stats_expiry)."
+  - series: "8.1"
+    kind: innovation
+    released: 2023-07-18
+    notes:
+      - "Innovation releases 8.1 - 8.3 between the 8.0 and 8.4 LTS series."
   - series: "8.4"
     kind: lts
     released: 2024-04-30

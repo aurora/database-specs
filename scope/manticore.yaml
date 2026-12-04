@@ -79,7 +79,10 @@ rules:
   - match: ["docs:SQL commands / SELECT: SHOW WARNINGS"]
     status: planned
     roadmap: syntax.show-statements
-  - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*", "sphinxql:hint_item: *",
+  - match: ["sphinxql:hint_item: *", "docs-page:Searching/Options: Query optimizer hints"]
+    status: planned
+    roadmap: query.optimizer-hints
+  - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*",
             "sphinxql:knn_item: *", "sphinxql:hybrid_match_item: *", "docs-page:Searching/Options: *", "buddy:Knn",
             "buddy:Fuzzy", "sphinxql:order_clause: *", "docs:SQL commands / SELECT: SUB-SELECTS"]
     status: planned

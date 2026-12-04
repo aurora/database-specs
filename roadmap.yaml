@@ -65,7 +65,8 @@ items:
     kind: syntax
     title: Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts)
     priority: medium
-    notes: ["dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword)."]
+    notes:
+      - "dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword). Known loose acceptances: SQL Server SELECT TOP 1 DISTINCT a, SQLite SELECT DISTINCT ALL a and main.t1.*, PostgreSQL SELECT 1 year (no bare keyword alias), GROUP BY DISTINCT in PostgreSQL 13; a non-reserved clause keyword is a name only as the first token of an expression."
   - id: dml.insert
     kind: syntax
     title: INSERT incl. upsert clauses

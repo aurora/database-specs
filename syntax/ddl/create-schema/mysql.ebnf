@@ -13,7 +13,7 @@ alter_database ::= 'ALTER' ( 'DATABASE' | 'SCHEMA' ) identifier? alter_option+
 drop_database ::= 'DROP' ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'EXISTS' )? identifier
 
 /* DEFAULT CHARACTER SET = utf8mb4, CHARSET 'latin1', DEFAULT COLLATE utf8mb4_bin, ENCRYPTION = 'Y' (8.0.16).
-   Names may be quoted; CHARACTER SET / COLLATE DEFAULT until 8.0, COLLATE binary since 8.0.18 (8.0.17 not tested) */
+   Names may be quoted; CHARACTER SET / COLLATE DEFAULT until 8.0, COLLATE binary since 8.0.18 */
 create_option ::= 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHAR' 'SET' | 'CHARSET' ) '='? ( identifier | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
                 | 'DEFAULT'? 'COLLATE' '='? ( identifier | string_literal | /* @until 8.0 */ 'DEFAULT' | /* @since 8.0.18 */ 'BINARY' )
                 | /* @since 8.0.16 */ ( 'DEFAULT'? 'ENCRYPTION' '='? string_literal )

@@ -5,6 +5,9 @@ Grammar syntax (compatible with https://www.bottlecaps.de/rr/ui):
     expression: alternatives separated by '|', items in sequence,
                 items are 'keyword' / "punct", rule references, ( groups ),
                 followed by an optional ?, * or +.
+    exception A - B: what A matches, except token runs that B matches too (W3C EBNF); for
+                names that the server does not take in one slot, e.g. unreserved_identifier - 'SAVEPOINT'.
+                The words in B do not count as keywords of the grammar.
     comments  /* ... */ are ignored, except version annotations:
               /* @since 8.0.13 */  /* @until 10.6 */  /* @since 10.2 @until 11 */
               which apply to the single item that follows (wrap sequences in parens).
@@ -32,7 +35,7 @@ Built-in terminals (not defined in grammar files):
 
 AST nodes are tuples:
     ("seq", [nodes]) ("alt", [nodes]) ("opt", node) ("star", node) ("plus", node)
-    ("kw", text) ("punct", text) ("ref", name) ("ver", {"since"/"until"}, node)
+    ("kw", text) ("punct", text) ("ref", name) ("ver", {"since"/"until"}, node) ("minus", node, node)
 """
 
 from __future__ import annotations
@@ -63,7 +66,7 @@ _EBNF_TOKEN = re.compile(
   | (?P<define>::=)
   | (?P<quoted>'[^']*'|"[^"]*")
   | (?P<name>[A-Za-z_][A-Za-z0-9_]*)
-  | (?P<op>[()|?*+])
+  | (?P<op>[()|?*+-])
     """,
     re.S | re.X,
 )
@@ -113,6 +116,8 @@ class Grammar:
                 walk(n[1])
             elif n[0] == "ver":
                 walk(n[2])
+            elif n[0] == "minus":  # the excluded words are no keywords
+                walk(n[1])
 
         for r in self.rules.values():
             walk(r)
@@ -130,6 +135,9 @@ class Grammar:
             elif n[0] in ("opt", "star", "plus"):
                 walk(n[1])
             elif n[0] == "ver":
+                walk(n[2])
+            elif n[0] == "minus":
+                walk(n[1])
                 walk(n[2])
 
         for r in self.rules.values():
@@ -201,6 +209,9 @@ def parse_grammar(text: str) -> Grammar:
         if kind == "op" and val in "?*+":
             i += 1
             node = ({"?": "opt", "*": "star", "+": "plus"}[val], node)
+        if peek() == ("op", "-"):
+            i += 1
+            node = ("minus", node, parse_item())
         return node
 
     while i < len(toks):
@@ -230,6 +241,8 @@ def normalize(node):
         return (kind, normalize(node[1]))
     if kind == "ver":
         return ("ver", node[1], normalize(node[2]))
+    if kind == "minus":
+        return ("minus", normalize(node[1]), normalize(node[2]))
     return node
 
 
@@ -252,6 +265,12 @@ def filter_version(node, version: str):
     if kind == "plus":
         inner = filter_version(node[1], version)
         return ("plus", inner) if inner is not None else None
+    if kind == "minus":
+        base = filter_version(node[1], version)
+        if base is None:
+            return None
+        excl = filter_version(node[2], version)
+        return ("minus", base, excl) if excl is not None else base
     return node
 
 
@@ -280,6 +299,9 @@ def to_ebnf(node, ctx: str = "top") -> str:
     if kind == "ver":
         ann = " ".join(f"@{k} {v}" for k, v in node[1].items())
         return f"/* {ann} */ {to_ebnf(node[2], 'postfix')}"
+    if kind == "minus":
+        text = f"{to_ebnf(node[1], 'postfix')} - {to_ebnf(node[2], 'postfix')}"
+        return f"( {text} )" if ctx == "postfix" else text
     raise ValueError(node)
 
 
@@ -526,6 +548,9 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
                 seen |= nxt
                 frontier = nxt
             return frozenset(seen)
+        if kind == "minus":
+            base = node(n[1], pos)
+            return base - node(n[2], pos) if base else base
         if kind == "ver":
             raise GrammarError("unfiltered version annotation; call for_version() first")
         raise GrammarError(f"bad node {n!r}")

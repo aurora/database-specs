@@ -9,8 +9,9 @@ savepoint ::= 'SAVEPOINT' name
 /* removes the savepoint and every later one; SAVEPOINT is required here */
 release ::= 'RELEASE' 'SAVEPOINT' name
 
-/* undoes the changes after the savepoint, which stays; later savepoints are removed. No AND CHAIN / RELEASE */
-rollback_to ::= 'ROLLBACK' 'WORK'? 'TO' 'SAVEPOINT'? name
+/* undoes the changes after the savepoint, which stays; later savepoints are removed. No AND CHAIN / RELEASE.
+   A savepoint named savepoint needs the keyword (or backquotes): ROLLBACK TO savepoint is a syntax error */
+rollback_to ::= 'ROLLBACK' 'WORK'? 'TO' ( 'SAVEPOINT' name | name - 'SAVEPOINT' )
 
 /* one identifier (no qualification, no strings, no variables) */
 name ::= unreserved_identifier

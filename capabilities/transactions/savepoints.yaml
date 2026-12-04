@@ -11,7 +11,7 @@ support:
     - since: "5.6"
       status: supported
       notes:
-        - "InnoDB only: changes to non-transactional tables (MyISAM) are not undone. Outside a transaction SAVEPOINT succeeds without effect."
+        - "Transactional storage engines (InnoDB) only: changes to non-transactional tables (MyISAM) are kept, ROLLBACK TO then returns warning 1196. Outside a transaction SAVEPOINT succeeds without effect; implicit commits (DDL) end all savepoints."
         - "Older versions were not tested."
       sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/savepoint.html" }]
   mariadb:
@@ -97,6 +97,8 @@ probes:
       - "INSERT INTO probe_sp (id, a) VALUES (2, 2)"
       - "ROLLBACK TO SAVEPOINT s1"
       - "COMMIT"
+      - "SELECT id FROM probe_sp"
+    rows: 1  # 2 if ROLLBACK TO were accepted without effect (as SAVEPOINT is)
     cleanup: ["DROP TABLE IF EXISTS probe_sp"]
   - name: rollback-to-savepoint
     engines: [sphinx]

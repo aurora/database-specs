@@ -317,7 +317,7 @@ rules:
             "docs:language-elements: TRANSACTIONS*", "docs:statements: SET IMPLICIT TRANSACTIONS", "docs:statements: SET XACT ABORT",
             "docs:statements: SET CURSOR CLOSE ON COMMIT", "docs:statements: SET REMOTE PROC TRANSACTIONS"]
     status: covered
-    specs: ["syntax:transactions.control"]
+    specs: ["syntax:transactions.control", "syntax:transactions.savepoints"]
   - match: ["docs:language-elements: USE"]
     status: planned
     roadmap: session.use-schema

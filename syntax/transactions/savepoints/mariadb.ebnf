@@ -9,7 +9,8 @@ savepoint ::= 'SAVEPOINT' name
 /* removes the savepoint and every later one; SAVEPOINT is required here */
 release ::= 'RELEASE' 'SAVEPOINT' name
 
-/* undoes the changes after the savepoint, which stays; later savepoints are removed. No AND CHAIN / RELEASE */
+/* undoes the changes after the savepoint, which stays; later savepoints are removed. No AND CHAIN / RELEASE.
+   Unlike MySQL, ROLLBACK TO savepoint (a savepoint named savepoint) works */
 rollback_to ::= 'ROLLBACK' 'WORK'? 'TO' 'SAVEPOINT'? name
 
 /* one identifier (no qualification, no strings, no variables) */

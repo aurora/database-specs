@@ -46,7 +46,9 @@ partly covered, only documented, not applicable or missing, followed by the plan
   annotations in comments apply to the next item: `/* @since 8.0.13 */ ( '(' expression ')' )`.
   Built-ins: `identifier`, `unreserved_identifier`, `word`, `string_literal`, `text_string` (no
   N'' / X'' / charset prefix), `integer`, `number`, `expression` and `tokens` (loose: any balanced token
-  run). This is curated documentation-level syntax, not a parser grammar. Each example
+  run). `A - B` (W3C exception) matches what A matches except what B matches, e.g.
+  `unreserved_identifier - 'SAVEPOINT'` for a slot where the server does not take that word as a name.
+  This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers
   (`test`).

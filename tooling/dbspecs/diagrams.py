@@ -8,7 +8,7 @@ from pathlib import Path
 
 import railroad as rr
 
-from .ebnf import BUILTINS, Grammar
+from .ebnf import BUILTINS, Grammar, to_ebnf
 from .specs import Specs
 from .syntax import load_grammar
 
@@ -109,6 +109,8 @@ def to_railroad(node, anchor_prefix: str, grammar: Grammar):
         return rr.OneOrMore(rec(node[1]))
     if kind == "ver":
         return rr.Group(rec(node[2]), _label(node[1]))
+    if kind == "minus":
+        return rr.Group(rec(node[1]), "except " + to_ebnf(node[2], "postfix"))
     raise ValueError(node)
 
 

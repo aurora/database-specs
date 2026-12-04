@@ -1,4 +1,6 @@
 /* Manticore - savepoints (25 - 32.x): only SAVEPOINT, accepted without effect for clients that send it (MySQL
    compatibility); there is no ROLLBACK TO or RELEASE SAVEPOINT. Built-ins: identifier. */
 
-statement ::= 'SAVEPOINT' identifier
+/* any word except SESSION / GLOBAL (keywords such as SELECT work); a backquoted name may only contain word characters
+   (`s 1` is a syntax error, not described by the grammar) */
+statement ::= 'SAVEPOINT' ( identifier - ( 'SESSION' | 'GLOBAL' ) )

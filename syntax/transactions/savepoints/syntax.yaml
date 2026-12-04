@@ -14,16 +14,16 @@ grammars:
     start: statement
     since: "5.6"
     notes:
-      - "SAVEPOINT name, RELEASE SAVEPOINT name, ROLLBACK [WORK] TO [SAVEPOINT] name. Names are plain or backquoted identifiers, no strings or variables."
+      - "SAVEPOINT name, RELEASE SAVEPOINT name, ROLLBACK [WORK] TO [SAVEPOINT] name. Names are plain or backquoted identifiers, no strings or variables (\"double quoted\" names only with sql_mode ANSI_QUOTES). A savepoint named savepoint needs the keyword after TO: ROLLBACK TO savepoint is a syntax error."
       - "Outside a transaction (autocommit) SAVEPOINT succeeds and has no effect, so ROLLBACK TO / RELEASE afterwards fail with 1305 (SAVEPOINT ... does not exist). A second SAVEPOINT with the same name replaces the first."
-      - "ROLLBACK TO keeps the savepoint and removes later ones; RELEASE removes the savepoint and later ones. COMMIT / ROLLBACK end all savepoints. Changes to non-transactional tables (MyISAM) are not undone."
+      - "ROLLBACK TO keeps the savepoint and removes later ones; RELEASE removes the savepoint and later ones. COMMIT / ROLLBACK and implicit commits (DDL) end all savepoints. Changes to non-transactional tables (MyISAM) are not undone: ROLLBACK TO then returns warning 1196."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/savepoint.html" }]
   mariadb:
     file: mariadb.ebnf
     start: statement
     since: "10.3"
     notes:
-      - "As MySQL (observed 10.3 - 12.x)."
+      - "As MySQL (observed 10.3 - 12.x), except that ROLLBACK [WORK] TO savepoint (a savepoint named savepoint, without the keyword) works."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/savepoint/" }]
   postgresql:
     file: postgresql.ebnf
@@ -32,7 +32,8 @@ grammars:
     notes:
       - "SAVEPOINT name, RELEASE [SAVEPOINT] name, ROLLBACK [WORK | TRANSACTION] TO [SAVEPOINT] name; no ABORT TO. Outside a transaction block all three are errors."
       - "After an error the transaction is aborted (every further statement fails) until ROLLBACK TO a savepoint set before the error, or the end of the transaction: clients that want to continue after a failed statement set a savepoint before it."
-      - "A second savepoint with the same name hides the first until it is released. ROLLBACK TO keeps the savepoint and removes later ones; RELEASE removes the savepoint and later ones; COMMIT AND CHAIN ends them."
+      - "A second savepoint with the same name hides the first until it is released. ROLLBACK TO keeps the savepoint and removes later ones; RELEASE removes the savepoint and later ones; COMMIT / ROLLBACK end all of them (also with AND CHAIN, since 12)."
+      - "Not available in PL/pgSQL (DO blocks, functions, procedures): there the statements are errors; use a BEGIN ... EXCEPTION block instead."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-savepoint.html" }
   sqlserver:
@@ -41,15 +42,16 @@ grammars:
     since: "14"
     notes:
       - "SAVE TRAN[SACTION] name inside a transaction (error 628 without one); ROLLBACK TRAN[SACTION] name rolls back to the most recent savepoint of that name and removes it (a second ROLLBACK to it fails with 6401). There is no RELEASE and no ROLLBACK TO."
-      - "Rolling back to a savepoint keeps the transaction open (@@TRANCOUNT unchanged). Names have at most 32 characters (error 103) and may repeat; a variable works too. A name that is neither a savepoint nor the outermost transaction is error 6401."
-      - "SAVE TRANSACTION is not allowed in distributed transactions."
+      - "Rolling back to a savepoint keeps the transaction open (@@TRANCOUNT unchanged). Names have at most 32 characters (error 103), may repeat and are compared like other identifiers (case-insensitive with the default collation). A variable works too: it must be a character type (error 3914), longer values are cut to 32 characters without an error. A name that is neither a savepoint nor the outermost transaction is error 6401; when both share a name, the savepoint wins."
+      - "SAVE TRANSACTION in a distributed transaction is error 627, which also ends the transaction."
+      - "SAVEPOINT name (the ANSI form) is not a syntax error but a call of a procedure named SAVEPOINT (error 2812)."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/save-transaction-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
     start: statement
     since: "3.27"
     notes:
-      - "SAVEPOINT name, RELEASE [SAVEPOINT] name, ROLLBACK [TRANSACTION] TO [SAVEPOINT] name; names can also be strings or [bracketed]."
+      - "SAVEPOINT name, RELEASE [SAVEPOINT] name, ROLLBACK [TRANSACTION [name]] TO [SAVEPOINT] name (the transaction name is ignored); names can also be plain strings or [bracketed], and are case-insensitive. After RELEASE / TO the word SAVEPOINT is always the keyword, so a savepoint named savepoint needs it (RELEASE SAVEPOINT savepoint)."
       - "Savepoints also work without BEGIN: the first SAVEPOINT starts a transaction, and RELEASE of that savepoint commits it. BEGIN is an error while a savepoint is open."
       - "ROLLBACK TO keeps the savepoint and removes later ones; RELEASE removes the savepoint and later ones."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_savepoint.html" }]
@@ -59,7 +61,7 @@ grammars:
     since: "25"
     notes:
       - "Only SAVEPOINT name is accepted, and it does nothing (MySQL compatibility); ROLLBACK TO and RELEASE SAVEPOINT are syntax errors (observed 25.0.0, 32.1.3)."
-      - "The name is a plain or backquoted word; keywords such as SELECT work, SESSION / GLOBAL do not."
+      - "The name is a plain or backquoted word; keywords such as SELECT work, SESSION / GLOBAL do not. A backquoted name may only contain word characters (`s 1` is a syntax error; the grammar does not describe this)."
     sources: [{ evidence: tested }]
 
 not_applicable:
@@ -111,6 +113,25 @@ examples:
   - sql: SAVEPOINT [s 1]
     expect: valid
     engines: { sqlite: {} }
+  - sql: SAVEPOINT x'00'
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: SAVEPOINT savepoint
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: SAVEPOINT savepoint
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: SAVEPOINT session
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: SAVEPOINT global
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: SAVEPOINT `session`
+    expect: valid
+    engines: { manticore: {} }
   - sql: SAVEPOINT 's1'
     expect: invalid
     engines: { mysql: {}, mariadb: {}, manticore: {} }
@@ -176,6 +197,7 @@ examples:
   - sql: RELEASE s1
     expect: invalid
     engines: { mysql: {}, mariadb: {}, manticore: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT s1"], mariadb: ["START TRANSACTION", "SAVEPOINT s1"], manticore: ["BEGIN"] }
   - sql: RELEASE "s 1"
     expect: valid
     engines: { postgresql: {}, sqlite: {} }
@@ -198,8 +220,26 @@ examples:
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
   - sql: RELEASE SAVEPOINT
-    expect: semantic-error
+    expect: invalid
     engines: { sqlite: {} }
+    setup: { sqlite: ["SAVEPOINT s1"] }
+  - sql: RELEASE SAVEPOINT
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SAVEPOINT s1"] }
+  - sql: RELEASE savepoint
+    expect: invalid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["SAVEPOINT savepoint"] }
+  - sql: RELEASE savepoint
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "SAVEPOINT savepoint"] }
+  - sql: RELEASE SAVEPOINT savepoint
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT savepoint"], mariadb: ["START TRANSACTION", "SAVEPOINT savepoint"],
+             postgresql: ["BEGIN", "SAVEPOINT savepoint"], sqlite: ["SAVEPOINT savepoint"] }
 
   # --- ROLLBACK TO -----------------------------------------------------------------------------
   - sql: ROLLBACK TO s1
@@ -225,6 +265,7 @@ examples:
   - sql: ROLLBACK WORK TO s1
     expect: invalid
     engines: { sqlite: {} }
+    setup: { sqlite: ["SAVEPOINT s1"] }
   - sql: ROLLBACK TRANSACTION TO s1
     expect: valid
     engines: { postgresql: {}, sqlite: {} }
@@ -236,6 +277,32 @@ examples:
   - sql: ROLLBACK TRANSACTION TO s1
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT s1"], mariadb: ["START TRANSACTION", "SAVEPOINT s1"] }
+  - sql: ROLLBACK TRANSACTION t1 TO s1
+    expect: valid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["SAVEPOINT s1"] }
+  - sql: ROLLBACK TRANSACTION 't1' TO SAVEPOINT s1
+    expect: valid
+    engines: { sqlite: {} }
+    setup: { sqlite: ["SAVEPOINT s1"] }
+  - sql: ROLLBACK TO savepoint
+    expect: invalid
+    engines: { mysql: {}, sqlite: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT savepoint"], sqlite: ["SAVEPOINT savepoint"] }
+  - sql: ROLLBACK TO savepoint
+    expect: valid
+    engines: { mariadb: {}, postgresql: {} }
+    setup: { mariadb: ["START TRANSACTION", "SAVEPOINT savepoint"], postgresql: ["BEGIN", "SAVEPOINT savepoint"] }
+  - sql: ROLLBACK TO SAVEPOINT savepoint
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT savepoint"], mariadb: ["START TRANSACTION", "SAVEPOINT savepoint"],
+             postgresql: ["BEGIN", "SAVEPOINT savepoint"], sqlite: ["SAVEPOINT savepoint"] }
+  - sql: ROLLBACK TO `savepoint`
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT savepoint"], mariadb: ["START TRANSACTION", "SAVEPOINT savepoint"] }
   - sql: ROLLBACK TO s1
     expect: semantic-error
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
@@ -259,6 +326,7 @@ examples:
   - sql: ROLLBACK TO s1
     expect: invalid
     engines: { sqlserver: {}, manticore: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"], manticore: ["BEGIN", "SAVEPOINT s1"] }
   - sql: ROLLBACK TO SAVEPOINT s1
     expect: invalid
     engines: { manticore: {} }
@@ -266,6 +334,8 @@ examples:
   - sql: ROLLBACK TO s1 AND CHAIN
     expect: invalid
     engines: { mysql: {}, mariadb: {}, postgresql: {} }
+    setup: { mysql: ["START TRANSACTION", "SAVEPOINT s1"], mariadb: ["START TRANSACTION", "SAVEPOINT s1"],
+             postgresql: ["BEGIN", "SAVEPOINT s1"] }
   - sql: ROLLBACK TO
     expect: invalid
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
@@ -297,10 +367,19 @@ examples:
   - sql: SAVE TRANSACTION 's1'
     expect: invalid
     engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }
   - sql: SAVE TRANSACTION @sp_name
     expect: semantic-error
     engines: { sqlserver: {} }
     setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: SAVE TRANSACTION s1234567890123456789012345678901
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION"] }
+  - sql: SAVE TRAN s1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN DISTRIBUTED TRANSACTION"] }
   - sql: SAVE TRANSACTION s123456789012345678901234567890123
     expect: semantic-error
     engines: { sqlserver: {} }
@@ -308,15 +387,19 @@ examples:
   - sql: SAVE TRANSACTION
     expect: invalid
     engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }
   - sql: SAVE s1
     expect: invalid
     engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }
   - sql: SAVE TRANSACTION save
     expect: invalid
     engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }
   - sql: SAVE TRAN select
     expect: invalid
     engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }
   - sql: ROLLBACK TRANSACTION s1
     expect: valid
     engines: { sqlserver: {} }
@@ -336,3 +419,4 @@ examples:
   - sql: ROLLBACK WORK s1
     expect: invalid
     engines: { sqlserver: {} }
+    setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }

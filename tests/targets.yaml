@@ -7,10 +7,15 @@ targets:
   - { id: mysql-9,        engine: mysql,      image: docker.io/library/mysql:9 }
   - { id: mysql-5.6,      engine: mysql,      image: docker.io/library/mysql:5.6, tier: extended }
   - { id: mysql-8.0.12,   engine: mysql,      image: docker.io/library/mysql:8.0.12, tier: extended }
+  - { id: mysql-8.0.13,   engine: mysql,      image: docker.io/library/mysql:8.0.13, tier: extended }
+  - { id: mysql-8.0.14,   engine: mysql,      image: docker.io/library/mysql:8.0.14, tier: extended }
   - { id: mysql-8.0.15,   engine: mysql,      image: docker.io/library/mysql:8.0.15, tier: extended }
   - { id: mysql-8.0.16,   engine: mysql,      image: docker.io/library/mysql:8.0.16, tier: extended }
+  - { id: mysql-8.0.18,   engine: mysql,      image: docker.io/library/mysql:8.0.18, tier: extended }
   - { id: mysql-8.0.19,   engine: mysql,      image: docker.io/library/mysql:8.0.19, tier: extended }
   - { id: mysql-8.0.22,   engine: mysql,      image: docker.io/library/mysql:8.0.22, tier: extended }
+  - { id: mysql-8.0.30,   engine: mysql,      image: docker.io/library/mysql:8.0.30, tier: extended }
+  - { id: mysql-8.0.31,   engine: mysql,      image: docker.io/library/mysql:8.0.31, tier: extended }
   - { id: mysql-9.0,      engine: mysql,      image: docker.io/library/mysql:9.0, tier: extended }
   - { id: mysql-9.1,      engine: mysql,      image: docker.io/library/mysql:9.1, tier: extended }
   - { id: mysql-9.3,      engine: mysql,      image: docker.io/library/mysql:9.3, tier: extended }
@@ -33,6 +38,7 @@ targets:
   - { id: mariadb-10.11,  engine: mariadb,    image: docker.io/library/mariadb:10.11 }
   - { id: mariadb-11.4,   engine: mariadb,    image: docker.io/library/mariadb:11.4 }
   - { id: mariadb-11.5,   engine: mariadb,    image: docker.io/library/mariadb:11.5, tier: extended }
+  - { id: mariadb-11.6,   engine: mariadb,    image: docker.io/library/mariadb:11.6, tier: extended }
   - { id: mariadb-11.7,   engine: mariadb,    image: docker.io/library/mariadb:11.7, tier: extended }
   - { id: mariadb-11.8,   engine: mariadb,    image: docker.io/library/mariadb:11.8 }
   - { id: mariadb-12,     engine: mariadb,    image: docker.io/library/mariadb:12 }

@@ -61,14 +61,25 @@ items:
     priority: low
 
   # --- syntax ------------------------------------------------------------------------
-  - id: dml.select
+  - id: query.expressions
     kind: syntax
-    title: SELECT skeleton (joins, grouping, paging, locking clauses)
+    title: Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts)
     priority: medium
+    notes: ["dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword)."]
   - id: dml.insert
     kind: syntax
     title: INSERT incl. upsert clauses
     priority: medium
+  - id: dml.cursors
+    kind: syntax
+    title: Cursors for reading large results in portions (DECLARE ... CURSOR, FETCH, MOVE, CLOSE)
+    priority: low
+    engines: [postgresql, sqlserver]
+  - id: query.search-extensions
+    kind: syntax
+    title: Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments)
+    priority: medium
+    engines: [manticore, sphinx]
   - id: dml.update
     kind: syntax
     title: UPDATE incl. multi-table forms, ORDER BY / LIMIT

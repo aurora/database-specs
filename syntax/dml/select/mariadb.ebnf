@@ -1,0 +1,118 @@
+/* MariaDB - SELECT (10.3 - 12.x): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET ... FETCH,
+   the query specification (select options, select list, INTO variables, FROM with joins, derived tables,
+   FOR SYSTEM_TIME, index hints, WHERE, GROUP BY, HAVING, WINDOW), VALUES and locking clauses.
+   Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
+   grammar itself is not described). Not covered: INTO OUTFILE / DUMPFILE (dml.load-data), JSON_TABLE, Oracle mode
+   (MINUS, ...), PROCEDURE ANALYSE. Built-ins: identifier, unreserved_identifier, text_string, integer, number,
+   string_literal, token, tokens. */
+
+/* INTO after a locking clause since 10.4 */
+statement ::= query_expression ( locking_clause /* @since 10.4 */ into_clause? | into_clause locking_clause? )?
+
+query_expression ::= with_clause? query_body order_clause? ( limit_clause | /* @since 10.6 */ fetch_clause )?
+
+/* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default */
+query_body ::= query_primary ( set_operator query_primary )*
+
+set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
+               | ( 'EXCEPT' | 'INTERSECT' ) ( /* @since 10.5 */ 'ALL' | 'DISTINCT' )?
+
+query_primary ::= query_specification | '(' query_expression locking_clause? ')' | values_constructor
+
+/* VALUES (...), (...) without ROW */
+values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
+
+/* WHERE without FROM since 10.4 */
+query_specification ::= 'SELECT' select_option* select_list into_clause?
+                        ( from_clause where_clause? | /* @since 10.4 */ where_clause )?
+                        group_clause? having_clause? window_clause?
+
+select_option ::= 'ALL' | 'DISTINCT' | 'DISTINCTROW' | 'HIGH_PRIORITY' | 'STRAIGHT_JOIN' | 'SQL_SMALL_RESULT'
+                | 'SQL_BIG_RESULT' | 'SQL_BUFFER_RESULT' | 'SQL_CACHE' | 'SQL_NO_CACHE' | 'SQL_CALC_FOUND_ROWS'
+
+/* a bare * only as the first item */
+select_list ::= ( '*' | select_item ) ( ',' select_item )*
+
+select_item ::= qualified_wild | expr ( 'AS'? alias )?
+
+qualified_wild ::= unreserved_identifier ( '.' identifier )? '.' '*'
+
+alias ::= unreserved_identifier | text_string
+
+/* user variables only (local variables exist only in stored programs) */
+into_clause ::= 'INTO' '@' variable_name ( ',' '@' variable_name )*
+
+variable_name ::= identifier | text_string
+
+from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
+
+table_reference ::= table_factor join*
+
+/* FOR SYSTEM_TIME (system-versioned tables) comes before the alias; a derived table needs an alias, its column list
+   since 11.7 */
+table_factor ::= table_name system_time? partition? ( 'AS'? unreserved_identifier )? index_hint*
+               | '(' query_expression ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
+               | '(' table_reference ( ',' table_reference )* ')'
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
+                                    | 'FROM' time_point 'TO' time_point )
+
+time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? ( string_literal | number | '(' tokens ')' | identifier )
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+index_hint ::= ( 'USE' | 'IGNORE' | 'FORCE' ) ( 'INDEX' | 'KEY' ) ( 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' ) )?
+               '(' ( identifier ( ',' identifier )* )? ')'
+
+/* CROSS / INNER / plain JOIN take an optional condition; outer joins need ON or USING; no FULL JOIN */
+join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | 'STRAIGHT_JOIN' table_factor join_condition?
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
+       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor
+
+join_condition ::= 'ON' expr | 'USING' column_list
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+where_clause ::= 'WHERE' expr
+
+/* ASC / DESC after GROUP BY items are still accepted */
+group_clause ::= 'GROUP' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )* ( 'WITH' 'ROLLUP' )?
+
+having_clause ::= 'HAVING' expr
+
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+
+order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
+
+order_item ::= expr ( 'ASC' | 'DESC' )?
+
+/* ROWS EXAMINED stops the query after that many rows were read (a warning, partial result) */
+limit_clause ::= 'LIMIT' ( limit_value ( ( ',' | 'OFFSET' ) limit_value )? ( 'ROWS' 'EXAMINED' limit_value )?
+                         | 'ROWS' 'EXAMINED' limit_value )
+
+limit_value ::= integer | '?' | '@' identifier
+
+/* standard form: OFFSET n ROW[S] and / or FETCH FIRST | NEXT [n] ROW[S] ONLY | WITH TIES (WITH TIES needs ORDER BY) */
+fetch_clause ::= 'OFFSET' limit_value ( 'ROW' | 'ROWS' ) fetch_first?
+               | fetch_first
+
+fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( 'ONLY' | 'WITH' 'TIES' )
+
+/* one locking clause; WAIT n / NOWAIT, SKIP LOCKED since 10.6; no FOR SHARE, no OF */
+locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
+                   ( 'WAIT' number | 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
+
+/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions */
+expr ::= ( '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+
+clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
+                 | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'LOCK' | 'AS' | 'ON' | 'USING'
+                 | 'JOIN' | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'ASC' | 'DESC'
+                 | 'WITH'

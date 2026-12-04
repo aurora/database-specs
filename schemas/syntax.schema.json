@@ -18,7 +18,11 @@
         "required": ["file", "start"],
         "additionalProperties": false,
         "properties": {
-          "file": { "type": "string", "pattern": "^[a-z0-9._-]+\\.ebnf$" },
+          "file": {
+            "description": "Grammar file next to syntax.yaml, or the grammar of another syntax spec (../../<area>/<name>/<file>.ebnf) when one grammar serves both.",
+            "type": "string",
+            "pattern": "^(\\.\\./\\.\\./[a-z0-9-]+/[a-z0-9-]+/)?[a-z0-9._-]+\\.ebnf$"
+          },
           "start": { "type": "string" },
           "since": { "$ref": "common.schema.json#/$defs/version", "description": "Oldest version the grammar describes." },
           "wrap": {

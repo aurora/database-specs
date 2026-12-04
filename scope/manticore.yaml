@@ -65,22 +65,30 @@ rules:
   - match: ["sphinxql:tablename_with_maybecluster: *", "sphinxql_second:one_index: *", "sphinxql_second:const_*", "ddl:tablename: *"]
     status: covered
     specs: ["lexical:manticore"]
-  - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*", "sphinxql:hint_item: *",
-            "sphinxql:knn_item: *", "sphinxql:hybrid_match_item: *", "sphinxql:opt_distinct_item: *",
-            "sphinxql:consthash: *", "sphinxql:facet_alias: *", "sphinxql:identcol: *", "sphinxql_second:identcol: *", "sphinxexpr:for_loop: *", "sphinxexpr:maparg: *", "sphinxexpr:arg: *",
-            "docs-page:Searching/Options: *", "buddy:Knn", "buddy:Fuzzy",
+  - match: ["sphinxql:opt_distinct_item: *", "sphinxql:consthash: *", "sphinxql:identcol: *",
+            "sphinxql_second:identcol: *", "sphinxexpr:for_loop: *", "sphinxexpr:maparg: *", "sphinxexpr:arg: *",
             "sphinxql:select_expr: *", "sphinxql:group_concat_order_item: *", "sphinxql:opt_group_concat_separator: *",
-            "sphinxql:order_clause: *", "sphinxql:function: *", "sphinxql:json_aggr: *", "sphinxql:option_clause_item: *",
-            "sphinxql:option_name: *", "sphinxql:hash_key: *", "sphinxql:expr: *",
-            "sphinxql:opt_collate: *", "docs:SQL commands / SELECT: OPTION", "docs:SQL commands / SELECT: SUB-SELECTS",
-            "docs:SQL commands / SELECT: SHOW WARNINGS"]
+            "sphinxql:function: *", "sphinxql:json_aggr: *", "sphinxql:hash_key: *", "sphinxql:expr: *",
+            "sphinxql:opt_collate: *"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
+  - match: ["sphinxql:facet_alias: *", "sphinxql:option_clause_item: *", "sphinxql:option_name: *",
+            "docs:SQL commands / SELECT: OPTION"]
+    status: covered
+    specs: ["syntax:query.fulltext-select", "syntax:dml.select"]
+  - match: ["docs:SQL commands / SELECT: SHOW WARNINGS"]
+    status: planned
+    roadmap: syntax.show-statements
+  - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*", "sphinxql:hint_item: *",
+            "sphinxql:knn_item: *", "sphinxql:hybrid_match_item: *", "docs-page:Searching/Options: *", "buddy:Knn",
+            "buddy:Fuzzy", "sphinxql:order_clause: *", "docs:SQL commands / SELECT: SUB-SELECTS"]
+    status: planned
+    roadmap: query.search-extensions
   - match: ["docs-page:Searching/KNN: *", "docs-page:Searching/Sorting_and_ranking: *",
             "docs-page:Searching/Joining: Join batching", "docs-page:Searching/Joining: Join caching",
             "docs-page:Searching/Joining: Search options and match weights"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.search-extensions
   - match: ["docs-page:Searching/Joining: *"]
     status: covered
     specs: ["syntax:query.fulltext-select"]
@@ -100,9 +108,12 @@ rules:
   - match: ["func:IF", "func:IN", "func:ANY", "func:ALL"]
     status: covered
     specs: ["syntax:query.fulltext-select"]
-  - match: ["docs-page:Searching/Grouping: Aggregation functions", "docs-page:Searching/Grouping: Grouping accuracy"]
+  - match: ["docs-page:Searching/Grouping: Aggregation functions"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
+  - match: ["docs-page:Searching/Grouping: Grouping accuracy"]
+    status: planned
+    roadmap: query.search-extensions
   - match: ["docs-page:Searching/Grouping: *"]
     status: covered
     specs: ["syntax:query.fulltext-select", "capability:query.top-n-per-group"]
@@ -112,7 +123,7 @@ rules:
     reason: "HTTP JSON API: the client talks SQL over the mysql protocol."
   - match: ["docs-page:Searching/Pagination: Scroll*"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.search-extensions
   - match: ["docs-page:Searching/Pagination: *"]
     status: covered
     specs: ["capability:query.limit-offset", "syntax:query.fulltext-select"]
@@ -230,9 +241,12 @@ rules:
             "docs:SQL commands / SELECT: SHOW PROFILE", "docs:SQL commands / SELECT: SHOW PLAN"]
     status: covered
     specs: ["operation:query.explain"]
-  - match: ["sphinxql:show_what: WARNINGS", "sphinxql:show_what: SCROLL"]
+  - match: ["sphinxql:show_what: WARNINGS"]
     status: planned
-    roadmap: dml.select
+    roadmap: syntax.show-statements
+  - match: ["sphinxql:show_what: SCROLL"]
+    status: planned
+    roadmap: query.search-extensions
 
   # --- session, variables, transactions ------------------------------------------------------------------------
   - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "docs:SQL commands / Transactions: *",

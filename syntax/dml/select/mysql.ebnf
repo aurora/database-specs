@@ -1,0 +1,139 @@
+/* MySQL - SELECT (5.6 - 9.x): query expressions with WITH, set operations, ORDER BY / LIMIT, the query
+   specification (select options, select list, INTO variables, FROM with joins, derived tables, LATERAL, index hints,
+   WHERE, GROUP BY, HAVING, WINDOW, QUALIFY), TABLE / VALUES statements and locking clauses.
+   Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
+   grammar itself is not described). Not covered: INTO OUTFILE / DUMPFILE (dml.load-data), JSON_TABLE, optimizer
+   hints in comments (query.optimizer-hints), PROCEDURE ANALYSE (5.6 / 5.7).
+   Built-ins: identifier, unreserved_identifier, text_string, integer, token, tokens. */
+
+/* one locking clause until 5.7, several since 8.0; INTO before a locking clause until 5.7 and since 8.0.19, after it
+   since 8.0 */
+statement ::= query_expression
+            | query_expression locking_clause /* @since 8.0 */ locking_clause* /* @since 8.0 */ into_clause?
+            | query_expression into_clause
+            | /* @until 8.0 */ ( query_expression into_clause locking_clause )
+            | /* @since 8.0.19 */ ( query_expression into_clause locking_clause+ )
+
+query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause?
+
+/* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default. Until 5.7 a parenthesized first member
+   requires all members to be parenthesized */
+query_body ::= first_primary ( set_operator query_primary )*
+             | paren_query ( set_operator paren_query )*
+
+first_primary ::= query_specification
+                | /* @since 5.7 */ paren_query
+                | /* @since 8.0.19 */ ( 'TABLE' table_name )
+                | /* @since 8.0.19 */ values_constructor
+
+paren_query ::= '(' query_expression locking_clause* ')'
+
+set_operator ::= ( 'UNION' | /* @since 8.0.31 */ ( 'EXCEPT' | 'INTERSECT' ) ) ( 'ALL' | 'DISTINCT' )?
+
+query_primary ::= query_specification
+                | '(' query_expression locking_clause* ')'
+                | /* @since 8.0.19 */ ( 'TABLE' table_name )
+                | /* @since 8.0.19 */ values_constructor
+
+/* VALUES ROW(...), ROW(...): ROW is required */
+values_constructor ::= 'VALUES' 'ROW' '(' tokens? ')' ( ',' 'ROW' '(' tokens? ')' )*
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
+
+query_specification ::= 'SELECT' select_option* select_list into_clause?
+                        ( from_clause where_clause? | /* @since 8.0 */ where_clause )?
+                        group_clause? having_clause? /* @since 8.0 */ window_clause? /* @since 8.4 */ qualify_clause?
+
+/* SQL_CACHE until 5.7; SQL_CALC_FOUND_ROWS is deprecated since 8.0.17 */
+select_option ::= 'ALL' | 'DISTINCT' | 'DISTINCTROW' | 'HIGH_PRIORITY' | 'STRAIGHT_JOIN' | 'SQL_SMALL_RESULT'
+                | 'SQL_BIG_RESULT' | 'SQL_BUFFER_RESULT' | 'SQL_NO_CACHE' | 'SQL_CALC_FOUND_ROWS'
+                | /* @until 8.0 */ 'SQL_CACHE'
+
+/* a bare * only as the first item */
+select_list ::= ( '*' | select_item ) ( ',' select_item )*
+
+select_item ::= qualified_wild | expr ( 'AS'? alias )?
+
+qualified_wild ::= unreserved_identifier ( '.' identifier )? '.' '*'
+
+/* a quoted string works as an alias too */
+alias ::= unreserved_identifier | text_string
+
+/* user variables only (local variables exist only in stored programs) */
+into_clause ::= 'INTO' '@' variable_name ( ',' '@' variable_name )*
+
+variable_name ::= identifier | text_string
+
+/* DUAL only without tables; WHERE without FROM since 8.0; a derived table without an alias is error 1248 */
+from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
+
+table_reference ::= table_factor join*
+
+table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint* /* @since 8.4 */ tablesample?
+               | /* @since 8.0.14 */ 'LATERAL'? '(' query_expression ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
+               | '(' table_reference ( ',' table_reference )* ')'
+               | '{' 'OJ' table_reference '}'
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+/* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used */
+tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' tokens ')'
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+index_hint ::= ( 'USE' | 'IGNORE' | 'FORCE' ) ( 'INDEX' | 'KEY' ) ( 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' ) )?
+               '(' ( identifier ( ',' identifier )* )? ')'
+
+/* CROSS / INNER / plain JOIN take an optional condition (= comma join without one); STRAIGHT_JOIN reads the left
+   table first; outer joins need ON or USING; NATURAL joins take none. No FULL JOIN */
+join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | 'STRAIGHT_JOIN' table_factor ( 'ON' expr | /* @since 8.0 */ ( 'USING' column_list ) )?
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
+       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | /* @since 8.0 */ 'INNER' )? 'JOIN' table_factor
+
+join_condition ::= 'ON' expr | 'USING' column_list
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+where_clause ::= 'WHERE' expr
+
+/* ASC / DESC after GROUP BY items until 8.0.13; WITH ROLLUP; ROLLUP() since 8.4; CUBE() (8.4) and GROUPING SETS (9.6)
+   are parsed but rejected (error 3889: not supported) */
+group_clause ::= 'GROUP' 'BY' group_item ( ',' group_item )* ( 'WITH' 'ROLLUP' )?
+               | /* @since 8.4 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' )
+               | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' tokens ')' )
+
+group_item ::= expr /* @until 8.0.13 */ ( 'ASC' | 'DESC' )?
+
+having_clause ::= 'HAVING' expr
+
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+
+/* parsed since 8.4, but rejected (error 6037) unless the hypergraph optimizer is used; TABLESAMPLE likewise (3889) */
+qualify_clause ::= 'QUALIFY' expr
+
+order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
+
+order_item ::= expr ( 'ASC' | 'DESC' )?
+
+/* LIMIT count | LIMIT offset, count | LIMIT count OFFSET offset; literals or ? placeholders */
+limit_clause ::= 'LIMIT' limit_value ( ( ',' | 'OFFSET' ) limit_value )?
+
+limit_value ::= integer | '?' | '@' identifier
+
+/* FOR SHARE, OF, NOWAIT, SKIP LOCKED since 8.0; LOCK IN SHARE MODE = FOR SHARE */
+locking_clause ::= 'FOR' 'UPDATE' lock_options
+                 | /* @since 8.0 */ ( 'FOR' 'SHARE' lock_options )
+                 | 'LOCK' 'IN' 'SHARE' 'MODE'
+
+lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )? )
+
+/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions */
+expr ::= ( '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+
+clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'QUALIFY' | 'ORDER' | 'LIMIT'
+                 | 'OFFSET' | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'LOCK' | 'AS' | 'ON' | 'USING' | 'JOIN'
+                 | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'ASC' | 'DESC' | 'WITH'
+                 | 'ROLLUP' | 'TABLESAMPLE'

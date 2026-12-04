@@ -1,0 +1,107 @@
+/* SQL Server - SELECT (2017 - 2025): WITH, set operations, ORDER BY with OFFSET / FETCH, the query specification
+   (DISTINCT, TOP, select list with alias = expr and variable assignment, INTO a new table, FROM with joins, APPLY,
+   derived tables, table hints, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), FOR XML / JSON / BROWSE and
+   OPTION. Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the
+   expression grammar itself is not described). Not covered: FOR SYSTEM_TIME (temporal tables), MATCH (graph), the
+   content of query hints (query.optimizer-hints). Built-ins: identifier, unreserved_identifier,
+   string_literal, integer, token, tokens. */
+
+statement ::= with_clause? query_expression for_clause? option_clause?
+
+/* ORDER BY in a derived table / view / CTE only with TOP, OFFSET or FOR XML / JSON */
+query_expression ::= query_body order_clause?
+
+/* INTERSECT binds tighter than UNION / EXCEPT; only UNION takes ALL */
+query_body ::= query_primary ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_primary )*
+
+query_primary ::= query_specification | '(' query_expression ')'
+
+with_clause ::= 'WITH' cte ( ',' cte )*
+
+/* recursion needs no RECURSIVE keyword */
+cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
+
+query_specification ::= 'SELECT' ( 'ALL' | 'DISTINCT' )? top? select_list into_clause? from_clause? where_clause?
+                        group_clause? having_clause? /* @since 16 */ window_clause?
+
+/* TOP without parentheses only takes a number */
+top ::= 'TOP' ( '(' tokens ')' | integer ) 'PERCENT'? ( 'WITH' 'TIES' )?
+
+select_list ::= select_item ( ',' select_item )*
+
+/* alias = expression; @variable = expression assigns (then all items must assign and no rows are returned) */
+select_item ::= '*' | qualified_wild | expr ( 'AS'? alias )? | alias '=' expr | '@' identifier ( '=' | compound_operator ) expr
+
+qualified_wild ::= unreserved_identifier ( '.' identifier )* '.' '*'
+
+alias ::= unreserved_identifier | string_literal
+
+compound_operator ::= ( '+' | '-' | '*' | '/' | '%' | '&' | '^' | '|' ) '='
+
+/* SELECT INTO creates a table */
+into_clause ::= 'INTO' table_name
+
+from_clause ::= 'FROM' table_reference ( ',' table_reference )*
+
+table_reference ::= table_factor join*
+
+/* a derived table needs an alias; PIVOT / UNPIVOT turn rows into columns and back */
+table_factor ::= table_name ( 'AS'? unreserved_identifier )? table_hints? tablesample? pivot*
+               | '(' query_expression ')' 'AS'? unreserved_identifier column_list? pivot*
+               | '(' values_constructor ')' 'AS'? unreserved_identifier column_list
+               | function_call ( 'AS'? unreserved_identifier column_list? )?
+               | '(' table_reference ')'
+               | '@' identifier ( 'AS'? unreserved_identifier )?
+
+values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+
+function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
+
+pivot ::= ( 'PIVOT' | 'UNPIVOT' ) '(' tokens ')' 'AS'? unreserved_identifier
+
+tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+
+/* locking happens through table hints (WITH (UPDLOCK, ROWLOCK), NOLOCK = READUNCOMMITTED); there is no FOR UPDATE */
+table_hints ::= 'WITH' '(' tokens ')'
+
+/* up to four-part names: server.database.schema.object */
+table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+
+/* join hints (LOOP / HASH / MERGE / REMOTE) force the join algorithm; APPLY calls a table expression per row */
+join ::= ( 'INNER' join_hint? | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? join_hint? )? 'JOIN' table_reference 'ON' expr
+       | 'CROSS' 'JOIN' table_factor
+       | ( 'CROSS' | 'OUTER' ) 'APPLY' table_factor
+
+join_hint ::= 'LOOP' | 'HASH' | 'MERGE' | 'REMOTE'
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+where_clause ::= 'WHERE' expr
+
+/* WITH ROLLUP / WITH CUBE (old form); GROUP BY ALL (deprecated) */
+group_clause ::= 'GROUP' 'BY' 'ALL'? group_item ( ',' group_item )* ( 'WITH' ( 'ROLLUP' | 'CUBE' ) )?
+
+group_item ::= expr | '(' ')' | ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' | 'GROUPING' 'SETS' '(' tokens ')'
+
+having_clause ::= 'HAVING' expr
+
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+
+/* paging: OFFSET n ROWS [FETCH FIRST | NEXT n ROWS ONLY], only after ORDER BY */
+order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
+                 ( 'OFFSET' expr ( 'ROW' | 'ROWS' ) ( 'FETCH' ( 'FIRST' | 'NEXT' ) expr ( 'ROW' | 'ROWS' ) 'ONLY' )? )?
+
+order_item ::= expr ( 'ASC' | 'DESC' )?
+
+/* result as XML / JSON, or BROWSE (needs a timestamp column and a unique index) */
+for_clause ::= 'FOR' ( 'XML' | 'JSON' ) tokens | 'FOR' 'BROWSE'
+
+option_clause ::= 'OPTION' '(' tokens ')'
+
+expr ::= ( '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')'
+         | 'NEXT' 'VALUE' 'FOR' table_name | 'WITHIN' 'GROUP' '(' tokens ')' | token - clause_keyword )+
+
+clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'OFFSET' | 'FETCH'
+                 | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'OPTION' | 'AS' | 'ON' | 'JOIN' | 'INNER'
+                 | 'CROSS' | 'OUTER' | 'APPLY' | 'LEFT' | 'RIGHT' | 'FULL' | 'ASC' | 'DESC' | 'WITH' | 'PIVOT'
+                 | 'UNPIVOT' | 'TABLESAMPLE'

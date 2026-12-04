@@ -1,0 +1,110 @@
+/* PostgreSQL - SELECT (11 - 18): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET / FETCH,
+   the query specification (DISTINCT ON, select list, INTO a new table, FROM with ONLY, joins, LATERAL, derived tables,
+   functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
+   clauses. Expressions are loose: any run of tokens and bracketed groups that contains no clause keyword (the
+   expression grammar itself is not described). Not covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive
+   WITH, ROWS FROM (...). Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+
+statement ::= query_expression
+
+query_expression ::= with_clause? query_body order_clause? ( limit_offset | fetch_clause )? locking_clause*
+
+/* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default */
+query_body ::= query_primary ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' ) ( 'ALL' | 'DISTINCT' )? query_primary )*
+
+query_primary ::= query_specification | '(' query_expression ')' | 'TABLE' 'ONLY'? table_name '*'? | values_constructor
+
+values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 12; a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+
+/* the select list may be empty (SELECT FROM t, SELECT) */
+query_specification ::= 'SELECT' distinct_clause? select_list? into_clause? from_clause? where_clause? group_clause?
+                        having_clause? window_clause?
+
+distinct_clause ::= 'ALL' | 'DISTINCT' ( 'ON' '(' tokens ')' )?
+
+/* * may stand anywhere in the list */
+select_list ::= select_item ( ',' select_item )*
+
+select_item ::= '*' | qualified_wild | expr ( 'AS'? alias )?
+
+qualified_wild ::= unreserved_identifier ( '.' identifier )* '.' '*'
+
+/* without AS the alias must not be a keyword */
+alias ::= unreserved_identifier
+
+/* SELECT INTO creates a table (as CREATE TABLE AS) */
+into_clause ::= 'INTO' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )? 'TABLE'? table_name
+
+from_clause ::= 'FROM' table_reference ( ',' table_reference )*
+
+table_reference ::= table_factor join*
+
+/* ONLY / * choose whether child tables are read; a derived table needs no alias since 16 */
+table_factor ::= ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? ) table_alias? tablesample?
+               | 'LATERAL'? '(' query_expression ')' /* @until 16 */ table_alias
+               | /* @since 16 */ ( 'LATERAL'? '(' query_expression ')' table_alias? )
+               | 'LATERAL'? function_call ( 'WITH' 'ORDINALITY' )? table_alias?
+               | '(' table_reference ')' table_alias?
+
+table_alias ::= 'AS'? unreserved_identifier column_list?
+
+function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
+
+tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+
+table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* USING ... AS alias (a name for the join columns) since 14 */
+join ::= 'CROSS' 'JOIN' table_factor
+       | ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_reference join_condition
+       | 'NATURAL' ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_factor
+
+join_condition ::= 'ON' expr | 'USING' column_list /* @since 14 */ ( 'AS' unreserved_identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+where_clause ::= 'WHERE' expr
+
+/* GROUP BY DISTINCT since 14 */
+group_clause ::= 'GROUP' 'BY' ( 'ALL' | /* @since 14 */ 'DISTINCT' )? group_item ( ',' group_item )*
+
+group_item ::= expr | '(' ')' | ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' | 'GROUPING' 'SETS' '(' tokens ')'
+
+having_clause ::= 'HAVING' expr
+
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+
+order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
+
+order_item ::= expr ( 'ASC' | 'DESC' | 'USING' operator )? ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
+
+operator ::= ( '<' | '>' | '=' | '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?' | '+' | '-' | '*' | '/' )+
+
+/* LIMIT and OFFSET in either order; LIMIT ALL = no limit; values may be expressions */
+limit_offset ::= 'LIMIT' limit_count ( 'OFFSET' expr ( 'ROW' | 'ROWS' )? )?
+               | 'OFFSET' expr ( 'ROW' | 'ROWS' )? ( 'LIMIT' limit_count | fetch_first )?
+
+limit_count ::= 'ALL' | expr
+
+/* FETCH FIRST | NEXT [n] ROW[S] ONLY | WITH TIES (WITH TIES since 13, needs ORDER BY) */
+fetch_clause ::= fetch_first
+
+fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) expr? ( 'ROW' | 'ROWS' ) ( 'ONLY' | /* @since 13 */ ( 'WITH' 'TIES' ) )
+
+/* several clauses allowed, for different tables */
+locking_clause ::= 'FOR' ( 'UPDATE' | 'NO' 'KEY' 'UPDATE' | 'SHARE' | 'KEY' 'SHARE' )
+                   ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )?
+
+/* loose expression: tokens and bracketed groups up to the next clause keyword; keyword sequences that occur inside
+   expressions (IS [NOT] DISTINCT FROM, WITHIN GROUP, ... WITH / WITHOUT TIME ZONE) are listed */
+expr ::= ( '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | 'WITHIN' 'GROUP' '(' tokens ')'
+         | ( 'WITH' | 'WITHOUT' ) 'TIME' 'ZONE' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+
+clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
+                 | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'AS' | 'ON' | 'USING' | 'JOIN'
+                 | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'FULL' | 'NATURAL' | 'ASC' | 'DESC' | 'WITH' | 'TABLESAMPLE'

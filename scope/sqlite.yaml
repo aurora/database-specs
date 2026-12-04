@@ -10,11 +10,11 @@ rules:
   # --- corrections from the SQLite audit (before the generic rules) --------------------------------
   - match: ["sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP *"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
     reason: "Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested)."
   - match: ["sql:term: *"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
     reason: "Literal values of expr (expr ::= term), not only column defaults."
   - match: ["sql:orconf: *", "docs:SQL language: ON CONFLICT clause"]
     status: planned
@@ -29,7 +29,7 @@ rules:
     reason: "RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select."
   - match: ["sql:filter_clause: *"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
     reason: "FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions."
   - match: ["func:SQLITE_VERSION", "func:LAST_INSERT_ROWID", "func:GROUP_CONCAT", "func:BM25", "func:HIGHLIGHT", "func:SNIPPET"]
     status: planned
@@ -140,14 +140,20 @@ rules:
     status: planned
     roadmap: dml.delete
     reason: "Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item)."
-  - match: ["sql:oneselect: *", "sql:selcollist: *", "sql:from: *", "sql:seltablist: *", "sql:on_opt: *",
-            "sql:on_using: *", "sql:using_opt: *", "sql:indexed_by: *", "sql:indexed_opt: *", "sql:where_opt: *", "sql:groupby_opt: *",
-            "sql:having_opt: *", "sql:orderby_opt: *", "sql:nulls: *", "sql:distinct: *", "sql:multiselect_op: *", "sql:as: *",
-            "sql:xfullname: *", "sql:fullname: *", "sql:dbnm: *", "sql:nm: *", "sql:expr: *", "sql:case_*", "sql:between_op: *",
-            "sql:in_op: *", "sql:paren_exprlist: *", "docs:SQL language: SELECT", "docs:SQL language: INDEXED BY",
-            "docs:SQL language: expression", "docs:SQL language: comment"]
+  - match: ["docs:SQL language: comment"]
+    status: covered
+    specs: ["lexical:sqlite"]
+  - match: ["sql:expr: *", "sql:case_*", "sql:between_op: *", "sql:in_op: *", "sql:paren_exprlist: *",
+            "docs:SQL language: expression"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
+  - match: ["sql:oneselect: *", "sql:selcollist: *", "sql:from: *", "sql:seltablist: *", "sql:on_opt: *",
+            "sql:on_using: *", "sql:using_opt: *", "sql:indexed_by: *", "sql:indexed_opt: *", "sql:where_opt: *",
+            "sql:groupby_opt: *", "sql:having_opt: *", "sql:orderby_opt: *", "sql:nulls: *", "sql:distinct: *",
+            "sql:multiselect_op: *", "sql:as: *", "sql:xfullname: *", "sql:fullname: *", "sql:dbnm: *", "sql:nm: *",
+            "docs:SQL language: SELECT", "docs:SQL language: INDEXED BY"]
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["func:JSON*", "func:->", "func:->>", "docs:SQL language: JSON functions"]
     status: planned
     roadmap: query.json

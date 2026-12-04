@@ -32,6 +32,9 @@ Built-in terminals (not defined in grammar files):
     expression      non-empty, parenthesis-balanced token run without top-level ','
                     (a deliberately loose stand-in for a full expression grammar)
     tokens          non-empty, parenthesis-balanced token run that may contain ',' (a SELECT list)
+    token           any single token except '(', ')' and ','; with the exception operator a grammar builds
+                    an expression that stops at its clause keywords:
+                    expr ::= ( '(' tokens? ')' | token - clause_keyword )+
 
 AST nodes are tuples:
     ("seq", [nodes]) ("alt", [nodes]) ("opt", node) ("star", node) ("plus", node)
@@ -47,7 +50,7 @@ from functools import lru_cache
 from .specs import in_range
 
 BUILTINS = ("identifier", "unreserved_identifier", "word", "string_literal", "text_string", "integer", "number",
-            "expression", "tokens")
+            "expression", "tokens", "token")
 
 # lexical string kinds that text_string accepts
 TEXT_STRING_KINDS = frozenset({"string", "escape-string", "unicode", "dollar-quoted"})
@@ -500,6 +503,9 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             return frozenset({pos + 1}) if t.kind == "number" and t.text.isdigit() else frozenset()
         if name == "number":
             return frozenset({pos + 1}) if t.kind == "number" else frozenset()
+        if name == "token":
+            ok = t.kind != "punct" or t.text not in ("(", ")", ",")
+            return frozenset({pos + 1}) if ok else frozenset()
         if name in ("expression", "tokens"):
             commas = name == "tokens"
             ends, depth = set(), 0

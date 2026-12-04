@@ -30,15 +30,23 @@ rules:
     status: covered
     specs: ["syntax:query.fulltext-select", "capability:query.fulltext-search", "capability:query.top-n-per-group",
             "capability:query.multi-result-select"]
+  - match: ["sphinxql:select_expr: *", "sphinxql:function: *", "sphinxql:consthash: *", "sphinxql:hash_key: *",
+            "sphinxexpr:constlist_or_uservar: *", "sphinxexpr:for_loop: *", "sphinxexpr:maparg: *",
+            "sphinxexpr:arg: *", "docs-page:sphinx3: JSON syntax extensions"]
+    status: planned
+    roadmap: query.expressions
+  - match: ["sphinxql:select_sysvar: *", "sphinxql:sysvar_name: *", "docs-page:sphinxql-select-sysvar: *"]
+    status: covered
+    specs: ["syntax:query.fulltext-select", "syntax:dml.select"]
+  - match: ["docs-page:sphinxql-show-warnings: *"]
+    status: planned
+    roadmap: syntax.show-statements
   - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*", "sphinxql:tablefunc_arg: *",
-            "sphinxql:select_expr: *", "sphinxql:function: *", "sphinxql:consthash: *", "sphinxql:hash_key: *",
-            "sphinxql:select_sysvar: *", "sphinxql:sysvar_name: *", "sphinxexpr:constlist_or_uservar: *", "sphinxexpr:for_loop: *", "sphinxexpr:maparg: *", "sphinxexpr:arg: *",
-            "docs-page:sphinxql-select-sysvar: *", "docs-page:sphinxql-show-warnings: *", "docs-page:weighting: *",
-            "docs-page:ranking-*", "docs-page:sphinx3: Nested SELECTs*", "docs-page:sphinx3: *table function*",
-            "docs-page:sphinx3: JSON syntax extensions", "docs-page:sphinx3: Index hints clause",
+            "docs-page:weighting: *", "docs-page:ranking-*", "docs-page:sphinx3: Nested SELECTs*",
+            "docs-page:sphinx3: *table function*", "docs-page:sphinx3: Index hints clause",
             "docs-page:sphinx3: *ranking factor*", "docs-page:sphinx3: Accessing ranking factors"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.search-extensions
   - match: ["sphinxexpr:function: *", "docs-page:expressions: *", "docs-page:sphinx3: `*()` function", "docs-page:sphinx3: *functions*",
             "docs-page:sphinx3: Expression types"]
     status: planned

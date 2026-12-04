@@ -19,7 +19,7 @@ rules:
     specs: ["syntax:ddl.create-view"]
   - match: ["sql:sub_type: *"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
     reason: "x = ANY / ALL / SOME (subquery) in expressions."
   - match: ["sql:drop_type_name_on_any_name: TRIGGER", "sql:object_type_name_on_any_name: TRIGGER"]
     status: planned
@@ -350,26 +350,31 @@ rules:
             "func:*"]
     status: planned
     roadmap: lexical.functions
-  - match: ["sql:simple_select: *", "sql:select_with_parens: *", "sql:values_clause: *", "sql:from_clause: *", "sql:table_ref: *", "sql:joined_table: *",
-            "sql:join_type: *", "sql:join_outer: *", "sql:join_qual: *", "sql:opt_alias_clause_for_join_using: *", "sql:alias_clause: *",
-            "sql:relation_expr: *", "sql:relation_expr_opt_alias: *", "sql:extended_relation_expr: *", "sql:tablesample_clause: *",
-            "sql:opt_repeatable_clause: *", "sql:where_clause: *", "sql:group_clause: *", "sql:rollup_clause: *", "sql:cube_clause: *",
-            "sql:grouping_sets_clause: *", "sql:empty_grouping_set: *", "sql:having_clause: *", "sql:sort_clause: *", "sql:sortby: *",
-            "sql:distinct_clause: *", "sql:set_quantifier: *", "sql:all_or_distinct: *", "sql:opt_all_clause: *", "sql:into_clause: *",
-            "sql:for_locking_*", "sql:opt_nowait*", "sql:locked_rels_list: *", "sql:target_el: *", "sql:a_expr: *", "sql:b_expr: *",
-            "sql:c_expr: *", "sql:in_expr: *", "sql:case_expr: *", "sql:case_default: *", "sql:when_clause: *", "sql:array_expr: *",
-            "sql:row: *", "sql:explicit_row: *", "sql:implicit_row: *", "sql:indirection_el: *", "sql:AexprConst: *", "sql:qual_Op: *",
-            "sql:qual_all_Op: *", "sql:subquery_Op: *", "sql:any_operator: *", "sql:MathOp: *", "sql:opt_asymmetric: *", "sql:opt_by: *",
-            "sql:opt_as: *", "sql:attrs: *", "sql:SignedIconst: *", "sql:NumericOnly: *", "sql:opt_outer: *", "sql:OptWhereClause: *",
-            "sql:opt_using: *", "sql:path_opt: *",
-            "docs:SQL Commands: SELECT", "docs:SQL Commands: TABLE", "docs:SQL Commands: VALUES", "docs:SQL Commands: WITH"]
+  - match: ["sql:a_expr: *", "sql:b_expr: *", "sql:c_expr: *", "sql:in_expr: *", "sql:case_expr: *",
+            "sql:case_default: *", "sql:when_clause: *", "sql:array_expr: *", "sql:row: *", "sql:explicit_row: *",
+            "sql:implicit_row: *", "sql:indirection_el: *", "sql:AexprConst: *", "sql:qual_Op: *",
+            "sql:qual_all_Op: *", "sql:subquery_Op: *", "sql:any_operator: *", "sql:MathOp: *",
+            "sql:opt_asymmetric: *", "sql:attrs: *", "sql:SignedIconst: *", "sql:NumericOnly: *", "sql:path_opt: *"]
     status: planned
-    roadmap: dml.select
-  - match: ["sql:DeclareCursorStmt: *", "sql:cursor_options: *", "sql:opt_hold: *", "sql:FetchStmt: *", "sql:fetch_args: *", "sql:from_in: *",
-            "sql:ClosePortalStmt: *", "docs:SQL Commands: DECLARE", "docs:SQL Commands: FETCH", "docs:SQL Commands: MOVE",
-            "docs:SQL Commands: CLOSE"]
+    roadmap: query.expressions
+  - match: ["sql:simple_select: *", "sql:select_with_parens: *", "sql:values_clause: *", "sql:from_clause: *",
+            "sql:table_ref: *", "sql:joined_table: *", "sql:join_type: *", "sql:join_outer: *", "sql:join_qual: *",
+            "sql:opt_alias_clause_for_join_using: *", "sql:alias_clause: *", "sql:relation_expr: *",
+            "sql:relation_expr_opt_alias: *", "sql:extended_relation_expr: *", "sql:tablesample_clause: *",
+            "sql:opt_repeatable_clause: *", "sql:where_clause: *", "sql:group_clause: *", "sql:rollup_clause: *",
+            "sql:cube_clause: *", "sql:grouping_sets_clause: *", "sql:empty_grouping_set: *", "sql:having_clause: *",
+            "sql:sort_clause: *", "sql:sortby: *", "sql:distinct_clause: *", "sql:set_quantifier: *",
+            "sql:all_or_distinct: *", "sql:opt_all_clause: *", "sql:into_clause: *", "sql:for_locking_*",
+            "sql:opt_nowait*", "sql:locked_rels_list: *", "sql:target_el: *", "sql:opt_by: *", "sql:opt_as: *",
+            "sql:opt_outer: *", "sql:OptWhereClause: *", "sql:opt_using: *", "docs:SQL Commands: SELECT",
+            "docs:SQL Commands: TABLE", "docs:SQL Commands: VALUES", "docs:SQL Commands: WITH"]
+    status: covered
+    specs: ["syntax:dml.select"]
+  - match: ["sql:DeclareCursorStmt: *", "sql:cursor_options: *", "sql:opt_hold: *", "sql:FetchStmt: *",
+            "sql:fetch_args: *", "sql:from_in: *", "sql:ClosePortalStmt: *", "docs:SQL Commands: DECLARE",
+            "docs:SQL Commands: FETCH", "docs:SQL Commands: MOVE", "docs:SQL Commands: CLOSE"]
     status: planned
-    roadmap: dml.select
+    roadmap: dml.cursors
     reason: "SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction)."
 
   # --- planned: session, variables, transactions ------------------------------------------------------------

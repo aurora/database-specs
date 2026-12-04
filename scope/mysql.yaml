@@ -246,30 +246,51 @@ rules:
   - match: ["sql:table_function: JSON_TABLE *", "sql:jt_*", "sql:columns_clause: *"]
     status: planned
     roadmap: query.json
-  - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:joined_table*", "sql:table_factor: *",
-            "sql:from_clause: *", "sql:from_tables: *",
-            "sql:where_clause: *", "sql:opt_where_clause: *", "sql:group_clause: *", "sql:opt_group_clause: *", "sql:having_clause: *", "sql:opt_having_clause: *", "sql:order_clause: *", "sql:order_dir: *", "sql:ordering_direction: *",
-            "sql:locking_clause: *", "sql:table_locking_list: *", "sql:lock_strength: *", "sql:locked_row_action: *",
-            "sql:opt_select_lock_type: *", "sql:into: *", "sql:into_clause: *", "sql:union_*", "sql:table_value_constructor: *",
-            "sql:row_value*", "sql:explicit_table: *", "sql:index_hint_*", "sql:opt_tablesample_clause: *", "sql:sampling_*",
-            "sql:opt_qualify_clause: *", "sql:grouping_set_list: *", "sql:empty_grouping_set: *", "sql:opt_all: *", "sql:opt_distinct: *",
-            "sql:esc_table_ref: *", "sql:natural_join_type: *", "sql:inner_join_type: *", "sql:outer_join_type: *", "sql:normal_join: *",
-            "sql:opt_inner: *", "sql:opt_outer: *", "sql:table_alias: *", "sql:table_wild*", "sql:opt_as: *", "sql:single_table_parens: *",
-            "sql:opt_procedure_analyse_clause: *", "sql:procedure_analyse_clause: *", "sql:opt_paren_expr_list: *",
-            "sql:use_partition: *", "sql:no_braces: *", "sql:optional_braces: *",
-            "sql:expr: *", "sql:bool_pri: *", "sql:predicate: *", "sql:bit_expr: *", "sql:simple_expr: *", "sql:comp_op: *",
-            "sql:all_or_any: *", "sql:and: *", "sql:or: *", "sql:not: *", "sql:not2: *", "sql:opt_not: *", "sql:opt_escape: *",
-            "sql:literal: *", "sql:signed_literal*", "sql:temporal_literal: *", "sql:null_as_literal: *", "sql:interval_time_stamp: *",
-            "sql:opt_interval: *", "sql:cast_type: *", "sql:when_list: *", "sql:opt_else: *", "sql:variable: *",
-            "sql:variable_aux: *", "sql:in_expression_user_variable_assignment: *", "sql:param_or_var: *", "sql:signed_num: *",
-            "sql:simple_ident_q: *", "sql:field_ident: *", "sql:table_ident: *", "sql:table_ident_opt_wild: *", "sql:equal: *",
-            "sql:opt_value: *", "sql:factor: *", "sql:opt_wild: *", "sql:simple_target_specification: *",
-            "sql:opt_of: *", "sql:key_usage_element: *", "help:Data Manipulation: SELECT", "help:Data Manipulation: JOIN", "help:Data Manipulation: UNION",
-            "help:Data Manipulation: EXCEPT", "help:Data Manipulation: INTERSECT", "help:Data Manipulation: DUAL",
-            "help:Data Manipulation: TABLE", "help:Data Manipulation: VALUES STATEMENT",
-            "help:Data Manipulation: PARENTHESIZED QUERY EXPRESSIONS", "help:Procedures: *"]
+  - match: ["sql:opt_procedure_analyse_clause: *", "sql:procedure_analyse_clause: *", "help:Procedures: *"]
+    status: out-of-scope
+    reason: "PROCEDURE ANALYSE (column type suggestions; 5.6 / 5.7 only, removed in 8.0): a diagnostic, not part of a query a client builds."
+  - match: ["sql:factor: *"]
     status: planned
-    roadmap: dml.select
+    roadmap: admin.user-management
+  - match: ["sql:opt_value: *"]
+    status: planned
+    roadmap: ddl.create-routine
+  - match: ["sql:opt_paren_expr_list: *"]
+    status: planned
+    roadmap: dml.call
+  - match: ["sql:field_ident: *", "sql:no_braces: *", "sql:optional_braces: *", "sql:row_value: *"]
+    status: planned
+    roadmap: dml.insert
+  - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]
+    status: planned
+    roadmap: dml.delete
+  - match: ["sql:expr: *", "sql:bool_pri: *", "sql:predicate: *", "sql:bit_expr: *", "sql:simple_expr: *",
+            "sql:comp_op: *", "sql:all_or_any: *", "sql:and: *", "sql:or: *", "sql:not: *", "sql:not2: *",
+            "sql:opt_not: *", "sql:opt_escape: *", "sql:literal: *", "sql:signed_literal*", "sql:temporal_literal: *",
+            "sql:null_as_literal: *", "sql:interval_time_stamp: *", "sql:opt_interval: *", "sql:cast_type: *",
+            "sql:when_list: *", "sql:opt_else: *", "sql:variable: *", "sql:variable_aux: *",
+            "sql:in_expression_user_variable_assignment: *", "sql:param_or_var: *", "sql:signed_num: *",
+            "sql:simple_ident_q: *", "sql:equal: *", "sql:simple_target_specification: *"]
+    status: planned
+    roadmap: query.expressions
+  - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:joined_table*",
+            "sql:table_factor: *", "sql:from_clause: *", "sql:from_tables: *", "sql:where_clause: *",
+            "sql:opt_where_clause: *", "sql:group_clause: *", "sql:opt_group_clause: *", "sql:having_clause: *",
+            "sql:opt_having_clause: *", "sql:order_clause: *", "sql:order_dir: *", "sql:ordering_direction: *",
+            "sql:locking_clause: *", "sql:table_locking_list: *", "sql:lock_strength: *", "sql:locked_row_action: *",
+            "sql:opt_select_lock_type: *", "sql:into: *", "sql:into_clause: *", "sql:union_*",
+            "sql:table_value_constructor: *", "sql:row_value_explicit: *", "sql:explicit_table: *", "sql:index_hint_*",
+            "sql:opt_tablesample_clause: *", "sql:sampling_*", "sql:opt_qualify_clause: *", "sql:grouping_set_list: *",
+            "sql:empty_grouping_set: *", "sql:opt_all: *", "sql:opt_distinct: *", "sql:esc_table_ref: *",
+            "sql:natural_join_type: *", "sql:inner_join_type: *", "sql:outer_join_type: *", "sql:normal_join: *",
+            "sql:opt_inner: *", "sql:opt_outer: *", "sql:table_alias: *", "sql:table_wild: *", "sql:opt_as: *",
+            "sql:single_table_parens: *", "sql:use_partition: *", "sql:table_ident: *", "sql:opt_of: *",
+            "sql:key_usage_element: *", "help:Data Manipulation: SELECT", "help:Data Manipulation: JOIN",
+            "help:Data Manipulation: UNION", "help:Data Manipulation: EXCEPT", "help:Data Manipulation: INTERSECT",
+            "help:Data Manipulation: DUAL", "help:Data Manipulation: TABLE",
+            "help:Data Manipulation: VALUES STATEMENT", "help:Data Manipulation: PARENTHESIZED QUERY EXPRESSIONS"]
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["hints:*"]
     status: planned
     roadmap: query.optimizer-hints

@@ -1,0 +1,74 @@
+/* SQLite - SELECT (3.27 - 3.x): WITH, compound selects, ORDER BY / LIMIT, the select core (DISTINCT, result columns,
+   FROM with joins, subqueries, table-valued functions, INDEXED BY, WHERE, GROUP BY, HAVING, WINDOW) and VALUES.
+   Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
+   grammar itself is not described). No locking clauses (locks are per database file) and no SELECT INTO.
+   Built-ins: identifier, unreserved_identifier, text_string, token, tokens. */
+
+statement ::= query_expression
+
+query_expression ::= with_clause? query_body order_clause? limit_clause?
+
+/* the members of a compound select cannot be parenthesized; all operators have the same precedence (left to right) */
+query_body ::= query_primary ( ( 'UNION' 'ALL'? | 'INTERSECT' | 'EXCEPT' ) query_primary )*
+
+query_primary ::= select_core | values_constructor
+
+values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 3.35 */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' query_expression ')'
+
+/* HAVING without GROUP BY is an error until 3.39 */
+select_core ::= 'SELECT' ( 'DISTINCT' | 'ALL' )? select_list from_clause? where_clause? group_clause? having_clause?
+                window_clause?
+
+/* * may stand anywhere in the list */
+select_list ::= select_item ( ',' select_item )*
+
+select_item ::= '*' | unreserved_identifier '.' '*' | expr ( 'AS'? alias )?
+
+/* a string works as an alias too */
+alias ::= unreserved_identifier | text_string
+
+from_clause ::= 'FROM' table_reference ( ',' table_reference )*
+
+table_reference ::= table_factor join*
+
+/* INDEXED BY makes the query fail if that index cannot be used; NOT INDEXED forbids indexes */
+table_factor ::= table_name ( 'AS'? alias )? ( 'INDEXED' 'BY' identifier | 'NOT' 'INDEXED' )?
+               | table_name '(' tokens? ')' ( 'AS'? alias )?
+               | '(' query_expression ')' ( 'AS'? alias )?
+               | '(' table_reference ')'
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+/* RIGHT and FULL [OUTER] JOIN parse in all versions, but are rejected until 3.39 (not supported) */
+join ::= ( 'NATURAL'? ( ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? | 'INNER' )? | 'CROSS' ) 'JOIN' table_factor join_condition?
+
+join_condition ::= 'ON' expr | 'USING' column_list
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+where_clause ::= 'WHERE' expr
+
+group_clause ::= 'GROUP' 'BY' expr ( ',' expr )*
+
+having_clause ::= 'HAVING' expr
+
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+
+order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
+
+/* NULLS FIRST / LAST since 3.30; COLLATE is part of the expression */
+order_item ::= expr ( 'ASC' | 'DESC' )? /* @since 3.30 */ ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
+
+/* LIMIT count [OFFSET skip] or LIMIT skip, count; both are expressions (a negative count means no limit) */
+limit_clause ::= 'LIMIT' expr ( ( 'OFFSET' | ',' ) expr )?
+
+expr ::= ( '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword )+
+
+clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
+                 | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'AS' | 'ON' | 'USING' | 'JOIN' | 'INNER' | 'CROSS' | 'LEFT'
+                 | 'RIGHT' | 'FULL' | 'NATURAL' | 'ASC' | 'DESC' | 'INDEXED' | 'VALUES'

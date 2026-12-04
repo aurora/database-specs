@@ -1,0 +1,757 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: dml.select
+title: SELECT
+description: >
+  The structure of a query: WITH, set operations, the select list, FROM with joins and derived tables, WHERE,
+  GROUP BY / HAVING, WINDOW, ORDER BY, paging (LIMIT / OFFSET / FETCH / TOP) and row locking - what a client needs to
+  generate, complete and check queries. Expressions are deliberately loose (any tokens up to the next clause
+  keyword); the expression grammar is a separate item. Manticore and Sphinx share the grammar of
+  query.fulltext-select (their SELECT is built around MATCH()); the examples here cover the skeleton only.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "Boundaries (bisected with intermediate images): WHERE without FROM, WITH, WINDOW, derived column lists, FOR SHARE / OF / NOWAIT / SKIP LOCKED and several locking clauses since 8.0; ASC / DESC after GROUP BY items removed in 8.0.13; LATERAL since 8.0.14; TABLE and VALUES ROW(...) since 8.0.19; EXCEPT / INTERSECT since 8.0.31; ROLLUP(...) since 8.4."
+      - "5.6: a parenthesized first member of a UNION requires all members to be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error, SELECT 1 UNION (SELECT 2) works); accepted since 5.7."
+      - "INTO @var may stand before FROM or at the end; at the end before a locking clause it is a syntax error in 8.0.0 - 8.0.18 (accepted before and since 8.0.19), after a locking clause it works since 8.0."
+      - "Parsed but rejected: QUALIFY (error 6037) and TABLESAMPLE / CUBE() (3889) since 8.4, GROUPING SETS (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
+      - "No FULL JOIN: FULL is taken as a table alias, so t1 FULL JOIN t2 ON ... runs as an inner join or fails with an unknown column. A bare * only as the first select item. A derived table needs an alias (1248). DISTINCT ALL is error 1221; the number of INTO variables must match the columns (1222)."
+      - "LIMIT takes literals, ? placeholders and (in stored programs) variables, no expressions and no negative values; OFFSET needs LIMIT."
+      - "{ OJ ... } is the ODBC escape for outer joins."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/select.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "Boundaries: WHERE without FROM and INTO after a locking clause since 10.4; EXCEPT ALL / INTERSECT ALL since 10.5 (10.3: error 1221, 10.4: syntax error); OFFSET ... FETCH and SKIP LOCKED since 10.6; column lists for derived tables since 11.7 (11.6.2: syntax error)."
+      - "Unlike MySQL: VALUES (...) without ROW, no TABLE statement, no LATERAL, no FOR SHARE / OF; WAIT n / NOWAIT after FOR UPDATE and LOCK IN SHARE MODE; LIMIT ... ROWS EXAMINED n; ASC / DESC after GROUP BY items and SQL_CACHE are still accepted; one locking clause only."
+      - "FOR SYSTEM_TIME (system-versioned tables) stands between the table name and the alias. No FULL JOIN (FULL is taken as an alias, as in MySQL)."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/select/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "The select list may be empty (SELECT FROM t returns rows without columns); * may stand anywhere in it. DISTINCT ON (exprs) keeps the first row per group (by ORDER BY)."
+      - "Paging: LIMIT n | ALL and OFFSET n in either order, or the standard OFFSET n ROWS FETCH FIRST n ROWS ONLY | WITH TIES (WITH TIES since 13); the values may be expressions."
+      - "Locking: FOR UPDATE / NO KEY UPDATE / SHARE / KEY SHARE [OF table] [NOWAIT | SKIP LOCKED], several clauses allowed. FULL JOIN, LATERAL, functions in FROM (WITH ORDINALITY), ONLY (no child tables), TABLESAMPLE. SELECT INTO creates a table."
+      - "Boundaries from the grammar: [NOT] MATERIALIZED CTEs since 12, FETCH ... WITH TIES since 13, GROUP BY DISTINCT since 14, USING (...) AS alias since 14, derived tables without an alias since 16."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-select.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "Paging: TOP (n) [PERCENT] [WITH TIES] or ORDER BY ... OFFSET n ROWS [FETCH NEXT n ROWS ONLY]; there is no LIMIT. OFFSET needs ORDER BY."
+      - "No row-locking clause: locks are requested with table hints (FROM t WITH (UPDLOCK, ROWLOCK)); FOR UPDATE exists only for cursors. FOR XML / FOR JSON format the result."
+      - "Select items: expr [AS] alias, alias = expr, and @var = expr (assignment: then every item must assign and no result set is returned). SELECT INTO creates a table."
+      - "Statements need no separator in a batch: SELECT 1 MINUS SELECT 2 runs as SELECT 1 (column alias MINUS) followed by SELECT 2, so a mistyped set operator does not fail."
+      - "CROSS / OUTER APPLY, FULL JOIN, join hints (INNER HASH JOIN, ...). No NATURAL JOIN, no USING. A derived table needs an alias. UNION takes ALL, EXCEPT / INTERSECT do not. WITH needs no RECURSIVE. WINDOW since 2022."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql" }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "The members of a compound select cannot be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error); ORDER BY / LIMIT apply to the whole compound. LIMIT and OFFSET take expressions; LIMIT -1 means no limit."
+      - "Boundaries: NULLS FIRST / LAST since 3.30, [NOT] MATERIALIZED CTEs since 3.35; RIGHT / FULL JOIN and HAVING without GROUP BY parse in older versions too, but fail there until 3.39 (not supported / a GROUP BY clause is required)."
+      - "No locking clauses and no SELECT INTO; INDEXED BY / NOT INDEXED control index use; table-valued functions (json_each(...)) in FROM."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_select.html" }]
+  manticore:
+    file: ../../query/fulltext-select/manticore.ebnf
+    start: select
+    notes:
+      - "The grammar of query.fulltext-select (see its notes): LIMIT [offset,] count or LIMIT count OFFSET offset (literals only; 20 rows without LIMIT), at most one JOIN, no set operations, no locking."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: ../../query/fulltext-select/sphinx.ebnf
+    start: select
+    since: "2.2"
+    notes:
+      - "The grammar of query.fulltext-select: no JOIN, no set operations, no locking, LIMIT [offset,] count."
+    sources: [{ evidence: tested }]
+
+setup:
+  mysql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10), KEY ka (a)) ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+  mariadb:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10), KEY ka (a)) ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "CREATE TABLE tv (id int) WITH SYSTEM VERSIONING"
+  postgresql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10))"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int)"
+    - "CREATE TABLE tc (x int) INHERITS (t1)"
+  sqlserver:
+    - "CREATE TABLE dbo.t1 (id int PRIMARY KEY, a int, b varchar(10))"
+    - "CREATE TABLE dbo.t2 (id int PRIMARY KEY, t1_id int, c int)"
+    - "CREATE SEQUENCE dbo.s1"
+  sqlite:
+    - "CREATE TABLE t1 (id integer PRIMARY KEY, a int, b text)"
+    - "CREATE INDEX ka ON t1 (a)"
+    - "CREATE TABLE t2 (id integer PRIMARY KEY, t1_id int, c int)"
+  manticore:
+    - "CREATE TABLE t1 (title text, a int, b string)"
+    - "CREATE TABLE t2 (t1_id int, c int)"
+  sphinx:
+    - "TRUNCATE RTINDEX probe_rt"
+cleanup:
+  mysql: &my_cleanup ["DROP TABLE IF EXISTS t1, t2, tp"]
+  mariadb: ["DROP TABLE IF EXISTS t1, t2, tp, tv"]
+  postgresql: ["DROP TABLE IF EXISTS tc, t2, t1"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.t1, dbo.t2", "DROP SEQUENCE IF EXISTS dbo.s1"]
+  sqlite: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
+  manticore: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
+
+examples:
+  # --- basics ---------------------------------------------------------------------------------
+  - sql: SELECT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {}, sphinx: {} }
+  - sql: SELECT * FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: SELECT id, a AS x, b y FROM t1 WHERE a > 1 ORDER BY a DESC, id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT *, a FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT t1.*, t2.c FROM t1 JOIN t2 ON t2.t1_id = t1.id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a AS 'x' FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a AS 'x' FROM t1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SELECT x = a FROM t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT FROM t1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT FROM t1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: SELECT a, FROM t1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a FROM
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: SELECT a FROM t1 WHERE a > 1 WHERE a < 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 GROUP BY a ORDER BY a GROUP BY b
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 WHERE a IN (SELECT c FROM t2) AND EXISTS (SELECT 1) AND a BETWEEN 1 AND 2 OR b LIKE 'x%'
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT CASE WHEN a > 1 THEN 'x' ELSE 'y' END AS k, COUNT(DISTINCT a) FROM t1 GROUP BY a
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT LEFT(b, 1), RIGHT(b, 1) FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: SELECT 1 WHERE 1 = 1
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "10.4" }, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT 1 WHERE 1 = 1
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "10.4" } }
+  - sql: SELECT 1 FROM DUAL WHERE 1 = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- select options, DISTINCT, TOP -----------------------------------------------------------
+  - sql: SELECT DISTINCT a FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT DISTINCT ALL a FROM t1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT DISTINCT ON (a) a, b FROM t1 ORDER BY a, b
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT DISTINCT ON (a) a, b FROM t1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT SQL_NO_CACHE SQL_CALC_FOUND_ROWS HIGH_PRIORITY STRAIGHT_JOIN SQL_SMALL_RESULT SQL_BUFFER_RESULT DISTINCTROW a FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT SQL_CACHE a FROM t1
+    expect: valid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: SELECT SQL_CACHE a FROM t1
+    expect: semantic-error
+    engines: { mysql: { since: "8.0" } }
+  - sql: SELECT TOP 2 a FROM t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT TOP (50) PERCENT WITH TIES a FROM t1 ORDER BY a
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- INTO --------------------------------------------------------------------------------------
+  - sql: SELECT a INTO @x FROM t1 LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT a, b FROM t1 LIMIT 1 INTO @x, @y
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT a INTO @x, @y FROM t1 LIMIT 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT a FROM t1 LIMIT 1 INTO @x FOR UPDATE
+    expect: valid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: SELECT a FROM t1 LIMIT 1 INTO @x FOR UPDATE
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: SELECT a FROM t1 LIMIT 1 INTO @x FOR UPDATE
+    expect: invalid
+    engines: { mysql: { since: "8.0", until: "8.0.19" } }
+  - sql: SELECT a FROM t1 LIMIT 1 FOR UPDATE INTO @x
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "10.4" } }
+  - sql: SELECT a FROM t1 LIMIT 1 FOR UPDATE INTO @x
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "10.4" } }
+  - sql: SELECT a, b INTO t_new FROM t1
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SELECT a INTO TEMPORARY TABLE t_new FROM t1
+    expect: valid
+    engines: { postgresql: {} }
+
+  # --- FROM, joins -------------------------------------------------------------------------------
+  - sql: SELECT * FROM t1, t2 WHERE t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 INNER JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 LEFT OUTER JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 RIGHT JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: { since: "3.39" } }
+  - sql: SELECT * FROM t1 RIGHT JOIN t2 ON t1.id = t2.t1_id
+    expect: semantic-error
+    engines: { sqlite: { until: "3.39" } }
+  - sql: SELECT * FROM t1 FULL JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: { since: "3.39" } }
+  - sql: SELECT * FROM t1 FULL JOIN t2 ON t1.id = t2.t1_id
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 CROSS JOIN t2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 CROSS JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 CROSS JOIN t2 ON t1.id = t2.t1_id
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM t1 JOIN t2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 JOIN t2
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM t1 LEFT JOIN t2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM t1 LEFT JOIN t2 USING (id)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 LEFT JOIN t2 USING (id)
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM t1 JOIN t2 USING (id) AS j
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: SELECT * FROM t1 NATURAL JOIN t2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 NATURAL LEFT OUTER JOIN t2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 NATURAL INNER JOIN t2
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT * FROM t1 NATURAL INNER JOIN t2
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: SELECT * FROM t1 NATURAL JOIN t2
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM t1 NATURAL JOIN t2 USING (id)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SELECT * FROM t1 STRAIGHT_JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 STRAIGHT_JOIN t2 USING (id)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {} }
+  - sql: SELECT * FROM t1 STRAIGHT_JOIN t2 USING (id)
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: SELECT * FROM t1 INNER HASH JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM t1 CROSS APPLY (SELECT TOP 1 c FROM t2 WHERE t2.t1_id = t1.id) AS x
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM t1 OUTER APPLY (SELECT TOP 1 c FROM t2 WHERE t2.t1_id = t1.id) AS x
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM t1, LATERAL (SELECT t1.a) AS l
+    expect: valid
+    engines: { mysql: { since: "8.0.14" }, postgresql: {} }
+  - sql: SELECT * FROM t1, LATERAL (SELECT t1.a) AS l
+    expect: invalid
+    engines: { mysql: { until: "8.0.14" }, mariadb: {} }
+  - sql: SELECT * FROM t1, LATERAL (SELECT t1.a) AS l
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: SELECT * FROM (t1, t2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 LEFT JOIN (t2 JOIN t1 AS x ON x.id = t2.t1_id) ON t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM { OJ t1 LEFT OUTER JOIN t2 ON t1.id = t2.t1_id }
+    expect: valid
+    engines: { mysql: {} }
+  - sql: SELECT * FROM t1 AS x
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM dbspecs.t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM public.t1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM dbo.t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM dbspecs.dbo.t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM main.t1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT * FROM t1 USE INDEX (ka) IGNORE INDEX FOR ORDER BY (ka)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 FORCE KEY FOR JOIN (ka)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 INDEXED BY ka WHERE a = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT * FROM t1 NOT INDEXED
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT * FROM t1 WITH (NOLOCK)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM tp PARTITION (p0, p1)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM tp AS x PARTITION (p0)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM ONLY t1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM t1 * AS x
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM t1 TABLESAMPLE SYSTEM (50) REPEATABLE (1)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM generate_series(1, 3) WITH ORDINALITY AS g (n, i)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT * FROM json_each('[1, 2]') AS j
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT * FROM OPENJSON('[1, 2]') AS j
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT * FROM tv FOR SYSTEM_TIME ALL AS x
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP '2030-01-01 00:00:00'
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM tv FOR SYSTEM_TIME BETWEEN '2000-01-01' AND '2030-01-01'
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT * FROM tv AS x FOR SYSTEM_TIME ALL
+    expect: invalid
+    engines: { mariadb: {} }
+
+  # --- derived tables, VALUES, TABLE -------------------------------------------------------------
+  - sql: SELECT * FROM (SELECT 1 AS x) AS d
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT * FROM (SELECT 1 AS x) AS d (y)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "11.7" }, postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM (SELECT 1 AS x) AS d (y)
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "11.7" }, sqlite: {} }
+  - sql: SELECT * FROM (SELECT 1 AS x)
+    expect: valid
+    engines: { postgresql: { since: "16" }, sqlite: {} }
+  - sql: SELECT * FROM (SELECT 1 AS x)
+    expect: invalid
+    engines: { postgresql: { until: "16" }, sqlserver: {} }
+  - sql: SELECT * FROM (SELECT 1 AS x)
+    expect: semantic-error
+    engines: { mysql: {} }
+  - sql: VALUES ROW(1, 2), ROW(3, 4)
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: VALUES ROW(1, 2), ROW(3, 4)
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: VALUES (1, 2), (3, 4)
+    expect: valid
+    engines: { mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: VALUES (1, 2), (3, 4)
+    expect: invalid
+    engines: { mysql: {}, sqlserver: {} }
+  - sql: SELECT * FROM (VALUES (1, 2), (3, 4)) AS v (x, y)
+    expect: valid
+    engines: { mariadb: { since: "11.7" }, postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM (VALUES ROW(1, 2)) AS v (x, y)
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: TABLE t1
+    expect: valid
+    engines: { mysql: { since: "8.0.19" }, postgresql: {} }
+  - sql: TABLE t1
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {}, sqlserver: {}, sqlite: {} }
+  - sql: TABLE t1 ORDER BY id LIMIT 1
+    expect: valid
+    engines: { mysql: { since: "8.0.19" }, postgresql: {} }
+
+  # --- WITH --------------------------------------------------------------------------------------
+  - sql: WITH c AS (SELECT 1 AS n) SELECT n FROM c
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: WITH c AS (SELECT 1 AS n) SELECT n FROM c
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: WITH RECURSIVE c (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3) SELECT n FROM c
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: WITH c (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3) SELECT n FROM c
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: WITH RECURSIVE c (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3) SELECT n FROM c
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: WITH c AS MATERIALIZED (SELECT 1 AS n) SELECT n FROM c
+    expect: valid
+    engines: { postgresql: { since: "12" }, sqlite: { since: "3.35" } }
+  - sql: WITH c AS MATERIALIZED (SELECT 1 AS n) SELECT n FROM c
+    expect: invalid
+    engines: { postgresql: { until: "12" }, sqlite: { until: "3.35" }, mysql: { since: "8.0" }, mariadb: {}, sqlserver: {} }
+  - sql: WITH c AS (SELECT 1 AS n), d AS (SELECT n FROM c) SELECT n FROM d
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+
+  # --- set operations ----------------------------------------------------------------------------
+  - sql: SELECT 1 UNION SELECT 2 UNION ALL SELECT 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT 1 UNION DISTINCT SELECT 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SELECT 1 UNION DISTINCT SELECT 2
+    expect: invalid
+    engines: { sqlserver: {}, sqlite: {} }
+  - sql: SELECT 1 EXCEPT SELECT 2 INTERSECT SELECT 1
+    expect: valid
+    engines: { mysql: { since: "8.0.31" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT 1 EXCEPT SELECT 2 INTERSECT SELECT 1
+    expect: invalid
+    engines: { mysql: { until: "8.0.31" } }
+  - sql: SELECT 1 INTERSECT ALL SELECT 1
+    expect: valid
+    engines: { mysql: { since: "8.0.31" }, mariadb: { since: "10.5" }, postgresql: {} }
+  - sql: SELECT 1 INTERSECT ALL SELECT 1
+    expect: invalid
+    engines: { mariadb: { since: "10.4", until: "10.5" }, sqlserver: {}, sqlite: {} }
+  - sql: SELECT 1 MINUS SELECT 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: (SELECT a FROM t1 LIMIT 1) UNION (SELECT c FROM t2 LIMIT 1) ORDER BY 1 LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: (SELECT 1) UNION SELECT 2
+    expect: valid
+    engines: { mysql: { since: "5.7" }, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: (SELECT 1) UNION SELECT 2
+    expect: invalid
+    engines: { mysql: { until: "5.7" }, sqlite: {} }
+  - sql: SELECT 1 UNION (SELECT 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: SELECT a FROM t1 UNION SELECT c FROM t2 ORDER BY 1 LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+
+  # --- grouping, HAVING, WINDOW, QUALIFY ---------------------------------------------------------
+  - sql: SELECT a, COUNT(*) FROM t1 GROUP BY a HAVING COUNT(*) > 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT COUNT(*) FROM t1 HAVING COUNT(*) > 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: { since: "3.39" } }
+  - sql: SELECT COUNT(*) FROM t1 HAVING COUNT(*) > 1
+    expect: semantic-error
+    engines: { sqlite: { until: "3.39" } }
+  - sql: SELECT a FROM t1 GROUP BY a WITH ROLLUP
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: SELECT a FROM t1 GROUP BY a WITH CUBE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT a FROM t1 GROUP BY ROLLUP (a)
+    expect: valid
+    engines: { mysql: { since: "8.4" }, postgresql: {}, sqlserver: {} }
+  - sql: SELECT a FROM t1 GROUP BY ROLLUP (a)
+    expect: invalid
+    engines: { mysql: { until: "8.4" } }
+  - sql: SELECT a FROM t1 GROUP BY CUBE (a)
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SELECT a FROM t1 GROUP BY CUBE (a)
+    expect: semantic-error
+    engines: { mysql: { since: "8.4" } }
+  - sql: SELECT a, b FROM t1 GROUP BY GROUPING SETS ((a), (b), ())
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SELECT a, b FROM t1 GROUP BY GROUPING SETS ((a), (b), ())
+    expect: semantic-error
+    engines: { mysql: { since: "9.6" } }
+  - sql: SELECT a FROM t1 GROUP BY DISTINCT a
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: SELECT a FROM t1 GROUP BY a DESC
+    expect: valid
+    engines: { mysql: { until: "8.0.13" }, mariadb: {} }
+  - sql: SELECT a FROM t1 GROUP BY a DESC
+    expect: invalid
+    engines: { mysql: { since: "8.0.13" }, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a, ROW_NUMBER() OVER w FROM t1 WINDOW w AS (ORDER BY a)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlserver: { since: "16" }, sqlite: {} }
+  - sql: SELECT a, ROW_NUMBER() OVER w FROM t1 WINDOW w AS (ORDER BY a)
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, sqlserver: { until: "16" } }
+  - sql: SELECT a FROM t1 QUALIFY a > 1
+    expect: semantic-error
+    engines: { mysql: { since: "8.4" } }
+  - sql: SELECT a FROM t1 QUALIFY a > 1
+    expect: invalid
+    engines: { mysql: { until: "8.4" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 TABLESAMPLE SYSTEM (50)
+    expect: invalid
+    engines: { mysql: { until: "8.4" } }
+  - sql: SELECT a FROM t1 TABLESAMPLE SYSTEM (50)
+    expect: semantic-error
+    engines: { mysql: { since: "8.4" } }
+  - sql: SELECT a FROM t1 TABLESAMPLE SYSTEM (50)
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: SELECT * FROM (SELECT a, b FROM t1) AS s PIVOT (COUNT(a) FOR b IN ([x], [y])) AS p
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- ORDER BY, paging --------------------------------------------------------------------------
+  - sql: SELECT a FROM t1 ORDER BY a DESC LIMIT 2, 3
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 ORDER BY a LIMIT 3 OFFSET 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 ORDER BY a OFFSET 2 LIMIT 3
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 ORDER BY a LIMIT ALL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 LIMIT 1 + 1
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 LIMIT 1 + 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT a FROM t1 LIMIT -1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: SELECT a FROM t1 LIMIT -1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT a FROM t1 LIMIT 3 ROWS EXAMINED 100
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT a FROM t1 ORDER BY a OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY
+    expect: valid
+    engines: { mariadb: { since: "10.6" }, postgresql: {}, sqlserver: {} }
+  - sql: SELECT a FROM t1 ORDER BY a OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "10.6" }, sqlite: {} }
+  - sql: SELECT a FROM t1 ORDER BY a FETCH FIRST 2 ROWS WITH TIES
+    expect: valid
+    engines: { mariadb: { since: "10.6" }, postgresql: { since: "13" } }
+  - sql: SELECT a FROM t1 ORDER BY a FETCH FIRST 2 ROWS WITH TIES
+    expect: invalid
+    engines: { postgresql: { until: "13" }, sqlserver: {} }
+  - sql: SELECT a FROM t1 ORDER BY a OFFSET 1 ROWS
+    expect: valid
+    engines: { mariadb: { since: "10.6" }, postgresql: {}, sqlserver: {} }
+  - sql: SELECT a FROM t1 OFFSET 1 ROWS
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SELECT a FROM t1 ORDER BY a LIMIT 1 LIMIT 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 OFFSET 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 ORDER BY a NULLS FIRST
+    expect: valid
+    engines: { postgresql: {}, sqlite: { since: "3.30" } }
+  - sql: SELECT a FROM t1 ORDER BY a USING >
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 LIMIT 5
+    expect: invalid
+    engines: { sqlserver: {} }
+
+  # --- locking -----------------------------------------------------------------------------------
+  - sql: SELECT a FROM t1 FOR UPDATE
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE
+    expect: invalid
+    engines: { sqlserver: {}, sqlite: {} }
+  - sql: SELECT a FROM t1 LOCK IN SHARE MODE
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT a FROM t1 FOR SHARE
+    expect: valid
+    engines: { mysql: { since: "8.0" }, postgresql: {} }
+  - sql: SELECT a FROM t1 FOR SHARE
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE OF t1 NOWAIT
+    expect: valid
+    engines: { mysql: { since: "8.0" }, postgresql: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE OF t1
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE SKIP LOCKED
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" }, postgresql: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE SKIP LOCKED
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "10.6" } }
+  - sql: SELECT a FROM t1 FOR UPDATE WAIT 2
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT a FROM t1 LOCK IN SHARE MODE NOWAIT
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SELECT a FROM t1 FOR NO KEY UPDATE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 FOR KEY SHARE OF t1 SKIP LOCKED
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE OF t1 FOR SHARE OF t2
+    expect: semantic-error
+    engines: { mysql: { since: "8.0" } }
+  - sql: SELECT a FROM t1 FOR UPDATE FOR SHARE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SELECT a FROM t1 FOR UPDATE FOR UPDATE
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: (SELECT a FROM t1 FOR UPDATE)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: SELECT a FROM t1 WITH (UPDLOCK, ROWLOCK)
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- SQL Server: FOR XML / JSON, OPTION, NEXT VALUE FOR, @var ---------------------------------
+  - sql: SELECT a FROM t1 FOR JSON PATH
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT a FROM t1 FOR XML AUTO
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT a FROM t1 OPTION (MAXDOP 1)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT NEXT VALUE FOR dbo.s1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SELECT a FROM t1 ORDER BY a OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY FOR JSON AUTO
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- Manticore / Sphinx skeleton ---------------------------------------------------------------
+  - sql: SELECT id, a FROM t1 WHERE a > 1 ORDER BY a DESC LIMIT 5, 10
+    expect: valid
+    engines: { manticore: {} }
+  - sql: SELECT a, COUNT(*) FROM t1 GROUP BY a ORDER BY a ASC
+    expect: valid
+    engines: { manticore: {} }
+  - sql: SELECT id FROM t1 LIMIT 10 OFFSET 5
+    expect: valid
+    engines: { manticore: {} }
+  - sql: SELECT id FROM probe_rt LIMIT 10 OFFSET 5
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: SELECT id FROM t1 FOR UPDATE
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: SELECT id FROM t1 UNION SELECT id FROM t2
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: SELECT t1.id, t2.c FROM t1 INNER JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { manticore: { since: "27.1" } }
+  - sql: SELECT id, n FROM probe_rt WHERE n > 0 ORDER BY n DESC LIMIT 0, 10
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: SELECT n, COUNT(*) FROM probe_rt GROUP BY n
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: SELECT id FROM probe_rt FOR UPDATE
+    expect: invalid
+    engines: { sphinx: {} }

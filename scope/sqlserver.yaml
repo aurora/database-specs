@@ -267,23 +267,30 @@ rules:
             "docs:statements: *SECURITY POLICY", "docs:statements: SETUSER"]
     status: planned
     roadmap: admin.user-management
-  - match: ["docs:queries: SELECT*", "docs:queries: FROM*", "docs:queries: WHERE", "docs:queries: TOP", "docs:queries: SEARCH CONDITION",
-            "docs:queries: PREDICATES", "docs:queries: IS NULL", "docs:queries: IS DISTINCT FROM", "docs:queries: TABLE VALUE CONSTRUCTOR",
-            "docs:queries: QUERIES", "docs:queries: AT TIME ZONE",
-            "docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT", "docs:language-elements: *OPERATOR*", "docs:language-elements: ADD*",
-            "docs:language-elements: ALL", "docs:language-elements: AND", "docs:language-elements: ANY", "docs:language-elements: BETWEEN",
-            "docs:language-elements: BITWISE *", "docs:language-elements: CASE", "docs:language-elements: COALESCE",
-            "docs:language-elements: DIVIDE*", "docs:language-elements: EQUALS", "docs:language-elements: EXISTS",
-            "docs:language-elements: EXPRESSIONS", "docs:language-elements: GREATER THAN*", "docs:language-elements: IN",
+  - match: ["docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT"]
+    status: out-of-scope
+    reason: "Graph-table MATCH and machine-learning PREDICT: special-purpose extensions outside the general query syntax."
+  - match: ["docs:queries: SELECT*", "docs:queries: FROM*", "docs:queries: WHERE", "docs:queries: TOP",
+            "docs:queries: TABLE VALUE CONSTRUCTOR", "docs:queries: QUERIES", "docs:language-elements: SET OPERATORS *"]
+    status: covered
+    specs: ["syntax:dml.select"]
+  - match: ["docs:queries: SEARCH CONDITION", "docs:queries: PREDICATES", "docs:queries: IS NULL",
+            "docs:queries: IS DISTINCT FROM", "docs:queries: AT TIME ZONE", "docs:language-elements: *OPERATOR*",
+            "docs:language-elements: ADD*", "docs:language-elements: ALL", "docs:language-elements: AND",
+            "docs:language-elements: ANY", "docs:language-elements: BETWEEN", "docs:language-elements: BITWISE *",
+            "docs:language-elements: CASE", "docs:language-elements: COALESCE", "docs:language-elements: DIVIDE*",
+            "docs:language-elements: EQUALS", "docs:language-elements: EXISTS", "docs:language-elements: EXPRESSIONS",
+            "docs:language-elements: GREATER THAN*", "docs:language-elements: IN",
             "docs:language-elements: LESS THAN*", "docs:language-elements: LIKE", "docs:language-elements: MODULO*",
-            "docs:language-elements: MULTIPLY*", "docs:language-elements: NOT*", "docs:language-elements: NULL AND UNKNOWN",
-            "docs:language-elements: NULLIF", "docs:language-elements: OR", "docs:language-elements: *WILDCARD*",
-            "docs:language-elements: SET OPERATORS *", "docs:language-elements: SOME ANY", "docs:language-elements: STRING COMPARISON ASSIGNMENT", "docs:language-elements: STRING CONCATENATION",
+            "docs:language-elements: MULTIPLY*", "docs:language-elements: NOT*",
+            "docs:language-elements: NULL AND UNKNOWN", "docs:language-elements: NULLIF", "docs:language-elements: OR",
+            "docs:language-elements: *WILDCARD*", "docs:language-elements: SOME ANY",
+            "docs:language-elements: STRING COMPARISON ASSIGNMENT", "docs:language-elements: STRING CONCATENATION",
             "docs:language-elements: STRING CONCATENATION EQUAL", "docs:language-elements: STRING OPERATORS",
-            "docs:language-elements: SUBTRACT*", "docs:language-elements: UNARY OPERATORS *", "docs:language-elements: COMPOUND OPERATORS",
-            "docs:language-elements: LANGUAGE ELEMENTS"]
+            "docs:language-elements: SUBTRACT*", "docs:language-elements: UNARY OPERATORS *",
+            "docs:language-elements: COMPOUND OPERATORS", "docs:language-elements: LANGUAGE ELEMENTS"]
     status: planned
-    roadmap: dml.select
+    roadmap: query.expressions
   - match: ["docs:queries: HINTS*", "docs:queries: OPTION CLAUSE"]
     status: planned
     roadmap: query.optimizer-hints

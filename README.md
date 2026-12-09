@@ -40,6 +40,17 @@ partly covered, only documented, not applicable or missing, followed by the plan
   official docs), `observed`, `unverified` (from knowledge, still to be checked).
 - **Query contracts**: every variant returns exactly the declared columns in order. SQL uses
   `:name` placeholders; consumers map them to `?` / `$1` / their driver's style.
+- **Regular expressions** (`version_pattern`, `unquoted_pattern`, lexical `pattern`, `word_pattern`):
+  a portable subset that Python `re`, Rust `regex`, .NET, Java and JavaScript read alike, checked by
+  `validate` (`tooling/dbspecs/patterns.py`). Allowed: literals, `.`, `^` `$`, character classes with
+  ranges and negation, `(...)` and `(?:...)`, `|`, greedy and lazy quantifiers (`* + ? {n,m}`, `*?`),
+  escapes of ASCII punctuation, `\t \n \r`, `\xHH` and `\uXXXX`. Not allowed: `\w \d \s \b` and
+  other letter escapes (their Unicode meaning differs; write `[0-9]`, `[A-Za-z0-9_\u0080-\uFFFF]`),
+  look-around, back-references, named groups (no syntax is shared by all engines), inline flags,
+  atomic groups, possessive quantifiers, nested classes and `[:posix:]`. Capture groups are positional
+  and only where the field defines them (`version_pattern`: 1 = major, 2 = minor, 3 = patch);
+  elsewhere use `(?:...)`. `$` means end of input; inputs never end with a newline (Python's `$`
+  also matches before one).
 - **Templates**: mustache subset - `{{param}}` and `{{#param}}...{{/param}}` (only if set).
   Identifier parameters are quoted by the consumer using the engine's lexical spec.
 - **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui). Version
@@ -52,6 +63,14 @@ partly covered, only documented, not applicable or missing, followed by the plan
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers
   (`test`).
+- **Engine detection**: where several engines share a wire protocol (MySQL, MariaDB, Manticore,
+  Sphinx), the protocol's `detection_order` lists them in the order a client tries them. For each
+  engine in turn: take the result of its `identification.version_query` (each distinct query runs
+  once; a failing query gives no text) or, without one, the handshake's version text; the first
+  engine whose `version_pattern` matches is the server, groups 1-3 its version. `dbspecs test`
+  runs exactly this on every target. A new engine on a shared protocol needs a place in that list
+  where no earlier engine's pattern matches its version text, and a pattern that matches no later
+  engine's text.
 - **Derived engines** (MariaDB, Percona, TiDB, CockroachDB, ...) get their own engine file.
   `extends` documents the lineage but facts are never inherited silently.
 - Do not copy prose from vendor documentation (MySQL docs are not freely licensed); state
@@ -60,7 +79,8 @@ partly covered, only documented, not applicable or missing, followed by the plan
 ## Using the specs from a client project
 
 - **At runtime** a client should consume the built bundle `dist/db-specs.json` (shipped as a
-  resource or turned into generated code), never the YAML sources.
+  resource or turned into generated code), never the YAML sources. Changes to what the bundle can
+  express are listed in [BUNDLE-FORMAT.md](BUNDLE-FORMAT.md) (`format_version` is bumped for breaking ones).
 - **While developing** a client, include this repository as a git submodule (pins the spec
   version the client is built against) and let people and coding agents query it with
   `dbspecs show`. Snippet for the client's `CLAUDE.md` (adjust the path):

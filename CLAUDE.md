@@ -116,6 +116,18 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
 - Test results are kept per target (`dist/verification/<target>.json`); a run with `--target`
   only replaces those targets, the matrix uses the latest result of every target.
 - **Derived engines** get their own files; `extends` is lineage only, nothing is inherited.
+- **A new engine on a shared wire protocol** (TiDB, SingleStore, ... on `mysql`) gets a place in
+  that protocol's `detection_order` (README, "Engine detection"): no earlier engine's pattern may
+  match its version text, and its pattern must match no later engine's text; `dbspecs test` proves the detection on
+  every target (`ident` results), so add a target for it.
 - **No vendor documentation prose** (MySQL docs are not freely licensed): facts in our own
   words, link the source.
+- **Regexes** use the portable subset in README ("Regular expressions"): no `\d` / `\w`, no
+  look-around, no named groups; `validate` rejects the rest. Spec regexes are compiled by other
+  engines than Python's, so "works in Python" is not enough.
+- **Changing what the bundle can express** (a schema in `schemas/`, the bundle layout in
+  `tooling/dbspecs/build.py`) is a change to the consumer interface: add an entry to
+  `BUNDLE-FORMAT.md`, and bump `FORMAT_VERSION` in `build.py` if a consumer that ignores the change
+  would give a wrong answer (new enum value, new transform kind, new template syntax, changed
+  meaning). New engines, versions and facts are content and need no entry.
 - Keep JSON schemas hand-formatted (no re-dumping with json.dumps).

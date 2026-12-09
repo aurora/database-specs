@@ -13,7 +13,7 @@ grammars:
     start: fulltext_query
     wrap: "SELECT id FROM t_ft WHERE MATCH({{literal}})"
     lexical: fulltext-query
-    word_pattern: '(?!\d+(?!\w))\w+'
+    word_pattern: '[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
     notes:
       - "Operator keywords (MAYBE, NEAR/n, NOTNEAR/n, SENTENCE, PARAGRAPH, ZONE) are upper case; the grammar matches them case-insensitively."
       - "Precedence and how operators combine (e.g. NEAR inside phrases, nested field limits) are simplified: the grammar is for highlighting and quick checks, the server decides."
@@ -29,7 +29,7 @@ grammars:
     since: "2.2"
     wrap: "SELECT id FROM t_ft WHERE MATCH({{literal}})"
     lexical: fulltext-query
-    word_pattern: '(?!\d+(?!\w))\w+'
+    word_pattern: '[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
     notes: ["The query language Manticore inherited; Manticore added NOTNEAR/n and REGEX(/pattern/)."]
     sources: [{ evidence: tested }]
 

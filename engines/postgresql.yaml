@@ -9,11 +9,12 @@ lexical: postgresql
 catalogs: [pg_catalog, information_schema]
 
 identification:
-  version_query: SHOW server_version_num
-  version_pattern: '^(?<major>\d+)(?<minor>\d{2})(?<patch>\d{2})$'
+  version_query: SHOW server_version
+  version_pattern: '^([0-9]+)\.([0-9]+)(?:\.([0-9]+))?'
   session_id_query: SELECT pg_backend_pid()
   notes:
-    - "server_version_num is an integer (e.g. 170002 = 17.2). From 10 on the middle two digits are always 00; version 9.6.x was 9060x."
+    - "server_version is text: '18.7' or '18.7 (Debian 18.7-1.pgdg13+1)' from 10 on (major.minor), '9.6.24' before. Pre-releases ('19devel', '18beta1') do not match the pattern."
+    - "server_version_num is an integer (e.g. 170002 = 17.2). From 10 on the middle two digits are always 00 and the last two are the minor version; 9.6.24 was 90624. One regex cannot read both schemes with fixed groups, hence server_version for the pattern."
     - "libpq exposes the same value via PQserverVersion() without a round trip."
     - "PG-compatible engines (CockroachDB, YugabyteDB, Redshift, ...) report a PG-like version; detect them via version() text."
 

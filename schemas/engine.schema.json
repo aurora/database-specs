@@ -35,7 +35,7 @@
       "additionalProperties": false,
       "properties": {
         "version_query": { "type": "string" },
-        "version_pattern": { "type": "string", "description": "Regex with groups major, minor, patch." },
+        "version_pattern": { "type": "string", "description": "Regex with exactly three capture groups: 1 = major, 2 = minor, 3 = patch; a group that takes no part in the match counts as 0. Applied to the result of version_query, or without one to the version text of the handshake. Tested on every target. Portable regex subset (README, 'Regular expressions')." },
         "session_id_query": { "type": "string", "description": "Id of the current session as used by session.list-processes / session.cancel-query." },
         "notes": { "$ref": "common.schema.json#/$defs/notes" }
       }

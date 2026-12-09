@@ -10,6 +10,13 @@
     "id": { "$ref": "common.schema.json#/$defs/id" },
     "name": { "type": "string" },
     "default_port": { "type": "integer" },
+    "detection_order": {
+      "description": "Required when several engines use this protocol: every one of them, in the order a client tries them. For each engine in turn, take the result of its identification.version_query (run each distinct query once; a query that fails gives no text) or, without one, the handshake's version text; the first engine whose version_pattern matches is the server. dbspecs test runs exactly this on every target.",
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/id" }
+    },
     "client_libraries": {
       "type": "array",
       "items": {

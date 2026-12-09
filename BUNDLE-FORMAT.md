@@ -1,0 +1,55 @@
+# Bundle format changelog
+
+`dist/db-specs.json` is the interface to consumers (runtime libraries such as libdbspec, generated code in client
+projects). Its top-level `format_version` is `FORMAT_VERSION` in `tooling/dbspecs/build.py`. This file records every
+change to what the bundle can express, so a consumer can see what it has to implement when it moves to a newer
+database-specs commit.
+
+Content changes (new engines, versions, capabilities, queries, operations, keyword lists, corrected ranges) are data
+and do not belong here.
+
+## What counts as a format change
+
+- **Breaking - bump `FORMAT_VERSION`:** a consumer that does not know the change would give a *wrong* answer if it
+  ignored it. Examples: a new value in an existing enum (a `when.effect`, a string `escape` kind, a comment `kind`, a
+  capability status), a new `transform` kind, new template syntax beyond `{{param}}` / `{{#param}}...{{/param}}`, a
+  changed meaning of an existing field (range rules, placeholder style), a removed or renamed field.
+- **Additive - no bump, but an entry here:** a new optional field or section that a consumer can ignore and still
+  answer everything it answered before correctly (it only misses the new information). Examples: a new top-level
+  section, a new informational field such as `notes` or `sources`.
+
+When in doubt, treat it as breaking.
+
+## Entries
+
+Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
+files and fields involved), and what a consumer has to do.
+
+### 2026-12-05 - format_version 2 (breaking)
+
+Regexes follow a portable subset (README, "Regular expressions"; checked by `validate`).
+
+- `engines.*.identification.version_pattern`: positional capture groups 1 = major, 2 = minor,
+  3 = patch instead of named groups `(?<major>...)` (which Python's `re` cannot compile and .NET /
+  Java / JS spell differently). Read the groups by number; a group that takes no part in the match
+  counts as 0 (PostgreSQL 10+ reports `major.minor`). Without `version_query` (Sphinx) the pattern
+  applies to the handshake's version text. `dbspecs test` checks the pattern on every target.
+- `lexical.*.variables[].pattern` and every other spec regex outside `version_pattern` have no
+  capture groups any more (`(?:...)`); consumers must not rely on groups there.
+- `syntax.fulltext.manticore-query` `word_pattern` no longer uses look-ahead or `\w` / `\d`:
+  a word is `[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*` (not digits only). Unlike
+  `\w`, the class takes every non-ASCII BMP character as a word character.
+- Consumers may compile spec regexes with any engine that supports the subset; `$` is end of input.
+- New `protocols.*.detection_order` (required where several engines share a protocol; `mysql`:
+  manticore, mariadb, sphinx, mysql) with a defined detection algorithm (README, "Engine
+  detection"). Patterns alone are not exclusive (MySQL's matches every MySQL-protocol engine), so a
+  consumer that ignores the order detects the wrong engine.
+- `engines.sphinx` `version_pattern` now requires the `(...)` after the version
+  (`3.9.1 (commit ...)`, `2.2.11-id64-release (...)`), so it no longer matches MySQL.
+
+### 2026-12-04 - format_version 1 (baseline)
+
+Starting point for consumers. Top-level sections: `format_version`, `engines`, `protocols`, `lexical`,
+`capabilities`, `operations`, `queries` (each variant with its `sql` inlined), `syntax` (each grammar with its `ebnf`
+inlined), `keywords` (by engine, then version), `verification` (optional; test results, not needed at runtime).
+Field definitions: `schemas/*.schema.json` at this commit.

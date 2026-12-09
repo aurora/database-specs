@@ -201,6 +201,17 @@ def matrix(specs: Specs) -> dict:
         cells[e] = _tested(res.outcomes(e, "protocol", lambda i: i.endswith(".type-mapping")), Cell("📄", "probe not run"))
     sections["Protocol"] = [{"id": "protocol-profile", "title": "Wire type codes / flags per column type", "cells": cells}]
 
+    # engine identification ------------------------------------------------------------------
+    cells = {}
+    for e in engines:
+        if not specs.get("engine", e).get("identification", {}).get("version_pattern"):
+            cells[e] = Cell("⬜", "no version_pattern")
+            continue
+        cells[e] = _tested(res.outcomes(e, "ident", lambda i: i == "identification" or i.endswith(".detection")),
+                           Cell("📄", "not run"))
+    sections["Engine"] = [{"id": "identification", "title": "Version detection (version_pattern, detection_order)",
+                           "cells": cells}]
+
     # keywords ---------------------------------------------------------------------------------
     files: dict[str, list[dict]] = {}
     for kw in specs.docs["keywords"].values():

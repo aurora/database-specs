@@ -34,7 +34,7 @@
             "$ref": "common.schema.json#/$defs/id"
           },
           "word_pattern": {
-            "description": "Regex for a bare word when tokenizing examples (default: SQL identifiers). Embedded languages use their own (e.g. Unicode words).",
+            "description": "Regex for a bare word when tokenizing examples (default: SQL identifiers). Embedded languages use their own (e.g. Unicode words). No capture groups. Portable regex subset (README, 'Regular expressions').",
             "type": "string"
           },
           "notes": { "$ref": "common.schema.json#/$defs/notes" },

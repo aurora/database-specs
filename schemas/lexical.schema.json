@@ -56,7 +56,7 @@
       "properties": {
         "quotes": { "type": "array", "items": { "$ref": "#/$defs/quote" } },
         "preferred_quote": { "type": "string", "description": "Quote character a client should emit." },
-        "unquoted_pattern": { "type": "string", "description": "Regex for identifiers that need no quoting (keywords aside)." },
+        "unquoted_pattern": { "type": "string", "description": "Regex for identifiers that need no quoting (keywords aside), no capture groups. Portable regex subset (README, 'Regular expressions')." },
         "case_folding": {
           "description": "What happens to unquoted identifiers: lower | upper | none | depends.",
           "enum": ["lower", "upper", "none", "depends"]
@@ -92,7 +92,7 @@
         "type": "object",
         "required": ["pattern", "kind"],
         "properties": {
-          "pattern": { "type": "string" },
+          "pattern": { "type": "string", "description": "Regex, no capture groups. Portable regex subset (README, 'Regular expressions')." },
           "kind": { "enum": ["positional", "numbered", "named"] },
           "layer": { "enum": ["server", "client-library"], "description": "Who interprets the placeholder." }
         }
@@ -105,7 +105,7 @@
         "required": ["pattern", "kind"],
         "additionalProperties": false,
         "properties": {
-          "pattern": { "type": "string" },
+          "pattern": { "type": "string", "description": "Regex, no capture groups. Portable regex subset (README, 'Regular expressions')." },
           "kind": { "type": "string" },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         }

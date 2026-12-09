@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 
 from .servers import Server, fetch_dicts
-from .specs import (Specs, apply_transform, in_range, query_sql, quote_identifier, quote_literal, render,
+from .specs import (Specs, apply_transform, in_range, parse_version, query_sql, quote_identifier, quote_literal, render,
                     statement_for, variant_for)
 from .syntax import examples_for, grammar_accepts, grammar_should_accept, server_should_accept, server_sql
 
@@ -564,3 +564,92 @@ def run_protocol(specs: Specs, server: Server, report: Report):
                 problems.append(f"{col} ({etype}): charsetnr {charsetnr}, expected binary={m['binary']}")
         report.add(Result(server.target["id"], server.version, "protocol", name,
                           "fail" if problems else "pass", "; ".join(problems)))
+
+
+def identify(eng: dict, text: str) -> str | None:
+    """Apply an engine's version_pattern as a consumer would: groups 1-3 = major, minor, patch (missing = 0)."""
+    pattern = eng.get("identification", {}).get("version_pattern")
+    m = re.search(pattern, text) if pattern else None
+    if not m:
+        return None
+    return ".".join(str(int(g)) if g is not None else "0" for g in m.groups())
+
+
+def detection_order(specs: Specs, protocol: str) -> list[str]:
+    """The engines a client tries for a protocol, in order (alone on its protocol: just that engine)."""
+    order = specs.get("protocol", protocol).get("detection_order")
+    if order:
+        return order
+    return [eid for eid, eng in specs.docs["engine"].items() if protocol in {p["id"] for p in eng["protocols"]}]
+
+
+def detect(specs: Specs, protocol: str, fetch) -> tuple[str, str] | None:
+    """The detection algorithm of protocol.schema.json detection_order: (engine, version) or None.
+
+    fetch(query) returns the first column of the query's first row as text, fetch(None) the handshake's version
+    text; either returns None when it fails. Each distinct query runs once.
+    """
+    texts: dict = {}
+    for eid in detection_order(specs, protocol):
+        query = specs.get("engine", eid).get("identification", {}).get("version_query")
+        if query not in texts:
+            texts[query] = fetch(query)
+        if texts[query] is not None:
+            version = identify(specs.get("engine", eid), texts[query])
+            if version is not None:
+                return eid, version
+    return None
+
+
+def run_identification(specs: Specs, server: Server, report: Report):
+    """Version detection as a client does it, on this server.
+
+    identification: the engine's own version_query + version_pattern find the server's version (without a
+    version_query the pattern applies to the handshake's version text; Sphinx 2.x has no VERSION()).
+    detection: for every protocol of the engine, detect() over its detection_order finds this engine and version.
+    """
+    eng = specs.get("engine", server.engine)
+    expected = ".".join(str(p) for p in (parse_version(server.version) + (0, 0, 0))[:3])
+    target = server.target["id"]
+    try:
+        conn = server.connect()
+    except Exception as exc:
+        report.add(Result(target, server.version, "ident", "identification", "fail", f"connect failed: {exc}"))
+        return
+    seen: list[str] = []
+
+    def fetch(query):
+        try:
+            if query is None:
+                text = getattr(conn, "server_version", None)
+            else:
+                with conn.cursor() as cur:
+                    cur.execute(query)
+                    text = str(cur.fetchone()[0])
+        except Exception as exc:
+            seen.append(f"{query}: {type(exc).__name__}")
+            return None
+        seen.append(f"{query or 'handshake'}: {text!r}")
+        return text
+
+    with conn:
+        query = eng.get("identification", {}).get("version_query")
+        text = fetch(query)
+        found = identify(eng, text) if text is not None else None
+        if found == expected:
+            report.add(Result(target, server.version, "ident", "identification", "pass", f"{text!r} -> {found}"))
+        else:
+            report.add(Result(target, server.version, "ident", "identification", "fail",
+                              f"{seen[-1]} -> {found or 'no match'}, expected {expected}"))
+        for prof in eng["protocols"]:
+            seen.clear()
+            result = detect(specs, prof["id"], fetch)
+            name = f"{prof['id']}.detection"
+            order = " > ".join(detection_order(specs, prof["id"]))
+            if result == (server.engine, expected):
+                report.add(Result(target, server.version, "ident", name, "pass", order))
+            else:
+                got = f"{result[0]} {result[1]}" if result else "nothing"
+                report.add(Result(target, server.version, "ident", name, "fail",
+                                  f"detected {got}, expected {server.engine} {expected} (order {order}; "
+                                  f"{'; '.join(seen)})"))

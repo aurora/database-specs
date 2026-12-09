@@ -46,7 +46,7 @@ lexical: sphinx
 catalogs: [SHOW / DESCRIBE statements]
 
 identification:
-  version_pattern: '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)'
+  version_pattern: '^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-[A-Za-z0-9-]*release)? \('
   notes:
     - "2.x has no VERSION() (and no DATABASE()); the version is only in the handshake (mysql_get_server_info). 3.x: SELECT VERSION() returns e.g. '3.9.1 (commit 141d2ea31)'."
     - "Tell it apart from Manticore by the version text: Sphinx 2.x ends in '-release (commit)' / '-id64-release', 3.x has '(commit ...)' after the version; Manticore has 'commit@builddate' and much higher major versions (6+)."

@@ -3,6 +3,9 @@ id: mysql
 name: MySQL client/server protocol
 default_port: 3306
 
+# Sphinx before MySQL: its version text always has '(...)' after the version, MySQL's never.
+detection_order: [manticore, mariadb, sphinx, mysql]
+
 client_libraries:
   - name: MariaDB Connector/C (libmariadb)
     url: https://mariadb.com/docs/connectors/mariadb-connector-c/

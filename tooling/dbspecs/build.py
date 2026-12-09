@@ -9,7 +9,7 @@ from .diagrams import render_all
 from .specs import Specs
 from .syntax import grammar_path
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
 
 def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:

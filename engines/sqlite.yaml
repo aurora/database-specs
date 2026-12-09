@@ -13,7 +13,7 @@ catalogs: [sqlite_schema, pragma functions]
 
 identification:
   version_query: SELECT sqlite_version()
-  version_pattern: '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)'
+  version_pattern: '^([0-9]+)\.([0-9]+)\.([0-9]+)'
   notes:
     - "sqlite3_libversion() returns the same without a query; sqlite3_compileoption_used() / PRAGMA compile_options show build options (e.g. ENABLE_MATH_FUNCTIONS, ENABLE_DBSTAT_VTAB, DQS)."
     - "All versions are 3.x; feature ranges use the minor version (3.35 = RETURNING)."

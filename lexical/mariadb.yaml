@@ -71,7 +71,7 @@ parameters:
 
 variables:
   - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable }
-  - { pattern: '@@((global|session|local)\.)?[A-Za-z0-9_]+', kind: system-variable }
+  - { pattern: '@@(?:(?:global|session|local)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
 operators: [":=", "<=>", "&&", "||", "DIV", "MOD", "XOR"]
 

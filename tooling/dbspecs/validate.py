@@ -11,6 +11,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
 from .ebnf import GrammarError
+from .patterns import check_specs as check_patterns
 from .specs import KINDS, Specs, load_yaml
 from .syntax import load_grammar, offline_check
 
@@ -92,6 +93,23 @@ def validate(specs: Specs) -> list[str]:
             errors.append(f"{rel}: unknown lexical spec '{eng['lexical']}'")
         if "extends" in eng and eng["extends"].split("@")[0] == eid:
             errors.append(f"{rel}: engine cannot extend itself")
+
+    users: dict[str, set[str]] = {}
+    for eid, eng in engines.items():
+        for prof in eng["protocols"]:
+            users.setdefault(prof["id"], set()).add(eid)
+    for pid, proto in specs.docs["protocol"].items():
+        rel = specs.path("protocol", pid).relative_to(specs.root)
+        order, using = proto.get("detection_order"), users.get(pid, set())
+        if order is None:
+            if len(using) > 1:
+                errors.append(f"{rel}: {len(using)} engines use this protocol ({', '.join(sorted(using))}); "
+                              f"detection_order must list them")
+        elif set(order) != using:
+            extra, missing = sorted(set(order) - using), sorted(using - set(order))
+            errors.append(f"{rel}: detection_order must list exactly the engines of this protocol"
+                          + (f"; not using it: {', '.join(extra)}" if extra else "")
+                          + (f"; missing: {', '.join(missing)}" if missing else ""))
 
     for lid, lex in specs.docs["lexical"].items():
         for emb in lex.get("embedded_languages", []):
@@ -276,5 +294,8 @@ def validate(specs: Specs) -> list[str]:
                 errors.append(f"{rel}: unknown query '{step['query']}'")
             if "operation" in step and step["operation"] not in specs.docs["operation"]:
                 errors.append(f"{rel}: unknown operation '{step['operation']}'")
+
+    # regexes: the portable subset every consumer can compile alike
+    errors += check_patterns(specs)
 
     return errors

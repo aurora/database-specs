@@ -64,7 +64,7 @@ parameters:
 
 variables:
   - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable, notes: ["Also @'quoted', @\"quoted\", @`quoted`."] }
-  - { pattern: '@@((global|session|local|persist|persist_only)\.)?[A-Za-z0-9_]+', kind: system-variable }
+  - { pattern: '@@(?:(?:global|session|local|persist|persist_only)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
 operators: [":=", "<=>", "->", "->>", "&&", "||", "DIV", "MOD", "XOR"]
 

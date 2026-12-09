@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .build import build
-from .runner import Report, report_json, run_inventory, run_keywords, run_protocol, run_probes, run_syntax, run_tests
+from .runner import Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes, run_syntax, run_tests
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -79,6 +79,7 @@ def cmd_test(args) -> int:
                 run_keywords(specs, server, report)
                 run_inventory(specs, server, report)
                 run_protocol(specs, server, report)
+                run_identification(specs, server, report)
                 for r in report.results[n:]:
                     mark = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}.get(r.outcome, r.outcome)
                     print(f"   {mark} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))

@@ -1,0 +1,28 @@
+/* Manticore - INSERT and REPLACE (25 - 32.x): rows of literals for a real-time table, REPLACE ... SET ... WHERE id
+   (partial replace; the WHERE condition must be id = n) and REPLACE INTO ... SELECT (handled by the Buddy sidecar). Built-ins: identifier, integer,
+   number, string_literal. */
+
+/* partial replace (SET ... WHERE id = n), REPLACE ... SELECT and the automatic table creation are answered by the Buddy
+   sidecar; a partial replace of a missing id inserts it */
+statement ::= ( 'INSERT' | 'REPLACE' ) 'INTO' table_name column_list? 'VALUES' row ( ',' row )* option_clause?
+            | 'REPLACE' 'INTO' table_name 'SET' identifier '=' literal ( ',' identifier '=' literal )* 'WHERE' 'ID' '=' integer
+            | 'REPLACE' 'INTO' table_name column_list? 'SELECT' tokens
+
+/* e.g. token_filter_options; an unknown name is an error */
+option_clause ::= 'OPTION' identifier '=' literal ( ',' identifier '=' literal )*
+
+/* cluster:table addresses a table of a replication cluster */
+table_name ::= ( identifier ':' )? identifier
+
+/* without id the server generates one; a duplicate id is an error for INSERT and replaces the document for REPLACE.
+   An INSERT into a table that does not exist creates it, with a schema guessed from the values (Buddy sidecar) */
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+row ::= '(' literal ( ',' literal )* ')'
+
+/* literals only (no expressions, no DEFAULT); MVA / vector values as ( ... ) lists, JSON as a string, multi-vector
+   values (float_vector_array, 29.9+) as [[...], [...]] */
+literal ::= '-'? number | string_literal | '(' ( '-'? number ( ',' '-'? number )* )? ')'
+          | /* @since 29.9 */ ( '[' ( vector ( ',' vector )* )? ']' )
+
+vector ::= '[' ( '-'? number ( ',' '-'? number )* )? ']'

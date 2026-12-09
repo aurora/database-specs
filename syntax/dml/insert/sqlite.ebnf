@@ -1,0 +1,53 @@
+/* SQLite - INSERT and REPLACE (3.27 - 3.x): WITH, INSERT OR <conflict>, table alias, VALUES / a select / DEFAULT
+   VALUES, the upsert clause (ON CONFLICT ... DO NOTHING / DO UPDATE) and RETURNING. Expressions are loose (any tokens up
+   to the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+/* REPLACE = INSERT OR REPLACE */
+statement ::= with_clause? ( 'INSERT' ( 'OR' conflict_resolution )? | 'REPLACE' ) 'INTO' table_name
+              ( 'AS' unreserved_identifier )? column_list? source /* @since 3.35 */ returning?
+
+with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')' )*
+
+/* what happens on a constraint violation; ROLLBACK ends the transaction */
+conflict_resolution ::= 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE'
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* no DEFAULT inside VALUES; VALUES rows may be followed by a compound operator. A select that ends with a FROM clause
+   needs a WHERE (WHERE true) before ON CONFLICT, else ON is read as a join constraint (the grammar cannot tell). No
+   parenthesized select */
+source ::= ( 'VALUES' row ( ',' row )* ( ( 'UNION' 'ALL'? | 'INTERSECT' | 'EXCEPT' ) tokens )? | ( 'SELECT' | 'WITH' ) tokens )
+           upsert_chain?
+         | 'DEFAULT' 'VALUES'
+
+/* one clause until 3.34; since 3.35 several, of which only the last may omit the conflict target */
+upsert_chain ::= upsert | /* @since 3.35 */ ( targeted_upsert+ upsert )
+
+targeted_upsert ::= 'ON' 'CONFLICT' conflict_target 'DO' ( 'NOTHING' | 'UPDATE' 'SET' assignment ( ',' assignment )* ( 'WHERE' expr )? )
+
+row ::= '(' expr ( ',' expr )* ')'
+
+/* DO UPDATE without a target since 3.35 */
+upsert ::= 'ON' 'CONFLICT' conflict_target? 'DO' 'NOTHING'
+         | 'ON' 'CONFLICT' conflict_target 'DO' 'UPDATE' 'SET' assignment ( ',' assignment )*
+           ( 'WHERE' expr )?
+         | /* @since 3.35 */ ( 'ON' 'CONFLICT' 'DO' 'UPDATE' 'SET' assignment ( ',' assignment )* ( 'WHERE' expr )? )
+
+conflict_target ::= '(' tokens ')' ( 'WHERE' expr )?
+
+assignment ::= ( identifier | column_list ) '=' expr
+
+/* no table.* in RETURNING */
+returning ::= 'RETURNING' returning_item ( ',' returning_item )*
+
+returning_item ::= '*' | expr ( 'AS'? unreserved_identifier )?
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+
+clause_keyword ::= 'ON' | 'AS' | 'WHERE' | 'DO' | 'RETURNING' | 'SET' | 'VALUES' | 'SELECT' | 'FROM' | 'DEFAULT' | 'UNION'
+                 | 'INTERSECT' | 'EXCEPT'

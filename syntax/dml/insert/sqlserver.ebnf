@@ -1,0 +1,42 @@
+/* SQL Server - INSERT (2017 - 2025): WITH, TOP, table hints, OUTPUT [INTO], VALUES / DEFAULT VALUES / a query /
+   EXECUTE, OPTION. There is no upsert clause (MERGE is dml.merge) and no RETURNING (OUTPUT instead). Expressions are
+   loose (any tokens up to the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= with_clause? 'INSERT' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'INTO'? target column_list? output_clause?
+              source option_clause?
+
+with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+/* a table (up to four-part name) with table hints, a table variable, or an updatable view */
+target ::= table_name ( 'WITH' '(' tokens ')' )? | '@' identifier
+
+table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* inserted.col / inserted.*: the new rows; OUTPUT ... INTO a table or table variable */
+output_clause ::= 'OUTPUT' output_list ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
+
+output_list ::= output_item ( ',' output_item )*
+
+output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+
+/* identity columns need SET IDENTITY_INSERT t ON for explicit values (error 544); at most 1000 rows per VALUES list
+   (error 10738); DEFAULT VALUES may follow a column list; an EXECUTE source allows no OUTPUT and no OPTION */
+source ::= 'VALUES' row ( ',' row )*
+         | 'DEFAULT' 'VALUES'
+         | 'SELECT' tokens | '(' ( 'SELECT' | '(' ) tokens ')' tokens?
+         | ( 'EXEC' | 'EXECUTE' ) tokens
+
+row ::= '(' value ( ',' value )* ')'
+
+value ::= 'DEFAULT' | expr
+
+option_clause ::= 'OPTION' '(' tokens ')'
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | token - clause_keyword
+
+clause_keyword ::= 'OUTPUT' | 'INTO' | 'VALUES' | 'SELECT' | 'OPTION' | 'AS' | 'DEFAULT' | 'EXEC' | 'EXECUTE'

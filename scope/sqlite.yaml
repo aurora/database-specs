@@ -17,8 +17,8 @@ rules:
     roadmap: query.expressions
     reason: "Literal values of expr (expr ::= term), not only column defaults."
   - match: ["sql:orconf: *", "docs:SQL language: ON CONFLICT clause"]
-    status: planned
-    roadmap: dml.insert
+    status: covered
+    specs: ["syntax:dml.insert"]
     reason: "INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype."
   - match: ["sql:expr: <expr> -> <expr>"]
     status: planned
@@ -90,10 +90,10 @@ rules:
     specs: ["capability:query.limit-offset"]
   - match: ["sql:upsert: ON CONFLICT *", "docs:SQL language: UPSERT"]
     status: covered
-    specs: ["capability:dml.upsert"]
+    specs: ["capability:dml.upsert", "syntax:dml.insert"]
   - match: ["sql:returning: *", "sql:upsert: RETURNING *", "sql:where_opt_ret: *", "docs:SQL language: RETURNING clause"]
     status: covered
-    specs: ["capability:dml.returning"]
+    specs: ["capability:dml.returning", "syntax:dml.insert"]
   - match: ["sql:likeop: *", "sql:expr: <expr> <likeop> *"]
     status: covered
     specs: ["lexical:sqlite"]
@@ -129,9 +129,8 @@ rules:
     reason: "Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects."
   - match: ["sql:cmd: <with> <insert_cmd> *", "sql:insert_cmd: *", "sql:idlist_opt: *", "sql:values: *", "sql:mvalues: *",
             "docs:SQL language: INSERT", "docs:SQL language: REPLACE"]
-    status: planned
-    roadmap: dml.insert
-    reason: "Full syntax planned; operation:dml.insert-row generates the single-row form."
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sql:cmd: <with> UPDATE *", "sql:setlist: *", "docs:SQL language: UPDATE"]
     status: planned
     roadmap: dml.update

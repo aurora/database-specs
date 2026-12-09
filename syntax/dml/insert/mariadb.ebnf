@@ -1,0 +1,48 @@
+/* MariaDB - INSERT and REPLACE (10.3 - 12.x): VALUES / VALUE rows, SET assignments, INSERT ... SELECT, ON DUPLICATE
+   KEY UPDATE and RETURNING. The query after the column list is dml.select; expressions are loose (any tokens up to
+   the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= insert | replace
+
+/* DELAYED is rejected for InnoDB (error 1616); INTO is optional */
+insert ::= 'INSERT' ( 'LOW_PRIORITY' | 'DELAYED' | 'HIGH_PRIORITY' )? 'IGNORE'? 'INTO'? table_name partition?
+           ( column_list? ( source | query ) | set_assignments ) on_duplicate? /* @since 10.5 */ returning?
+
+/* REPLACE deletes the conflicting rows and inserts the new one; no ON DUPLICATE KEY UPDATE */
+replace ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? table_name partition?
+            ( column_list? ( source | query ) | set_assignments ) /* @since 10.5 */ returning?
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+column_list ::= '(' ( column ( ',' column )* )? ')'
+
+column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* VALUES () inserts a row of defaults; DEFAULT / IGNORE take the column default */
+source ::= ( 'VALUES' | 'VALUE' ) row ( ',' row )*
+
+row ::= '(' ( value ( ',' value )* )? ')'
+
+value ::= 'DEFAULT' | 'IGNORE' | expr
+
+/* INSERT ... SELECT (also WITH ... SELECT, parenthesized, set operations) */
+query ::= ( 'WITH' | 'SELECT' ) tokens | '(' ( 'SELECT' | 'WITH' | '(' ) tokens ')' tokens?
+
+set_assignments ::= 'SET' assignment ( ',' assignment )*
+
+assignment ::= column '=' value
+
+/* the new values: VALUE(col) / VALUES(col); there are no row aliases */
+on_duplicate ::= 'ON' 'DUPLICATE' 'KEY' 'UPDATE' assignment ( ',' assignment )*
+
+/* the inserted rows; a subquery in RETURNING must not read the target table (error 1093) */
+returning ::= 'RETURNING' ( '*' | expr ( 'AS'? unreserved_identifier )? ) ( ',' ( '*' | expr ( 'AS'? unreserved_identifier )? ) )*
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+/* VALUE(col) / VALUES(col): the new value inside ON DUPLICATE KEY UPDATE */
+expr_atom ::= '(' tokens? ')' | ( 'VALUE' | 'VALUES' ) '(' tokens ')' | token - clause_keyword
+
+clause_keyword ::= 'ON' | 'AS' | 'SELECT' | 'VALUES' | 'VALUE' | 'SET' | 'RETURNING'

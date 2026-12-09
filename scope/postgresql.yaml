@@ -177,10 +177,10 @@ rules:
     specs: ["capability:ddl.check-constraints"]
   - match: ["sql:opt_on_conflict: *", "sql:opt_conf_expr: *"]
     status: covered
-    specs: ["capability:dml.upsert"]
+    specs: ["capability:dml.upsert", "syntax:dml.insert"]
   - match: ["sql:returning_clause: *", "sql:returning_with_clause: *", "sql:returning_option*"]
     status: covered
-    specs: ["capability:dml.returning"]
+    specs: ["capability:dml.returning", "syntax:dml.insert"]
   - match: ["sql:with_clause: *", "sql:common_table_expr: *", "sql:opt_materialized: *", "sql:opt_search_clause: *", "sql:opt_cycle_clause: *"]
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive"]
@@ -324,9 +324,8 @@ rules:
 
   # --- planned: DML / queries -------------------------------------------------------------------------
   - match: ["sql:InsertStmt: *", "sql:insert_rest: *", "sql:insert_target: *", "sql:override_kind: *", "docs:SQL Commands: INSERT"]
-    status: planned
-    roadmap: dml.insert
-    reason: "Full syntax planned; operation:dml.insert-row generates the single-row form."
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sql:UpdateStmt: *", "sql:set_clause: *", "docs:SQL Commands: UPDATE"]
     status: planned
     roadmap: dml.update

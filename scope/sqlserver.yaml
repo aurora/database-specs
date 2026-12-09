@@ -296,10 +296,15 @@ rules:
   - match: ["docs:queries: HINTS*", "docs:queries: OPTION CLAUSE"]
     status: planned
     roadmap: query.optimizer-hints
-  - match: ["docs:statements: INSERT*", "docs:queries: UPDATETEXT", "docs:queries: WRITETEXT", "docs:queries: READTEXT"]
-    status: planned
-    roadmap: dml.insert
-    reason: "Full syntax planned; operation:dml.insert-row generates the single-row form (READTEXT / WRITETEXT / UPDATETEXT: legacy text pointers)."
+  - match: ["docs:queries: UPDATETEXT", "docs:queries: WRITETEXT", "docs:queries: READTEXT"]
+    status: out-of-scope
+    reason: "READTEXT / UPDATETEXT / WRITETEXT: deprecated piecewise access to text / image columns; clients use the (max) types."
+  - match: ["docs:statements: INSERT SQL GRAPH"]
+    status: out-of-scope
+    reason: "INSERT into graph node / edge tables: graph-table extension (like MATCH)."
+  - match: ["docs:statements: INSERT*"]
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["docs:queries: UPDATE"]
     status: planned
     roadmap: dml.update

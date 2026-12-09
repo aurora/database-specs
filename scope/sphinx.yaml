@@ -57,7 +57,7 @@ rules:
             "sphinxql:opt_column_list: *", "sphinxql:opt_insert_options: *", "sphinxql:insert_option: *",
             "docs-page:sphinxql-insert: *", "docs-page:sphinxql-replace: *", "docs-page:sphinx3: INSERT*", "docs-page:sphinx3: REPLACE*"]
     status: covered
-    specs: ["operation:dml.insert-row", "capability:dml.upsert"]
+    specs: ["operation:dml.insert-row", "capability:dml.upsert", "syntax:dml.insert"]
   - match: ["sphinxql:update: *", "sphinxql:update_item: *", "docs-page:sphinxql-update: *", "docs-page:sphinx3: UPDATE syntax",
             "docs-page:sphinx3: BULK UPDATE syntax", "docs-page:sphinx3: `UPDATE` options"]
     status: covered

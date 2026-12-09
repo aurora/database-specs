@@ -1,0 +1,47 @@
+/* PostgreSQL - INSERT (11 - 18; 19 adds ON CONFLICT ... DO SELECT, not covered yet): WITH, table alias, OVERRIDING for identity columns, DEFAULT VALUES / VALUES / a
+   query, ON CONFLICT (DO NOTHING / DO UPDATE) and RETURNING. The query is dml.select; expressions are loose (any
+   tokens up to the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+/* DEFAULT VALUES takes no column list and no OVERRIDING */
+statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifier )?
+              ( 'DEFAULT' 'VALUES' | column_list? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )? source )
+              on_conflict? returning?
+
+/* a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING */
+with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')' )*
+
+table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* plain column names; a field or element of a composite / array column: col.field, col[1] */
+column_list ::= '(' column ( ',' column )* ')'
+
+column ::= unreserved_identifier ( '.' identifier | '[' tokens ']' )*
+
+/* VALUES is a full query: set operations, ORDER BY / LIMIT may follow */
+source ::= 'VALUES' row ( ',' row )* ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' | 'ORDER' | 'LIMIT' | 'OFFSET' | 'FETCH' ) tokens )?
+         | ( 'SELECT' | 'WITH' | 'TABLE' ) tokens
+         | '(' ( 'SELECT' | 'WITH' | '(' ) tokens ')' tokens?
+
+row ::= '(' value ( ',' value )* ')'
+
+value ::= 'DEFAULT' | expr
+
+/* DO UPDATE needs a conflict target (columns / expressions of a unique index, or ON CONSTRAINT name; without one the
+   server reports it after parsing, with SQLSTATE 42601); EXCLUDED is the row proposed for insertion. One ON CONFLICT clause only */
+on_conflict ::= 'ON' 'CONFLICT' conflict_target? 'DO' ( 'NOTHING' | 'UPDATE' 'SET' assignment ( ',' assignment )* ( 'WHERE' expr )? )
+
+conflict_target ::= '(' tokens ')' ( 'WHERE' expr )? | 'ON' 'CONSTRAINT' unreserved_identifier
+
+assignment ::= column '=' value | '(' column ( ',' column )* ')' '=' ( 'ROW'? '(' tokens ')' )
+
+/* RETURNING old / new values (OLD.col, NEW.col, WITH (OLD AS o, NEW AS n)) since 18 */
+returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' tokens ')' )? returning_item ( ',' returning_item )*
+
+returning_item ::= '*' | unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+
+clause_keyword ::= 'ON' | 'AS' | 'WHERE' | 'DO' | 'RETURNING' | 'SET' | 'VALUES' | 'SELECT' | 'FROM' | 'WITH'

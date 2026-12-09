@@ -1,0 +1,53 @@
+/* MySQL - INSERT and REPLACE (5.6 - 9.x): VALUES / VALUE rows, SET assignments, INSERT ... SELECT / TABLE, row
+   aliases and ON DUPLICATE KEY UPDATE. The query after the column list is dml.select; expressions are loose (any
+   tokens up to the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= insert | replace
+
+/* DELAYED is accepted and ignored since 5.7 (5.6: error 1616 for InnoDB); INTO is optional */
+insert ::= 'INSERT' ( 'LOW_PRIORITY' | 'DELAYED' | 'HIGH_PRIORITY' )? 'IGNORE'? 'INTO'? table_name partition?
+           ( column_list? rows /* @since 8.0.19 */ row_alias? | set_assignments /* @since 8.0.19 */ row_alias? | column_list? query )
+           on_duplicate?
+
+/* REPLACE deletes the conflicting rows and inserts the new one; no ON DUPLICATE KEY UPDATE */
+replace ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? table_name partition? ( column_list? ( rows | query ) | set_assignments )
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+/* columns may be qualified with the table name */
+column_list ::= '(' ( column ( ',' column )* )? ')'
+
+column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* VALUES () inserts a row of defaults; DEFAULT takes the column default */
+rows ::= ( 'VALUES' | 'VALUE' ) row ( ',' row )*
+
+row ::= '(' ( value ( ',' value )* )? ')'
+
+value ::= 'DEFAULT' | expr
+
+/* INSERT ... SELECT (also WITH ... SELECT since 8.0, parenthesized, set operations), TABLE t and VALUES ROW(...) (8.0.19;
+   a query, so without row alias) */
+query ::= ( /* @since 8.0 */ 'WITH' | 'SELECT' ) tokens
+        | '(' ( 'SELECT' | /* @since 8.0 */ 'WITH' | '(' ) tokens ')' tokens?
+        | /* @since 8.0.19 */ ( 'TABLE' table_name tokens? )
+        | /* @since 8.0.19 */ ( 'VALUES' 'ROW' row ( ',' 'ROW' row )* )
+
+set_assignments ::= 'SET' assignment ( ',' assignment )*
+
+assignment ::= column '=' value
+
+/* AS alias [(col, ...)] names the new row for ON DUPLICATE KEY UPDATE (replaces VALUES(col), deprecated since 8.0.20) */
+row_alias ::= 'AS' unreserved_identifier column_list?
+
+on_duplicate ::= 'ON' 'DUPLICATE' 'KEY' 'UPDATE' assignment ( ',' assignment )*
+
+/* loose expression: tokens and parenthesized groups up to the next clause keyword */
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+/* VALUES(col): the new value inside ON DUPLICATE KEY UPDATE */
+expr_atom ::= '(' tokens? ')' | 'VALUES' '(' tokens ')' | token - clause_keyword
+
+clause_keyword ::= 'ON' | 'AS' | 'SELECT' | 'VALUES' | 'SET' | 'IGNORE'

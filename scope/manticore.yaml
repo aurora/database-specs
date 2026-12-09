@@ -149,12 +149,14 @@ rules:
             "buddy:Replace", "docs:SQL commands / Data management: INSERT",
             "docs:SQL commands / Data management: REPLACE*"]
     status: covered
-    specs: ["operation:dml.insert-row", "capability:dml.upsert"]
-  - match: ["docs:SQL commands / Data management: Bulk import", "docs:SQL commands / Node management: PURGE BULK_IMPORT",
-            "sphinxql:insert_val: *", "sphinxql:vec_array: *", "sphinxql:vec_group_list: *", "buddy:Insert", "buddy:ReplaceSelect",
-            "buddy:DistributedInsert"]
+    specs: ["operation:dml.insert-row", "capability:dml.upsert", "syntax:dml.insert"]
+  - match: ["docs:SQL commands / Data management: Bulk import", "docs:SQL commands / Node management: PURGE BULK_IMPORT"]
     status: planned
-    roadmap: dml.insert
+    roadmap: dml.load-data
+  - match: ["sphinxql:insert_val: *", "sphinxql:vec_array: *", "sphinxql:vec_group_list: *", "buddy:Insert", "buddy:ReplaceSelect",
+            "buddy:DistributedInsert"]
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sphinxql:update: *", "sphinxql:update_item: *", "buddy:Update", "docs:SQL commands / Data management: UPDATE"]
     status: covered
     specs: ["operation:dml.update-row"]

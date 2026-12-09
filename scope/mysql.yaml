@@ -136,7 +136,7 @@ rules:
     specs: ["capability:query.limit-offset"]
   - match: ["sql:opt_insert_update: *", "sql:opt_values_reference: *", "sql:opt_insert_update_list: *"]
     status: covered
-    specs: ["capability:dml.upsert"]
+    specs: ["capability:dml.upsert", "syntax:dml.insert"]
   - match: ["sql:ident_keywords_*", "sql:ident_keyword: *"]
     status: covered
     specs: ["keywords:keyword-list"]
@@ -218,8 +218,8 @@ rules:
   # --- planned: DML -------------------------------------------------------------------------------------
   - match: ["sql:insert*", "sql:replace*", "sql:opt_INTO: *", "sql:value_or_values: *", "sql:expr_or_default: *", "sql:opt_ignore: *",
             "help:Data Manipulation: INSERT*", "help:Data Manipulation: REPLACE"]
-    status: planned
-    roadmap: dml.insert
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sql:update_stmt: *", "sql:update: *", "sql:opt_low_priority: *", "help:Data Manipulation: UPDATE"]
     status: planned
     roadmap: dml.update
@@ -262,8 +262,8 @@ rules:
     status: planned
     roadmap: query.expressions
   - match: ["sql:field_ident: *", "sql:no_braces: *", "sql:row_value: *"]
-    status: planned
-    roadmap: dml.insert
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]
     status: planned
     roadmap: dml.delete

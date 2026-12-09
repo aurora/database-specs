@@ -112,7 +112,7 @@ rules:
     specs: ["capability:query.limit-offset"]
   - match: ["sql:opt_insert_update: *"]
     status: covered
-    specs: ["capability:dml.upsert"]
+    specs: ["capability:dml.upsert", "syntax:dml.insert"]
   - match: ["help:Language Structure: *"]
     status: covered
     specs: ["lexical:mariadb"]
@@ -196,7 +196,7 @@ rules:
   # --- MariaDB-specific forms (default-mode grammar) --------------------------------------------------
   - match: ["sql:opt_returning: *"]
     status: covered
-    specs: ["capability:dml.returning"]
+    specs: ["capability:dml.returning", "syntax:dml.insert"]
   - match: ["sql:fetch_first_clause: *", "sql:first_or_next: *", "sql:row_or_rows: *", "sql:only_or_with_ties: *",
             "help:*: SELECT ... OFFSET ... FETCH"]
     status: covered
@@ -358,8 +358,8 @@ rules:
   - match: ["help:Data Manipulation: INSERT*", "help:Data Manipulation: REPLACE",
             "help:Data Manipulation: Concurrent Inserts", "help:Data Manipulation: HIGH_PRIORITY and LOW_PRIORITY",
             "help:Data Manipulation: IGNORE", "sql:no_braces_with_names: *", "sql:expr_or_ignore*"]
-    status: planned
-    roadmap: dml.insert
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["help:Data Manipulation: UPDATE", "sql:update_elem: *"]
     status: planned
     roadmap: dml.update
@@ -508,8 +508,8 @@ rules:
 
   # --- planned: DML -------------------------------------------------------------------------------------
   - match: ["sql:insert*", "sql:replace*", "sql:opt_ignore: *"]
-    status: planned
-    roadmap: dml.insert
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sql:update: *", "sql:opt_low_priority: *"]
     status: planned
     roadmap: dml.update
@@ -534,8 +534,8 @@ rules:
     status: planned
     roadmap: query.expressions
   - match: ["sql:field_ident: *", "sql:no_braces: *"]
-    status: planned
-    roadmap: dml.insert
+    status: covered
+    specs: ["syntax:dml.insert"]
   - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]
     status: planned
     roadmap: dml.delete

@@ -1,0 +1,13 @@
+/* Sphinx - INSERT and REPLACE (2.2 - 3.x): rows of literals for a real-time index; the column list must contain id.
+   Built-ins: identifier, number, string_literal. */
+
+/* OPTION (e.g. token_filter_options) only in 2.2 */
+statement ::= ( 'INSERT' | 'REPLACE' ) 'INTO' identifier column_list? 'VALUES' row ( ',' row )*
+              /* @until 3 */ ( 'OPTION' identifier '=' string_literal ( ',' identifier '=' string_literal )* )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+row ::= '(' literal ( ',' literal )* ')'
+
+/* literals only; MVA values as ( ... ) lists (negative values wrap around) */
+literal ::= '-'? number | string_literal | '(' ( '-'? number ( ',' '-'? number )* )? ')'

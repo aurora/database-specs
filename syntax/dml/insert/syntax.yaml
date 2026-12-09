@@ -1,0 +1,569 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: dml.insert
+title: INSERT and REPLACE
+description: >
+  Adding rows: INSERT with VALUES rows, SET assignments, DEFAULT VALUES or a query, the engines' conflict clauses
+  (ON DUPLICATE KEY UPDATE, ON CONFLICT, INSERT OR ..., REPLACE), RETURNING / OUTPUT and the engine-specific options.
+  Expressions are loose (any tokens up to the next clause keyword); the query after INSERT is dml.select. Whether an
+  upsert works atomically is the capability dml.upsert, RETURNING / OUTPUT are dml.returning / dml.output-clause, and
+  the single-row INSERT a client generates is the operation dml.insert-row.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "INTO is optional; VALUE = VALUES; VALUES () inserts a row of defaults (fails in strict mode for a column without a default, error 1364). DEFAULT takes the column default."
+      - "ON DUPLICATE KEY UPDATE reacts to any PRIMARY KEY / UNIQUE conflict. The new row: VALUES(col) (deprecated since 8.0.20) or, since 8.0.19, a row alias: VALUES (...) AS new [(cols)] ON DUPLICATE KEY UPDATE b = new.b."
+      - "Since 8.0.19 also VALUES ROW(...) and INSERT ... TABLE t (both queries: no row alias after them). A WITH clause goes after the column list (INSERT INTO t (cols) WITH ... SELECT ..., since 8.0), not before INSERT."
+      - "REPLACE deletes conflicting rows and inserts the new one (DELETE triggers, cascades); it has no ON DUPLICATE KEY UPDATE. DELAYED: error 1616 for InnoDB in 5.6, accepted and ignored since 5.7. No RETURNING, no DEFAULT VALUES."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/insert.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL without row aliases, VALUES ROW and TABLE; DELAYED is rejected for InnoDB (1616). VALUE(col) / VALUES(col) give the new values in ON DUPLICATE KEY UPDATE; IGNORE inside VALUES takes the default like DEFAULT."
+      - "RETURNING (INSERT and REPLACE) since 10.5; a subquery in RETURNING must not read the target table (error 1093)."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/insert/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "INSERT INTO t [AS alias] [(cols)] [OVERRIDING SYSTEM | USER VALUE] { DEFAULT VALUES | VALUES ... | query }; a value for a GENERATED ALWAYS identity column needs OVERRIDING SYSTEM VALUE."
+      - "DEFAULT VALUES takes no column list and no OVERRIDING. VALUES is a full query (VALUES ... UNION SELECT ..., ORDER BY / LIMIT)."
+      - "ON CONFLICT [target] DO NOTHING, or ON CONFLICT target DO UPDATE SET ... [WHERE ...] (without a target: error after parsing, SQLSTATE 42601); EXCLUDED is the proposed row, the table alias the existing one. One ON CONFLICT clause only. 19 adds ON CONFLICT target DO SELECT [FOR UPDATE ...] [WHERE ...] (needs RETURNING) - not covered yet."
+      - "OVERRIDING USER VALUE with a value for a GENERATED ALWAYS column: error on 11, the value is ignored on 18 (boundary not bisected)."
+      - "RETURNING returns the inserted rows; since 18 also old / new values (OLD.col, NEW.col, RETURNING WITH (OLD AS o, NEW AS n))."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-insert.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "INTO is optional. TOP (n) [PERCENT] limits the inserted rows (parentheses required). OUTPUT inserted.* [INTO table / @table_variable] returns the new rows; the source may be EXECUTE (the result of a procedure or a dynamic statement)."
+      - "No upsert clause (MERGE is dml.merge, see capability dml.upsert) and no RETURNING. Explicit identity values need SET IDENTITY_INSERT t ON (error 544 otherwise). At most 1000 rows per VALUES list (error 10738). An EXECUTE source allows neither OUTPUT (error 483) nor OPTION. DEFAULT VALUES may follow a column list. No WITH after the column list."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/insert-transact-sql" }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "INSERT OR ROLLBACK | ABORT | FAIL | IGNORE | REPLACE chooses the conflict handling; REPLACE = INSERT OR REPLACE. No DEFAULT inside VALUES (use DEFAULT VALUES or leave the column out)."
+      - "Upsert: ON CONFLICT [(target) [WHERE ...]] DO NOTHING | DO UPDATE SET ... [WHERE ...]; excluded.col is the proposed row. Before 3.35 one clause only and DO UPDATE needs a target; since 3.35 several clauses. A select that ends with a FROM clause needs a WHERE (WHERE true) before ON CONFLICT, otherwise ON is read as a join constraint (the loose grammar cannot tell). Since 3.35 only the last ON CONFLICT clause may omit the target."
+      - "RETURNING since 3.35 (no table.* there). VALUES rows may be followed by UNION / INTERSECT / EXCEPT; the source cannot be a parenthesized select."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_insert.html" }]
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "Rows of literals only (no expressions, no DEFAULT, no SET form for INSERT); without id the server generates one; a duplicate id is an error for INSERT (duplicate ids inside one INSERT are accepted). MVA and vector values are ( ... ) lists, JSON is a string; negative values in unsigned attributes wrap (-1 becomes 4294967295)."
+      - "OPTION name = value after VALUES (e.g. token_filter_options). INSERT / REPLACE into a sharded (distributed) table uses the same statement (not tested)."
+      - "INSERT into a table that does not exist creates it, with types guessed from the values (Buddy sidecar). Multi-vector values (float_vector_array, since 29.9) are written [[0.1, 0.2], [0.3, 0.4]]."
+      - "REPLACE replaces the whole document; REPLACE INTO t SET col = value WHERE id = n changes single attributes (partial replace). REPLACE INTO t [(cols)] SELECT ... copies rows (it returns a row of statistics). Both are answered by the Buddy sidecar; a partial replace of a missing id inserts it, and a non-literal value (SET a = 1 + 1) is accepted and stored truncated (1) - the grammar only allows literals. The WHERE condition must be id = n."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "Rows of literals only; the column list must contain id (an error otherwise). No SET form, no INSERT ... SELECT, no DEFAULT (2.2.11 and 3.9.1 alike). 2.2 also takes OPTION name = 'value' after VALUES (3.x: syntax error). Duplicate ids inside one INSERT are accepted."
+    sources: [{ evidence: tested }]
+
+setup:
+  mysql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x', UNIQUE KEY ua (a)) ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, a int) ENGINE=InnoDB"
+    - "CREATE TABLE td (id int AUTO_INCREMENT PRIMARY KEY, b varchar(10) DEFAULT 'x') ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "INSERT INTO t1 (id, a) VALUES (1, 1)"
+    - "INSERT INTO t2 (id, a) VALUES (50, 50)"
+    - "CREATE TABLE ts (id int PRIMARY KEY, a int)"
+    - "INSERT INTO ts VALUES (2, 2), (3, 3)"
+  mariadb:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x', UNIQUE KEY ua (a)) ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, a int) ENGINE=InnoDB"
+    - "CREATE TABLE td (id int AUTO_INCREMENT PRIMARY KEY, b varchar(10) DEFAULT 'x') ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "INSERT INTO t1 (id, a) VALUES (1, 1)"
+    - "INSERT INTO t2 (id, a) VALUES (50, 50)"
+  postgresql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int UNIQUE, b text DEFAULT 'x', g int GENERATED ALWAYS AS IDENTITY)"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, a int)"
+    - "CREATE TABLE td (id serial PRIMARY KEY, b text DEFAULT 'x')"
+    - "INSERT INTO t1 (id, a) VALUES (1, 1)"
+    - "INSERT INTO t2 (id, a) VALUES (50, 50)"
+    - "CREATE TABLE ts (id int PRIMARY KEY, a int)"
+    - "INSERT INTO ts VALUES (2, 2), (3, 3)"
+  sqlserver:
+    - "CREATE TABLE dbo.t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x', g int IDENTITY)"
+    - "CREATE TABLE dbo.t2 (id int PRIMARY KEY, a int)"
+    - "CREATE TABLE dbo.td (id int IDENTITY PRIMARY KEY, b varchar(10) DEFAULT 'x')"
+    - "INSERT INTO dbo.t1 (id, a) VALUES (1, 1)"
+    - "INSERT INTO dbo.t2 (id, a) VALUES (50, 50)"
+  sqlite:
+    - "CREATE TABLE t1 (id integer PRIMARY KEY, a int UNIQUE, b text DEFAULT 'x')"
+    - "CREATE TABLE t2 (id integer PRIMARY KEY, a int)"
+    - "INSERT INTO t1 (id, a) VALUES (1, 1)"
+    - "INSERT INTO t2 (id, a) VALUES (50, 50)"
+  manticore:
+    - "CREATE TABLE t1 (title text, a int, b string, tags multi, v float_vector knn_type='hnsw' knn_dims='2' hnsw_similarity='l2')"
+    - "CREATE TABLE t2 (title text, a int)"
+    - "INSERT INTO t1 (id, title, a) VALUES (1, 'x', 1)"
+  sphinx:
+    - "TRUNCATE RTINDEX probe_rt"
+    - "INSERT INTO probe_rt (id, title, n) VALUES (1, 'x', 1)"
+cleanup:
+  mysql: ["DROP TABLE IF EXISTS t1, t2, td, tp, ts"]
+  mariadb: ["DROP TABLE IF EXISTS t1, t2, td, tp"]
+  postgresql: ["DROP TABLE IF EXISTS t1, t2, td, ts"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.t1, dbo.t2, dbo.td"]
+  sqlite: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
+  manticore: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2", "DROP TABLE IF EXISTS tmv", "DROP TABLE IF EXISTS t_auto"]
+  sphinx: ["TRUNCATE RTINDEX probe_rt"]
+
+examples:
+  # --- basics ---------------------------------------------------------------------------------
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2), (3, 3)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 VALUES (2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT t2 (id, a) VALUES (2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: INSERT t2 (id, a) VALUES (2, 2)
+    expect: invalid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) VALUE (2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2), (3)
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) VALUES (3, 3)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1)
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (t2.id) VALUES (2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t1 AS x (id, a) VALUES (2, 2)
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 AS x (id, a) VALUES (2, 2)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+
+  # --- defaults -----------------------------------------------------------------------------------
+  - sql: INSERT INTO td (b) VALUES (DEFAULT)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, DEFAULT)
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: INSERT INTO td () VALUES ()
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO td VALUES ()
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO td DEFAULT VALUES
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: INSERT INTO t2 DEFAULT VALUES
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: INSERT INTO td DEFAULT VALUES
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO td (b) DEFAULT VALUES
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO td (b) DEFAULT VALUES
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: INSERT INTO t2 (a) DEFAULT VALUES
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: INSERT INTO td (b) VALUES (IGNORE)
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: INSERT INTO t1 () VALUES ()
+    expect: semantic-error
+    engines: { mysql: { since: "5.7" }, mariadb: {} }
+  - sql: INSERT INTO td (b) VALUES (IGNORE)
+    expect: valid
+    engines: { mariadb: {} }
+
+  # --- SET form, query sources ------------------------------------------------------------------
+  - sql: INSERT INTO t2 SET id = 2, a = 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t2 SET id = 2, a = 2
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 SET id = 50, a = 2 AS new ON DUPLICATE KEY UPDATE a = new.a
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: INSERT INTO t2 SET id = 50, a = 2 AS new ON DUPLICATE KEY UPDATE a = new.a
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {} }
+  - sql: INSERT INTO t2 (id, a) SELECT id + 100, a FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) (SELECT 2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) SELECT 2, 2 UNION SELECT 3, 3
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) TABLE ts
+    expect: valid
+    engines: { mysql: { since: "8.0.19" }, postgresql: {} }
+  - sql: INSERT INTO t2 (id, a) TABLE ts
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {} }
+  - sql: INSERT INTO t2 (id, a) TABLE ts ORDER BY id LIMIT 1
+    expect: valid
+    engines: { mysql: { since: "8.0.19" }, postgresql: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES ROW(2, 2) AS new ON DUPLICATE KEY UPDATE a = new.a
+    expect: invalid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: INSERT INTO t2 (id, a) VALUES ROW(2, 2), ROW(3, 3)
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: INSERT INTO t2 (id, a) VALUES ROW(2, 2), ROW(3, 3)
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {} }
+  - sql: WITH c AS (SELECT 2 AS id) INSERT INTO t2 (id, a) SELECT id, id FROM c
+    expect: valid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: WITH c AS (SELECT 2 AS id) INSERT INTO t2 (id, a) SELECT id, id FROM c
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t2 (id, a) WITH c AS (SELECT 2 AS id) SELECT id, id FROM c
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) WITH c AS (SELECT 2 AS id) SELECT id, id FROM c
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) SELECT id + 100, a FROM t1 FOR UPDATE
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: INSERT INTO t2 (id, a) (SELECT 2, 2)
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) (SELECT 5, 5) UNION (SELECT 6, 6)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (4, 4) UNION SELECT 5, 5
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (6, 6), (7, 7) ORDER BY 1 LIMIT 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: INSERT INTO t2 (id, a) EXEC ('SELECT 2, 2')
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) EXECUTE sp_executesql N'SELECT 2, 2'
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- options --------------------------------------------------------------------------------
+  - sql: INSERT LOW_PRIORITY INTO t2 VALUES (2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT HIGH_PRIORITY IGNORE INTO t2 VALUES (50, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT IGNORE INTO t2 VALUES (50, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT DELAYED INTO t2 VALUES (2, 2)
+    expect: valid
+    engines: { mysql: { since: "5.7" } }
+  - sql: INSERT DELAYED INTO t2 VALUES (2, 2)
+    expect: semantic-error
+    engines: { mysql: { until: "5.7" }, mariadb: {} }
+  - sql: INSERT INTO tp PARTITION (p0, p1) VALUES (2, 2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT OR IGNORE INTO t1 (id, a) VALUES (1, 1)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: INSERT OR REPLACE INTO t1 (id, a) VALUES (1, 1)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: INSERT OR ROLLBACK INTO t2 (id, a) VALUES (2, 2)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: INSERT OR IGNORE INTO t1 (id, a) VALUES (1, 1)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: INSERT TOP (1) INTO t2 (id, a) SELECT id + 100, a FROM t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT TOP 1 INTO t2 (id, a) SELECT id + 100, a FROM t1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t2 WITH (TABLOCK) (id, a) VALUES (2, 2)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) OPTION (MAXDOP 1)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t1 (id, a, g) OVERRIDING SYSTEM VALUE VALUES (2, 2, 100)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: INSERT INTO t1 (id, a, g) VALUES (2, 2, 100)
+    expect: semantic-error
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: INSERT INTO t1 (id, a) OVERRIDING USER VALUE VALUES (2, 2)
+    expect: valid
+    engines: { postgresql: {} }
+
+  # --- REPLACE ------------------------------------------------------------------------------------
+  - sql: REPLACE INTO t2 VALUES (50, 3)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: REPLACE t2 SET id = 50, a = 3
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: REPLACE LOW_PRIORITY INTO t2 (id, a) SELECT 2, 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: REPLACE INTO t2 VALUES (50, 3)
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+  - sql: REPLACE INTO t2 VALUES (50, 1) ON DUPLICATE KEY UPDATE a = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- ON DUPLICATE KEY UPDATE ------------------------------------------------------------------
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON DUPLICATE KEY UPDATE b = 'u'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t1 (id, a, b) VALUES (1, 1, 'n') ON DUPLICATE KEY UPDATE b = VALUES(b), a = a + 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t1 (id, a) SELECT 1, 1 ON DUPLICATE KEY UPDATE b = 'q'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t1 (id, a, b) VALUES (1, 1, 'n') AS new ON DUPLICATE KEY UPDATE b = new.b
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: INSERT INTO t1 (id, a, b) VALUES (1, 1, 'n') AS new (i, j, k) ON DUPLICATE KEY UPDATE b = k
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: INSERT INTO t1 (id, a, b) VALUES (1, 1, 'n') AS new ON DUPLICATE KEY UPDATE b = new.b
+    expect: invalid
+    engines: { mysql: { until: "8.0.19" }, mariadb: {} }
+  - sql: INSERT INTO t2 VALUES (50, 1) ON DUPLICATE KEY UPDATE a = DEFAULT
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON DUPLICATE KEY UPDATE a = 1
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+
+  # --- ON CONFLICT --------------------------------------------------------------------------------
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO NOTHING
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET b = EXCLUDED.b
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 AS x (id, a) VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET b = x.b || EXCLUDED.b WHERE x.a > 0
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT (a) WHERE a > 0 DO NOTHING
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT ON CONSTRAINT t1_pkey DO NOTHING
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET (a, b) = (EXCLUDED.a, 'q')
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO UPDATE SET b = 'z'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO UPDATE SET b = 'z'
+    expect: valid
+    engines: { sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO UPDATE SET b = 'z'
+    expect: invalid
+    engines: { sqlite: { until: "3.35" } }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT (id) DO NOTHING ON CONFLICT (a) DO NOTHING
+    expect: valid
+    engines: { sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT (id) DO NOTHING ON CONFLICT (a) DO NOTHING
+    expect: invalid
+    engines: { postgresql: {}, sqlite: { until: "3.35" } }
+  - sql: INSERT INTO t1 (id, a) SELECT id, a FROM t2 WHERE true ON CONFLICT DO NOTHING
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO NOTHING ON CONFLICT (a) DO NOTHING
+    expect: invalid
+    engines: { sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO NOTHING
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: REPLACE INTO t1 (id, a) VALUES (1, 1) ON CONFLICT DO NOTHING
+    expect: valid
+    engines: { sqlite: {} }
+
+  # --- RETURNING / OUTPUT -----------------------------------------------------------------------
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING *
+    expect: valid
+    engines: { mariadb: { since: "10.5" }, postgresql: {}, sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING id AS new_id, a * 2
+    expect: valid
+    engines: { mariadb: { since: "10.5" }, postgresql: {}, sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING id
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "10.5" }, sqlserver: {}, sqlite: { until: "3.35" } }
+  - sql: REPLACE INTO t2 (id, a) VALUES (50, 2) RETURNING id
+    expect: valid
+    engines: { mariadb: { since: "10.5" }, sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING (SELECT max(id) FROM t2)
+    expect: semantic-error
+    engines: { mariadb: { since: "10.5" } }
+  - sql: INSERT INTO t2 (id, a) SELECT id + 100, a FROM t2 RETURNING id
+    expect: valid
+    engines: { mariadb: { since: "10.5" }, postgresql: {}, sqlite: { since: "3.35" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING old.a, new.a
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING old.a, new.a
+    expect: semantic-error
+    engines: { postgresql: { until: "18" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING WITH (OLD AS o, NEW AS n) n.id
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: INSERT INTO t2 (id, a) VALUES (2, 2) RETURNING WITH (OLD AS o, NEW AS n) n.id
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: INSERT INTO t1 (id, a) OUTPUT inserted.id, inserted.g VALUES (2, 2)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t1 (id, a) OUTPUT inserted.id, inserted.a INTO t2 (id, a) VALUES (2, 2)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t1 (id, a) OUTPUT inserted.id, inserted.a INTO t2 (id, a) OUTPUT inserted.g VALUES (3, 3)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t1 (id, a) OUTPUT inserted.* INTO t2 (id, a) VALUES (2, 2)
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) OUTPUT inserted.id EXEC ('SELECT 2, 2')
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: INSERT INTO t2 (id, a) OUTPUT inserted.id VALUES (2, 2)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+
+  # --- Manticore / Sphinx --------------------------------------------------------------------------
+  - sql: INSERT INTO t1 (id, title, a) VALUES (2, 'x', 2), (3, 'y', 3)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (title, a) VALUES ('auto', 5)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, tags, v) VALUES (6, (1, 2, 3), (0.5, 0.5))
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (7, -1)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (1, 9)
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: REPLACE INTO t1 (id, title, a) VALUES (1, 'r', 1)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: REPLACE INTO t1 SET a = 7 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: REPLACE INTO t2 SELECT id, title, a FROM t1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO tmv (id, mv) VALUES (1, [[0.1, 0.2], [0.3, 0.4]]), (2, [])
+    expect: valid
+    engines: { manticore: { since: "29.9" } }
+    setup: { manticore: ["CREATE TABLE tmv (title text, mv float_vector_array knn_type='hnsw' knn_dims='2' hnsw_similarity='l2')"] }
+  - sql: INSERT INTO t_auto (id, a, s) VALUES (1, 5, 'x')
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (20, 20) OPTION token_filter_options = 'a'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: REPLACE INTO t2 (id, title, a) SELECT id, title, a FROM t1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: REPLACE INTO t1 SET a = 7 WHERE a = 1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (21, NULL)
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, tags) VALUES (22, [[1, 2]])
+    expect: invalid
+    engines: { manticore: { until: "29.9" } }
+  - sql: INSERT INTO t1 (id, a) VALUES (23, 23), (23, 24)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 SET id = 8, a = 8
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) SELECT 12, 12
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (11, DEFAULT)
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (17, 1 + 1)
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT t1 (id, a) VALUES (9, 9)
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO t1 (id, a) VALUES (13, 13) ON DUPLICATE KEY UPDATE a = 1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: INSERT INTO probe_rt (id, title, n) VALUES (2, 'x', 2), (3, 'y', 3)
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: REPLACE INTO probe_rt (id, title, n) VALUES (1, 'r', 1)
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: INSERT INTO probe_rt (title, n) VALUES ('auto', 5)
+    expect: semantic-error
+    engines: { sphinx: {} }
+  - sql: INSERT INTO probe_rt SET id = 8, n = 8
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: REPLACE INTO probe_rt SET n = 7 WHERE id = 1
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: INSERT INTO probe_rt (id, n) SELECT 12, 12
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: INSERT INTO probe_rt (id, title, n) VALUES (5, 'x', 5) OPTION token_filter_options = 'a'
+    expect: valid
+    engines: { sphinx: { until: "3" } }
+  - sql: INSERT INTO probe_rt (id, title, n) VALUES (5, 'x', 5) OPTION token_filter_options = 'a'
+    expect: invalid
+    engines: { sphinx: { since: "3" } }

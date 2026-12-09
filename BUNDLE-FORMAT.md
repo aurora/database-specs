@@ -52,4 +52,9 @@ Regexes follow a portable subset (README, "Regular expressions"; checked by `val
 Starting point for consumers. Top-level sections: `format_version`, `engines`, `protocols`, `lexical`,
 `capabilities`, `operations`, `queries` (each variant with its `sql` inlined), `syntax` (each grammar with its `ebnf`
 inlined), `keywords` (by engine, then version), `verification` (optional; test results, not needed at runtime).
-Field definitions: `schemas/*.schema.json` at this commit.
+Field definitions: `schemas/*.schema.json` at this commit. The grammars (`syntax.*.grammars.*.ebnf`) use the EBNF
+dialect described in README, "Syntax (EBNF)": W3C notation, version annotations `/* @since X */` / `/* @until X */`
+on the next item, the built-ins (`identifier`, `unreserved_identifier`, `word`, `string_literal`, `text_string`,
+`integer`, `number`, `expression`, `tokens`, `token`) and the exception `A - B`. A consumer that matches SQL against
+the grammars has to implement all of it: without the exception or the annotations it accepts statements the server
+rejects.

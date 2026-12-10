@@ -253,9 +253,10 @@ def validate(specs: Specs) -> list[str]:
                           + "; ".join(missing[:5]))
         used = used_patterns.setdefault(engine, set())
         won = winning_patterns.setdefault(engine, set())
-        compiled = compiled_patterns.setdefault(engine, [
-            (n, k, re.compile(fnmatch.translate(pat)).match)
-            for n, rule in enumerate(scope["rules"]) for k, pat in enumerate(rule["match"])])
+        if engine not in compiled_patterns:  # not setdefault: that would compile again for every inventory file
+            compiled_patterns[engine] = [(n, k, re.compile(fnmatch.translate(pat)).match)
+                                         for n, rule in enumerate(scope["rules"]) for k, pat in enumerate(rule["match"])]
+        compiled = compiled_patterns[engine]
         seen = seen_ids.setdefault(engine, set())  # most items repeat in every version: check each id once
         for item in doc["items"]:
             if item["id"] in seen:

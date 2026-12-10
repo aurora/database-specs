@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
 
 from .servers import Server, fetch_dicts
@@ -36,6 +37,24 @@ class Report:
 
     def failed(self):
         return [r for r in self.results if r.outcome == "fail"]
+
+
+KIND_ALIASES = {"capability": "probe", "case": "test"}
+
+
+def selected(only: list[str] | None, kind: str, item_id: str | None = None) -> bool:
+    """--only patterns: `kind` or `kind:id` (fnmatch, id without its `#...` suffix), e.g. `syntax:dml.update`,
+    `probe:dml.*`, `keywords`. Without an id, true when any pattern names the kind."""
+    if not only:
+        return True
+    base = item_id.split("#", 1)[0] if item_id is not None else None
+    for pattern in only:
+        kind_pat, _, id_pat = pattern.partition(":")
+        if not fnmatchcase(kind, KIND_ALIASES.get(kind_pat, kind_pat)):
+            continue
+        if not id_pat or base is None or fnmatchcase(base, id_pat):
+            return True
+    return False
 
 
 def _exec_all(conn, statements, count_sets: bool = False) -> int | tuple[int, int]:
@@ -81,8 +100,10 @@ def _cleanup(server: Server, statements):
 
 # --- probes -----------------------------------------------------------------
 
-def run_probes(specs: Specs, server: Server, report: Report):
+def run_probes(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     for cap_id, cap in sorted(specs.docs["capability"].items()):
+        if not selected(only, "probe", cap_id):
+            continue
         for probe in cap.get("probes", []):
             if server.engine not in probe["engines"] or not in_range(server.version, probe):
                 continue
@@ -367,8 +388,10 @@ def _missing_variant(specs: Specs, test: dict, server: Server) -> str | None:
     return None
 
 
-def run_tests(specs: Specs, server: Server, report: Report):
+def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     for test_id, test in sorted(specs.docs["test"].items()):
+        if not selected(only, "test", test_id):
+            continue
         if server.engine not in test["engines"]:
             continue
         if not in_range(server.version, test.get("versions", {}).get(server.engine, {})):
@@ -434,9 +457,11 @@ def run_tests(specs: Specs, server: Server, report: Report):
                           "fail" if problems else "pass", "; ".join(problems)))
 
 
-def run_syntax(specs: Specs, server: Server, report: Report):
+def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     """Each example: grammar (for the server's exact version) and server must agree with `expect`."""
     for syn_id, syn in sorted(specs.docs["syntax"].items()):
+        if not selected(only, "syntax", syn_id):
+            continue
         if server.engine not in syn["grammars"]:
             continue
         floor = syn["grammars"][server.engine].get("since")

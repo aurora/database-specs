@@ -71,11 +71,17 @@ TABLES THREADS TIMESTAMP TOKENIZE UINT UNFREEZE WEIGHT WITHIN
 """.split()
 
 
+_loaded: dict = {}
+
+
 def stored_files() -> dict[str, dict[str, dict]]:
-    """engine -> version -> document"""
+    """engine -> version -> document (each file parsed once per modification)"""
     out: dict[str, dict[str, dict]] = {}
     for path in sorted(KEYWORD_DIR.glob("*/*.yaml")):
-        doc = load_yaml(path)
+        key = (path, path.stat().st_mtime_ns)
+        if key not in _loaded:
+            _loaded[key] = load_yaml(path)
+        doc = _loaded[key]
         out.setdefault(doc["engine"], {})[doc["version"]] = doc
     return out
 

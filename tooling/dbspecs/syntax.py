@@ -24,6 +24,18 @@ def load_grammar(specs: Specs, syn_id: str, engine: str) -> Grammar:
     return _cache[key]
 
 
+def versioned_grammar(specs: Specs, syn_id: str, engine: str, version: str) -> Grammar:
+    """The grammar filtered for one version (cached alongside the parsed grammar)."""
+    base = load_grammar(specs, syn_id, engine)
+    key = (id(base), version)
+    if key not in _versioned:
+        _versioned[key] = (base, base.for_version(version))  # keep base alive: id() stays unique
+    return _versioned[key][1]
+
+
+_versioned: dict = {}
+
+
 def lexical_for(specs: Specs, engine: str) -> dict:
     return specs.get("lexical", specs.get("engine", engine)["lexical"])
 
@@ -31,7 +43,7 @@ def lexical_for(specs: Specs, engine: str) -> dict:
 def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: str) -> bool:
     syn = specs.get("syntax", syn_id)
     entry = syn["grammars"][engine]
-    g = load_grammar(specs, syn_id, engine).for_version(version)
+    g = versioned_grammar(specs, syn_id, engine, version)
     try:
         lexical = specs.get("lexical", entry["lexical"]) if entry.get("lexical") else lexical_for(specs, engine)
         tokens = tokenize(sql, lexical, entry.get("word_pattern"))

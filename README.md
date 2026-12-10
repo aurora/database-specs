@@ -115,6 +115,7 @@ uv run dbspecs build               # -> dist/db-specs.json, dist/syntax/index.ht
 uv run dbspecs coverage            # -> COVERAGE.md, dist/coverage.html
 uv run dbspecs test                # all targets in tests/targets.yaml
 uv run dbspecs test --target mysql-8.4 --target postgresql
+uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec, all targets, 4 at a time
 ```
 
 `show` resolves specs for one engine/version (capabilities, query variants, templates,

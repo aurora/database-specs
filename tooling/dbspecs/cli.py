@@ -36,11 +36,45 @@ def merge_verification() -> dict:
     return merged
 
 
+VALIDATED = ROOT / "dist" / ".validated"  # fingerprint of the tree the last successful validate saw
+
+
+def tree_fingerprint() -> str:
+    """Path, size and mtime of every source file validate reads (everything but dist/ and generated output)."""
+    import hashlib
+
+    h = hashlib.sha256()
+    for path in sorted(ROOT.rglob("*")):
+        rel = path.relative_to(ROOT)
+        if rel.parts[0] in ("dist", ".git", ".venv") or "__pycache__" in rel.parts or rel.name == "COVERAGE.md" \
+                or not path.is_file():
+            continue
+        st = path.stat()
+        h.update(f"{rel}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
+    return h.hexdigest()
+
+
+def validate_once(specs: Specs) -> list[str]:
+    """validate, skipped when the tree is unchanged since the last successful run."""
+    fingerprint = tree_fingerprint()
+    if VALIDATED.is_file() and VALIDATED.read_text(encoding="utf-8").strip() == fingerprint:
+        return []
+    errors = validate(specs)
+    if not errors:
+        VALIDATED.parent.mkdir(parents=True, exist_ok=True)
+        VALIDATED.write_text(fingerprint + "\n", encoding="utf-8")
+    return errors
+
+
 def cmd_validate(args) -> int:
+    fingerprint = tree_fingerprint()
     errors = validate(Specs.load())
     for e in errors:
         print(e)
     print(f"{len(errors)} problem(s)" if errors else "ok")
+    if not errors:
+        VALIDATED.parent.mkdir(parents=True, exist_ok=True)
+        VALIDATED.write_text(fingerprint + "\n", encoding="utf-8")
     return 1 if errors else 0
 
 
@@ -55,48 +89,82 @@ def cmd_build(args) -> int:
     return 0
 
 
+MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}
+
+
+def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[list[str], Report]:
+    """Run everything (or the --only selection) against one target; returns its output lines and results.
+    Writes dist/verification/<target>.json: replaced on a full run, merged into on a --only run."""
+    import time
+
+    from .runner import Result, selected
+
+    lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
+    report, version, started = Report(), "", time.monotonic()
+    try:
+        with running(target) as server:
+            version = server.version
+            lines.append(f"   server version {version}")
+            run_probes(specs, server, report, only)
+            run_tests(specs, server, report, only)
+            run_syntax(specs, server, report, only)
+            for kind, run in (("keywords", run_keywords), ("inventory", run_inventory),
+                              ("protocol", run_protocol), ("ident", run_identification)):
+                if selected(only, kind):
+                    run(specs, server, report)
+            report.results = [r for r in report.results if selected(only, r.kind, r.id)]
+            for r in report.results:
+                lines.append(f"   {MARKS.get(r.outcome, r.outcome)} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))
+    except Exception as exc:
+        lines.append(f"   FAIL could not start/connect: {exc}")
+        report.add(Result(target["id"], "", "target", target["id"], "fail", str(exc)))
+    lines.append(f"   ({time.monotonic() - started:.0f}s)")
+    path = VERIFICATION_DIR / f"{target['id']}.json"
+    part = report_json(report)
+    if only and path.is_file():  # keep the stored results outside the selection
+        old = json.loads(path.read_text(encoding="utf-8"))
+        kept = [r for r in old["results"]
+                if r["kind"] != "target" and not selected(only, r["kind"], r["id"])]
+        part["results"] = kept + part["results"]
+        version = version or old.get("version", "")
+    part.update({"target": target["id"], "engine": target["engine"], "version": version})
+    path.write_text(json.dumps(part, indent=2) + "\n", encoding="utf-8")
+    return lines, report
+
+
 def cmd_test(args) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     specs = Specs.load()
-    errors = validate(specs)
+    errors = validate_once(specs)
     if errors:
         print("\n".join(errors))
         return 1
     targets = select_targets(args.target, args.extended)
-    report = Report()
+    for target in targets:  # build missing images up front, not in parallel threads
+        if target.get("build"):
+            from .servers import build_image
+            build_image(target)
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
-    for target in targets:
-        print(f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})", flush=True)
-        n_before = len(report.results)
-        version = ""
-        try:
-            with running(target) as server:
-                print(f"   server version {server.version}", flush=True)
-                version = server.version
-                n = len(report.results)
-                run_probes(specs, server, report)
-                run_tests(specs, server, report)
-                run_syntax(specs, server, report)
-                run_keywords(specs, server, report)
-                run_inventory(specs, server, report)
-                run_protocol(specs, server, report)
-                run_identification(specs, server, report)
-                for r in report.results[n:]:
-                    mark = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}.get(r.outcome, r.outcome)
-                    print(f"   {mark} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))
-        except Exception as exc:
-            print(f"   FAIL could not start/connect: {exc}")
-            from .runner import Result
-            report.add(Result(target["id"], "", "target", target["id"], "fail", str(exc)))
-        part = report_json(Report(report.results[n_before:]))
-        part.update({"target": target["id"], "engine": target["engine"], "version": version})
-        (VERIFICATION_DIR / f"{target['id']}.json").write_text(json.dumps(part, indent=2) + "\n", encoding="utf-8")
+    reports = []
+    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        futures = [pool.submit(test_target, specs, t, args.only) for t in targets]
+        for future in as_completed(futures):
+            lines, report = future.result()
+            print("\n".join(lines), flush=True)
+            reports.append(report)
+    results = [r for rep in reports for r in rep.results]
+    failed = [r for r in results if r.outcome == "fail"]
     merged = merge_verification()
-    failed = report.failed()
-    print(f"\n{len(report.results)} result(s), {len(failed)} failed "
+    if failed:
+        print("\nfailed:")
+        for r in failed:
+            print(f"   {r.target:16} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))
+    print(f"\n{len(results)} result(s), {len(failed)} failed "
           f"({len(merged['targets'])} targets in {VERIFICATION.relative_to(ROOT)})")
     try:
         from .coverage import write_coverage
-        print(f"coverage -> {write_coverage(Specs.load()).relative_to(ROOT)}")
+        print(f"coverage -> {write_coverage(specs).relative_to(ROOT)}")
     except ImportError:
         pass
     return 1 if failed else 0
@@ -344,6 +412,10 @@ def main(argv=None) -> int:
     p = sub.add_parser("test", help="run probes and test cases against containers")
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets (older versions)")
+    p.add_argument("--only", action="append", metavar="KIND[:ID]",
+                   help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
+                        "keywords, inventory, protocol, ident; results are merged into the stored ones")
+    p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
     p = sub.add_parser("keywords", help="generate keywords/<engine>/<version>.yaml from the test targets")

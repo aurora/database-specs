@@ -30,6 +30,7 @@ uv run dbspecs validate     # schemas, cross references, offline grammar/example
 uv run dbspecs test         # real servers in containers (docker/podman); ~15 min for all targets
 uv run dbspecs test --target mariadb-10.6 --target postgresql   # subset: target id or engine
 uv run dbspecs test --target manticore --extended  # include tier: extended targets (older versions)
+uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec on every target, in parallel (minutes)
 uv run dbspecs build        # dist/db-specs.json + dist/syntax/ (railroad diagrams)
 uv run dbspecs keywords     # regenerate keywords/<engine>/<version>.yaml from the test targets
 uv run dbspecs coverage     # COVERAGE.md + dist/coverage.html (also written after every test run)
@@ -114,7 +115,12 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   entirely, say so explicitly (`status: unsupported`, or `not_applicable` in query contracts) so
   the matrix shows ➖ instead of a gap.
 - Test results are kept per target (`dist/verification/<target>.json`); a run with `--target`
-  only replaces those targets, the matrix uses the latest result of every target.
+  only replaces those targets, a run with `--only kind[:id]` (fnmatch: `syntax:dml.*`, `probe:dml.returning`,
+  `test:ddl-*`, `keywords`, `inventory`, `protocol`, `ident`) only replaces those results; the matrix uses the
+  latest result of every target. After changing one spec, test it with `--extended --only` on all targets (syntax
+  results are keyed by example position, so rerun the whole spec, never part of its targets alone); a full
+  `test --extended` is due after changes to the runner, targets, lexical specs or keyword lists. `-j N` tests N
+  targets at once (each is a container; SQL Server needs about 2 GB).
 - **Derived engines** get their own files; `extends` is lineage only, nothing is inherited.
 - **A new engine on a shared wire protocol** (TiDB, SingleStore, ... on `mysql`) gets a place in
   that protocol's `detection_order` (README, "Engine detection"): no earlier engine's pattern may

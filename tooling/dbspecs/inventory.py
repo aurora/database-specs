@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import fnmatch
+from functools import lru_cache
 import re
 import urllib.request
 from pathlib import Path
@@ -1021,13 +1022,19 @@ AUTO_KEYWORDS = {"match": ["kw:*"], "status": "covered", "specs": ["keywords:key
                  "reason": "listed in keywords/<engine>/<version>.yaml"}
 
 
+@lru_cache(maxsize=None)
+def _rule_regex(patterns: tuple[str, ...]):
+    """Scope rules are the same for every version of an engine: compile each once."""
+    return re.compile("|".join(f"(?:{fnmatch.translate(p)})" for p in patterns))
+
+
 def classify(inventory: dict, scope: dict | None, keyword_doc: dict | None) -> dict[str, dict | None]:
     """item id -> first matching scope rule (None = unclassified). Keywords contained in the
     engine's keyword file are covered without a rule."""
     rules = (scope or {}).get("rules", [])
     known = set((keyword_doc or {}).get("reserved", [])) | set((keyword_doc or {}).get("nonreserved", []))
     # one regex per rule (patterns joined), compiled once: inventories have thousands of items
-    compiled = [(re.compile("|".join(f"(?:{fnmatch.translate(p)})" for p in r["match"])), r) for r in rules]
+    compiled = [(_rule_regex(tuple(r["match"])), r) for r in rules]
     out = {}
     for it in inventory["items"]:
         rule = next((r for rx, r in compiled if rx.match(it["id"])), None)

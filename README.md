@@ -123,3 +123,8 @@ version-filtered grammars, a full `profile`), as text or `--json`; see `dbspecs 
 `test` starts a throw-away container per target, runs every capability probe (a probe must
 succeed exactly when the capability is declared supported/partial) and every test case, and
 writes `dist/verification.json`, which `build` embeds into the bundle.
+
+## License
+
+MIT, see [LICENSE](LICENSE). This covers the specs, the bundle built from them and the tooling. Links to vendor
+documentation in `sources` point to material under its own terms; none of it is copied here.

@@ -2,6 +2,8 @@
 name = "dbspecs"
 version = "0.1.0"
 description = "Validation, build and integration-test tooling for the database specifications"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0",

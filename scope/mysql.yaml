@@ -221,8 +221,8 @@ rules:
     status: covered
     specs: ["syntax:dml.insert"]
   - match: ["sql:update_stmt: *", "sql:update: *", "sql:opt_low_priority: *", "help:Data Manipulation: UPDATE"]
-    status: planned
-    roadmap: dml.update
+    status: covered
+    specs: ["syntax:dml.update"]
   - match: ["sql:delete_stmt: *", "sql:delete: *", "sql:single_multi: *", "sql:opt_delete_option*", "help:Data Manipulation: DELETE"]
     status: planned
     roadmap: dml.delete

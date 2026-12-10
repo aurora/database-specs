@@ -69,8 +69,13 @@ time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? ( string_literal | number | '(' 
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
-index_hint ::= ( 'USE' | 'IGNORE' | 'FORCE' ) ( 'INDEX' | 'KEY' ) ( 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' ) )?
-               '(' ( identifier ( ',' identifier )* )? ')'
+/* an empty list only for USE */
+index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+
+index_or_key ::= 'INDEX' | 'KEY'
+
+index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
 
 /* CROSS / INNER / plain JOIN take an optional condition, or a nested join (t1 JOIN t2 JOIN t3 ON ... ON ...); outer
    joins need ON or USING; no FULL JOIN */

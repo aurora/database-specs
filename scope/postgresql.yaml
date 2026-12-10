@@ -327,10 +327,13 @@ rules:
     status: covered
     specs: ["syntax:dml.insert"]
   - match: ["sql:UpdateStmt: *", "sql:set_clause: *", "docs:SQL Commands: UPDATE"]
-    status: planned
-    roadmap: dml.update
-    reason: "Full syntax planned; operation:dml.update-row generates the single-row form."
-  - match: ["sql:DeleteStmt: *", "sql:using_clause: *", "sql:where_or_current_clause: *", "docs:SQL Commands: DELETE"]
+    status: covered
+    specs: ["syntax:dml.update"]
+  - match: ["sql:where_or_current_clause: *"]
+    status: covered
+    specs: ["syntax:dml.update"]
+    reason: "WHERE / WHERE CURRENT OF, shared by UPDATE and DELETE; dml.delete (planned) will describe it for DELETE."
+  - match: ["sql:DeleteStmt: *", "sql:using_clause: *", "docs:SQL Commands: DELETE"]
     status: planned
     roadmap: dml.delete
     reason: "Full syntax planned; operation:dml.delete-row generates the single-row form."

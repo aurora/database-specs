@@ -132,9 +132,8 @@ rules:
     status: covered
     specs: ["syntax:dml.insert"]
   - match: ["sql:cmd: <with> UPDATE *", "sql:setlist: *", "docs:SQL language: UPDATE"]
-    status: planned
-    roadmap: dml.update
-    reason: "Full syntax planned; operation:dml.update-row generates the single-row form. UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (Debian builds 3.27 - 3.46 have it, the 3.53 builds tested do not; see the condition of the item)."
+    status: covered
+    specs: ["syntax:dml.update"]
   - match: ["sql:cmd: <with> DELETE *", "docs:SQL language: DELETE"]
     status: planned
     roadmap: dml.delete

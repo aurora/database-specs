@@ -1,0 +1,42 @@
+/* SQLite - UPDATE (3.27 - 3.x): WITH, UPDATE OR <conflict>, INDEXED BY, SET with single and multi-column assignments,
+   FROM (3.33), WHERE, RETURNING (3.35), and ORDER BY / LIMIT - the last two only in builds with
+   SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds in the python images have it, the default build does not; the
+   grammar cannot tell builds apart). Expressions are loose. Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= with_clause? 'UPDATE' ( 'OR' conflict_resolution )? table_name ( 'AS' unreserved_identifier )?
+              ( 'INDEXED' 'BY' identifier | 'NOT' 'INDEXED' )? set_clause /* @since 3.33 */ from_clause?
+              ( 'WHERE' expr )? /* @since 3.35 */ returning? ( order_clause? limit_clause )?
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 3.35 */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+
+conflict_resolution ::= 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE'
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* columns unqualified; no DEFAULT; a column assigned twice keeps the last value */
+set_clause ::= 'SET' assignment ( ',' assignment )*
+
+assignment ::= ( identifier | column_list ) '=' expr
+
+from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'RETURNING' | 'ORDER' | 'LIMIT' ) | ',' )+
+
+returning ::= 'RETURNING' returning_item ( ',' returning_item )*
+
+/* no table.* wildcards */
+returning_item ::= '*' | ( expr - ( unreserved_identifier '.' '*' ) ) ( 'AS'? unreserved_identifier )?
+
+/* ORDER BY only together with LIMIT (without it: error at prepare time) */
+order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
+
+limit_clause ::= 'LIMIT' expr ( ( 'OFFSET' | ',' ) expr )?
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+
+clause_keyword ::= 'SET' | 'FROM' | 'WHERE' | 'RETURNING' | 'AS' | 'ORDER' | 'LIMIT' | 'OFFSET' | 'ASC' | 'DESC' | 'DEFAULT'

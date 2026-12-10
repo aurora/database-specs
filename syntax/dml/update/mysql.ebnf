@@ -1,0 +1,68 @@
+/* MySQL - UPDATE (5.6 - 9.x): single-table UPDATE with ORDER BY / LIMIT, multi-table UPDATE over a join, WITH (8.0).
+   The table references follow dml.select (derived tables loose; JSON_TABLE and TABLESAMPLE not described); expressions
+   are loose (any tokens up to the next clause keyword). Built-ins: identifier, unreserved_identifier, integer, token,
+   tokens. */
+
+statement ::= /* @since 8.0 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'? ( single_table | multi_table )
+
+with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+/* ORDER BY / LIMIT only for a single table; LIMIT takes a count only (no offset) */
+single_table ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint* set_clause where_clause?
+                 order_clause? ( 'LIMIT' limit_value )?
+
+/* several tables (comma list or joins); every table in the SET list is updated. ORDER BY / LIMIT are parsed and
+   rejected (error 1221), except in 8.0.30 - 8.0.33, which accept and apply them */
+multi_table ::= table_reference ( ',' table_reference )* set_clause where_clause? order_clause? ( 'LIMIT' limit_value )?
+
+table_reference ::= table_factor join*
+
+table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint*
+               | /* @since 8.0.14 */ 'LATERAL'? '(' tokens ')' 'AS'? unreserved_identifier /* @since 8.0 */ column_list?
+               | '(' table_reference ( ',' table_reference )* ')'
+               | '{' 'OJ' table_reference '}'
+
+/* as in dml.select: nested joins, STRAIGHT_JOIN ... USING and NATURAL INNER JOIN since 8.0 */
+join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | /* @since 8.0 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
+       | 'STRAIGHT_JOIN' table_factor ( 'ON' expr | /* @since 8.0 */ ( 'USING' column_list ) )?
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
+       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | /* @since 8.0 */ 'INNER' )? 'JOIN' table_factor
+
+join_condition ::= 'ON' expr | 'USING' column_list
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+/* an empty list only for USE */
+index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+
+index_or_key ::= 'INDEX' | 'KEY'
+
+index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* single-table UPDATE: assignments run left to right, a later one sees the earlier result (multi-table: order not
+   guaranteed); a column may be assigned twice. := works as = */
+set_clause ::= 'SET' assignment ( ',' assignment )*
+
+assignment ::= column ( '=' | ':' '=' ) ( 'DEFAULT' | expr - 'IGNORE' )
+
+column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+where_clause ::= 'WHERE' expr
+
+order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
+
+limit_value ::= integer | '?' | identifier
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
+
+clause_keyword ::= 'SET' | 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
+                 | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO'

@@ -1,0 +1,33 @@
+/* Manticore - UPDATE (25 - 32.x): in-place update of attributes of a real-time or plain table. Values are literals
+   (no expressions), WHERE is required and is the filter of a SELECT (MATCH(), id = n, id IN (...), comparisons; see
+   query.fulltext-select). Built-ins: identifier, integer, number, string_literal, token, tokens. */
+
+statement ::= 'UPDATE' target 'SET' assignment ( ',' assignment )* 'WHERE' condition option_clause?
+
+/* several tables at once, or one disk chunk of a real-time table: t.0 (like the server, the tokenizer reads .0 as one
+   number) */
+target ::= table_name ( ',' table_name )*
+         | table_name number
+
+/* cluster:table addresses a table of a replication cluster */
+table_name ::= ( identifier ':' )? identifier
+
+/* full-text fields cannot be updated (use REPLACE); a JSON attribute takes a new document as a string, a path into it
+   (j.k, j['k'], j.k[0]) a number */
+assignment ::= identifier '=' value
+             | identifier ( '.' identifier | '[' tokens ']' )+ '=' '-'? number
+
+/* MVA and float_vector as ( ... ), multi-vector values (float_vector_array, 29.9+) as [[...], [...]]; an attribute
+   with a KNN index cannot be updated */
+value ::= '-'? number | string_literal | '(' ( '-'? number ( ',' '-'? number )* )? ')'
+        | /* @since 29.9 */ ( '[' ( vector ( ',' vector )* )? ']' )
+
+vector ::= '[' ( '-'? number ( ',' '-'? number )* )? ']'
+
+/* the WHERE clause of a SELECT: no ORDER BY / LIMIT, no top-level commas */
+condition ::= ( '(' tokens? ')' | token - ( 'OPTION' | 'ORDER' | 'LIMIT' ) )+
+
+/* e.g. ignore_nonexistent_columns = 1 (skip unknown attributes instead of failing), strict = 1 */
+option_clause ::= 'OPTION' option ( ',' option )*
+
+option ::= identifier '=' ( number | identifier | string_literal )

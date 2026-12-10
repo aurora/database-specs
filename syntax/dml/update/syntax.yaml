@@ -1,0 +1,610 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: dml.update
+title: UPDATE
+description: >
+  Changing rows: single-table UPDATE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table updates over
+  joins, FROM, TOP, OUTPUT / RETURNING, conflict resolution) and the literal-only attribute updates of Manticore and
+  Sphinx. Expressions are loose (any tokens up to the next clause keyword); the table references after FROM / in a join
+  follow dml.select (derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
+  RETURNING / OUTPUT are also the capabilities dml.returning / dml.output-clause.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "Single-table form: UPDATE [LOW_PRIORITY] [IGNORE] t [AS alias] SET ... [WHERE ...] [ORDER BY ...] [LIMIT n] - LIMIT takes a count only, no offset. Multi-table form: UPDATE t1, t2 / t1 JOIN t2 ON ... SET t1.a = ..., t2.b = ... [WHERE ...]; ORDER BY / LIMIT are then error 1221, except in 8.0.30 - 8.0.33, which accept and apply them (8.0.29, 8.0.34 and 8.1.0 reject them again; observed)."
+      - "Single-table form: assignments run left to right and see the values assigned before them (SET a = a + 1, b = a); for the multi-table form the order is not guaranteed. A column may be assigned twice. := works like =. A subquery may not read the table being updated (error 1093); wrap it in a derived table."
+      - "WITH ... UPDATE since 8.0. No RETURNING, no FROM, no (a, b) = (...) assignments; a derived table cannot be the target (error 1288). Joined tables as in dml.select: LATERAL derived tables since 8.0.14, nested joins since 8.0; JSON_TABLE (8.0) is accepted by the server but not described."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/update.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL, with two differences: the multi-table form also takes ORDER BY / LIMIT, and a subquery may read the table being updated (MySQL: error 1093)."
+      - "WITH ... UPDATE since 12.3 (12.0 - 12.2 and earlier: syntax error, observed 12.0.2 / 12.1.2 / 12.2.2). No RETURNING for UPDATE."
+      - "Assignments run left to right unless sql_mode contains SIMULTANEOUS_ASSIGNMENT (since 10.3.5): then every assignment sees the old values (SET a = 20, b = a sets b to the old a). SET a = IGNORE leaves the column unchanged."
+      - "FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; single table only, before the alias) updates only that part of each row's period and inserts the remaining parts as new rows. JSON_TABLE (10.6) and FOR SYSTEM_TIME are not described."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/update/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "UPDATE [ONLY] t [*] [[AS] alias] SET ... [FROM other tables] [WHERE ... | WHERE CURRENT OF cursor] [RETURNING ...]; joined tables go into FROM, the join condition into WHERE. No ORDER BY / LIMIT / GROUP BY (also not after FROM): restrict by a subquery on a key (or ctid)."
+      - "Target columns are never qualified (SET t.a = 1 is read as field a of a composite column t: error). (a, b) = (1, 2), ROW(...) or a sub-select assign several columns; a single column in parentheses needs ROW or a sub-select. A column may be assigned once only; a generated column only to DEFAULT."
+      - "RETURNING returns the new rows; since 18 also old values (OLD.col, NEW.col, RETURNING WITH (OLD AS o, NEW AS n))."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-update.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "UPDATE [TOP (n) [PERCENT]] target [WITH (hints)] SET ... [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF cursor] [OPTION (...)]. The target takes no alias; to update through a join, name the alias of FROM as the target (UPDATE x SET ... FROM t AS x JOIN ...)."
+      - "Compound assignments (SET a += 1), col.WRITE(value, offset, length) for (max) columns, and SET @v = col = expr (stores the new value in a variable). OUTPUT inserted.col / deleted.col return new and old values. No ORDER BY / LIMIT, no RETURNING, no (a, b) = (...)."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/update-transact-sql" }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "UPDATE [OR ROLLBACK | ABORT | FAIL | IGNORE | REPLACE] t [AS alias] [INDEXED BY i | NOT INDEXED] SET ... [FROM ...] [WHERE ...] [RETURNING ...]. FROM since 3.33 (documented; 3.27.2: syntax error, 3.34.1: works), RETURNING since 3.35."
+      - "Columns unqualified, no DEFAULT; (a, b) = (1, 2) works. RETURNING takes no table.* wildcards. WITH ... AS [NOT] MATERIALIZED since 3.35."
+      - "ORDER BY / LIMIT [OFFSET] exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not (PRAGMA compile_options shows it). ORDER BY needs LIMIT. The examples leave these forms out, because a version range cannot express a build option."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_update.html" }]
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "Updates attributes in place: numbers, strings, MVA lists and float_vector values ( ... ), JSON (a whole document as a string, or a number at a path such as j.k), multi-vector values (29.9+). Values are literals only (SET a = a + 1 is a syntax error); full-text fields and attributes with a KNN index cannot be updated (use REPLACE)."
+      - "Targets: one table, several tables (UPDATE t1, t2 SET ...: each table that has the attributes), or one disk chunk of a real-time table (UPDATE t.0 SET ...)."
+      - "WHERE is required (UPDATE without it is a syntax error) and takes the filter of a SELECT, including MATCH(); no ORDER BY / LIMIT. An unknown attribute is an error unless OPTION ignore_nonexistent_columns = 1; option values may be numbers, names or strings."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "As Manticore for numeric, MVA and JSON attributes; WHERE is required, values are literals, full-text fields are not attributes. Several indexes may be listed (UPDATE i1, i2 SET ...)."
+      - "2.2 updates numbers only (also at a JSON path). Since 3 also string attributes, whole JSON documents and strings at a JSON path, and BULK UPDATE idx (id, attr, ...) VALUES (id, value, ...), ... (observed 2.2.11 / 3.9.1)."
+    sources: [{ evidence: tested }]
+
+setup:
+  mysql: &my_setup
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x') ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b')"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  mariadb: *my_setup
+  postgresql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b text DEFAULT 'x')"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int)"
+    - { sql: "CREATE TABLE tg (id int PRIMARY KEY, a int, g int GENERATED ALWAYS AS (a * 2) STORED)", since: "12" }
+    - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b')"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  sqlserver:
+    - "CREATE TABLE dbo.t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x', s varchar(max), g geometry)"
+    - "CREATE TABLE dbo.t2 (id int PRIMARY KEY, t1_id int, c int)"
+    - "INSERT INTO dbo.t1 (id, a, b, s) VALUES (1, 1, 'a', 'abc'), (2, 2, 'b', 'def')"
+    - "INSERT INTO dbo.t2 VALUES (1, 1, 10)"
+  sqlite:
+    - "CREATE TABLE t1 (id integer PRIMARY KEY, a int, b text DEFAULT 'x', u int UNIQUE)"
+    - "CREATE TABLE t2 (id integer PRIMARY KEY, t1_id int, c int)"
+    - "INSERT INTO t1 VALUES (1, 1, 'a', 1), (2, 2, 'b', 2)"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  manticore:
+    - "CREATE TABLE t1 (title text, a int, b string, tags multi, j json, f float)"
+    - "CREATE TABLE t2 (title text, a int)"
+    - "INSERT INTO t1 (id, title, a, b, tags, j) VALUES (1, 'x', 1, 's', (1, 2), '{\"k\": 1}'), (2, 'y', 2, 't', (3), '{}')"
+  sphinx:
+    - "TRUNCATE RTINDEX probe_rt"
+    - "INSERT INTO probe_rt (id, title, n, s, j) VALUES (1, 'x', 1, 'a', '{\"k\": 1}')"
+cleanup:
+  mysql: &my_cleanup ["DROP TABLE IF EXISTS t1, t2, tp, tpr"]
+  mariadb: *my_cleanup
+  postgresql: ["DROP TABLE IF EXISTS t1, t2, tg"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.t1, dbo.t2"]
+  sqlite: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
+  manticore: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2", "DROP TABLE IF EXISTS tmv", "DROP TABLE IF EXISTS tmk", "DROP TABLE IF EXISTS tv"]
+  sphinx: ["TRUNCATE RTINDEX probe_rt"]
+
+examples:
+  # --- basics ---------------------------------------------------------------------------------
+  - sql: UPDATE t1 SET a = 5 WHERE id = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: UPDATE t1 SET a = a + 1, b = 'z'
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: UPDATE t1 SET b = DEFAULT
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: UPDATE t1 SET b = DEFAULT
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: UPDATE t1 SET
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: UPDATE t1 a = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: UPDATE t1 SET a = 1 WHERE id = 1 WHERE id = 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: UPDATE t1 SET t1.a = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: UPDATE t1 SET t1.a = 1
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET t1.a = 1
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: UPDATE t1 SET a = 1, a = 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlite: {} }
+  - sql: UPDATE t1 SET a = 1, a = 2
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET a := 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 SET a := 1
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- aliases --------------------------------------------------------------------------------
+  - sql: UPDATE t1 AS x SET a = 2 WHERE x.id = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: UPDATE t1 x SET a = 2
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: UPDATE t1 AS x SET a = 2
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: UPDATE x SET a = 2 FROM t1 AS x WHERE x.id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- multi-column assignment ----------------------------------------------------------------
+  - sql: UPDATE t1 SET (a, b) = (1, 'z')
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: UPDATE t1 SET (a, b) = (1, 'z')
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: UPDATE t1 SET (a, b) = ROW(1, 'z')
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET (a, b) = (SELECT c, 'q' FROM t2 WHERE t2.t1_id = t1.id)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET (a) = (1)
+    expect: semantic-error
+    engines: { postgresql: {} }
+
+  # --- subqueries -----------------------------------------------------------------------------
+  - sql: UPDATE t1 SET a = (SELECT MAX(c) FROM t2)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: UPDATE t1 SET a = (SELECT MAX(a) FROM t1)
+    expect: semantic-error
+    engines: { mysql: {} }
+  - sql: UPDATE t1 SET a = (SELECT MAX(a) FROM t1)
+    expect: valid
+    engines: { mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+
+  # --- ORDER BY / LIMIT -----------------------------------------------------------------------
+  - sql: UPDATE t1 SET a = 1 ORDER BY id DESC LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 SET a = 1 ORDER BY id DESC LIMIT 1
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, manticore: {} }
+  - sql: UPDATE t1 SET a = 1 LIMIT 1, 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 SET a = 1 LIMIT 1 OFFSET 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE TOP (1) t1 SET a = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: UPDATE TOP 1 t1 SET a = 1
+    expect: invalid
+    engines: { sqlserver: {} }
+
+  # --- multi-table / FROM ---------------------------------------------------------------------
+  - sql: UPDATE t1, t2 SET t1.a = t2.c WHERE t1.id = t2.t1_id
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 JOIN t2 ON t1.id = t2.t1_id SET t1.a = t2.c, t2.c = 0
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 LEFT JOIN t2 ON t1.id = t2.t1_id SET t1.a = 0 WHERE t2.id IS NULL
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1, t2 SET t1.a = 1
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: UPDATE t1 JOIN t2 ON t1.id = t2.t1_id SET a = 1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1, t2 SET t1.a = 1 ORDER BY t1.id LIMIT 1
+    expect: semantic-error
+    engines: { mysql: { until: "8.0.30" } }
+  - sql: UPDATE t1, t2 SET t1.a = 1 ORDER BY t1.id LIMIT 1
+    expect: valid
+    engines: { mysql: { since: "8.0.30", until: "8.0.34" }, mariadb: {} }
+    notes: ["MySQL 8.0.30 - 8.0.33 accept the form and apply ORDER BY / LIMIT (observed 8.0.30 / 8.0.33 on three rows)."]
+  - sql: UPDATE t1, t2 SET t1.a = 1 ORDER BY t1.id LIMIT 1
+    expect: semantic-error
+    engines: { mysql: { since: "8.0.34" } }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 WHERE t1.id = t2.t1_id
+    expect: valid
+    engines: { postgresql: {}, sqlite: { since: "3.33" } }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 WHERE t1.id = t2.t1_id
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlite: { until: "3.33" } }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 JOIN t2 AS y ON y.id = t2.id WHERE t1.id = t2.t1_id
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET a = t2.c FROM t1 JOIN t2 ON t1.id = t2.t1_id
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: UPDATE (SELECT * FROM t1) d SET d.a = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+
+  - sql: UPDATE t1 JOIN (SELECT 1 AS id) d ON t1.id = d.id SET t1.a = 3
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 JOIN (SELECT 1) d (id) ON t1.id = d.id SET t1.a = 3
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "11.7" } }
+  - sql: UPDATE t1 JOIN (SELECT 1) d (id) ON t1.id = d.id SET t1.a = 3
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "11.7" } }
+  - sql: UPDATE t1 JOIN LATERAL (SELECT t1.a + 1 AS x) d ON TRUE SET t1.a = d.x
+    expect: valid
+    engines: { mysql: { since: "8.0.14" } }
+  - sql: UPDATE t1 JOIN LATERAL (SELECT t1.a + 1 AS x) d ON TRUE SET t1.a = d.x
+    expect: invalid
+    engines: { mysql: { until: "8.0.14" }, mariadb: {} }
+  - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {} }
+  - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: UPDATE { OJ t1 LEFT JOIN t2 ON t1.id = t2.t1_id } SET t1.a = 6
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 WHERE t1.id = t2.t1_id ORDER BY 1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 LIMIT 1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 GROUP BY 1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET a = t2.c FROM t2 WHERE t1.id = t2.t1_id RETURNING t1.id, t2.c
+    expect: valid
+    engines: { postgresql: {} }
+
+  # --- WITH -----------------------------------------------------------------------------------
+  - sql: WITH c AS (SELECT 1 AS id) UPDATE t1 JOIN c ON t1.id = c.id SET a = 9
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "12.3" } }
+  - sql: WITH c AS (SELECT 1 AS id) UPDATE t1 JOIN c ON t1.id = c.id SET a = 9
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "12.3" } }
+  - sql: WITH c AS (SELECT 1 AS id) UPDATE t1 SET a = 9 FROM c WHERE t1.id = c.id
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: WITH c AS (SELECT 1 AS id) UPDATE t1 SET b = 'w' WHERE id IN (SELECT id FROM c)
+    expect: valid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: WITH c AS (SELECT id, a FROM t1) UPDATE c SET a = 3
+    expect: valid
+    engines: { sqlserver: {} }
+
+  - sql: WITH c AS (SELECT 1 AS id) UPDATE t1 SET a = 9 WHERE id IN (SELECT id FROM c)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "12.3" } }
+  - sql: WITH c AS (SELECT 1 AS id) UPDATE t1 SET a = 9 WHERE id IN (SELECT id FROM c)
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "12.3" } }
+  - sql: WITH c AS MATERIALIZED (SELECT 1 AS id) UPDATE t1 SET b = 'w' WHERE id IN (SELECT id FROM c)
+    expect: valid
+    engines: { postgresql: { since: "12" }, sqlite: { since: "3.35" } }
+  - sql: WITH c AS NOT MATERIALIZED (SELECT 1 AS id) UPDATE t1 SET b = 'w' WHERE id IN (SELECT id FROM c)
+    expect: invalid
+    engines: { postgresql: { until: "12" }, sqlite: { until: "3.35" } }
+
+  # --- options, hints, partitions -------------------------------------------------------------
+  - sql: UPDATE LOW_PRIORITY IGNORE t1 SET a = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE tp PARTITION (p0) SET a = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 USE INDEX (PRIMARY) SET a = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 USE INDEX FOR ORDER BY (PRIMARY) SET a = 1 ORDER BY id LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 USE INDEX () SET a = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 FORCE INDEX () SET a = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 SET a = 1 WHERE a = 1 INTO @x
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE t1 SET a = IGNORE WHERE id = 1
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: UPDATE t1 SET a = IGNORE WHERE id = 1
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: UPDATE tpr FOR PORTION OF p FROM '2000-01-01' TO '2001-01-01' SET id = 2
+    expect: valid
+    engines: { mariadb: { since: "10.4" } }
+    setup: { mariadb: ["CREATE TABLE tpr (id int, s date, e date, PERIOD FOR p (s, e))", "INSERT INTO tpr VALUES (1, '1999-01-01', '2002-01-01')"] }
+  - sql: UPDATE tpr FOR PORTION OF p FROM '2000-01-01' TO '2001-01-01' SET id = 2
+    expect: invalid
+    engines: { mariadb: { until: "10.4" }, mysql: {} }
+  - sql: UPDATE tpr AS x FOR PORTION OF p FROM '2000-01-01' TO '2001-01-01' SET id = 3
+    expect: invalid
+    engines: { mariadb: {} }
+    setup: { mariadb: [{ sql: "CREATE TABLE tpr (id int, s date, e date, PERIOD FOR p (s, e))", since: "10.4" }] }
+  - sql: UPDATE t1 SET a = 1 WHERE id = 1 FOR UPDATE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: UPDATE ONLY t1 SET a = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE ONLY (t1) SET a = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET a = 1 WHERE id = 1 FOR UPDATE
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 * SET a = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE OR IGNORE t1 SET u = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE t1 SET u = 2 WHERE id = 1
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: UPDATE OR REPLACE t1 SET u = 2 WHERE id = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE OR ROLLBACK t1 SET a = 3
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE OR ABORT t1 SET a = 3
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE OR FAIL t1 SET a = 3
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE OR IGNORE t1 SET a = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  - sql: UPDATE t1 INDEXED BY sqlite_autoindex_t1_1 SET b = 'i' WHERE u = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE t1 NOT INDEXED SET b = 'n'
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: UPDATE t1 WITH (ROWLOCK) SET a = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: UPDATE t1 SET a = 1 OPTION (MAXDOP 1)
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- RETURNING / OUTPUT ---------------------------------------------------------------------
+  - sql: UPDATE t1 SET a = 1 RETURNING *
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: UPDATE t1 SET b = 'r' RETURNING *
+    expect: valid
+    engines: { sqlite: { since: "3.35" } }
+  - sql: UPDATE t1 SET b = 'r' RETURNING *
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: { until: "3.35" } }
+  - sql: UPDATE t1 SET a = 1 RETURNING old.a, new.a
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: UPDATE t1 SET a = 1 RETURNING old.a, new.a
+    expect: semantic-error
+    engines: { postgresql: { until: "18" } }
+  - sql: UPDATE t1 SET a = 1 RETURNING WITH (OLD AS o, NEW AS n) o.a, n.a
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: UPDATE t1 SET a = 1 RETURNING WITH (OLD AS o, NEW AS n) o.a, n.a
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+  - sql: UPDATE t1 SET b = 'r' RETURNING t1.*
+    expect: invalid
+    engines: { sqlite: { since: "3.35" } }
+  - sql: "UPDATE t1 SET a = 1 OUTPUT inserted.a INTO #t OUTPUT deleted.a WHERE id = 1"
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["CREATE TABLE #t (a int)"] }
+  - sql: UPDATE t1 SET a = 1 OUTPUT inserted.a, deleted.a WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- SQL Server assignments -----------------------------------------------------------------
+  - sql: UPDATE t1 SET a += 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: UPDATE t1 SET a += 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: UPDATE t1 SET s.WRITE('X', 0, 1) WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: UPDATE t1 SET g = geometry::Point(1, 2, 0) WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: UPDATE t1 SET g.STSrid = 4326 WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["UPDATE t1 SET g = geometry::Point(1, 2, 0) WHERE id = 1"] }
+    notes: ["A mutator on a NULL value fails at run time (error 5302), so the row gets a point first."]
+
+  # --- WHERE CURRENT OF -----------------------------------------------------------------------
+  - sql: UPDATE t1 SET a = 7 WHERE CURRENT OF c
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "DECLARE c CURSOR FOR SELECT * FROM t1 FOR UPDATE", "FETCH c"] }
+  - sql: UPDATE t1 SET a = 7 WHERE CURRENT OF c
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: UPDATE t1 SET a = 8 WHERE CURRENT OF GLOBAL c
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["DECLARE c CURSOR GLOBAL FOR SELECT id FROM t1 FOR UPDATE", "OPEN GLOBAL c", "FETCH NEXT FROM GLOBAL c"] }
+
+  # --- PostgreSQL generated columns -----------------------------------------------------------
+  - sql: UPDATE tg SET g = DEFAULT
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+  - sql: UPDATE tg SET g = 1
+    expect: semantic-error
+    engines: { postgresql: { since: "12" } }
+
+  # --- Manticore / Sphinx ---------------------------------------------------------------------
+  - sql: UPDATE t1 SET a = 6, f = 1.5 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET tags = (5, 6) WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET tags = () WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET j.k = 2 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "UPDATE t1 SET j = '{\"z\": 1}' WHERE id = 1"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET b = 'new' WHERE id IN (1, 2)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET a = 7 WHERE MATCH('x')
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET a = 8 WHERE a > 0
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET a = 10 WHERE id = 1 OPTION strict = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET nosuch = 1 WHERE id = 1
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET nosuch = 1 WHERE id = 1 OPTION ignore_nonexistent_columns = '1'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET a = 1 WHERE a = 1, id = 1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: UPDATE tmv SET mv = [[0.5, 0.5]] WHERE id = 1
+    expect: valid
+    engines: { manticore: { since: "29.9" } }
+    setup: { manticore: ["CREATE TABLE tmv (title text, mv float_vector_array)", "INSERT INTO tmv (id, mv) VALUES (1, [[0.1, 0.2]])"] }
+  - sql: UPDATE tmk SET mv = [[0.5, 0.5]] WHERE id = 1
+    expect: semantic-error
+    engines: { manticore: { since: "29.9" } }
+    setup: { manticore: ["CREATE TABLE tmk (title text, mv float_vector_array knn_type='hnsw' knn_dims='2' hnsw_similarity='l2')", "INSERT INTO tmk (id, mv) VALUES (1, [[0.1, 0.2]])"] }
+    notes: ["An attribute with a KNN index cannot be updated (observed 29.9.0 / 32.1.3)."]
+  - sql: UPDATE tv SET v = (0.5, 0.5) WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+    setup: { manticore: ["CREATE TABLE tv (title text, v float_vector)", "INSERT INTO tv (id, v) VALUES (1, (0.1, 0.2))"] }
+  - sql: UPDATE t1, t2 SET a = 3 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1.0 SET a = 3 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET a = 1 WHERE id = 1 ORDER BY id LIMIT 1
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: UPDATE t1 SET a = 9
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET a = a + 1 WHERE id = 1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: UPDATE t1 SET title = 'z' WHERE id = 1
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: UPDATE probe_rt SET n = 5 WHERE id = 1
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET n = 6 WHERE n > 0
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET n = 8 WHERE MATCH('x')
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET n = 9 WHERE id = 1 OPTION ignore_nonexistent_columns = 1
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET n = 9 WHERE id = 1 OPTION ignore_nonexistent_columns = '1'
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET s = 'zz' WHERE id = 1
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: UPDATE probe_rt SET s = 'zz' WHERE id = 1
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: "UPDATE probe_rt SET j = '{\"z\": 2}' WHERE id = 1"
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: UPDATE probe_rt SET j.k = 'str' WHERE id = 1
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: UPDATE probe_rt SET j.k = 'str' WHERE id = 1
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: UPDATE probe_rt SET j.k = 3 WHERE id = 1
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: BULK UPDATE probe_rt (id, n) VALUES (1, 4), (2, 5)
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: BULK UPDATE probe_rt (id, n) VALUES (1, 4), (2, 5)
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: UPDATE probe_rt SET n = 1 WHERE n = 1, id = 1
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET n = 7
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET n = n + 1 WHERE id = 1
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: UPDATE probe_rt SET title = 1 WHERE id = 1
+    expect: semantic-error
+    engines: { sphinx: {} }

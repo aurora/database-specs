@@ -8,8 +8,10 @@ statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifi
               on_conflict? returning?
 
 /* a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING */
-with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
-                ( ',' unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')' )*
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 12 */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
 
 table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 

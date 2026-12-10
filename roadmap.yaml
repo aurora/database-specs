@@ -77,10 +77,6 @@ items:
     title: Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments)
     priority: medium
     engines: [manticore, sphinx]
-  - id: dml.update
-    kind: syntax
-    title: UPDATE incl. multi-table forms, ORDER BY / LIMIT
-    priority: medium
   - id: dml.delete
     kind: syntax
     title: DELETE incl. multi-table forms, ORDER BY / LIMIT

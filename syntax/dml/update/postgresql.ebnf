@@ -1,0 +1,47 @@
+/* PostgreSQL - UPDATE (11 - 18): WITH, ONLY / *, table alias, SET with single and multi-column assignments, FROM,
+   WHERE or WHERE CURRENT OF, RETURNING. No ORDER BY / LIMIT. Expressions are loose (any tokens up to the next clause
+   keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+              ( 'AS'? unreserved_identifier )? set_clause from_clause?
+              ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 12 */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+
+table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* the target column is never qualified with the table (SET t.a = 1 means field a of a column t); a column may be
+   assigned once only; generated columns only to DEFAULT */
+set_clause ::= 'SET' assignment ( ',' assignment )*
+
+/* (a, b) = (...) needs at least two columns, or ROW(...) / a sub-select */
+assignment ::= column '=' value
+             | '(' column ( ',' column )* ')' '=' ( 'ROW'? '(' tokens ')' )
+
+column ::= unreserved_identifier ( '.' identifier | '[' tokens ']' )*
+
+value ::= 'DEFAULT' | expr
+
+/* further tables joined to the target (the table references of dml.select); the join condition goes into WHERE. No
+   ORDER BY / LIMIT / GROUP BY after them */
+from_clause ::= 'FROM' tokens_until_where
+
+tokens_until_where ::= ( '(' tokens? ')' | token - ( 'WHERE' | 'RETURNING' | from_end ) | ',' )+
+
+from_end ::= 'ORDER' | 'LIMIT' | 'OFFSET' | 'FETCH' | 'GROUP' | 'HAVING' | 'WINDOW' | 'FOR'
+
+/* RETURNING old / new values (OLD.col, NEW.col, WITH (OLD AS o, NEW AS n)) since 18 */
+returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' tokens ')' )? returning_item ( ',' returning_item )*
+
+returning_item ::= '*' | unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+
+clause_keyword ::= 'SET' | 'FROM' | 'WHERE' | 'RETURNING' | 'AS' | 'WITH' | from_end

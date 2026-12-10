@@ -1,0 +1,50 @@
+/* SQL Server - UPDATE (2017 - 2025): WITH, TOP, table hints, SET with compound operators, .WRITE and variable
+   assignment, OUTPUT [INTO], FROM with joins, WHERE or WHERE CURRENT OF, OPTION. No ORDER BY / LIMIT. Expressions are
+   loose. Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= with_clause? 'UPDATE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? target table_hints? set_clause output_clause?
+              from_clause? ( 'WHERE' ( 'CURRENT' 'OF' 'GLOBAL'? cursor_name | expr ) )? option_clause?
+
+with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+/* a table, a view, a CTE, a table variable, or the alias of a table in FROM (UPDATE x SET ... FROM t AS x); no alias
+   here */
+target ::= table_name | '@' identifier
+
+table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+
+table_hints ::= 'WITH' '(' tokens ')'
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+set_clause ::= 'SET' assignment ( ',' assignment )*
+
+/* col += expr etc.; col.WRITE(expr, offset, length) changes part of a (max) value, col.Method(...) calls a mutator of a
+   CLR user-defined type (col.prop = expr sets a property); @v = col = expr / @v = col += expr also stores the new value
+   in a variable, @v += expr changes only the variable */
+assignment ::= column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
+             | column '.' identifier '(' tokens? ')'
+             | '@' identifier ( '=' ( column ( '=' | compound_operator ) )? | compound_operator ) expr
+
+compound_operator ::= ( '+' | '-' | '*' | '/' | '%' | '&' | '^' | '|' ) '='
+
+column ::= unreserved_identifier ( '.' identifier )*
+
+output_clause ::= 'OUTPUT' output_item ( ',' output_item )* ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
+
+/* inserted.col: new value, deleted.col: old value */
+output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+
+/* the table references of dml.select; the target may appear here with an alias */
+from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' ) | ',' )+
+
+cursor_name ::= unreserved_identifier | '@' identifier
+
+option_clause ::= 'OPTION' '(' tokens ')'
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | token - clause_keyword
+
+clause_keyword ::= 'SET' | 'FROM' | 'WHERE' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'ORDER' | 'LIMIT' | 'RETURNING'

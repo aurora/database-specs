@@ -98,9 +98,22 @@ rules:
   - match: ["docs-page:Searching/Autocomplete: *", "docs-page:Searching/Spell_correction: *", "docs-page:Searching/Percolate_query: *"]
     status: planned
     roadmap: dml.call
+  - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints"]
+    status: planned
+    roadmap: query.optimizer-hints
+  - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Updates via HTTP JSON",
+            "docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Bulk updates"]
+    status: out-of-scope
+    reason: "HTTP JSON API: the client talks SQL over the mysql protocol. Would be a protocol spec of its own."
+  - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Flushing attributes",
+            "docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Settings related with updates",
+            "docs-page:Data_creation_and_modification/Updating_documents/UPDATE: attr_update_reserve",
+            "docs-page:Data_creation_and_modification/Updating_documents/UPDATE: attr_flush_period"]
+    status: out-of-scope
+    reason: "Maintenance and server / table settings around updates (FLUSH ATTRIBUTES, attr_update_reserve, attr_flush_period): administration, not statement syntax."
   - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: *"]
     status: covered
-    specs: ["operation:dml.update-row"]
+    specs: ["operation:dml.update-row", "syntax:dml.update"]
   - match: ["docs-page:Creating_a_table/Data_types: *"]
     status: covered
     specs: ["syntax:ddl.create-table"]
@@ -159,7 +172,7 @@ rules:
     specs: ["syntax:dml.insert"]
   - match: ["sphinxql:update: *", "sphinxql:update_item: *", "buddy:Update", "docs:SQL commands / Data management: UPDATE"]
     status: covered
-    specs: ["operation:dml.update-row"]
+    specs: ["operation:dml.update-row", "syntax:dml.update"]
   - match: ["sphinxql:delete_from: *", "docs:SQL commands / Data management: DELETE"]
     status: covered
     specs: ["operation:dml.delete-row"]

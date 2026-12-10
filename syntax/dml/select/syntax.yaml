@@ -368,6 +368,12 @@ examples:
   - sql: SELECT * FROM t1 FORCE KEY FOR JOIN (ka)
     expect: valid
     engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 USE INDEX ()
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SELECT * FROM t1 IGNORE INDEX ()
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
   - sql: SELECT * FROM t1 INDEXED BY ka WHERE a = 1
     expect: valid
     engines: { sqlite: {} }

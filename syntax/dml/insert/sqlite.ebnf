@@ -6,8 +6,10 @@
 statement ::= with_clause? ( 'INSERT' ( 'OR' conflict_resolution )? | 'REPLACE' ) 'INTO' table_name
               ( 'AS' unreserved_identifier )? column_list? source /* @since 3.35 */ returning?
 
-with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
-                ( ',' unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')' )*
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 3.35 */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
 
 /* what happens on a constraint violation; ROLLBACK ends the transaction */
 conflict_resolution ::= 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE'

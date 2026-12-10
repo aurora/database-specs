@@ -1,0 +1,24 @@
+/* Sphinx - UPDATE (2.2 - 3.x): in-place update of attributes; numeric, MVA and JSON-path numbers in 2.2, also strings
+   and whole JSON documents since 3, and BULK UPDATE (3). Values are literals (no expressions), WHERE is required.
+   Built-ins: identifier, number, string_literal, token, tokens. */
+
+statement ::= 'UPDATE' identifier ( ',' identifier )* 'SET' assignment ( ',' assignment )* 'WHERE' condition option_clause?
+            | /* @since 3 */ bulk_update
+
+/* full-text fields cannot be updated (not attributes) */
+assignment ::= identifier '=' value
+             | identifier ( '.' identifier | '[' tokens ']' )+ '=' ( '-'? number | /* @since 3 */ string_literal )
+
+value ::= '-'? number | /* @since 3 */ string_literal | '(' ( '-'? number ( ',' '-'? number )* )? ')'
+
+/* no ORDER BY / LIMIT, no top-level commas */
+condition ::= ( '(' tokens? ')' | token - ( 'OPTION' | 'ORDER' | 'LIMIT' ) )+
+
+option_clause ::= 'OPTION' option ( ',' option )*
+
+option ::= identifier '=' ( number | identifier | string_literal )
+
+/* one row per document: the id first, then the new values of the listed attributes */
+bulk_update ::= 'BULK' 'UPDATE' identifier '(' identifier ( ',' identifier )* ')' 'VALUES' bulk_row ( ',' bulk_row )*
+
+bulk_row ::= '(' value ( ',' value )* ')'

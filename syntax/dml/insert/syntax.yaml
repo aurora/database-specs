@@ -254,6 +254,12 @@ examples:
   - sql: WITH c AS (SELECT 2 AS id) INSERT INTO t2 (id, a) SELECT id, id FROM c
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
+  - sql: WITH c AS MATERIALIZED (SELECT 2 AS id) INSERT INTO t2 (id, a) SELECT id, id FROM c
+    expect: valid
+    engines: { postgresql: { since: "12" }, sqlite: { since: "3.35" } }
+  - sql: WITH c AS MATERIALIZED (SELECT 2 AS id) INSERT INTO t2 (id, a) SELECT id, id FROM c
+    expect: invalid
+    engines: { postgresql: { until: "12" }, sqlite: { until: "3.35" } }
   - sql: INSERT INTO t2 (id, a) WITH c AS (SELECT 2 AS id) SELECT id, id FROM c
     expect: valid
     engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlite: {} }

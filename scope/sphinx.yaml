@@ -61,7 +61,7 @@ rules:
   - match: ["sphinxql:update: *", "sphinxql:update_item: *", "docs-page:sphinxql-update: *", "docs-page:sphinx3: UPDATE syntax",
             "docs-page:sphinx3: BULK UPDATE syntax", "docs-page:sphinx3: `UPDATE` options"]
     status: covered
-    specs: ["operation:dml.update-row"]
+    specs: ["operation:dml.update-row", "syntax:dml.update"]
   - match: ["sphinxql:delete_from: *", "docs-page:sphinxql-delete: *"]
     status: covered
     specs: ["operation:dml.delete-row"]

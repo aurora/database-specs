@@ -1,0 +1,70 @@
+/* MariaDB - UPDATE (10.3 - 12.x): single-table UPDATE with ORDER BY / LIMIT and FOR PORTION OF (10.4), multi-table
+   UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables loose; JSON_TABLE and
+   FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
+   Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+
+statement ::= /* @since 12.3 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'? ( single_table | multi_table )
+
+with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+/* ORDER BY / LIMIT; LIMIT takes a count only (no offset). FOR PORTION OF updates the part of each row's application-time
+   period between the two values and keeps the rest of the period as new rows; single table only, before the alias */
+single_table ::= table_name partition? /* @since 10.4 */ portion? ( 'AS'? unreserved_identifier )? index_hint* set_clause
+                 where_clause? order_clause? ( 'LIMIT' limit_value )?
+
+portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' expr 'TO' expr
+
+/* several tables (comma list or joins); every table in the SET list is updated; unlike MySQL also ORDER BY / LIMIT */
+multi_table ::= table_reference ( ',' table_reference )* set_clause where_clause? order_clause? ( 'LIMIT' limit_value )?
+
+table_reference ::= table_factor join*
+
+table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint*
+               | '(' tokens ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
+               | '(' table_reference ( ',' table_reference )* ')'
+               | '{' unreserved_identifier table_reference '}'
+
+join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition
+       | 'STRAIGHT_JOIN' table_factor join_condition?
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
+       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor
+
+join_condition ::= 'ON' expr | 'USING' column_list
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+/* an empty list only for USE */
+index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+
+index_or_key ::= 'INDEX' | 'KEY'
+
+index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* assignments run left to right, a later one sees the earlier result (sql_mode SIMULTANEOUS_ASSIGNMENT: all see the
+   old values); a column may be assigned twice. := works as =; DEFAULT and IGNORE (leave the column unchanged) as
+   values */
+set_clause ::= 'SET' assignment ( ',' assignment )*
+
+assignment ::= column ( '=' | ':' '=' ) ( 'DEFAULT' | 'IGNORE' | expr )
+
+column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+where_clause ::= 'WHERE' expr
+
+order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
+
+limit_value ::= integer | '?' | identifier
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
+
+clause_keyword ::= 'SET' | 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
+                 | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'TO'

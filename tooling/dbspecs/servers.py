@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -243,6 +244,47 @@ def build_image(target: dict) -> str:
     return tag
 
 
+ATTEMPT_TIMEOUT = 15.0  # one readiness check; a server that accepts but does not answer must not block the loop
+
+
+def _within(fn, seconds: float):
+    """fn() in a daemon thread; TimeoutError when it has not returned after `seconds`. The drivers' own timeouts cover
+    only the connection setup, not a server that accepts the connection and then stays silent. An abandoned attempt ends
+    when the container is removed (its socket closes)."""
+    box: dict = {}
+
+    def run():
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # handed to the caller
+            box["error"] = exc
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if thread.is_alive():
+        raise TimeoutError(f"no answer within {seconds:.0f}s")
+    if "error" in box:
+        raise box["error"]
+    return box.get("value")
+
+
+def wait_ready(server: "Server", timeout: float, attempt_timeout: float = ATTEMPT_TIMEOUT) -> str:
+    """Retry detect_version() until it answers; give up after `timeout` seconds in total, even when attempts hang."""
+    deadline = time.monotonic() + timeout
+    last = None
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"{server.target['id']}: server did not become ready within {timeout:.0f}s"
+                               + (f" (last error: {last})" if last else ""))
+        try:
+            return _within(server.detect_version, max(1.0, min(attempt_timeout, remaining)))
+        except Exception as exc:
+            last = f"{type(exc).__name__}: {exc}".splitlines()[0][:200]
+            time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
+
+
 @contextmanager
 def running(target: dict, timeout: float = 180):
     setup = ENGINE_SETUP[target["engine"]]
@@ -262,15 +304,7 @@ def running(target: dict, timeout: float = 180):
                              capture_output=True, text=True).stdout.splitlines()[0]
         host, port = out.rsplit(":", 1)
         server = Server(target, host.strip("[]"), int(port))
-        deadline = time.monotonic() + timeout
-        while True:
-            try:
-                server.detect_version()
-                break
-            except Exception:
-                if time.monotonic() > deadline:
-                    raise RuntimeError(f"{target['id']}: server did not become ready")
-                time.sleep(1)
+        wait_ready(server, timeout)
         yield server
     finally:
         subprocess.run([cli, "rm", "-f", cid], capture_output=True)

@@ -117,11 +117,6 @@ items:
     kind: syntax
     title: Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints
     priority: low
-  - id: dml.merge
-    kind: syntax
-    title: MERGE (WHEN MATCHED / NOT MATCHED actions)
-    priority: medium
-    engines: [postgresql, sqlserver]
   - id: ddl.create-type
     kind: syntax
     title: CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types)

@@ -1,0 +1,67 @@
+/* SQL Server - MERGE (2017 - 2025): WITH, TOP, target with hints and alias, one source (a table reference, possibly
+   with joins), ON, WHEN MATCHED / WHEN NOT MATCHED [BY TARGET] / WHEN NOT MATCHED BY SOURCE, OUTPUT with $action,
+   OPTION. The server requires a terminating semicolon (error 10713); the tokenizer drops statement delimiters, so the
+   grammar cannot check it. Expressions are loose.
+   Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= with_clause? 'MERGE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'INTO'? table_name table_hints?
+              ( 'AS'? unreserved_identifier )? 'USING' table_reference 'ON' expr when_clause+ output_clause?
+              option_clause?
+
+with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+
+/* HOLDLOCK / SERIALIZABLE etc.; before the alias */
+table_hints ::= 'WITH' '(' tokens ')'
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* one source: a table, a subquery, VALUES, or tables joined (no comma list) */
+table_reference ::= table_factor join*
+
+table_factor ::= table_name table_hints? ( 'AS'? unreserved_identifier column_list? )?
+               | '(' tokens ')' 'AS'? unreserved_identifier column_list?
+               | '(' table_reference ')'
+
+join ::= ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_reference 'ON' expr
+       | 'CROSS' 'JOIN' table_factor
+       | ( 'CROSS' | 'OUTER' ) 'APPLY' table_factor
+
+/* the parser takes any action in any clause; the server then allows INSERT only for NOT MATCHED [BY TARGET] and
+   UPDATE / DELETE only for the others (errors 10710, 10711), at most two WHEN MATCHED (the first with AND, 5324), one
+   WHEN NOT MATCHED [BY TARGET] and two BY SOURCE, and each action once per kind (10714) */
+when_clause ::= 'WHEN' ( 'MATCHED' | 'NOT' 'MATCHED' ( 'BY' ( 'TARGET' | 'SOURCE' ) )? ) condition? 'THEN'
+                ( matched_action | insert_action )
+
+condition ::= 'AND' expr
+
+matched_action ::= 'UPDATE' 'SET' assignment ( ',' assignment )* | 'DELETE'
+
+/* one row only (no VALUES list, no SELECT) */
+insert_action ::= 'INSERT' column_list? ( 'VALUES' '(' tokens ')' | 'DEFAULT' 'VALUES' )
+
+/* as in dml.update (compound operators, .WRITE, variables); target columns may be qualified with the target's name or
+   alias */
+assignment ::= column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
+             | column '.' identifier '(' tokens? ')'
+             | '@' identifier ( '=' ( column ( '=' | compound_operator ) )? | compound_operator ) expr
+
+compound_operator ::= ( '+' | '-' | '*' | '/' | '%' | '&' | '^' | '|' ) '='
+
+column ::= unreserved_identifier ( '.' identifier )*
+
+/* $action returns INSERT / UPDATE / DELETE; inserted.col / deleted.col */
+output_clause ::= 'OUTPUT' output_item ( ',' output_item )* ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
+
+output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+
+option_clause ::= 'OPTION' '(' tokens ')'
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | token - clause_keyword
+
+clause_keyword ::= 'WHEN' | 'THEN' | 'ON' | 'USING' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'WHERE' | 'JOIN' | 'INNER'
+                 | 'LEFT' | 'RIGHT' | 'FULL' | 'CROSS' | 'OUTER' | 'APPLY' | 'RETURNING' | 'ORDER' | 'LIMIT' | 'GROUP'

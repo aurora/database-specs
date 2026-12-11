@@ -337,8 +337,8 @@ rules:
     status: covered
     specs: ["syntax:dml.delete", "operation:dml.delete-row"]
   - match: ["sql:MergeStmt: *", "sql:merge_*", "sql:opt_merge_when_condition: *", "docs:SQL Commands: MERGE"]
-    status: planned
-    roadmap: dml.merge
+    status: covered
+    specs: ["syntax:dml.merge"]
   - match: ["sql:CopyStmt: *", "sql:copy_*", "sql:opt_program: *", "sql:opt_binary: *", "sql:opt_oids: *", "docs:SQL Commands: COPY"]
     status: planned
     roadmap: dml.load-data

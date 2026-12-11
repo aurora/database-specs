@@ -312,8 +312,8 @@ rules:
     status: covered
     specs: ["syntax:dml.delete"]
   - match: ["docs:statements: MERGE"]
-    status: planned
-    roadmap: dml.merge
+    status: covered
+    specs: ["syntax:dml.merge"]
     reason: "Full syntax planned; capability:dml.upsert already describes the MERGE upsert form."
   - match: ["docs:statements: BULK INSERT"]
     status: planned

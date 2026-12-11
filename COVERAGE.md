@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 58 | 57 | 59 | 67 | 54 | 46 | 37 |
+| ✅ tested against real servers | 58 | 57 | 60 | 68 | 54 | 46 | 37 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 3 | 2 |  | 1 | 13 | 21 | 30 |
+| ➖ not applicable: the engine has no such feature | 4 | 3 |  | 1 | 14 | 22 | 31 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
 ## Capabilities
@@ -101,6 +101,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `ddl.create-view` | CREATE / ALTER / DROP VIEW | ✅ | ✅ | ✅ | ✅ | ✅ | ⬜ | ➖ | manticore: no grammar |
 | `dml.delete` | DELETE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `dml.insert` | INSERT and REPLACE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `dml.select` | SELECT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `dml.update` | UPDATE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ✅ | ✅ | mysql: no grammar; mariadb: no grammar; postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar |
@@ -181,10 +182,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1253 | 2689 | 61 | 275 |  |
 | postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1281 | 2756 | 61 | 277 |  |
 | postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1279 | 2836 | 61 | 268 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1294 | 2873 | 61 | 273 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1309 | 2941 | 61 | 273 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1335 | 3016 | 61 | 273 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1355 | 3072 | 61 | 272 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1310 | 2857 | 61 | 273 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1325 | 2925 | 61 | 273 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1355 | 2996 | 61 | 273 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1375 | 3052 | 61 | 272 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 389 | 96 | 257 | 119 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 42 | 93 | 296 | 20 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 322 | 103 |  |  |  |
@@ -192,10 +193,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 372 | 290 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 372 | 311 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 378 | 332 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 396 | 3457 | 43 | 156 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 396 | 3584 | 43 | 166 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 397 | 3841 | 44 | 168 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 404 | 4031 | 49 | 168 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 397 | 3456 | 43 | 156 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 397 | 3583 | 43 | 166 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 398 | 3840 | 44 | 168 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 405 | 4030 | 49 | 168 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -1990,7 +1991,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
-| planned | roadmap `dml.merge` | 16 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `admin.table-maintenance` | 14 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `dml.load-data` | 12 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DELIMITER`; `opt:COPY: ENCODING` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
@@ -2027,7 +2027,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 23 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
-| planned | roadmap `dml.merge` | 16 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `dml.load-data` | 13 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
@@ -2062,7 +2061,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> )` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
-| planned | roadmap `dml.merge` | 20 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list> <returning_clause>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `dml.load-data` | 15 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
@@ -2099,7 +2097,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> )` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
-| planned | roadmap `dml.merge` | 20 | `sql:MergeStmt: <opt_with_clause> MERGE INTO <relation_expr_opt_alias> USING <table_ref> ON <a_expr> <merge_when_list> <returning_clause>`; `sql:merge_delete: DELETE`; `sql:merge_insert: INSERT ( <insert_column_list> ) <merge_values_clause>` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `dml.load-data` | 16 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
@@ -2265,7 +2262,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 
 ### sqlserver 15.0.4510: open and planned
@@ -2300,7 +2296,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 
 ### sqlserver 16.0.4325: open and planned
@@ -2335,7 +2330,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 
 ### sqlserver 17.0.5065: open and planned
@@ -2370,7 +2364,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | Full syntax planned; capability:dml.upsert already describes the MERGE upsert form. | 1 | `docs:statements: MERGE` |
 | planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 
 ## Planned
@@ -2389,7 +2382,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |
 | medium | syntax | `ddl.create-routine` | CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors) | all |
 | medium | syntax | `dml.call` | CALL statements (Manticore SUGGEST / QSUGGEST / SNIPPETS / KEYWORDS / PQ / AUTOCOMPLETE, stored procedure calls) | all |
-| medium | syntax | `dml.merge` | MERGE (WHEN MATCHED / NOT MATCHED actions) | postgresql, sqlserver |
 | medium | syntax | `fulltext.mysql-boolean-query` | Operator language inside AGAINST ('...' IN BOOLEAN MODE) for MySQL / MariaDB | mysql, mariadb |
 | medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | all |
 | medium | syntax | `query.search-extensions` | Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments) | manticore, sphinx |

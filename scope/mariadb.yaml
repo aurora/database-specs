@@ -232,10 +232,14 @@ rules:
   - match: ["sql:system_time_expr: *", "sql:history_point: *", "sql:opt_history_unit: *"]
     status: covered
     specs: ["syntax:dml.select"]
+  - match: ["sql:opt_delete_system_time: *", "sql:for_portion_of_time_clause: *"]
+    status: covered
+    specs: ["syntax:dml.delete", "syntax:dml.update"]
+    reason: "DELETE HISTORY ... BEFORE SYSTEM_TIME (dml.delete) and FOR PORTION OF (dml.update, dml.delete)."
   - match: ["sql:opt_versioning_*",
             "sql:versioning_option: *", "sql:with_or_without_system: *", "sql:period_for_system_time: *",
-            "sql:period_for_application_time: *", "sql:for_portion_of_time_clause: *", "sql:opt_without_overlaps: *",
-            "sql:opt_vers_auto_part: *", "sql:opt_delete_system_time: *",
+            "sql:period_for_application_time: *", "sql:opt_without_overlaps: *",
+            "sql:opt_vers_auto_part: *",
             "help:Temporal Tables: *", "help:Contents: System-Versioned Tables", "help:Contents: Application-Time Periods",
             "help:Contents: Bitemporal Tables", "help:Contents: Temporal Tables"]
     status: open

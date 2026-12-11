@@ -22,20 +22,25 @@ single_table ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifi
 
 portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' expr 'TO' expr
 
-/* the listed tables (names or aliases of the FROM list) lose their matching rows; ORDER BY / LIMIT since 11.8, no
-   RETURNING */
+/* the listed tables (names or aliases of the FROM list) lose their matching rows; no RETURNING. Since 11.8 ORDER BY and
+   the full LIMIT clause of SELECT (LIMIT n, m / OFFSET, ROWS EXAMINED, FETCH FIRST), unlike the single-table form */
 multi_table ::= table_wild ( ',' table_wild )* 'FROM' table_reference ( ',' table_reference )* where_clause?
-                /* @since 11.8 */ ( order_clause? ( 'LIMIT' limit_value )? )
+                /* @since 11.8 */ ( order_clause multi_limit? | multi_limit )?
 
 multi_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_reference ( ',' table_reference )* where_clause?
-                /* @since 11.8 */ ( order_clause? ( 'LIMIT' limit_value )? )
+                /* @since 11.8 */ ( order_clause multi_limit? | multi_limit )?
+
+multi_limit ::= 'LIMIT' ( limit_value ( ( ',' | 'OFFSET' ) limit_value )? ( 'ROWS' 'EXAMINED' limit_value )?
+                        | 'ROWS' 'EXAMINED' limit_value )
+              | ( 'OFFSET' limit_value ( 'ROW' | 'ROWS' ) )? 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value?
+                ( 'ROW' | 'ROWS' ) ( 'ONLY' | 'WITH' 'TIES' )
 
 /* t, t.*, db.t, db.t.* - no alias here */
 table_wild ::= unreserved_identifier ( '.' identifier )? ( '.' '*' )?
 
 /* rows of the history of a system-versioned table (all, or those that ended before a point in time / a transaction);
    no WHERE and no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table HISTORY) */
-history ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifier )? partition?
+history ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifier )? /* @since 11.8 */ index_hint* partition?
             ( 'BEFORE' 'SYSTEM_TIME' ( 'TRANSACTION' expr | expr ) )?
 
 /* *, t.*, expressions with an optional alias; no aggregates */
@@ -85,4 +90,4 @@ expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - cl
 
 clause_keyword ::= 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
                  | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'TO'
-                 | 'BEFORE'
+                 | 'BEFORE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'LOCK' | 'OFFSET' | 'FETCH'

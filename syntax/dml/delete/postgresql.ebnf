@@ -32,4 +32,5 @@ expr ::= ( identifier | expr_atom ) expr_atom*
 
 expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
 
-clause_keyword ::= 'USING' | 'WHERE' | 'RETURNING' | 'AS' | 'WITH' | from_end
+/* INTO after RETURNING exists in PL/pgSQL only */
+clause_keyword ::= 'USING' | 'WHERE' | 'RETURNING' | 'AS' | 'WITH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | from_end

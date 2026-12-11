@@ -65,4 +65,5 @@ expr ::= ( identifier | expr_atom ) expr_atom*
 expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
 
 clause_keyword ::= 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
-                 | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO'
+                 | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'GROUP'
+                 | 'HAVING' | 'WINDOW' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'LOCK' | 'OFFSET' | 'FETCH'

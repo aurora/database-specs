@@ -17,14 +17,14 @@ grammars:
     notes:
       - "Single-table form: DELETE [LOW_PRIORITY] [QUICK] [IGNORE] FROM t [[AS] alias] [PARTITION (...)] [WHERE ...] [ORDER BY ...] [LIMIT n]. The alias exists since 8.0.16 (before: syntax error, observed 8.0.15) and comes before PARTITION; LIMIT takes a count only; no index hints."
       - "Multi-table forms: DELETE t1, t2 FROM <tables> [WHERE ...] and DELETE FROM t1, t2 USING <tables> [WHERE ...] delete the matching rows of the listed tables only; the list names tables or aliases of the FROM / USING part (t or t.*, never with an alias of its own). No ORDER BY / LIMIT (syntax error, unlike UPDATE). A table listed but missing from the FROM part is error 1109."
-      - "A subquery may not read the table being deleted from (error 1093); wrap it in a derived table. WITH ... DELETE since 8.0. No RETURNING, no WHERE CURRENT OF. DELETE HISTORY FROM t is read as a multi-table DELETE of a table named HISTORY (error 1109)."
+      - "A subquery may not read the table being deleted from (error 1093); wrap it in a derived table. No RETURNING, no WHERE CURRENT OF; WITH since 8.0 (observed 8.0.12, the oldest 8.0 target; 5.7.44 rejects it). DELETE HISTORY FROM t is read as a multi-table DELETE of a table named HISTORY (error 1109)."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/delete.html" }]
   mariadb:
     file: mariadb.ebnf
     start: statement
     since: "10.3"
     notes:
-      - "As MySQL, with these differences: RETURNING for the single-table form (after ORDER BY / LIMIT; *, t.*, expressions, no aggregates); a subquery may read the table being deleted from; the single-table alias since 11.6 (observed 11.4 / 11.6) and index hints since 11.8 (observed 11.7 / 11.8), in the order alias, index hints, PARTITION; the multi-table forms take ORDER BY / LIMIT since 11.8."
+      - "As MySQL, with these differences: RETURNING for the single-table form (after ORDER BY / LIMIT; *, t.*, expressions, no aggregates); a subquery may read the table being deleted from; the single-table alias since 11.6 (observed 11.5 / 11.6) and index hints since 11.8 (observed 11.7 / 11.8, also for DELETE HISTORY), in the order alias, index hints, PARTITION. Since 11.8 the multi-table forms take ORDER BY and the full LIMIT clause of SELECT (LIMIT n, m, LIMIT n OFFSET m, ROWS EXAMINED, OFFSET ... FETCH FIRST); the single-table form takes LIMIT n only."
       - "DELETE FROM t [[AS] alias] FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; after the alias) deletes only that part of each row's period and keeps the rest as new rows."
       - "DELETE HISTORY FROM t [BEFORE SYSTEM_TIME [TIMESTAMP] point | BEFORE SYSTEM_TIME TRANSACTION id] removes history rows of a system-versioned table (all, or those that ended before the point); no WHERE, no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table named HISTORY). TRANSACTION needs a table versioned by transaction id (else error 4111)."
       - "WITH ... DELETE since 12.3 (12.2 and earlier: syntax error, observed 12.2.2). Optimizer hints /* ... */ after DELETE (12.2+) are comments to the tokenizer and not described here."
@@ -42,7 +42,7 @@ grammars:
     start: statement
     since: "14"
     notes:
-      - "DELETE [TOP (n) [PERCENT]] [FROM] target [WITH (hints)] [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF [GLOBAL] cursor] [OPTION (...)]. The first FROM is optional; the target takes no alias - to delete through a join, name the table or the alias of the second FROM as the target (DELETE x FROM t AS x JOIN ...). One target table only."
+      - "DELETE [TOP (n) [PERCENT]] [FROM] target [WITH (hints)] [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF [GLOBAL] cursor] [OPTION (...)]. The first FROM is optional; the target takes no alias - to delete through a join, name the table or the alias of the second FROM as the target (DELETE x FROM t AS x JOIN ...). One target table only. DELETE t FROM t AS x deletes through the alias (only the rows x matches; MySQL: error 1109). Rowset functions (OPENQUERY, OPENROWSET, OPENDATASOURCE) as targets are not described."
       - "TOP needs parentheses. OUTPUT deleted.col returns the removed values (inserted.* is error 4104). NOLOCK / READUNCOMMITTED on the target are error 1065. No ORDER BY / LIMIT, no RETURNING; a derived table cannot be the target, a CTE can."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/delete-transact-sql" }]
   sqlite:
@@ -50,7 +50,7 @@ grammars:
     start: statement
     since: "3.27"
     notes:
-      - "DELETE FROM t [AS alias] [INDEXED BY i | NOT INDEXED] [WHERE ...] [RETURNING ...]; the alias needs AS. RETURNING since 3.35, without table.* wildcards and without the alias (x.id: no such column). No USING / joins: restrict by a subquery. No conflict clause (DELETE OR ... is a syntax error)."
+      - "DELETE FROM t [AS alias] [INDEXED BY i | NOT INDEXED] [WHERE ...] [RETURNING ...]; the alias needs AS. RETURNING since 3.35, without table.* wildcards (refused when the statement is prepared) and without the target's alias (x.id: no such column; the table name still works). 3.35 is from the release history: observed 3.34.1 without and 3.40.1 with RETURNING / MATERIALIZED. No USING / joins: restrict by a subquery. No conflict clause (DELETE OR ... is a syntax error)."
       - "ORDER BY / LIMIT [OFFSET] after RETURNING exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not. ORDER BY needs LIMIT. The examples leave these forms out, because a version range cannot express a build option."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_delete.html" }]
   manticore:
@@ -58,7 +58,7 @@ grammars:
     start: statement
     since: "25"
     notes:
-      - "DELETE FROM t WHERE <filter> deletes documents of a real-time table (or of one disk chunk, t.0). WHERE is required (DELETE FROM t is a syntax error; use TRUNCATE TABLE) and takes the filter of a SELECT: id = n, id IN (...), MATCH(), attribute and JSON comparisons, AND / OR / NOT; values are literals (a = 1 + 1 is a syntax error)."
+      - "DELETE FROM t WHERE <filter> deletes documents of a real-time table (or of one disk chunk: t.0 or t CHUNK 0). WHERE is required (DELETE FROM t is a syntax error; use TRUNCATE TABLE) and takes the filter of a SELECT: id = n, id IN (...), MATCH(), attribute and JSON comparisons, AND / OR / NOT; values are literals (a = 1 + 1 is a syntax error)."
       - "One table only (no alias, no list); no ORDER BY / LIMIT. OPTION is parsed, but every option tested is refused as unknown (observed 25.0 - 32.1). An unknown table is an error."
     sources: [{ evidence: tested }]
   sphinx:
@@ -66,7 +66,7 @@ grammars:
     start: statement
     since: "2.2"
     notes:
-      - "DELETE FROM idx [, idx ...] WHERE <filter> deletes documents of real-time indexes; WHERE is required. The filter takes id, attribute comparisons and MATCH(); OR only since 3 (2.2: syntax error, observed 2.2.11 / 3.9.1). No ORDER BY / LIMIT / OPTION."
+      - "DELETE FROM idx [, idx ...] WHERE <filter> deletes documents of real-time indexes; WHERE is required. The filter takes id, attribute comparisons and MATCH(); OR, NOT and arithmetic only since 3 (2.2 compares attributes with constants: syntax error, observed 2.2.11 / 3.9.1). No ORDER BY / LIMIT / OPTION."
     sources: [{ evidence: tested }]
 
 setup:
@@ -137,7 +137,16 @@ examples:
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
   - sql: DELETE FROM t1 WHERE id = 1 FOR UPDATE
     expect: invalid
-    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 GROUP BY a
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 UNION SELECT 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 LOCK IN SHARE MODE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
 
   # --- target alias ---------------------------------------------------------------------------
   - sql: DELETE FROM t1 AS x WHERE x.id = 1
@@ -273,6 +282,11 @@ examples:
   - sql: DELETE t1, t1 FROM t1 WHERE id = 1
     expect: semantic-error
     engines: { mysql: {}, mariadb: {} }
+    notes: ["Not unique table/alias (error 1066)."]
+  - sql: DELETE t1 FROM t1 AS x WHERE x.id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+    notes: ["SQL Server binds the target to the aliased reference and deletes only the rows x matches; MySQL / MariaDB: error 1109."]
   - sql: DELETE t1 AS x FROM t1 AS x WHERE id = 1
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
@@ -288,6 +302,28 @@ examples:
   - sql: DELETE FROM t1 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 LIMIT 1
     expect: invalid
     engines: { mysql: {}, mariadb: { until: "11.8" } }
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 LIMIT 1, 2
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 LIMIT 1, 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "11.8" } }
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id ORDER BY t1.id OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE FROM t1 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 LIMIT ROWS EXAMINED 10
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE FROM t1 WHERE id = 1 FETCH FIRST 1 ROWS ONLY
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["The single-table form takes LIMIT n only."]
+  - sql: DELETE t1 FROM t1, (SELECT 1 AS id) AS d (x) WHERE d.x = t1.id
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "11.7" } }
+  - sql: DELETE t1 FROM t1, (SELECT 1 AS id) AS d (x) WHERE d.x = t1.id
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "11.7" } }
 
   # --- subqueries on the target -----------------------------------------------------------------
   - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM t1 WHERE a = 1)
@@ -407,6 +443,12 @@ examples:
   - sql: DELETE HISTORY FROM tv AS x
     expect: invalid
     engines: { mariadb: { until: "11.6" } }
+  - sql: DELETE HISTORY FROM tv USE INDEX () BEFORE SYSTEM_TIME NOW()
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE HISTORY FROM tv USE INDEX () BEFORE SYSTEM_TIME NOW()
+    expect: invalid
+    engines: { mariadb: { until: "11.8" } }
   - sql: DELETE LOW_PRIORITY HISTORY FROM tv
     expect: semantic-error
     engines: { mariadb: {}, mysql: {} }
@@ -480,6 +522,13 @@ examples:
   - sql: DELETE FROM t1 WHERE id = 1 RETURNING WITH (OLD AS o) o.id
     expect: invalid
     engines: { postgresql: { until: "18" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING WITH (OLD AS o, NEW AS n) o.id, n.id
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING * INTO x
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["RETURNING ... INTO exists in PL/pgSQL only."]
 
   # --- SQLite ---------------------------------------------------------------------------------
   - sql: DELETE FROM main.t1 WHERE id = 1
@@ -550,6 +599,12 @@ examples:
   - sql: DELETE FROM (SELECT * FROM t1) AS d WHERE id = 1
     expect: invalid
     engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id ORDER BY t1.id
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 FROM t1 OUTPUT deleted.id
+    expect: invalid
+    engines: { sqlserver: {} }
   - sql: DELETE FROM t1 WHERE id = 1 OPTION (MAXDOP 1)
     expect: valid
     engines: { sqlserver: {} }
@@ -576,6 +631,12 @@ examples:
     engines: { manticore: {} }
   - sql: DELETE FROM t1.0 WHERE id = 1
     expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 CHUNK 0 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 WHERE a = 1 + 1
+    expect: invalid
     engines: { manticore: {} }
   - sql: DELETE FROM t1, t2 WHERE id = 1
     expect: invalid
@@ -611,6 +672,21 @@ examples:
   - sql: DELETE FROM probe_rt WHERE id = 1 OR id = 2
     expect: invalid
     engines: { sphinx: { until: "3" } }
+  - sql: DELETE FROM probe_rt WHERE NOT n = 9
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: DELETE FROM probe_rt WHERE NOT n = 9
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: DELETE FROM probe_rt WHERE n = 1 + 1
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: DELETE FROM probe_rt WHERE n = 1 + 1
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: DELETE FROM probe_rt WHERE id = 1 GROUP BY n
+    expect: invalid
+    engines: { sphinx: {} }
   - sql: DELETE FROM probe_rt WHERE id = 1 OPTION cutoff = 1
     expect: invalid
     engines: { sphinx: {} }

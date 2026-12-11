@@ -9,7 +9,7 @@ with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
                 ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
 
 /* a table, a view, a CTE, a table variable, or the alias of a table in the second FROM (DELETE x FROM t AS x JOIN ...);
-   no alias here, one table only */
+   no alias here, one table only. Rowset functions (OPENQUERY, OPENROWSET, OPENDATASOURCE) are not described */
 target ::= table_name | '@' identifier
 
 table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
@@ -24,8 +24,11 @@ output_clause ::= 'OUTPUT' output_item ( ',' output_item )* ( 'INTO' ( table_nam
 
 output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
 
-/* the table references of dml.select; the target may appear here with an alias */
-from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' ) | ',' )+
+/* the table references of dml.select; the target may appear here with an alias (DELETE t FROM t AS x deletes through
+   x). No OUTPUT, ORDER BY, GROUP BY etc. after it */
+from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' | 'OUTPUT' | from_end ) | ',' )+
+
+from_end ::= 'ORDER' | 'GROUP' | 'HAVING' | 'LIMIT' | 'RETURNING' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'FOR'
 
 cursor_name ::= unreserved_identifier | '@' identifier
 
@@ -35,4 +38,6 @@ expr ::= ( identifier | expr_atom ) expr_atom*
 
 expr_atom ::= '(' tokens? ')' | token - clause_keyword
 
-clause_keyword ::= 'FROM' | 'WHERE' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'ORDER' | 'LIMIT' | 'RETURNING'
+/* FOR stays allowed in expressions (NEXT VALUE FOR seq), so FOR XML / FOR BROWSE after WHERE are not excluded */
+clause_keyword ::= 'FROM' | 'WHERE' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'ORDER' | 'LIMIT' | 'RETURNING' | 'GROUP'
+                 | 'HAVING' | 'UNION' | 'EXCEPT' | 'INTERSECT'

@@ -31,4 +31,4 @@ expr ::= ( identifier | expr_atom ) expr_atom*
 expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
 
 clause_keyword ::= 'WHERE' | 'RETURNING' | 'AS' | 'ORDER' | 'LIMIT' | 'OFFSET' | 'ASC' | 'DESC' | 'INDEXED' | 'USING'
-                 | 'FROM'
+                 | 'FROM' | 'GROUP' | 'HAVING' | 'WINDOW' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'FOR'

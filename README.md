@@ -121,9 +121,72 @@ uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec, all t
 `show` resolves specs for one engine/version (capabilities, query variants, templates,
 version-filtered grammars, a full `profile`), as text or `--json`; see `dbspecs show -h`.
 
-`test` starts a throw-away container per target, runs every capability probe (a probe must
-succeed exactly when the capability is declared supported/partial) and every test case, and
-writes `dist/verification.json`, which `build` embeds into the bundle.
+`test` checks the specs against real servers; see [Testing](#testing).
+
+## Testing
+
+`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N]`
+
+Each target in `tests/targets.yaml` is a throw-away container (SQLite: a worker in a `python:*-slim`
+image, or the local Python). Against it, `test` runs:
+
+| Kind | What it checks | Result ids |
+|---|---|---|
+| `probe` | capability probes: a probe succeeds exactly when the capability is supported / partial | `<capability>`, `<capability>#<probe name>` |
+| `test` | test cases in `tests/cases/` (queries against their contract, operations by their effect, roundtrips) | `<case>` |
+| `syntax` | every syntax example: grammar and server agree with `expect` | `<syntax>#<example position>` |
+| `keywords` | the stored keyword list still matches the server | `<engine>` |
+| `inventory` | an inventory exists for the server version | `<engine>` |
+| `protocol` | the protocol profile's type codes and flags (`type_probe`) | `<protocol>.type-mapping` |
+| `ident` | `version_pattern` and the full engine detection (README, "Engine detection") | `identification`, `<protocol>.detection` |
+
+`test` runs `validate` first; it skips it when no source file changed since the last successful
+`validate` (fingerprint in `dist/.validated`). Exit code 1 means at least one result failed; the
+failures are listed again at the end of the output.
+
+Options:
+
+- `--target T` (repeatable): a target id (`mysql-8.0.34`) or an engine (`mysql`). Without it, all targets.
+- `--extended`: include `tier: extended` targets (older versions, range boundaries). A target named
+  by id always runs.
+- `--only KIND[:ID]` (repeatable, `fnmatch` patterns): run only these checks. `syntax:dml.update`,
+  `probe:dml.*`, `test:ddl-roundtrip*`, `keywords`. `capability:` is an alias for `probe:`.
+  `query:<id>` and `operation:<id>` select the test cases that use a matching query or operation.
+- `-j N`: test N targets at once. Each target is a container; SQL Server needs about 2 GB of memory.
+  Under heavy load a slow server start can fail a test (Manticore's Buddy, which runs RENAME, comes up
+  after the daemon). Rerun that target alone before you change a spec.
+
+### Results
+
+Results are kept per target in `dist/verification/<target>.json` and merged into
+`dist/verification.json` (embedded by `build`) and `COVERAGE.md` after every run.
+
+- A run with `--target` replaces the files of those targets only.
+- A run with `--only` replaces only the selected results in each tested target's file and keeps the rest.
+- Syntax results are keyed by example position. Adding, removing or moving an example shifts the
+  keys of all later examples of that syntax spec, on every engine. Then rerun the whole spec on all
+  targets (`--extended --only syntax:<id>`), not just some engines.
+- Do not run two `test` commands on one checkout at the same time: both write the same files and
+  compete for memory. Use `-j` instead.
+
+### What to run after a change
+
+Run `uv run dbspecs validate` after every change. Then:
+
+| Changed | Run |
+|---|---|
+| `syntax/<area>/<name>/` | `test --extended -j 4 --only syntax:<area>.<name>` (only one engine's grammar or `expect`, no example added or removed: `--target <engine>` is enough) |
+| `capabilities/<area>/<name>.yaml` | `test --extended -j 4 --only probe:<area>.<name>` |
+| `queries/<area>/<name>/` | `test --extended -j 4 --only query:<area>.<name>` |
+| `operations/<area>/<name>.yaml` | `test --extended -j 4 --only operation:<area>.<name>` |
+| `tests/cases/<case>.yaml` | `test --extended -j 4 --only test:<case>` |
+| `engines/*.yaml` identification, `protocols/*.yaml` `detection_order` | `test --extended -j 4 --only ident` (all targets of the protocol) |
+| protocol `type_mapping`, engine `type_probe` | `test --extended -j 4 --only protocol --target <engine>` |
+| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords` (the tokenizer and reserved words affect every grammar) |
+| a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |
+| `tooling/` (runner, grammar matcher), `schemas/` | full run: `test --extended -j 4` |
+
+Several `--only` options combine: `--only syntax:dml.update --only probe:dml.returning`.
 
 ## License
 

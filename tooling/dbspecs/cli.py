@@ -132,6 +132,40 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
     return lines, report
 
 
+def expand_only(specs: Specs, only: list[str] | None) -> list[str] | None:
+    """`query:<id>` / `operation:<id>` select the test cases that use a matching query or operation
+    (in any step, roundtrip included): they become `test:<case>` patterns."""
+    from fnmatch import fnmatchcase
+
+    if not only:
+        return only
+
+    def refs(node, out):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("query", "operation") and isinstance(value, str):
+                    out.add((key, value))
+                else:
+                    refs(value, out)
+        elif isinstance(node, list):
+            for value in node:
+                refs(value, out)
+        return out
+
+    used = {case_id: refs(case.get("steps", []), set()) for case_id, case in specs.docs["test"].items()}
+    out = []
+    for pattern in only:
+        kind, _, id_pat = pattern.partition(":")
+        if kind not in ("query", "operation"):
+            out.append(pattern)
+            continue
+        cases = sorted(c for c, r in used.items() if any(k == kind and fnmatchcase(i, id_pat or "*") for k, i in r))
+        if not cases:
+            raise SystemExit(f"--only {pattern}: no test case uses a matching {kind}")
+        out += [f"test:{c}" for c in cases]
+    return out
+
+
 def cmd_test(args) -> int:
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -140,6 +174,9 @@ def cmd_test(args) -> int:
     if errors:
         print("\n".join(errors))
         return 1
+    only = expand_only(specs, args.only)
+    if only != args.only:
+        print("--only " + " ".join(only), flush=True)
     targets = select_targets(args.target, args.extended)
     for target in targets:  # build missing images up front, not in parallel threads
         if target.get("build"):
@@ -148,7 +185,7 @@ def cmd_test(args) -> int:
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
     reports = []
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        futures = [pool.submit(test_target, specs, t, args.only) for t in targets]
+        futures = [pool.submit(test_target, specs, t, only) for t in targets]
         for future in as_completed(futures):
             lines, report = future.result()
             print("\n".join(lines), flush=True)
@@ -414,7 +451,8 @@ def main(argv=None) -> int:
     p.add_argument("--extended", action="store_true", help="include tier: extended targets (older versions)")
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
-                        "keywords, inventory, protocol, ident; results are merged into the stored ones")
+                        "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
+                        "inventory, protocol, ident; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)

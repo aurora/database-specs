@@ -31,6 +31,7 @@ uv run dbspecs test         # real servers in containers (docker/podman); ~15 mi
 uv run dbspecs test --target mariadb-10.6 --target postgresql   # subset: target id or engine
 uv run dbspecs test --target manticore --extended  # include tier: extended targets (older versions)
 uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec on every target, in parallel (minutes)
+uv run dbspecs test --extended -j 4 --only query:introspection.list-columns   # the test cases using a query / operation
 uv run dbspecs build        # dist/db-specs.json + dist/syntax/ (railroad diagrams)
 uv run dbspecs keywords     # regenerate keywords/<engine>/<version>.yaml from the test targets
 uv run dbspecs coverage     # COVERAGE.md + dist/coverage.html (also written after every test run)
@@ -117,10 +118,9 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
 - Test results are kept per target (`dist/verification/<target>.json`); a run with `--target`
   only replaces those targets, a run with `--only kind[:id]` (fnmatch: `syntax:dml.*`, `probe:dml.returning`,
   `test:ddl-*`, `keywords`, `inventory`, `protocol`, `ident`) only replaces those results; the matrix uses the
-  latest result of every target. After changing one spec, test it with `--extended --only` on all targets (syntax
-  results are keyed by example position, so rerun the whole spec, never part of its targets alone); a full
-  `test --extended` is due after changes to the runner, targets, lexical specs or keyword lists. `-j N` tests N
-  targets at once (each is a container; SQL Server needs about 2 GB).
+  latest result of every target. Which selection to run after which change: README, "Testing" (table "What to
+  run after a change"); a full `test --extended -j 4` is due after changes to `tooling/` or `schemas/`. Syntax
+  results are keyed by example position: after adding or removing examples, rerun the whole spec on all targets.
 - **Derived engines** get their own files; `extends` is lineage only, nothing is inherited.
 - **A new engine on a shared wire protocol** (TiDB, SingleStore, ... on `mysql`) gets a place in
   that protocol's `detection_order` (README, "Engine detection"): no earlier engine's pattern may

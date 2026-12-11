@@ -313,8 +313,7 @@ rules:
     specs: ["syntax:dml.delete"]
   - match: ["docs:statements: MERGE"]
     status: covered
-    specs: ["syntax:dml.merge"]
-    reason: "Full syntax planned; capability:dml.upsert already describes the MERGE upsert form."
+    specs: ["syntax:dml.merge", "capability:dml.upsert"]
   - match: ["docs:statements: BULK INSERT"]
     status: planned
     roadmap: dml.load-data

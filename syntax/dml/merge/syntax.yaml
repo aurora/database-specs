@@ -14,25 +14,25 @@ grammars:
     start: statement
     since: "15"
     notes:
-      - "[WITH ...] MERGE INTO [ONLY] t [[AS] alias] USING <source> ON <condition> WHEN ... [RETURNING ...]. MERGE exists since 15 (14 and earlier: syntax error, observed 14.x). INTO is required. The source is one table reference: a table, a subquery, VALUES or a join (a comma list is a syntax error)."
-      - "WHEN MATCHED [AND cond] THEN UPDATE SET ... | DELETE | DO NOTHING; WHEN NOT MATCHED [AND cond] THEN INSERT [(cols)] [OVERRIDING SYSTEM | USER VALUE] VALUES (...) | INSERT DEFAULT VALUES | DO NOTHING. One VALUES row only, no INSERT ... SELECT; target columns unqualified in SET. Clauses are tried in order; a clause after an unconditional one of the same kind is an error."
-      - "Since 17: WHEN NOT MATCHED BY SOURCE (target rows without a source row; UPDATE / DELETE / DO NOTHING), BY TARGET as an explicit spelling of WHEN NOT MATCHED, RETURNING with merge_action(), and MERGE into updatable views (16 and earlier: cannot execute MERGE on a view). Since 18 RETURNING also takes OLD.col / NEW.col and WITH (OLD AS o, NEW AS n)."
+      - "[WITH ...] MERGE INTO [ONLY] t [[AS] alias] USING <source> ON <condition> WHEN ... [RETURNING ...]. MERGE exists since 15 (14 and earlier: syntax error, observed 14.x). INTO is required. The source is one table reference as in dml.select: a table (also ONLY / TABLESAMPLE), a subquery or VALUES (without an alias since 16; 15: must have an alias), a function (also ROWS FROM) or a join; a comma list is a syntax error. WITH RECURSIVE is refused for MERGE."
+      - "WHEN MATCHED [AND cond] THEN UPDATE SET ... | DELETE | DO NOTHING; WHEN NOT MATCHED [AND cond] THEN INSERT [(cols)] [OVERRIDING SYSTEM | USER VALUE] VALUES (...) | INSERT DEFAULT VALUES | DO NOTHING. One VALUES row only, no INSERT ... SELECT; target columns unqualified in SET and in the INSERT column list. The NOT MATCHED condition and values cannot refer to the target, a BY SOURCE condition not to the source (invalid reference to FROM-clause entry). Clauses are tried in order; a clause after an unconditional one of the same kind is an error."
+      - "Since 17: WHEN NOT MATCHED BY SOURCE (target rows without a source row; UPDATE / DELETE / DO NOTHING), BY TARGET as an explicit spelling of WHEN NOT MATCHED, RETURNING with merge_action(), and MERGE into updatable views (16 and earlier: cannot execute MERGE on a view). Since 18 RETURNING also takes OLD.col / NEW.col and WITH (OLD AS o, NEW AS n). Since 17 MERGE ... RETURNING can also be the body of a CTE or of COPY (...) TO; that belongs to dml.select / dml.load-data and is not described here."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-merge.html" }]
   sqlserver:
     file: sqlserver.ebnf
     start: statement
     since: "14"
     notes:
-      - "[WITH ...] MERGE [TOP (n) [PERCENT]] [INTO] t [WITH (hints)] [[AS] alias] USING <source> ON <condition> WHEN ... [OUTPUT ...] [OPTION (...)]; - the terminating semicolon is required (error 10713). Table hints come before the alias. The source is one table reference (no comma list)."
-      - "WHEN MATCHED [AND cond] THEN UPDATE SET ... | DELETE; WHEN NOT MATCHED [BY TARGET] [AND cond] THEN INSERT [(cols)] VALUES (...) | DEFAULT VALUES; WHEN NOT MATCHED BY SOURCE [AND cond] THEN UPDATE | DELETE. No DO NOTHING, one VALUES row only, no INSERT ... SELECT. At most two WHEN MATCHED clauses (the first with AND, error 5324), one WHEN NOT MATCHED [BY TARGET] and two BY SOURCE; an action may appear once per kind (10714); INSERT in a MATCHED or BY SOURCE clause is error 10711, UPDATE in NOT MATCHED 10710."
-      - "OUTPUT $action, inserted.col, deleted.col [INTO ...] returns what happened per row. SET may qualify target columns with the target's name or alias. No RETURNING."
+      - "[WITH ...] MERGE [TOP (n) [PERCENT]] [INTO] t [WITH (hints)] [[AS] alias] USING <source> ON <condition> WHEN ... [OUTPUT ...] [OPTION (...)]; - the terminating semicolon is required (error 10713). The target is a table, view, CTE or table variable; its hints come before its alias, while the source's hints come after the source's alias. The source is one table reference as in dml.select (tables with hints / TABLESAMPLE, derived tables, VALUES, functions such as STRING_SPLIT / OPENJSON, table variables, joins with join hints; no comma list)."
+      - "WHEN MATCHED [AND cond] THEN UPDATE SET ... | DELETE; WHEN NOT MATCHED [BY TARGET] [AND cond] THEN INSERT [(cols)] VALUES (...) | DEFAULT VALUES; WHEN NOT MATCHED BY SOURCE [AND cond] THEN UPDATE | DELETE. No DO NOTHING, one VALUES row only, no INSERT ... SELECT. At most two WHEN MATCHED clauses (the first with AND, error 5324), one WHEN NOT MATCHED [BY TARGET] (10714) and two BY SOURCE; an action may appear once per kind (10714); a BY SOURCE condition cannot refer to the source (5334); INSERT in a MATCHED or BY SOURCE clause is error 10711, UPDATE in NOT MATCHED 10710."
+      - "OUTPUT $action, inserted.col, deleted.col [INTO ...] returns what happened per row. SET may qualify a target column with the target's alias, or with its (schema-qualified) name when it has no alias (otherwise 4104); @v = col = expr is refused in MERGE (10723). No RETURNING."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/merge-transact-sql" }]
 
 not_applicable:
   mysql: "No MERGE (syntax error 1064, observed 5.6.51, 9.7.4); use INSERT ... ON DUPLICATE KEY UPDATE / REPLACE (dml.insert) or multi-table UPDATE / DELETE."
-  mariadb: "No MERGE (syntax error 1064, observed 10.3.39, 12.3.3); use INSERT ... ON DUPLICATE KEY UPDATE / REPLACE (dml.insert)."
+  mariadb: "No MERGE (syntax error 1064, observed 10.3.39, 12.3.3, also with sql_mode ORACLE, MSSQL and DB2); use INSERT ... ON DUPLICATE KEY UPDATE / REPLACE (dml.insert)."
   sqlite: "No MERGE (syntax error, observed 3.27.2, 3.53.1); use INSERT ... ON CONFLICT DO UPDATE / REPLACE (dml.insert)."
-  manticore: "No MERGE (syntax error, observed 25.0.0, 32.1.3); REPLACE replaces whole documents (dml.insert)."
+  manticore: "No MERGE (syntax error, observed 25.0.0, 32.1.3); REPLACE replaces whole documents, REPLACE ... SET ... WHERE id = n single attributes (dml.insert)."
   sphinx: "No MERGE (syntax error, observed 2.2.11, 3.9.1); REPLACE replaces whole documents (dml.insert)."
 
 setup:
@@ -310,3 +310,127 @@ examples:
   - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET a = 8 OPTION (MAXDOP 1);
     expect: valid
     engines: { sqlserver: {} }
+
+  # --- CASE in expressions ----------------------------------------------------------------------
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED AND CASE WHEN t2.a > 0 THEN true END THEN UPDATE SET a = CASE WHEN t2.a > 25 THEN 1 ELSE 2 END
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING t2 ON CASE WHEN t1.id = t2.id THEN true END WHEN MATCHED THEN DO NOTHING
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED AND CASE WHEN t2.a > 0 THEN 1 END = 1 THEN UPDATE SET a = CASE WHEN t2.a > 25 THEN 1 ELSE 2 END;
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- more sources -----------------------------------------------------------------------------
+  - sql: MERGE INTO t1 USING generate_series(1, 3) AS g (id) ON t1.id = g.id WHEN MATCHED THEN DO NOTHING
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING ONLY t2 TABLESAMPLE SYSTEM (100) ON t1.id = t2.id WHEN MATCHED THEN DO NOTHING
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING (SELECT 5 AS id) ON t1.id = 5 WHEN MATCHED THEN DELETE
+    expect: valid
+    engines: { postgresql: { since: "16" } }
+  - sql: MERGE INTO t1 USING (SELECT 5 AS id) ON t1.id = 5 WHEN MATCHED THEN DELETE
+    expect: invalid
+    engines: { postgresql: { until: "16" } }
+    notes: ["Before 16 a subquery in FROM must have an alias."]
+  - sql: MERGE t1 USING t2 AS s WITH (NOLOCK) ON t1.id = s.id WHEN MATCHED THEN UPDATE SET a = 9;
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: MERGE t1 USING t2 WITH (NOLOCK) AS s ON t1.id = s.id WHEN MATCHED THEN UPDATE SET a = 9;
+    expect: invalid
+    engines: { sqlserver: {} }
+    notes: ["Source hints come after the source's alias."]
+  - sql: MERGE t1 USING t2 AS s (x, y) ON t1.id = s.x WHEN MATCHED THEN UPDATE SET a = 9;
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: MERGE t1 USING STRING_SPLIT('1,2', ',') AS s ON t1.id = s.value WHEN MATCHED THEN UPDATE SET a = 9;
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: MERGE INTO t1 USING t2 INNER LOOP JOIN t2 AS u ON u.id = t2.id ON t1.id = t2.id WHEN MATCHED THEN DELETE;
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: WITH c AS (SELECT * FROM t1) MERGE c USING t2 ON c.id = t2.id WHEN MATCHED THEN DELETE;
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: WITH RECURSIVE s AS (SELECT 7 AS id) MERGE INTO t1 USING s ON t1.id = s.id WHEN MATCHED THEN DELETE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["WITH RECURSIVE is not supported for MERGE."]
+
+  # --- misplaced clauses ------------------------------------------------------------------------
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET a = 1 FROM t2
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET a = 1 FROM t2;
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id HAVING true WHEN MATCHED THEN DELETE
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET a = 1 HAVING 1 = 1;
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: MERGE TOP 1 t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN DELETE;
+    expect: invalid
+    engines: { sqlserver: {} }
+
+  # --- references across WHEN clauses, assignments ------------------------------------------------
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED AND t1.a > 0 THEN INSERT (id, a) VALUES (t2.id, t2.a)
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["WHEN NOT MATCHED cannot refer to the target."]
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED BY SOURCE AND t2.a > 0 THEN DELETE
+    expect: semantic-error
+    engines: { postgresql: { since: "17" } }
+    notes: ["WHEN NOT MATCHED BY SOURCE cannot refer to the source."]
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED BY SOURCE AND t2.a > 0 THEN DELETE;
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["WHEN NOT MATCHED BY SOURCE cannot refer to the source (error 5334)."]
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED BY SOURCE AND t1.a > 0 THEN UPDATE SET a = 0 WHEN NOT MATCHED BY SOURCE THEN DO NOTHING
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED BY SOURCE THEN DO NOTHING
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED AND t2.a > 0 THEN INSERT (id, a) VALUES (t2.id, t2.a) WHEN NOT MATCHED THEN INSERT (id) VALUES (t2.id);
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["Only one WHEN NOT MATCHED clause (error 10714)."]
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN INSERT (t1.id) VALUES (t2.id)
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["INSERT columns are unqualified (column \"t1\" of relation \"t1\" does not exist)."]
+  - sql: MERGE INTO tg USING t2 ON tg.a = t2.a WHEN NOT MATCHED THEN INSERT OVERRIDING SYSTEM VALUE DEFAULT VALUES
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET (a) = (5)
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["One column in parentheses needs ROW(...) or a sub-select."]
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET (a) = ROW(5)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: MERGE t1 AS t USING t2 AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET t1.a = 5;
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["With an alias, only the alias qualifies a target column (error 4104)."]
+  - sql: MERGE t1 AS t USING t2 AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET t.a = 5;
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- RETURNING alias, OUTPUT INTO + OUTPUT ------------------------------------------------------
+  - sql: MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN DELETE RETURNING t1.id AS when
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN DELETE OUTPUT deleted.id INTO #o (id) OUTPUT deleted.a;"
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["CREATE TABLE #o (id int)"] }
+  - sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN DELETE OUTPUT deleted.id INTO #o (id) OUTPUT deleted.a INTO #o (id);"
+    expect: invalid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["CREATE TABLE #o (id int)"] }

@@ -20,7 +20,9 @@ table_hints ::= 'WITH' '(' tokens ')'
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
 /* deleted.col: the removed values (inserted.* is not available, error 4104) */
-output_clause ::= 'OUTPUT' output_item ( ',' output_item )* ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
+/* after OUTPUT ... INTO a second OUTPUT without INTO may follow */
+output_clause ::= 'OUTPUT' output_item ( ',' output_item )*
+                  ( 'INTO' ( table_name | '@' identifier ) column_list? ( 'OUTPUT' output_item ( ',' output_item )* )? )?
 
 output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
 

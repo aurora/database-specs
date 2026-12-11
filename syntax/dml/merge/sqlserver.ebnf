@@ -1,37 +1,48 @@
-/* SQL Server - MERGE (2017 - 2025): WITH, TOP, target with hints and alias, one source (a table reference, possibly
-   with joins), ON, WHEN MATCHED / WHEN NOT MATCHED [BY TARGET] / WHEN NOT MATCHED BY SOURCE, OUTPUT with $action,
+/* SQL Server - MERGE (2017 - 2025): WITH, TOP, target with hints and alias, one source (a table reference as in
+   dml.select), ON, WHEN MATCHED / WHEN NOT MATCHED [BY TARGET] / WHEN NOT MATCHED BY SOURCE, OUTPUT with $action,
    OPTION. The server requires a terminating semicolon (error 10713); the tokenizer drops statement delimiters, so the
-   grammar cannot check it. Expressions are loose.
+   grammar cannot check it. Expressions are loose (CASE ... END as one unit).
    Built-ins: identifier, unreserved_identifier, token, tokens. */
 
-statement ::= with_clause? 'MERGE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'INTO'? table_name table_hints?
-              ( 'AS'? unreserved_identifier )? 'USING' table_reference 'ON' expr when_clause+ output_clause?
-              option_clause?
+statement ::= with_clause? 'MERGE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'INTO'? target 'USING' table_reference 'ON' expr
+              when_clause+ output_clause? option_clause?
 
 with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
                 ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
 
+/* a table, a view, a CTE or a table variable; table hints (HOLDLOCK, SERIALIZABLE, ...) before the alias */
+target ::= ( table_name | '@' identifier ) table_hints? ( 'AS'? unreserved_identifier )?
+
 table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
 
-/* HOLDLOCK / SERIALIZABLE etc.; before the alias */
 table_hints ::= 'WITH' '(' tokens ')'
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
-/* one source: a table, a subquery, VALUES, or tables joined (no comma list) */
+/* one source (no comma list), as in dml.select: hints after the alias, column lists only for derived tables, VALUES
+   and functions; PIVOT is not described */
 table_reference ::= table_factor join*
 
-table_factor ::= table_name table_hints? ( 'AS'? unreserved_identifier column_list? )?
+table_factor ::= table_name ( 'AS'? unreserved_identifier )? table_hints? tablesample?
                | '(' tokens ')' 'AS'? unreserved_identifier column_list?
+               | function_call ( 'WITH' '(' tokens ')' )? ( 'AS'? unreserved_identifier column_list? )?
                | '(' table_reference ')'
+               | '@' identifier ( 'AS'? unreserved_identifier )?
 
-join ::= ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_reference 'ON' expr
+function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
+
+tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+
+join ::= ( 'INNER' join_hint? | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? join_hint? )? 'JOIN' table_reference 'ON' expr
        | 'CROSS' 'JOIN' table_factor
        | ( 'CROSS' | 'OUTER' ) 'APPLY' table_factor
 
+join_hint ::= 'LOOP' | 'HASH' | 'MERGE' | 'REMOTE'
+
 /* the parser takes any action in any clause; the server then allows INSERT only for NOT MATCHED [BY TARGET] and
    UPDATE / DELETE only for the others (errors 10710, 10711), at most two WHEN MATCHED (the first with AND, 5324), one
-   WHEN NOT MATCHED [BY TARGET] and two BY SOURCE, and each action once per kind (10714) */
+   WHEN NOT MATCHED [BY TARGET] and two BY SOURCE, and each action once per kind (10714). A BY SOURCE condition cannot
+   refer to the source (5334) */
 when_clause ::= 'WHEN' ( 'MATCHED' | 'NOT' 'MATCHED' ( 'BY' ( 'TARGET' | 'SOURCE' ) )? ) condition? 'THEN'
                 ( matched_action | insert_action )
 
@@ -42,8 +53,8 @@ matched_action ::= 'UPDATE' 'SET' assignment ( ',' assignment )* | 'DELETE'
 /* one row only (no VALUES list, no SELECT) */
 insert_action ::= 'INSERT' column_list? ( 'VALUES' '(' tokens ')' | 'DEFAULT' 'VALUES' )
 
-/* as in dml.update (compound operators, .WRITE, variables); target columns may be qualified with the target's name or
-   alias */
+/* as in dml.update (compound operators, .WRITE, variables); a target column may be qualified with the target's alias,
+   or with its (schema-qualified) name when it has no alias. @v = col = expr is refused in MERGE (error 10723) */
 assignment ::= column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
              | column '.' identifier '(' tokens? ')'
              | '@' identifier ( '=' ( column ( '=' | compound_operator ) )? | compound_operator ) expr
@@ -52,8 +63,10 @@ compound_operator ::= ( '+' | '-' | '*' | '/' | '%' | '&' | '^' | '|' ) '='
 
 column ::= unreserved_identifier ( '.' identifier )*
 
-/* $action returns INSERT / UPDATE / DELETE; inserted.col / deleted.col */
-output_clause ::= 'OUTPUT' output_item ( ',' output_item )* ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
+/* $action returns INSERT / UPDATE / DELETE; inserted.col / deleted.col. After OUTPUT ... INTO a second OUTPUT without
+   INTO may follow */
+output_clause ::= 'OUTPUT' output_item ( ',' output_item )*
+                  ( 'INTO' ( table_name | '@' identifier ) column_list? ( 'OUTPUT' output_item ( ',' output_item )* )? )?
 
 output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
 
@@ -61,7 +74,12 @@ option_clause ::= 'OPTION' '(' tokens ')'
 
 expr ::= ( identifier | expr_atom ) expr_atom*
 
-expr_atom ::= '(' tokens? ')' | token - clause_keyword
+expr_atom ::= case_expr | '(' tokens? ')' | token - clause_keyword
 
+case_expr ::= 'CASE' ( case_expr | '(' tokens? ')' | token - ( 'END' | 'CASE' ) )* 'END'
+
+/* FOR stays allowed in expressions (NEXT VALUE FOR seq), so FOR XML after OUTPUT is not excluded */
 clause_keyword ::= 'WHEN' | 'THEN' | 'ON' | 'USING' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'WHERE' | 'JOIN' | 'INNER'
                  | 'LEFT' | 'RIGHT' | 'FULL' | 'CROSS' | 'OUTER' | 'APPLY' | 'RETURNING' | 'ORDER' | 'LIMIT' | 'GROUP'
+                 | 'FROM' | 'SET' | 'HAVING' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'UPDATE' | 'DELETE' | 'INSERT'
+                 | 'CASE' | 'END'

@@ -1,11 +1,12 @@
-/* PostgreSQL - MERGE (15 - 18): WITH, target with ONLY / alias, one source (a table reference, possibly with joins), ON,
+/* PostgreSQL - MERGE (15 - 18): WITH, target with ONLY / alias, one source (a table reference as in dml.select), ON,
    WHEN [NOT] MATCHED clauses with UPDATE / DELETE / INSERT / DO NOTHING; BY SOURCE / BY TARGET and RETURNING since 17.
-   No MERGE before 15. Expressions are loose (any tokens up to the next clause keyword).
+   No MERGE before 15. Expressions are loose (any tokens up to the next clause keyword; CASE ... END as one unit).
    Built-ins: identifier, unreserved_identifier, token, tokens. */
 
 statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
               ( 'AS'? unreserved_identifier )? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
 
+/* WITH RECURSIVE is parsed but refused for MERGE */
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
 cte ::= unreserved_identifier column_list? 'AS' ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
@@ -14,20 +15,32 @@ table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
-/* one source: a table, a subquery, VALUES, or tables joined (no comma list); LATERAL cannot refer to the target */
+/* one source (no comma list), as in dml.select: a table, a subquery or VALUES (no alias needed since 16), a function
+   (also ROWS FROM), or tables joined; LATERAL cannot refer to the target */
 table_reference ::= table_factor join*
 
-table_factor ::= table_name ( 'AS'? unreserved_identifier column_list? )?
-               | 'LATERAL'? '(' tokens ')' 'AS'? unreserved_identifier column_list?
-               | '(' table_reference ')' ( 'AS'? unreserved_identifier )?
+table_factor ::= ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? ) table_alias? tablesample?
+               | 'LATERAL'? '(' tokens ')' /* @until 16 */ table_alias
+               | /* @since 16 */ ( 'LATERAL'? '(' tokens ')' table_alias? )
+               | 'LATERAL'? ( function_call | 'ROWS' 'FROM' '(' tokens ')' ) ( 'WITH' 'ORDINALITY' )? table_alias?
+               | '(' table_reference ')' table_alias?
 
-join ::= ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_reference ( 'ON' expr | 'USING' column_list )
-       | 'CROSS' 'JOIN' table_factor
+table_alias ::= 'AS'? unreserved_identifier column_list?
+
+function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
+
+tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+
+join ::= 'CROSS' 'JOIN' table_factor
+       | ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_reference join_condition
        | 'NATURAL' ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_factor
 
-/* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING; WHEN NOT MATCHED BY
-   SOURCE (17+): rows of the target without a source row, UPDATE / DELETE / DO NOTHING. Clauses are tried in order; a
-   clause after an unconditional one of the same kind is an error */
+join_condition ::= 'ON' expr | 'USING' column_list ( 'AS' unreserved_identifier )?
+
+/* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING (the condition and the
+   values cannot refer to the target); WHEN NOT MATCHED BY SOURCE (17+): target rows without a source row, UPDATE /
+   DELETE / DO NOTHING (cannot refer to the source). Clauses are tried in order; a clause after an unconditional one of
+   the same kind is an error */
 when_clause ::= 'WHEN' 'MATCHED' condition? 'THEN' matched_action
               | 'WHEN' 'NOT' 'MATCHED' /* @since 17 */ ( 'BY' 'TARGET' )? condition? 'THEN' insert_action
               | /* @since 17 */ ( 'WHEN' 'NOT' 'MATCHED' 'BY' 'SOURCE' condition? 'THEN' matched_action )
@@ -36,25 +49,31 @@ condition ::= 'AND' expr
 
 matched_action ::= 'UPDATE' 'SET' assignment ( ',' assignment )* | 'DELETE' | 'DO' 'NOTHING'
 
-/* one row only (no VALUES list, no SELECT) */
-insert_action ::= 'INSERT' column_list? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )? 'VALUES' '(' tokens ')'
+/* one row only (no VALUES list, no SELECT); target columns may take subscripts / fields (arr[1]) */
+insert_action ::= 'INSERT' ( '(' column ( ',' column )* ')' )? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )?
+                  'VALUES' '(' tokens ')'
                 | 'INSERT' 'DEFAULT' 'VALUES'
                 | 'DO' 'NOTHING'
 
-/* as in dml.update: target columns unqualified */
+/* as in dml.update: target columns unqualified; (a) = (5) with one column needs ROW or a sub-select (semantic) */
 assignment ::= column '=' ( 'DEFAULT' | expr )
              | '(' column ( ',' column )* ')' '=' ( 'ROW'? '(' tokens ')' )
 
 column ::= unreserved_identifier ( '.' identifier | '[' tokens ']' )*
 
-/* merge_action() returns INSERT / UPDATE / DELETE; old / new values (OLD.col, WITH (OLD AS o, NEW AS n)) since 18 */
+/* merge_action() returns INSERT / UPDATE / DELETE; old / new values (OLD.col, WITH (OLD AS o, NEW AS n)) since 18. After
+   AS any word, keywords included, is an alias (AS when); bare keyword aliases are not described */
 returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' tokens ')' )? returning_item ( ',' returning_item )*
 
-returning_item ::= '*' | unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+returning_item ::= '*' | unreserved_identifier '.' '*' | expr ( 'AS' token | unreserved_identifier )?
 
 expr ::= ( identifier | expr_atom ) expr_atom*
 
-expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+expr_atom ::= case_expr | '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+
+case_expr ::= 'CASE' ( case_expr | '(' tokens? ')' | '[' tokens? ']' | token - ( 'END' | 'CASE' ) )* 'END'
 
 clause_keyword ::= 'WHEN' | 'THEN' | 'ON' | 'USING' | 'RETURNING' | 'AS' | 'WITH' | 'WHERE' | 'ORDER' | 'LIMIT' | 'JOIN'
-                 | 'INNER' | 'LEFT' | 'RIGHT' | 'FULL' | 'CROSS' | 'NATURAL' | 'UNION' | 'INTO' | 'GROUP'
+                 | 'INNER' | 'LEFT' | 'RIGHT' | 'FULL' | 'CROSS' | 'NATURAL' | 'UNION' | 'INTO' | 'GROUP' | 'FROM'
+                 | 'SET' | 'OFFSET' | 'FETCH' | 'FOR' | 'HAVING' | 'WINDOW' | 'EXCEPT' | 'INTERSECT' | 'DO' | 'UPDATE'
+                 | 'DELETE' | 'INSERT' | 'CASE' | 'END'

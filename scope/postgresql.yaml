@@ -336,9 +336,11 @@ rules:
   - match: ["sql:DeleteStmt: *", "sql:using_clause: *", "docs:SQL Commands: DELETE"]
     status: covered
     specs: ["syntax:dml.delete", "operation:dml.delete-row"]
-  - match: ["sql:MergeStmt: *", "sql:merge_*", "sql:opt_merge_when_condition: *", "docs:SQL Commands: MERGE"]
+  - match: ["sql:MergeStmt: *", "sql:merge_*", "sql:opt_merge_when_condition: *", "docs:SQL Commands: MERGE",
+            "sql:func_expr_common_subexpr: MERGE_ACTION ( )"]
     status: covered
     specs: ["syntax:dml.merge"]
+    reason: "MERGE_ACTION() is grammar, not a pg_proc function: it works only in the RETURNING list of MERGE (17+)."
   - match: ["sql:CopyStmt: *", "sql:copy_*", "sql:opt_program: *", "sql:opt_binary: *", "sql:opt_oids: *", "docs:SQL Commands: COPY"]
     status: planned
     roadmap: dml.load-data

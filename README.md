@@ -71,6 +71,13 @@ partly covered, only documented, not applicable or missing, followed by the plan
   runs exactly this on every target. A new engine on a shared protocol needs a place in that list
   where no earlier engine's pattern matches its version text, and a pattern that matches no later
   engine's text.
+- **Keyword lists** (`keywords.<engine>.<version>`) exist for tested versions only. For another
+  version take, in this order: the list whose version is numerically equal (`17.12` = `17.12.0`);
+  else a list of the same series (its version without the last component: `8.0.46` -> `8.0`,
+  `17.12` -> `17`), the one whose last component is closest to the server's next component, the
+  older one on a tie; else the newest list of an older series; else there is none (status unknown).
+  A word (compared in upper case) is reserved if it is in `reserved`, else nonreserved if it is in
+  `nonreserved`, else not a keyword if the list is `complete`, else only known not to be reserved.
 - **Derived engines** (MariaDB, Percona, TiDB, CockroachDB, ...) get their own engine file.
   `extends` documents the lineage but facts are never inherited silently.
 - Do not copy prose from vendor documentation (MySQL docs are not freely licensed); state

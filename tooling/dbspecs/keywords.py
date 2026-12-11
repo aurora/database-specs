@@ -93,19 +93,19 @@ def _series(version: str) -> tuple[int, ...]:
 
 
 def resolve(engine: str, version: str) -> tuple[dict, bool] | None:
-    """Keyword data for a version: exact match, else the same series (closest patch level), else
-    the newest older series. Returns (document, exact)."""
+    """Keyword data for a version (README, "Keyword lists"): the same version, else the closest list of
+    the same series (the older one on a tie), else the newest list of an older series. Returns
+    (document, exact)."""
     versions = stored_files().get(engine, {})
-    if version in versions:
-        return versions[version], True
     want = parse_version(version)
-    series_len = len(_series(next(iter(versions)))) if versions else 0
-    want_series = want[:series_len]
-    same = [v for v in versions if _series(v) == want_series]
+    for v, doc in versions.items():
+        if parse_version(v) == want:
+            return doc, True
+    same = [v for v in versions if want[:len(_series(v))] == _series(v)]
     if same:
-        best = min(same, key=lambda v: abs(int(v.split(".")[-1]) - want[series_len] if series_len < len(want) else 0))
+        best = min(same, key=lambda v: (abs(int(v.split(".")[-1]) - want[len(_series(v))]), parse_version(v)))
         return versions[best], False
-    older = [v for v in versions if _series(v) < want_series]
+    older = [v for v in versions if _series(v) < want[:len(_series(v))]]
     if older:
         return versions[max(older, key=parse_version)], False
     return None

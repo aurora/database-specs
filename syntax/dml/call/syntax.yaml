@@ -1,0 +1,325 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: dml.call
+title: CALL / EXECUTE
+description: >
+  Calling stored procedures (CALL; SQL Server: EXECUTE, also for dynamic SQL) and the built-in procedures of Manticore
+  and Sphinx (CALL SUGGEST / QSUGGEST / SNIPPETS / KEYWORDS / PQ / AUTOCOMPLETE), which a client uses for spelling
+  corrections, autocompletion, highlighted excerpts and percolate queries. Argument expressions are loose. Creating
+  procedures is ddl.create-routine; the routines themselves are listed by query introspection.list-routines.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "CALL [db.]proc [(args)]: the parentheses may be left out without arguments. Arguments are expressions (subqueries too); an OUT / INOUT parameter needs a user variable (@v; a constant is error 1414). Wrong argument count: 1318. No DEFAULT, no named arguments (syntax errors)."
+      - "A procedure may return result sets (SELECT inside it); the client must read all of them, followed by the final status result."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/call.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL; the name may also have three parts (db.package.procedure, for packages). name => value is not a named argument: 10.3 rejects it as a syntax error, 11.4 and 12.3 parse it as an expression (unknown column, error 1054); not described."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/call/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "CALL proc(args) calls a procedure (since 11); the parentheses are required, a function is an error (is not a procedure). Arguments are positional, then named (name => value or name := value; a positional one after a named one is an error). No subqueries and no DEFAULT as arguments (semantic errors); VARIADIC passes an array to a variadic parameter."
+      - "OUT / INOUT parameters come back as one result row; pass NULL (or a value for INOUT) in their place."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-call.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "EXEC[UTE] [@status =] proc [args] [WITH RECOMPILE | RESULT SETS (...) | NONE | UNDEFINED]: no parentheses around the arguments. Arguments are constants, variables or DEFAULT - no expressions or subqueries (syntax errors). Positional ones first; after the first @name = value all must be named (error 119). @v OUTPUT passes a variable back (OUTPUT with a constant: error 179)."
+      - "EXEC ('string' [+ ...]) [AS LOGIN | USER = 'name'] [AT linked_server] runs dynamic SQL; sp_executesql takes parameters. SQL Server has no CALL: CALL p is read as a call of a procedure named CALL (error 2812). A procedure name alone as the first statement of a batch also executes it (not described). EXECUTE AS switches the security context and is a different statement."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql" }]
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "CALL SUGGEST / QSUGGEST (word, table [, options]): spelling suggestions from a table with min_infix_len; options limit, max_edits, result_stats, delta_len, max_matches, reject, non_char, sentence. CALL AUTOCOMPLETE (prefix, table [, options]): completions (handled by Buddy); options such as fuzziness, layouts, preserve."
+      - "CALL SNIPPETS (document or (documents), table, query [, options]): highlighted excerpts; options limit, before_match, after_match, load_files, ... CALL KEYWORDS (text, table [, hits] [, options]): how the table tokenizes a text. CALL PQ (pq_table, document or (documents) [, options]): the stored queries of a percolate table that match the documents. CHAT (conversational search, 32+) needs a model and is not described."
+      - "Arguments are string or number literals (no NULL, no expressions); options follow the arguments as value AS name. Unknown procedures, unknown options, wrong argument counts and wrong option types are errors of the procedure (semantic). A negative limit in CALL SNIPPETS (-5 AS limit) crashed the server on 25.0, 28.4 and 32.1 (observed), so there is no example for it."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "CALL SNIPPETS (document or (documents), index, query [, options]) and CALL KEYWORDS (text, index [, hits] [, options]) in 2.2 and 3; CALL SUGGEST / QSUGGEST since 3 (2.2: no such builtin procedure; 3 needs an index with keywords dictionary and infixes). No CALL PQ. Same argument and option rules as Manticore."
+    sources: [{ evidence: tested }]
+
+not_applicable:
+  sqlite: "No stored procedures and no CALL (syntax error, observed 3.27.2, 3.53.1); application-defined functions are called in expressions."
+
+setup:
+  mysql: &my_setup
+    - "CREATE PROCEDURE p0() SELECT 1 AS x"
+    - "CREATE PROCEDURE p1(IN a INT, OUT b INT, INOUT c INT) BEGIN SET b = a + 1; SET c = c * 2; END"
+  mariadb: *my_setup
+  postgresql:
+    - "CREATE PROCEDURE p0() LANGUAGE sql AS $$ SELECT 1 $$"
+    - "CREATE PROCEDURE p1(a int, INOUT b int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN b := a + 1; END $$"
+    - "CREATE FUNCTION f1(a int) RETURNS int LANGUAGE sql AS $$ SELECT a $$"
+  sqlserver:
+    - "CREATE PROCEDURE dbo.p0 AS SELECT 1 AS x"
+    - "CREATE PROCEDURE dbo.p1 @a int, @b int = 5 OUTPUT AS SET @b = @a + 1"
+  manticore:
+    - "CREATE TABLE t1 (title text, a int) min_infix_len = '2'"
+    - "INSERT INTO t1 (id, title, a) VALUES (1, 'hello world', 1), (2, 'help wanted', 2)"
+    - "CREATE TABLE pq (title text) type = 'pq'"
+    - "INSERT INTO pq (query) VALUES ('hello')"
+cleanup:
+  mysql: &my_cleanup ["DROP PROCEDURE IF EXISTS p0", "DROP PROCEDURE IF EXISTS p1"]
+  mariadb: *my_cleanup
+  postgresql: ["DROP PROCEDURE IF EXISTS p0()", "DROP PROCEDURE IF EXISTS p1(int, int)", "DROP FUNCTION IF EXISTS f1(int)"]
+  sqlserver: ["DROP PROCEDURE IF EXISTS dbo.p0", "DROP PROCEDURE IF EXISTS dbo.p1"]
+  manticore: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS pq"]
+
+examples:
+  # --- stored procedures: CALL ------------------------------------------------------------------
+  - sql: CALL p0()
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: CALL p0
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CALL p0
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {} }
+    notes: ["SQL Server reads it as a call of a procedure named CALL (error 2812)."]
+  - sql: CALL nosuch()
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: CALL p0() + 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: CALL p0() LIMIT 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: CALL (p0)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: CALL dbspecs.p0()
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CALL public.p0()
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL p1(1, @b, @c)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CALL p1((SELECT 1) + 1, @b, @c)
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CALL p1(1, 2, @c)
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["An OUT parameter needs a variable (error 1414)."]
+  - sql: CALL p1(1, @b)
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["Wrong argument count (error 1318)."]
+  - sql: CALL p0(DEFAULT)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CALL p1(1)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL p1(1, NULL)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL p1(a => 1, b => 2)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL p1(a := 1, b := 2)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL p1(1, b => 2)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL p1(a => 1, 2)
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["A positional argument cannot follow a named one."]
+  - sql: CALL p1(1, (SELECT 2))
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["No subqueries in CALL arguments."]
+  - sql: CALL p1(DEFAULT)
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: CALL f1(1)
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["f1 is a function, not a procedure."]
+
+  # --- SQL Server: EXECUTE ----------------------------------------------------------------------
+  - sql: EXEC p0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXECUTE dbo.p0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC dbspecs.dbo.p0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 1, DEFAULT
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 @b = 2, @a = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 @a = 1, 2
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["After a named argument all must be named (error 119)."]
+  - sql: EXEC p1 @a = 1 OUTPUT
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["OUTPUT needs a variable (error 179)."]
+  - sql: EXEC p1(1)
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 1 + 1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 @a = (SELECT 1)
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC p0 1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC nosuch
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC p0 WITH RECOMPILE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p0 WITH RESULT SETS ((x int))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p0 WITH RESULT SETS NONE
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["p0 returns a result set (error 11535)."]
+  - sql: EXEC ('SELECT ' + '1')
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC ('SELECT 1') AS USER = 'dbo'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC ('SELECT 1') AT nosuchserver
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_executesql N'SELECT @x', N'@x int', @x = 1
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- Manticore / Sphinx: built-in procedures --------------------------------------------------
+  - sql: CALL SUGGEST('helo', 't1')
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL QSUGGEST('helo', 't1', 5 AS limit, 3 AS max_edits, 1 AS result_stats, 0 AS delta_len, 100 AS max_matches, 1 AS sentence)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SUGGEST('helo', 't1', 5)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SUGGEST('helo', 't1', 5 AS nosuch)
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Unknown option."]
+  - sql: CALL SUGGEST('helo')
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Wrong argument count."]
+  - sql: CALL AUTOCOMPLETE('hel', 't1')
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL AUTOCOMPLETE('hel', 't1', 1 AS fuzziness, 'us,ru' AS layouts, 1 AS preserve)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SNIPPETS('hello world here', 't1', 'world')
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SNIPPETS(('hello world', 'a world'), 't1', 'world', 5 AS limit, '<b>' AS before_match, '</b>' AS after_match)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SNIPPETS('hello world here', 't1', 'world', 'x' AS limit)
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Wrong option type."]
+  - sql: CALL KEYWORDS('hello world', 't1', 1)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL KEYWORDS('hello world', 't1', 1 AS stats, 1 AS fold_lemmas)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: 'CALL PQ(''pq'', ''{"title": "hello there"}'')'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: 'CALL PQ(''pq'', (''{"title": "hello there"}'', ''{"title": "bye"}''), 1 AS docs, 1 AS query)'
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL PQ('pq', 'hello there', 0 AS docs_json)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL NOSUCH('x')
+    expect: semantic-error
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST()
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST(helo, t1)
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST('helo', 't1', limit = 5)
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST('helo', 't1') LIMIT 1
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST('helo' 't1')
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL KEYWORDS('hello', 't1', 1 + 1)
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL KEYWORDS('hello', 't1', NULL)
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: CALL SNIPPETS('hello world here', 'probe_rt', 'world')
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: CALL SNIPPETS(('hello world', 'a world'), 'probe_rt', 'world', 5 AS limit, '<b>' AS before_match)
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: CALL SNIPPETS('a', 'probe_rt')
+    expect: semantic-error
+    engines: { sphinx: {} }
+    notes: ["SNIPPETS takes exactly three arguments before the options."]
+  - sql: CALL KEYWORDS('hello world', 'probe_rt', 1)
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: CALL KEYWORDS('hello world', 'probe_rt', 1 AS stats)
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: CALL SUGGEST('helo', 'probe_rt')
+    expect: semantic-error
+    engines: { sphinx: {} }
+    notes: ["2.2: no such builtin procedure; 3: needs an index with infixes (probe_rt has none)."]
+  - sql: CALL PQ('probe_rt', 'x')
+    expect: semantic-error
+    engines: { sphinx: {} }
+    notes: ["No percolate queries in Sphinx."]

@@ -1,0 +1,27 @@
+/* SQL Server - EXECUTE (2017 - 2025): calls a stored procedure (SQL Server has no CALL) or runs a string of dynamic SQL.
+   Arguments are constants, variables or DEFAULT, never expressions. EXECUTE AS (switching the security context) is a
+   different statement and not described. Built-ins: identifier, unreserved_identifier, number, string_literal, tokens. */
+
+statement ::= ( 'EXEC' | 'EXECUTE' ) ( module_call | dynamic_sql )
+
+/* @status = procedure stores the return code; the procedure name may come from a variable */
+module_call ::= ( '@' identifier '=' )? ( procedure_name | '@' identifier ) ( argument ( ',' argument )* )?
+                ( 'WITH' exec_option ( ',' exec_option )* )?
+
+/* up to four-part names: server.database.schema.procedure */
+procedure_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+
+/* positional, then named (@name = value); after the first named argument all must be named (error 119); OUTPUT / OUT
+   passes a variable back (after a constant it is error 179) */
+argument ::= ( '@' identifier '=' )? value ( 'OUTPUT' | 'OUT' )?
+
+value ::= '-'? number | string_literal | '@' identifier | 'DEFAULT' | identifier
+
+/* RESULT SETS describes the result sets the procedure must return (NONE: none, else error 11535) */
+exec_option ::= 'RECOMPILE' | 'RESULT' 'SETS' ( 'UNDEFINED' | 'NONE' | '(' tokens ')' )
+
+/* a string (or a concatenation of strings / variables) run as a batch; AS LOGIN / USER runs it in another security
+   context, AT on a linked server */
+dynamic_sql ::= '(' sql_part ( '+' sql_part )* ')' ( 'AS' ( 'LOGIN' | 'USER' ) '=' string_literal )? ( 'AT' identifier )?
+
+sql_part ::= string_literal | '@' identifier

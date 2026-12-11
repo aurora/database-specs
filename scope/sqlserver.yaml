@@ -247,6 +247,10 @@ rules:
     status: planned
     roadmap: ddl.create-trigger
     reason: "Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects."
+  - match: ["docs:language-elements: EXECUTE"]
+    status: covered
+    specs: ["syntax:dml.call"]
+    reason: "Procedure calls and dynamic SQL (EXEC ('...')); EXECUTE AS is a separate statement (ddl.create-routine)."
   - match: ["docs:statements: *FUNCTION*", "docs:statements: *PROCEDURE", "docs:statements: *AGGREGATE", "docs:statements: EXECUTE AS*",
             "docs:statements: REVERT", "docs:language-elements: BEGIN END", "docs:language-elements: BREAK", "docs:language-elements: CONTROL OF FLOW",
             "docs:language-elements: DECLARE LOCAL VARIABLE", "docs:language-elements: ELSE IF ELSE", "docs:language-elements: END BEGIN END",
@@ -255,7 +259,7 @@ rules:
             "docs:language-elements: THROW", "docs:language-elements: TRY CATCH", "docs:language-elements: VARIABLES",
             "docs:language-elements: WAITFOR", "docs:language-elements: WHILE", "docs:language-elements: CURSORS",
             "docs:language-elements: DECLARE CURSOR", "docs:language-elements: OPEN", "docs:language-elements: FETCH",
-            "docs:language-elements: CLOSE", "docs:language-elements: DEALLOCATE", "docs:language-elements: EXECUTE"]
+            "docs:language-elements: CLOSE", "docs:language-elements: DEALLOCATE"]
     status: planned
     roadmap: ddl.create-routine
     reason: "T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects."

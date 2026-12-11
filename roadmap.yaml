@@ -122,11 +122,6 @@ items:
     title: CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types)
     priority: low
     engines: [postgresql, sqlserver]
-  - id: dml.call
-    kind: syntax
-    title: CALL statements (Manticore SUGGEST / QSUGGEST / SNIPPETS / KEYWORDS / PQ / AUTOCOMPLETE, stored procedure calls)
-    priority: medium
-    notes: ["Manticore's CALL AUTOCOMPLETE / SUGGEST are directly useful for a client's search UI."]
   - id: fulltext.mysql-boolean-query
     kind: syntax
     title: Operator language inside AGAINST ('...' IN BOOLEAN MODE) for MySQL / MariaDB

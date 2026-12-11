@@ -1,0 +1,16 @@
+/* MariaDB - CALL (10.3 - 12.x): calls a stored procedure, also one of a package (db.package.procedure); arguments are
+   expressions, OUT / INOUT parameters take user variables. Expressions are loose.
+   Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+/* the parentheses may be left out when there are no arguments */
+statement ::= 'CALL' procedure_name ( '(' ( argument ( ',' argument )* )? ')' )?
+
+/* procedure, db.procedure, db.package.procedure */
+procedure_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* no DEFAULT */
+argument ::= expr - 'DEFAULT'
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | token

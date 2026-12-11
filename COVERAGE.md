@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 58 | 57 | 60 | 68 | 54 | 46 | 37 |
+| ✅ tested against real servers | 59 | 58 | 61 | 69 | 54 | 47 | 38 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 4 | 3 |  | 1 | 14 | 22 | 31 |
+| ➖ not applicable: the engine has no such feature | 4 | 3 |  | 1 | 15 | 22 | 31 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
 ## Capabilities
@@ -99,6 +99,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ |  |
 | `ddl.create-table` | CREATE TABLE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `ddl.create-view` | CREATE / ALTER / DROP VIEW | ✅ | ✅ | ✅ | ✅ | ✅ | ⬜ | ➖ | manticore: no grammar |
+| `dml.call` | CALL / EXECUTE | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ✅ |  |
 | `dml.delete` | DELETE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `dml.insert` | INSERT and REPLACE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
@@ -134,69 +135,69 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 812 | 590 | 7 | 359 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 835 | 596 | 41 | 372 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 839 | 597 | 53 | 373 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 841 | 603 | 53 | 373 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 867 | 605 | 54 | 389 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 870 | 610 | 55 | 393 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1464 | 1708 | 21 | 214 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1445 | 1727 | 24 | 221 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1450 | 1765 | 25 | 222 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1475 | 1790 | 25 | 222 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1483 | 1799 | 25 | 190 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1567 | 1860 | 43 | 226 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1493 | 1837 | 28 | 193 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1497 | 1838 | 28 | 195 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1497 | 1838 | 28 | 195 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1504 | 1852 | 29 | 197 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1504 | 1854 | 29 | 195 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1499 | 1923 | 29 | 202 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1516 | 1934 | 29 | 202 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1142 | 1364 |  | 195 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1195 | 1542 | 1 | 227 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1379 | 1476 | 1 | 261 |  |
-| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1401 | 1488 | 1 | 263 |  |
-| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1405 | 1500 | 1 | 271 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1405 | 1500 | 1 | 271 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1430 | 1516 | 1 | 276 |  |
-| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 1325 | 1658 | 1 | 278 |  |
-| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 1332 | 1670 | 1 | 282 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1343 | 1684 | 1 | 285 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1378 | 1704 | 1 | 298 |  |
-| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 1421 | 1735 | 1 | 371 |  |
-| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 1420 | 1735 | 1 | 372 |  |
-| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 1425 | 1744 | 1 | 377 |  |
-| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 1425 | 1746 | 1 | 377 |  |
-| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 1430 | 1749 | 3 | 380 |  |
-| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 1434 | 1749 | 3 | 381 |  |
-| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 1414 | 1757 | 3 | 309 |  |
-| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 1416 | 1759 | 3 | 309 |  |
-| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 1417 | 1765 | 3 | 309 |  |
-| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 1422 | 1788 | 3 | 309 |  |
-| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 1464 | 1797 | 3 | 309 |  |
-| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1470 | 1797 | 3 | 309 |  |
-| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1482 | 1794 | 3 | 309 |  |
-| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1487 | 1799 | 3 | 311 |  |
-| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1251 | 2690 | 61 | 274 |  |
-| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1253 | 2689 | 61 | 275 |  |
-| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1281 | 2756 | 61 | 277 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1279 | 2836 | 61 | 268 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1310 | 2857 | 61 | 273 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1325 | 2925 | 61 | 273 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1356 | 2995 | 61 | 273 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1376 | 3051 | 61 | 272 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 389 | 96 | 257 | 119 |  |
-| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 42 | 93 | 296 | 20 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 846 | 556 | 7 | 359 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 869 | 562 | 41 | 372 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 873 | 563 | 53 | 373 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 875 | 569 | 53 | 373 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 901 | 571 | 54 | 389 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 904 | 576 | 55 | 393 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1468 | 1704 | 21 | 214 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1449 | 1723 | 24 | 221 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1454 | 1761 | 25 | 222 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1479 | 1786 | 25 | 222 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1487 | 1795 | 25 | 190 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1571 | 1856 | 43 | 226 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1497 | 1833 | 28 | 193 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1501 | 1834 | 28 | 195 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1501 | 1834 | 28 | 195 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1508 | 1848 | 29 | 197 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1508 | 1850 | 29 | 195 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1503 | 1919 | 29 | 202 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1520 | 1930 | 29 | 202 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1144 | 1362 |  | 195 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1197 | 1540 | 1 | 227 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1382 | 1473 | 1 | 261 |  |
+| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1404 | 1485 | 1 | 263 |  |
+| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1408 | 1497 | 1 | 271 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1408 | 1497 | 1 | 271 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1433 | 1513 | 1 | 276 |  |
+| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 1328 | 1655 | 1 | 278 |  |
+| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 1335 | 1667 | 1 | 282 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1346 | 1681 | 1 | 285 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1381 | 1701 | 1 | 298 |  |
+| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 1424 | 1732 | 1 | 371 |  |
+| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 1423 | 1732 | 1 | 372 |  |
+| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 1428 | 1741 | 1 | 377 |  |
+| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 1428 | 1743 | 1 | 377 |  |
+| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 1433 | 1746 | 3 | 380 |  |
+| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 1437 | 1746 | 3 | 381 |  |
+| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 1417 | 1754 | 3 | 309 |  |
+| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 1419 | 1756 | 3 | 309 |  |
+| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 1420 | 1762 | 3 | 309 |  |
+| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 1425 | 1785 | 3 | 309 |  |
+| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 1467 | 1794 | 3 | 309 |  |
+| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1473 | 1794 | 3 | 309 |  |
+| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1485 | 1791 | 3 | 309 |  |
+| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1490 | 1796 | 3 | 311 |  |
+| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1253 | 2688 | 61 | 274 |  |
+| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1255 | 2687 | 61 | 275 |  |
+| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1283 | 2754 | 61 | 277 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1281 | 2834 | 61 | 268 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1312 | 2855 | 61 | 273 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1327 | 2923 | 61 | 273 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1358 | 2993 | 61 | 273 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1378 | 3049 | 61 | 272 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 394 | 91 | 257 | 119 |  |
+| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 44 | 91 | 296 | 20 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 322 | 103 |  |  |  |
 | sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 359 | 252 |  | 10 |  |
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 372 | 290 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 372 | 311 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 378 | 332 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 397 | 3456 | 43 | 156 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 397 | 3583 | 43 | 166 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 398 | 3840 | 44 | 168 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 405 | 4030 | 49 | 168 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 398 | 3455 | 43 | 156 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 398 | 3582 | 43 | 166 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 399 | 3839 | 44 | 168 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 406 | 4029 | 49 | 168 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -211,9 +212,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 65 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
-| planned | roadmap `dml.call` | 25 | `docs-page:Searching/Autocomplete: Autocomplete`; `docs-page:Searching/Autocomplete: CALL AUTOCOMPLETE`; `docs-page:Searching/Autocomplete: General syntax` |
 | planned | roadmap `introspection.server-variables` | 19 | `sphinxql:bool_or_integer_value: FALSE`; `sphinxql:bool_or_integer_value: TRUE`; `sphinxql:global_or_session: GLOBAL` |
-| planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -246,9 +245,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
-| planned | roadmap `dml.call` | 25 | `docs-page:Searching/Autocomplete: Autocomplete`; `docs-page:Searching/Autocomplete: CALL AUTOCOMPLETE`; `docs-page:Searching/Autocomplete: General syntax` |
 | planned | roadmap `introspection.server-variables` | 19 | `sphinxql:bool_or_integer_value: FALSE`; `sphinxql:bool_or_integer_value: TRUE`; `sphinxql:global_or_session: GLOBAL` |
-| planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -281,9 +278,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
-| planned | roadmap `dml.call` | 25 | `docs-page:Searching/Autocomplete: Autocomplete`; `docs-page:Searching/Autocomplete: CALL AUTOCOMPLETE`; `docs-page:Searching/Autocomplete: General syntax` |
 | planned | roadmap `introspection.server-variables` | 19 | `sphinxql:bool_or_integer_value: FALSE`; `sphinxql:bool_or_integer_value: TRUE`; `sphinxql:global_or_session: GLOBAL` |
-| planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -316,9 +311,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
-| planned | roadmap `dml.call` | 25 | `docs-page:Searching/Autocomplete: Autocomplete`; `docs-page:Searching/Autocomplete: CALL AUTOCOMPLETE`; `docs-page:Searching/Autocomplete: General syntax` |
 | planned | roadmap `introspection.server-variables` | 19 | `sphinxql:bool_or_integer_value: FALSE`; `sphinxql:bool_or_integer_value: TRUE`; `sphinxql:global_or_session: GLOBAL` |
-| planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -351,9 +344,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 29 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
-| planned | roadmap `dml.call` | 25 | `docs-page:Searching/Autocomplete: Autocomplete`; `docs-page:Searching/Autocomplete: CALL AUTOCOMPLETE`; `docs-page:Searching/Autocomplete: General syntax` |
 | planned | roadmap `introspection.server-variables` | 19 | `sphinxql:bool_or_integer_value: FALSE`; `sphinxql:bool_or_integer_value: TRUE`; `sphinxql:global_or_session: GLOBAL` |
-| planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -386,9 +377,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 31 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
-| planned | roadmap `dml.call` | 25 | `docs-page:Searching/Autocomplete: Autocomplete`; `docs-page:Searching/Autocomplete: CALL AUTOCOMPLETE`; `docs-page:Searching/Autocomplete: General syntax` |
 | planned | roadmap `introspection.server-variables` | 19 | `sphinxql:bool_or_integer_value: FALSE`; `sphinxql:bool_or_integer_value: TRUE`; `sphinxql:global_or_session: GLOBAL` |
-| planned | roadmap `dml.call` | 9 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -435,7 +424,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -450,7 +438,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 10.4.34: open and planned
 
@@ -481,7 +468,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -496,7 +482,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 10.5.29: open and planned
 
@@ -527,7 +512,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -542,7 +526,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 10.6.28: open and planned
 
@@ -573,7 +556,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -589,7 +571,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 10.7.8: open and planned
 
@@ -620,7 +601,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -636,7 +616,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 10.11.19: open and planned
 
@@ -671,7 +650,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 4 | `help:Data Types: Locales Plugin`; `help:Data Types: Server Locale`; `help:Data Types: Setting the Language for Error Messages` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: LOAD DATA INFILE`; `help:Data Manipulation: LOAD XML`; `help:Data Manipulation: SELECT INTO DUMPFILE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | roadmap `connection-parameters` | 3 | `help:Data Types: SET CHARACTER SET`; `help:Data Types: SET NAMES`; `help:Data Types: Setting Character Sets and Collations` |
 | planned | roadmap `syntax.show-statements` | 3 | `help:Administration: DESCRIBE`; `help:Administration: About SHOW`; `help:Administration: Extended SHOW` |
@@ -687,7 +665,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
-| planned | roadmap `dml.call` | 1 | `help:Contents: CALL` |
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 
 ### mariadb 11.4.13: open and planned
@@ -719,7 +696,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
@@ -735,7 +711,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 11.5.2: open and planned
 
@@ -766,7 +741,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
@@ -782,7 +756,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 11.6.2: open and planned
 
@@ -813,7 +786,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
@@ -829,7 +801,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 11.7.2: open and planned
 
@@ -861,7 +832,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
@@ -877,7 +847,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 11.8.9: open and planned
 
@@ -909,7 +878,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
@@ -925,7 +893,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 12.2.2: open and planned
 
@@ -958,7 +925,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -974,7 +940,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mariadb 12.3.3: open and planned
 
@@ -1007,7 +972,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: SELECT INTO OUTFILE`; `help:Data Manipulation: SELECT INTO DUMPFILE`; `help:Data Manipulation: LOAD DATA INFILE` |
-| planned | roadmap `dml.call` | 3 | `sql:call: CALL <ident> . <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> . <ident> <opt_sp_cparam_list>`; `sql:call: CALL <ident> <opt_sp_cparam_list>` |
 | planned | roadmap `connection-parameters` | 3 | `sql:option_value_no_option_type: NAMES <charset_name_or_default>`; `sql:option_value_no_option_type: NAMES <charset_name_or_default> COLLATE <collation_name_or_default>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
@@ -1023,7 +987,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 1 | `help:Transactions: Transaction Timeouts` |
 | planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
-| planned | roadmap `dml.call` | 1 | `help:Data Manipulation: CALL` |
 
 ### mysql 5.6.51: open and planned
 
@@ -1044,7 +1007,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 9 | `sql:drop: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `help:Administration: SET CHARACTER SET` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
-| planned | roadmap `dml.call` | 2 | `sql:call: CALL <sp_name> <opt_sp_cparam_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
@@ -1074,7 +1036,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `help:Administration: SET CHARACTER SET` |
 | planned | roadmap `admin.user-management` | 4 | `sql:start_option_value_list: PASSWORD <equal> <password>`; `sql:start_option_value_list: PASSWORD <equal> PASSWORD ( <password> )`; `sql:start_option_value_list: PASSWORD FOR <user> <equal> <password>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
-| planned | roadmap `dml.call` | 2 | `sql:call: CALL <sp_name> <opt_sp_cparam_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1103,11 +1064,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW EVENTS`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1134,11 +1093,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW EVENTS`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1165,12 +1122,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1197,12 +1152,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1229,12 +1182,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1262,11 +1213,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1294,11 +1243,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1326,11 +1273,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1358,11 +1303,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `introspection.list-events` | 2 | `help:Administration: SHOW CREATE EVENT`; `help:Administration: SHOW EVENTS` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1391,11 +1334,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1424,11 +1365,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1457,11 +1396,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1490,11 +1427,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1523,11 +1458,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1556,11 +1489,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1589,11 +1520,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1622,11 +1551,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1655,11 +1582,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1688,11 +1613,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1721,11 +1644,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1754,11 +1675,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1787,11 +1706,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1820,11 +1737,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `introspection.list-events` | 4 | `sql:show_create_event_stmt: SHOW CREATE EVENT <sp_name>`; `sql:show_events_stmt: SHOW EVENTS <opt_db> <opt_wild_or_where>`; `help:Administration: SHOW CREATE EVENT` |
-| planned | roadmap `dml.call` | 2 | `sql:call_stmt: CALL <sp_name> <opt_paren_expr_list>`; `help:Data Manipulation: CALL` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
-| planned | roadmap `dml.call` | 1 | `sql:opt_paren_expr_list: ( <opt_expr_list> )` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1858,7 +1773,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
 
@@ -1893,7 +1807,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
 
@@ -1928,7 +1841,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
 
@@ -1963,7 +1875,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -1998,7 +1909,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -2033,7 +1943,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -2068,7 +1977,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -2104,7 +2012,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `dml.call` | 2 | `sql:CallStmt: CALL <func_application>`; `docs:SQL Commands: CALL` |
 | planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -2120,7 +2027,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 30 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:constlist_or_uservar: @<uservar>`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>` |
 | planned | roadmap `lexical.functions` | 11 | `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )`; `sphinxexpr:function: <func> ( <expr> <for_loop> )` |
 | planned | roadmap `query.search-extensions` | 9 | `sphinxql:opt_outer_limit: LIMIT <const_int>`; `sphinxql:opt_outer_limit: LIMIT <const_int> , <const_int>`; `sphinxql:opt_outer_order: ORDER BY <order_items_list>` |
-| planned | roadmap `dml.call` | 5 | `sphinxql:call_arg: ( <const_string_list> )`; `sphinxql:call_opt_name: LIMIT`; `sphinxql:call_proc: CALL <ident> ( <call_args_list> <opt_call_opts_list> )` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs-page:sphinxql-show-warnings: SHOW WARNINGS syntax` |
 
 ### sphinx 3.9.1: open and planned
@@ -2132,7 +2038,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 47 | `docs-page:sphinx3: Expression types`; `docs-page:sphinx3: Factor aggregation functions`; `docs-page:sphinx3: `ANNOTS()` function` |
 | planned | roadmap `introspection.server-variables` | 34 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
 | planned | roadmap `query.search-extensions` | 9 | `docs-page:sphinx3: Nested SELECTs (aka subselects)`; `docs-page:sphinx3: Annotation-specific ranking factors`; `docs-page:sphinx3: REMOVE_REPEATS table function` |
-| planned | roadmap `dml.call` | 2 | `docs-page:sphinx3: CALL syntax`; `docs-page:sphinx3: CALL KEYWORDS syntax` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:sphinx3: JSON syntax extensions` |
 
 ### sqlite 3.27.2: open and planned
@@ -2251,7 +2156,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 66 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
 | planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
-| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
+| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `query.optimizer-hints` | 15 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | roadmap `introspection.server-variables` | 5 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
@@ -2285,7 +2190,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 66 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
 | planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
-| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
+| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `query.optimizer-hints` | 23 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `introspection.server-variables` | 23 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
@@ -2319,8 +2224,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data. | 66 | `opt:SET LANGUAGE: us_english`; `opt:SET LANGUAGE: Deutsch`; `opt:SET LANGUAGE: Français` |
 | planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
-| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `introspection.server-variables` | 35 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
+| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `query.optimizer-hints` | 31 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | roadmap `query.json` | 7 | `func:ISJSON`; `func:JSON_ARRAY`; `func:JSON_MODIFY` |
@@ -2354,8 +2259,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | roadmap `introspection.server-variables` | 41 | `opt:database scoped configuration: MAXDOP`; `opt:database scoped configuration: LEGACY_CARDINALITY_ESTIMATION`; `opt:database scoped configuration: PARAMETER_SNIFFING` |
-| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 36 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `query.optimizer-hints` | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
+| planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | roadmap `query.json` | 10 | `func:ISJSON`; `func:JSON_ARRAY`; `func:JSON_ARRAYAGG` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
@@ -2381,7 +2286,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |
 | medium | syntax | `ddl.create-routine` | CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors) | all |
-| medium | syntax | `dml.call` | CALL statements (Manticore SUGGEST / QSUGGEST / SNIPPETS / KEYWORDS / PQ / AUTOCOMPLETE, stored procedure calls) | all |
 | medium | syntax | `fulltext.mysql-boolean-query` | Operator language inside AGAINST ('...' IN BOOLEAN MODE) for MySQL / MariaDB | mysql, mariadb |
 | medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | all |
 | medium | syntax | `query.search-extensions` | Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments) | manticore, sphinx |

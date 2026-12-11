@@ -1,0 +1,10 @@
+/* Sphinx - CALL (2.2 - 3.x): the built-in procedures SNIPPETS and KEYWORDS, since 3 also SUGGEST / QSUGGEST. Arguments
+   are literals; options follow as value AS name. Built-ins: identifier, number, string_literal. */
+
+statement ::= 'CALL' identifier '(' argument ( ',' argument )* ( ',' option )* ')'
+
+argument ::= value | '(' string_literal ( ',' string_literal )* ')'
+
+value ::= string_literal | '-'? number
+
+option ::= value 'AS' ( identifier | 'LIMIT' )

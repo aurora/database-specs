@@ -1,0 +1,16 @@
+/* PostgreSQL - CALL (11 - 18): calls a procedure (not a function); positional and named arguments (name => value,
+   name := value), OUT / INOUT parameters return a result row. Expressions are loose.
+   Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+/* the parentheses are required */
+statement ::= 'CALL' procedure_name '(' ( argument ( ',' argument )* )? ')'
+
+procedure_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* named arguments after the positional ones (semantic check); no subqueries and no DEFAULT (semantic checks); for an
+   OUT parameter pass NULL */
+argument ::= ( identifier ( '=' '>' | ':' '=' ) )? 'VARIADIC'? expr
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | token

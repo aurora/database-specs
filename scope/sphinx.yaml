@@ -119,8 +119,8 @@ rules:
     reason: "session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x)."
   - match: ["sphinxql:call_proc: *", "sphinxql:call_arg: *", "sphinxql:call_opt_name: *", "docs-page:sphinxql-call-*",
             "docs-page:sphinx3: CALL*"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["docs-page:sphinxql-comment-syntax: *", "docs-page:sphinxql-reserved-keywords: *", "docs-page:sphinxql: *"]
     status: covered
     specs: ["lexical:sphinx", "engine:sphinx"]

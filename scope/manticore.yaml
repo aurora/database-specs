@@ -96,8 +96,8 @@ rules:
     status: covered
     specs: ["syntax:query.fulltext-select"]
   - match: ["docs-page:Searching/Autocomplete: *", "docs-page:Searching/Spell_correction: *", "docs-page:Searching/Percolate_query: *"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints"]
     status: planned
     roadmap: query.optimizer-hints
@@ -310,8 +310,8 @@ rules:
 
   # --- CALL ---------------------------------------------------------------------------------------------------------
   - match: ["sphinxql:call_proc: *", "sphinxql:call_opt_name: *", "sphinxql:call_arg: *", "buddy:Autocomplete", "docs:SQL commands / CALL: *"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
 
   # --- deliberately out of scope ---------------------------------------------------------------------------------------
   - match: ["ddl:alter: <alter_cluster_ident> *", "ddl:create_cluster: *", "ddl:join_cluster: *",

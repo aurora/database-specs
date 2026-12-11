@@ -212,8 +212,8 @@ rules:
     status: planned
     roadmap: ddl.create-routine
   - match: ["sql:call_stmt: *", "sql:call: *", "help:Data Manipulation: CALL"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
 
   # --- planned: DML -------------------------------------------------------------------------------------
   - match: ["sql:insert*", "sql:replace*", "sql:opt_INTO: *", "sql:value_or_values: *", "sql:expr_or_default: *", "sql:opt_ignore: *",
@@ -256,8 +256,8 @@ rules:
     status: planned
     roadmap: ddl.create-routine
   - match: ["sql:opt_paren_expr_list: *"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["sql:optional_braces: *"]
     status: planned
     roadmap: query.expressions

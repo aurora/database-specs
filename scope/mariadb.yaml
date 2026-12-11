@@ -357,8 +357,8 @@ rules:
     status: covered
     specs: ["lexical:mariadb"]
   - match: ["help:Data Manipulation: CALL"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["help:Data Manipulation: INSERT*", "help:Data Manipulation: REPLACE",
             "help:Data Manipulation: Concurrent Inserts", "help:Data Manipulation: HIGH_PRIORITY and LOW_PRIORITY",
             "help:Data Manipulation: IGNORE", "sql:no_braces_with_names: *", "sql:expr_or_ignore*"]
@@ -442,8 +442,8 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
   - match: ["help:Contents: CALL"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["help:Contents: TRUNCATE TABLE"]
     status: covered
     specs: ["operation:ddl.truncate-table"]
@@ -507,8 +507,8 @@ rules:
     status: planned
     roadmap: ddl.create-routine
   - match: ["sql:call: *"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
 
   # --- planned: DML -------------------------------------------------------------------------------------
   - match: ["sql:insert*", "sql:replace*", "sql:opt_ignore: *"]

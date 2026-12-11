@@ -1,0 +1,13 @@
+/* Manticore - CALL (25 - 32.x): the built-in procedures SUGGEST / QSUGGEST (spelling corrections), SNIPPETS
+   (highlighted excerpts), KEYWORDS (tokenization), PQ (percolate query), AUTOCOMPLETE (Buddy) and CHAT (32+).
+   Arguments are literals; options follow as value AS name. Built-ins: identifier, number, string_literal. */
+
+statement ::= 'CALL' identifier '(' argument ( ',' argument )* ( ',' option )* ')'
+
+/* a string, a number, or a list of strings (several documents for SNIPPETS / PQ); no NULL, no expressions */
+argument ::= value | '(' string_literal ( ',' string_literal )* ')'
+
+value ::= string_literal | '-'? number
+
+/* unknown names and wrong value types are errors of the procedure (semantic) */
+option ::= value 'AS' ( identifier | 'LIMIT' )

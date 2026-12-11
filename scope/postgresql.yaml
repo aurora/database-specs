@@ -290,8 +290,8 @@ rules:
     roadmap: ddl.create-routine
     reason: "Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords."
   - match: ["sql:CallStmt: *", "docs:SQL Commands: CALL"]
-    status: planned
-    roadmap: dml.call
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["sql:DefineStmt: CREATE TYPE *", "sql:DefineStmt: *", "sql:CreateDomainStmt: *", "sql:AlterDomainStmt: *", "sql:DomainConstraint*",
             "sql:AlterEnumStmt: *", "sql:AlterCompositeTypeStmt: *", "sql:alter_type_cmd: *", "sql:AlterTypeStmt: *", "sql:DropStmt: DROP DOMAIN *",
             "sql:DropStmt: DROP TYPE *", "sql:RenameStmt: ALTER DOMAIN *", "sql:RenameStmt: ALTER TYPE *", "sql:definition: *", "sql:def_elem: *",

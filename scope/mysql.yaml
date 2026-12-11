@@ -224,8 +224,8 @@ rules:
     status: covered
     specs: ["syntax:dml.update"]
   - match: ["sql:delete_stmt: *", "sql:delete: *", "sql:single_multi: *", "sql:opt_delete_option*", "help:Data Manipulation: DELETE"]
-    status: planned
-    roadmap: dml.delete
+    status: covered
+    specs: ["syntax:dml.delete"]
   - match: ["sql:load*", "sql:opt_from_keyword: *", "sql:data_or_xml: *", "sql:field_term: *", "sql:line_term: *", "sql:opt_field_term: *", "sql:opt_line_term: *",
             "sql:opt_ignore_lines: *", "sql:lines_or_rows: *", "sql:opt_xml_rows_identified_by: *", "sql:field_or_var: *",
             "sql:opt_field_or_var_spec: *", "sql:opt_load_*", "sql:opt_local: *", "sql:outfile_uri: *", "sql:outfile_file_info_elem: *",
@@ -265,8 +265,8 @@ rules:
     status: covered
     specs: ["syntax:dml.insert"]
   - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]
-    status: planned
-    roadmap: dml.delete
+    status: covered
+    specs: ["syntax:dml.delete"]
   - match: ["sql:expr: *", "sql:bool_pri: *", "sql:predicate: *", "sql:bit_expr: *", "sql:simple_expr: *",
             "sql:comp_op: *", "sql:all_or_any: *", "sql:and: *", "sql:or: *", "sql:not: *", "sql:not2: *",
             "sql:opt_not: *", "sql:opt_escape: *", "sql:literal: *", "sql:signed_literal*", "sql:temporal_literal: *",

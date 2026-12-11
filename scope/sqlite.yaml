@@ -135,9 +135,9 @@ rules:
     status: covered
     specs: ["syntax:dml.update"]
   - match: ["sql:cmd: <with> DELETE *", "docs:SQL language: DELETE"]
-    status: planned
-    roadmap: dml.delete
-    reason: "Full syntax planned; operation:dml.delete-row and ddl.truncate-table (DELETE FROM t) generate the simple forms. DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT (condition of the item)."
+    status: covered
+    specs: ["syntax:dml.delete", "operation:dml.delete-row"]
+    reason: "DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT; the grammar describes it, the examples leave it out (a build option, not a version)."
   - match: ["docs:SQL language: comment"]
     status: covered
     specs: ["lexical:sqlite"]

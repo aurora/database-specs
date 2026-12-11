@@ -1,0 +1,619 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: dml.delete
+title: DELETE
+description: >
+  Removing rows: single-table DELETE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table deletes over
+  joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. Expressions
+  are loose (any tokens up to the next clause keyword); the table references of multi-table forms follow dml.select
+  (derived tables loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
+  emptying a whole table is ddl.truncate-table; RETURNING / OUTPUT are also the capabilities dml.returning /
+  dml.output-clause.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "Single-table form: DELETE [LOW_PRIORITY] [QUICK] [IGNORE] FROM t [[AS] alias] [PARTITION (...)] [WHERE ...] [ORDER BY ...] [LIMIT n]. The alias exists since 8.0.16 (before: syntax error, observed 8.0.15) and comes before PARTITION; LIMIT takes a count only; no index hints."
+      - "Multi-table forms: DELETE t1, t2 FROM <tables> [WHERE ...] and DELETE FROM t1, t2 USING <tables> [WHERE ...] delete the matching rows of the listed tables only; the list names tables or aliases of the FROM / USING part (t or t.*, never with an alias of its own). No ORDER BY / LIMIT (syntax error, unlike UPDATE). A table listed but missing from the FROM part is error 1109."
+      - "A subquery may not read the table being deleted from (error 1093); wrap it in a derived table. WITH ... DELETE since 8.0. No RETURNING, no WHERE CURRENT OF. DELETE HISTORY FROM t is read as a multi-table DELETE of a table named HISTORY (error 1109)."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/delete.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL, with these differences: RETURNING for the single-table form (after ORDER BY / LIMIT; *, t.*, expressions, no aggregates); a subquery may read the table being deleted from; the single-table alias since 11.6 (observed 11.4 / 11.6) and index hints since 11.8 (observed 11.7 / 11.8), in the order alias, index hints, PARTITION; the multi-table forms take ORDER BY / LIMIT since 11.8."
+      - "DELETE FROM t [[AS] alias] FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; after the alias) deletes only that part of each row's period and keeps the rest as new rows."
+      - "DELETE HISTORY FROM t [BEFORE SYSTEM_TIME [TIMESTAMP] point | BEFORE SYSTEM_TIME TRANSACTION id] removes history rows of a system-versioned table (all, or those that ended before the point); no WHERE, no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table named HISTORY). TRANSACTION needs a table versioned by transaction id (else error 4111)."
+      - "WITH ... DELETE since 12.3 (12.2 and earlier: syntax error, observed 12.2.2). Optimizer hints /* ... */ after DELETE (12.2+) are comments to the tokenizer and not described here."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/delete/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "DELETE FROM [ONLY] t [*] [[AS] alias] [USING other tables] [WHERE ... | WHERE CURRENT OF cursor] [RETURNING ...]; joined tables go into USING, the join condition into WHERE. The target may appear in USING only under another alias (error: specified more than once). LATERAL in USING cannot refer to the target."
+      - "No ORDER BY / LIMIT (also not after USING): restrict by a subquery on a key (or ctid). RETURNING returns the deleted rows; since 18 also OLD.col / NEW.col (NEW is null) and RETURNING WITH (OLD AS o, NEW AS n); before 18, old.col is an unknown table (semantic error)."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-delete.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "DELETE [TOP (n) [PERCENT]] [FROM] target [WITH (hints)] [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF [GLOBAL] cursor] [OPTION (...)]. The first FROM is optional; the target takes no alias - to delete through a join, name the table or the alias of the second FROM as the target (DELETE x FROM t AS x JOIN ...). One target table only."
+      - "TOP needs parentheses. OUTPUT deleted.col returns the removed values (inserted.* is error 4104). NOLOCK / READUNCOMMITTED on the target are error 1065. No ORDER BY / LIMIT, no RETURNING; a derived table cannot be the target, a CTE can."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/delete-transact-sql" }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "DELETE FROM t [AS alias] [INDEXED BY i | NOT INDEXED] [WHERE ...] [RETURNING ...]; the alias needs AS. RETURNING since 3.35, without table.* wildcards and without the alias (x.id: no such column). No USING / joins: restrict by a subquery. No conflict clause (DELETE OR ... is a syntax error)."
+      - "ORDER BY / LIMIT [OFFSET] after RETURNING exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not. ORDER BY needs LIMIT. The examples leave these forms out, because a version range cannot express a build option."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_delete.html" }]
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "DELETE FROM t WHERE <filter> deletes documents of a real-time table (or of one disk chunk, t.0). WHERE is required (DELETE FROM t is a syntax error; use TRUNCATE TABLE) and takes the filter of a SELECT: id = n, id IN (...), MATCH(), attribute and JSON comparisons, AND / OR / NOT; values are literals (a = 1 + 1 is a syntax error)."
+      - "One table only (no alias, no list); no ORDER BY / LIMIT. OPTION is parsed, but every option tested is refused as unknown (observed 25.0 - 32.1). An unknown table is an error."
+    sources: [{ evidence: tested }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "DELETE FROM idx [, idx ...] WHERE <filter> deletes documents of real-time indexes; WHERE is required. The filter takes id, attribute comparisons and MATCH(); OR only since 3 (2.2: syntax error, observed 2.2.11 / 3.9.1). No ORDER BY / LIMIT / OPTION."
+    sources: [{ evidence: tested }]
+
+setup:
+  mysql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x') ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b'), (3, 3, 'c')"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  mariadb:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x') ENGINE=InnoDB"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
+    - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
+    - "CREATE TABLE tv (id int, a int) WITH SYSTEM VERSIONING"
+    - { sql: "CREATE TABLE tpr (id int, s date, e date, PERIOD FOR p (s, e))", since: "10.4" }
+    - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b'), (3, 3, 'c')"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  postgresql:
+    - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b text DEFAULT 'x')"
+    - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int)"
+    - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b')"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  sqlserver:
+    - "CREATE TABLE dbo.t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x')"
+    - "CREATE TABLE dbo.t2 (id int PRIMARY KEY, t1_id int, c int)"
+    - "INSERT INTO dbo.t1 VALUES (1, 1, 'a'), (2, 2, 'b')"
+    - "INSERT INTO dbo.t2 VALUES (1, 1, 10)"
+  sqlite:
+    - "CREATE TABLE t1 (id integer PRIMARY KEY, a int, b text DEFAULT 'x')"
+    - "CREATE TABLE t2 (id integer PRIMARY KEY, t1_id int, c int)"
+    - "CREATE INDEX i1 ON t1 (a)"
+    - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b')"
+    - "INSERT INTO t2 VALUES (1, 1, 10)"
+  manticore:
+    - "CREATE TABLE t1 (title text, a int, b string, tags multi, j json)"
+    - "INSERT INTO t1 (id, title, a, b, tags, j) VALUES (1, 'x', 1, 's', (1, 2), '{\"k\": 1}'), (2, 'y', 2, 't', (3), '{}')"
+  sphinx:
+    - "TRUNCATE RTINDEX probe_rt"
+    - "INSERT INTO probe_rt (id, title, n, s, j) VALUES (1, 'x', 1, 'a', '{\"k\": 1}'), (2, 'y', 2, 'b', '{}')"
+cleanup:
+  mysql: ["DROP TABLE IF EXISTS t1, t2, tp"]
+  mariadb: ["DROP TABLE IF EXISTS t1, t2, tp, tv, tpr"]
+  postgresql: ["DROP TABLE IF EXISTS t1, t2"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.t1, dbo.t2"]
+  sqlite: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS t2"]
+  manticore: ["DROP TABLE IF EXISTS t1"]
+  sphinx: ["TRUNCATE RTINDEX probe_rt"]
+
+examples:
+  # --- basics ---------------------------------------------------------------------------------
+  - sql: DELETE FROM t1 WHERE id = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: DELETE FROM t1
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: DELETE FROM t1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: DELETE t1 WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE t1 WHERE id = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {}, manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 WHERE id = 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 FOR UPDATE
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+
+  # --- target alias ---------------------------------------------------------------------------
+  - sql: DELETE FROM t1 AS x WHERE x.id = 1
+    expect: valid
+    engines: { mysql: { since: "8.0.16" }, mariadb: { since: "11.6" }, postgresql: {}, sqlite: {} }
+  - sql: DELETE FROM t1 AS x WHERE x.id = 1
+    expect: invalid
+    engines: { mysql: { until: "8.0.16" }, mariadb: { until: "11.6" }, sqlserver: {}, manticore: {} }
+  - sql: DELETE FROM t1 x WHERE x.id = 1
+    expect: valid
+    engines: { mysql: { since: "8.0.16" }, mariadb: { since: "11.6" }, postgresql: {} }
+  - sql: DELETE FROM t1 x WHERE x.id = 1
+    expect: invalid
+    engines: { mysql: { until: "8.0.16" }, mariadb: { until: "11.6" }, sqlserver: {}, sqlite: {} }
+
+  # --- MySQL / MariaDB: options, partitions, ORDER BY / LIMIT -----------------------------------
+  - sql: DELETE LOW_PRIORITY QUICK IGNORE FROM t1 WHERE id = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 ORDER BY id DESC LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 LIMIT 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 LIMIT 1
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 ORDER BY id
+    expect: invalid
+    engines: { postgresql: {}, sqlserver: {}, manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 LIMIT 1, 2
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 ORDER BY id LIMIT 1 OFFSET 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM tp PARTITION (p0) WHERE id = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 PARTITION (p0) WHERE id = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["t1 is not partitioned (error 1747)."]
+  - sql: DELETE FROM tp AS x PARTITION (p0) WHERE x.id = 1
+    expect: valid
+    engines: { mysql: { since: "8.0.16" }, mariadb: { since: "11.6" } }
+  - sql: DELETE FROM tp AS x PARTITION (p0) WHERE x.id = 1
+    expect: invalid
+    engines: { mysql: { until: "8.0.16" }, mariadb: { until: "11.6" } }
+  - sql: DELETE FROM tp PARTITION (p0) AS x WHERE x.id = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 USE INDEX (PRIMARY) WHERE id = 1
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE FROM t1 USE INDEX (PRIMARY) WHERE id = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "11.8" } }
+  - sql: DELETE FROM t1 AS x FORCE INDEX (PRIMARY) ORDER BY x.id LIMIT 1
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE FROM tp AS x USE INDEX () PARTITION (p0) WHERE x.id = 1
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE FROM t1 USE INDEX (PRIMARY) AS x WHERE x.id = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- multi-table: DELETE t1, t2 FROM ... / DELETE FROM t1, t2 USING ... -----------------------
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: invalid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: DELETE t1, t2 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1, t2 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: DELETE t1.* FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE x FROM t1 AS x JOIN t2 ON t2.t1_id = x.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+  - sql: DELETE x.* FROM t1 AS x, t2 WHERE t2.t1_id = x.id AND t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM t1 LEFT JOIN t2 ON t2.t1_id = t1.id WHERE t2.id IS NULL
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM (t1 JOIN t2 ON t2.t1_id = t1.id) WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM t1 USE INDEX (PRIMARY) STRAIGHT_JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM t1, (SELECT 1 AS id) AS d WHERE d.id = t1.id
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM t1 JOIN LATERAL (SELECT t1.id AS id) AS d ON d.id = t1.id WHERE t1.id = 1
+    expect: valid
+    engines: { mysql: { since: "8.0.14" } }
+  - sql: DELETE t1 FROM t1 JOIN LATERAL (SELECT t1.id AS id) AS d ON d.id = t1.id WHERE t1.id = 1
+    expect: invalid
+    engines: { mysql: { until: "8.0.14" }, mariadb: {} }
+  - sql: DELETE FROM t1 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["The target may appear in USING only under another alias."]
+  - sql: DELETE FROM t1, t2 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1.* USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM x USING t1 AS x JOIN t2 ON t2.t1_id = x.id WHERE t2.c = 10
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM t1 AS x WHERE id = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["Once the table has an alias, the list must use the alias (error 1109)."]
+  - sql: DELETE t2 FROM t1 WHERE id = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1, t1 FROM t1 WHERE id = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 AS x FROM t1 AS x WHERE id = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 ORDER BY t1.id LIMIT 1
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 ORDER BY t1.id LIMIT 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "11.8" } }
+  - sql: DELETE FROM t1 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 LIMIT 1
+    expect: valid
+    engines: { mariadb: { since: "11.8" } }
+  - sql: DELETE FROM t1 USING t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 LIMIT 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: { until: "11.8" } }
+
+  # --- subqueries on the target -----------------------------------------------------------------
+  - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM t1 WHERE a = 1)
+    expect: valid
+    engines: { mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM t1 WHERE a = 1)
+    expect: semantic-error
+    engines: { mysql: {} }
+    notes: ["A subquery may not read the table being deleted from (error 1093)."]
+  - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM (SELECT id FROM t1 WHERE a = 1) AS d)
+    expect: valid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+
+  # --- WITH -----------------------------------------------------------------------------------
+  - sql: WITH c AS (SELECT 1 AS id) DELETE FROM t1 WHERE id IN (SELECT id FROM c)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "12.3" }, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: WITH c AS (SELECT 1 AS id) DELETE FROM t1 WHERE id IN (SELECT id FROM c)
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: { until: "12.3" } }
+  - sql: WITH c AS (SELECT 1 AS id) DELETE t1 FROM t1 JOIN c ON c.id = t1.id
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "12.3" }, sqlserver: {} }
+  - sql: WITH RECURSIVE c AS (SELECT 1 AS id) DELETE FROM t1 WHERE id IN (SELECT id FROM c)
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: { since: "12.3" }, postgresql: {}, sqlite: {} }
+  - sql: WITH c AS MATERIALIZED (SELECT 1 AS id) DELETE FROM t1 WHERE id IN (SELECT id FROM c)
+    expect: valid
+    engines: { postgresql: { since: "12" }, sqlite: { since: "3.35" } }
+  - sql: WITH c AS MATERIALIZED (SELECT 1 AS id) DELETE FROM t1 WHERE id IN (SELECT id FROM c)
+    expect: invalid
+    engines: { postgresql: { until: "12" }, sqlite: { until: "3.35" } }
+  - sql: WITH c AS (SELECT id FROM t1 WHERE id = 1) DELETE FROM c
+    expect: valid
+    engines: { sqlserver: {} }
+
+  # --- RETURNING ------------------------------------------------------------------------------
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING *
+    expect: valid
+    engines: { mariadb: {}, postgresql: {}, sqlite: { since: "3.35" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING *
+    expect: invalid
+    engines: { mysql: {}, sqlserver: {}, sqlite: { until: "3.35" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING id, a + 1 AS b
+    expect: valid
+    engines: { mariadb: {}, postgresql: {}, sqlite: { since: "3.35" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING t1.*
+    expect: valid
+    engines: { mariadb: {}, postgresql: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING t1.*
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: DELETE FROM t1 ORDER BY id LIMIT 1 RETURNING id
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING id ORDER BY id
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING MAX(id)
+    expect: semantic-error
+    engines: { mariadb: {} }
+    notes: ["No aggregates in RETURNING (error 1111)."]
+  - sql: DELETE t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10 RETURNING t1.id
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: DELETE FROM t1 AS x WHERE x.id = 1 RETURNING x.id
+    expect: valid
+    engines: { mariadb: { since: "11.6" }, postgresql: {} }
+  - sql: DELETE FROM t1 AS x WHERE x.id = 1 RETURNING x.id
+    expect: semantic-error
+    engines: { sqlite: { since: "3.35" } }
+    notes: ["RETURNING cannot refer to the target's alias (no such column: x.id); use the bare column."]
+
+  # --- MariaDB: FOR PORTION OF, DELETE HISTORY --------------------------------------------------
+  - sql: DELETE FROM tpr FOR PORTION OF p FROM '2020-01-01' TO '2021-01-01' WHERE id = 1
+    expect: valid
+    engines: { mariadb: { since: "10.4" } }
+  - sql: DELETE FROM tpr FOR PORTION OF p FROM '2020-01-01' TO '2021-01-01' WHERE id = 1
+    expect: invalid
+    engines: { mariadb: { until: "10.4" }, mysql: {} }
+  - sql: DELETE FROM tpr AS x FOR PORTION OF p FROM '2020-01-01' TO '2021-01-01'
+    expect: valid
+    engines: { mariadb: { since: "11.6" } }
+  - sql: DELETE FROM tpr FOR PORTION OF p FROM '2020-01-01' TO '2021-01-01' AS x
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: DELETE HISTORY FROM tv
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: DELETE HISTORY FROM tv
+    expect: semantic-error
+    engines: { mysql: {} }
+    notes: ["MySQL reads this as a multi-table DELETE of a table named HISTORY (error 1109)."]
+  - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME NOW()
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME TIMESTAMP '2030-01-01 00:00:00'
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME '2030-01-01 00:00:00'
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME TRANSACTION 5
+    expect: semantic-error
+    engines: { mariadb: {} }
+    notes: ["tv is versioned by timestamp, not by transaction id (error 4111)."]
+  - sql: DELETE HISTORY FROM t1
+    expect: semantic-error
+    engines: { mariadb: {} }
+    notes: ["t1 is not system-versioned (error 4124)."]
+  - sql: DELETE HISTORY FROM tv WHERE id = 1
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: DELETE HISTORY FROM tv AS x
+    expect: valid
+    engines: { mariadb: { since: "11.6" } }
+  - sql: DELETE HISTORY FROM tv AS x
+    expect: invalid
+    engines: { mariadb: { until: "11.6" } }
+  - sql: DELETE LOW_PRIORITY HISTORY FROM tv
+    expect: semantic-error
+    engines: { mariadb: {}, mysql: {} }
+    notes: ["A multi-table DELETE of a table named HISTORY (error 1109)."]
+
+  # --- PostgreSQL: ONLY, USING, WHERE CURRENT OF --------------------------------------------------
+  - sql: DELETE FROM ONLY t1 WHERE id = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM ONLY (t1) WHERE id = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 * WHERE id = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM public.t1 WHERE id = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 USING t2 WHERE t2.t1_id = t1.id AND t2.c = 10
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 USING t2 WHERE t2.t1_id = t1.id AND t2.c = 10
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+    notes: ["The deleted table must be part of USING (error 1109)."]
+  - sql: DELETE FROM t1 USING t2 WHERE t2.t1_id = t1.id AND t2.c = 10
+    expect: invalid
+    engines: { sqlserver: {}, sqlite: {} }
+  - sql: DELETE FROM t1 USING t2 JOIN t2 AS u ON u.id = t2.id WHERE t2.t1_id = t1.id RETURNING t1.id, t2.c
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 USING (SELECT 1 AS id) AS d WHERE d.id = t1.id
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 AS x USING t1 WHERE x.id = t1.id AND t1.id = 1
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 USING LATERAL (SELECT t1.id) AS d WHERE t1.id = 1
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 USING t2 WHERE t2.c = 10 LIMIT 1
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1, t2 WHERE t1.id = 1
+    expect: invalid
+    engines: { postgresql: {}, sqlite: {} }
+  - sql: DELETE FROM t1 WHERE ctid = (SELECT ctid FROM t1 WHERE a = 1 LIMIT 1)
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: DELETE FROM t1 WHERE CURRENT OF c
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "DECLARE c CURSOR FOR SELECT * FROM t1 FOR UPDATE", "FETCH c"] }
+  - sql: DELETE FROM t1 WHERE CURRENT OF c RETURNING id
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "DECLARE c CURSOR FOR SELECT * FROM t1 FOR UPDATE", "FETCH c"] }
+  - sql: DELETE FROM t1 WHERE CURRENT OF c
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING old.id, new.id
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING old.id, new.id
+    expect: semantic-error
+    engines: { postgresql: { until: "18" } }
+    notes: ["Before 18, old is an unknown table."]
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING WITH (OLD AS o) o.id
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: DELETE FROM t1 WHERE id = 1 RETURNING WITH (OLD AS o) o.id
+    expect: invalid
+    engines: { postgresql: { until: "18" } }
+
+  # --- SQLite ---------------------------------------------------------------------------------
+  - sql: DELETE FROM main.t1 WHERE id = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: DELETE FROM t1 INDEXED BY i1 WHERE a = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: DELETE FROM t1 AS x NOT INDEXED WHERE x.a = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: DELETE FROM t1 INDEXED BY nosuch WHERE a = 1
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: DELETE OR IGNORE FROM t1 WHERE id = 1
+    expect: invalid
+    engines: { sqlite: {} }
+
+  # --- SQL Server: TOP, hints, OUTPUT, second FROM, cursors, OPTION -------------------------------
+  - sql: DELETE FROM dbo.t1 WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE TOP (1) FROM t1 WHERE id > 0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE TOP (10) PERCENT FROM t1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE TOP 1 FROM t1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 WITH (TABLOCK) WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE t1 WITH (ROWLOCK) WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 WITH (NOLOCK) WHERE id = 1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["NOLOCK / READUNCOMMITTED are not allowed on the target of a DELETE (error 1065)."]
+  - sql: DELETE FROM t1 OUTPUT deleted.id, deleted.b WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 OUTPUT deleted.* WHERE id = 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 OUTPUT inserted.id WHERE id = 1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["DELETE has no inserted pseudo-table (error 4104)."]
+  - sql: "DELETE FROM t1 OUTPUT deleted.id INTO #t (id) OUTPUT deleted.a WHERE id = 1"
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["CREATE TABLE #t (id int)"] }
+  - sql: DELETE FROM t1 FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM x FROM t1 AS x, t2 WHERE t2.t1_id = x.id AND t2.c = 10
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE t1 FROM t2 WHERE t2.t1_id = t1.id AND t2.c = 10
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 OUTPUT deleted.id FROM t1 JOIN t2 ON t2.t1_id = t1.id WHERE t2.c = 10
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM (SELECT * FROM t1) AS d WHERE id = 1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 OPTION (MAXDOP 1)
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DELETE FROM t1 WHERE CURRENT OF GLOBAL c
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: { sqlserver: ["DECLARE c CURSOR GLOBAL FOR SELECT id FROM t1 FOR UPDATE", "OPEN GLOBAL c", "FETCH NEXT FROM GLOBAL c"] }
+
+  # --- Manticore / Sphinx: document deletes -----------------------------------------------------
+  - sql: DELETE FROM t1 WHERE id IN (1, 2)
+    expect: valid
+    engines: { manticore: {}, mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+  - sql: DELETE FROM t1 WHERE MATCH('x') AND a = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 WHERE a > 0 AND b = 's' OR NOT (a = 2)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 WHERE j.k = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 WHERE ANY(tags) = 3
+    expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1.0 WHERE id = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1, t2 WHERE id = 1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1, a = 1
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: DELETE FROM t1 WHERE id = 1 OPTION nosuch = 1
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Every option tested is refused as unknown."]
+  - sql: DELETE FROM nosuch WHERE id = 1
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: DELETE FROM probe_rt WHERE id = 1
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: DELETE FROM probe_rt WHERE id IN (1, 2) AND n > 0
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: DELETE FROM probe_rt WHERE MATCH('x')
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: DELETE FROM probe_rt, probe_rt WHERE id = 1
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: DELETE FROM probe_rt
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: DELETE FROM probe_rt WHERE id = 1 OR id = 2
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: DELETE FROM probe_rt WHERE id = 1 OR id = 2
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: DELETE FROM probe_rt WHERE id = 1 OPTION cutoff = 1
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: DELETE FROM probe_rt WHERE id = 1 LIMIT 1
+    expect: invalid
+    engines: { sphinx: {} }

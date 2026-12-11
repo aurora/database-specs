@@ -309,8 +309,8 @@ rules:
     status: covered
     specs: ["syntax:dml.update"]
   - match: ["docs:statements: DELETE"]
-    status: planned
-    roadmap: dml.delete
+    status: covered
+    specs: ["syntax:dml.delete"]
   - match: ["docs:statements: MERGE"]
     status: planned
     roadmap: dml.merge

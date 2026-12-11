@@ -1,0 +1,19 @@
+/* Manticore - DELETE (25 - 32.x): deletes documents of a real-time table (or of a disk chunk). WHERE is required and is
+   the filter of a SELECT (MATCH(), id = n, id IN (...), attribute comparisons; see query.fulltext-select); values are
+   literals. Built-ins: identifier, number, token, tokens. */
+
+statement ::= 'DELETE' 'FROM' target 'WHERE' condition option_clause?
+
+/* one table, or one disk chunk of a real-time table: t.0 (like the server, the tokenizer reads .0 as one number) */
+target ::= table_name | table_name number
+
+/* cluster:table addresses a table of a replication cluster */
+table_name ::= ( identifier ':' )? identifier
+
+/* the WHERE clause of a SELECT: no ORDER BY / LIMIT, no top-level commas */
+condition ::= ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' | 'ORDER' | 'LIMIT' ) )+
+
+/* parsed, but no option is known to be accepted ("unknown option") */
+option_clause ::= 'OPTION' option ( ',' option )*
+
+option ::= identifier '=' ( number | identifier | string_literal )

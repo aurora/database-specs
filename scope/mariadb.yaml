@@ -364,8 +364,8 @@ rules:
     status: covered
     specs: ["syntax:dml.update"]
   - match: ["help:Data Manipulation: DELETE", "sql:delete_part2: *", "sql:delete_single_table: *"]
-    status: planned
-    roadmap: dml.delete
+    status: covered
+    specs: ["syntax:dml.delete"]
   - match: ["help:Data Manipulation: LOAD DATA INFILE", "help:Data Manipulation: LOAD XML",
             "help:Data Manipulation: SELECT INTO DUMPFILE", "help:Data Manipulation: SELECT INTO OUTFILE"]
     status: planned
@@ -514,8 +514,8 @@ rules:
     status: covered
     specs: ["syntax:dml.update"]
   - match: ["sql:delete: *", "sql:single_multi: *", "sql:opt_delete_option*"]
-    status: planned
-    roadmap: dml.delete
+    status: covered
+    specs: ["syntax:dml.delete"]
   - match: ["sql:load*", "sql:data_or_xml: *", "sql:field_term: *", "sql:line_term: *", "sql:opt_field_term: *",
             "sql:opt_line_term: *", "sql:opt_ignore_lines: *", "sql:lines_or_rows: *", "sql:opt_xml_rows_identified_by: *",
             "sql:field_or_var: *", "sql:opt_field_or_var_spec: *", "sql:opt_load_*", "sql:opt_local: *",
@@ -537,8 +537,8 @@ rules:
     status: covered
     specs: ["syntax:dml.insert"]
   - match: ["sql:table_ident_opt_wild: *", "sql:opt_wild: *", "sql:table_wild_one: *"]
-    status: planned
-    roadmap: dml.delete
+    status: covered
+    specs: ["syntax:dml.delete"]
   - match: ["sql:opt_value: *"]
     status: planned
     roadmap: ddl.create-routine

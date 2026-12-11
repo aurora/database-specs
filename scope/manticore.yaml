@@ -175,7 +175,7 @@ rules:
     specs: ["operation:dml.update-row", "syntax:dml.update"]
   - match: ["sphinxql:delete_from: *", "docs:SQL commands / Data management: DELETE"]
     status: covered
-    specs: ["operation:dml.delete-row"]
+    specs: ["operation:dml.delete-row", "syntax:dml.delete"]
   - match: ["sphinxql_second:truncate: *", "sphinxql_second:opt_with_reconfigure: *", "sphinxql_second:rtindex: *",
             "buddy:Truncate", "docs:SQL commands / Data management: TRUNCATE TABLE"]
     status: covered

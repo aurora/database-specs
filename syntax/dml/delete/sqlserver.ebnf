@@ -1,0 +1,38 @@
+/* SQL Server - DELETE (2017 - 2025): WITH, TOP, table hints, OUTPUT [INTO], a second FROM with joins, WHERE or WHERE
+   CURRENT OF, OPTION. No ORDER BY / LIMIT. Expressions are loose. Built-ins: identifier, unreserved_identifier,
+   token, tokens. */
+
+statement ::= with_clause? 'DELETE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'FROM'? target table_hints? output_clause?
+              from_clause? ( 'WHERE' ( 'CURRENT' 'OF' 'GLOBAL'? cursor_name | expr ) )? option_clause?
+
+with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+/* a table, a view, a CTE, a table variable, or the alias of a table in the second FROM (DELETE x FROM t AS x JOIN ...);
+   no alias here, one table only */
+target ::= table_name | '@' identifier
+
+table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+
+/* locking hints such as TABLOCK, ROWLOCK; NOLOCK / READUNCOMMITTED are refused on the target (error 1065) */
+table_hints ::= 'WITH' '(' tokens ')'
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* deleted.col: the removed values (inserted.* is not available, error 4104) */
+output_clause ::= 'OUTPUT' output_item ( ',' output_item )* ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
+
+output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+
+/* the table references of dml.select; the target may appear here with an alias */
+from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' ) | ',' )+
+
+cursor_name ::= unreserved_identifier | '@' identifier
+
+option_clause ::= 'OPTION' '(' tokens ')'
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | token - clause_keyword
+
+clause_keyword ::= 'FROM' | 'WHERE' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'ORDER' | 'LIMIT' | 'RETURNING'

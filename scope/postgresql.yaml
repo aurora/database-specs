@@ -331,12 +331,11 @@ rules:
     specs: ["syntax:dml.update"]
   - match: ["sql:where_or_current_clause: *"]
     status: covered
-    specs: ["syntax:dml.update"]
-    reason: "WHERE / WHERE CURRENT OF, shared by UPDATE and DELETE; dml.delete (planned) will describe it for DELETE."
+    specs: ["syntax:dml.update", "syntax:dml.delete"]
+    reason: "WHERE / WHERE CURRENT OF, shared by UPDATE and DELETE."
   - match: ["sql:DeleteStmt: *", "sql:using_clause: *", "docs:SQL Commands: DELETE"]
-    status: planned
-    roadmap: dml.delete
-    reason: "Full syntax planned; operation:dml.delete-row generates the single-row form."
+    status: covered
+    specs: ["syntax:dml.delete", "operation:dml.delete-row"]
   - match: ["sql:MergeStmt: *", "sql:merge_*", "sql:opt_merge_when_condition: *", "docs:SQL Commands: MERGE"]
     status: planned
     roadmap: dml.merge

@@ -1,0 +1,34 @@
+/* SQLite - DELETE (3.27 - 3.x): WITH, alias (AS only), INDEXED BY, WHERE, RETURNING (3.35), and ORDER BY / LIMIT - the
+   last two only in builds with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds in the python images have it, the
+   default build does not; the grammar cannot tell builds apart). Expressions are loose.
+   Built-ins: identifier, unreserved_identifier, token, tokens. */
+
+statement ::= with_clause? 'DELETE' 'FROM' table_name ( 'AS' unreserved_identifier )?
+              ( 'INDEXED' 'BY' identifier | 'NOT' 'INDEXED' )? ( 'WHERE' expr )? /* @since 3.35 */ returning?
+              ( order_clause? limit_clause )?
+
+with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+
+/* [NOT] MATERIALIZED since 3.35 */
+cte ::= unreserved_identifier column_list? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+returning ::= 'RETURNING' returning_item ( ',' returning_item )*
+
+/* no table.* wildcards */
+returning_item ::= '*' | ( expr - ( unreserved_identifier '.' '*' ) ) ( 'AS'? unreserved_identifier )?
+
+/* ORDER BY only together with LIMIT (without it: error at prepare time) */
+order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
+
+limit_clause ::= 'LIMIT' expr ( ( 'OFFSET' | ',' ) expr )?
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | token - clause_keyword
+
+clause_keyword ::= 'WHERE' | 'RETURNING' | 'AS' | 'ORDER' | 'LIMIT' | 'OFFSET' | 'ASC' | 'DESC' | 'INDEXED' | 'USING'
+                 | 'FROM'

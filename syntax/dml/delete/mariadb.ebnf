@@ -1,0 +1,88 @@
+/* MariaDB - DELETE (10.3 - 12.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
+   multi-table DELETE (DELETE t1, t2 FROM ... and DELETE FROM t1, t2 USING ...; ORDER BY / LIMIT since 11.8), DELETE
+   HISTORY for system-versioned tables, WITH (12.3). The table references follow dml.select (derived tables loose;
+   JSON_TABLE and FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
+   Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+
+/* right after DELETE, HISTORY is the keyword; after a delete option it is a table name */
+statement ::= /* @since 12.3 */ with_clause? 'DELETE' ( 'HISTORY' history
+                                                      | delete_option* ( single_table | multi_using )
+                                                      | delete_option+ multi_table
+                                                      | multi_table - ( 'HISTORY' tokens ) )
+
+with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' tokens ')'
+                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+
+delete_option ::= 'LOW_PRIORITY' | 'QUICK' | 'IGNORE'
+
+/* alias (11.6), index hints (11.8) and partition list in this order; FOR PORTION OF (tables with an application-time
+   PERIOD) deletes only that part of each row's period and keeps the rest as new rows; LIMIT takes a count only */
+single_table ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifier )? /* @since 11.8 */ index_hint*
+                 partition? /* @since 10.4 */ portion? where_clause? order_clause? ( 'LIMIT' limit_value )? returning?
+
+portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' expr 'TO' expr
+
+/* the listed tables (names or aliases of the FROM list) lose their matching rows; ORDER BY / LIMIT since 11.8, no
+   RETURNING */
+multi_table ::= table_wild ( ',' table_wild )* 'FROM' table_reference ( ',' table_reference )* where_clause?
+                /* @since 11.8 */ ( order_clause? ( 'LIMIT' limit_value )? )
+
+multi_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_reference ( ',' table_reference )* where_clause?
+                /* @since 11.8 */ ( order_clause? ( 'LIMIT' limit_value )? )
+
+/* t, t.*, db.t, db.t.* - no alias here */
+table_wild ::= unreserved_identifier ( '.' identifier )? ( '.' '*' )?
+
+/* rows of the history of a system-versioned table (all, or those that ended before a point in time / a transaction);
+   no WHERE and no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table HISTORY) */
+history ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifier )? partition?
+            ( 'BEFORE' 'SYSTEM_TIME' ( 'TRANSACTION' expr | expr ) )?
+
+/* *, t.*, expressions with an optional alias; no aggregates */
+returning ::= 'RETURNING' returning_item ( ',' returning_item )*
+
+returning_item ::= '*' | expr ( 'AS'? unreserved_identifier )?
+
+table_reference ::= table_factor join*
+
+table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint*
+               | '(' tokens ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
+               | '(' table_reference ( ',' table_reference )* ')'
+               | '{' unreserved_identifier table_reference '}'
+
+join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
+       | ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition
+       | 'STRAIGHT_JOIN' table_factor join_condition?
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
+       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor
+
+join_condition ::= 'ON' expr | 'USING' column_list
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+/* an empty list only for USE */
+index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+
+index_or_key ::= 'INDEX' | 'KEY'
+
+index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+/* no WHERE CURRENT OF */
+where_clause ::= 'WHERE' ( expr - ( 'CURRENT' 'OF' tokens ) )
+
+order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
+
+limit_value ::= integer | '?' | identifier
+
+expr ::= ( identifier | expr_atom ) expr_atom*
+
+expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
+
+clause_keyword ::= 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
+                 | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'TO'
+                 | 'BEFORE'

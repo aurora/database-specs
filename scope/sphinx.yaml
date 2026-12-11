@@ -64,7 +64,7 @@ rules:
     specs: ["operation:dml.update-row", "syntax:dml.update"]
   - match: ["sphinxql:delete_from: *", "docs-page:sphinxql-delete: *"]
     status: covered
-    specs: ["operation:dml.delete-row"]
+    specs: ["operation:dml.delete-row", "syntax:dml.delete"]
   - match: ["sphinxql:truncate: *", "docs-page:sphinxql-truncate-rtindex: *", "docs-page:sphinx3: TRUNCATE*"]
     status: covered
     specs: ["operation:ddl.truncate-table"]

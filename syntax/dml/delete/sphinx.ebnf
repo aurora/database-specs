@@ -1,0 +1,7 @@
+/* Sphinx - DELETE (2.2 - 3.x): deletes documents of real-time indexes. WHERE is required and is the filter of a SELECT;
+   OR only since 3. Built-ins: identifier, token, tokens. */
+
+statement ::= 'DELETE' 'FROM' identifier ( ',' identifier )* 'WHERE' condition
+
+/* no ORDER BY / LIMIT / OPTION, no top-level commas; 2.2 has no OR */
+condition ::= ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' | 'ORDER' | 'LIMIT' | /* @until 3 */ 'OR' ) )+

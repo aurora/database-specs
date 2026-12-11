@@ -9,7 +9,7 @@ procedure_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
 /* named arguments after the positional ones (semantic check); no subqueries and no DEFAULT (semantic checks); for an
    OUT parameter pass NULL */
-argument ::= ( identifier ( '=' '>' | ':' '=' ) )? 'VARIADIC'? expr
+argument ::= ( identifier ( '=>' | ':=' ) )? 'VARIADIC'? expr
 
 expr ::= ( identifier | expr_atom ) expr_atom*
 

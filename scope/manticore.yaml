@@ -95,6 +95,9 @@ rules:
   - match: ["docs-page:Searching/Joining: *"]
     status: covered
     specs: ["syntax:query.fulltext-select"]
+  - match: ["docs-page:Searching/Spell_correction: Fuzzy Search", "docs-page:Searching/Autocomplete: Alternative autocomplete methods"]
+    status: planned
+    roadmap: query.search-extensions
   - match: ["docs-page:Searching/Autocomplete: *", "docs-page:Searching/Spell_correction: *", "docs-page:Searching/Percolate_query: *"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -152,6 +155,12 @@ rules:
   - match: ["docs-page:Server_settings/Setting_variables_online: *"]
     status: planned
     roadmap: introspection.server-variables
+  - match: ["docs-page:Searching/Highlighting: CALL SNIPPETS", "docs-page:Searching/Highlighting: data",
+            "docs-page:Searching/Highlighting: table", "docs-page:Searching/Highlighting: query",
+            "docs-page:Searching/Highlighting: opt_value and opt_name", "docs-page:Searching/Highlighting: load_files",
+            "docs-page:Searching/Highlighting: load_files_scattered"]
+    status: covered
+    specs: ["syntax:dml.call"]
   - match: ["docs:Functions / *", "func:*", "sphinxql:accepted_funcs: *", "sphinxql:time_unit: *", "sphinxexpr:function: *",
             "docs-page:Functions/*", "docs-page:Searching/Highlighting: *"]
     status: planned

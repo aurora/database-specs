@@ -501,12 +501,12 @@ rules:
             "sql:alter: ALTER PROCEDURE *", "sql:signal_*", "sql:resignal_stmt: *", "sql:opt_set_signal_information: *",
             "sql:condition_information_item*", "sql:statement_information_item*", "sql:get_diagnostics: *", "sql:which_area: *",
             "sql:diagnostics_information: *", "sql:sqlstate: *", "sql:searched_when_clause: *", "sql:simple_when_clause: *",
-            "sql:else_clause_opt: *", "sql:definer: *", "sql:opt_sp_cparam_list: *", "help:Data Definition: *FUNCTION",
+            "sql:else_clause_opt: *", "sql:definer: *", "help:Data Definition: *FUNCTION",
             "help:Data Definition: *PROCEDURE", "help:Compound Statements: *", "help:Administration: SHOW FUNCTION CODE",
             "help:Administration: SHOW PROCEDURE CODE"]
     status: planned
     roadmap: ddl.create-routine
-  - match: ["sql:call: *"]
+  - match: ["sql:call: *", "sql:opt_sp_cparam_list: *"]
     status: covered
     specs: ["syntax:dml.call"]
 

@@ -5,11 +5,12 @@
 /* the parentheses may be left out when there are no arguments */
 statement ::= 'CALL' procedure_name ( '(' ( argument ( ',' argument )* )? ')' )?
 
-/* procedure, db.procedure, db.package.procedure */
+/* procedure, db.procedure or package.procedure, db.package.procedure (packages: since 11.4 in the default mode,
+   10.3: sql_mode ORACLE only); the quoted forms of the ORACLE / MSSQL modes ("p", [p]) are not described */
 procedure_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
-/* no DEFAULT */
-argument ::= expr - 'DEFAULT'
+/* no DEFAULT (also not at the start of an expression) */
+argument ::= expr - ( 'DEFAULT' tokens? )
 
 expr ::= ( identifier | expr_atom ) expr_atom*
 

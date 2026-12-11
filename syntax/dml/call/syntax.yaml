@@ -21,7 +21,7 @@ grammars:
     start: statement
     since: "10.3"
     notes:
-      - "As MySQL; the name may also have three parts (db.package.procedure, for packages). name => value is not a named argument: 10.3 rejects it as a syntax error, 11.4 and 12.3 parse it as an expression (unknown column, error 1054); not described."
+      - "As MySQL. A two-part name is db.procedure or package.procedure, a three-part one db.package.procedure; packages exist since 11.4 in the default sql_mode (10.3: CREATE PACKAGE only with sql_mode ORACLE). The ORACLE and MSSQL modes also take \"p\" / [p] as names (not described). name => value is not a named argument: 10.3 rejects it as a syntax error, 11.4 and 12.3 parse it as an expression (unknown column, error 1054); not described."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/call/" }]
   postgresql:
     file: postgresql.ebnf
@@ -29,7 +29,7 @@ grammars:
     since: "11"
     notes:
       - "CALL proc(args) calls a procedure (since 11); the parentheses are required, a function is an error (is not a procedure). Arguments are positional, then named (name => value or name := value; a positional one after a named one is an error). No subqueries and no DEFAULT as arguments (semantic errors); VARIADIC passes an array to a variadic parameter."
-      - "OUT / INOUT parameters come back as one result row; pass NULL (or a value for INOUT) in their place."
+      - "INOUT parameters, and since 14 OUT parameters (11 - 13: procedures cannot have OUT arguments), come back as one result row. Every OUT parameter must get an argument (NULL); without it the procedure is not found. VARIADIC comes before the last argument only, also before its name (VARIADIC a => ARRAY[...])."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-call.html" }]
   sqlserver:
     file: sqlserver.ebnf
@@ -37,27 +37,28 @@ grammars:
     since: "14"
     notes:
       - "EXEC[UTE] [@status =] proc [args] [WITH RECOMPILE | RESULT SETS (...) | NONE | UNDEFINED]: no parentheses around the arguments. Arguments are constants, variables or DEFAULT - no expressions or subqueries (syntax errors). Positional ones first; after the first @name = value all must be named (error 119). @v OUTPUT passes a variable back (OUTPUT with a constant: error 179)."
-      - "EXEC ('string' [+ ...]) [AS LOGIN | USER = 'name'] [AT linked_server] runs dynamic SQL; sp_executesql takes parameters. SQL Server has no CALL: CALL p is read as a call of a procedure named CALL (error 2812). A procedure name alone as the first statement of a batch also executes it (not described). EXECUTE AS switches the security context and is a different statement."
+      - "Numbered procedures (EXEC p;2) are not described: the tokenizer ends the statement at ';'. An unquoted word is taken as a string (EXEC sp_help sysobjects); money constants ($1.00) and @@ functions are values too."
+      - "EXEC ('string' [+ ...] [, value ...]) [AS LOGIN | USER = 'name'] [AT linked_server | AT DATA_SOURCE name] [WITH RESULT SETS ...] runs dynamic SQL; the values after the string fill its ? placeholders on a linked server, AT DATA_SOURCE (an external data source) is parsed since 2019 (2017: syntax error). sp_executesql takes parameters. SQL Server has no CALL: CALL p is read as a call of a procedure named CALL (error 2812). A procedure name alone as the first statement of a batch also executes it (not described). EXECUTE AS switches the security context and is a different statement."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql" }]
   manticore:
     file: manticore.ebnf
     start: statement
     since: "25"
     notes:
-      - "CALL SUGGEST / QSUGGEST (word, table [, options]): spelling suggestions from a table with min_infix_len; options limit, max_edits, result_stats, delta_len, max_matches, reject, non_char, sentence. CALL AUTOCOMPLETE (prefix, table [, options]): completions (handled by Buddy); options such as fuzziness, layouts, preserve."
-      - "CALL SNIPPETS (document or (documents), table, query [, options]): highlighted excerpts; options limit, before_match, after_match, load_files, ... CALL KEYWORDS (text, table [, hits] [, options]): how the table tokenizes a text. CALL PQ (pq_table, document or (documents) [, options]): the stored queries of a percolate table that match the documents. CHAT (conversational search, 32+) needs a model and is not described."
-      - "Arguments are string or number literals (no NULL, no expressions); options follow the arguments as value AS name. Unknown procedures, unknown options, wrong argument counts and wrong option types are errors of the procedure (semantic). A negative limit in CALL SNIPPETS (-5 AS limit) crashed the server on 25.0, 28.4 and 32.1 (observed), so there is no example for it."
+      - "CALL SUGGEST / QSUGGEST (word, table [, options]): spelling suggestions from a table with min_infix_len; options limit, max_edits, result_stats, delta_len, max_matches, reject, non_char, sentence, result_line, force_bigrams, search_mode. CALL AUTOCOMPLETE (prefix, table [, options]): completions, handled by Buddy; options fuzziness, layouts, preserve, prepend, append, expansion_len, force_bigrams. Buddy only takes it with the parenthesis right after the name (CALL AUTOCOMPLETE ('x', ...) gives no such built-in procedure) and with AS before every option name."
+      - "CALL SNIPPETS (document or (documents), table, query [, options]): highlighted excerpts; options limit, before_match, after_match, load_files, ... (the manual's Highlighting page). CALL KEYWORDS (text, table [, hits] [, options]): how the table tokenizes a text; options stats, fold_wildcards, fold_lemmas, fold_blended, expansion_limit, sort_mode, jieba_mode. CALL PQ (pq_table, document or (documents) [, options]): the stored queries of a percolate table that match the documents; options docs, docs_json, docs_id, query, skip_bad_json, verbose, shift, mode. The option lists are the observed ones, not necessarily complete. CALL CHAT (conversational search; since 27.1, observed 27.1.5; 25.0: no such built-in procedure; no image in between) needs a model and is not described."
+      - "Arguments are string or number literals (no NULL, no expressions), with at most one list of strings per CALL (a second one is a syntax error); options follow the arguments as value [AS] name, where the name is no reserved word. Unknown procedures, unknown options, wrong argument counts and wrong option types are errors of the procedure (semantic). A negative limit in CALL SNIPPETS (-5 AS limit) crashed the server on 25.0, 28.4 and 32.1 (observed), so there is no example for it; a negative or zero limit in SUGGEST returns an empty result."
     sources: [{ evidence: tested }]
   sphinx:
     file: sphinx.ebnf
     start: statement
     since: "2.2"
     notes:
-      - "CALL SNIPPETS (document or (documents), index, query [, options]) and CALL KEYWORDS (text, index [, hits] [, options]) in 2.2 and 3; CALL SUGGEST / QSUGGEST since 3 (2.2: no such builtin procedure; 3 needs an index with keywords dictionary and infixes). No CALL PQ. Same argument and option rules as Manticore."
+      - "CALL SNIPPETS (document or (documents), index, query [, options]) and CALL KEYWORDS (text, index [, hits] [, options]) in 2.2 and 3; CALL SUGGEST / QSUGGEST since 3 (2.2: no such builtin procedure; 3 needs an index with keywords dictionary and infixes). No CALL PQ or AUTOCOMPLETE. Arguments and the optional AS as in Manticore, but the options differ: 2.2 KEYWORDS takes only the positional hits flag and ignores named options (SNIPPETS checks its option names); 3 checks all names and has KEYWORDS options stats, fold_wildcards, fold_lemmas, fold_blended, expansion_limit and json (a JSON result), no sort_mode, and SUGGEST / QSUGGEST without sentence, force_bigrams and search_mode. A negative snippet limit does not crash Sphinx."
     sources: [{ evidence: tested }]
 
 not_applicable:
-  sqlite: "No stored procedures and no CALL (syntax error, observed 3.27.2, 3.53.1); application-defined functions are called in expressions."
+  sqlite: "No stored procedures and no CALL (syntax error, observed 3.27.2, 3.54.1); application-defined functions are called in expressions."
 
 setup:
   mysql: &my_setup
@@ -68,6 +69,8 @@ setup:
     - "CREATE PROCEDURE p0() LANGUAGE sql AS $$ SELECT 1 $$"
     - "CREATE PROCEDURE p1(a int, INOUT b int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN b := a + 1; END $$"
     - "CREATE FUNCTION f1(a int) RETURNS int LANGUAGE sql AS $$ SELECT a $$"
+    - "CREATE PROCEDURE pv(VARIADIC a int[]) LANGUAGE plpgsql AS $$ BEGIN END $$"
+    - { sql: "CREATE PROCEDURE p2(a int, OUT b int) LANGUAGE plpgsql AS $$ BEGIN b := a + 1; END $$", since: "14" }
   sqlserver:
     - "CREATE PROCEDURE dbo.p0 AS SELECT 1 AS x"
     - "CREATE PROCEDURE dbo.p1 @a int, @b int = 5 OUTPUT AS SET @b = @a + 1"
@@ -79,7 +82,7 @@ setup:
 cleanup:
   mysql: &my_cleanup ["DROP PROCEDURE IF EXISTS p0", "DROP PROCEDURE IF EXISTS p1"]
   mariadb: *my_cleanup
-  postgresql: ["DROP PROCEDURE IF EXISTS p0()", "DROP PROCEDURE IF EXISTS p1(int, int)", "DROP FUNCTION IF EXISTS f1(int)"]
+  postgresql: ["DROP PROCEDURE IF EXISTS p0()", "DROP PROCEDURE IF EXISTS p1(int, int)", "DROP FUNCTION IF EXISTS f1(int)", "DROP PROCEDURE IF EXISTS pv", "DROP PROCEDURE IF EXISTS p2"]
   sqlserver: ["DROP PROCEDURE IF EXISTS dbo.p0", "DROP PROCEDURE IF EXISTS dbo.p1"]
   manticore: ["DROP TABLE IF EXISTS t1", "DROP TABLE IF EXISTS pq"]
 
@@ -130,6 +133,12 @@ examples:
   - sql: CALL p0(DEFAULT)
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
+  - sql: CALL p1(DEFAULT + 1, @b, @c)
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: CALL p0(*)
+    expect: invalid
+    engines: { mysql: {} }
   - sql: CALL p1(1)
     expect: valid
     engines: { postgresql: {} }
@@ -160,6 +169,30 @@ examples:
     expect: semantic-error
     engines: { postgresql: {} }
     notes: ["f1 is a function, not a procedure."]
+  - sql: CALL pv(VARIADIC ARRAY[1, 2])
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL pv(VARIADIC a => ARRAY[1, 2])
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: CALL pv(a => VARIADIC ARRAY[1, 2])
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: CALL pv(VARIADIC ARRAY[1], 2)
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["VARIADIC only before the last argument."]
+  - sql: CALL p2(1, NULL)
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: CALL p2(1, NULL)
+    expect: semantic-error
+    engines: { postgresql: { until: "14" } }
+    notes: ["11 - 13: procedures cannot have OUT parameters, so p2 is not created."]
+  - sql: CALL p2(1)
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["14+: the OUT parameter needs an argument, otherwise p2(integer) does not exist."]
 
   # --- SQL Server: EXECUTE ----------------------------------------------------------------------
   - sql: EXEC p0
@@ -222,6 +255,33 @@ examples:
   - sql: EXEC sp_executesql N'SELECT @x', N'@x int', @x = 1
     expect: valid
     engines: { sqlserver: {} }
+  - sql: EXEC ('SELECT 1') WITH RESULT SETS ((x int))
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC ('SELECT ?', 1) AT nosuchserver
+    expect: semantic-error
+    engines: { sqlserver: {} }
+    notes: ["Pass-through argument for a linked server; the server does not exist (error 7202)."]
+  - sql: EXEC ('SELECT 1') AT DATA_SOURCE nosuchds
+    expect: invalid
+    engines: { sqlserver: { until: "15" } }
+  - sql: EXEC ('SELECT 1') AT DATA_SOURCE nosuchds
+    expect: semantic-error
+    engines: { sqlserver: { since: "15" } }
+    notes: ["Parsed since 2019; the data source does not exist."]
+  - sql: EXEC p1 $1.00
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 @a = @@SPID
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC p1 +1
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_help sysobjects
+    expect: valid
+    engines: { sqlserver: {} }
+    notes: ["An unquoted word as argument is a string."]
 
   # --- Manticore / Sphinx: built-in procedures --------------------------------------------------
   - sql: CALL SUGGEST('helo', 't1')
@@ -233,6 +293,20 @@ examples:
   - sql: CALL SUGGEST('helo', 't1', 5)
     expect: valid
     engines: { manticore: {} }
+  - sql: CALL SUGGEST('helo', 't1', 5 limit, 2 max_edits)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SUGGEST('helo', 't1', -5 AS limit)
+    expect: valid
+    engines: { manticore: {} }
+    notes: ["Empty result; unlike SNIPPETS no crash."]
+  - sql: CALL SUGGEST('helo', 't1', 5 AS select)
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: CALL SUGGEST("helo", "t1")
+    expect: invalid
+    engines: { manticore: {} }
+    notes: ["Double quotes are not string quotes."]
   - sql: CALL SUGGEST('helo', 't1', 5 AS nosuch)
     expect: semantic-error
     engines: { manticore: {} }
@@ -247,6 +321,18 @@ examples:
   - sql: CALL AUTOCOMPLETE('hel', 't1', 1 AS fuzziness, 'us,ru' AS layouts, 1 AS preserve)
     expect: valid
     engines: { manticore: {} }
+  - sql: CALL AUTOCOMPLETE('hel', 't1', 1 fuzziness)
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Buddy needs AS before the option name (failed to parse query)."]
+  - sql: CALL AUTOCOMPLETE ('hel', 't1')
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["With a space before the parenthesis the call does not reach Buddy (no such built-in procedure)."]
+  - sql: CALL CHAT('q', 't1')
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["25.0: no such built-in procedure; 27.1+: CHAT expects query, table, model, ..."]
   - sql: CALL SNIPPETS('hello world here', 't1', 'world')
     expect: valid
     engines: { manticore: {} }
@@ -272,6 +358,13 @@ examples:
   - sql: CALL PQ('pq', 'hello there', 0 AS docs_json)
     expect: valid
     engines: { manticore: {} }
+  - sql: CALL PQ('pq', 'hello there', 0 docs_json)
+    expect: valid
+    engines: { manticore: {} }
+  - sql: CALL SNIPPETS(('a world', 'b world'), 't1', ('world'))
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+    notes: ["Only one list of strings per CALL."]
   - sql: CALL NOSUCH('x')
     expect: semantic-error
     engines: { manticore: {}, sphinx: {} }
@@ -298,13 +391,20 @@ examples:
     engines: { manticore: {}, sphinx: {} }
   - sql: CALL KEYWORDS('hello', 't1', NULL)
     expect: invalid
-    engines: { manticore: {} }
+    engines: { manticore: {}, sphinx: {} }
   - sql: CALL SNIPPETS('hello world here', 'probe_rt', 'world')
     expect: valid
     engines: { sphinx: {} }
   - sql: CALL SNIPPETS(('hello world', 'a world'), 'probe_rt', 'world', 5 AS limit, '<b>' AS before_match)
     expect: valid
     engines: { sphinx: {} }
+  - sql: CALL SNIPPETS('hello world here', 'probe_rt', 'world', 5 limit)
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: CALL SNIPPETS('hello world here', 'probe_rt', 'world', -5 AS limit)
+    expect: valid
+    engines: { sphinx: {} }
+    notes: ["Sphinx does not crash on a negative limit (Manticore does)."]
   - sql: CALL SNIPPETS('a', 'probe_rt')
     expect: semantic-error
     engines: { sphinx: {} }
@@ -315,10 +415,26 @@ examples:
   - sql: CALL KEYWORDS('hello world', 'probe_rt', 1 AS stats)
     expect: valid
     engines: { sphinx: {} }
+    notes: ["2.2 ignores the option (no statistics columns); only the positional hits flag switches them on."]
+  - sql: CALL KEYWORDS('hello world', 'probe_rt', 1 AS json)
+    expect: valid
+    engines: { sphinx: {} }
+    notes: ["3: a JSON result; 2.2 ignores the option."]
   - sql: CALL SUGGEST('helo', 'probe_rt')
     expect: semantic-error
     engines: { sphinx: {} }
     notes: ["2.2: no such builtin procedure; 3: needs an index with infixes (probe_rt has none)."]
+  - sql: CALL SUGGEST('helo', 't_ft')
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: CALL SUGGEST('helo', 't_ft')
+    expect: semantic-error
+    engines: { sphinx: { until: "3" } }
+    notes: ["2.2: no such builtin procedure."]
+  - sql: CALL QSUGGEST('helo', 't_ft', 1 AS sentence)
+    expect: semantic-error
+    engines: { sphinx: {} }
+    notes: ["3: unknown option sentence (a Manticore option); 2.2: no such builtin procedure."]
   - sql: CALL PQ('probe_rt', 'x')
     expect: semantic-error
     engines: { sphinx: {} }

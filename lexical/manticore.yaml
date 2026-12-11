@@ -22,11 +22,7 @@ strings:
     open: "'"
     close: "'"
     escape: [backslash]
-    notes: ["Backslash escapes; inside MATCH() the full-text query language has its own escaping on top (\\\\ for its special characters)."]
-  - kind: string
-    open: '"'
-    close: '"'
-    escape: [backslash]
+    notes: ["Backslash escapes; inside MATCH() the full-text query language has its own escaping on top (\\\\ for its special characters).", "Double quotes are no string quotes: \"x\" is a syntax error (observed 25.0, 28.4, 32.1)."]
 
 comments:
   - { kind: hint, open: "/*+", close: "*/", notes: ["Optimizer hints after the statement (SecondaryIndex(col), ColumnarScan(col), DocidIndex(col) and NO_ forms): the server lexes /*+ as a token, so a client must not strip them like comments."] }

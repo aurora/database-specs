@@ -7,8 +7,8 @@ statement ::= 'CALL' procedure_name ( '(' ( argument ( ',' argument )* )? ')' )?
 /* db.procedure */
 procedure_name ::= unreserved_identifier ( '.' identifier )?
 
-/* no DEFAULT, no named arguments */
-argument ::= expr - 'DEFAULT'
+/* no DEFAULT (also not at the start of an expression), no * and no named arguments */
+argument ::= expr - ( ( 'DEFAULT' | '*' ) tokens? )
 
 expr ::= ( identifier | expr_atom ) expr_atom*
 

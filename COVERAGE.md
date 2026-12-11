@@ -135,27 +135,27 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 846 | 556 | 7 | 359 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 869 | 562 | 41 | 372 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 873 | 563 | 53 | 373 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 875 | 569 | 53 | 373 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 901 | 571 | 54 | 389 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 904 | 576 | 55 | 393 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1468 | 1704 | 21 | 214 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1449 | 1723 | 24 | 221 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1454 | 1761 | 25 | 222 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1479 | 1786 | 25 | 222 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1487 | 1795 | 25 | 190 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1571 | 1856 | 43 | 226 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1497 | 1833 | 28 | 193 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1501 | 1834 | 28 | 195 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1501 | 1834 | 28 | 195 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1508 | 1848 | 29 | 197 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1508 | 1850 | 29 | 195 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1503 | 1919 | 29 | 202 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1520 | 1930 | 29 | 202 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1144 | 1362 |  | 195 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1197 | 1540 | 1 | 227 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 851 | 551 | 7 | 359 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 874 | 557 | 41 | 372 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 878 | 558 | 53 | 373 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 880 | 564 | 53 | 373 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 906 | 566 | 54 | 389 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 909 | 571 | 55 | 393 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1469 | 1703 | 21 | 214 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1450 | 1722 | 24 | 221 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1455 | 1760 | 25 | 222 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1480 | 1785 | 25 | 222 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1488 | 1794 | 25 | 190 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1572 | 1855 | 43 | 226 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1498 | 1832 | 28 | 193 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1502 | 1833 | 28 | 195 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1502 | 1833 | 28 | 195 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1509 | 1847 | 29 | 197 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1509 | 1849 | 29 | 195 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1504 | 1918 | 29 | 202 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1521 | 1929 | 29 | 202 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1145 | 1361 |  | 195 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1198 | 1539 | 1 | 227 |  |
 | mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1382 | 1473 | 1 | 261 |  |
 | mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1404 | 1485 | 1 | 263 |  |
 | mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1408 | 1497 | 1 | 271 |  |
@@ -208,7 +208,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 344 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
+| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 65 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
@@ -219,6 +219,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
+| planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `introspection.server-variables` | 2 | `docs-page:Server_settings/Setting_variables_online: Setting variables online`; `docs-page:Server_settings/Setting_variables_online: SET` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
@@ -241,7 +242,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 1 | `buddy:ConversationalSearch` |
-| planned | roadmap `lexical.functions` | 344 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
+| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
@@ -252,6 +253,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
+| planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `introspection.server-variables` | 2 | `docs-page:Server_settings/Setting_variables_online: Setting variables online`; `docs-page:Server_settings/Setting_variables_online: SET` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
@@ -274,7 +276,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 344 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
+| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
@@ -285,6 +287,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
+| planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `introspection.server-variables` | 2 | `docs-page:Server_settings/Setting_variables_online: Setting variables online`; `docs-page:Server_settings/Setting_variables_online: SET` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
@@ -307,7 +310,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 344 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
+| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
@@ -318,6 +321,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
+| planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `introspection.server-variables` | 2 | `docs-page:Server_settings/Setting_variables_online: Setting variables online`; `docs-page:Server_settings/Setting_variables_online: SET` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
@@ -340,7 +344,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 344 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
+| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 29 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
@@ -351,6 +355,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 3 | `sphinxql_extra:global_or_session: GLOBAL`; `sphinxql_extra:global_or_session: SESSION`; `sphinxql_extra:set_global_stmt: SET <set_clause_list>` |
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
+| planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `introspection.server-variables` | 2 | `docs-page:Server_settings/Setting_variables_online: Setting variables online`; `docs-page:Server_settings/Setting_variables_online: SET` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
@@ -373,7 +378,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 345 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
+| planned | roadmap `lexical.functions` | 338 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 31 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
@@ -385,6 +390,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 2 | `sphinxql:set_stmt: SET CHARACTER SET <ident_or_string_or_num_or_nulls>`; `sphinxql:set_stmt: SET NAMES <ident_or_string_or_num_or_nulls> <opt_collate>` |
 | planned | roadmap `introspection.server-variables` | 2 | `sphinxql:show_what: CHARACTER SET`; `sphinxql:show_what: COLLATION` |
 | planned | roadmap `dml.load-data` | 2 | `docs:SQL commands / Data management: Bulk import`; `docs:SQL commands / Node management: PURGE BULK_IMPORT` |
+| planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `introspection.server-variables` | 2 | `docs-page:Server_settings/Setting_variables_online: Setting variables online`; `docs-page:Server_settings/Setting_variables_online: SET` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
@@ -404,7 +410,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 710 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 143 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `lexical.functions` | 77 | `kw:DATE_FORMAT`; `kw:DECODE`; `kw:TRIM_ORACLE` |
@@ -448,7 +454,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 718 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 141 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 82 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -492,7 +498,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 717 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 143 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 104 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `lexical.functions` | 80 | `kw:DATE_FORMAT`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
@@ -536,7 +542,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 724 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 143 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 104 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -581,7 +587,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 731 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 145 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 144 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 104 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.expressions` | 90 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `lexical.functions` | 87 | `kw:DATE_FORMAT`; `kw:DECODE`; `kw:TRIM_ORACLE` |
@@ -628,7 +634,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 709 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 166 | `help:Geographic Features: BUFFER`; `help:Geographic Features: CONVEXHULL`; `help:Geographic Features: ST_AsGeoJSON` |
 | planned | roadmap `lexical.functions` | 152 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
-| planned | roadmap `ddl.create-routine` | 117 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 116 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 107 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -676,7 +682,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 744 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -721,7 +727,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 744 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -766,7 +772,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | planned | roadmap `lexical.functions` | 744 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -812,7 +818,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | VECTOR(n) column type (11.7+, probed with CREATE TEMPORARY TABLE): no spec for vector search yet. | 1 | `type:VECTOR` |
 | planned | roadmap `lexical.functions` | 752 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -858,7 +864,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | VECTOR(n) column type (11.7+, probed with CREATE TEMPORARY TABLE): no spec for vector search yet. | 1 | `type:VECTOR` |
 | planned | roadmap `lexical.functions` | 754 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -904,7 +910,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | VECTOR(n) column type (11.7+, probed with CREATE TEMPORARY TABLE): no spec for vector search yet. | 1 | `type:VECTOR` |
 | planned | roadmap `lexical.functions` | 776 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
-| planned | roadmap `ddl.create-routine` | 148 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -950,8 +956,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | open | VECTOR(n) column type (11.7+, probed with CREATE TEMPORARY TABLE): no spec for vector search yet. | 1 | `type:VECTOR` |
 | planned | roadmap `lexical.functions` | 777 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
-| planned | roadmap `ddl.create-routine` | 150 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
+| planned | roadmap `ddl.create-routine` | 149 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 91 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -993,7 +999,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | roadmap `lexical.functions` | 769 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
-| planned | roadmap `ddl.create-routine` | 121 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 120 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 110 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <clear_privileges> <alter_user_list>`; `sql:alter_user_list: <alter_user_list> , <user> PASSWORD EXPIRE`; `sql:alter_user_list: <user> PASSWORD EXPIRE` |
 | planned | roadmap `syntax.show-statements` | 87 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
@@ -1019,7 +1025,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_command: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `lexical.functions` | 884 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
-| planned | roadmap `ddl.create-routine` | 122 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
+| planned | roadmap `ddl.create-routine` | 121 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 111 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 97 | `sql:alter: <alter_user_command> <user_func> IDENTIFIED BY <TEXT_STRING>`; `sql:alter_user_command: ALTER USER <if_exists> <clear_privileges>`; `sql:connect_option: MAX_CONNECTIONS_PER_HOUR <ulong_num>` |
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |

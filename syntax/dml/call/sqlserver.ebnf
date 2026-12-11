@@ -4,9 +4,12 @@
 
 statement ::= ( 'EXEC' | 'EXECUTE' ) ( module_call | dynamic_sql )
 
-/* @status = procedure stores the return code; the procedure name may come from a variable */
+/* @status = procedure stores the return code; the procedure name may come from a variable
+   (numbered procedures p;2 are not described: ; ends the statement for the tokenizer) */
 module_call ::= ( '@' identifier '=' )? ( procedure_name | '@' identifier ) ( argument ( ',' argument )* )?
-                ( 'WITH' exec_option ( ',' exec_option )* )?
+                exec_options?
+
+exec_options ::= 'WITH' exec_option ( ',' exec_option )*
 
 /* up to four-part names: server.database.schema.procedure */
 procedure_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
@@ -15,13 +18,17 @@ procedure_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '
    passes a variable back (after a constant it is error 179) */
 argument ::= ( '@' identifier '=' )? value ( 'OUTPUT' | 'OUT' )?
 
-value ::= '-'? number | string_literal | '@' identifier | 'DEFAULT' | identifier
+/* an unquoted word is a string (EXEC sp_help sysobjects); $1.00 is a money constant, @@SPID a system function */
+value ::= '-'? number | string_literal | '@' '@'? identifier | 'DEFAULT' | identifier
 
 /* RESULT SETS describes the result sets the procedure must return (NONE: none, else error 11535) */
 exec_option ::= 'RECOMPILE' | 'RESULT' 'SETS' ( 'UNDEFINED' | 'NONE' | '(' tokens ')' )
 
 /* a string (or a concatenation of strings / variables) run as a batch; AS LOGIN / USER runs it in another security
-   context, AT on a linked server */
-dynamic_sql ::= '(' sql_part ( '+' sql_part )* ')' ( 'AS' ( 'LOGIN' | 'USER' ) '=' string_literal )? ( 'AT' identifier )?
+   context, AT on a linked server (the values after the string fill its ? placeholders there), AT DATA_SOURCE (since
+   2019) on an external data source */
+dynamic_sql ::= '(' sql_part ( '+' sql_part )* ( ',' value ( 'OUTPUT' | 'OUT' )? )* ')'
+                ( 'AS' ( 'LOGIN' | 'USER' ) '=' string_literal )? ( 'AT' ( /* @since 15 */ 'DATA_SOURCE' )? identifier )?
+                exec_options?
 
 sql_part ::= string_literal | '@' identifier

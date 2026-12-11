@@ -205,13 +205,13 @@ rules:
             "sql:signal_*", "sql:resignal_stmt: *", "sql:opt_set_signal_information: *", "sql:condition_information_item*",
             "sql:statement_information_item*", "sql:get_diagnostics: *", "sql:which_area: *", "sql:diagnostics_information: *",
             "sql:sqlstate: *", "sql:searched_case_stmt: *", "sql:simple_case_stmt: *", "sql:searched_when_clause: *",
-            "sql:simple_when_clause: *", "sql:else_clause_opt: *", "sql:definer: *", "sql:opt_sp_cparam_list: *",
+            "sql:simple_when_clause: *", "sql:else_clause_opt: *", "sql:definer: *",
             "sql:show_function_code_stmt: *", "sql:show_procedure_code_stmt: *",
             "help:Data Definition: *FUNCTION", "help:Data Definition: *PROCEDURE", "help:Compound Statements: *",
             "help:Administration: SHOW FUNCTION CODE", "help:Administration: SHOW PROCEDURE CODE"]
     status: planned
     roadmap: ddl.create-routine
-  - match: ["sql:call_stmt: *", "sql:call: *", "help:Data Manipulation: CALL"]
+  - match: ["sql:call_stmt: *", "sql:call: *", "sql:opt_sp_cparam_list: *", "help:Data Manipulation: CALL"]
     status: covered
     specs: ["syntax:dml.call"]
 

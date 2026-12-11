@@ -5,7 +5,7 @@ Every resolver returns plain data (used for --json); render_text() turns it into
 
 from __future__ import annotations
 
-from .ebnf import grammar_to_ebnf, matches, tokenize
+from .ebnf import grammar_to_ebnf, matches
 from .specs import in_range, Specs, parse_version, statement_for, variant_for
 from .syntax import examples_for, lexical_for, load_grammar
 
@@ -262,14 +262,34 @@ def resolve_profile(specs: Specs, engine: str, version: str) -> dict:
     }
 
 
+def resolve_lexing(specs: Specs, kind: str, engine: str | None, version: str | None, sql: str | None,
+                   settings: dict[str, str]) -> dict:
+    from .lexer import lexer_for, split
+
+    if not (engine and version):
+        raise ShowError(f"{kind} needs --engine and --version")
+    if sql is None:
+        raise ShowError(f"{kind} needs --sql or --file")
+    lexer = lexer_for(specs, engine, version, settings)
+    res = {"kind": kind, "engine": engine, "version": version, "settings": settings,
+           "offsets": "UTF-8 bytes; end exclusive"}
+    if kind == "tokens":
+        res["tokens"] = [t.to_json(sql) for t in lexer.tokens(sql)]
+    else:
+        res["units"] = [u.to_json(sql) for u in split(lexer, sql)]
+    return res
+
+
 def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, version: str | None,
-            sql: str | None = None) -> dict:
+            sql: str | None = None, settings: dict[str, str] | None = None) -> dict:
     _check_engine(specs, engine)
     _check_version(version)
     if version and not engine:
         raise ShowError("--version needs --engine")
     if kind == "list":
         return resolve_list(specs, KIND_ALIASES.get(ident) if ident else None)
+    if kind in ("tokens", "split"):
+        return resolve_lexing(specs, kind, engine, version, sql, settings or {})
     if kind == "profile":
         if not (engine and version):
             raise ShowError("profile needs --engine and --version")
@@ -317,6 +337,17 @@ def render_text(res: dict) -> str:
             out += [f"  {i.ljust(width)}  {t}" for i, t in items.items()]
         return "\n".join(out)
 
+    if k == "tokens":
+        for t in res["tokens"]:
+            extra = " ".join(f"{key}={t[key]}" for key in ("sub", "version", "terminator", "count", "unterminated")
+                             if key in t)
+            out.append(f"{t['start']:>6}-{t['end']:<6} {t['kind']:<17} {t['text']!r}" + (f"  {extra}" if extra else ""))
+        return "\n".join(out)
+    if k == "split":
+        for u in res["units"]:
+            repeat = f" (x{u['repeat']})" if u.get("repeat") else ""
+            out.append(f"-- {u['kind']} {u['start']}-{u['end']}{repeat}\n{u['text']}")
+        return "\n".join(out)
     if k == "keywords":
         state = "complete" if res["complete"] else "reserved words only"
         approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"

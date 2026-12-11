@@ -20,6 +20,13 @@ strings:
 
 comments: []
 
+numbers:
+  - { kind: integer, pattern: '[0-9]+' }
+
+operators: ["<<"]
+
+escape_outside_quotes: backslash
+
 statements:
   terminator: ""
   notes: ["One query per MATCH() argument; no statements."]

@@ -33,7 +33,9 @@ type_name ::= identifier ( '.' identifier )? tokens?
 /* argument types of an operator: NONE is not a type (word excludes the keywords of this grammar; TEXT is one) */
 op_type ::= ( word | 'TEXT' ) ( '.' word )? tokens?
 
-operator_symbol ::= operator_char+
+operator_symbol ::= ( operator_char | operator_token )+
 
 operator_char ::= '+' | '-' | '*' | '/' | '<' | '>' | '=' | '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?'
+/* runs the lexer keeps together (lexical postgresql, operators) */
+operator_token ::= '->>' | '->' | '#>>' | '#>' | '@>' | '<@' | '?|' | '?&' | '||' | '~*' | '!~*' | '!~' | '&&' | '<->' | '<=' | '>=' | '<>' | '!=' | '<<' | '>>' | '@@' | '=>'
                 | '<=' | '>=' | '<>' | '!=' | '||' | '<<' | '>>' | '->'

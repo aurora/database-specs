@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-dollar
+description: Dollar-quoted function bodies, escape strings, nested block comments and continued literals.
+engines: [postgresql]
+cleanup:
+  postgresql: ["DROP FUNCTION IF EXISTS split_g()"]
+script: |
+  CREATE OR REPLACE FUNCTION split_g() RETURNS text LANGUAGE plpgsql AS $body$
+  BEGIN
+    RETURN 'x;y';
+  END
+  $body$;
+  SELECT split_g(), $$a;b$$, E'c\';d', 'e;'
+    'f';
+  /* nested /* comment; */ still; */ SELECT 1;
+  DROP FUNCTION split_g();
+units:
+  - "CREATE OR REPLACE FUNCTION split_g() RETURNS text LANGUAGE plpgsql AS $body$\nBEGIN\n  RETURN 'x;y';\nEND\n$body$"
+  - "SELECT split_g(), $$a;b$$, E'c\\';d', 'e;'\n  'f'"
+  - "/* nested /* comment; */ still; */ SELECT 1"
+  - "DROP FUNCTION split_g()"

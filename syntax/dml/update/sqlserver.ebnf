@@ -27,7 +27,7 @@ assignment ::= column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
              | column '.' identifier '(' tokens? ')'
              | '@' identifier ( '=' ( column ( '=' | compound_operator ) )? | compound_operator ) expr
 
-compound_operator ::= ( '+' | '-' | '*' | '/' | '%' | '&' | '^' | '|' ) '='
+compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|='
 
 column ::= unreserved_identifier ( '.' identifier )*
 

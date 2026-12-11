@@ -26,7 +26,7 @@ completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
 
 set_autocommit ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'AUTOCOMMIT'
                          | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? 'AUTOCOMMIT' )
-                   ( '=' | ':' '=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
+                   ( '=' | ':=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
 
 /* WAIT n / NOWAIT: how long to wait for the metadata locks */
 lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )* ( 'WAIT' number | 'NOWAIT' )?

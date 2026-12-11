@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlserver-batches
+description: GO separates batches (case-insensitive, with a repeat count); ';' does not split a batch; CREATE VIEW must start its batch.
+engines: [sqlserver]
+cleanup:
+  sqlserver: ["DROP VIEW IF EXISTS split_v", "DROP TABLE IF EXISTS split_t"]
+script: |
+  CREATE TABLE split_t (a int);
+  GO
+  CREATE VIEW split_v AS SELECT a FROM split_t -- GO inside a comment
+  GO
+  INSERT INTO split_t VALUES (1)
+  go 2
+  SELECT 'GO
+  ' AS s; SELECT COUNT(*) FROM split_v;
+  DROP VIEW split_v; DROP TABLE split_t
+units:
+  - "CREATE TABLE split_t (a int);"
+  - "CREATE VIEW split_v AS SELECT a FROM split_t -- GO inside a comment"
+  - {"text": "INSERT INTO split_t VALUES (1)", "repeat": 2}
+  - "SELECT 'GO\n' AS s; SELECT COUNT(*) FROM split_v;\nDROP VIEW split_v; DROP TABLE split_t"

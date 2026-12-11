@@ -323,146 +323,33 @@ class Tok:
     sub: str = ""  # strings: the lexical kind (string, national, hex, escape-string, dollar-quoted, ...)
 
 
-_PUNCT2 = ("<=", ">=", "<>", "!=", "::", "||", "->", "<<", ">>")
+GRAMMAR_TOKEN = {"word": "word", "identifier": "qident", "string": "string", "number": "number",
+                 "operator": "punct", "punctuation": "punct", "terminator": "punct"}
 
 
-def _active(entry: dict) -> bool:
-    """Quote rule applies with default session settings."""
-    if "prefix" in entry:
-        return False
-    when = entry.get("when")
-    return when is None or when.get("effect") == "disables"
+def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: str = "0",
+             settings: dict | None = None) -> list[Tok]:
+    """Grammar tokens: the reference lexer (lexer.py) without variables and parameters (grammars spell them
+    out), comments and client commands dropped, a trailing ';' removed. word_pattern overrides what a bare word
+    is (languages embedded in strings). An unterminated quote raises ValueError."""
+    from .lexer import Lexer
+    from .specs import parse_version
 
-
-DEFAULT_WORD = r"[A-Za-z_][A-Za-z0-9_$]*"
-
-
-def _prefix_matches(q: dict, word: str) -> bool:
-    prefix = q["prefix"]
-    if prefix == "_":  # character set introducer: _utf8mb4'x'
-        return len(word) > 1 and word.startswith("_")
-    if q.get("prefix_case_insensitive"):
-        return word.upper() == prefix.upper()
-    return word == prefix
-
-
-def tokenize(sql: str, lexical: dict, word_pattern: str | None = None) -> list[Tok]:
-    """word_pattern overrides what a bare word is (e.g. for languages embedded in strings)."""
-    word_re = re.compile(word_pattern or DEFAULT_WORD)
-    ident_quotes = [q for q in lexical["identifiers"]["quotes"] if _active(q)]
-    string_quotes = [q for q in lexical["strings"] if _active(q) and q.get("kind") == "string"]
-    prefixed = [q for q in lexical["strings"] if "prefix" in q and q["open"] == "'"]
-    # prefixes that are not words (U&'x')
-    symbol_prefixed = [q for q in prefixed if not re.fullmatch(DEFAULT_WORD, q["prefix"])]
-    dollar = any(_active(q) and q["open"].startswith("$") for q in lexical["strings"])
-    dollar_re = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)?\$")
-    # T-SQL: #temp / ##global names are single words
-    hash_words = "#" in lexical["identifiers"].get("unquoted_pattern", "").split("]")[0]
-    line_comments = [c["open"].strip() for c in lexical["comments"] if c["kind"] == "line"]
+    lexer = Lexer(lexical, parse_version(version), settings or {}, word_pattern, grammar=True)
     out: list[Tok] = []
-    i, n = 0, len(sql)
-
-    def read_quoted(q):
-        nonlocal i
-        close = q["close"]
-        esc = q.get("escape", [])
-        j = i + len(q["open"])
-        buf = []
-        while j < n:
-            ch = sql[j]
-            if ch == "\\" and "backslash" in esc and j + 1 < n:
-                buf.append(sql[j + 1])
-                j += 2
-                continue
-            if sql.startswith(close, j):
-                if "double" in esc and sql.startswith(close, j + len(close)):
-                    buf.append(close)
-                    j += 2 * len(close)
-                    continue
-                i = j + len(close)
-                return "".join(buf)
-            buf.append(ch)
-            j += 1
-        raise ValueError("unterminated quoted token")
-
-    while i < n:
-        ch = sql[i]
-        if ch.isspace():
-            i += 1
+    for t in lexer.tokens(sql):
+        kind = GRAMMAR_TOKEN.get(t.kind)
+        if kind is None:
             continue
-        if any(sql.startswith(lc, i) for lc in line_comments):
-            j = sql.find("\n", i)
-            i = n if j < 0 else j
-            continue
-        if sql.startswith("/*", i):
-            j = sql.find("*/", i + 2)
-            i = n if j < 0 else j + 2
-            continue
-        if ch == "\\" and i + 1 < n:  # an escaped character outside quotes (\" in a MATCH() query) never opens a quote
-            out += [Tok("punct", ch), Tok("punct", sql[i + 1])]
-            i += 2
-            continue
-        q = next((q for q in ident_quotes if sql.startswith(q["open"], i)), None)
-        if q:
-            out.append(Tok("qident", read_quoted(q)))
-            continue
-        q = next((q for q in string_quotes if sql.startswith(q["open"], i)), None)
-        if q:
-            text = read_quoted(q)
-            # continuation: literals separated by whitespace with a newline are one literal
-            while q.get("continuation") == "newline":
-                m = re.compile(r"\s*").match(sql, i)
-                if "\n" not in m.group(0) or not sql.startswith(q["open"], m.end()):
-                    break
-                i = m.end()
-                text += read_quoted(q)
-            out.append(Tok("string", text, q.get("kind", "string")))
-            continue
-        q = next((q for q in symbol_prefixed if sql[i:i + len(q["prefix"])].upper() == q["prefix"].upper()
-                  and sql.startswith("'", i + len(q["prefix"]))), None)
-        if q:
-            i += len(q["prefix"])
-            out.append(Tok("string", read_quoted(q), q.get("kind", "")))
-            continue
-        if dollar and ch == "$":
-            m = dollar_re.match(sql, i)
-            if m:
-                j = sql.find(m.group(0), m.end())
-                if j < 0:
-                    raise ValueError("unterminated dollar-quoted string")
-                out.append(Tok("string", sql[m.end():j], "dollar-quoted"))
-                i = j + len(m.group(0))
-                continue
-        m = word_re.match(sql, i)
-        if m and m.end() > i:
-            word = m.group(0)
-            if m.end() < n and sql[m.end()] == "'":
-                q = next((q for q in prefixed if _prefix_matches(q, word)), None)
-                if q:
-                    i = m.end()
-                    out.append(Tok("string", read_quoted(q), q.get("kind", "")))
-                    continue
-            out.append(Tok("word", word))
-            i = m.end()
-            continue
-        if hash_words and ch == "#":
-            m = re.compile(r"##?" + (word_pattern or DEFAULT_WORD)).match(sql, i)
-            if m:
-                out.append(Tok("word", m.group(0)))
-                i = m.end()
-                continue
-        m = re.match(r"0[xX][0-9A-Fa-f]+|(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?", sql[i:])
-        if m:
-            out.append(Tok("number", m.group(0)))
-            i += m.end()
-            continue
-        two = sql[i:i + 2]
-        if two in _PUNCT2:
-            out.append(Tok("punct", two))
-            i += 2
-            continue
-        out.append(Tok("punct", ch))
-        i += 1
+        if t.unterminated:
+            raise ValueError(f"unterminated {t.kind}")
+        text = sql[t.start:t.end]
+        if kind == "qident":
+            out.append(Tok("qident", t.value))
+        elif kind == "string":
+            out.append(Tok("string", t.value, t.sub or "string"))
+        else:
+            out.append(Tok(kind, text))
     while out and out[-1] == Tok("punct", ";"):
         out.pop()
     return out

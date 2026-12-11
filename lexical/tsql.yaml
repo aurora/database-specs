@@ -11,6 +11,7 @@ identifiers:
       when: { setting: QUOTED_IDENTIFIER, value: "OFF", effect: disables }
       notes: ["Delimited identifier while QUOTED_IDENTIFIER is ON (default for ODBC and most drivers); a string literal when OFF."]
   preferred_quote: "["
+  word_pattern: '[A-Za-z_#\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*'
   unquoted_pattern: '^[A-Za-z_@#\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*$'
   case_folding: none
   max_length: 128
@@ -34,6 +35,11 @@ strings:
     escape: [double]
     when: { setting: QUOTED_IDENTIFIER, value: "OFF", effect: enables }
 
+numbers:
+  - { kind: hex, pattern: '0[xX][0-9A-Fa-f]*', notes: ["Binary constant; 0x alone is an empty binary value."] }
+  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
+  - { kind: money, pattern: '[$\u00A2-\u00A5\u20A0-\u20CF][+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', notes: ["$1.5, \u00A32 (observed 17.0.5065)."] }
+
 comments:
   - { kind: line, open: "--" }
   - kind: block
@@ -50,12 +56,15 @@ variables:
   - { pattern: '@[A-Za-z_][A-Za-z0-9_@#$]*', kind: local-variable }
   - { pattern: '@@[A-Za-z_]+', kind: system-function, notes: ["@@ROWCOUNT, @@IDENTITY, @@TRANCOUNT, ... (functions, not variables)."] }
 
-operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::", "||", "||="]
+operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::", "||", "||=", "<=", ">=", "<>", "!="]
 
 statements:
   terminator: ";"
-  batch_separator: GO
-  body_quoting: ["BEGIN ... END blocks inside procedures/functions/triggers (run as one batch)"]
+  batch_separator:
+    keyword: GO
+    case_insensitive: true
+    count: true
+    notes: ["sqlcmd / SSMS convention. BEGIN ... END inside procedures, functions and triggers needs no block rule: a batch is sent whole."]
   notes:
     - "|| (string concatenation) and ||= exist since 2025 (17.x); 2017 rejects them (observed by the inventory audit on 14.0.3570 / 17.0.5065)."
     - "Literals beyond the usual: money with a currency symbol ($1.5, £2), binary 0xFF (a backslash at line end continues it: 0x1\\<newline>2 = 0x12), float 1e3, and ODBC escapes {fn UCASE('a')}, {d '2024-01-02'}, {ts '...'} that the server parses itself (observed 17.0.5065)."

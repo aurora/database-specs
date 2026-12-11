@@ -11,6 +11,7 @@ identifiers:
       when: { setting: sql_mode, value: ANSI_QUOTES, effect: enables }
       notes: ["Only with ANSI_QUOTES; otherwise \"...\" is a string literal. A client must read @@sql_mode per session."]
   preferred_quote: "`"
+  word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
   unquoted_pattern: '^[A-Za-z0-9_$\u0080-\uFFFF]+$'
   case_folding: depends
   max_length: 64
@@ -23,35 +24,35 @@ strings:
   - kind: string
     open: "'"
     close: "'"
-    escape: [double, backslash]
-    notes: ["Backslash escapes are disabled by sql_mode NO_BACKSLASH_ESCAPES."]
+    escape: [double, &backslash { kind: backslash, when: { setting: sql_mode, value: NO_BACKSLASH_ESCAPES, effect: disables } }]
   - kind: string
     open: '"'
     close: '"'
-    escape: [double, backslash]
+    escape: [double, *backslash]
     when: { setting: sql_mode, value: ANSI_QUOTES, effect: disables }
-  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash] }
+  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, *backslash] }
   - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'" }
   - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'" }
   - kind: charset-introducer
-    prefix: "_"
+    prefix_pattern: '_[A-Za-z0-9_]+'
     open: "'"
     close: "'"
-    escape: [double, backslash]
-    notes: ["_utf8mb4'text', _binary'...'; the prefix is _ followed by a character set name."]
+    escape: [double, *backslash]
+    notes: ["_utf8mb4'text', _binary'...': _ and a character set name."]
 
 comments:
   - kind: line
-    open: "-- "
+    open: "--"
     requires_trailing_whitespace: true
-    notes: ["'--' must be followed by whitespace or control character; '--x' is not a comment."]
+    notes: ["'--x' is not a comment."]
   - { kind: line, open: "#" }
   - { kind: block, open: "/*", close: "*/", nestable: false }
   - kind: executable
     open: "/*!"
     close: "*/"
+    version_digits: { min: 5, max: 6 }
     notes:
-      - "Content is executed by MySQL. '/*!80013 ... */' runs only on server version >= 8.0.13 (5 or 6 digits)."
+      - "Content is executed by MySQL. '/*!80013 ... */' runs only on server version >= 8.0.13."
       - "Highlighters should render the content as SQL, not as a comment."
   - kind: hint
     open: "/*+"
@@ -62,11 +63,17 @@ comments:
 parameters:
   - { pattern: '\?', kind: positional, layer: server }
 
+numbers:
+  - { kind: hex, pattern: '0x[0-9A-Fa-f]+', notes: ["0X... is not a number (an identifier)."] }
+  - { kind: binary, pattern: '0b[01]+' }
+  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
+
 variables:
   - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable, notes: ["Also @'quoted', @\"quoted\", @`quoted`."] }
   - { pattern: '@@(?:(?:global|session|local|persist|persist_only)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
-operators: [":=", "<=>", "->", "->>", "&&", "||", "DIV", "MOD", "XOR"]
+operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]
+operator_words: [DIV, MOD, XOR]
 
 statements:
   terminator: ";"
@@ -75,7 +82,7 @@ statements:
     case_insensitive: true
     notes:
       - "Client-side only (mysql CLI convention); must be handled by the client and never sent to the server."
-      - "Needed for CREATE PROCEDURE/FUNCTION/TRIGGER/EVENT bodies with BEGIN...END containing ';'."
+      - "Needed for CREATE PROCEDURE/FUNCTION/TRIGGER/EVENT bodies with BEGIN...END containing ';': MySQL has no blocks a splitter could track (the mysql client splits them too)."
   notes:
     - "'||' is OR unless sql_mode PIPES_AS_CONCAT is set."
     - "Also \\g and \\G act as terminators in the mysql CLI; a client may support them."

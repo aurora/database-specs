@@ -101,7 +101,7 @@ fk_columns ::= '(' identifier ( ',' identifier )* /* @since 18 */ ( ',' 'PERIOD'
 exclude_element ::= ( identifier | '(' expression ')' ) ( 'COLLATE' collation )? identifier? ( 'ASC' | 'DESC' )?
                     ( 'NULLS' ( 'FIRST' | 'LAST' ) )? 'WITH' operator
 
-operator ::= '=' | '&' '&' | '<>' | '-' '|' '-' | identifier
+operator ::= '=' | '&&' | '<>' | '-' '|' '-' | identifier
 
 references ::= 'REFERENCES' table_name fk_columns?
                ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?

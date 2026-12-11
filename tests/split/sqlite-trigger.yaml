@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlite-trigger
+description: CREATE TRIGGER ... BEGIN ... END with ';' and CASE ... END inside.
+engines: [sqlite]
+cleanup:
+  sqlite: ["DROP TABLE IF EXISTS split_t", "DROP TABLE IF EXISTS split_log"]
+script: |
+  CREATE TABLE split_t (a INTEGER);
+  CREATE TABLE split_log (a INTEGER);
+  CREATE TEMP TRIGGER split_tr AFTER INSERT ON split_t BEGIN
+    INSERT INTO split_log VALUES (CASE WHEN new.a > 0 THEN new.a ELSE 0 END);
+    DELETE FROM split_log WHERE a < 0;
+  END;
+  INSERT INTO split_t VALUES (1); -- a comment; with a semicolon
+  SELECT 'x;y', "a" FROM (SELECT 1 AS a);
+  DROP TABLE split_t; DROP TABLE split_log;
+units:
+  - "CREATE TABLE split_t (a INTEGER)"
+  - "CREATE TABLE split_log (a INTEGER)"
+  - "CREATE TEMP TRIGGER split_tr AFTER INSERT ON split_t BEGIN\n  INSERT INTO split_log VALUES (CASE WHEN new.a > 0 THEN new.a ELSE 0 END);\n  DELETE FROM split_log WHERE a < 0;\nEND"
+  - "INSERT INTO split_t VALUES (1)"
+  - "-- a comment; with a semicolon\nSELECT 'x;y', \"a\" FROM (SELECT 1 AS a)"
+  - "DROP TABLE split_t"
+  - "DROP TABLE split_log"

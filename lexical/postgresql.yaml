@@ -12,6 +12,7 @@ identifiers:
       close: '"'
       escape: [double]
   preferred_quote: '"'
+  word_pattern: '[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*'
   unquoted_pattern: '^[a-z_\u0080-\uFFFF][a-z0-9_$\u0080-\uFFFF]*$'
   case_folding: lower
   max_length: 63
@@ -24,7 +25,7 @@ strings:
   - kind: string
     open: "'"
     close: "'"
-    escape: [double]
+    escape: [double, { kind: backslash, when: { setting: standard_conforming_strings, value: "off", effect: enables } }]
     continuation: newline
     notes: ["Backslash is literal while standard_conforming_strings = on (default since 9.1)."]
   - { kind: escape-string, prefix: "E", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash] }
@@ -33,10 +34,11 @@ strings:
   - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'" }
   - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'" }
   - kind: dollar-quoted
-    open: "$tag$"
-    close: "$tag$"
+    open: "$"
+    close: "$"
+    tag: '(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?'
     notes:
-      - "Tag is optional ($$...$$) and follows identifier rules (no '$' inside). Content is fully literal; no escapes."
+      - "$$...$$ or $tag$...$tag$; the tag follows identifier rules without '$'. Content is fully literal; no escapes."
       - "Used for function bodies, DO blocks - the reason PG needs no DELIMITER command."
 
 comments:
@@ -47,19 +49,30 @@ comments:
     nestable: true
     notes: ["Block comments nest: /* a /* b */ c */ is one comment."]
 
+numbers:
+  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
+  - { kind: decimal, pattern: '(?:[0-9](?:_?[0-9])*(?:\.(?:[0-9](?:_?[0-9])*)?)?|\.[0-9](?:_?[0-9])*)(?:[eE][+-]?[0-9](?:_?[0-9])*)?', since: "16", notes: ["_ digit separators."] }
+  - { kind: hex, pattern: '0[xX](?:_?[0-9A-Fa-f])+', since: "16" }
+  - { kind: octal, pattern: '0[oO](?:_?[0-7])+', since: "16" }
+  - { kind: binary, pattern: '0[bB](?:_?[01])+', since: "16" }
+
 parameters:
   - { pattern: '\$[0-9]+', kind: numbered, layer: server }
 
-operators: ["::", "->", "->>", "#>", "#>>", "@>", "<@", "?", "?|", "?&", "||", "~", "~*", "!~", "!~*", "&&", "<->"]
+operators: ["::", "->", "->>", "#>", "#>>", "@>", "<@", "?|", "?&", "||", "~*", "!~", "!~*", "&&", "<->", "<=", ">=", "<>", "!=", "<<", ">>", "@@", "=>", ":="]
 
 statements:
   terminator: ";"
-  body_quoting: [dollar-quoted strings, "BEGIN ATOMIC ... END (SQL-standard function bodies, since 14)"]
+  blocks:
+    - begin: [[BEGIN], [CASE]]
+      end: [[END]]
+      within: [[CREATE, FUNCTION], [CREATE, PROCEDURE], [CREATE, OR, REPLACE, FUNCTION], [CREATE, OR, REPLACE, PROCEDURE]]
+      since: "14"
+      notes: ["CREATE FUNCTION ... BEGIN ATOMIC ... END (SQL-standard bodies); CASE ... END inside keeps the count. The rule psql 14 applies. Dollar-quoted bodies need no block."]
   notes:
     - "Number literals: since 16 also 0x1F / 0o17 / 0b101 integers and _ digit separators (1_000_000); observed 16.x: SELECT 0x1F, 1_000 gives 31, 1000. On 15 both are an error (trailing junk after numeric literal); before 15 a number directly followed by letters was read as a number plus an alias (unverified)."
     - "The operators list holds the tokens a tokenizer must keep together; pg_operator has about 75 distinct operator names (op: items in inventory/postgresql/), and user-defined operators can add more."
     - "psql meta-commands (\\d, \\i, \\gexec, ...) start with a backslash at line start; a client may choose to support a subset."
-    - "Since 14, CREATE FUNCTION ... BEGIN ATOMIC ... END contains ';' without dollar quoting; the splitter must track BEGIN ATOMIC/END nesting."
 
 keywords:
   query: lexical.keywords

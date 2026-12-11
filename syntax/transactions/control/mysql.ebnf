@@ -29,7 +29,7 @@ completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
    open transaction. A backquoted name, expressions and combined SET lists also work but are not described here */
 set_autocommit ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ 'PERSIST' | /* @since 8.0 */ 'PERSIST_ONLY' )? 'AUTOCOMMIT'
                          | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ 'PERSIST' | /* @since 8.0 */ 'PERSIST_ONLY' ) '.' )? 'AUTOCOMMIT' )
-                   ( '=' | ':' '=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
+                   ( '=' | ':=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
 
 /* every table used while the locks are held must be listed (also under each alias it is used with);
    LOCK TABLES commits an open transaction. LOW_PRIORITY WRITE until 8.4 (no effect since 5.6) */

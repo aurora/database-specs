@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/split.schema.json",
+  "title": "Statement splitting test",
+  "description": "A script split by the reference splitter (README, 'Lexing and splitting'). On every target of the engines, the units must be exactly 'units' and each unit must run on the server (batches as often as their repeat count says once). Settings are set on the session first and passed to the splitter.",
+  "type": "object",
+  "required": ["id", "engines", "script", "units"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "description": { "type": "string" },
+    "engines": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/engineId" } },
+    "versions": {
+      "description": "Optional version range per engine; targets outside the range are skipped.",
+      "type": "object",
+      "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" }
+    },
+    "session": {
+      "description": "Per engine: statements that set session settings before the script, and the settings the splitter gets.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statements": { "type": "array", "items": { "type": "string" } },
+          "settings": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "setup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "script": { "type": "string" },
+    "units": {
+      "description": "The expected units, in order: their text, or {text, repeat} for a repeated batch.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["text", "repeat"],
+            "additionalProperties": false,
+            "properties": { "text": { "type": "string" }, "repeat": { "type": "integer", "minimum": 1 } }
+          }
+        ]
+      }
+    },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" }
+  }
+}

@@ -50,7 +50,7 @@ column_list ::= '(' identifier ( ',' identifier )* ')'
    guaranteed); a column may be assigned twice. := works as = */
 set_clause ::= 'SET' assignment ( ',' assignment )*
 
-assignment ::= column ( '=' | ':' '=' ) ( 'DEFAULT' | expr - 'IGNORE' )
+assignment ::= column ( '=' | ':=' ) ( 'DEFAULT' | expr - 'IGNORE' )
 
 column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 

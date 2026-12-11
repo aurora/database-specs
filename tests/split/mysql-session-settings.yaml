@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-session-settings
+description: sql_mode ANSI_QUOTES and NO_BACKSLASH_ESCAPES change what is a string and where it ends.
+engines: [mysql, mariadb]
+session:
+  mysql: &modes
+    statements: ["SET SESSION sql_mode = 'ANSI_QUOTES,NO_BACKSLASH_ESCAPES'"]
+    settings: { sql_mode: "ANSI_QUOTES,NO_BACKSLASH_ESCAPES" }
+  mariadb: *modes
+script: |
+  SELECT 'a\' AS "x;y";
+  SELECT 2;
+units:
+  - "SELECT 'a\\' AS \"x;y\""
+  - "SELECT 2"

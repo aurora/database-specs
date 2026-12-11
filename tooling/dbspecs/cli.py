@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 from .build import build
-from .runner import Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes, run_syntax, run_tests
+from .runner import (Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
+                     run_split, run_syntax, run_tests)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -108,6 +109,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
             run_probes(specs, server, report, only)
             run_tests(specs, server, report, only)
             run_syntax(specs, server, report, only)
+            run_split(specs, server, report, only)
             for kind, run in (("keywords", run_keywords), ("inventory", run_inventory),
                               ("protocol", run_protocol), ("ident", run_identification)):
                 if selected(only, kind):
@@ -406,7 +408,16 @@ def cmd_show(args) -> int:
     from .show import ShowError, render_text, resolve
 
     try:
-        res = resolve(Specs.load(), args.kind, args.id, args.engine, args.version, args.sql)
+        sql = args.sql
+        if args.file:
+            sql = Path(args.file).read_text(encoding="utf-8")
+        settings = {}
+        for item in args.setting or []:
+            name, sep, value = item.partition("=")
+            if not sep:
+                raise ShowError(f"--setting {item!r}: expected NAME=VALUE")
+            settings[name] = value
+        res = resolve(Specs.load(), args.kind, args.id, args.engine, args.version, sql, settings)
     except ShowError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -424,7 +435,9 @@ kinds:
   query ID                    query contract (+ SQL variant with --engine/--version)
   operation ID                SQL template for client operations
   syntax ID                   EBNF (filtered with --version), examples; --sql checks a statement
-  keywords [WORD]             keyword lists for --engine/--version (newest generated version <= it)
+  keywords [WORD]             keyword lists for --engine/--version (README, "Keyword lists")
+  tokens                      the tokens of --sql / --file (reference lexer; --setting NAME=VALUE for session settings)
+  split                       the statements (or T-SQL batches) of --sql / --file a client sends
   engine ID | lexical ID | protocol ID   the raw document (or --engine for engine/lexical)
 
 IDs can be shortened to their last segment if unique (e.g. 'returning').
@@ -436,6 +449,8 @@ examples:
   dbspecs show capability returning --engine mysql --version 8.0.13
   dbspecs show query list-indexes --engine postgresql --version 16
   dbspecs show syntax create-index --engine mysql --version 5.7 --sql "CREATE INDEX i ON t ((a+1))"
+  dbspecs show tokens -e mysql -v 8.4 --setting sql_mode=ANSI_QUOTES --sql 'SELECT "a"'
+  dbspecs show split -e postgresql -v 16 --file script.sql
 """
 
 
@@ -452,7 +467,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "inventory, protocol, ident; results are merged into the stored ones (README, Testing)")
+                        "inventory, protocol, ident, split[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
@@ -476,7 +491,10 @@ def main(argv=None) -> int:
     p.add_argument("id", nargs="?", help="spec id (or kind for 'list')")
     p.add_argument("--engine", "-e")
     p.add_argument("--version", "-v", help="server version, e.g. 8.0.13 (range bounds: since incl., until excl.)")
-    p.add_argument("--sql", help="syntax only: check this statement against the grammar")
+    p.add_argument("--sql", help="syntax: check this statement against the grammar; tokens / split: the input")
+    p.add_argument("--file", help="tokens / split: read the input from this file")
+    p.add_argument("--setting", action="append", metavar="NAME=VALUE",
+                   help="tokens / split: a session setting (sql_mode=ANSI_QUOTES,NO_BACKSLASH_ESCAPES); repeatable")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.set_defaults(func=cmd_show)
     args = parser.parse_args(argv)

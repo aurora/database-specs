@@ -8,6 +8,7 @@ identifiers:
   quotes:
     - { open: "`", close: "`", escape: [double] }
   preferred_quote: "`"
+  word_pattern: '[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
   unquoted_pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
   case_folding: lower
   notes:
@@ -31,7 +32,12 @@ comments:
   - { kind: hint, open: "/*+", close: "*/", notes: ["Optimizer hints after the statement (SecondaryIndex(col), ColumnarScan(col), DocidIndex(col) and NO_ forms): the server lexes /*+ as a token, so a client must not strip them like comments."] }
   - { kind: block, open: "/*", close: "*/", nestable: false }
 
-operators: ["!=", "<>", "<=", ">=", "=", "<", ">", "+", "-", "*", "/", "%", "|", "&", "AND", "OR", "NOT", "IN", "BETWEEN", "IS", "LIKE", "DIV", "MOD"]
+numbers:
+  - { kind: hex, pattern: '0[xX][0-9A-Fa-f]+', notes: ["Unverified; kept from the former tokenizer."] }
+  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
+
+operators: ["!=", "<>", "<=", ">="]
+operator_words: [AND, OR, NOT, IN, BETWEEN, IS, LIKE, DIV, MOD]
 
 statements:
   terminator: ";"

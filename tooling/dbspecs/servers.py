@@ -168,17 +168,19 @@ class Server:
     def schema(self) -> str:
         return ENGINE_SETUP[self.engine]["schema"]
 
-    def run_script(self, conn, text: str, batch_separator: str | None = None):
-        """Execute SQL that may contain several statements (e.g. reconstructed DDL)."""
+    def run_script(self, conn, text: str, lexer=None):
+        """Execute SQL that may contain several statements (e.g. reconstructed DDL). With a lexer whose dialect
+        has a batch separator (T-SQL GO), the batches are sent one by one."""
         if self.engine == "sqlite":
             resp = conn.worker.request({"op": "script", "conn": conn.conn_id, "sql": text})
             if not resp["ok"]:
                 raise EmbeddedError(resp["error"])
             return
         batches = [text]
-        if batch_separator:  # e.g. T-SQL GO: client-side, on a line of its own
-            # the line break before the separator line belongs to the separator, not to the batch
-            batches = re.split(rf"(?:\r?\n|^)[ \t]*{re.escape(batch_separator)}[ \t]*(?:\r?\n|$)", text, flags=re.I)
+        if lexer is not None and lexer.lexical["statements"].get("batch_separator"):
+            from .lexer import split
+
+            batches = [text[u.start:u.end] for u in split(lexer, text)]
         with conn.cursor() as cur:
             for batch in batches:
                 if batch.strip():

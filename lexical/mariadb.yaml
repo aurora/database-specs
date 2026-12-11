@@ -13,6 +13,7 @@ identifiers:
       when: { setting: sql_mode, value: ANSI_QUOTES, effect: enables }
       notes: ["Only with ANSI_QUOTES (also implied by sql_mode=ORACLE / ANSI)."]
   preferred_quote: "`"
+  word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
   unquoted_pattern: '^[A-Za-z0-9_$\u0080-\uFFFF]+$'
   case_folding: depends
   max_length: 64
@@ -24,42 +25,45 @@ strings:
   - kind: string
     open: "'"
     close: "'"
-    escape: [double, backslash]
-    notes: ["Backslash escapes are disabled by sql_mode NO_BACKSLASH_ESCAPES."]
+    escape: [double, &backslash { kind: backslash, when: { setting: sql_mode, value: NO_BACKSLASH_ESCAPES, effect: disables } }]
   - kind: string
     open: '"'
     close: '"'
-    escape: [double, backslash]
+    escape: [double, *backslash]
     when: { setting: sql_mode, value: ANSI_QUOTES, effect: disables }
-  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash] }
+  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, *backslash] }
   - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'" }
   - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'" }
   - kind: charset-introducer
-    prefix: "_"
+    prefix_pattern: '_[A-Za-z0-9_]+'
     open: "'"
     close: "'"
-    escape: [double, backslash]
+    escape: [double, *backslash]
 
 comments:
   - kind: line
-    open: "-- "
+    open: "--"
     requires_trailing_whitespace: true
   - { kind: line, open: "#" }
   - { kind: block, open: "/*", close: "*/", nestable: false }
   - kind: executable
     open: "/*!"
     close: "*/"
+    version_digits: { min: 5, max: 6 }
     notes:
       - "Executed by MariaDB and MySQL. Version-gated form /*!NNNNN ... */ compares against the MariaDB version (e.g. /*!100500 ... */ = 10.5.0)."
       - "Caveat: MySQL 8-style /*!80013 ... */ is also executed by MariaDB (10.x > 8.0), which breaks dumps from MySQL 8."
   - kind: executable
     open: "/*M!"
     close: "*/"
+    version_digits: { min: 5, max: 6 }
     notes: ["MariaDB-only executable comment (MySQL treats it as a plain comment); /*M!100500 ... */ is version-gated."]
-  - kind: block
+  - { kind: block, open: "/*+", close: "*/", until: "12", notes: ["A plain comment before 12.0."] }
+  - kind: hint
     open: "/*+"
     close: "*/"
-    notes: ["Before 12.0 a plain comment. 12.x parses /*+ ... */ directly after SELECT / INSERT / UPDATE / DELETE as optimizer hints (BKA, NO_ICP, JOIN_ORDER, MAX_EXECUTION_TIME, QB_NAME, ...: sql/opt_hints_parser.h; from the 12.3.3 grammar, not checked on a server)."]
+    since: "12"
+    notes: ["12.x parses /*+ ... */ directly after SELECT / INSERT / UPDATE / DELETE as optimizer hints (BKA, NO_ICP, JOIN_ORDER, MAX_EXECUTION_TIME, QB_NAME, ...: sql/opt_hints_parser.h; from the 12.3.3 grammar, not checked on a server)."]
 
 parameters:
   - { pattern: '\?', kind: positional, layer: server }
@@ -69,11 +73,17 @@ parameters:
     when: { setting: sql_mode, value: ORACLE, effect: enables }
     notes: ["Only in Oracle mode (stored programs); not a client placeholder."]
 
+numbers:
+  - { kind: hex, pattern: '0x[0-9A-Fa-f]+' }
+  - { kind: binary, pattern: '0b[01]+' }
+  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
+
 variables:
   - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable }
   - { pattern: '@@(?:(?:global|session|local)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
-operators: [":=", "<=>", "&&", "||", "DIV", "MOD", "XOR"]
+operators: [":=", "<=>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]
+operator_words: [DIV, MOD, XOR]
 
 statements:
   terminator: ";"
@@ -81,7 +91,21 @@ statements:
     keyword: DELIMITER
     case_insensitive: true
     notes: ["Client-side only, same convention as the mysql/mariadb CLI."]
-  body_quoting: ["BEGIN NOT ATOMIC ... END (anonymous compound statements outside stored programs, since 10.1.1)"]
+  blocks:
+    - begin: [[BEGIN, NOT, ATOMIC]]
+      end: [[END]]
+      at_statement_start: true
+      since: "10.1.1"
+      notes: ["Anonymous compound statement outside stored programs."]
+    - { begin: [[BEGIN]], end: [[END]], at_statement_start: true, nested_only: true, since: "10.1.1", notes: ["Outside a block BEGIN starts a transaction."] }
+    - { begin: [[IF]], end: [[END, IF]], at_statement_start: true, since: "10.1.1", notes: ["Only where a statement starts: IF(...) is also a function."] }
+    - { begin: [[LOOP]], end: [[END, LOOP]], at_statement_start: true, since: "10.1.1" }
+    - { begin: [[WHILE]], end: [[END, WHILE]], at_statement_start: true, since: "10.1.1" }
+    - { begin: [[REPEAT]], end: [[END, REPEAT]], at_statement_start: true, since: "10.1.1", notes: ["REPEAT(...) is also a function."] }
+    - { begin: [[FOR]], end: [[END, FOR]], at_statement_start: true, nested_only: true, since: "10.3", notes: ["FOR loops in stored programs since 10.3; FOR UPDATE / FOR SYSTEM_TIME never start a statement."] }
+    - { begin: [[CASE]], end: [[END, CASE], [END]], since: "10.1.1", notes: ["Everywhere: a CASE expression also ends with END."] }
+  statement_start_after: [THEN, ELSE, DO]
+  labels: true
   notes:
     - "No '->' / '->>' JSON operators (MySQL only); use JSON_EXTRACT / JSON_UNQUOTE."
     - "'||' is OR unless sql_mode PIPES_AS_CONCAT (implied by ORACLE / ANSI) is set."

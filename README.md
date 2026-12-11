@@ -14,7 +14,7 @@ or driver. Consumers read the bundled JSON (`dist/db-specs.json`).
 |---|---|
 | `engines/` | One file per engine: versions, protocols, catalogs, version detection. |
 | `protocols/` | Wire protocols: type codes and column flags as client libraries expose them (MYSQL_FIELD.type, PQftype OIDs, ...). |
-| `lexical/` | Tokenizer rules per dialect: identifier/string quoting, comments, parameters, delimiters, keyword sources. |
+| `lexical/` | Lexer and splitter rules per dialect: words, numbers, operators, quoting, comments, parameters, variables, delimiters, batches, blocks (README, "Lexing and splitting"). |
 | `capabilities/<area>/` | Yes/no/partial facts with version ranges and executable probes. |
 | `operations/<area>/` | SQL a client generates itself (alter column, browse table, validate syntax) as templates per engine/version. |
 | `queries/<area>/<name>/` | Query contract (`query.yaml`: parameters + normalized result columns) and one `.sql` file per engine/version variant. |
@@ -83,6 +83,76 @@ partly covered, only documented, not applicable or missing, followed by the plan
 - Do not copy prose from vendor documentation (MySQL docs are not freely licensed); state
   facts in your own words and link the source.
 
+## Lexing and splitting
+
+How a consumer applies `lexical/*.yaml` (`schemas/lexical.schema.json`). The reference implementation is
+`tooling/dbspecs/lexer.py`, reachable as `dbspecs show tokens` / `dbspecs show split`; the grammar checks use the same
+lexer, and `tests/split/` checks the splitter on real servers. Consumers compare their output with `show tokens` /
+`show split --json` (offsets in UTF-8 bytes).
+
+**Which entries apply.** Every entry with `since` / `until` / `when` applies to a server version and session: ranges as
+everywhere, and a `when` condition reads the session setting as text (`@@sql_mode`, `standard_conforming_strings`,
+`QUOTED_IDENTIFIER`). The value is a comma-separated list; the condition holds when one item equals `value`, ignoring
+case. An unset setting is not set: `enables` entries are off, `disables` entries are on. MySQL and MariaDB report
+combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry `when` as well (`NO_BACKSLASH_ESCAPES`).
+
+**Tokens.** At each position, the first of these that applies makes the next token:
+
+1. a **batch separator** line (`statements.batch_separator`): at the start of the input or after a line break, a line
+   holding only the keyword (ignoring case if `case_insensitive`), with `count` optionally whitespace and a positive
+   integer; the token includes the line break before the line, not the one after it.
+2. the close of an open **executable comment** (its `close`).
+3. **whitespace**: a run of characters with the Unicode `White_Space` property (whitespace everywhere in this
+   section; Python's `str.isspace` is wider).
+4. a **delimiter command** (`statements.client_delimiter_command`): at the start of a statement (only whitespace and
+   comments since the start of the input, the last terminator, command or separator) and the first thing on its line,
+   the keyword followed by spaces or tabs and a run of non-whitespace characters, which becomes the terminator; the
+   token ends at the end of the line.
+5. the current **terminator** (`statements.terminator` until a delimiter command changes it).
+6. a **comment**, the longest `open` first. `requires_trailing_whitespace`: the next character must be whitespace or a
+   control character (U+0000-U+001F), or the input must end. A line comment ends before the next line feed. A block
+   comment ends at `close`, counting nested opens if `nestable`; unterminated, it runs to the end of the input. An
+   executable comment
+   takes `version_digits` after `open` (the longest run of digits up to `max`, if at least `min` long: major is the
+   leading digits, then two each for minor and patch); if the server is older than that version, it is a plain
+   comment up to `close`. Otherwise `open` (with the digits) is a token of its own, the content is lexed as SQL (no
+   further executable comments), and `close` at the start of a token ends it.
+7. a **quoted identifier or string**: first the rules with `prefix` / `prefix_pattern` (identifiers before strings),
+   then the ones with `tag`, then the rest, the longest `open` first. A prefix is matched at the token start (case
+   ignored with `prefix_case_insensitive`) and `open` must follow directly. A tagged quote opens with `open`, a match
+   of `tag` (possibly empty) and `close`, and ends at the next occurrence of exactly that delimiter text, with no
+   escapes. Otherwise the content runs to `close`: with `backslash`, a backslash takes the next character literally;
+   with `double`, `close` twice is one `close`. With `continuation: newline`, literals separated only by whitespace
+   containing a line feed are one token. Unterminated, the literal runs to the end of the input.
+8. with `escape_outside_quotes: backslash`, a backslash and the next character, as two tokens.
+9. a **number, variable, parameter or word**: every pattern of `numbers`, `variables`, `parameters` and
+   `identifiers.word_pattern` is tried at the position; the longest match wins, on a tie in that order (a number
+   before a word: `1e3` is a number, MySQL `123abc` a word).
+10. an **operator** from `operators`, the longest first.
+11. any other character, as a token of its own.
+
+The current terminator also ends a word, number or operator where it starts inside it (`DELIMITER $$` makes `END$$`
+two tokens).
+
+**Splitting.** Where a dialect has a batch separator, the units a client sends are the batches between separators
+(`count` repeats the batch before it); the terminator does not split them. Otherwise a statement ends at a terminator
+outside every block, and delimiter commands end the statement before them. A unit spans its first to its last token
+that is not whitespace (comments count); units with nothing but whitespace and comments are dropped.
+
+**Blocks** (`statements.blocks`, without a batch separator). Words are word tokens compared ignoring case; comments,
+whitespace and executable-comment markers are skipped. Scanning a statement:
+
+- At a word, if blocks are open, the innermost block's `end` sequences are tried first (the longest that matches);
+  a match closes it.
+- Otherwise a block opens where one of its `begin` sequences starts (the longest over all applicable blocks), if:
+  its `within` is absent or the statement starts with one of those sequences; with `at_statement_start`, a statement
+  can start here; with `nested_only`, another block is open.
+- A statement can start at the start of a statement, and inside a *statement block* (a block opened where a statement
+  could start): after the dialect's `statements.terminator`, after the block's begin sequence, after a word of
+  `statement_start_after`, and after a label (with `labels`: a word followed by `:`). A block opened elsewhere (a
+  `CASE` expression) is not a statement block, so an `IF(` after its `THEN` stays a function.
+- An `end` sequence with no block open is an ordinary word.
+
 ## Using the specs from a client project
 
 - **At runtime** a client should consume the built bundle `dist/db-specs.json` (shipped as a
@@ -146,6 +216,7 @@ image, or the local Python). Against it, `test` runs:
 | `inventory` | an inventory exists for the server version | `<engine>` |
 | `protocol` | the protocol profile's type codes and flags (`type_probe`) | `<protocol>.type-mapping` |
 | `ident` | `version_pattern` and the full engine detection (README, "Engine detection") | `identification`, `<protocol>.detection` |
+| `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
 
 `test` runs `validate` first; it skips it when no source file changed since the last successful
 `validate` (fingerprint in `dist/.validated`). Exit code 1 means at least one result failed; the
@@ -189,9 +260,10 @@ Run `uv run dbspecs validate` after every change. Then:
 | `tests/cases/<case>.yaml` | `test --extended -j 4 --only test:<case>` |
 | `engines/*.yaml` identification, `protocols/*.yaml` `detection_order` | `test --extended -j 4 --only ident` (all targets of the protocol) |
 | protocol `type_mapping`, engine `type_probe` | `test --extended -j 4 --only protocol --target <engine>` |
-| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords` (the tokenizer and reserved words affect every grammar) |
+| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split` (the lexer and reserved words affect every grammar and the splitter) |
+| `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |
-| `tooling/` (runner, grammar matcher), `schemas/` | full run: `test --extended -j 4` |
+| `tooling/` (runner, lexer, grammar matcher), `schemas/` | full run: `test --extended -j 4` |
 
 Several `--only` options combine: `--only syntax:dml.update --only probe:dml.returning`.
 

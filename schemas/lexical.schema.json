@@ -2,48 +2,63 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://db-specs.invalid/schemas/lexical.schema.json",
   "title": "Lexical rules of a SQL dialect",
-  "description": "Everything a tokenizer needs: syntax highlighting, statement splitting, identifier quoting, parameter detection.",
+  "description": "Everything a tokenizer and statement splitter needs, as data: README, 'Lexing and splitting' defines how the fields are applied.",
   "type": "object",
-  "required": ["id", "identifiers", "strings", "comments", "statements"],
+  "required": ["id", "identifiers", "strings", "comments", "numbers", "statements"],
   "additionalProperties": false,
   "$defs": {
     "conditional": {
-      "description": "Applies only under a session setting / mode, e.g. sql_mode=ANSI_QUOTES.",
+      "description": "Applies only under a session setting / mode, e.g. sql_mode=ANSI_QUOTES. The setting's value is a comma-separated list; the condition holds when one item equals value (ignoring case). An unset setting: enables-rules are off, disables-rules are on.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["setting"],
+      "required": ["setting", "value", "effect"],
       "properties": {
         "setting": { "type": "string" },
-        "value": { "type": ["string", "boolean", "number"] },
+        "value": { "type": "string" },
         "effect": { "enum": ["enables", "disables"] }
       }
     },
-    "versioned": {
+    "escape": {
+      "description": "How the closing quote (and other characters) are escaped inside: 'double' (the closing quote twice) or 'backslash' (a backslash takes the next character literally). The object form makes an escape conditional.",
+      "oneOf": [
+        { "enum": ["double", "backslash"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "enum": ["double", "backslash"] },
+            "when": { "$ref": "#/$defs/conditional" },
+            "notes": { "$ref": "common.schema.json#/$defs/notes" }
+          }
+        }
+      ]
+    },
+    "quote": {
       "type": "object",
+      "required": ["open", "close"],
+      "additionalProperties": false,
       "properties": {
         "since": { "$ref": "common.schema.json#/$defs/version" },
         "until": { "$ref": "common.schema.json#/$defs/version" },
         "when": { "$ref": "#/$defs/conditional" },
-        "notes": { "$ref": "common.schema.json#/$defs/notes" }
-      }
-    },
-    "quote": {
-      "allOf": [{ "$ref": "#/$defs/versioned" }],
-      "type": "object",
-      "required": ["open", "close"],
-      "properties": {
-        "open": { "type": "string" },
-        "close": { "type": "string" },
-        "escape": {
-          "description": "How the closing quote is written inside: 'double' (repeat it) or 'backslash'.",
-          "type": "array",
-          "items": { "enum": ["double", "backslash"] }
-        },
-        "prefix": { "type": "string", "description": "Literal prefix such as N, X, B, E, U&, _utf8mb4." },
+        "notes": { "$ref": "common.schema.json#/$defs/notes" },
+        "open": { "type": "string", "minLength": 1 },
+        "close": { "type": "string", "minLength": 1 },
+        "escape": { "type": "array", "items": { "$ref": "#/$defs/escape" } },
+        "prefix": { "type": "string", "description": "Literal text directly before open, such as N, X, B, E, U&." },
+        "prefix_pattern": { "type": "string", "description": "Regex the text directly before open must match instead of a fixed prefix (character set introducers: _utf8mb4'...'). No capture groups. Portable regex subset (README, 'Regular expressions')." },
         "prefix_case_insensitive": { "type": "boolean" },
-        "kind": { "type": "string", "description": "What the literal denotes (string, national, hex, bit, escape-string, unicode)." },
+        "tag": { "type": "string", "description": "Tagged quote (PostgreSQL dollar quoting): the opening delimiter is open, a match of this regex (which may be empty), and close; the literal ends at the next occurrence of exactly that delimiter text and has no escapes. No capture groups. Portable regex subset." },
+        "kind": { "type": "string", "description": "What the literal denotes (string, national, hex, bit, escape-string, unicode, dollar-quoted, ...)." },
         "continuation": { "enum": ["newline"], "description": "newline: literals separated only by whitespace that contains a newline are one literal (SQL standard)." }
       }
+    },
+    "words": {
+      "description": "A word sequence, compared with word tokens ignoring case.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
     }
   },
   "properties": {
@@ -56,6 +71,7 @@
       "properties": {
         "quotes": { "type": "array", "items": { "$ref": "#/$defs/quote" } },
         "preferred_quote": { "type": "string", "description": "Quote character a client should emit." },
+        "word_pattern": { "type": "string", "description": "Regex for one unquoted word (identifier or keyword) as a lexer reads it. Required unless the spec is used only with a syntax entry's own word_pattern. No capture groups. Portable regex subset." },
         "unquoted_pattern": { "type": "string", "description": "Regex for identifiers that need no quoting (keywords aside), no capture groups. Portable regex subset (README, 'Regular expressions')." },
         "case_folding": {
           "description": "What happens to unquoted identifiers: lower | upper | none | depends.",
@@ -73,25 +89,59 @@
     "comments": {
       "type": "array",
       "items": {
-        "allOf": [{ "$ref": "#/$defs/versioned" }],
         "type": "object",
         "required": ["kind", "open"],
+        "additionalProperties": false,
         "properties": {
-          "kind": { "enum": ["line", "block", "executable", "hint"] },
-          "open": { "type": "string" },
-          "close": { "type": "string" },
-          "requires_trailing_whitespace": { "type": "boolean" },
-          "nestable": { "type": "boolean" }
+          "since": { "$ref": "common.schema.json#/$defs/version" },
+          "until": { "$ref": "common.schema.json#/$defs/version" },
+          "when": { "$ref": "#/$defs/conditional" },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" },
+          "kind": { "enum": ["line", "block", "executable", "hint"], "description": "executable: the content is SQL (lexed as such); hint: kept as one token for the server." },
+          "open": { "type": "string", "minLength": 1, "description": "The exact opening text." },
+          "close": { "type": "string", "minLength": 1, "description": "Block, executable and hint comments; a line comment ends before the line break." },
+          "requires_trailing_whitespace": { "type": "boolean", "description": "Only a comment if open is followed by whitespace, a control character or the end of the input." },
+          "nestable": { "type": "boolean" },
+          "version_digits": {
+            "description": "Executable comments: open may be followed directly by a version number (the longest run of digits up to max, if at least min long), read as major (the leading digits), minor (2 digits), patch (2 digits): 80013 = 8.0.13, 100500 = 10.5.0. The content is SQL only on servers of at least that version; otherwise the comment is a plain comment.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["min", "max"],
+            "properties": {
+              "min": { "type": "integer", "minimum": 5 },
+              "max": { "type": "integer", "minimum": 5 }
+            }
+          }
+        }
+      }
+    },
+    "numbers": {
+      "description": "Number literals. Where a number and a word both match, the longer match wins, the number on a tie.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pattern", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "since": { "$ref": "common.schema.json#/$defs/version" },
+          "until": { "$ref": "common.schema.json#/$defs/version" },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" },
+          "pattern": { "type": "string", "description": "Regex, no capture groups. Portable regex subset." },
+          "kind": { "enum": ["integer", "decimal", "hex", "octal", "binary", "money"] }
         }
       }
     },
     "parameters": {
       "type": "array",
       "items": {
-        "allOf": [{ "$ref": "#/$defs/versioned" }],
         "type": "object",
         "required": ["pattern", "kind"],
+        "additionalProperties": false,
         "properties": {
+          "since": { "$ref": "common.schema.json#/$defs/version" },
+          "until": { "$ref": "common.schema.json#/$defs/version" },
+          "when": { "$ref": "#/$defs/conditional" },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" },
           "pattern": { "type": "string", "description": "Regex, no capture groups. Portable regex subset (README, 'Regular expressions')." },
           "kind": { "enum": ["positional", "numbered", "named"] },
           "layer": { "enum": ["server", "client-library"], "description": "Who interprets the placeholder." }
@@ -112,9 +162,18 @@
       }
     },
     "operators": {
-      "description": "Dialect-specific operators worth highlighting / tokenizing (beyond the SQL standard set).",
+      "description": "Every operator or punctuation of more than one character that is one token (the lexer takes the longest). Any other character that starts no token is a token of its own.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 2 }
+    },
+    "operator_words": {
+      "description": "Operators written as words (DIV, MOD, XOR); lexed as words.",
       "type": "array",
       "items": { "type": "string" }
+    },
+    "escape_outside_quotes": {
+      "description": "backslash: a backslash outside quotes and the character after it are two tokens, and that character never opens a quote (the full-text query language).",
+      "enum": ["backslash"]
     },
     "statements": {
       "type": "object",
@@ -123,21 +182,54 @@
       "properties": {
         "terminator": { "type": "string" },
         "client_delimiter_command": {
-          "description": "Client-side command changing the terminator (not sent to the server).",
+          "description": "Client-side command that changes the terminator (never sent to the server): at the start of a statement, a line whose first word is keyword followed by whitespace; the next run of non-whitespace characters is the new terminator; the command ends at the end of the line.",
           "type": "object",
           "additionalProperties": false,
+          "required": ["keyword"],
           "properties": {
             "keyword": { "type": "string" },
             "case_insensitive": { "type": "boolean" },
             "notes": { "$ref": "common.schema.json#/$defs/notes" }
           }
         },
-        "batch_separator": { "type": "string", "description": "e.g. GO for T-SQL (client-side)." },
-        "body_quoting": {
-          "description": "Constructs inside which the terminator must not split (function bodies etc.).",
+        "batch_separator": {
+          "description": "Client-side batch separator (never sent to the server): a line holding only keyword, optionally followed by whitespace and a repeat count. It owns the line break before it. Where a dialect has one, the units a client sends are batches; the terminator does not split them.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keyword"],
+          "properties": {
+            "keyword": { "type": "string" },
+            "case_insensitive": { "type": "boolean" },
+            "count": { "type": "boolean", "description": "A positive integer after the keyword repeats the batch." },
+            "notes": { "$ref": "common.schema.json#/$defs/notes" }
+          }
+        },
+        "blocks": {
+          "description": "Blocks inside which the terminator does not end the statement. A block opens at one of its begin sequences and closes at one of its end sequences (the longest that matches) while it is the innermost open block. Without blocks, the terminator always ends a statement.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["begin", "end"],
+            "additionalProperties": false,
+            "properties": {
+              "since": { "$ref": "common.schema.json#/$defs/version" },
+              "until": { "$ref": "common.schema.json#/$defs/version" },
+              "when": { "$ref": "#/$defs/conditional" },
+              "notes": { "$ref": "common.schema.json#/$defs/notes" },
+              "begin": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/words" } },
+              "end": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/words" } },
+              "within": { "type": "array", "items": { "$ref": "#/$defs/words" }, "description": "Only in statements that start with one of these sequences." },
+              "at_statement_start": { "type": "boolean", "description": "Only where a statement can start: the start of a statement, after the terminator or a begin sequence inside a block, after a word of statement_start_after, or after a label." },
+              "nested_only": { "type": "boolean", "description": "Only inside another block." }
+            }
+          }
+        },
+        "statement_start_after": {
+          "description": "Words after which a statement can start inside a block (THEN, ELSE, DO).",
           "type": "array",
           "items": { "type": "string" }
         },
+        "labels": { "type": "boolean", "description": "A word followed by ':' where a statement can start is a label; a statement can still start after it." },
         "notes": { "$ref": "common.schema.json#/$defs/notes" }
       }
     },

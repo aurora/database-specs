@@ -46,7 +46,7 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
     g = versioned_grammar(specs, syn_id, engine, version)
     try:
         lexical = specs.get("lexical", entry["lexical"]) if entry.get("lexical") else lexical_for(specs, engine)
-        tokens = tokenize(sql, lexical, entry.get("word_pattern"))
+        tokens = tokenize(sql, lexical, entry.get("word_pattern"), version)
     except ValueError:  # e.g. unterminated string: not a valid statement
         return False
     # embedded languages (own lexical) have no reserved-word list: all their keywords stay keywords

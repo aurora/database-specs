@@ -18,7 +18,9 @@ _HEX = set(string.hexdigits)
 # Where the specs carry regexes, and how many capture groups each kind of field has (positional, in order).
 FIELDS = {
     "engine": [("identification.version_pattern", 3)],          # groups 1-3: major, minor, patch
-    "lexical": [("identifiers.unquoted_pattern", 0), ("parameters[].pattern", 0), ("variables[].pattern", 0)],
+    "lexical": [("identifiers.unquoted_pattern", 0), ("identifiers.word_pattern", 0), ("parameters[].pattern", 0),
+                ("variables[].pattern", 0), ("numbers[].pattern", 0), ("identifiers.quotes[].prefix_pattern", 0),
+                ("identifiers.quotes[].tag", 0), ("strings[].prefix_pattern", 0), ("strings[].tag", 0)],
     "syntax": [("grammars.*.word_pattern", 0)],
 }
 

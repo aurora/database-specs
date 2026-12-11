@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-begin-atomic
+description: SQL-standard function bodies (BEGIN ATOMIC ... END, since 14) with ';' and CASE ... END inside.
+engines: [postgresql]
+versions:
+  postgresql: { since: "14" }
+cleanup:
+  postgresql: ["DROP FUNCTION IF EXISTS split_f(int)"]
+script: |
+  CREATE OR REPLACE FUNCTION split_f(a int) RETURNS int LANGUAGE sql
+  BEGIN ATOMIC
+    SELECT 1;
+    SELECT CASE WHEN a > 0 THEN a ELSE 0 END;
+  END;
+  SELECT split_f(2);
+  BEGIN;
+  END;
+  DROP FUNCTION split_f(int);
+units:
+  - "CREATE OR REPLACE FUNCTION split_f(a int) RETURNS int LANGUAGE sql\nBEGIN ATOMIC\n  SELECT 1;\n  SELECT CASE WHEN a > 0 THEN a ELSE 0 END;\nEND"
+  - "SELECT split_f(2)"
+  - "BEGIN"
+  - "END"
+  - "DROP FUNCTION split_f(int)"

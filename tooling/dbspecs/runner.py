@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from .servers import Server, fetch_dicts
 from .specs import (Specs, apply_transform, in_range, parse_version, query_sql, quote_identifier, quote_literal, render,
                     statement_for, variant_for)
+from .lexer import lexer_for
 from .syntax import examples_for, grammar_accepts, grammar_should_accept, server_should_accept, server_sql
 
 
@@ -300,9 +301,8 @@ def _roundtrip(specs: Specs, server: Server, conn, spec: dict) -> list[str]:
     impl = _operation_impl(specs, spec["operation"], server)
     ddl = _result_text(_run_operation(specs, server, conn, spec["operation"], _step_params(spec, server)), impl)
     _exec_all(conn, _statements(spec["drop"].get(server.engine), server.version))
-    lexical = specs.get("lexical", specs.get("engine", server.engine)["lexical"])
     try:
-        server.run_script(conn, ddl, lexical["statements"].get("batch_separator"))
+        server.run_script(conn, ddl, lexer_for(specs, server.engine, server.version))
     except Exception as exc:
         return [f"reconstructed DDL failed: {exc}".splitlines()[0] + f" -- DDL: {ddl[:300]!r}"]
     problems = []
@@ -387,6 +387,46 @@ def _missing_variant(specs: Specs, test: dict, server: Server) -> str | None:
             if not impl or impl["status"] in ("unsupported", "unknown"):
                 return f"operation {o} not available for {server.version}"
     return None
+
+
+def run_split(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Split tests (tests/split): the reference splitter's units must be the expected ones, and each must run."""
+    from .lexer import split
+
+    for test_id, test in sorted(specs.docs["split"].items()):
+        if not selected(only, "split", test_id) or server.engine not in test["engines"]:
+            continue
+        if not in_range(server.version, test.get("versions", {}).get(server.engine, {})):
+            report.add(Result(server.target["id"], server.version, "split", test_id, "skip",
+                              "outside the test's version range"))
+            continue
+        session = test.get("session", {}).get(server.engine, {})
+        lexer = lexer_for(specs, server.engine, server.version, session.get("settings", {}))
+        script = test["script"]
+        units = split(lexer, script)
+        got = [script[u.start:u.end] if u.repeat is None else {"text": script[u.start:u.end], "repeat": u.repeat}
+               for u in units]
+        expected = [u if isinstance(u, str) else dict(u) for u in test["units"]]
+        problems: list[str] = []
+        if got != expected:
+            problems.append(f"split into {got!r}, expected {expected!r}")
+        else:
+            try:
+                with server.connect() as conn:
+                    _exec_all(conn, session.get("statements", []))
+                    _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+                    for k, u in enumerate(units):
+                        try:
+                            _exec_all(conn, [script[u.start:u.end]] * (u.repeat or 1))
+                        except Exception as exc:
+                            problems.append(f"unit {k + 1} failed: {str(exc).splitlines()[0]}")
+                            break
+            except Exception as exc:
+                problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+            finally:
+                _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        report.add(Result(server.target["id"], server.version, "split", test_id, "fail" if problems else "pass",
+                          "; ".join(problems)))
 
 
 def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | None = None):

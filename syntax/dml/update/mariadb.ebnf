@@ -52,7 +52,7 @@ column_list ::= '(' identifier ( ',' identifier )* ')'
    values */
 set_clause ::= 'SET' assignment ( ',' assignment )*
 
-assignment ::= column ( '=' | ':' '=' ) ( 'DEFAULT' | 'IGNORE' | expr )
+assignment ::= column ( '=' | ':=' ) ( 'DEFAULT' | 'IGNORE' | expr )
 
 column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 

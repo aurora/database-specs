@@ -23,6 +23,7 @@ KINDS = {
     "inventory": "inventory",
     "scope": "scope",
     "tests/cases": "test",
+    "tests/split": "split",
 }
 
 
@@ -127,13 +128,20 @@ def render(template: str, params: dict) -> str:
     return _VAR.sub(var, out)
 
 
+def _escapes(quote: dict) -> set[str]:
+    """The escapes of a quote rule under default session settings (lexer.active_escapes)."""
+    from .lexer import active_escapes
+
+    return active_escapes(quote, {})
+
+
 def quote_identifier(lexical: dict, name: str) -> str:
     """Quote with the dialect's preferred identifier quote."""
     pref = lexical["identifiers"].get("preferred_quote")
     for q in lexical["identifiers"]["quotes"]:
         if q["open"] == pref and "when" not in q and "prefix" not in q:
             close = q["close"]
-            escaped = name.replace(close, close + close) if "double" in q.get("escape", []) else name
+            escaped = name.replace(close, close + close) if "double" in _escapes(q) else name
             return f"{q['open']}{escaped}{close}"
     raise ValueError(f"no unconditional preferred quote in lexical spec {lexical['id']}")
 
@@ -142,7 +150,7 @@ def quote_literal(lexical: dict, value: str) -> str:
     """Quote a string literal with the dialect's unconditional single-quote rules."""
     for q in lexical["strings"]:
         if q.get("kind") == "string" and q["open"] == "'" and "when" not in q and "prefix" not in q:
-            esc = q.get("escape", [])
+            esc = _escapes(q)
             if "backslash" in esc:
                 value = value.replace("\\", "\\\\")
             if "double" in esc:

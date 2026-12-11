@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-delimiter
+description: DELIMITER around a procedure body with ';' inside, an executable comment, strings and comments with ';'.
+engines: [mysql, mariadb]
+cleanup:
+  mysql: ["DROP PROCEDURE IF EXISTS split_p"]
+  mariadb: ["DROP PROCEDURE IF EXISTS split_p"]
+script: |
+  DROP PROCEDURE IF EXISTS split_p;
+  DELIMITER $$
+  CREATE PROCEDURE split_p()
+  BEGIN
+    SELECT 1; -- a comment; with a semicolon
+    SELECT 'a;b', "c;d", `e;f`.`x` FROM (SELECT 1 AS x) AS `e;f`;
+  END$$
+  delimiter ;
+  CALL split_p();
+  /*!50000 SELECT 2 */;
+  # line comment; still a comment
+  SELECT 'it''s', 'back\'slash';
+  DROP PROCEDURE split_p;
+units:
+  - "DROP PROCEDURE IF EXISTS split_p"
+  - "CREATE PROCEDURE split_p()\nBEGIN\n  SELECT 1; -- a comment; with a semicolon\n  SELECT 'a;b', \"c;d\", `e;f`.`x` FROM (SELECT 1 AS x) AS `e;f`;\nEND"
+  - "CALL split_p()"
+  - "/*!50000 SELECT 2 */"
+  - "# line comment; still a comment\nSELECT 'it''s', 'back\\'slash'"
+  - "DROP PROCEDURE split_p"

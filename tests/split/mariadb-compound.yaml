@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mariadb-compound
+description: >
+  Compound statements sent without DELIMITER (since 10.1.1): BEGIN NOT ATOMIC with a labelled loop, IF ... END IF,
+  a CASE expression and the IF() function inside, and a top-level IF.
+engines: [mariadb]
+script: |
+  BEGIN NOT ATOMIC
+    DECLARE x INT DEFAULT 0;
+    lbl: LOOP
+      SET x = x + 1;
+      IF x > 2 THEN LEAVE lbl; END IF;
+    END LOOP lbl;
+    SELECT CASE WHEN x = 3 THEN IF(x > 1, 'ok', 'no') ELSE 'bad' END AS r;
+  END;
+  IF 1 = 1 THEN SELECT 1; END IF;
+  DROP TABLE IF EXISTS split_none;
+units:
+  - "BEGIN NOT ATOMIC\n  DECLARE x INT DEFAULT 0;\n  lbl: LOOP\n    SET x = x + 1;\n    IF x > 2 THEN LEAVE lbl; END IF;\n  END LOOP lbl;\n  SELECT CASE WHEN x = 3 THEN IF(x > 1, 'ok', 'no') ELSE 'bad' END AS r;\nEND"
+  - "IF 1 = 1 THEN SELECT 1; END IF"
+  - "DROP TABLE IF EXISTS split_none"

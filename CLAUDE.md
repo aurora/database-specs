@@ -17,6 +17,8 @@ uv run dbspecs show query list-indexes -e postgresql -v 16       # contract + ex
 uv run dbspecs show operation change-column-type -e mysql -v 8.4
 uv run dbspecs show syntax create-index -e mysql -v 5.7 --sql "CREATE INDEX i ON t ((a+1))"
 uv run dbspecs show keywords rank -e mysql -v 8.0.30              # is a word reserved? (or the full lists)
+uv run dbspecs show tokens -e mysql -v 8.4 --setting sql_mode=ANSI_QUOTES --sql 'SELECT "a"'   # reference lexer
+uv run dbspecs show split -e postgresql -v 16 --file script.sql   # statements / batches a client sends
 uv run dbspecs show list                                          # all ids
 ```
 
@@ -72,7 +74,7 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
 - `tests/targets.yaml` (container images; `build: tests/images/<dir>` for engines without an
   official image - the Dockerfile uses the vendor's release files and pins their checksum, and a
   fixture config can predefine tables, as for Sphinx 2.x which has no CREATE TABLE),
-  `tests/cases/` (integration tests). Embedded engines
+  `tests/cases/` (integration tests), `tests/split/` (scripts the reference splitter splits; every unit runs on the server). Embedded engines
   (SQLite) run `tooling/dbspecs/sqlite_worker.py` inside a `python:*-slim` image (that Debian's
   libsqlite3) or locally; setup entries can be `{sql, since, until}` for version-specific DDL.
 - `schemas/` JSON Schemas; `tooling/dbspecs/` Python tooling.

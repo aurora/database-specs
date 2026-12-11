@@ -25,6 +25,30 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-11 - format_version 3 (breaking)
+
+The lexical specs (`schemas/lexical.schema.json`) carry what a lexer and statement splitter need as data; README,
+"Lexing and splitting" defines how a consumer applies them (reference: `dbspecs show tokens` / `show split`).
+
+- New required `numbers` (versioned number literal patterns with a kind) and `identifiers.word_pattern` (what one
+  unquoted word is, separate from `unquoted_pattern`). Longest match among numbers, variables, parameters and words;
+  a number wins a tie.
+- `operators` now lists every operator of two or more characters the lexer keeps together; single characters and
+  operator words left it (`operator_words` holds DIV, MOD, ...).
+- Quotes: `tag` (dollar quoting is `open: "$"`, `close: "$"` and a tag pattern, no longer `$tag$`), `prefix_pattern`
+  (character set introducers, no longer `prefix: "_"`); `escape` items may be objects with `when`
+  (`NO_BACKSLASH_ESCAPES`, `standard_conforming_strings`).
+- Comments: `open` is the exact opening text (`--` with `requires_trailing_whitespace`, no longer `"-- "`);
+  `version_digits` for executable comments; MariaDB `/*+` is a block comment until 12 and a hint since.
+- `when` requires `value` and `effect`; values are text and matched as a comma-separated list.
+- `statements.batch_separator` is an object (`keyword`, `case_insensitive`, `count`); `client_delimiter_command`
+  has defined semantics; `body_quoting` is replaced by `blocks` (begin / end word sequences, `within`,
+  `at_statement_start`, `nested_only`), `statement_start_after` and `labels`.
+- `escape_outside_quotes` for the full-text query language.
+
+A consumer has to implement README, "Lexing and splitting"; reading format 2 lexical fields as before gives wrong
+tokens (comment openers, prefixes, dollar quotes).
+
 ### 2026-12-11 - format_version 2 (additive)
 
 - `verification` results of kind `ident` with id `<protocol>.detection` carry a new field `texts`:

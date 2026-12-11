@@ -13,7 +13,7 @@ from referencing import Registry, Resource
 from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
 from .specs import KINDS, Specs, load_yaml
-from .syntax import load_grammar, offline_check
+from .syntax import load_grammar, offline_check, operator_problems
 
 BASE = "https://db-specs.invalid/schemas/"
 
@@ -180,6 +180,10 @@ def validate(specs: Specs) -> list[str]:
             for name in sorted(grammar.undefined()):
                 errors.append(f"{rel}: {g['file']}: rule '{name}' referenced but not defined")
                 parse_ok = False
+            lex_id = g.get("lexical") or engines[eid].get("lexical")
+            if lex_id in specs.docs.get("lexical", {}):
+                errors += [f"{rel}: {g['file']}: {p}"
+                           for p in operator_problems(grammar, specs.get("lexical", lex_id).get("operators", []))]
         for i, ex in enumerate(syn["examples"]):
             for eid in ex["engines"]:
                 if eid not in syn["grammars"]:

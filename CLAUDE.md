@@ -105,7 +105,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   (all tests that exercise it must pass) and record failed attempts in `gaps`.
 - **Syntax examples** declare `expect: valid | invalid | semantic-error` per engine/version
   range; `validate` checks them offline for every version series, `test` against servers.
-  Version annotations in EBNF (`/* @since X */`) apply to the single next item.
+  Version annotations in EBNF (`/* @since X */`) apply to the single next item. Operators of the dialect's lexer
+  are one literal in a grammar (`'+='`, not `'+' '='`); `validate` checks it.
 - **Operations are tested by their effect**: run the operation in a test case, then verify with
   introspection queries or an ad-hoc `sql` step. Operations that return DDL (`result_column`)
   need a `roundtrip` step (snapshot, drop, re-run the DDL, compare) - that is what proves the

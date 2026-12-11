@@ -37,7 +37,7 @@ qualified_wild ::= unreserved_identifier ( '.' identifier )* '.' '*'
 
 alias ::= unreserved_identifier | string_literal
 
-compound_operator ::= ( '+' | '-' | '*' | '/' | '%' | '&' | '^' | '|' ) '='
+compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|='
 
 /* SELECT INTO creates a table */
 into_clause ::= 'INTO' table_name

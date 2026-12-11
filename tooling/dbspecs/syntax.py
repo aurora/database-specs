@@ -98,6 +98,51 @@ def examples_for(syn: dict, engine: str, version: str):
             yield i, ex
 
 
+def _edge_puncts(node, first: bool) -> set[str]:
+    """Punctuation literals a grammar item can start (first) or end with; references are not followed."""
+    kind = node[0]
+    if kind == "punct":
+        return {node[1]}
+    if kind == "alt":
+        return set().union(*(_edge_puncts(n, first) for n in node[1]))
+    if kind == "seq":
+        return _edge_puncts(node[1][0] if first else node[1][-1], first) if node[1] else set()
+    if kind in ("opt", "star", "plus"):
+        return _edge_puncts(node[1], first)
+    if kind == "ver":
+        return _edge_puncts(node[2], first)
+    if kind == "minus":
+        return _edge_puncts(node[1], first)
+    return set()
+
+
+def operator_problems(grammar: Grammar, operators: list[str]) -> list[str]:
+    """Literals that cannot match what the dialect's lexer produces: two adjacent punctuation literals that the lexer
+    reads as one operator token ('=' '>' for =>), and multi-character punctuation that is no operator of the dialect."""
+    ops = set(operators)
+    found: set[str] = set()
+
+    def walk(rule: str, node):
+        kind = node[0]
+        if kind == "punct" and len(node[1]) > 1 and node[1] not in ops:
+            found.add(f"rule {rule}: '{node[1]}' is not an operator of the dialect's lexer, so it never matches one token")
+        if kind == "seq":
+            items = node[1]
+            for left, right in zip(items, items[1:]):
+                for a in sorted(_edge_puncts(left, False)):
+                    for b in sorted(_edge_puncts(right, True)):
+                        if a + b in ops:
+                            found.add(f"rule {rule}: '{a}' '{b}' never matches, the lexer reads '{a + b}' as one "
+                                      f"token (write '{a + b}')")
+        for child in node[1] if kind in ("seq", "alt") else [node[1]] if kind in ("opt", "star", "plus") else \
+                [node[2]] if kind == "ver" else [node[1], node[2]] if kind == "minus" else []:
+            walk(rule, child)
+
+    for name, rule in grammar.rules.items():
+        walk(name, rule)
+    return sorted(found)
+
+
 def offline_check(specs: Specs, syn_id: str) -> list[str]:
     syn = specs.get("syntax", syn_id)
     problems = []

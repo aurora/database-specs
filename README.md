@@ -59,6 +59,9 @@ partly covered, only documented, not applicable or missing, followed by the plan
   N'' / X'' / charset prefix), `integer`, `number`, `expression` and `tokens` (loose: any balanced token
   run), and `token` (any single token except brackets, commas and semicolons). `A - B` (W3C exception) matches what A matches except what B matches, e.g.
   `unreserved_identifier - 'SAVEPOINT'` for a slot where the server does not take that word as a name.
+  Grammars match the tokens of the dialect's lexer (`lexical/<dialect>.yaml`, `operators`): an operator the lexer
+  reads as one token is written as one literal (`'+='`, `':='`, `'=>'`, `'&&'`), never as two (`'+' '='`), and a
+  multi-character literal must be one of those operators. `validate` reports both.
   This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers

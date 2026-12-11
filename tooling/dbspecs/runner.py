@@ -22,6 +22,7 @@ class Result:
     outcome: str  # pass | fail | observed | skip
     detail: str = ""
     observed: str | None = None  # for probes: supported/unsupported
+    texts: list | None = None  # for detection: [{query, text}] the server answered (query null = handshake)
 
     def as_dict(self):
         return {k: v for k, v in self.__dict__.items() if v not in (None, "")}
@@ -668,13 +669,19 @@ def run_identification(specs: Specs, server: Server, report: Report):
                               f"{seen[-1]} -> {found or 'no match'}, expected {expected}"))
         for prof in eng["protocols"]:
             seen.clear()
-            result = detect(specs, prof["id"], fetch)
+            # Every distinct query of the order, so consumers can replay the detection from the recorded texts.
+            engines = detection_order(specs, prof["id"])
+            queries = list(dict.fromkeys(
+                specs.get("engine", e).get("identification", {}).get("version_query") for e in engines))
+            answers = {q: fetch(q) for q in queries}
+            result = detect(specs, prof["id"], answers.__getitem__)
+            texts = [{"query": q, "text": answers[q]} for q in queries]
             name = f"{prof['id']}.detection"
-            order = " > ".join(detection_order(specs, prof["id"]))
+            order = " > ".join(engines)
             if result == (server.engine, expected):
-                report.add(Result(target, server.version, "ident", name, "pass", order))
+                report.add(Result(target, server.version, "ident", name, "pass", order, texts=texts))
             else:
                 got = f"{result[0]} {result[1]}" if result else "nothing"
                 report.add(Result(target, server.version, "ident", name, "fail",
                                   f"detected {got}, expected {server.engine} {expected} (order {order}; "
-                                  f"{'; '.join(seen)})"))
+                                  f"{'; '.join(seen)})", texts=texts))

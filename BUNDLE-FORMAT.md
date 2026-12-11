@@ -25,6 +25,13 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-11 - format_version 2 (additive)
+
+- `verification` results of kind `ident` with id `<protocol>.detection` carry a new field `texts`:
+  `[{query, text}]`, one entry per distinct detection query of that protocol in detection order, with what the
+  server answered (`query` null = the handshake's version text, `text` null = the query failed). Consumers can
+  replay the detection from it (libdbspec's conformance fixtures do). Nothing to do for consumers that ignore it.
+
 ### 2026-12-05 - format_version 2 (breaking)
 
 Regexes follow a portable subset (README, "Regular expressions"; checked by `validate`).

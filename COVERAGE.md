@@ -184,14 +184,14 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1477 | 1790 | 3 | 309 |  |
 | mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1489 | 1787 | 3 | 309 |  |
 | mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1494 | 1792 | 3 | 311 |  |
-| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1259 | 2670 | 61 | 286 |  |
-| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1264 | 2666 | 61 | 287 |  |
-| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1292 | 2733 | 61 | 289 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1290 | 2811 | 61 | 282 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1321 | 2828 | 61 | 291 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1336 | 2896 | 61 | 291 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1367 | 2963 | 61 | 294 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1387 | 3018 | 61 | 294 |  |
+| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1258 | 2671 | 61 | 286 |  |
+| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1260 | 2670 | 61 | 287 |  |
+| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1288 | 2737 | 61 | 289 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1286 | 2815 | 61 | 282 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1317 | 2832 | 61 | 291 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1332 | 2900 | 61 | 291 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1363 | 2967 | 61 | 294 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1383 | 3022 | 61 | 294 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 394 | 91 | 257 | 119 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 44 | 91 | 296 | 20 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 322 | 103 |  |  |  |
@@ -1748,6 +1748,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
+| planned | roadmap `lexical.functions` | 1 | `func:PG_GET_PARTITION_CONSTRAINTDEF` |
 
 ### postgresql 12.22: open and planned
 
@@ -1779,6 +1780,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 8 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
@@ -1813,6 +1815,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
@@ -1847,6 +1850,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -1881,6 +1885,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -1915,6 +1920,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -1949,6 +1955,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
@@ -1984,6 +1991,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.list-collations` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
+| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |

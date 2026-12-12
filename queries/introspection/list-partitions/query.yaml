@@ -2,14 +2,15 @@
 id: introspection.list-partitions
 title: List the partitions of a table with their bounds
 parameters:
-  - { name: schema, type: string }
-  - { name: table, type: string }
+  - { name: schema, type: string, description: "Catalog name as stored, matched with the catalog's collation (case-sensitive on PostgreSQL and on MySQL with lower_case_table_names=0, case-insensitive on SQL Server with a CI collation)." }
+  - { name: table, type: string, description: "As schema." }
 result:
-  order: partition_position, partition_name, subpartition_position, subpartition_name
+  order: partition_position, partition_name, partition_schema, subpartition_position, subpartition_name, subpartition_schema
   columns:
     - { name: partition_name, type: string, nullable: true, description: "NULL on SQL Server (partitions are numbered, see partition_position). PostgreSQL: the partition table." }
     - { name: subpartition_name, type: string, nullable: true, description: "Second level: one row per subpartition, the partition columns repeated; NULL for a partition without subpartitions." }
     - { name: partition_schema, type: string, nullable: true, description: "PostgreSQL: the schema of the partition table (may differ from the parent's); NULL elsewhere." }
+    - { name: subpartition_schema, type: string, nullable: true, description: "PostgreSQL: the schema of the subpartition table; NULL elsewhere and on rows without a subpartition." }
     - { name: partition_position, type: integer, nullable: true, description: "1-based order of the partition (MySQL / MariaDB: as defined, SQL Server: partition_number); NULL on PostgreSQL, whose partitions have no order." }
     - { name: subpartition_position, type: integer, nullable: true }
     - name: method
@@ -17,18 +18,23 @@ result:
       nullable: false
       enum: [range, list, hash, key, linear_hash, linear_key, range_columns, list_columns, system_time]
       description: "How the table is partitioned."
-    - { name: subpartition_method, type: string, nullable: true, enum: [range, list, hash, key, linear_hash, linear_key], description: "How the partition is subpartitioned; NULL without subpartitions." }
+    - { name: subpartition_method, type: string, nullable: true, enum: [range, list, hash, key, linear_hash, linear_key], description: "How the partition is subpartitioned; NULL when it is not. PostgreSQL: also set for a partitioned partition without partitions yet (one row, subpartition_name NULL)." }
     - name: expression
       type: string
       nullable: true
-      description: "The partitioning expression or column list as the engine prints it (MySQL 8.0+: year(`d`), 5.7: YEAR(d); PostgreSQL: lower(c), d; SQL Server: the partitioning column). NULL never observed."
-    - { name: subpartition_expression, type: string, nullable: true }
+      description: "The partitioning expression or column list as the engine prints it (MySQL 8.0+: year(`d`), 5.7: YEAR(d); PostgreSQL: lower(c), d, including COLLATE and operator class names; SQL Server: the partitioning column). NULL for MySQL / MariaDB KEY () without a column list (the primary key)."
+    - { name: subpartition_expression, type: string, nullable: true, description: "As expression, for the subpartitioning." }
     - name: bound
       type: string
       nullable: true
-      description: "The partition's bound in the engine's notation: MySQL / MariaDB the VALUES LESS THAN / IN list ('2021', 'MAXVALUE', '''a'',''b'''), NULL for HASH / KEY; PostgreSQL the FOR VALUES clause or DEFAULT; SQL Server derived from the partition function ('>= 2020 AND < 2024', '< 2020'; NULL for a function without boundaries)."
+      description: >-
+        The partition's bound in the engine's notation, with string and date literals quoted. MySQL / MariaDB: the VALUES
+        LESS THAN / IN list (2021, MAXVALUE, 'a','b', NULL,1); NULL for HASH / KEY and for MariaDB SYSTEM_TIME LIMIT history
+        partitions. PostgreSQL: the FOR VALUES clause or DEFAULT. SQL Server: derived from the partition function
+        (>= 2020 AND < 2024, <= '2020-01-01', <= NULL); NULL for a function without boundaries.
     - { name: subpartition_bound, type: string, nullable: true, description: "PostgreSQL: the FOR VALUES clause of the subpartition; NULL elsewhere (MySQL / MariaDB subpartitions are HASH / KEY)." }
-    - { name: is_default, type: boolean, nullable: true, description: "The DEFAULT partition (PostgreSQL, MariaDB LIST); NULL where the engine does not tell (MariaDB LIST, see the note)." }
+    - { name: is_default, type: boolean, nullable: true, description: "True for the DEFAULT partition (PostgreSQL, MariaDB LIST / LIST COLUMNS); false on MySQL and SQL Server, which have none. Refers to the partition, also on its subpartition rows. MariaDB LIST: NULL where it cannot be told (see the note)." }
+    - { name: subpartition_is_default, type: boolean, nullable: true, description: "True for a DEFAULT subpartition (PostgreSQL), false for other subpartitions; NULL on rows without a subpartition." }
     - { name: row_estimate, type: integer, nullable: true, description: "Estimated rows of the partition (or subpartition) from the statistics; NULL when unknown." }
     - { name: comment, type: string, nullable: true }
 variants:
@@ -37,29 +43,30 @@ variants:
     file: mysql.sql
     notes:
       - "One row per partition, or per subpartition. A table without partitioning returns no rows (information_schema.PARTITIONS has one row with PARTITION_NAME NULL for it, which is left out)."
-      - "expression is normalized since 8.0 (year(`d`), `id`) and as written on 5.7 (YEAR(d), id). LIST COLUMNS bounds are quoted literals ('a','b'). No DEFAULT partition in MySQL."
+      - "expression is normalized since 8.0 (year(`d`), `id`) and as written on 5.7 (YEAR(d), id). KEY () reports NULL on 8.0+ and '' on 5.6 / 5.7; both are returned as NULL. Bounds: RANGE COLUMNS 1,'it''s' / MAXVALUE,MAXVALUE, LIST with NULL NULL,1, LIST COLUMNS quoted literals ('a','b'). No DEFAULT partition in MySQL."
       - "row_estimate (TABLE_ROWS) comes from the statistics; on 8.0+ information_schema caches them for information_schema_stats_expiry seconds (default one day), so it can lag behind ANALYZE TABLE."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-partitions-table.html" }]
   - engine: mariadb
     since: "10.3"
     file: mariadb.sql
     notes:
-      - "As MySQL (expression normalized: year(`d`)). SYSTEM_TIME partitioning (system-versioned tables): bound is the end of the interval ('2026-02-01 00:00:00') or CURRENT, expression unix_timestamp(`row_end`)."
-      - "A LIST DEFAULT partition is not marked: its description is '0' (LIST, the same as VALUES IN (0)) or 'MAXVALUE' (LIST COLUMNS), observed 10.3.39 and 12.3.3; only SHOW CREATE TABLE tells. is_default is NULL for LIST partitioning, false otherwise."
+      - "As MySQL (expression normalized: year(`d`); KEY () reports '', returned as NULL). SYSTEM_TIME partitioning (system-versioned tables): expression unix_timestamp(`row_end`); bound is the end of the interval ('2026-02-01 00:00:00') or CURRENT for INTERVAL, NULL for the history partitions of LIMIT (the limit is not in information_schema)."
+      - "A DEFAULT partition is not marked in information_schema. LIST COLUMNS: it reports MAXVALUE (one column) or (MAXVALUE,MAXVALUE) unquoted, which no VALUES IN list can contain, so is_default is exact. LIST: it reports 0, the same as VALUES IN (0); is_default is NULL for a partition whose bound is exactly 0 and false for the others. Observed 10.3.39, 10.11.19 and 12.3.3; only SHOW CREATE TABLE tells the two apart."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-partitions-table/" }]
   - engine: postgresql
     since: "11"
     file: postgresql.sql
     notes:
-      - "Declarative partitioning (relkind p); legacy inheritance children are not partitions and not listed. Partitions are tables, possibly in another schema; a partition that is itself partitioned contributes one row per subpartition (two levels; deeper levels are not expanded)."
+      - "Declarative partitioning (relkind p); legacy inheritance children are not partitions and not listed. Partitions are tables, possibly in another schema; a partition that is itself partitioned contributes one row per subpartition (two levels). Deeper levels are not expanded: a partitioned subpartition is one row, its row_estimate that of the partitioned table (0 or NULL), not the sum of its partitions."
       - "expression is the key from pg_get_partkeydef without the method (RANGE (d) -> d). row_estimate: reltuples, -1 (NULL here) before the first ANALYZE since 14; 11 - 13 report 0, which cannot be told from an empty partition."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/ddl-partitioning.html" }]
   - engine: sqlserver
     since: "14"
     file: sqlserver.sql
     notes:
-      - "Partitioning through a partition function and scheme (RANGE LEFT / RIGHT), single column, no names, no subpartitions. bound is derived from the neighbouring boundary values: RANGE RIGHT gives '>= low AND < high', RANGE LEFT '> low AND <= high'. date and datetime boundaries are written as ISO text (2020-01-01, 2020-01-01 00:00:00.0000000); other types use the default conversion."
-      - "Only the heap or clustered index (index_id 0 / 1) is listed; nonclustered indexes can be partitioned differently. The partition scheme / function names and filegroups are not part of the contract."
+      - "Partitioning through a partition function and scheme (RANGE LEFT / RIGHT), single column, no names, no subpartitions. bound is derived from the neighbouring boundary values: RANGE RIGHT gives '>= low AND < high', RANGE LEFT '> low AND <= high'."
+      - "Boundary values are written per type so they keep their exact value: strings, uniqueidentifier and date / time types quoted with doubled quotes ('O''Brien'); date as 2020-01-01, datetime 2020-01-01 23:59:59.997, smalldatetime without fractions, datetime2 / datetimeoffset / time with 7 fractional digits; float and real in round-trip notation (1.2345675000000000e+006), money with 4 decimals, binary as 0x00FF. A NULL boundary is written NULL: NULL sorts before every value, so under RANGE LEFT the partition '<= NULL' holds the NULL rows, under RANGE RIGHT '< NULL' is always empty."
+      - "Only the heap or clustered index (index_id 0 / 1) is listed: a table whose only partitioned index is nonclustered returns no rows. Temporary tables (#t) live in tempdb and are not found. The partition scheme / function names and filegroups are not part of the contract."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/relational-databases/partitions/partitioned-tables-and-indexes" }]
 
 not_applicable:

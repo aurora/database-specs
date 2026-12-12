@@ -347,10 +347,12 @@ rules:
   - match: ["sql:json_*", "func:JSON*", "func:TO_JSON*", "func:ROW_TO_JSON", "func:ARRAY_TO_JSON"]
     status: planned
     roadmap: query.json
-  - match: ["func:PG_GET_PARTKEYDEF", "func:PG_PARTITION_TREE", "func:PG_PARTITION_ROOT", "func:PG_PARTITION_ANCESTORS",
-            "func:PG_GET_PARTITION_CONSTRAINTDEF"]
+  - match: ["func:PG_GET_PARTKEYDEF"]
     status: covered
     specs: ["query:introspection.list-partitions"]
+  - match: ["func:PG_PARTITION_TREE", "func:PG_PARTITION_ROOT", "func:PG_PARTITION_ANCESTORS", "func:PG_GET_PARTITION_CONSTRAINTDEF"]
+    status: planned
+    roadmap: lexical.functions
   - match: ["func:SATISFIES_HASH_PARTITION"]
     status: out-of-scope
     reason: "Internal helper of hash partition constraints."

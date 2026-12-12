@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../schemas/query.schema.json
+id: introspection.list-character-sets
+title: List the character sets a column, table or database can use
+parameters: []
+result:
+  order: charset_name
+  columns:
+    - { name: charset_name, type: string, nullable: false, description: "The name CHARACTER SET takes (utf8mb4, latin1, binary)." }
+    - { name: default_collation, type: string, nullable: false, description: "The collation a column gets with CHARACTER SET alone (introspection.list-collations has the others)." }
+    - { name: max_bytes_per_char, type: integer, nullable: false, description: "Bytes one character can take: the factor between VARCHAR(n) characters and its byte length (index prefix limits, row size)." }
+    - { name: description, type: string, nullable: false }
+    - { name: is_database_default, type: boolean, nullable: false, description: "The current database's default character set (@@character_set_database)." }
+    - { name: is_client_charset, type: boolean, nullable: false, description: "Can be the connection character set (SET NAMES, the handshake's collation): false for the character sets with more than one byte per ASCII character (ucs2, utf16, utf16le, utf32)." }
+variants:
+  - engine: mysql
+    since: "5.6"
+    file: mysql.sql
+    notes:
+      - "SET NAMES / SET character_set_client with ucs2, utf16, utf16le or utf32 fails with error 1231 (observed 5.7.44, 8.0.22, 8.0.30); binary is accepted. The test cannot assert errors, so is_client_charset is a fixed list."
+      - "utf8 is an alias: listed as utf8 up to 8.0.29 (observed 5.6.51, 5.7.44, 8.0.22) and as utf8mb3 since 8.0.30 (observed); SET NAMES utf8 then reports utf8mb3. The default collation of utf8mb4 is utf8mb4_0900_ai_ci since 8.0 (5.x: utf8mb4_general_ci); gb18030 since 5.7 (absent on 5.6.51)."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-character-sets-table.html" }]
+  - engine: mariadb
+    since: "10.3"
+    file: mysql.sql
+    notes:
+      - "As MySQL; utf8 is listed as utf8mb3 since 10.6 (observed 10.5.29: utf8, 10.6.28: utf8mb3; old_mode UTF8_IS_UTF8MB3, the default, keeps utf8 meaning utf8mb3). Client restriction observed on 10.5.29, 10.6.28 and 12.3.3."
+      - "default_collation follows the session's character_set_collations since 11.4 (as is_default in introspection.list-collations): utf8mb4_uca1400_ai_ci for utf8mb4 since 11.4, for the other Unicode character sets since 11.5."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-character_sets-table/" }]
+
+not_applicable:
+  postgresql: "No per-column character sets: the encoding is a database property (CREATE DATABASE ... ENCODING, introspection.list-databases), client_encoding a session setting."
+  sqlserver: "No character sets of their own: a collation's code page decides char / varchar (introspection.list-collations code_page); nchar / nvarchar are UTF-16."
+  sqlite: "The database has one text encoding (PRAGMA encoding: UTF-8 or UTF-16), fixed when it is created."
+  manticore: "UTF-8 only; SHOW CHARACTER SET is a one-row compatibility stub for MySQL clients (utf8)."
+  sphinx: "As Manticore: SHOW CHARACTER SET is a one-row compatibility stub."

@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 63 | 62 | 65 | 71 | 55 | 47 | 38 |
+| ✅ tested against real servers | 64 | 63 | 65 | 71 | 55 | 47 | 38 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 6 | 5 | 2 | 5 | 20 | 28 | 37 |
+| ➖ not applicable: the engine has no such feature | 6 | 5 | 3 | 6 | 21 | 29 | 38 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
 ## Capabilities
@@ -42,6 +42,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
+| `introspection.list-character-sets` | List the character sets a column, table or database can use | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `introspection.list-collations` | List the collations a column, expression or database can use | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ |  |
 | `introspection.list-columns` | List the columns of a table or view | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | mysql: no variant for: 5.6; postgresql: no variant for: 11 |
 | `introspection.list-constraints` | List primary key, unique, check and exclusion constraints of a table | ◐ | ◐ | ◐ | ✅ | ✅ | ➖ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3, 10.4; postgresql: no variant for: 11 |
@@ -147,44 +148,44 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 880 | 562 | 53 | 375 |  |
 | manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 906 | 564 | 54 | 391 |  |
 | manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 909 | 569 | 55 | 395 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1475 | 1697 | 21 | 214 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1456 | 1716 | 24 | 221 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1461 | 1754 | 25 | 222 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1486 | 1779 | 25 | 222 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1494 | 1788 | 25 | 190 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1578 | 1849 | 43 | 226 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1504 | 1826 | 28 | 193 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1508 | 1827 | 28 | 195 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1508 | 1827 | 28 | 195 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1515 | 1841 | 29 | 197 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1515 | 1843 | 29 | 195 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1510 | 1912 | 29 | 202 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1527 | 1923 | 29 | 202 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1151 | 1355 |  | 195 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1204 | 1533 | 1 | 227 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1388 | 1467 | 1 | 261 |  |
-| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1410 | 1479 | 1 | 263 |  |
-| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1414 | 1491 | 1 | 271 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1414 | 1491 | 1 | 271 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1439 | 1507 | 1 | 276 |  |
-| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 1334 | 1649 | 1 | 278 |  |
-| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 1341 | 1661 | 1 | 282 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1352 | 1675 | 1 | 285 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1387 | 1695 | 1 | 298 |  |
-| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 1430 | 1726 | 1 | 371 |  |
-| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 1429 | 1726 | 1 | 372 |  |
-| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 1434 | 1735 | 1 | 377 |  |
-| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 1434 | 1737 | 1 | 377 |  |
-| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 1439 | 1740 | 3 | 380 |  |
-| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 1443 | 1740 | 3 | 381 |  |
-| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 1423 | 1748 | 3 | 309 |  |
-| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 1425 | 1750 | 3 | 309 |  |
-| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 1426 | 1756 | 3 | 309 |  |
-| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 1431 | 1779 | 3 | 309 |  |
-| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 1473 | 1788 | 3 | 309 |  |
-| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1479 | 1788 | 3 | 309 |  |
-| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1491 | 1785 | 3 | 309 |  |
-| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1496 | 1790 | 3 | 311 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1477 | 1695 | 21 | 214 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1458 | 1714 | 24 | 221 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1463 | 1752 | 25 | 222 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1488 | 1777 | 25 | 222 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1496 | 1786 | 25 | 190 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1580 | 1847 | 43 | 226 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1506 | 1824 | 28 | 193 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1510 | 1825 | 28 | 195 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1510 | 1825 | 28 | 195 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1517 | 1839 | 29 | 197 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1517 | 1841 | 29 | 195 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1512 | 1910 | 29 | 202 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1529 | 1921 | 29 | 202 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1153 | 1353 |  | 195 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1206 | 1531 | 1 | 227 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1389 | 1466 | 1 | 261 |  |
+| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1411 | 1478 | 1 | 263 |  |
+| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1415 | 1490 | 1 | 271 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1415 | 1490 | 1 | 271 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1440 | 1506 | 1 | 276 |  |
+| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 1335 | 1648 | 1 | 278 |  |
+| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 1342 | 1660 | 1 | 282 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1353 | 1674 | 1 | 285 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1388 | 1694 | 1 | 298 |  |
+| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 1432 | 1724 | 1 | 371 |  |
+| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 1431 | 1724 | 1 | 372 |  |
+| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 1436 | 1733 | 1 | 377 |  |
+| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 1436 | 1735 | 1 | 377 |  |
+| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 1441 | 1738 | 3 | 380 |  |
+| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 1445 | 1738 | 3 | 381 |  |
+| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 1425 | 1746 | 3 | 309 |  |
+| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 1427 | 1748 | 3 | 309 |  |
+| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 1428 | 1754 | 3 | 309 |  |
+| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 1433 | 1777 | 3 | 309 |  |
+| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 1475 | 1786 | 3 | 309 |  |
+| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1481 | 1786 | 3 | 309 |  |
+| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1493 | 1783 | 3 | 309 |  |
+| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1498 | 1788 | 3 | 311 |  |
 | postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1259 | 2670 | 61 | 286 |  |
 | postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1261 | 2669 | 61 | 287 |  |
 | postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1289 | 2736 | 61 | 289 |  |
@@ -434,7 +435,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `connection-parameters` | 2 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -478,7 +478,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `connection-parameters` | 2 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -523,7 +522,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `connection-parameters` | 2 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -567,7 +565,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `connection-parameters` | 2 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -612,7 +609,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `connection-parameters` | 2 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -662,7 +658,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 2 | `kw:NO_WAIT`; `kw:NO_WRITE_TO_BINLOG` |
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -707,7 +702,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -752,7 +746,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -797,7 +790,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -843,7 +835,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -889,7 +880,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -935,7 +925,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | Types of stored-program variables (Oracle-style associative arrays, SYS_REFCURSOR) provided by plugins. | 2 | `type:ASSOCIATIVE_ARRAY`; `type:SYS_REFCURSOR` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
@@ -982,7 +971,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | Types of stored-program variables (Oracle-style associative arrays, SYS_REFCURSOR) provided by plugins. | 2 | `type:ASSOCIATIVE_ARRAY`; `type:SYS_REFCURSOR` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
@@ -1014,7 +1002,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `help:Administration: SET CHARACTER SET` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <wild_and_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1042,7 +1029,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `connection-parameters` | 5 | `sql:option_value_no_option_type: NAMES <charset_name_or_default> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `help:Administration: SET CHARACTER SET` |
 | planned | roadmap `admin.user-management` | 4 | `sql:start_option_value_list: PASSWORD <equal> <password>`; `sql:start_option_value_list: PASSWORD <equal> PASSWORD ( <password> )`; `sql:start_option_value_list: PASSWORD FOR <user> <equal> <password>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_param: <charset> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1074,7 +1060,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.13: open and planned
 
@@ -1103,7 +1088,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.14: open and planned
 
@@ -1133,7 +1117,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.15: open and planned
 
@@ -1163,7 +1146,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.16: open and planned
 
@@ -1193,7 +1175,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.17: open and planned
 
@@ -1223,7 +1204,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.18: open and planned
 
@@ -1253,7 +1233,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.19: open and planned
 
@@ -1283,7 +1262,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.22: open and planned
 
@@ -1313,7 +1291,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `introspection.list-character-sets` | 1 | `help:Administration: SHOW CHARACTER SET` |
 
 ### mysql 8.0.30: open and planned
 
@@ -1339,7 +1316,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1370,7 +1346,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1401,7 +1376,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1432,7 +1406,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1463,7 +1436,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1494,7 +1466,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1525,7 +1496,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1556,7 +1526,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1587,7 +1556,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1618,7 +1586,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1649,7 +1616,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1680,7 +1646,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1711,7 +1676,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1742,7 +1706,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `connection-parameters` | 6 | `sql:option_value_no_option_type: NAMES <charset_name> <opt_collate>`; `sql:option_value_no_option_type: NAMES <equal> <expr>`; `sql:option_value_no_option_type: NAMES DEFAULT` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `introspection.list-character-sets` | 2 | `sql:show_character_set_stmt: SHOW <character_set> <opt_wild_or_where>`; `help:Administration: SHOW CHARACTER SET` |
 | planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -2304,7 +2267,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | operation | `admin.table-maintenance` | Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, UPDATE STATISTICS) | all |
 | low | protocol | `tds-type-codes-verified` | Verify the TDS / ODBC type codes against msodbcsql (currently unverified) | all |
-| low | query | `introspection.list-character-sets` | List character sets (default collation, maximum bytes per character, description) for the column editor | mysql, mariadb |
 | low | syntax | `ddl.collation` | CREATE / ALTER / DROP COLLATION, REFRESH VERSION after a glibc / ICU upgrade (introspection.list-collations shows the mismatch) | postgresql |
 | low | syntax | `ddl.create-event` | CREATE / ALTER / DROP EVENT (schedule grammar) | mysql, mariadb |
 | low | syntax | `ddl.create-trigger` | CREATE / DROP TRIGGER | all |

@@ -580,8 +580,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:show_param: <charset> *", "help:Administration: SHOW CHARACTER SET"]
-    status: planned
-    roadmap: introspection.list-character-sets
+    status: covered
+    specs: ["query:introspection.list-character-sets"]
   - match: ["sql:show_param: COLLATION *", "help:Administration: SHOW COLLATION"]
     status: covered
     specs: ["query:introspection.list-collations"]

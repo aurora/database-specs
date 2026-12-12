@@ -441,7 +441,8 @@ kinds:
   capability ID               feature status (resolved with --engine/--version)
   query ID                    query contract (+ SQL variant with --engine/--version; --param NAME=VALUE: SQL with
                               inline parameters and placeholder positions; --rows FILE: transformed raw rows)
-  operation ID                SQL template for client operations
+  operation ID                SQL template for client operations (with --engine/--version and --param NAME=VALUE:
+                              the rendered statements; a boolean is true or false)
   syntax ID                   EBNF (filtered with --version), examples; --sql checks a statement
   keywords [WORD]             keyword lists for --engine/--version (README, "Keyword lists")
   tokens                      the tokens of --sql / --file (reference lexer; --setting NAME=VALUE for session settings)

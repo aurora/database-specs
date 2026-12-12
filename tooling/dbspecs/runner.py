@@ -8,8 +8,8 @@ from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
 
 from .servers import Server, fetch_dicts
-from .specs import (Specs, apply_transform, in_range, parse_version, query_sql, quote_value, render, statement_for,
-                    variant_for)
+from .specs import (Specs, apply_transform, implementation_for, in_range, operation_sql, parse_version, query_sql,
+                    statement_for, variant_for)
 from .lexer import lexer_for
 from .syntax import examples_for, grammar_accepts, grammar_should_accept, server_should_accept, server_sql
 
@@ -207,23 +207,13 @@ class _Background:
 
 def _render_operation(specs: Specs, op_id: str, server: Server, params: dict) -> list[str]:
     op = specs.get("operation", op_id)
-    impl = statement_for(op["implementations"].get(server.engine, []), server.version)
-    if not impl or impl["status"] in ("unsupported", "unknown"):
+    impl = implementation_for(op, server.engine, server.version)
+    if not impl:
         raise RuntimeError(f"operation {op_id} not available for {server.engine} {server.version}")
-    method = impl.get("method", "template")
-    if method == "protocol":
+    if impl.get("method") == "protocol":
         raise RuntimeError(f"operation {op_id} uses a protocol call; not testable via SQL")
     lexical = specs.get("lexical", specs.get("engine", server.engine)["lexical"])
-    kinds = {p["name"]: p["kind"] for p in op["parameters"]}
-    values = {}
-    for name, value in params.items():
-        if kinds.get(name) == "boolean":
-            value = bool(value) or None  # sections test truthiness
-        else:
-            value = quote_value(lexical, kinds.get(name, ""), value, server.version)
-        values[name] = value
-    templates = impl.get("steps") or [impl["template"]]
-    return [render(t, values) for t in templates]
+    return operation_sql(op, impl, lexical, params, server.version)
 
 
 def _operation_impl(specs: Specs, op_id: str, server: Server) -> dict:
@@ -379,8 +369,7 @@ def _missing_variant(specs: Specs, test: dict, server: Server) -> str | None:
             if variant_for(specs.get("query", q), server.engine, server.version) is None:
                 return f"no variant of {q} for {server.version} (documented gap)"
         for o in ops:
-            impl = statement_for(specs.get("operation", o)["implementations"].get(server.engine, []), server.version)
-            if not impl or impl["status"] in ("unsupported", "unknown"):
+            if implementation_for(specs.get("operation", o), server.engine, server.version) is None:
                 return f"operation {o} not available for {server.version}"
     return None
 

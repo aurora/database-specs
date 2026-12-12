@@ -161,9 +161,10 @@ whitespace and executable-comment markers are skipped. Scanning a statement:
 
 How a consumer runs a query contract (`schemas/query.schema.json`) and renders an operation template
 (`schemas/operation.schema.json`). The reference implementation is `tooling/dbspecs/specs.py` (`query_sql`,
-`placeholders`, `apply_transform`, `quote_identifier`, `quote_literal`, `render`), used by `dbspecs test` and reachable
-as `dbspecs show query ID -e ENGINE -v VERSION --param NAME=VALUE [--rows FILE] --json`. Lexing and quoting use the
-server version and session settings as in "Lexing and splitting".
+`placeholders`, `apply_transform`, `quote_identifier`, `quote_literal`, `render`, `implementation_for`,
+`operation_sql`), used by `dbspecs test` and reachable as `dbspecs show query ID -e ENGINE -v VERSION --param
+NAME=VALUE [--rows FILE] --json` and `dbspecs show operation ID -e ENGINE -v VERSION --param NAME=VALUE --json`.
+Lexing and quoting use the server version and session settings as in "Lexing and splitting".
 
 **Variant.** The variant for a server is the last one with its `engine` whose range contains the version. None means a
 gap (`gaps`), or no feature at all if the engine is in `not_applicable`.
@@ -179,6 +180,16 @@ not a silent change. A `qualified-identifier` is split at `.` and each part quot
 if the parameter is set (present, not null, not empty, not false), `{{^name}}...{{/name}}` if it is not; sections do
 not nest. Then `{{name}}` is replaced by the value, quoted per its kind (`identifier`, `qualified-identifier`,
 `string-literal`; `integer` and `sql-fragment` as they are); a missing value is an error.
+
+**Operations.** The implementation for a server is the last one of the engine whose range contains the version; none,
+or one with status `unsupported` / `unknown`, means the operation is not available. `method: protocol` names a client
+library call (`protocol_call`) instead of SQL. Otherwise each of `steps` (or the one `template`) is rendered as a
+template; a step that renders to nothing but whitespace is left out, and the others are sent in order, each as its
+own statement (batch). Values are text: a `boolean` is `true` or `false` and only opens sections; an `integer` is a
+decimal integer (`[+-]?[0-9]+`, written as given); anything else is an error, as is a value for a name the operation
+does not declare. A parameter is set if it is present, not null, not empty and not false; every parameter in
+`requires` must be set. `result_column` names the column (by name or 1-based position) of the last result that holds
+an operation's text result (DDL).
 
 **Placeholders.** After the inline parameters are substituted, the SQL is lexed. Outside quoted identifiers, strings
 and comments (an executable comment that does not apply is a comment), a placeholder is `:` followed by a name
@@ -311,7 +322,7 @@ Run `uv run dbspecs validate` after every change. Then:
 | `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split` (the lexer and reserved words affect every grammar and the splitter) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |
-| `tooling/dbspecs/specs.py` query / template / quoting code, `servers.py` placeholder translation | `test --extended -j 4 --only 'test:*' --only 'syntax:fulltext.*'` (test cases run every query and operation; quoting also wraps the embedded full-text examples) |
+| `tooling/dbspecs/specs.py` query / operation / template / quoting code, `servers.py` placeholder translation | `test --extended -j 4 --only 'test:*' --only 'syntax:fulltext.*'` (test cases run every query and operation; quoting also wraps the embedded full-text examples) |
 | `tooling/dbspecs/lexer.py`, `ebnf.py` (lexer, grammar matcher) | `test --extended -j 4 --only syntax --only split --only 'test:*'` (setup scripts are split too) |
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
 | other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4` |

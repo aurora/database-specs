@@ -186,6 +186,54 @@ def quote_value(lexical: dict, kind: str, value, version="0", settings: dict | N
     return value
 
 
+_INTEGER = re.compile(r"[+-]?[0-9]+")
+
+
+def implementation_for(op: dict, engine: str, version: str) -> dict | None:
+    """The operation's implementation for a server: the last one of the engine whose range contains the version,
+    None if there is none or its status is unsupported / unknown (README, "Queries and templates")."""
+    impl = statement_for(op["implementations"].get(engine, []), version)
+    if impl is None or impl["status"] in ("unsupported", "unknown"):
+        return None
+    return impl
+
+
+def operation_sql(op: dict, impl: dict, lexical: dict, params: dict, version="0",
+                  settings: dict | None = None) -> list[str]:
+    """Render an operation implementation into its statements (README, "Queries and templates").
+
+    Values are text (or bool / int as YAML gives them); a boolean is true or false. A parameter is set if it is
+    present, not null, not empty and not false. Raises KeyError for a missing, required or unknown parameter,
+    ValueError (QuoteError) for a value its kind cannot take."""
+    if impl.get("method") == "protocol":
+        raise ValueError(f"operation {op['id']} is a protocol call ({impl.get('protocol_call', '?')}), not SQL")
+    kinds = {p["name"]: p["kind"] for p in op["parameters"]}
+    values: dict = {}  # the parameters that are set, quoted per their kind
+    for name, value in params.items():
+        if name not in kinds:
+            raise KeyError(f"operation {op['id']} has no parameter {name}")
+        kind = kinds[name]
+        if kind == "boolean":
+            if not (value is None or isinstance(value, bool) or value in ("true", "false")):
+                raise ValueError(f"parameter {name}: a boolean is true or false, not {value!r}")
+            if value is True or value == "true":
+                values[name] = True
+        elif value is None or value == "":
+            continue
+        elif kind == "integer":
+            text = str(value)
+            if isinstance(value, bool) or not _INTEGER.fullmatch(text):
+                raise ValueError(f"parameter {name}: not an integer: {value!r}")
+            values[name] = text
+        else:
+            values[name] = quote_value(lexical, kind, str(value), version, settings)
+    for name in impl.get("requires", []):
+        if name not in values:
+            raise KeyError(f"template parameter missing: {name}")
+    statements = [render(t, values) for t in impl.get("steps") or [impl["template"]]]
+    return [s for s in statements if s.strip()]
+
+
 def query_sql(var: dict, sql: str, lexical: dict, params: dict, version="0",
               settings: dict | None = None) -> tuple[str, dict]:
     """Substitute a variant's inline_parameters (quoted) into the SQL; returns (sql, remaining params)."""

@@ -17,6 +17,8 @@ uv run dbspecs show query list-indexes -e postgresql -v 16       # contract + ex
 uv run dbspecs show query list-columns -e manticore -v 13 --param schema=Manticore --param table=t --rows raw.json --json
                                                                   # rendered SQL + placeholders, transformed raw rows
 uv run dbspecs show operation change-column-type -e mysql -v 8.4
+uv run dbspecs show operation cancel-query -e postgresql -v 16 --param session_id=7 --param terminate=true --json
+                                                                  # rendered statements
 uv run dbspecs show syntax create-index -e mysql -v 5.7 --sql "CREATE INDEX i ON t ((a+1))"
 uv run dbspecs show keywords rank -e mysql -v 8.0.30              # is a word reserved? (or the full lists)
 uv run dbspecs show tokens -e mysql -v 8.4 --setting sql_mode=ANSI_QUOTES --sql 'SELECT "a"'   # reference lexer

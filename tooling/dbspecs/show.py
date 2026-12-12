@@ -191,7 +191,10 @@ def resolve_query(specs: Specs, q_id: str, engine: str | None, version: str | No
     return res
 
 
-def resolve_operation(specs: Specs, op_id: str, engine: str | None, version: str | None) -> dict:
+def resolve_operation(specs: Specs, op_id: str, engine: str | None, version: str | None,
+                      params: dict[str, str] | None = None, settings: dict[str, str] | None = None) -> dict:
+    from .specs import implementation_for, operation_sql
+
     op = specs.get("operation", op_id)
     res = {"kind": "operation", "id": op_id, "title": op["title"], "description": op.get("description"),
            "parameters": op["parameters"]}
@@ -200,7 +203,18 @@ def resolve_operation(specs: Specs, op_id: str, engine: str | None, version: str
         res["implementation"] = None if impl is None else {
             "engine": engine, "version": version, "applies": _range_text(impl), **{
                 k: impl[k] for k in ("status", "method", "template", "steps", "protocol_call", "requires",
-                                     "transactional", "caveats", "notes") if k in impl}}
+                                     "result_column", "transactional", "caveats", "notes") if k in impl}}
+        if params is not None:
+            usable = implementation_for(op, engine, version)
+            if usable is None:
+                res["rendered"] = {"error": f"operation {op_id} not available for {engine} {version}"}
+            else:
+                try:
+                    lexical = specs.get("lexical", specs.get("engine", engine)["lexical"])
+                    res["rendered"] = {"statements": operation_sql(op, usable, lexical, params, version,
+                                                                   settings or {})}
+                except (KeyError, ValueError) as exc:
+                    res["rendered"] = {"error": str(exc).strip("'\"")}
     else:
         res["implementations"] = {e: [{"range": _range_text(i), "status": i["status"],
                                        "template": i.get("template"), "method": i.get("method", "template")}
@@ -363,7 +377,9 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
             raise ShowError("--param / --rows need --engine and --version")
         return resolve_query(specs, ident, engine, version, params, rows, settings)
     if kind == "operation":
-        return resolve_operation(specs, ident, engine, version)
+        if params is not None and not (engine and version):
+            raise ShowError("--param needs --engine and --version")
+        return resolve_operation(specs, ident, engine, version, params, settings)
     if kind == "syntax":
         return resolve_syntax(specs, ident, engine, version, sql)
     return resolve_doc(specs, kind, ident)
@@ -504,7 +520,7 @@ def render_text(res: dict) -> str:
 
     elif k == "operation":
         out.append("parameters: " + ", ".join(f"{p['name']} ({p['kind']})" for p in res["parameters"]))
-        out.append("identifier parameters must be quoted per the engine's lexical spec before substitution.")
+        out.append("parameters are quoted per their kind before substitution (README, \"Queries and templates\").")
         if "implementation" in res:
             impl = res["implementation"]
             if impl is None:
@@ -526,6 +542,12 @@ def render_text(res: dict) -> str:
                     if impl.get(key):
                         out.append(f"{key}:")
                         out += _bullets(impl[key])
+            if "rendered" in res:
+                if "error" in res["rendered"]:
+                    out.append(f"rendered: error: {res['rendered']['error']}")
+                else:
+                    out.append("rendered:")
+                    out += _bullets(res["rendered"]["statements"])
         else:
             for e, impls in res["implementations"].items():
                 for i in impls:

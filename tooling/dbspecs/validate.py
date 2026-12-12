@@ -163,6 +163,32 @@ def validate(specs: Specs) -> list[str]:
             elif "extra_columns" in var:
                 errors.append(f"{rel}: {var['file']}: extra_columns need a transform")
 
+    for doc_id, op in specs.docs["operation"].items():
+        rel = specs.path("operation", doc_id).relative_to(specs.root)
+        kinds = {p["name"]: p["kind"] for p in op["parameters"]}
+        for eid, impls in op["implementations"].items():
+            for n, impl in enumerate(impls, 1):
+                where = f"{rel}: {eid} #{n}"
+                method = impl.get("method", "template")
+                if method == "protocol":
+                    if "protocol_call" not in impl or {"template", "steps"} & set(impl):
+                        errors.append(f"{where}: method protocol takes a protocol_call and no template / steps")
+                    continue
+                if impl["status"] in ("unsupported", "unknown"):
+                    continue
+                if ("template" in impl) == ("steps" in impl):
+                    errors.append(f"{where}: give either template or steps")
+                for name in impl.get("requires", []):
+                    if name not in kinds:
+                        errors.append(f"{where}: requires '{name}', not a parameter")
+                for text in impl.get("steps") or [impl.get("template", "")]:
+                    for m in re.finditer(r"\{\{([#^]?)(\w+)\}\}", text):
+                        name = m.group(2)
+                        if name not in kinds:
+                            errors.append(f"{where}: template uses '{name}', not a parameter")
+                        elif not m.group(1) and kinds[name] == "boolean":
+                            errors.append(f"{where}: boolean '{name}' can only open a section")
+
     for doc_id, syn in specs.docs["syntax"].items():
         rel = specs.path("syntax", doc_id).relative_to(specs.root)
         parse_ok = True
@@ -306,6 +332,14 @@ def validate(specs: Specs) -> list[str]:
                 errors.append(f"{rel}: unknown query '{step['query']}'")
             if "operation" in step and step["operation"] not in specs.docs["operation"]:
                 errors.append(f"{rel}: unknown operation '{step['operation']}'")
+            for op_id, params in ((step.get("operation"), step.get("params", {})),
+                                  *((step.get("operation"), p) for p in step.get("params_by_engine", {}).values()),
+                                  (step.get("roundtrip", {}).get("operation"), step.get("roundtrip", {}).get("params", {}))):
+                op = specs.docs["operation"].get(op_id)
+                names = {p["name"] for p in op["parameters"]} if op else set()
+                for name in params if op else ():
+                    if name not in names:
+                        errors.append(f"{rel}: operation {op_id} has no parameter '{name}'")
 
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)

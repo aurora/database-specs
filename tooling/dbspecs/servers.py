@@ -49,6 +49,11 @@ ENGINE_SETUP = {
         "port": 9306,
         "env": {},
         "schema": "Manticore",  # no databases: DATABASE() always returns 'Manticore'
+        # Buddy (a sidecar of searchd) handles ALTER TABLE ... RENAME, SHOW QUERIES and more; it starts after the
+        # daemon answers. Until then those statements are syntax errors. SHOW VERSION lists a Buddy row once it is
+        # up (observed on every Manticore test target: neither for the first ~0.5 s, then both).
+        "ready_query": "SHOW VERSION",
+        "ready": lambda rows: any(str(r[0]).lower() == "buddy" for r in rows),
     },
     "sphinx": {
         "port": 9306,
@@ -187,9 +192,9 @@ class Server:
                 if batch.strip():
                     cur.execute(batch)
 
-    def format_sql(self, sql: str) -> str:
+    def format_sql(self, sql: str, lexer) -> str:
         """Placeholders: the spec's :name style -> what the test driver expects."""
-        return sql if self.engine == "sqlite" else to_pyformat(sql)
+        return sql if self.engine == "sqlite" else to_pyformat(sql, lexer)
 
     def connect(self, database: str = DATABASE):
         if self.engine == "sqlite":
@@ -207,6 +212,16 @@ class Server:
             return psycopg.connect(host=self.host, port=self.port, user="postgres", password=PASSWORD,
                                    dbname=DATABASE, autocommit=True, connect_timeout=3)
         raise ValueError(self.engine)
+
+    def check_ready(self):
+        """Engines whose server answers before all of it is up (ENGINE_SETUP ready_query / ready)."""
+        setup = ENGINE_SETUP[self.engine]
+        if "ready_query" not in setup:
+            return
+        with self.connect() as conn, conn.cursor() as cur:
+            cur.execute(setup["ready_query"])
+            if not setup["ready"](cur.fetchall()):
+                raise RuntimeError(f"not ready: {setup['ready_query']}")
 
     def detect_version(self) -> str:
         if self.engine == "sqlite":
@@ -269,8 +284,15 @@ def _within(fn, seconds: float):
     return box.get("value")
 
 
+def _ready(server: "Server") -> str:
+    version = server.detect_version()
+    server.check_ready()
+    return version
+
+
 def wait_ready(server: "Server", timeout: float, attempt_timeout: float = ATTEMPT_TIMEOUT) -> str:
-    """Retry detect_version() until it answers; give up after `timeout` seconds in total, even when attempts hang."""
+    """Retry detect_version() and check_ready() until both answer; give up after `timeout` seconds in total, even when
+    attempts hang."""
     deadline = time.monotonic() + timeout
     last = None
     while True:
@@ -279,7 +301,7 @@ def wait_ready(server: "Server", timeout: float, attempt_timeout: float = ATTEMP
             raise RuntimeError(f"{server.target['id']}: server did not become ready within {timeout:.0f}s"
                                + (f" (last error: {last})" if last else ""))
         try:
-            return _within(server.detect_version, max(1.0, min(attempt_timeout, remaining)))
+            return _within(lambda: _ready(server), max(1.0, min(attempt_timeout, remaining)))
         except Exception as exc:
             last = f"{type(exc).__name__}: {exc}".splitlines()[0][:200]
             time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
@@ -330,13 +352,15 @@ def _running_embedded(target: dict):
             shutil.rmtree(tmpdir, ignore_errors=True)
 
 
-_PARAM = re.compile(r"(?<![:\w]):([A-Za-z_]\w*)")
+def to_pyformat(sql: str, lexer) -> str:
+    """Translate :name placeholders (README, "Queries and templates") to %(name)s; both drivers accept pyformat."""
+    from .specs import placeholders
 
-
-def to_pyformat(sql: str) -> str:
-    """Translate :name placeholders to %(name)s (both drivers accept pyformat).
-    Simplified: does not skip string literals/comments - fine for the curated SQL in this repo."""
-    return _PARAM.sub(r"%(\1)s", sql.replace("%", "%%"))
+    out, pos = [], 0
+    for start, end, name in placeholders(lexer, sql):
+        out += [sql[pos:start].replace("%", "%%"), f"%({name})s"]
+        pos = end
+    return "".join(out) + sql[pos:].replace("%", "%%")
 
 
 def fetch_dicts(cur) -> list[dict]:

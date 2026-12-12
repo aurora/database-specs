@@ -114,7 +114,8 @@ def render(template: str, params: dict) -> str:
     """Mustache subset: {{name}}, {{#name}}...{{/name}} (if set), {{^name}}...{{/name}} (if not set)."""
 
     def section(m):
-        is_set = params.get(m.group(2)) not in (None, "", False)
+        v = params.get(m.group(2))
+        is_set = not (v is None or v is False or v == "")
         return m.group(3) if is_set == (m.group(1) == "#") else ""
 
     out = _SECTION.sub(section, template)
@@ -128,74 +129,137 @@ def render(template: str, params: dict) -> str:
     return _VAR.sub(var, out)
 
 
-def _escapes(quote: dict) -> set[str]:
-    """The escapes of a quote rule under default session settings (lexer.active_escapes)."""
+class QuoteError(ValueError):
+    """A value the dialect cannot quote (README, "Queries and templates")."""
+
+
+def _quote_ok(q: dict, version, settings: dict | None) -> bool:
+    from .lexer import applies
+
+    v = parse_version(version) if isinstance(version, str) else version
+    return applies(q, v, settings or {}) and not any(k in q for k in ("prefix", "prefix_pattern", "tag"))
+
+
+def quote_identifier(lexical: dict, name: str, version="0", settings: dict | None = None) -> str:
+    """Quote with the dialect's preferred identifier quote (README, "Queries and templates")."""
     from .lexer import active_escapes
 
-    return active_escapes(quote, {})
-
-
-def quote_identifier(lexical: dict, name: str) -> str:
-    """Quote with the dialect's preferred identifier quote."""
     pref = lexical["identifiers"].get("preferred_quote")
     for q in lexical["identifiers"]["quotes"]:
-        if q["open"] == pref and "when" not in q and "prefix" not in q:
+        if q["open"] == pref and _quote_ok(q, version, settings):
             close = q["close"]
-            escaped = name.replace(close, close + close) if "double" in _escapes(q) else name
-            return f"{q['open']}{escaped}{close}"
-    raise ValueError(f"no unconditional preferred quote in lexical spec {lexical['id']}")
+            if close in name:
+                if "double" not in active_escapes(q, settings or {}):
+                    raise QuoteError(f"{lexical['id']}: {close!r} cannot be written in a quoted identifier")
+                name = name.replace(close, close + close)
+            return f"{q['open']}{name}{close}"
+    raise QuoteError(f"no applicable preferred identifier quote in lexical spec {lexical['id']}")
 
 
-def quote_literal(lexical: dict, value: str) -> str:
-    """Quote a string literal with the dialect's unconditional single-quote rules."""
+def quote_literal(lexical: dict, value: str, version="0", settings: dict | None = None) -> str:
+    """Quote a string literal with the dialect's plain single-quote rule (README, "Queries and templates")."""
+    from .lexer import active_escapes
+
     for q in lexical["strings"]:
-        if q.get("kind") == "string" and q["open"] == "'" and "when" not in q and "prefix" not in q:
-            esc = _escapes(q)
+        if q.get("kind") == "string" and q["open"] == "'" and _quote_ok(q, version, settings):
+            esc = active_escapes(q, settings or {})
             if "backslash" in esc:
                 value = value.replace("\\", "\\\\")
             if "double" in esc:
                 value = value.replace("'", "''")
             elif "backslash" in esc:
                 value = value.replace("'", "\\'")
+            elif "'" in value:
+                raise QuoteError(f"{lexical['id']}: ' cannot be written in a string literal")
             return f"'{value}'"
-    raise ValueError(f"no plain string literal rule in lexical spec {lexical['id']}")
+    raise QuoteError(f"no applicable plain string literal rule in lexical spec {lexical['id']}")
 
 
-def query_sql(var: dict, sql: str, lexical: dict, params: dict) -> tuple[str, dict]:
+def quote_value(lexical: dict, kind: str, value, version="0", settings: dict | None = None):
+    """A template parameter's value, quoted per its kind."""
+    if kind == "identifier":
+        return quote_identifier(lexical, str(value), version, settings)
+    if kind == "qualified-identifier":
+        return ".".join(quote_identifier(lexical, part, version, settings) for part in str(value).split("."))
+    if kind == "string-literal":
+        return quote_literal(lexical, str(value), version, settings)
+    return value
+
+
+def query_sql(var: dict, sql: str, lexical: dict, params: dict, version="0",
+              settings: dict | None = None) -> tuple[str, dict]:
     """Substitute a variant's inline_parameters (quoted) into the SQL; returns (sql, remaining params)."""
     inline = var.get("inline_parameters", {})
     if not inline:
         return sql, params
-    values = {}
-    for name, kind in inline.items():
-        value = str(params[name])
-        values[name] = quote_identifier(lexical, value) if kind == "identifier" else quote_literal(lexical, value)
+    values = {name: quote_value(lexical, kind, params[name], version, settings) for name, kind in inline.items()}
     return render(sql, values), {k: v for k, v in params.items() if k not in inline}
 
 
-def apply_transform(var: dict, raw_rows: list[dict], params: dict) -> list[dict]:
-    """Contract rows from engine-native rows per the variant's transform (reference implementation)."""
+_PLACEHOLDER = re.compile(r"(?<![:A-Za-z0-9_]):([A-Za-z_][A-Za-z0-9_]*)")
+_OPAQUE = ("comment", "string", "identifier")
+
+
+def placeholders(lexer, sql: str) -> list[tuple[int, int, str]]:
+    """The :name placeholders outside quotes and comments: (start, end, name), character offsets."""
+    masked = list(sql)
+    for t in lexer.tokens(sql):
+        if t.kind in _OPAQUE:
+            masked[t.start:t.end] = " " * (t.end - t.start)
+    return [(m.start(), m.end(), m.group(1)) for m in _PLACEHOLDER.finditer("".join(masked))]
+
+
+def translate_placeholders(lexer, sql: str, style) -> str:
+    """Replace each placeholder with style(name, index) (index: 0-based occurrence)."""
+    out, pos = [], 0
+    for i, (start, end, name) in enumerate(placeholders(lexer, sql)):
+        out += [sql[pos:start], style(name, i)]
+        pos = end
+    return "".join(out) + sql[pos:]
+
+
+def _as_text(v):
+    if isinstance(v, (bytes, bytearray)):
+        return v.decode()
+    if isinstance(v, bool):
+        return str(int(v))
+    return v if v is None or isinstance(v, str) else str(v)
+
+
+def _typed(v, ctype: str | None, name: str):
+    if v is None or ctype != "integer" or isinstance(v, int):
+        return v
+    if not re.fullmatch(r"[+-]?[0-9]+", str(v)):
+        raise ValueError(f"{name}: {v!r} is not a decimal integer")
+    return int(v)
+
+
+def apply_transform(var: dict, raw_rows: list[dict], params: dict, columns: list[dict] | None = None) -> list[dict]:
+    """Contract rows from engine-native rows per the variant's transform (README, "Queries and templates").
+    Raw values are read as text (what a client gets from the wire); columns: the contract's, for the types."""
     rules = var.get("transform")
     if not rules:
         return raw_rows
+    types = {c["name"]: c["type"] for c in columns or []}
     out = []
     for n, raw in enumerate(raw_rows, 1):
         row = {}
         for name, rule in rules.items():
             if "column" in rule:
-                v = raw[rule["column"]]
-                if isinstance(v, (bytes, bytearray)):
-                    v = v.decode()
+                if rule["column"] not in raw:
+                    raise KeyError(f"{name}: raw row has no column {rule['column']!r}")
+                v = _as_text(raw[rule["column"]])
                 if "map" in rule:
                     if v not in rule["map"]:
                         raise ValueError(f"{name}: raw value {v!r} of {rule['column']} not in map")
                     v = rule["map"][v]
                 elif "equals" in rule:
-                    v = v is not None and str(v) == rule["equals"]  # drivers return 1 or "1"
+                    v = v is not None and v == rule["equals"]
                 elif "contains" in rule:
-                    v = rule["contains"] in str(v or "").split()
+                    v = rule["contains"] in split_words(v or "")
                 elif rule.get("empty_as_null") and v == "":
                     v = None
+                v = _typed(v, types.get(name), name)
             elif "param" in rule:
                 v = params[rule["param"]]
             elif "const" in rule:
@@ -204,6 +268,23 @@ def apply_transform(var: dict, raw_rows: list[dict], params: dict) -> list[dict]
                 v = n
             row[name] = v
         for extra in var.get("extra_columns", []):
-            row[extra["name"]] = raw[extra["column"]]
+            row[extra["name"]] = _as_text(raw[extra["column"]])
         out.append(row)
     return out
+
+
+def split_words(text: str) -> list[str]:
+    """Split at runs of Unicode White_Space (lexer.is_space)."""
+    from .lexer import is_space
+
+    words, cur = [], []
+    for ch in text:
+        if is_space(ch):
+            if cur:
+                words.append("".join(cur))
+                cur = []
+        else:
+            cur.append(ch)
+    if cur:
+        words.append("".join(cur))
+    return words

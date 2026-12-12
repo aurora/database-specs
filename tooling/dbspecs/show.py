@@ -6,7 +6,7 @@ Every resolver returns plain data (used for --json); render_text() turns it into
 from __future__ import annotations
 
 from .ebnf import grammar_to_ebnf, matches
-from .specs import in_range, Specs, parse_version, statement_for, variant_for
+from .specs import Specs, apply_transform, in_range, parse_version, statement_for, variant_for
 from .syntax import examples_for, lexical_for, load_grammar
 
 KIND_ALIASES = {
@@ -116,13 +116,57 @@ def _rule_text(rule: dict) -> str:
     return "row number (1-based)"
 
 
-def resolve_query(specs: Specs, q_id: str, engine: str | None, version: str | None) -> dict:
+def _byte(sql: str, i: int) -> int:
+    return len(sql[:i].encode())
+
+
+def _query_params(q: dict, params: dict[str, str]) -> dict:
+    types = {p["name"]: p["type"] for p in q.get("parameters", [])}
+    out = {}
+    for name, value in params.items():
+        if name not in types:
+            raise ShowError(f"--param {name}: the query has no such parameter")
+        if types[name] == "integer":
+            value = int(value)
+        elif types[name] == "boolean":
+            value = value.lower() in ("1", "true", "yes", "on")
+        out[name] = value
+    return out
+
+
+def _run_variant(specs: Specs, q: dict, var: dict, sql: str, engine: str, version: str, params: dict | None,
+                 rows: list | None, settings: dict[str, str]) -> dict:
+    """README, "Queries and templates": the SQL with inline parameters and placeholder positions; transformed rows."""
+    from .lexer import lexer_for
+    from .specs import QuoteError, placeholders, query_sql
+
+    out: dict = {}
+    if params is not None:
+        try:
+            lexical = specs.get("lexical", specs.get("engine", engine)["lexical"])
+            text, bind = query_sql(var, sql, lexical, params, version, settings)
+            found = placeholders(lexer_for(specs, engine, version, settings), text)
+            out["rendered"] = {"sql": text, "placeholders": [
+                {"name": name, "start": _byte(text, a), "end": _byte(text, b)} for a, b, name in found]}
+        except (QuoteError, KeyError) as exc:
+            out["rendered"] = {"error": str(exc).strip("'\"")}
+    if rows is not None:
+        try:
+            out["rows"] = apply_transform(var, rows, params or {}, q["result"]["columns"])
+        except (KeyError, ValueError) as exc:
+            out["rows"] = {"error": str(exc).strip("'\"")}
+    return out
+
+
+def resolve_query(specs: Specs, q_id: str, engine: str | None, version: str | None,
+                  params: dict[str, str] | None = None, rows: list | None = None,
+                  settings: dict[str, str] | None = None) -> dict:
     q = specs.get("query", q_id)
     base = specs.path("query", q_id).parent
     res = {
         "kind": "query", "id": q_id, "title": q["title"], "description": q.get("description"),
         "parameters": q.get("parameters", []),
-        "placeholders": ":name - translate to the driver's style (? for libmariadb, $1 for libpq)",
+        "placeholders": ":name - translate to the driver's style (README, \"Queries and templates\")",
         "result": q["result"],
         "gaps": q.get("gaps", []),
     }
@@ -136,6 +180,9 @@ def resolve_query(specs: Specs, q_id: str, engine: str | None, version: str | No
             for key in ("inline_parameters", "transform", "extra_columns"):
                 if key in var:
                     res["variant"][key] = var[key]
+            typed = _query_params(q, params) if params is not None else None
+            res["variant"].update(_run_variant(specs, q, var, res["variant"]["sql"], engine, version, typed, rows,
+                                               settings or {}))
         else:
             res["variant"] = None
     else:
@@ -281,7 +328,8 @@ def resolve_lexing(specs: Specs, kind: str, engine: str | None, version: str | N
 
 
 def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, version: str | None,
-            sql: str | None = None, settings: dict[str, str] | None = None) -> dict:
+            sql: str | None = None, settings: dict[str, str] | None = None, params: dict[str, str] | None = None,
+            rows: list | None = None) -> dict:
     _check_engine(specs, engine)
     _check_version(version)
     if version and not engine:
@@ -311,7 +359,9 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
     if kind == "capability":
         return resolve_capability(specs, ident, engine, version)
     if kind == "query":
-        return resolve_query(specs, ident, engine, version)
+        if (params is not None or rows is not None) and not (engine and version):
+            raise ShowError("--param / --rows need --engine and --version")
+        return resolve_query(specs, ident, engine, version, params, rows, settings)
     if kind == "operation":
         return resolve_operation(specs, ident, engine, version)
     if kind == "syntax":

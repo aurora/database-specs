@@ -151,8 +151,15 @@ def validate(specs: Specs) -> list[str]:
                 for name, rule in var["transform"].items():
                     if "param" in rule and rule["param"] not in pnames:
                         errors.append(f"{rel}: {var['file']}: transform {name}: unknown parameter '{rule['param']}'")
-                    if len({"map", "equals", "contains"} & set(rule)) > 1:
-                        errors.append(f"{rel}: {var['file']}: transform {name}: map/equals/contains are exclusive")
+                    if len({"map", "equals", "contains", "empty_as_null"} & set(rule)) > 1:
+                        errors.append(f"{rel}: {var['file']}: transform {name}: map/equals/contains/empty_as_null "
+                                      "are exclusive")
+                    ctype = {c["name"]: c["type"] for c in q["result"]["columns"]}.get(name)
+                    if "column" in rule:
+                        fits = ["boolean"] if {"equals", "contains"} & set(rule) else ["string", "integer"]
+                        if ctype not in fits:
+                            errors.append(f"{rel}: {var['file']}: transform {name}: this rule gives "
+                                          f"{' or '.join(fits)}, the column is {ctype}")
             elif "extra_columns" in var:
                 errors.append(f"{rel}: {var['file']}: extra_columns need a transform")
 

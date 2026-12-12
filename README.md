@@ -51,8 +51,9 @@ partly covered, only documented, not applicable or missing, followed by the plan
   and only where the field defines them (`version_pattern`: 1 = major, 2 = minor, 3 = patch);
   elsewhere use `(?:...)`. `$` means end of input; inputs never end with a newline (Python's `$`
   also matches before one).
-- **Templates**: mustache subset - `{{param}}` and `{{#param}}...{{/param}}` (only if set).
-  Identifier parameters are quoted by the consumer using the engine's lexical spec.
+- **Templates**: mustache subset - `{{param}}`, `{{#param}}...{{/param}}` (only if set) and
+  `{{^param}}...{{/param}}` (only if not set). Identifier parameters are quoted by the consumer using the
+  engine's lexical spec ("Queries and templates").
 - **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui). Version
   annotations in comments apply to the next item: `/* @since 8.0.13 */ ( '(' expression ')' )`.
   Built-ins: `identifier`, `unreserved_identifier`, `word`, `string_literal`, `text_string` (no
@@ -155,6 +156,50 @@ whitespace and executable-comment markers are skipped. Scanning a statement:
   `statement_start_after`, and after a label (with `labels`: a word followed by `:`). A block opened elsewhere (a
   `CASE` expression) is not a statement block, so an `IF(` after its `THEN` stays a function.
 - An `end` sequence with no block open is an ordinary word.
+
+## Queries and templates
+
+How a consumer runs a query contract (`schemas/query.schema.json`) and renders an operation template
+(`schemas/operation.schema.json`). The reference implementation is `tooling/dbspecs/specs.py` (`query_sql`,
+`placeholders`, `apply_transform`, `quote_identifier`, `quote_literal`, `render`), used by `dbspecs test` and reachable
+as `dbspecs show query ID -e ENGINE -v VERSION --param NAME=VALUE [--rows FILE] --json`. Lexing and quoting use the
+server version and session settings as in "Lexing and splitting".
+
+**Variant.** The variant for a server is the last one with its `engine` whose range contains the version. None means a
+gap (`gaps`), or no feature at all if the engine is in `not_applicable`.
+
+**Quoting.** An identifier is quoted with the identifier quote whose `open` is `preferred_quote` and that has no
+`prefix`, `prefix_pattern` or `tag` and applies; with a `double` escape, `close` inside the name is doubled. A string
+value is quoted with the string quote whose `open` is `'` and whose `kind` is `string` and that has no prefix or tag
+and applies: if a `backslash` escape applies, backslashes are doubled first; then `'` is doubled if `double` applies,
+else escaped with a backslash. A value that cannot be written this way (`close` in it without an escape) is an error,
+not a silent change. A `qualified-identifier` is split at `.` and each part quoted.
+
+**Templates** (variant SQL with `inline_parameters`, operation templates): `{{#name}}...{{/name}}` keeps its content
+if the parameter is set (present, not null, not empty, not false), `{{^name}}...{{/name}}` if it is not; sections do
+not nest. Then `{{name}}` is replaced by the value, quoted per its kind (`identifier`, `qualified-identifier`,
+`string-literal`; `integer` and `sql-fragment` as they are); a missing value is an error.
+
+**Placeholders.** After the inline parameters are substituted, the SQL is lexed. Outside quoted identifiers, strings
+and comments (an executable comment that does not apply is a comment), a placeholder is `:` followed by a name
+(`[A-Za-z_][A-Za-z0-9_]*`, the longest run) where the `:` is not directly preceded by `:` or a character of
+`[A-Za-z0-9_]`: `::text`, `:=` and `a[1:n]` hold none. A consumer replaces each with its driver's style: positional
+(`?`) takes the values in order of occurrence (a name used twice, twice); numbered (`$1`) numbers the names in order of
+first occurrence.
+
+**Transform.** Without `transform` the SQL returns the contract's columns. With it, every raw row (column name to value,
+names compared exactly) gives one contract row, followed by the `extra_columns` copied raw. Raw values are text or
+NULL, as a client reads them from the wire (numbers in decimal). A rule computes one column:
+
+- `column`: the raw value, with at most one of these: `map`: the mapped value (a value not in the map, NULL included,
+  is an error); `equals`: true if the value is not NULL and equals the text, else false; `contains`: true if the value,
+  split at whitespace, holds the word (NULL: false); `empty_as_null`: an empty value is NULL. A raw column the row does
+  not have is an error.
+- `param`: the query parameter's value. `const`: the value, possibly null. `row_number`: 1 for the first raw row.
+
+The result has the contract column's type: the text for an `integer` column is a decimal integer (anything else is an
+error). `validate` checks that rules fit their column: `equals` / `contains` only for `boolean` columns, a plain
+`column` or `map` only for `string` / `integer` ones.
 
 ## Using the specs from a client project
 
@@ -266,7 +311,10 @@ Run `uv run dbspecs validate` after every change. Then:
 | `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split` (the lexer and reserved words affect every grammar and the splitter) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |
-| `tooling/` (runner, lexer, grammar matcher), `schemas/` | full run: `test --extended -j 4` |
+| `tooling/dbspecs/specs.py` query / template / quoting code, `servers.py` placeholder translation | `test --extended -j 4 --only 'test:*' --only 'syntax:fulltext.*'` (test cases run every query and operation; quoting also wraps the embedded full-text examples) |
+| `tooling/dbspecs/lexer.py`, `ebnf.py` (lexer, grammar matcher) | `test --extended -j 4 --only syntax --only split --only 'test:*'` (setup scripts are split too) |
+| `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
+| other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4` |
 
 Several `--only` options combine: `--only syntax:dml.update --only probe:dml.returning`.
 

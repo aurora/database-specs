@@ -417,7 +417,14 @@ def cmd_show(args) -> int:
             if not sep:
                 raise ShowError(f"--setting {item!r}: expected NAME=VALUE")
             settings[name] = value
-        res = resolve(Specs.load(), args.kind, args.id, args.engine, args.version, sql, settings)
+        params = None
+        for item in args.param or []:
+            name, sep, value = item.partition("=")
+            if not sep:
+                raise ShowError(f"--param {item!r}: expected NAME=VALUE")
+            params = (params or {}) | {name: value}
+        rows = json.loads(Path(args.rows).read_text(encoding="utf-8")) if args.rows else None
+        res = resolve(Specs.load(), args.kind, args.id, args.engine, args.version, sql, settings, params, rows)
     except ShowError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -432,7 +439,8 @@ kinds:
   list [KIND]                 ids and titles (all kinds, or one)
   profile                     everything for --engine/--version at a glance
   capability ID               feature status (resolved with --engine/--version)
-  query ID                    query contract (+ SQL variant with --engine/--version)
+  query ID                    query contract (+ SQL variant with --engine/--version; --param NAME=VALUE: SQL with
+                              inline parameters and placeholder positions; --rows FILE: transformed raw rows)
   operation ID                SQL template for client operations
   syntax ID                   EBNF (filtered with --version), examples; --sql checks a statement
   keywords [WORD]             keyword lists for --engine/--version (README, "Keyword lists")
@@ -495,6 +503,10 @@ def main(argv=None) -> int:
     p.add_argument("--file", help="tokens / split: read the input from this file")
     p.add_argument("--setting", action="append", metavar="NAME=VALUE",
                    help="tokens / split: a session setting (sql_mode=ANSI_QUOTES,NO_BACKSLASH_ESCAPES); repeatable")
+    p.add_argument("--param", action="append", metavar="NAME=VALUE",
+                   help="query: a parameter; adds the SQL with inline parameters and the placeholder positions")
+    p.add_argument("--rows", metavar="FILE",
+                   help="query: raw rows (JSON list of objects, values text or null) to run the variant's transform on")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.set_defaults(func=cmd_show)
     args = parser.parse_args(argv)

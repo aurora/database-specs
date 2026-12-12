@@ -14,6 +14,8 @@ exclusive, last matching entry wins, missing = `unknown`). `dbspecs show` applie
 uv run dbspecs show profile -e mariadb -v 11.4                 # everything for one server version
 uv run dbspecs show capability returning -e mysql -v 8.0.13
 uv run dbspecs show query list-indexes -e postgresql -v 16       # contract + exact SQL variant
+uv run dbspecs show query list-columns -e manticore -v 13 --param schema=Manticore --param table=t --rows raw.json --json
+                                                                  # rendered SQL + placeholders, transformed raw rows
 uv run dbspecs show operation change-column-type -e mysql -v 8.4
 uv run dbspecs show syntax create-index -e mysql -v 5.7 --sql "CREATE INDEX i ON t ((a+1))"
 uv run dbspecs show keywords rank -e mysql -v 8.0.30              # is a word reserved? (or the full lists)
@@ -122,8 +124,9 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   only replaces those targets, a run with `--only kind[:id]` (fnmatch: `syntax:dml.*`, `probe:dml.returning`,
   `test:ddl-*`, `keywords`, `inventory`, `protocol`, `ident`) only replaces those results; the matrix uses the
   latest result of every target. Which selection to run after which change: README, "Testing" (table "What to
-  run after a change"); a full `test --extended -j 4` is due after changes to `tooling/` or `schemas/`. Syntax
-  results are keyed by example position: after adding or removing examples, rerun the whole spec on all targets.
+  run after a change"), which also names the selection for each part of `tooling/` (a full
+  `test --extended -j 4` after changes to the runner, servers, build or `schemas/`). Syntax results are keyed
+  by example position: after adding or removing examples, rerun the whole spec on all targets.
 - **Derived engines** get their own files; `extends` is lineage only, nothing is inherited.
 - **A new engine on a shared wire protocol** (TiDB, SingleStore, ... on `mysql`) gets a place in
   that protocol's `detection_order` (README, "Engine detection"): no earlier engine's pattern may

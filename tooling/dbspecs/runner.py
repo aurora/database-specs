@@ -8,8 +8,8 @@ from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
 
 from .servers import Server, fetch_dicts
-from .specs import (Specs, apply_transform, in_range, parse_version, query_sql, quote_identifier, quote_literal, render,
-                    statement_for, variant_for)
+from .specs import (Specs, apply_transform, in_range, parse_version, query_sql, quote_value, render, statement_for,
+                    variant_for)
 from .lexer import lexer_for
 from .syntax import examples_for, grammar_accepts, grammar_should_accept, server_should_accept, server_sql
 
@@ -217,14 +217,10 @@ def _render_operation(specs: Specs, op_id: str, server: Server, params: dict) ->
     kinds = {p["name"]: p["kind"] for p in op["parameters"]}
     values = {}
     for name, value in params.items():
-        if kinds.get(name) == "identifier":
-            value = quote_identifier(lexical, value)
-        elif kinds.get(name) == "qualified-identifier":
-            value = ".".join(quote_identifier(lexical, part) for part in str(value).split("."))
-        elif kinds.get(name) == "string-literal":
-            value = quote_literal(lexical, str(value))
-        elif kinds.get(name) == "boolean":
+        if kinds.get(name) == "boolean":
             value = bool(value) or None  # sections test truthiness
+        else:
+            value = quote_value(lexical, kinds.get(name, ""), value, server.version)
         values[name] = value
     templates = impl.get("steps") or [impl["template"]]
     return [render(t, values) for t in templates]
@@ -265,13 +261,13 @@ def _run_query(specs: Specs, server: Server, conn, query_id: str, params: dict) 
         return [], [f"no variant of {query_id} for {server.engine} {server.version}"]
     sql = (specs.path("query", query_id).parent / var["file"]).read_text(encoding="utf-8")
     lexical = specs.get("lexical", specs.get("engine", server.engine)["lexical"])
-    sql, bind = query_sql(var, sql, lexical, params)
+    sql, bind = query_sql(var, sql, lexical, params, server.version)
     with conn.cursor() as cur:
-        cur.execute(server.format_sql(sql), bind or None)
+        cur.execute(server.format_sql(sql, lexer_for(specs, server.engine, server.version)), bind or None)
         rows = fetch_dicts(cur)
     problems = []
     try:
-        rows = apply_transform(var, rows, params)
+        rows = apply_transform(var, rows, params, query["result"]["columns"])
     except (KeyError, ValueError) as exc:
         return rows, [f"transform failed: {exc}"]
     expected_cols = [c["name"] for c in query["result"]["columns"]] + [e["name"] for e in var.get("extra_columns", [])]
@@ -521,7 +517,7 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                     _exec_all(conn, _statements(syn.get("setup", {}).get(server.engine), server.version))
                     _exec_all(conn, _statements(ex.get("setup", {}).get(server.engine), server.version))
                     try:
-                        _exec_all(conn, [server_sql(specs, syn_id, server.engine, ex["sql"])])
+                        _exec_all(conn, [server_sql(specs, syn_id, server.engine, ex["sql"], server.version)])
                         ok = True
                     except Exception as exc:
                         ok, error = False, f"{exc}".splitlines()[0]

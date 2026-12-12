@@ -63,12 +63,12 @@ def reserved_words(engine: str, version: str) -> frozenset[str] | None:
     return frozenset(w.upper() for w in found[0]["reserved"]) if found else None
 
 
-def server_sql(specs: Specs, syn_id: str, engine: str, sql: str) -> str:
+def server_sql(specs: Specs, syn_id: str, engine: str, sql: str, version: str = "0") -> str:
     """The statement sent to the server: the example itself, or wrapped (embedded languages)."""
     wrap = specs.get("syntax", syn_id)["grammars"][engine].get("wrap")
     if not wrap:
         return sql
-    return render(wrap, {"literal": quote_literal(lexical_for(specs, engine), sql)})
+    return render(wrap, {"literal": quote_literal(lexical_for(specs, engine), sql, version)})
 
 
 def grammar_should_accept(expect: str) -> bool:

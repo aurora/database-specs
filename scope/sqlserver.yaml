@@ -58,6 +58,9 @@ rules:
             "object:function: sys.dm_exec_sql_text"]
     status: covered
     specs: ["query:session.list-processes"]
+  - match: ["object:function: sys.fn_helpcollations"]
+    status: covered
+    specs: ["query:introspection.list-collations"]
   - match: ["object:function: sys.dm_exec_describe_first_result_set"]
     status: covered
     specs: ["operation:session.validate-syntax"]

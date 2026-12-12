@@ -286,7 +286,10 @@ rules:
   - match: ["sphinxql:set_stmt: SET PASSWORD *"]
     status: open
     reason: "User management needs a server with authentication enabled (see introspection.list-users gaps)."
-  - match: ["sphinxql:show_what: CHARACTER SET", "sphinxql:show_what: COLLATION"]
+  - match: ["sphinxql:show_what: COLLATION"]
+    status: out-of-scope
+    reason: "SHOW COLLATION is a one-row compatibility stub for MySQL clients (utf8_general_ci on every version); the real collations are a fixed documented set (introspection.list-collations: not applicable)."
+  - match: ["sphinxql:show_what: CHARACTER SET"]
     status: planned
     roadmap: introspection.server-variables
   - match: ["sphinxql:set_stmt: SET NAMES *", "sphinxql:set_stmt: SET CHARACTER SET *"]

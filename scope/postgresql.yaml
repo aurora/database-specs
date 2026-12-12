@@ -90,9 +90,13 @@ rules:
   - match: ["sql:JsonType: *"]
     status: planned
     roadmap: query.json
-  - match: ["sql:AlterCollationStmt: *", "sql:DefineStmt: CREATE COLLATION *", "docs:SQL Commands: *COLLATION"]
+  - match: ["sql:AlterCollationStmt: *", "sql:DefineStmt: CREATE COLLATION *", "docs:SQL Commands: *COLLATION",
+            "sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION"]
     status: planned
-    roadmap: introspection.list-collations
+    roadmap: ddl.collation
+  - match: ["func:PG_COLLATION_ACTUAL_VERSION"]
+    status: covered
+    specs: ["query:introspection.list-collations"]
   - match: ["sql:AlterOwnerStmt: ALTER FUNCTION *", "sql:AlterOwnerStmt: ALTER PROCEDURE *", "sql:AlterOwnerStmt: ALTER ROUTINE *",
             "sql:AlterOwnerStmt: ALTER AGGREGATE *", "sql:AlterObjectSchemaStmt: ALTER FUNCTION *", "sql:AlterObjectSchemaStmt: ALTER PROCEDURE *",
             "sql:AlterObjectSchemaStmt: ALTER ROUTINE *", "sql:AlterObjectSchemaStmt: ALTER AGGREGATE *", "sql:AlterObjectDependsStmt: ALTER FUNCTION *",

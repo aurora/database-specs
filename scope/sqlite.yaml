@@ -176,8 +176,8 @@ rules:
             "query:introspection.list-foreign-keys", "query:introspection.list-schemas", "query:introspection.list-tables"]
     reason: "Pragma functions the tested SQLite query variants read (pragma_table_info, pragma_index_list, ...)."
   - match: ["opt:PRAGMA: COLLATION_LIST", "opt:COLLATE: *"]
-    status: planned
-    roadmap: introspection.list-collations
+    status: covered
+    specs: ["query:introspection.list-collations"]
   - match: ["opt:PRAGMA: INTEGRITY_CHECK", "opt:PRAGMA: QUICK_CHECK", "opt:PRAGMA: FOREIGN_KEY_CHECK", "opt:PRAGMA: OPTIMIZE",
             "opt:PRAGMA: INCREMENTAL_VACUUM", "opt:PRAGMA: WAL_CHECKPOINT", "opt:PRAGMA: SHRINK_MEMORY"]
     status: planned

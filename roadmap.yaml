@@ -5,10 +5,6 @@
 
 items:
   # --- object tree / client features ------------------------------------------
-  - id: introspection.list-collations
-    kind: query
-    title: List collations (column editor COLLATE choice, version mismatch after ICU / glibc upgrades)
-    priority: low
   - id: introspection.server-variables
     kind: query
     title: Server / session settings (sql_mode, search_path, compatibility level, ...)
@@ -71,6 +67,11 @@ items:
     priority: low
     engines: [manticore]
     notes: ["Manticore Buddy feature: a materialized view pipes a Kafka source into a table (... TO <table> AS SELECT ... FROM <source>); not a query view, so it is not part of ddl.create-view. Testing needs a Kafka broker container."]
+  - id: ddl.collation
+    kind: syntax
+    title: CREATE / ALTER COLLATION, REFRESH VERSION after a glibc / ICU upgrade (introspection.list-collations shows the mismatch)
+    priority: low
+    engines: [postgresql]
   - id: ddl.extension
     kind: syntax
     title: CREATE / ALTER / DROP EXTENSION

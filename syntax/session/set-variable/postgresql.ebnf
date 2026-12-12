@@ -1,0 +1,38 @@
+/* PostgreSQL - change settings (11 - 18): SET / RESET / SHOW of run-time parameters and ALTER SYSTEM. SET TRANSACTION /
+   SESSION CHARACTERISTICS (transactions.isolation-levels), SET ROLE / SESSION AUTHORIZATION (user management) and ALTER
+   DATABASE / ROLE ... SET (per-database / per-role defaults) belong to other specs. Built-ins: identifier, word,
+   text_string, number. */
+
+statement ::= set_statement | reset_statement | show_statement | alter_system
+
+/* SESSION (the default) lasts until the end of the session, unless the transaction is rolled back; LOCAL until the end
+   of the current transaction (outside a transaction it only warns) */
+set_statement ::= 'SET' ( 'SESSION' | 'LOCAL' )? set_rest
+
+set_rest ::= parameter ( 'TO' | '=' ) ( value_list | 'DEFAULT' )
+           | parameter 'FROM' 'CURRENT'
+           | 'TIME' 'ZONE' zone_value
+           | 'SCHEMA' text_string
+           | 'NAMES' text_string?
+           | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
+
+/* custom parameters have a dot: myapp.tenant (any name with a prefix that is not a loaded module's) */
+parameter ::= identifier ( '.' identifier )*
+
+/* a list only for list parameters (search_path, DateStyle) */
+value_list ::= value ( ',' value )*
+
+value ::= 'TRUE' | 'FALSE' | 'ON' | word | text_string | ( '+' | '-' )? number
+
+zone_value ::= text_string | word | ( '+' | '-' )? number | 'LOCAL' | 'DEFAULT'
+             | 'INTERVAL' text_string ( 'HOUR' ( 'TO' 'MINUTE' )? )?
+
+/* back to the session's reset value (configuration file, ALTER DATABASE / ROLE SET, connection options) */
+reset_statement ::= 'RESET' ( parameter | 'ALL' | 'TIME' 'ZONE' )
+
+show_statement ::= 'SHOW' ( parameter | 'ALL' | 'TIME' 'ZONE' )
+
+/* writes postgresql.auto.conf (superuser, or a role granted ALTER SYSTEM on the parameter since 15); takes effect after
+   pg_reload_conf() or a restart, depending on the parameter; not inside a transaction block */
+alter_system ::= 'ALTER' 'SYSTEM' ( 'SET' parameter ( 'TO' | '=' ) ( value_list | 'DEFAULT' )
+                                  | 'RESET' ( parameter | 'ALL' ) )

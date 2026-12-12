@@ -1,0 +1,32 @@
+/* MariaDB - change settings (10.3 - 13.x): SET with system variables (GLOBAL / SESSION) and user variables, and SET
+   STATEMENT ... FOR (settings for one statement). SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
+   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE belong to other specs. Built-ins: identifier,
+   string_literal, expression, tokens, token. */
+
+statement ::= set_statement | set_statement_for
+
+set_statement ::= 'SET' assignment ( ',' assignment )*
+
+/* no scope = SESSION; no PERSIST in MariaDB */
+assignment ::= scope? variable_name assign value
+             | '@' '@' ( scope '.' )? variable_name assign value
+             | '@' user_variable assign expression
+
+scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL'
+
+/* key cache name.key_buffer_size, DEFAULT.key_buffer_size */
+variable_name ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
+
+user_variable ::= identifier | string_literal
+
+assign ::= '=' | ':='
+
+value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | expression
+
+/* session values for one statement only, restored afterwards; only session variables, no user variables, and a list of
+   variables the server refuses (autocommit) */
+set_statement_for ::= 'SET' 'STATEMENT' statement_assignment ( ',' statement_assignment )* 'FOR' tokens
+
+statement_assignment ::= variable_name '=' statement_value
+
+statement_value ::= ( '(' tokens? ')' | token - 'FOR' )+

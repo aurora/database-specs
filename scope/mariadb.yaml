@@ -178,8 +178,8 @@ rules:
     reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."
   - match: ["help:Data Types: Time Zones", "help:Data Types: Server Locale", "help:Data Types: Setting the Language for Error Messages",
             "help:Data Types: Locales Plugin"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["help:Plugins: Authentication*", "help:Plugins: Pluggable Authentication Overview", "help:Plugins: *PAM*",
             "help:Plugins: *Password*", "help:Plugins: password_reuse_check_interval Variable"]
     status: planned
@@ -421,11 +421,14 @@ rules:
             "help:Transactions: SERIALIZABLE"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
+  - match: ["sql:set_param: PATH *"]
+    status: open
+    reason: "SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet."
   - match: ["sql:set_param: *", "sql:set_stmt_option: *", "sql:set_expr_misc: *", "sql:keyword_set_*", "sql:keyword_sysvar_*",
             "sql:option_value_following_option_type: *", "sql:keyword_options: *",
             "help:Administration: SET*", "help:Contents: SET Variable"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["help:Transactions: SAVEPOINT"]
     status: covered
     specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
@@ -433,8 +436,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["help:Transactions: Transaction Timeouts"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["help:Transactions: XA Transactions"]
     status: out-of-scope
     reason: "XA transactions: transaction managers, not interactive clients."
@@ -607,8 +610,8 @@ rules:
     specs: ["query:introspection.list-collations"]
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *",
             "sql:option_type: *", "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:set_expr_or_default: *"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *"]
     status: covered
     specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]

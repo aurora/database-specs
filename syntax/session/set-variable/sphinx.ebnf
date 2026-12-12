@@ -1,0 +1,12 @@
+/* Sphinx - change settings (2.2 - 3.x): SET [GLOBAL | SESSION] variable = value and global user variables (lists of
+   numbers for IN @var filters), also per index. SET NAMES / CHARACTER SET (connection-parameters) and SET TRANSACTION
+   (transactions.isolation-levels) belong to other specs. Built-ins: identifier, string_literal, integer, number. */
+
+statement ::= 'SET' ( 'GLOBAL' | 'SESSION' )? identifier '=' value
+            | 'SET' '@' '@' identifier '=' value
+            | 'SET' 'GLOBAL' '@' identifier '=' '(' number_list ')'
+            | 'SET' 'INDEX' identifier 'GLOBAL' '@' identifier '=' '(' number_list ')'
+
+value ::= '-'? number | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
+
+number_list ::= '-'? integer ( ',' '-'? integer )*

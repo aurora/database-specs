@@ -432,8 +432,8 @@ rules:
             "sql:generic_reset: *", "sql:reset_rest: *", "sql:SetResetClause: *", "sql:var_name: *", "sql:zone_value: *", "sql:opt_encoding: *",
             "sql:opt_boolean_or_string: *", "sql:AlterSystemStmt: *", "sql:opt_default: *", "sql:opt_equal: *",
             "docs:SQL Commands: SET", "docs:SQL Commands: RESET", "docs:SQL Commands: ALTER SYSTEM"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:VacuumStmt: *", "sql:vacuum_option_elem: *", "sql:AnalyzeStmt: *", "sql:analyze_option_elem: *", "sql:opt_freeze: *",
             "sql:opt_full: *", "sql:ClusterStmt: *", "sql:cluster_index_specification: *", "sql:ReindexStmt: *", "sql:reindex_*",
             "sql:opt_reindex_option_list: *", "docs:SQL Commands: VACUUM", "docs:SQL Commands: ANALYZE", "docs:SQL Commands: CLUSTER",

@@ -153,8 +153,8 @@ rules:
     status: covered
     specs: ["syntax:fulltext.manticore-query", "lexical:manticore"]
   - match: ["docs-page:Server_settings/Setting_variables_online: *"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["docs-page:Searching/Highlighting: CALL SNIPPETS", "docs-page:Searching/Highlighting: data",
             "docs-page:Searching/Highlighting: table", "docs-page:Searching/Highlighting: query",
             "docs-page:Searching/Highlighting: opt_value and opt_name", "docs-page:Searching/Highlighting: load_files",
@@ -306,8 +306,8 @@ rules:
     reason: "SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection)."
   - match: ["sphinxql:set_stmt: *", "sphinxql:global_or_session: *", "sphinxql:bool_or_integer_value: *",
             "sphinxql_second:set_global_stmt: SET GLOBAL *", "sphinxql_second:global_or_session: *"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sphinxql:show_what: THREADS", "docs:SQL commands / Server status: SHOW THREADS", "docs-page:Node_info_and_management/SHOW_QUERIES: *"]
     status: out-of-scope
     reason: "Alternatives to session.list-processes, which reads @@system.sessions (all sessions incl. idle ones): SHOW THREADS lists working threads only, SHOW QUERIES (Buddy) running statements only."

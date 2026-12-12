@@ -192,8 +192,8 @@ rules:
     status: covered
     specs: ["query:introspection.server-variables"]
   - match: ["sql:cmd: PRAGMA *", "sql:nmnum: *", "opt:PRAGMA: *", "docs:SQL language: PRAGMA"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
     reason: "PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...)."
   - match: ["sql:cmd: ATTACH *", "sql:cmd: DETACH *", "sql:database_kw_opt: *", "sql:key_opt: *", "docs:SQL language: ATTACH DATABASE",
             "docs:SQL language: DETACH DATABASE"]

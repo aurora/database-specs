@@ -1,0 +1,34 @@
+/* MySQL - change settings (5.6 - 9.x): SET with system variables (GLOBAL / SESSION / PERSIST scopes) and user
+   variables, RESET PERSIST. SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
+   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP belong to other specs; NAMES and
+   CHARACTER SET may still appear in the same assignment list. Built-ins: identifier, string_literal, expression. */
+
+statement ::= set_statement | reset_persist
+
+/* assignments run left to right; one failing assignment fails the whole statement */
+set_statement ::= 'SET' assignment ( ',' assignment )*
+
+/* no scope = SESSION (a global-only variable then needs GLOBAL); @@name without a scope is SESSION too */
+assignment ::= scope? variable_name assign value
+             | '@' '@' ( scope '.' )? variable_name assign value
+             | '@' user_variable assign expression
+
+/* LOCAL = SESSION; PERSIST also writes the value to mysqld-auto.cnf, PERSIST_ONLY only writes it (read-only variables,
+   effective after a restart) */
+scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ ( 'PERSIST' | 'PERSIST_ONLY' )
+
+/* component.variable, key cache name.key_buffer_size, DEFAULT.key_buffer_size (the default key cache) */
+variable_name ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
+
+/* a quoted name is allowed: @'my var', @`x` */
+user_variable ::= identifier | string_literal
+
+assign ::= '=' | ':='
+
+/* DEFAULT: the global value (SESSION) or the built-in default (GLOBAL); ON / ALL / BINARY / ROW / SYSTEM are keywords
+   the server takes as plain words here */
+value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' | expression
+
+/* removes persisted values from mysqld-auto.cnf (all, or one variable; IF EXISTS turns the error for a variable that is
+   not persisted into a warning); the running value is unchanged */
+reset_persist ::= /* @since 8.0 */ ( 'RESET' 'PERSIST' ( ( 'IF' 'EXISTS' )? variable_name )? )

@@ -333,8 +333,8 @@ rules:
             "sql:reset: RESET PERSIST *",
             "help:Administration: SET",
             "help:Administration: RESET PERSIST"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *", "sql:opt_savepoint: *",
             "help:Transactions: *SAVEPOINT"]
     status: covered

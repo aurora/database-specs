@@ -1,0 +1,15 @@
+/* SQLite - change settings (3.27 - 3.x): PRAGMA name = value, PRAGMA name(value) and PRAGMA name (read the value).
+   The same statement also runs the introspection pragmas (table_info, ...); this spec covers the setting form. Built-ins:
+   unreserved_identifier, identifier, text_string, number. */
+
+/* an unknown pragma name is ignored without an error; a pragma with an invalid value usually too (the setting keeps
+   its value). schema: main, temp or an attached database (settings stored in the file) */
+/* '==' is the same token as '=' */
+statement ::= 'PRAGMA' ( schema '.' )? pragma_name ( ( '=' | '==' ) value | '(' value ')' )?
+
+schema ::= unreserved_identifier | text_string
+
+pragma_name ::= identifier
+
+/* numbers, words (ON, OFF, YES, NO, TRUE, FALSE, WAL, FULL, ...) and strings */
+value ::= ( '+' | '-' )? number | unreserved_identifier | text_string | 'ON' | 'DELETE' | 'DEFAULT'

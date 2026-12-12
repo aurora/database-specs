@@ -1,0 +1,414 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: session.set-variable
+title: Change server and session settings
+description: >
+  Statements that change settings: MySQL / MariaDB SET with system and user variables (GLOBAL / SESSION / PERSIST),
+  RESET PERSIST and MariaDB SET STATEMENT ... FOR; PostgreSQL SET / RESET / SHOW and ALTER SYSTEM; SQL Server session SET
+  options, sp_configure + RECONFIGURE and ALTER DATABASE SCOPED CONFIGURATION; SQLite PRAGMA; Manticore / Sphinx SET.
+  introspection.server-variables lists the settings with their values and says how each one can be changed. Each
+  example runs on its own connection; global examples set values that are already in effect, or are undone by a later
+  example and the cleanup.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "No scope means SESSION; a global-only variable then fails (SET max_connections), so do a read-only one (SET GLOBAL warning_count) and an unknown one. Assignments of one SET run in order; NAMES / CHARACTER SET and user variables can be mixed in."
+      - "PERSIST / PERSIST_ONLY and RESET PERSIST since 8.0 (a syntax error on 5.6 / 5.7); RESET PERSIST without a name removes every persisted value. DEFAULT.key_cache_age_threshold addresses the default key cache."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/set-variable.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.3"
+    notes:
+      - "As MySQL without PERSIST / RESET PERSIST. SET STATEMENT var = value [, ...] FOR statement sets session variables for one statement (since 10.1); user variables are a syntax error there, some variables are refused (autocommit)."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/set/" }]
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "SET ... = / TO, SET LOCAL (outside a transaction only a warning), SET var FROM CURRENT (accepted, keeps the current value), TIME ZONE / SCHEMA / NAMES / XML OPTION shorthands, custom parameters with a dot (myapp.tenant) without declaration; := is a syntax error, an unknown parameter without a dot, an invalid value or a postmaster parameter (max_connections) a runtime error."
+      - "ALTER SYSTEM writes postgresql.auto.conf and does not change the running value until a reload / restart; not inside a transaction block. RESET / SHOW take the same names; SHOW ALL lists every parameter."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-set.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "Boolean options take ON / OFF without '=' and can be combined: SET ANSI_NULLS, QUOTED_IDENTIFIER ON. Settings last until the end of the session, or of the procedure / trigger that set them. Invalid values are runtime errors (SET DATEFIRST 8, an unknown LANGUAGE)."
+      - "sp_configure changes the configured value only; RECONFIGURE makes it current (dynamic options) and a restart applies the others. ALTER DATABASE SCOPED CONFIGURATION works on the current database; FOR SECONDARY sets the value for readable secondaries."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-statements-transact-sql" }]
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "An unknown pragma name is ignored without an error (PRAGMA no_such_pragma = 1); an unknown schema is an error. Values are numbers, words or strings, also in parentheses: PRAGMA cache_size(-4000); a parenthesised value after '=' is a syntax error."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/pragma.html" }]
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "SET [SESSION] variable = value changes the session, SET GLOBAL the server; SET GLOBAL @name = (1, 2, 3) defines a global user variable (integers only) for IN @name filters."
+    sources: [{ evidence: tested, url: "https://manual.manticoresearch.com/Server_settings/Setting_variables_online" }]
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "As Manticore: SET [GLOBAL] variable = value and SET GLOBAL @name = (integers); SET INDEX name GLOBAL @var = (...) per index is in the grammar but not tested."
+    sources: [{ evidence: tested, url: "https://sphinxsearch.com/docs/sphinx3.html" }]
+
+setup:
+  sqlserver:
+    - IF OBJECT_ID('sv_ident') IS NULL CREATE TABLE sv_ident (id int IDENTITY, v int)
+cleanup:
+  sqlserver: ["DROP TABLE IF EXISTS sv_ident"]
+  postgresql: ["ALTER SYSTEM RESET ALL"]
+
+examples:
+  # --- MySQL / MariaDB: session and global system variables -------------------------------------
+  - sql: SET sql_mode = 'ANSI_QUOTES'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET SESSION sql_mode = DEFAULT
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET LOCAL wait_timeout = 100
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET @@session.wait_timeout = 100
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET @@wait_timeout := 100
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET GLOBAL net_read_timeout = 30
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET @@GLOBAL.net_read_timeout = 30
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET GLOBAL DEFAULT.key_cache_age_threshold = 300
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = ON, sql_mode = '', @a = 1, @b := 'x'
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET @'my var' = 1
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET autocommit = OFF
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET max_connections = 100
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET GLOBAL warning_count = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET no_such_variable = 1
+    expect: semantic-error
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET sql_mode TO 'ANSI_QUOTES'
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: SET = 1
+    expect: invalid
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, manticore: {}, sphinx: {} }
+  # --- MySQL: PERSIST ------------------------------------------------------------------------------
+  - sql: SET PERSIST net_read_timeout = 30
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: SET @@PERSIST.net_read_timeout = 30
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: SET PERSIST_ONLY net_read_timeout = 30
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: RESET PERSIST IF EXISTS net_read_timeout
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: RESET PERSIST
+    expect: valid
+    engines: { mysql: { since: "8.0" } }
+  - sql: SET PERSIST net_read_timeout = 30
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: RESET PERSIST
+    expect: invalid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  # --- MariaDB: SET STATEMENT ... FOR ------------------------------------------------------------
+  - sql: SET STATEMENT max_statement_time = 10 FOR SELECT 1
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SET STATEMENT sort_buffer_size = 100000, join_buffer_size = 262144 FOR SELECT 1
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: SET STATEMENT max_statement_time = 10 FOR SELECT 1
+    expect: invalid
+    engines: { mysql: {} }
+  - sql: SET STATEMENT @a = 1 FOR SELECT 1
+    expect: invalid
+    engines: { mariadb: {} }
+  - sql: SET STATEMENT autocommit = 0 FOR SELECT 1
+    expect: semantic-error
+    engines: { mariadb: {} }
+
+  # --- PostgreSQL -----------------------------------------------------------------------------------
+  - sql: SET work_mem = '8MB'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET work_mem TO 8192
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SESSION work_mem = DEFAULT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET LOCAL work_mem = '8MB'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET search_path TO public, pg_catalog
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET enable_seqscan = off
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET TIME ZONE 'UTC'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET TIME ZONE LOCAL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET TIME ZONE -2
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET TIME ZONE INTERVAL '+02:00' HOUR TO MINUTE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET SCHEMA 'public'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET NAMES 'UTF8'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET XML OPTION DOCUMENT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET myapp.tenant = 'acme'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET work_mem FROM CURRENT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: RESET work_mem
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: RESET ALL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: RESET TIME ZONE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SHOW work_mem
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SHOW ALL
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SHOW TIME ZONE
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER SYSTEM SET work_mem = '4MB'
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER SYSTEM RESET work_mem
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: ALTER SYSTEM SET work_mem TO DEFAULT
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: SET work_mem = 'lots'
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: SET no_such_parameter = 1
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: SET max_connections = 10
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: SET work_mem := '8MB'
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: SET GLOBAL work_mem = '8MB'
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- SQL Server -----------------------------------------------------------------------------------
+  - sql: SET NOCOUNT ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET ANSI_NULLS, QUOTED_IDENTIFIER ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET XACT_ABORT OFF
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET STATISTICS IO ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET DATEFORMAT dmy
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET DATEFIRST 1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET LANGUAGE us_english
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET LANGUAGE N'Deutsch'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET LOCK_TIMEOUT -1
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET TEXTSIZE 2147483647
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET ROWCOUNT 0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET DEADLOCK_PRIORITY LOW
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET DEADLOCK_PRIORITY -5
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET QUERY_GOVERNOR_COST_LIMIT 0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET CONTEXT_INFO 0x01
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET IDENTITY_INSERT sv_ident ON
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: SET NOCOUNT = ON
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SET NOCOUNT
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SET NOCOUNT YES
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: SET DATEFIRST 8
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: SET LANGUAGE Klingon
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_configure 'show advanced options', 0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_configure
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: sp_configure 'show advanced options'
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXECUTE sys.sp_configure N'show advanced options', 0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: RECONFIGURE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: RECONFIGURE WITH OVERRIDE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: EXEC sp_configure 'no such option', 1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 0
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE SCOPED CONFIGURATION SET LEGACY_CARDINALITY_ESTIMATION = OFF
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE SCOPED CONFIGURATION FOR SECONDARY SET MAXDOP = PRIMARY
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE SCOPED CONFIGURATION CLEAR PROCEDURE_CACHE
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: ALTER DATABASE SCOPED CONFIGURATION SET NO_SUCH_OPTION = 1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+
+  # --- SQLite ---------------------------------------------------------------------------------------
+  - sql: PRAGMA foreign_keys = ON
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA foreign_keys
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA main.cache_size = -4000
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA cache_size(-4000)
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA temp.cache_size = 100
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA synchronous = NORMAL
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA journal_mode = WAL
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA user_version = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA application_id = 'abc'
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA no_such_pragma = 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA no_such_schema.cache_size = 1
+    expect: semantic-error
+    engines: { sqlite: {} }
+  - sql: PRAGMA = 1
+    expect: invalid
+    engines: { sqlite: {} }
+  - sql: PRAGMA foreign_keys == 1
+    expect: valid
+    engines: { sqlite: {} }
+  - sql: PRAGMA foreign_keys = (1)
+    expect: invalid
+    engines: { sqlite: {} }
+
+  # --- Manticore / Sphinx ---------------------------------------------------------------------------
+  - sql: SET autocommit = 1
+    expect: valid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET GLOBAL @ids = (1, 2, 3)
+    expect: valid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET SESSION wait_timeout = 50
+    expect: valid
+    engines: { manticore: {} }
+  - sql: SET GLOBAL query_log_min_msec = 0
+    expect: valid
+    engines: { manticore: {} }
+  - sql: SET GLOBAL @ids = 1
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }
+  - sql: SET GLOBAL @ids = ('a', 'b')
+    expect: invalid
+    engines: { manticore: {}, sphinx: {} }

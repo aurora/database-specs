@@ -349,13 +349,15 @@ rules:
     specs: ["query:introspection.server-variables"]
   - match: ["docs:statements: SET *", "docs:statements: STATEMENTS", "docs:statements: SET STATEMENTS",
             "opt:SET LANGUAGE: *"]
-    status: planned
-    roadmap: session.set-variable
+    status: covered
+    specs: ["syntax:session.set-variable"]
     reason: "Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data."
-  - match: ["docs:language-elements: RECONFIGURE", "docs:statements: ALTER SERVER CONFIGURATION",
-            "docs:statements: ALTER DATABASE SCOPED CONFIGURATION"]
-    status: planned
-    roadmap: session.set-variable
+  - match: ["docs:statements: ALTER SERVER CONFIGURATION"]
+    status: out-of-scope
+    reason: "Server administration (process affinity, buffer pool extension, diagnostic log, failover cluster and HADR properties), not settings a client changes."
+  - match: ["docs:language-elements: RECONFIGURE", "docs:statements: ALTER DATABASE SCOPED CONFIGURATION"]
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["docs:database-console-commands: DBCC CHECK*", "docs:database-console-commands: DBCC SHRINK*",
             "docs:database-console-commands: DBCC DBREINDEX", "docs:database-console-commands: DBCC INDEXDEFRAG",
             "docs:database-console-commands: DBCC UPDATEUSAGE", "docs:database-console-commands: DBCC CLEANTABLE",

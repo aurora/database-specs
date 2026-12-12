@@ -1,0 +1,14 @@
+/* Manticore - change settings (25 - 32): SET [GLOBAL | SESSION] variable = value, global user variables (lists of
+   numbers for IN @var filters), per-table user variables and cluster settings. SET NAMES / CHARACTER SET
+   (connection-parameters), SET TRANSACTION (transactions.isolation-levels) and SET PASSWORD belong to other specs.
+   Built-ins: identifier, string_literal, integer, number. */
+
+statement ::= 'SET' ( 'GLOBAL' | 'SESSION' )? identifier '=' value
+            | 'SET' '@' '@' identifier '=' value
+            | 'SET' 'GLOBAL' '@' identifier '=' '(' number_list ')'
+            | 'SET' ( 'TABLE' | 'INDEX' ) identifier 'GLOBAL' '@' identifier '=' '(' number_list ')'
+            | 'SET' 'CLUSTER' identifier 'GLOBAL' string_literal '=' ( '-'? integer | string_literal )
+
+value ::= '-'? number | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
+
+number_list ::= '-'? integer ( ',' '-'? integer )*

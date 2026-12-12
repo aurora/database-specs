@@ -290,8 +290,8 @@ rules:
     status: out-of-scope
     reason: "SHOW COLLATION is a one-row compatibility stub for MySQL clients (utf8_general_ci on every version); the real collations are a fixed documented set (introspection.list-collations: not applicable)."
   - match: ["sphinxql:show_what: CHARACTER SET"]
-    status: planned
-    roadmap: introspection.server-variables
+    status: out-of-scope
+    reason: "SHOW CHARACTER SET is a one-row compatibility stub for MySQL clients (utf8), like SHOW COLLATION; Manticore stores UTF-8 only."
   - match: ["sphinxql:set_stmt: SET NAMES *", "sphinxql:set_stmt: SET CHARACTER SET *"]
     status: planned
     roadmap: connection-parameters

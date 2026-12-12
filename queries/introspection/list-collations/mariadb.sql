@@ -4,8 +4,11 @@ SELECT
     c.CHARACTER_SET_NAME                                    AS charset_name,
     c.ID                                                    AS collation_id,
     c.IS_DEFAULT = 'Yes'                                    AS is_default,
+    c.COLLATION_NAME = @@collation_database                 AS is_database_default,
     CAST(NULL AS CHAR)                                      AS provider,
     CAST(NULL AS CHAR)                                      AS locale,
+    CAST(NULL AS CHAR)                                      AS ctype,
+    CAST(NULL AS CHAR)                                      AS icu_rules,
     CAST(NULL AS SIGNED)                                    AS is_deterministic,
     CASE WHEN c.COLLATION_NAME REGEXP '_ci$' THEN FALSE
          WHEN c.COLLATION_NAME REGEXP '_cs(_|$)|_bin$' OR c.COLLATION_NAME = 'binary' THEN TRUE END

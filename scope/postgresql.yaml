@@ -94,7 +94,7 @@ rules:
             "sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION"]
     status: planned
     roadmap: ddl.collation
-  - match: ["func:PG_COLLATION_ACTUAL_VERSION"]
+  - match: ["func:PG_COLLATION_ACTUAL_VERSION", "func:PG_DATABASE_COLLATION_ACTUAL_VERSION"]
     status: covered
     specs: ["query:introspection.list-collations"]
   - match: ["sql:AlterOwnerStmt: ALTER FUNCTION *", "sql:AlterOwnerStmt: ALTER PROCEDURE *", "sql:AlterOwnerStmt: ALTER ROUTINE *",

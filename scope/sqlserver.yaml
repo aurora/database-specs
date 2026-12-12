@@ -58,7 +58,7 @@ rules:
             "object:function: sys.dm_exec_sql_text"]
     status: covered
     specs: ["query:session.list-processes"]
-  - match: ["object:function: sys.fn_helpcollations"]
+  - match: ["object:function: sys.fn_helpcollations", "docs:functions: COLLATION FUNCTIONS COLLATIONPROPERTY"]
     status: covered
     specs: ["query:introspection.list-collations"]
   - match: ["object:function: sys.dm_exec_describe_first_result_set"]

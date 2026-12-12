@@ -98,14 +98,14 @@ rules:
   - match: ["sphinxql:show_databases: *", "docs-page:sphinxql-show-databases: *"]
     status: covered
     specs: ["query:introspection.list-schemas"]
-  - match: ["sphinxql:show_collation: *", "docs-page:sphinxql-show-collation: *"]
+  - match: ["sphinxql:show_collation: *", "docs-page:sphinxql-show-collation: *", "sphinxql:show_character_set: *",
+            "docs-page:sphinxql-show-character-set: *", "docs-page:collations: *"]
     status: out-of-scope
-    reason: "SHOW COLLATION is a one-row compatibility stub for MySQL clients (utf8_general_ci); the real collations are a fixed documented set (introspection.list-collations: not applicable)."
+    reason: "SHOW COLLATION / SHOW CHARACTER SET are one-row compatibility stubs for MySQL clients (utf8_general_ci, utf8); the real collations are a fixed documented set that orders string attributes (introspection.list-collations: not applicable), chosen by collation_server / collation_libc_locale in the configuration."
   - match: ["sphinxql:show_stmt: *", "sphinxql:show_what: *", "sphinxql:show_variables*",
-            "sphinxql:show_character_set: *", "sphinxql:set_stmt: *", "sphinxql:set_value: *", "sphinxql:simple_set_value: *",
+            "sphinxql:set_stmt: *", "sphinxql:set_value: *", "sphinxql:simple_set_value: *",
             "sphinxql:boolean_value: *", "sphinxql:opt_scope: *", "sphinxql:set_global_stmt: SET GLOBAL *",
             "docs-page:sphinxql-show-status: *", "docs-page:sphinxql-show-variables: *", "docs-page:sphinxql-set: *",
-            "docs-page:sphinxql-show-character-set: *",
             "docs-page:sphinxql-show-index-*", "docs-page:sphinx3: SHOW *",
             "docs-page:sphinx3: *variable*", "docs-page:sphinx3: *variables*"]
     status: planned

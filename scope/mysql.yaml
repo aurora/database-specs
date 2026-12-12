@@ -314,16 +314,19 @@ rules:
             "sql:transaction_access_mode_types: *", "help:Transactions: SET TRANSACTION", "help:Transactions: ISOLATION"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
-  - match: ["sql:show_collation_stmt: *", "help:Administration: SHOW COLLATION"]
+  - match: ["sql:show_character_set_stmt: *", "sql:show_param: <charset> *", "help:Administration: SHOW CHARACTER SET"]
+    status: planned
+    roadmap: introspection.list-character-sets
+  - match: ["sql:show_collation_stmt: *", "sql:show_param: COLLATION *", "help:Administration: SHOW COLLATION"]
     status: covered
     specs: ["query:introspection.list-collations"]
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *", "sql:option_type: *",
             "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:opt_set_var_ident_type: *", "sql:internal_variable_name: *",
             "sql:set_expr_or_default: *", "sql:rvalue_system*", "sql:opt_rvalue_system_variable_type: *", "sql:persisted_variable_ident: *",
-            "sql:lvalue_variable: *", "sql:show_variables_stmt: *", "sql:show_status_stmt: *", "sql:show_character_set_stmt: *",
+            "sql:lvalue_variable: *", "sql:show_variables_stmt: *", "sql:show_status_stmt: *",
             "sql:reset: RESET PERSIST *",
             "help:Administration: SET", "help:Administration: SHOW VARIABLES", "help:Administration: SHOW STATUS",
-            "help:Administration: SHOW CHARACTER SET", "help:Administration: RESET PERSIST"]
+            "help:Administration: RESET PERSIST"]
     status: planned
     roadmap: introspection.server-variables
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *", "sql:opt_savepoint: *",

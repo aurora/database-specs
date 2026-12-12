@@ -4,8 +4,12 @@ SELECT
     CAST(NULL AS nvarchar(128))                                         AS charset_name,
     CAST(NULL AS int)                                                   AS collation_id,
     CAST(NULL AS bit)                                                   AS is_default,
+    CAST(CASE WHEN h.name = CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS nvarchar(128)) THEN 1 ELSE 0 END AS bit)
+                                                                        AS is_database_default,
     CAST(NULL AS varchar(10))                                           AS provider,
     CAST(NULL AS nvarchar(128))                                         AS locale,
+    CAST(NULL AS nvarchar(128))                                         AS ctype,
+    CAST(NULL AS nvarchar(4000))                                        AS icu_rules,
     CAST(NULL AS bit)                                                   AS is_deterministic,
     CAST(CASE WHEN s.style & 1 = 1 THEN 0 ELSE 1 END AS bit)            AS is_case_sensitive,
     CAST(CASE WHEN s.style & 2 = 2 THEN 0 ELSE 1 END AS bit)            AS is_accent_sensitive,

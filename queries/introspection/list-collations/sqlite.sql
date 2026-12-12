@@ -4,8 +4,11 @@ SELECT
     NULL                                                    AS charset_name,
     NULL                                                    AS collation_id,
     name = 'BINARY'                                         AS is_default,
+    name = 'BINARY'                                         AS is_database_default,
     NULL                                                    AS provider,
     NULL                                                    AS locale,
+    NULL                                                    AS ctype,
+    NULL                                                    AS icu_rules,
     NULL                                                    AS is_deterministic,
     CASE name WHEN 'BINARY' THEN 1 WHEN 'RTRIM' THEN 1 WHEN 'NOCASE' THEN 0 END
                                                             AS is_case_sensitive,

@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../../../schemas/query.schema.json
 id: introspection.list-collations
 title: List the collations a column, expression or database can use
+description: "Rows are sorted with each server's own comparison of names (MySQL / MariaDB information_schema: case-insensitive; PostgreSQL: byte order, C and POSIX before lowercase names; SQL Server: the server collation), so two engines' lists are not in the same order."
 parameters: []
 result:
   order: schema_name, collation_name
@@ -9,23 +10,26 @@ result:
     - { name: schema_name, type: string, nullable: true, description: "PostgreSQL: collations are schema objects (initdb puts them into pg_catalog); NULL elsewhere." }
     - { name: charset_name, type: string, nullable: true, description: "MySQL / MariaDB: the character set; PostgreSQL: the encoding (NULL = usable with any encoding, as ICU, C and POSIX collations); NULL elsewhere." }
     - { name: collation_id, type: integer, nullable: true, description: "MySQL / MariaDB: the collation number the client / server protocol uses (handshake, column definitions); NULL elsewhere." }
-    - { name: is_default, type: boolean, nullable: true, description: "MySQL / MariaDB: the default collation of its character set; SQLite: BINARY. NULL elsewhere (the database default is a database property)." }
+    - { name: is_default, type: boolean, nullable: true, description: "MySQL / MariaDB: the default collation of its character set (MariaDB 11.4+: of the current session, see the note); SQLite: BINARY. NULL elsewhere." }
+    - { name: is_database_default, type: boolean, nullable: false, description: "The current database's default collation (MySQL / MariaDB: @@collation_database; PostgreSQL: the row named default, whose provider / locale / version are the database's; SQL Server: the database collation; SQLite: BINARY)." }
     - name: provider
       type: string
       nullable: true
-      enum: [libc, icu, builtin, default]
-      description: "PostgreSQL: the library behind it; default = the database's default collation (whose provider is a database property). NULL elsewhere."
-    - { name: locale, type: string, nullable: true, description: "PostgreSQL: the locale (libc: LC_COLLATE, ICU: the language tag, builtin: C / C.UTF-8 / PG_UNICODE_FAST); NULL for default and elsewhere." }
+      enum: [libc, icu, builtin]
+      description: "PostgreSQL: the library behind it (for the row default: the database's locale provider). NULL elsewhere."
+    - { name: locale, type: string, nullable: true, description: "PostgreSQL: the locale (libc: LC_COLLATE, ICU: the language tag, builtin: C / C.UTF-8 / PG_UNICODE_FAST; for default the database's). NULL elsewhere." }
+    - { name: ctype, type: string, nullable: true, description: "PostgreSQL libc collations (and a libc database default): LC_CTYPE, which can differ from locale; NULL elsewhere." }
+    - { name: icu_rules, type: string, nullable: true, description: "PostgreSQL 16+: the ICU tailoring rules given at CREATE COLLATION / CREATE DATABASE; NULL without rules and elsewhere." }
     - { name: is_deterministic, type: boolean, nullable: true, description: "PostgreSQL: strings that differ in their bytes never compare equal (false: case- or accent-insensitive ICU collations, since 12). NULL elsewhere." }
-    - { name: is_case_sensitive, type: boolean, nullable: true, description: "'a' and 'A' differ. NULL where it is not known (see the notes)." }
-    - { name: is_accent_sensitive, type: boolean, nullable: true, description: "'e' and 'é' differ. NULL where it is not known (see the notes)." }
+    - { name: is_case_sensitive, type: boolean, nullable: true, description: "'a' and 'A' compare unequal. About equality, not sort order (PostgreSQL: a deterministic collation can sort ignoring case and still never compares them equal). NULL where it is not known (see the notes)." }
+    - { name: is_accent_sensitive, type: boolean, nullable: true, description: "Accented and unaccented forms of a letter ('e' and 'é') compare unequal. false means accents are ignored for the letters the collation's language treats as accented forms; a language tailoring can treat such a letter as a letter of its own that stays distinct (Icelandic é, Vietnamese tones: utf8mb4_is_0900_ai_ci, Icelandic_100_CI_AI). NULL where it is not known (see the notes)." }
     - name: pad_attribute
       type: string
       nullable: true
       enum: [pad_space, no_pad]
-      description: "pad_space: trailing spaces are ignored in comparisons ('a' = 'a '); no_pad: they count. NULL where it is not known."
-    - { name: version, type: string, nullable: true, description: "PostgreSQL: the library version recorded when the collation was created (ICU since 10, glibc since 13, database default since 17); compare with actual_version." }
-    - { name: actual_version, type: string, nullable: true, description: "PostgreSQL: the version the server's library has now. When it differs from version, the sort order may have changed (glibc / ICU upgrade): indexes on text columns with this collation need a REINDEX, then ALTER COLLATION ... REFRESH VERSION. NULL elsewhere." }
+      description: "pad_space: trailing spaces are ignored in comparisons ('a' = 'a '); no_pad: they count. NULL where it is not known (PostgreSQL nondeterministic collations: ICU alternate=shifted ignores spaces)."
+    - { name: version, type: string, nullable: true, description: "PostgreSQL: the collation version the provider reported when the collation (for default: the database) was created - glibc: the glibc version (since 13), ICU: the collator version (153.128), builtin: the Unicode data version (1); the database default since 15 (pg_database.datcollversion). Compare with actual_version." }
+    - { name: actual_version, type: string, nullable: true, description: "PostgreSQL: the version the provider reports now. When it differs from version, the sort order may have changed (glibc / ICU upgrade): indexes on text columns with this collation need a REINDEX, then ALTER COLLATION ... REFRESH VERSION (for default: ALTER DATABASE ... REFRESH COLLATION VERSION). NULL elsewhere." }
     - { name: code_page, type: integer, nullable: true, description: "SQL Server: code page for char / varchar data (1252, 65001 for _UTF8 collations, 0 for Unicode-only collations); NULL elsewhere." }
     - { name: comment, type: string, nullable: true, description: "SQL Server: the description; MariaDB 11.7+: the comment (NULL when empty); PostgreSQL: COMMENT ON COLLATION (initdb comments the built-in ones: C is standard C collation)." }
 variants:
@@ -40,20 +44,22 @@ variants:
     since: "8.0"
     file: mysql-8.0.sql
     notes:
-      - "As 5.7; pad_attribute from PAD_ATTRIBUTE (the UCA 9.0.0 collations, utf8mb4_0900_*, are NO PAD). Server default utf8mb4_0900_ai_ci."
+      - "As 5.7; pad_attribute from PAD_ATTRIBUTE (the UCA 9.0.0 collations, utf8mb4_0900_*, are NO PAD). Server default utf8mb4_0900_ai_ci. utf8mb4_is_0900_ai_ci is accent-insensitive by name but keeps é distinct (Icelandic letter; observed 8.4.13)."
+      - "IS_COMPILED and SORTLEN are left out (build details, no effect on a client); the maximum bytes per character belong to the character set."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/charset-collation-names.html" }]
   - engine: mariadb
     since: "10.3"
     file: mariadb.sql
     notes:
-      - "As MySQL 5.7 (same naming convention). pad_attribute is derived from the name (binary and *_nopad_* are NO PAD): information_schema has no PAD_ATTRIBUTE column before 12.x; the derivation equals that column for every collation on 12.2.2 and 12.3.3 (checked by the test)."
+      - "As MySQL 5.7 (same naming convention). Language tailorings are an exception for accents: the *_uca1400_icelandic_*_ai_* and *_uca1400_vietnamese_*_ai_* collations keep é / tones distinct (observed 11.8.9, 12.3.3). pad_attribute is derived from the name (binary and *_nopad_* are NO PAD): information_schema has no PAD_ATTRIBUTE column before 12.x; the derivation equals that column for every collation on 12.2.2 and 12.3.3 (checked by the test)."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-collations-table/" }]
   - engine: mariadb
     since: "10.10"
     file: mariadb-10.10.sql
     notes:
       - "Since 10.10 a collation can apply to several character sets (uca1400_ai_ci for utf8mb3, utf8mb4, ucs2, utf16, utf32): COLLATIONS lists it once with CHARACTER_SET_NAME and ID NULL, COLLATION_CHARACTER_SET_APPLICABILITY once per character set with the full name and ID. One row per full name here. Observed 10.11.19 (10.7.8 has neither); no image for 10.8 - 10.10, the boundary is the 10.10 release notes."
-      - "utf8mb4_0900_* names are NO PAD aliases of utf8mb4_uca1400_nopad_* (11.7.2+ and 11.4.13, not 11.5.2 / 11.6.2: added together with the COMMENT column and backported to 11.4). The default collation of utf8mb4 is utf8mb4_uca1400_ai_ci since 11.4 (10.11: utf8mb4_general_ci), of the other Unicode character sets since 11.8."
+      - "utf8mb4_0900_* names are NO PAD aliases of utf8mb4_uca1400_nopad_* (11.7.2+ and 11.4.13, not 11.5.2 / 11.6.2: added together with the COMMENT column and backported to 11.4). The default collation of utf8mb4 is utf8mb4_uca1400_ai_ci since 11.4 (10.11: utf8mb4_general_ci), of the other Unicode character sets (utf8mb3, ucs2, utf16, utf32) since 11.5 (observed 11.5.2; 11.4.13 changes only utf8mb4)."
+      - "Since 11.4 (character_set_collations) is_default is the default of the current session: SET character_set_collations = 'latin1=latin1_general_ci' makes latin1_general_ci the default of latin1 in both information_schema tables (observed 11.4.13, 11.8.9). MySQL keeps IS_DEFAULT fixed (default_collation_for_utf8mb4 does not change it)."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-collation_character_set_applicability-table/" }]
   - engine: mariadb
     since: "11.7"
@@ -66,31 +72,38 @@ variants:
     until: "12"
     file: postgresql.sql
     notes:
-      - "Only collations usable in the current database: those for its encoding and those for any encoding (collations for other encodings exist in pg_collation but are ignored). Collations are created by initdb from the locales of the operating system and ICU (the official image: about 870, nearly all ICU), and by CREATE COLLATION."
-      - "Nondeterministic collations exist since 12, so is_deterministic is true on 11. is_case_sensitive / is_accent_sensitive: true for deterministic collations (equal only when the bytes are equal), NULL for nondeterministic ones (the ICU strength settings in the locale decide). pad_attribute no_pad: text and varchar compare trailing spaces (char(n) strips them as part of the type)."
+      - "Only collations usable in the current database: those for its encoding and those for any encoding (collations for other encodings exist in pg_collation but are ignored); ICU collations not in a SQL_ASCII database, where ICU is unavailable. Collations are created by initdb from the locales of the operating system and ICU (the official image: about 870, nearly all ICU), and by CREATE COLLATION."
+      - "Nondeterministic collations exist since 12, so is_deterministic is true on 11. is_case_sensitive / is_accent_sensitive / pad_attribute (no_pad) are certain for deterministic collations, which compare equal only when the bytes are equal (the sort order can still ignore case, as und-u-ks-level2 without deterministic = false does); NULL for nondeterministic ones (the ICU settings in the locale decide). char(n) strips trailing spaces as part of the type."
+      - "The row default stands for the database's collation: provider and locale from pg_database (11 - 14: always libc, LC_COLLATE / LC_CTYPE); version and actual_version NULL before 15 (the database records no version). pg_collation_actual_version can raise an error for a libc locale the operating system no longer has on some platforms (FreeBSD; glibc returns its version regardless)."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/catalog-pg-collation.html" }]
   - engine: postgresql
     since: "12"
     until: "15"
     file: postgresql-12.sql
-    notes: ["As 11, with collisdeterministic."]
+    notes: ["As 11, with collisdeterministic. A libc collation reports its glibc version since 13 (NULL on 12)."]
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/collation.html#COLLATION-NONDETERMINISTIC" }]
   - engine: postgresql
     since: "15"
-    until: "17"
+    until: "16"
     file: postgresql-15.sql
-    notes: ["The ICU locale moved to colliculocale in 15 (collcollate is NULL for ICU collations)."]
+    notes: ["The ICU locale moved to colliculocale in 15 (collcollate is NULL for ICU collations). Databases can use ICU (datlocprovider) and record their collation version (datcollversion) since 15; the default row reads them."]
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/15/catalog-pg-collation.html" }]
+  - engine: postgresql
+    since: "16"
+    until: "17"
+    file: postgresql-16.sql
+    notes: ["ICU tailoring rules (collicurules, daticurules) since 16."]
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/16/catalog-pg-collation.html" }]
   - engine: postgresql
     since: "17"
     file: postgresql-17.sql
-    notes: ["colllocale (ICU and builtin) since 17; the builtin provider brings ucs_basic and pg_c_utf8 (17) and pg_unicode_fast (18). The default collation reports the database's collation version since 17."]
+    notes: ["colllocale (ICU and builtin) since 17; the builtin provider brings ucs_basic and pg_c_utf8 (17) and pg_unicode_fast (18). pg_collation itself has no version for default (collversion NULL, while pg_collation_actual_version(default) returns one since 16), which is why the default row reads pg_database."]
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/catalog-pg-collation.html" }]
   - engine: sqlserver
     since: "14"
     file: sqlserver.sql
     notes:
-      - "All collations of the server (fn_helpcollations: about 4000 on 2017, 5500 since 2019 with the _UTF8 collations). is_case_sensitive / is_accent_sensitive from COLLATIONPROPERTY ComparisonStyle (binary collations: both true); kana and width sensitivity are only in the name and description."
+      - "All collations of the server (fn_helpcollations: about 4000 on 2017, 5500 since 2019 with the _UTF8 collations). is_case_sensitive / is_accent_sensitive from COLLATIONPROPERTY ComparisonStyle (binary collations: both true); the Icelandic, Hungarian_Technical, Romansh and Uighur _AI collations keep some accented letters distinct (letters of their own in those languages; observed 112 such collations on 2022, 80 on 2017). Kana and width sensitivity (ComparisonStyle bits 65536 / 131072), LCID and the collation version are not part of the contract."
       - "pad_attribute pad_space for every collation: comparisons ignore trailing spaces (ANSI padding; observed with a BIN2 and a _UTF8 collation)."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/relational-databases/system-functions/sys-fn-helpcollations-transact-sql" }]
   - engine: sqlite
@@ -99,6 +112,7 @@ variants:
     notes:
       - "The collations registered on this connection: BINARY (default), NOCASE, RTRIM and any the application added with sqlite3_create_collation (properties NULL). NOCASE folds only ASCII letters ('Ä' = 'ä' is false), so it is case-insensitive for ASCII only."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/datatype3.html#collation" }]
+    # 3.27 is the oldest test image; pragma_collation_list as a table-valued function is older
 
 not_applicable:
   manticore: "Collations (libc_ci, libc_cs, utf8_general_ci, binary) are a fixed documented set that only orders string attributes; SHOW COLLATION is a compatibility stub for MySQL clients that always returns one row (utf8_general_ci)."

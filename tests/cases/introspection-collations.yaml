@@ -51,6 +51,16 @@ steps:
           engine: mysql
           since: "8.0"
           values: { collation_id: 255, is_default: true, is_case_sensitive: false, is_accent_sensitive: false, pad_attribute: no_pad }
+        - match: { collation_name: utf8mb4_is_0900_ai_ci }
+          engine: mysql
+          since: "8.0"
+          values: { is_case_sensitive: false, is_accent_sensitive: false }
+        - match: { is_database_default: true }
+          engine: mysql
+          count: 1
+        - match: { is_database_default: true }
+          engine: mariadb
+          count: 1
         - match: { collation_name: utf8mb4_0900_as_cs }
           engine: mysql
           since: "8.0"
@@ -68,6 +78,20 @@ steps:
           values: { is_case_sensitive: true, is_accent_sensitive: true }
         - match: { collation_name: uca1400_ai_ci }
           engine: mariadb
+          count: 0
+        - match: { collation_name: utf8mb3_uca1400_ai_ci }
+          engine: mariadb
+          since: "10.10"
+          until: "11.5"
+          values: { is_default: false }
+        - match: { collation_name: utf8mb3_uca1400_ai_ci }
+          engine: mariadb
+          since: "11.5"
+          values: { is_default: true, charset_name: utf8mb3 }
+        - match: { collation_name: utf8mb4_0900_ai_ci }
+          engine: mariadb
+          since: "11.5"
+          until: "11.7"
           count: 0
         - match: { collation_name: utf8mb4_uca1400_ai_ci }
           engine: mariadb
@@ -97,13 +121,35 @@ steps:
         # PostgreSQL
         - match: { collation_name: C }
           engine: postgresql
-          values: { schema_name: pg_catalog, charset_name: null, collation_id: null, is_default: null, provider: libc, locale: C, is_deterministic: true, is_case_sensitive: true, is_accent_sensitive: true, pad_attribute: no_pad, version: null, code_page: null, comment: standard C collation }
+          values: { schema_name: pg_catalog, charset_name: null, collation_id: null, is_default: null, provider: libc, locale: C, is_deterministic: true, is_case_sensitive: true, is_accent_sensitive: true, pad_attribute: no_pad, version: null, code_page: null, comment: standard C collation, is_database_default: false, ctype: C, icu_rules: null }
         - match: { collation_name: default }
           engine: postgresql
-          values: { provider: default, locale: null, is_deterministic: true }
+          values: { is_database_default: true, provider: libc, locale: en_US.utf8, ctype: en_US.utf8, icu_rules: null, is_deterministic: true }
+        - match: { collation_name: default }
+          engine: postgresql
+          until: "15"
+          values: { version: null, actual_version: null }
+        - match: { collation_name: default }
+          engine: postgresql
+          since: "15"
+          matches: { version: "^[0-9]+[.][0-9]+$", actual_version: "^[0-9]+[.][0-9]+$" }
+        - match: { is_database_default: true }
+          engine: postgresql
+          count: 1
+        - match: { collation_name: en_US.utf8 }
+          engine: postgresql
+          values: { provider: libc, locale: en_US.utf8, ctype: en_US.utf8, charset_name: UTF8, is_database_default: false }
+        - match: { collation_name: en_US.utf8 }
+          engine: postgresql
+          until: "13"
+          values: { version: null, actual_version: null }
+        - match: { collation_name: en_US.utf8 }
+          engine: postgresql
+          since: "13"
+          matches: { version: "^[0-9]+[.][0-9]+$", actual_version: "^[0-9]+[.][0-9]+$" }
         - match: { collation_name: en-US-x-icu }
           engine: postgresql
-          values: { schema_name: pg_catalog, provider: icu, locale: en-US, charset_name: null }
+          values: { schema_name: pg_catalog, provider: icu, locale: en-US, ctype: null, charset_name: null }
           matches: { version: "^[0-9]+[.][0-9]+$", actual_version: "^[0-9]+[.][0-9]+$" }
         - match: { collation_name: ucs_basic }
           engine: postgresql
@@ -119,22 +165,29 @@ steps:
         - match: { collation_name: pg_c_utf8 }
           engine: postgresql
           since: "17"
-          values: { provider: builtin, locale: C.UTF-8, charset_name: UTF8 }
+          values: { provider: builtin, locale: C.UTF-8, charset_name: UTF8, ctype: null, version: "1", actual_version: "1" }
+        - match: { collation_name: pg_unicode_fast }
+          engine: postgresql
+          since: "18"
+          values: { provider: builtin, locale: PG_UNICODE_FAST, charset_name: UTF8 }
         - match: { collation_name: t_c }
           engine: postgresql
           values: { schema_name: public, provider: libc, locale: C, is_deterministic: true, comment: copy of C }
         - match: { collation_name: t_ci }
           engine: postgresql
           since: "12"
-          values: { schema_name: public, provider: icu, locale: und-u-ks-level2, is_deterministic: false, is_case_sensitive: null, is_accent_sensitive: null }
+          values: { schema_name: public, provider: icu, locale: und-u-ks-level2, is_deterministic: false, is_case_sensitive: null, is_accent_sensitive: null, pad_attribute: null }
         # SQL Server
         - match: { collation_name: Latin1_General_CS_AI }
           engine: sqlserver
           values: { schema_name: null, charset_name: null, collation_id: null, is_default: null, provider: null, is_deterministic: null, is_case_sensitive: true, is_accent_sensitive: false, pad_attribute: pad_space, code_page: 1252, version: null }
         - match: { collation_name: SQL_Latin1_General_CP1_CI_AS }
           engine: sqlserver
-          values: { is_case_sensitive: false, is_accent_sensitive: true, code_page: 1252 }
+          values: { is_case_sensitive: false, is_accent_sensitive: true, code_page: 1252, is_database_default: true }
           matches: { comment: "^Latin1-General, case-insensitive, accent-sensitive" }
+        - match: { is_database_default: true }
+          engine: sqlserver
+          count: 1
         - match: { collation_name: Latin1_General_BIN2 }
           engine: sqlserver
           values: { is_case_sensitive: true, is_accent_sensitive: true }
@@ -149,10 +202,10 @@ steps:
         # SQLite
         - match: { collation_name: BINARY }
           engine: sqlite
-          values: { is_default: true, is_case_sensitive: true, is_accent_sensitive: true, pad_attribute: no_pad, schema_name: null }
+          values: { is_default: true, is_database_default: true, is_case_sensitive: true, is_accent_sensitive: true, pad_attribute: no_pad, schema_name: null, ctype: null }
         - match: { collation_name: NOCASE }
           engine: sqlite
-          values: { is_default: false, is_case_sensitive: false, pad_attribute: no_pad }
+          values: { is_default: false, is_database_default: false, is_case_sensitive: false, pad_attribute: no_pad }
         - match: { collation_name: RTRIM }
           engine: sqlite
           values: { is_default: false, is_case_sensitive: true, pad_attribute: pad_space }
@@ -167,3 +220,26 @@ steps:
     expect:
       rows:
         - { match: { mismatches: 0 } }
+
+  # Pad attribute against real comparisons (MySQL before 8.0, MariaDB: derived from the name)
+  - sql: { mysql: "SELECT 'a ' = 'a' COLLATE utf8mb4_bin AS pad_bin, BINARY 'a ' = BINARY 'a' AS pad_binary" }
+    engines: { mysql: { until: "8.0" } }
+    expect:
+      rows:
+        - { match: { pad_bin: 1, pad_binary: 0 } }
+  - sql: { mariadb: "SELECT 'a ' = 'a' COLLATE utf8mb4_bin AS pad_bin, 'a ' = 'a' COLLATE utf8mb4_nopad_bin AS pad_nopad, BINARY 'a ' = BINARY 'a' AS pad_binary" }
+    expect:
+      rows:
+        - { match: { pad_bin: 1, pad_nopad: 0, pad_binary: 0 } }
+
+  # MariaDB 11.4+: is_default is the session's default (character_set_collations)
+  - sql: { mariadb: "SET SESSION character_set_collations = 'latin1=latin1_general_ci'" }
+    engines: { mariadb: { since: "11.4" } }
+  - query: introspection.list-collations
+    engines: { mariadb: { since: "11.4" } }
+    expect:
+      rows:
+        - { match: { collation_name: latin1_general_ci }, values: { is_default: true } }
+        - { match: { collation_name: latin1_swedish_ci }, values: { is_default: false } }
+  - sql: { mariadb: "SET SESSION character_set_collations = DEFAULT" }
+    engines: { mariadb: { since: "11.4" } }

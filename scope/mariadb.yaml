@@ -579,13 +579,15 @@ rules:
             "sql:transaction_access_mode_types: *"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
+  - match: ["sql:show_param: <charset> *", "help:Administration: SHOW CHARACTER SET"]
+    status: planned
+    roadmap: introspection.list-character-sets
   - match: ["sql:show_param: COLLATION *", "help:Administration: SHOW COLLATION"]
     status: covered
     specs: ["query:introspection.list-collations"]
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *",
             "sql:option_type: *", "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:set_expr_or_default: *",
-            "help:Administration: SHOW VARIABLES", "help:Administration: SHOW STATUS",
-            "help:Administration: SHOW CHARACTER SET"]
+            "help:Administration: SHOW VARIABLES", "help:Administration: SHOW STATUS"]
     status: planned
     roadmap: introspection.server-variables
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *"]

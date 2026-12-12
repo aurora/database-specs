@@ -24,7 +24,8 @@ grammars:
     since: "10.3"
     notes:
       - "As MySQL, with two differences: the multi-table form also takes ORDER BY / LIMIT, and a subquery may read the table being updated (MySQL: error 1093)."
-      - "WITH ... UPDATE since 12.3 (12.0 - 12.2 and earlier: syntax error, observed 12.0.2 / 12.1.2 / 12.2.2). No RETURNING for UPDATE."
+      - "WITH ... UPDATE since 12.3 (12.0 - 12.2 and earlier: syntax error, observed 12.0.2 / 12.1.2 / 12.2.2)."
+      - "Single-table UPDATE ... RETURNING since 13.0 (observed 13.0.2, 13.1.2; 12.3.3: syntax error): the new values, OLD_VALUE(col) for the value before the update (error 1221 outside UPDATE ... RETURNING); no aggregates. Multi-table UPDATE ... RETURNING is parsed but rejected (error 1235)."
       - "Assignments run left to right unless sql_mode contains SIMULTANEOUS_ASSIGNMENT (since 10.3.5): then every assignment sees the old values (SET a = 20, b = a sets b to the old a). SET a = IGNORE leaves the column unchanged."
       - "FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; single table only, before the alias) updates only that part of each row's period and inserts the remaining parts as new rows. JSON_TABLE (10.6) and FOR SYSTEM_TIME are not described."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/update/" }]
@@ -425,7 +426,22 @@ examples:
     engines: { sqlite: { since: "3.35" } }
   - sql: UPDATE t1 SET b = 'r' RETURNING *
     expect: invalid
-    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: { until: "3.35" } }
+    engines: { mysql: {}, mariadb: { until: "13.0" }, sqlserver: {}, sqlite: { until: "3.35" } }
+  - sql: UPDATE t1 SET b = 'r' RETURNING *
+    expect: valid
+    engines: { mariadb: { since: "13.0" } }
+  - sql: UPDATE t1 SET a = a + 1 WHERE id = 1 ORDER BY id LIMIT 1 RETURNING id, OLD_VALUE(a) AS old_a, a AS new_a
+    expect: valid
+    engines: { mariadb: { since: "13.0" } }
+  - sql: UPDATE t1 SET b = 'r' RETURNING t1.*
+    expect: valid
+    engines: { mariadb: { since: "13.0" } }
+  - sql: UPDATE t1 SET a = 1 RETURNING COUNT(*)
+    expect: semantic-error
+    engines: { mariadb: { since: "13.0" } }
+  - sql: UPDATE t1 JOIN t2 ON t1.id = t2.t1_id SET t1.a = t2.c RETURNING t1.id
+    expect: invalid
+    engines: { mariadb: { since: "13.0" } }
   - sql: UPDATE t1 SET a = 1 RETURNING old.a, new.a
     expect: valid
     engines: { postgresql: { since: "18" } }

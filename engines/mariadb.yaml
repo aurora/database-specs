@@ -84,6 +84,9 @@ versions:
   - series: "12"
     kind: stable
     notes: ["Rolling releases (12.0, 12.1, ...); the next LTS is cut from this line."]
+  - series: "13"
+    kind: stable
+    notes: ["Rolling releases (13.0, 13.1, ...). 13.1 empties the default old_mode (utf8 = utf8mb4)."]
 
 documentation:
   - title: MariaDB Server Documentation

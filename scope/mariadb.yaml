@@ -21,10 +21,14 @@ rules:
   - match: ["kw:ADDDATE", "kw:ADD_MONTHS", "kw:BIT_AND", "kw:BIT_OR", "kw:BIT_XOR", "kw:CAST", "kw:COUNT", "kw:DATE_ADD", "kw:DATE_SUB",
             "kw:EXTRACT", "kw:GROUP_CONCAT", "kw:JSON_ARRAYAGG", "kw:JSON_OBJECTAGG", "kw:MAX", "kw:MID", "kw:MIN",
             "kw:POSITION", "kw:STD", "kw:STDDEV_SAMP", "kw:ST_COLLECT", "kw:SUBDATE", "kw:SUM", "kw:SYSDATE", "kw:TRIM",
-            "kw:VARIANCE", "kw:VAR_SAMP", "kw:TO_DATE"]
+            "kw:VARIANCE", "kw:VAR_SAMP"]
     status: planned
     roadmap: lexical.functions
     reason: "Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS."
+  - match: ["kw:TO_DATE"]
+    status: planned
+    roadmap: lexical.functions
+    reason: "TO_DATE (Oracle-style conversion function): in information_schema.KEYWORDS up to 13.0 (observed 12.3.3, 13.0.2), a function-like word since 13.1 (13.1.2)."
   # --- specs that exist ---------------------------------------------------------------------------
   - match: ["sql:key_part: *", "sql:key_using_alg: *", "sql:btree_or_rtree: BTREE", "sql:btree_or_rtree: HASH",
             "sql:all_key_opt: *", "sql:fulltext_key_opt: *", "sql:alter_algorithm_option*", "sql:alter_lock_option*",

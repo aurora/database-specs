@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: introspection-server-variables
+description: >
+  Server, database and session settings: known settings with scope, how they can be changed, type, range and unit;
+  a session change (SET / PRAGMA) shows in value while reset_value keeps the default.
+engines: [mysql, mariadb, postgresql, sqlserver, sqlite, manticore, sphinx]
+
+steps:
+  - sql:
+      mysql: "SET SESSION sql_mode = 'ANSI_QUOTES'"
+      mariadb: "SET SESSION sql_mode = 'ANSI_QUOTES'"
+      postgresql: "SET work_mem = '8MB'"
+      sqlserver: "SET NOCOUNT ON"
+      sqlite: "PRAGMA foreign_keys = ON"
+  - query: introspection.server-variables
+    expect:
+      rows:
+        # MySQL
+        - match: { variable_name: sql_mode }
+          engine: mysql
+          values: { value: ANSI_QUOTES, pending_value: null, default_value: null, changeable: null, unit: null, category: null }
+        - match: { variable_name: max_connections }
+          engine: mysql
+          values: { value: "151", reset_value: "151" }
+        - match: { variable_name: timestamp }
+          engine: mysql
+          values: { scope: session_only, reset_value: null }
+        - match: { variable_name: autocommit }
+          engine: mysql
+          values: { value: "ON", reset_value: "ON" }
+        - { match: { variable_name: max_connections }, engine: mysql, until: "8.0", values: { scope: null, min_value: null, source: null } }
+        - { match: { variable_name: max_connections }, engine: mysql, since: "8.0", values: { min_value: "1", max_value: "100000", source: compiled } }
+        - { match: { variable_name: autocommit }, engine: mysql, since: "8.0", until: "9.0", values: { min_value: null, max_value: null, data_type: null } }
+        - { match: { variable_name: max_connections }, engine: mysql, since: "9.0", values: { scope: global, data_type: integer, description: The number of simultaneous clients allowed } }
+        - { match: { variable_name: sql_mode }, engine: mysql, since: "9.0", values: { scope: session, data_type: set } }
+        - { match: { variable_name: autocommit }, engine: mysql, since: "9.0", values: { data_type: boolean } }
+        # MariaDB
+        - match: { variable_name: sql_mode }
+          engine: mariadb
+          values: { value: ANSI_QUOTES, scope: session, changeable: session, data_type: set }
+          matches: { reset_value: "STRICT_TRANS_TABLES", allowed_values: "ANSI_QUOTES" }
+        - match: { variable_name: max_connections }
+          engine: mariadb
+          values: { default_value: "151", scope: global, changeable: global, data_type: integer, min_value: "10", max_value: "100000", description: The number of simultaneous clients allowed }
+          matches: { value: "^[0-9]+$" }
+        - match: { variable_name: autocommit }
+          engine: mariadb
+          values: { value: "ON", scope: session, data_type: boolean, allowed_values: "OFF,ON", source: compile-time }
+        - match: { variable_name: version }
+          engine: mariadb
+          values: { scope: global, changeable: read_only, data_type: string }
+        - match: { variable_name: warning_count }
+          engine: mariadb
+          values: { scope: session_only, changeable: read_only, reset_value: null }
+        - match: { variable_name: port }
+          engine: mariadb
+          values: { changeable: restart, value: "3306" }
+        # PostgreSQL
+        - match: { variable_name: work_mem }
+          engine: postgresql
+          values: { value: "8192", reset_value: "4096", default_value: "4096", pending_value: null, unit: kB, scope: session, changeable: session, data_type: integer, min_value: "64", source: session }
+          matches: { category: "^Resource Usage" }
+        - match: { variable_name: max_connections }
+          engine: postgresql
+          values: { scope: global, changeable: restart, source: configuration file }
+        - match: { variable_name: server_version }
+          engine: postgresql
+          values: { changeable: read_only, data_type: string }
+        - match: { variable_name: log_min_duration_statement }
+          engine: postgresql
+          values: { changeable: superuser, unit: ms }
+        - match: { variable_name: checkpoint_timeout }
+          engine: postgresql
+          values: { scope: global, changeable: reload, unit: s }
+        - match: { variable_name: client_min_messages }
+          engine: postgresql
+          values: { data_type: enum }
+          matches: { allowed_values: "(^|,)notice(,|$)" }
+        # SQL Server
+        - match: { variable_name: show advanced options }
+          engine: sqlserver
+          values: { value: "0", pending_value: null, scope: global, changeable: global, data_type: integer, min_value: "0", max_value: "1", category: server configuration }
+        - match: { variable_name: max degree of parallelism }
+          engine: sqlserver
+          values: { category: server configuration (advanced) }
+        - match: { variable_name: MAXDOP }
+          engine: sqlserver
+          values: { value: "0", default_value: "0", scope: database, category: database scoped configuration }
+        - match: { variable_name: COMPATIBILITY_LEVEL }
+          engine: sqlserver
+          values: { scope: database, data_type: integer, category: database option }
+          matches: { value: "^1[0-9]0$" }
+        - match: { variable_name: NOCOUNT }
+          engine: sqlserver
+          values: { value: "ON", scope: session, changeable: session, data_type: boolean, category: session option }
+        - match: { variable_name: ANSI_NULLS }
+          engine: sqlserver
+          values: { value: "ON" }
+        - match: { variable_name: XACT_ABORT }
+          engine: sqlserver
+          values: { value: "OFF" }
+        - match: { variable_name: TRANSACTION ISOLATION LEVEL }
+          engine: sqlserver
+          values: { value: READ COMMITTED, data_type: enum }
+        - match: { variable_name: LOCK_TIMEOUT }
+          engine: sqlserver
+          values: { value: "-1" }
+        # SQLite
+        - match: { variable_name: foreign_keys }
+          engine: sqlite
+          values: { value: "1", scope: session, changeable: session, data_type: boolean, reset_value: null }
+        - match: { variable_name: page_size }
+          engine: sqlite
+          values: { value: "4096", scope: database }
+        - match: { variable_name: page_count }
+          engine: sqlite
+          values: { changeable: read_only }
+        - match: { variable_name: encoding }
+          engine: sqlite
+          values: { value: UTF-8 }
+        - { match: { variable_name: trusted_schema }, engine: sqlite, until: "3.34", count: 0 }
+        - { match: { variable_name: trusted_schema }, engine: sqlite, since: "3.34", values: { value: "1" } }
+        # Manticore / Sphinx
+        - match: { variable_name: autocommit }
+          engine: manticore
+          values: { value: "1", scope: null, reset_value: null }
+        - match: { variable_name: collation_connection }
+          engine: manticore
+          values: { value: libc_ci }
+        - match: { variable_name: autocommit }
+          engine: sphinx
+          values: { value: "1" }
+        - match: { variable_name: collation_connection }
+          engine: sphinx
+          values: { value: libc_ci }

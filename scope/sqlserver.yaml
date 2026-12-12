@@ -120,8 +120,8 @@ rules:
     status: planned
     roadmap: query.optimizer-hints
   - match: ["opt:database scoped configuration: *"]
-    status: planned
-    roadmap: introspection.server-variables
+    status: covered
+    specs: ["query:introspection.server-variables"]
 
   # --- reference pages: specs that exist ---------------------------------------------------------------
   - match: ["docs:statements: CREATE INDEX"]
@@ -344,15 +344,18 @@ rules:
   - match: ["docs:language-elements: USE"]
     status: planned
     roadmap: session.use-schema
+  - match: ["opt:sp_configure: *", "docs:database-console-commands: DBCC USEROPTIONS"]
+    status: covered
+    specs: ["query:introspection.server-variables"]
   - match: ["docs:statements: SET *", "docs:statements: STATEMENTS", "docs:statements: SET STATEMENTS",
-            "docs:database-console-commands: DBCC USEROPTIONS", "opt:SET LANGUAGE: *"]
+            "opt:SET LANGUAGE: *"]
     status: planned
-    roadmap: introspection.server-variables
+    roadmap: session.set-variable
     reason: "Session SET options (ANSI_NULLS, QUOTED_IDENTIFIER, DATEFORMAT, LANGUAGE, NOCOUNT, ...): they change how a session parses and returns data."
-  - match: ["opt:sp_configure: *", "docs:language-elements: RECONFIGURE", "docs:statements: ALTER SERVER CONFIGURATION",
+  - match: ["docs:language-elements: RECONFIGURE", "docs:statements: ALTER SERVER CONFIGURATION",
             "docs:statements: ALTER DATABASE SCOPED CONFIGURATION"]
     status: planned
-    roadmap: introspection.server-variables
+    roadmap: session.set-variable
   - match: ["docs:database-console-commands: DBCC CHECK*", "docs:database-console-commands: DBCC SHRINK*",
             "docs:database-console-commands: DBCC DBREINDEX", "docs:database-console-commands: DBCC INDEXDEFRAG",
             "docs:database-console-commands: DBCC UPDATEUSAGE", "docs:database-console-commands: DBCC CLEANTABLE",

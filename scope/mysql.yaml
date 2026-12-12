@@ -320,15 +320,21 @@ rules:
   - match: ["sql:show_collation_stmt: *", "sql:show_param: COLLATION *", "help:Administration: SHOW COLLATION"]
     status: covered
     specs: ["query:introspection.list-collations"]
+  - match: ["sql:show_variables_stmt: *", "help:Administration: SHOW VARIABLES"]
+    status: covered
+    specs: ["query:introspection.server-variables"]
+  - match: ["sql:show_status_stmt: *", "help:Administration: SHOW STATUS"]
+    status: out-of-scope
+    reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *", "sql:option_type: *",
             "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:opt_set_var_ident_type: *", "sql:internal_variable_name: *",
             "sql:set_expr_or_default: *", "sql:rvalue_system*", "sql:opt_rvalue_system_variable_type: *", "sql:persisted_variable_ident: *",
-            "sql:lvalue_variable: *", "sql:show_variables_stmt: *", "sql:show_status_stmt: *",
+            "sql:lvalue_variable: *",
             "sql:reset: RESET PERSIST *",
-            "help:Administration: SET", "help:Administration: SHOW VARIABLES", "help:Administration: SHOW STATUS",
+            "help:Administration: SET",
             "help:Administration: RESET PERSIST"]
     status: planned
-    roadmap: introspection.server-variables
+    roadmap: session.set-variable
   - match: ["sql:savepoint: *", "sql:release: *", "sql:rollback: ROLLBACK <opt_work> TO *", "sql:opt_savepoint: *",
             "help:Transactions: *SAVEPOINT"]
     status: covered

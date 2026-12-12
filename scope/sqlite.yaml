@@ -169,7 +169,7 @@ rules:
     status: covered
     specs: ["syntax:transactions.control"]
   - match: ["opt:PRAGMA: TABLE_INFO", "opt:PRAGMA: TABLE_XINFO", "opt:PRAGMA: INDEX_LIST", "opt:PRAGMA: INDEX_XINFO",
-            "opt:PRAGMA: FOREIGN_KEY_LIST", "opt:PRAGMA: FOREIGN_KEYS", "opt:PRAGMA: DATABASE_LIST", "opt:PRAGMA: ENCODING",
+            "opt:PRAGMA: FOREIGN_KEY_LIST", "opt:PRAGMA: DATABASE_LIST", "opt:PRAGMA: ENCODING",
             "opt:PRAGMA: TABLE_LIST"]
     status: covered
     specs: ["query:introspection.list-columns", "query:introspection.list-indexes", "query:introspection.list-constraints",
@@ -188,9 +188,12 @@ rules:
   - match: ["opt:PRAGMA: FUNCTION_LIST", "opt:PRAGMA: MODULE_LIST"]
     status: planned
     roadmap: lexical.functions
+  - match: ["opt:PRAGMA: APPLICATION_ID", "opt:PRAGMA: AUTO_VACUUM", "opt:PRAGMA: AUTOMATIC_INDEX", "opt:PRAGMA: BUSY_TIMEOUT", "opt:PRAGMA: CACHE_SIZE", "opt:PRAGMA: CACHE_SPILL", "opt:PRAGMA: CELL_SIZE_CHECK", "opt:PRAGMA: CHECKPOINT_FULLFSYNC", "opt:PRAGMA: DATA_VERSION", "opt:PRAGMA: DEFER_FOREIGN_KEYS", "opt:PRAGMA: FREELIST_COUNT", "opt:PRAGMA: FULLFSYNC", "opt:PRAGMA: IGNORE_CHECK_CONSTRAINTS", "opt:PRAGMA: JOURNAL_MODE", "opt:PRAGMA: JOURNAL_SIZE_LIMIT", "opt:PRAGMA: LEGACY_ALTER_TABLE", "opt:PRAGMA: LOCKING_MODE", "opt:PRAGMA: MAX_PAGE_COUNT", "opt:PRAGMA: PAGE_COUNT", "opt:PRAGMA: PAGE_SIZE", "opt:PRAGMA: QUERY_ONLY", "opt:PRAGMA: RECURSIVE_TRIGGERS", "opt:PRAGMA: REVERSE_UNORDERED_SELECTS", "opt:PRAGMA: SCHEMA_VERSION", "opt:PRAGMA: SECURE_DELETE", "opt:PRAGMA: SOFT_HEAP_LIMIT", "opt:PRAGMA: SYNCHRONOUS", "opt:PRAGMA: TEMP_STORE", "opt:PRAGMA: THREADS", "opt:PRAGMA: USER_VERSION", "opt:PRAGMA: ANALYSIS_LIMIT", "opt:PRAGMA: HARD_HEAP_LIMIT", "opt:PRAGMA: TRUSTED_SCHEMA"]
+    status: covered
+    specs: ["query:introspection.server-variables"]
   - match: ["sql:cmd: PRAGMA *", "sql:nmnum: *", "opt:PRAGMA: *", "docs:SQL language: PRAGMA"]
     status: planned
-    roadmap: introspection.server-variables
+    roadmap: session.set-variable
     reason: "PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...)."
   - match: ["sql:cmd: ATTACH *", "sql:cmd: DETACH *", "sql:database_kw_opt: *", "sql:key_opt: *", "docs:SQL language: ATTACH DATABASE",
             "docs:SQL language: DETACH DATABASE"]

@@ -425,12 +425,15 @@ rules:
             "docs:SQL Commands: ROLLBACK", "docs:SQL Commands: START TRANSACTION", "docs:SQL Commands: LOCK", "docs:SQL Commands: SET CONSTRAINTS"]
     status: covered
     specs: ["syntax:transactions.control"]
-  - match: ["sql:VariableSetStmt: *", "sql:VariableResetStmt: *", "sql:VariableShowStmt: *", "sql:set_rest*", "sql:generic_set: *",
+  - match: ["sql:VariableShowStmt: *", "docs:SQL Commands: SHOW"]
+    status: covered
+    specs: ["query:introspection.server-variables"]
+  - match: ["sql:VariableSetStmt: *", "sql:VariableResetStmt: *", "sql:set_rest*", "sql:generic_set: *",
             "sql:generic_reset: *", "sql:reset_rest: *", "sql:SetResetClause: *", "sql:var_name: *", "sql:zone_value: *", "sql:opt_encoding: *",
             "sql:opt_boolean_or_string: *", "sql:AlterSystemStmt: *", "sql:opt_default: *", "sql:opt_equal: *",
-            "docs:SQL Commands: SET", "docs:SQL Commands: RESET", "docs:SQL Commands: SHOW", "docs:SQL Commands: ALTER SYSTEM"]
+            "docs:SQL Commands: SET", "docs:SQL Commands: RESET", "docs:SQL Commands: ALTER SYSTEM"]
     status: planned
-    roadmap: introspection.server-variables
+    roadmap: session.set-variable
   - match: ["sql:VacuumStmt: *", "sql:vacuum_option_elem: *", "sql:AnalyzeStmt: *", "sql:analyze_option_elem: *", "sql:opt_freeze: *",
             "sql:opt_full: *", "sql:ClusterStmt: *", "sql:cluster_index_specification: *", "sql:ReindexStmt: *", "sql:reindex_*",
             "sql:opt_reindex_option_list: *", "docs:SQL Commands: VACUUM", "docs:SQL Commands: ANALYZE", "docs:SQL Commands: CLUSTER",

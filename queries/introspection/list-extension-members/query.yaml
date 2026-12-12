@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../../schemas/query.schema.json
+id: introspection.list-extension-members
+title: List the objects that belong to an extension
+parameters:
+  - { name: extension, type: string }
+result:
+  order: object_type, identity
+  columns:
+    - { name: extension_name, type: string, nullable: false }
+    - name: object_type
+      type: string
+      nullable: false
+      description: "Object kind as PostgreSQL names it (pg_identify_object): function, type, operator, cast, operator class, operator family, table, view, sequence, ..."
+    - { name: schema_name, type: string, nullable: true, description: "NULL for objects outside schemas (casts, ...)." }
+    - { name: object_name, type: string, nullable: true, description: "Unqualified name; NULL where the name is not unique on its own (functions and operators with their arguments, casts)." }
+    - { name: identity, type: string, nullable: false, description: "Unique, schema-qualified identity (public.earth_box(public.earth,double precision), public.earth[])." }
+    - { name: is_config_table, type: boolean, nullable: false, description: "A table the extension marked as configuration (pg_extension_config_dump): its rows belong to the user and are dumped, unlike the other members." }
+variants:
+  - engine: postgresql
+    since: "11"
+    file: postgresql.sql
+    notes:
+      - "Members are the objects with a pg_depend entry of type 'e' on the extension (created by its script, or added with ALTER EXTENSION ... ADD); objects created later by the user in the same schema are not members. A member cannot be dropped on its own."
+      - "Since 17 the array type of each member type is a member too (earthdistance: public.earth and public.earth[]; 11 - 16: only public.earth)."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/extend-extensions.html" }]
+
+not_applicable:
+  mysql: "No extensions."
+  mariadb: "No extensions."
+  sqlserver: "No extensions."
+  sqlite: "No extensions recorded in the database."
+  manticore: "No extensions."
+  sphinx: "No extensions."

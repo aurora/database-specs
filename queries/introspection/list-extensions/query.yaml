@@ -7,11 +7,14 @@ result:
   columns:
     - { name: extension_name, type: string, nullable: false }
     - { name: installed_version, type: string, nullable: true, description: "Version installed in the current database; NULL = available but not installed." }
-    - { name: default_version, type: string, nullable: true, description: "Version CREATE EXTENSION installs without VERSION (from the control file on the server); NULL if the extension is installed but its files are gone. An update exists when it differs from installed_version (ALTER EXTENSION ... UPDATE)." }
+    - { name: default_version, type: string, nullable: true, description: "Version CREATE EXTENSION installs without VERSION (from the control file on the server); NULL if the extension is installed but its files are gone (or, on 18, outside extension_control_path)." }
+    - { name: update_available, type: boolean, nullable: true, description: "Installed and an update path from installed_version to default_version exists (ALTER EXTENSION ... UPDATE works); a different default_version alone does not mean that. NULL when not installed or the files are gone." }
     - { name: schema_name, type: string, nullable: true, description: "Schema of the extension's objects; NULL when not installed." }
-    - { name: is_relocatable, type: boolean, nullable: true, description: "Can be moved with ALTER EXTENSION ... SET SCHEMA (of the installed version, else of the default version)." }
-    - { name: requires_superuser, type: boolean, nullable: true, description: "Only a superuser may install it (unless trusted)." }
-    - { name: is_trusted, type: boolean, nullable: true, description: "Trusted extensions can be installed by users with CREATE privilege on the database (since 13); NULL before 13." }
+    - { name: fixed_schema, type: string, nullable: true, description: "The schema the control file prescribes (plpgsql: pg_catalog); NULL when the extension may go into any schema." }
+    - { name: is_relocatable, type: boolean, nullable: true, description: "Can be moved with ALTER EXTENSION ... SET SCHEMA (installed: pg_extension, else the default version's control file)." }
+    - { name: requires_superuser, type: boolean, nullable: true, description: "Only a superuser may install it (unless trusted). From the installed version's control data, else the default version's (when the installed version is no longer shipped, e.g. after pg_upgrade); NULL when the files are gone." }
+    - { name: is_trusted, type: boolean, nullable: true, description: "Trusted extensions can be installed by users with CREATE privilege on the database, who then own them (since 13); NULL before 13 and when the files are gone." }
+    - { name: requires, type: string, nullable: true, description: "Extensions it needs, comma-separated (earthdistance: cube; CREATE EXTENSION ... CASCADE installs them); NULL for none." }
     - { name: owner, type: string, nullable: true, description: "NULL when not installed." }
     - { name: comment, type: string, nullable: true, description: "Installed: the extension's comment (COMMENT ON EXTENSION, initially from the control file); otherwise the control file's comment." }
 variants:
@@ -20,18 +23,21 @@ variants:
     until: "13"
     file: postgresql.sql
     notes:
+      - "The objects an extension created (functions, types, operators, casts, config tables, ...) appear in the other lists (list-routines, list-types, list-tables, ...) like any others; introspection.list-extension-members names them, so a client can group them, keep them out of a DDL export and know that DROP fails on them (DROP EXTENSION / ALTER EXTENSION ... DROP)."
       - "Extensions are per database: installed_version describes the current database, the available list the server's files (the official Docker image has about 45 contrib extensions, only plpgsql installed). pg_available_extension_versions has no trusted column before 13, so is_trusted is NULL."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/view-pg-available-extensions.html" }]
   - engine: postgresql
     since: "13"
     file: postgresql-13.sql
-    notes: ["As before, plus is_trusted (trusted extensions, new in 13)."]
+    notes:
+      - "As before, plus is_trusted (trusted extensions, new in 13; plpgsql changed from superuser = false to superuser + trusted)."
+      - "18: the available list comes from the directories in extension_control_path (a session setting); an installed extension whose control file is not on that path looks like one whose files are gone (default_version NULL)."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/view-pg-available-extension-versions.html" }]
 
 not_applicable:
   mysql: "No extensions; plugins and components are server-wide (INFORMATION_SCHEMA.PLUGINS, mysql.component) and not part of a schema."
   mariadb: "No extensions; plugins are server-wide (INFORMATION_SCHEMA.PLUGINS)."
-  sqlserver: "No extensions."
+  sqlserver: "No extensions; the nearest equivalent, CLR assemblies (sys.assemblies), is not described."
   sqlite: "Loadable extensions are loaded per connection by the application (sqlite3_load_extension); the database records none."
   manticore: "No extensions; UDF plugins are listed by SHOW PLUGINS."
   sphinx: "No extensions; UDF plugins only."

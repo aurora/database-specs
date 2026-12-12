@@ -2,7 +2,8 @@
 id: introspection-extensions
 description: >
   Installed and available PostgreSQL extensions: plpgsql (installed by default), pg_trgm installed into its own schema,
-  hstore installed in an older version with a comment, citext only available.
+  hstore installed in an older version with a comment, earthdistance installed with CASCADE (requires cube), citext
+  only available; the members of earthdistance.
 engines: [postgresql]
 
 setup:
@@ -11,9 +12,12 @@ setup:
     - CREATE EXTENSION pg_trgm WITH SCHEMA ext_x
     - CREATE EXTENSION hstore VERSION '1.4'
     - COMMENT ON EXTENSION hstore IS 'kv pairs'
+    - CREATE EXTENSION earthdistance CASCADE
 cleanup:
   postgresql:
     - DROP EXTENSION IF EXISTS hstore
+    - DROP EXTENSION IF EXISTS earthdistance
+    - DROP EXTENSION IF EXISTS cube
     - DROP EXTENSION IF EXISTS pg_trgm
     - DROP SCHEMA IF EXISTS ext_x
 
@@ -23,13 +27,19 @@ steps:
     expect:
       rows:
         - match: { extension_name: plpgsql }
-          values: { installed_version: "1.0", default_version: "1.0", schema_name: pg_catalog, is_relocatable: false, owner: postgres, comment: PL/pgSQL procedural language }
+          values: { installed_version: "1.0", default_version: "1.0", update_available: false, schema_name: pg_catalog, fixed_schema: pg_catalog, is_relocatable: false, requires: null, owner: postgres, comment: PL/pgSQL procedural language }
+        - match: { extension_name: plpgsql }
+          until: "13"
+          values: { requires_superuser: false, is_trusted: null }
+        - match: { extension_name: plpgsql }
+          since: "13"
+          values: { requires_superuser: true, is_trusted: true }
         - match: { extension_name: pg_trgm }
           values: { schema_name: ext_x, is_relocatable: true, owner: postgres }
-          matches: { installed_version: "^1\\.[0-9]$" }
+          matches: { installed_version: "^1\\.[0-9]+$" }
         - match: { extension_name: hstore }
-          values: { installed_version: "1.4", schema_name: public, is_relocatable: true, requires_superuser: true, comment: kv pairs }
-          matches: { default_version: "^1\\.[5-9]$" }
+          values: { installed_version: "1.4", update_available: true, schema_name: public, fixed_schema: null, is_relocatable: true, requires_superuser: true, comment: kv pairs }
+          matches: { default_version: "^1\\.([5-9]|[1-9][0-9])$" }
         - match: { extension_name: hstore }
           until: "13"
           values: { is_trusted: null }
@@ -37,4 +47,30 @@ steps:
           since: "13"
           values: { is_trusted: true }
         - match: { extension_name: citext }
-          values: { installed_version: null, schema_name: null, owner: null, comment: data type for case-insensitive character strings }
+          values: { installed_version: null, update_available: null, schema_name: null, owner: null, comment: data type for case-insensitive character strings }
+          matches: { default_version: "^1\\.[0-9]+$" }
+        - match: { extension_name: earthdistance }
+          values: { requires: cube, schema_name: public }
+        - match: { extension_name: earthdistance }
+          since: "13"
+          values: { is_trusted: false }
+        - match: { extension_name: cube }
+          values: { schema_name: public, requires: null }
+          matches: { installed_version: "^1\\.[0-9]+$" }
+
+  - query: introspection.list-extension-members
+    params: { extension: earthdistance }
+    expect:
+      rows:
+        - match: { identity: public.earth }
+          values: { extension_name: earthdistance, object_type: type, schema_name: public, object_name: earth, is_config_table: false }
+        - match: { identity: "public.ll_to_earth(double precision,double precision)" }
+          values: { object_type: function, schema_name: public, object_name: null }
+        - match: { object_type: operator }
+          values: { identity: "public.<@>(pg_catalog.point,pg_catalog.point)" }
+        - match: { identity: "public.earth[]" }
+          until: "17"
+          count: 0
+        - match: { identity: "public.earth[]" }
+          since: "17"
+          values: { object_type: type, object_name: _earth }

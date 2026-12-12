@@ -347,6 +347,18 @@ rules:
   - match: ["sql:json_*", "func:JSON*", "func:TO_JSON*", "func:ROW_TO_JSON", "func:ARRAY_TO_JSON"]
     status: planned
     roadmap: query.json
+  - match: ["func:PG_AVAILABLE_EXTENSIONS", "func:PG_AVAILABLE_EXTENSION_VERSIONS", "func:PG_EXTENSION_UPDATE_PATHS"]
+    status: covered
+    specs: ["query:introspection.list-extensions"]
+  - match: ["func:PG_EXTENSION_CONFIG_DUMP"]
+    status: covered
+    specs: ["query:introspection.list-extension-members"]
+  - match: ["func:BINARY_UPGRADE_*"]
+    status: out-of-scope
+    reason: "pg_upgrade internals, callable only in binary-upgrade mode."
+  - match: ["func:PG_GET_LOADED_MODULES"]
+    status: out-of-scope
+    reason: "Server administration: the shared libraries loaded into the backend (18+), not a client feature."
   - match: ["sql:func_application: *", "sql:func_expr_common_subexpr: *", "sql:extract_list: *", "sql:overlay_*", "sql:position_list: *",
             "sql:substr_*", "sql:trim_list: *", "sql:unicode_normal_form: *", "sql:within_group_clause: *", "sql:xml*", "sql:document_or_content: *",
             "sql:opt_xml_root_standalone: *", "sql:func_table: *", "sql:func_alias_clause: *", "sql:opt_ordinality: *", "sql:opt_col_def_list: *",

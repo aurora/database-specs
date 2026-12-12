@@ -138,6 +138,12 @@ rules:
   - match: ["sql:show_param: CREATE TRIGGER *"]
     status: covered
     specs: ["operation:introspection.trigger-ddl"]
+  - match: ["sql:show_param: CREATE EVENT *", "help:Administration: SHOW CREATE EVENT"]
+    status: covered
+    specs: ["operation:introspection.event-ddl"]
+  - match: ["sql:show_param: EVENTS *", "help:Administration: SHOW EVENTS"]
+    status: covered
+    specs: ["query:introspection.list-events"]
   - match: ["sql:show_param: *REPLICA*", "sql:show_param: *SLAVE*", "sql:show_param: BINLOG *", "sql:show_param: RELAYLOG *",
             "sql:show_param: MASTER STATUS", "sql:show_param: BINARY LOG STATUS", "sql:show_param: <master_or_binary> LOGS",
             "sql:show_param: CREATE SERVER *"]
@@ -492,9 +498,6 @@ rules:
   - match: ["sql:event_tail: *", "sql:ev_*", "sql:opt_ev_*", "sql:drop: DROP EVENT *", "help:Data Definition: *EVENT"]
     status: planned
     roadmap: ddl.create-event
-  - match: ["help:Administration: SHOW EVENTS", "help:Administration: SHOW CREATE EVENT"]
-    status: covered
-    specs: ["query:introspection.list-events"]
 
   # --- planned: stored programs -----------------------------------------------------------------------
   - match: ["sql:sp_*", "sql:drop: DROP FUNCTION *", "sql:drop: DROP PROCEDURE *", "sql:alter: ALTER FUNCTION *",

@@ -98,6 +98,12 @@ rules:
   - match: ["sql:show_create_trigger_stmt: *", "help:Administration: SHOW CREATE TRIGGER"]
     status: covered
     specs: ["operation:introspection.trigger-ddl"]
+  - match: ["sql:show_create_event_stmt: *", "sql:show_param: CREATE EVENT *", "help:Administration: SHOW CREATE EVENT"]
+    status: covered
+    specs: ["operation:introspection.event-ddl"]
+  - match: ["sql:show_events_stmt: *", "sql:show_param: EVENTS *", "help:Administration: SHOW EVENTS"]
+    status: covered
+    specs: ["query:introspection.list-events"]
   - match: ["sql:explainable_stmt: FOR CONNECTION *", "sql:explainable_command: FOR CONNECTION *", "sql:opt_explain_into: *",
             "sql:opt_explain_for_schema: *"]
     status: open
@@ -191,10 +197,6 @@ rules:
             "sql:alter: ALTER <definer_opt> EVENT *", "help:Data Definition: *EVENT"]
     status: planned
     roadmap: ddl.create-event
-  - match: ["sql:show_events_stmt: *", "sql:show_create_event_stmt: *", "help:Administration: SHOW EVENTS",
-            "help:Administration: SHOW CREATE EVENT"]
-    status: covered
-    specs: ["query:introspection.list-events"]
 
   # --- planned: stored programs -----------------------------------------------------------------------
   - match: ["sql:sp_*", "sql:sf_tail: *", "sql:stored_routine_body: *", "sql:lib_chistic: *", "sql:alter_function_stmt: *",

@@ -8,14 +8,14 @@ result:
   columns:
     - { name: schema_name, type: string, nullable: false }
     - { name: event_name, type: string, nullable: false }
-    - { name: definer, type: string, nullable: false, description: "user@host the event runs as." }
-    - { name: time_zone, type: string, nullable: false, description: "Session time zone at creation (SYSTEM, +01:00, a named zone); execute_at / starts / ends / last_executed are in this zone." }
+    - { name: definer, type: string, nullable: false, description: "user@host the event runs as, unquoted; split at the last @ (MariaDB: a role has an empty host, role@)." }
+    - { name: time_zone, type: string, nullable: false, description: "Session time zone at creation (SYSTEM, +01:00, a named zone); execute_at / starts / ends / last_executed are in this zone (MySQL 8.0.12 - 8.0.18: last_executed in UTC, see the note)." }
     - { name: event_type, type: string, nullable: false, enum: [one_time, recurring] }
     - { name: execute_at, type: string, nullable: true, description: "One-time events: the point in time, 'YYYY-MM-DD HH:MM:SS'. NULL for recurring events." }
     - name: interval_value
       type: string
       nullable: true
-      description: "Recurring events: the EVERY quantity as written, without quotes ('2', '1:30'); see the MySQL 8.0.12 - 8.0.15 note. NULL for one-time events."
+      description: "Recurring events: the EVERY quantity as the server stores it, without quotes: leading zeros dropped and carried over ('1 2:03' DAY_MINUTE is '1 2:3', '0:90' HOUR_MINUTE is '1:30'), fractions rounded (1.5 HOUR is '2'). NULL for one-time events."
     - { name: interval_field, type: string, nullable: true, description: "Recurring events: the unit in upper case (HOUR, DAY, HOUR_MINUTE, ...). NULL for one-time events." }
     - { name: starts, type: string, nullable: true, description: "Recurring events: first execution, 'YYYY-MM-DD HH:MM:SS'; without STARTS the creation time. NULL for one-time events." }
     - { name: ends, type: string, nullable: true, description: "Recurring events: ENDS, or NULL." }
@@ -28,19 +28,38 @@ result:
 variants:
   - engine: mysql
     since: "5.6"
+    until: "8.0"
     file: mysql.sql
     notes:
       - "information_schema.EVENTS lists the events the user may see (EVENT privilege on the schema). The scheduler itself is off by default on 5.7 and older (event_scheduler = OFF) and on by default since 8.0; it is a server variable, not a property of the event."
+      - "The scheduler is OFF by default up to 5.7: events whose time has passed stay in the catalog (they are dropped only when the scheduler runs them), see introspection.event-ddl."
       - "STATUS is SLAVESIDE_DISABLED up to 8.0 (observed 8.0.22, 8.0.46) and REPLICA_SIDE_DISABLED since 8.2 (observed 8.2.0, 8.4.13, 9.0.1; no 8.1 image); both map to replica_side_disabled. DISABLE ON REPLICA is accepted since 8.2 as well (8.0.22: syntax error)."
-      - "Composite intervals are stored quoted (INTERVAL_VALUE '1:30'); the quotes are removed. 8.0 before 8.0.16 reports the interval as a number of the smallest unit instead (EVERY '1:30' HOUR_MINUTE gives '90'; observed 8.0.12 - 8.0.15, 8.0.16 gives '1:30' again; no image before 8.0.12); SHOW CREATE EVENT shows '1:30' on all versions."
-      - "AT / STARTS / ENDS are TIMESTAMP values: on 5.6 a date after 2038-01-19 is error 1525 (Incorrect AT value); 8.0 accepts 2099."
+      - "Composite intervals are stored quoted (INTERVAL_VALUE '1:30'); the quotes are removed."
+      - "AT / STARTS / ENDS after 2038-01-19 03:14:07 are rejected up to 8.0.22 (AT: error 1525 Incorrect AT value, ENDS: error 1543; observed 5.6.51, 5.7.44, 8.0.12, 8.0.15, 8.0.22) and accepted since 8.0.30 (observed 8.0.30 - 9.7.4; no image in between)."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-events-table.html" }]
+  - engine: mysql
+    since: "8.0"
+    until: "8.0.16"
+    file: mysql-8.0.sql
+    notes:
+      - "INTERVAL_VALUE is a number of the smallest unit here (EVERY '1:30' HOUR_MINUTE gives 90, 2 QUARTER gives 6 months, 3 WEEK gives 21 days; observed 8.0.12 - 8.0.15, 8.0.16 stores the written form again; no image before 8.0.12). The variant rebuilds the written form from it, so interval_value means the same as on other versions. SHOW CREATE EVENT shows the written form on all versions."
+      - "last_executed is in UTC, not in the event's time zone (observed 8.0.12 - 8.0.18; 8.0.19 fixed)."
+      - "Otherwise as the 5.6 variant (TIMESTAMP range up to 2038, SLAVESIDE_DISABLED)."
+    sources: [{ evidence: tested }]
+  - engine: mysql
+    since: "8.0.16"
+    file: mysql.sql
+    notes:
+      - "As 5.6. last_executed is in UTC up to 8.0.18 (observed 8.0.16 - 8.0.18; 8.0.19 uses the event's time zone)."
+      - "STATUS is REPLICA_SIDE_DISABLED since 8.2 (SLAVESIDE_DISABLED in 8.0); both map to replica_side_disabled. Dates after 2038 are accepted since 8.0.30 (8.0.22: errors 1525 / 1543)."
+    sources: [{ evidence: tested }]
   - engine: mariadb
     since: "10.3"
     file: mysql.sql
     notes:
-      - "As MySQL; STATUS is SLAVESIDE_DISABLED (observed 10.3.39, 12.3.3). event_scheduler is OFF by default."
-      - "10.3: AT after 2038 is error 1525 (TIMESTAMP range); 12.3 accepts 2099."
+      - "As MySQL; STATUS is SLAVESIDE_DISABLED (observed 10.3.39, 12.3.3), also for events created with DISABLE ON REPLICA (accepted since 10.5). event_scheduler is OFF by default, so events whose time has passed stay in the catalog."
+      - "AT after 2038-01-19 03:14:07 is error 1525, ENDS error 1543, up to 11.4 (observed 10.3.39 - 11.4.13); accepted since 11.5 (observed 11.5.2, 12.3.3)."
+      - "A role as definer is reported as role@ (empty host)."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-events-table/" }]
 
 not_applicable:

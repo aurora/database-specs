@@ -11,14 +11,17 @@ implementations:
       result_column: 4
       caveats:
         - "Column 4 is the statement incl. DEFINER, the schedule with explicit STARTS (the creation time when none was given), ON COMPLETION, the status and the comment. Columns 2 and 3 are the event's sql_mode and time_zone: the statement does not carry them, so set both in the session before re-running it, otherwise the event gets the current ones."
-        - "8.2+ writes DISABLE ON REPLICA for a replica-side disabled event, which 8.0 and MariaDB do not parse (they write DISABLE ON SLAVE)."
+        - "An event whose AT (one-time) or ENDS (recurring) has passed and that is ON COMPLETION NOT PRESERVE is dropped right after re-creation (Note 1588, no error). Such events stay in the catalog while they are disabled or the scheduler is off (the default up to 5.7 and on MariaDB), and the statement looks like that of any enabled event. To keep the event, rewrite it to ON COMPLETION PRESERVE (which changes the event) or report it as not re-creatable (observed on 5.6.51 - 9.7.4 and MariaDB 10.4 - 11.4)."
+        - "With NO_BACKSLASH_ESCAPES in the event's sql_mode the COMMENT is still written with backslash escapes ('a\\\\b' for a\\b) while the body is written as stored: undo the escapes in the comment before re-running the statement under that sql_mode, otherwise the comment gets doubled backslashes."
+        - "A BEGIN ... END body contains ';': execute the statement as one statement, never split it on ';'. Re-running it with another user's DEFINER needs SET_USER_ID / SUPER (documented, not tested). Columns 5 and 6 (character_set_client, collation_connection) are the client character set of the creation; whether they matter for non-ASCII bodies is not tested."
+        - "8.2+ writes DISABLE ON REPLICA for a replica-side disabled event, which MySQL 8.0 and older and MariaDB before 10.5 do not parse (they write DISABLE ON SLAVE)."
       sources: [{ evidence: tested }]
   mariadb:
     - status: supported
       template: "SHOW CREATE EVENT {{event}}"
       requires: [event]
       result_column: 4
-      caveats: ["As MySQL (DISABLE ON SLAVE)."]
+      caveats: ["As MySQL. Writes DISABLE ON SLAVE; DISABLE ON REPLICA is accepted as input since 10.5 (observed 10.5.29 - 12.3.3; 10.3, 10.4: syntax error)."]
       sources: [{ evidence: tested }]
   postgresql:
     - status: unsupported

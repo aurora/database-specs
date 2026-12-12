@@ -21,7 +21,7 @@ rules:
   - match: ["kw:ADDDATE", "kw:ADD_MONTHS", "kw:BIT_AND", "kw:BIT_OR", "kw:BIT_XOR", "kw:CAST", "kw:COUNT", "kw:DATE_ADD", "kw:DATE_SUB",
             "kw:EXTRACT", "kw:GROUP_CONCAT", "kw:JSON_ARRAYAGG", "kw:JSON_OBJECTAGG", "kw:MAX", "kw:MID", "kw:MIN",
             "kw:POSITION", "kw:STD", "kw:STDDEV_SAMP", "kw:ST_COLLECT", "kw:SUBDATE", "kw:SUM", "kw:SYSDATE", "kw:TRIM",
-            "kw:VARIANCE", "kw:VAR_SAMP"]
+            "kw:VARIANCE", "kw:VAR_SAMP", "kw:TO_DATE"]
     status: planned
     roadmap: lexical.functions
     reason: "Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS."
@@ -213,7 +213,7 @@ rules:
             "sql:column_default_non_parenthesized_expr: LASTVAL *", "sql:column_default_non_parenthesized_expr: PREVIOUS VALUE FOR *",
             "sql:column_default_non_parenthesized_expr: SETVAL *", "help:Sequences: *", "help:Contents: *SEQUENCE",
             "help:Contents: Sequence*", "help:Contents: NEXT*", "help:Contents: LASTVAL", "help:Contents: PREVIOUS VALUE FOR",
-            "help:Contents: SETVAL"]
+            "help:Contents: SETVAL", "help:Contents: SEQUENCE Functions"]
     status: covered
     specs: ["capability:schema.sequences", "query:introspection.list-sequences"]
   - match: ["sql:create: <create_or_replace> <opt_unique> INDEX *", "sql:create: <create_or_replace> INDEX *",
@@ -257,7 +257,7 @@ rules:
             "sql:case_stmt_specification: *", "sql:loop_body: *", "sql:while_body: *", "sql:repeat_body: *", "sql:for_loop_statements: *",
             "sql:opt_sp_for_loop_direction: *", "sql:opt_parenthesized_cursor_*", "sql:plsql_cursor_attr: *", "sql:RETURN_ALLMODES_SYM: *",
             "sql:row_type_body: *", "sql:unit_type_decl: *", "sql:opt_aggregate: *", "sql:keyword_sp_*", "sql:keyword_label: *",
-            "sql:keyword_func_sp_var_not_label: *", "sql:when_list_opt_else: *",
+            "sql:keyword_func_sp_var_not_label: *", "sql:when_list_opt_else: *", "sql:fetch_statement_source: *", "sql:open_for: *",
             "help:Data Definition: *PACKAGE*", "help:Contents: BEGIN END", "help:Contents: CASE Statement", "help:Contents: CLOSE",
             "help:Contents: Cursor Overview", "help:Contents: DECLARE *", "help:Contents: Diagnostics Area", "help:Contents: FETCH",
             "help:Contents: FOR", "help:Contents: GET DIAGNOSTICS", "help:Contents: GOTO", "help:Contents: IF", "help:Contents: ITERATE",
@@ -265,7 +265,8 @@ rules:
             "help:Contents: RESIGNAL", "help:Contents: RETURN", "help:Contents: SIGNAL", "help:Contents: SQLSTATE", "help:Contents: WHILE",
             "help:Contents: Stored Routine Statements", "help:Contents: Using Compound Statements Outside of Stored Programs",
             "help:Contents: EXECUTE IMMEDIATE", "help:Contents: EXECUTE Statement", "help:Contents: PREPARE Statement",
-            "help:Contents: DEALLOCATE / DROP PREPARE", "help:Functions and Modifiers for Use with GROUP BY: Stored Aggregate Functions"]
+            "help:Contents: DEALLOCATE / DROP PREPARE", "help:Contents: Prepared Statements", "help:Contents: Programmatic & Compound Statements",
+            "help:Contents: Cursors", "help:Contents: Diagnostics", "help:Functions and Modifiers for Use with GROUP BY: Stored Aggregate Functions"]
     status: planned
     roadmap: ddl.create-routine
   - match: ["sql:create: <create_or_replace> <no_definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <ident> RETURNS <udf_type> SONAME *",
@@ -312,7 +313,7 @@ rules:
             "help:Data Definition: Atomic DDL", "help:Data Definition: CONSTRAINT", "help:Data Definition: CREATE",
             "help:Data Definition: Generated*", "help:Data Definition: Invisible Columns", "help:Data Definition: Silent Column Changes",
             "help:Data Definition: Online Schema Change", "help:Data Definition: MERGE", "help:Data Definition: Renaming Databases",
-            "help:Contents: Table Statements", "help:Contents: _rowid", "help:Functions: _rowid"]
+            "help:Contents: Table Statements", "help:Contents: _rowid", "help:Functions: _rowid", "help:Contents: Pseudo Columns"]
     status: covered
     specs: ["syntax:ddl.create-table"]
   - match: ["sql:numeric_dyncol_type: *", "sql:temporal_dyncol_type: *", "sql:string_dyncol_type: *", "sql:opt_dyncol_type: *",
@@ -326,7 +327,7 @@ rules:
             "help:Contents: FIRST_VALUE", "help:Contents: LAG", "help:Contents: LEAD", "help:Contents: MEDIAN", "help:Contents: NTH_VALUE",
             "help:Contents: NTILE", "help:Contents: PERCENTILE_*", "help:Contents: PERCENT_RANK", "help:Contents: RANK",
             "help:Contents: ROW_NUMBER", "help:Contents: Window Frames", "help:Contents: Window Functions Overview",
-            "help:Contents: ColumnStore Window Functions"]
+            "help:Contents: ColumnStore Window Functions", "help:Contents: Window Functions"]
     status: covered
     specs: ["capability:query.window-functions"]
     reason: "Window function names are function-like words (sql_functions in lex.h); the capability has the MariaDB support range."
@@ -338,6 +339,8 @@ rules:
             "help:Contents: ENCODE", "help:Contents: ENCRYPT", "help:Contents: KDF", "help:Contents: MD5", "help:Contents: RANDOM_BYTES",
             "help:Contents: SHA*", "help:Contents: JSON*", "help:Contents: Differences between JSON_QUERY and JSON_VALUE",
             "help:Contents: WSREP_*", "help:Contents: Functions & Operators", "help:Contents: Geographic Functions",
+            "help:Contents: SQL Functions", "help:Contents: Secondary Functions", "help:Contents: Special Functions",
+            "help:Contents: Galera Functions", "help:Contents: Encryption, Hashing and Compression Functions",
             "help:Functions and Modifiers for Use with GROUP BY: *", "help:Functions: *", "help:Operators*"]
     status: planned
     roadmap: lexical.functions
@@ -347,7 +350,9 @@ rules:
   - match: ["help:Data Manipulation: MINUS"]
     status: out-of-scope
     reason: "MINUS exists only with sql_mode=ORACLE; the specs describe the default mode."
-  - match: ["help:Data Manipulation: Useful MariaDB Queries", "help:Contents: SQL Statements"]
+  - match: ["help:Data Manipulation: Useful MariaDB Queries", "help:Contents: SQL Statements", "help:Contents: Reference",
+            "help:Contents: SQL Structure", "help:Administration: Administrative Statements",
+            "help:Data Definition: Data Definition (DDL)", "help:Data Definition: ALTER", "help:Data Definition: DROP"]
     status: out-of-scope
     reason: "Overview / cookbook pages without syntax of their own."
   - match: ["help:Data Manipulation: HANDLER*", "help:Contents: NoSQL"]
@@ -383,7 +388,7 @@ rules:
   - match: ["help:Data Manipulation: Optimizer Hints"]
     status: planned
     roadmap: query.optimizer-hints
-  - match: ["sql:boolean_test: *", "sql:column_default_non_parenthesized_expr: *", "sql:primary_expr: *",
+  - match: ["sql:boolean_test: *", "sql:column_default_non_parenthesized_expr: *", "sql:primary_expr: *", "sql:primary_base_expr: *",
             "sql:simple_ident*", "sql:bool: *", "sql:opt_expr_list_or_join_operator: *",
             "sql:opt_udf_expr_list_or_join_operator: *", "sql:opt_plus: *", "sql:opt_object_member_access: *",
             "sql:choice: *", "help:Data Manipulation: Row Subqueries", "help:Data Manipulation: Scalar Subqueries",
@@ -468,6 +473,10 @@ rules:
     roadmap: session.use-schema
 
   # --- planned: CREATE / ALTER TABLE ----------------------------------------------------------------
+  - match: ["sql:opt_part_interval*", "sql:opt_auto: *", "sql:part_column_list: * <opt_part_interval>", "kw:NUMTODSINTERVAL",
+            "kw:NUMTOYMINTERVAL"]
+    status: open
+    reason: "Interval partitioning (RANGE COLUMNS (...) INTERVAL ... [AUTO], NUMTODSINTERVAL / NUMTOYMINTERVAL), new in 13.1: not in the ddl.create-table grammar yet."
   - match: ["sql:alter_list_item: *", "sql:alter_commands: *", "sql:alter_order_clause: *", "sql:add_partition_rule: *",
             "sql:add_part_extra: *", "sql:reorg_partition_rule: *", "sql:reorg_parts_rule: *", "sql:remove_partitioning: *",
             "sql:adm_partition: *", "sql:all_or_alt_part_name_list: *", "help:Data Definition: ALTER TABLE"]
@@ -605,7 +614,7 @@ rules:
     roadmap: admin.user-management
     reason: "FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords)."
   - match: ["sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:rename: RENAME USER *", "sql:rename_list: *",
-            "sql:opt_and: *", "sql:opt_column_list: *", "sql:grant*", "sql:revoke*", "sql:opt_*password*", "sql:require_*",
+            "sql:opt_and: *", "sql:opt_column_list: *", "sql:grant*", "sql:revoke*", "sql:deny: *", "sql:opt_*password*", "sql:require_*",
             "sql:opt_with_admin_option: *", "sql:opt_grant_*", "sql:object_privilege: *", "sql:opt_privileges: *",
             "sql:text_or_password: *", "help:Administration: SHOW GRANTS", "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES"]
     status: planned
@@ -637,7 +646,7 @@ rules:
     reason: "Tablespaces, undo tablespaces and NDB logfile groups: storage administration."
   - match: ["sql:install*", "sql:uninstall: *", "sql:udf_tail: *", "sql:udf_type: *", "sql:server_def: *",
             "sql:server_option: *", "sql:drop: DROP SERVER *", "sql:alter: ALTER SERVER *", "help:Plugins: *",
-            "help:User-Defined Functions: *", "help:Data Definition: *SERVER"]
+            "help:User-Defined Functions: *", "help:Data Definition: *SERVER", "help:Administration: Plugin Statements"]
     status: out-of-scope
     reason: "Server extensions and instance management: CLONE, plugins / components, loadable (C) functions, FEDERATED server definitions."
   - match: ["sql:handler*", "sql:keycache*", "sql:key_cache_name: *", "sql:preload*", "sql:cache_key_list_or_empty: *",
@@ -651,7 +660,7 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
     reason: "Object-tree actions Analyze / Optimize / Check / Repair / Checksum table."
-  - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "help:Prepared Statements: *"]
+  - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "sql:sql_statement_name: *", "help:Prepared Statements: *"]
     status: planned
     roadmap: ddl.create-routine
     reason: "Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE)."

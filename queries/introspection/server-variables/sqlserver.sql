@@ -1,4 +1,4 @@
-SELECT variable_name, value, reset_value, pending_value, default_value, scope, changeable, data_type, unit,
+SELECT variable_name, value, reset_value, pending_value, pending_restart, default_value, scope, changeable, data_type, unit,
        allowed_values, min_value, max_value, source, category, description
 FROM (
     -- server configuration (sp_configure)
@@ -8,6 +8,8 @@ FROM (
         CAST(NULL AS nvarchar(4000)) COLLATE DATABASE_DEFAULT           AS reset_value,
         CASE WHEN CAST(c.value AS nvarchar(4000)) <> CAST(c.value_in_use AS nvarchar(4000))
              THEN CAST(c.value AS nvarchar(4000)) END COLLATE DATABASE_DEFAULT AS pending_value,
+        CAST(CASE WHEN c.is_dynamic = 0 AND CAST(c.value AS nvarchar(4000)) <> CAST(c.value_in_use AS nvarchar(4000)) THEN 1 ELSE 0 END AS bit)
+                                                                        AS pending_restart,
         CAST(NULL AS nvarchar(4000)) COLLATE DATABASE_DEFAULT           AS default_value,
         'global'                                                        AS scope,
         CASE WHEN c.is_dynamic = 1 THEN 'global' ELSE 'restart' END     AS changeable,
@@ -23,13 +25,15 @@ FROM (
     FROM sys.configurations c
     UNION ALL
     -- database scoped configuration (ALTER DATABASE SCOPED CONFIGURATION)
-    SELECT CAST(d.name AS nvarchar(128)), CAST(d.value AS nvarchar(4000)), NULL, NULL,
+    SELECT CAST(d.name AS nvarchar(128)), CAST(d.value AS nvarchar(4000)), NULL, NULL, NULL,
            CASE WHEN d.is_value_default = 1 THEN CAST(d.value AS nvarchar(4000)) END,
-           'database', 'global', NULL, NULL, NULL, NULL, NULL, NULL, N'database scoped configuration', NULL
+           'database', 'global',
+           CASE CAST(SQL_VARIANT_PROPERTY(d.value, 'BaseType') AS nvarchar(30)) WHEN 'bit' THEN 'boolean'
+                WHEN 'int' THEN 'integer' WHEN 'smallint' THEN 'integer' WHEN 'nvarchar' THEN 'string' END, NULL, NULL, NULL, NULL, NULL, N'database scoped configuration', NULL
     FROM sys.database_scoped_configurations d
     UNION ALL
     -- database options (ALTER DATABASE ... SET)
-    SELECT o.name, o.value, NULL, NULL, NULL, 'database', 'global', o.data_type, NULL, NULL, NULL, NULL, NULL, N'database option', NULL
+    SELECT o.name, o.value, NULL, NULL, NULL, NULL, 'database', 'global', o.data_type, NULL, NULL, NULL, NULL, NULL, N'database option', NULL
     FROM sys.databases db
     CROSS APPLY (VALUES
         (N'COMPATIBILITY_LEVEL', CAST(db.compatibility_level AS nvarchar(10)), 'integer'),
@@ -39,7 +43,7 @@ FROM (
     WHERE db.database_id = DB_ID()
     UNION ALL
     -- session SET options
-    SELECT o.name, o.value, NULL, NULL, NULL, 'session', 'session', o.data_type, NULL, NULL, NULL, NULL, NULL, N'session option', NULL
+    SELECT o.name, o.value, NULL, NULL, NULL, NULL, 'session', 'session', o.data_type, NULL, NULL, NULL, NULL, NULL, N'session option', NULL
     FROM sys.dm_exec_sessions es
     CROSS APPLY (VALUES
         (N'ANSI_NULL_DFLT_OFF', CASE WHEN @@OPTIONS & 2048 = 2048 THEN N'ON' ELSE N'OFF' END, 'boolean'),

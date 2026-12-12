@@ -3,11 +3,16 @@ SELECT
     COALESCE(v.SESSION_VALUE, v.GLOBAL_VALUE)               AS value,
     v.GLOBAL_VALUE                                          AS reset_value,
     CAST(NULL AS CHAR)                                      AS pending_value,
+    CAST(NULL AS SIGNED)                                    AS pending_restart,
     v.DEFAULT_VALUE                                         AS default_value,
     CASE v.VARIABLE_SCOPE WHEN 'GLOBAL' THEN 'global' WHEN 'SESSION' THEN 'session' WHEN 'SESSION ONLY' THEN 'session_only' END
                                                             AS scope,
     CASE WHEN v.READ_ONLY = 'YES' AND v.COMMAND_LINE_ARGUMENT IS NOT NULL THEN 'restart'
-         WHEN v.READ_ONLY = 'YES' THEN 'read_only'
+         WHEN v.READ_ONLY = 'YES' AND (v.VARIABLE_SCOPE = 'SESSION ONLY' OR v.VARIABLE_NAME LIKE 'VERSION%'
+              OR v.VARIABLE_NAME LIKE 'HAVE!_%' ESCAPE '!' OR v.VARIABLE_NAME IN ('HOSTNAME', 'LICENSE', 'PROTOCOL_VERSION',
+              'LARGE_FILES_SUPPORT', 'LOWER_CASE_FILE_SYSTEM', 'SERVER_UID', 'CHARACTER_SET_SYSTEM', 'GTID_BINLOG_POS',
+              'GTID_CURRENT_POS', 'ARIA_USED_FOR_TEMP_TABLES', 'WSREP_PATCH_VERSION')) THEN 'read_only'
+         WHEN v.READ_ONLY = 'YES' THEN NULL
          WHEN v.VARIABLE_SCOPE = 'GLOBAL' THEN 'global'
          ELSE 'session' END                                 AS changeable,
     CASE WHEN v.VARIABLE_TYPE = 'BOOLEAN' THEN 'boolean'

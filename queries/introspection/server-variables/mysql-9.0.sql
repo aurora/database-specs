@@ -3,6 +3,7 @@ SELECT
     v.value                                                 AS value,
     v.global_value                                          AS reset_value,
     CAST(NULL AS CHAR)                                      AS pending_value,
+    CAST(NULL AS SIGNED)                                    AS pending_restart,
     CAST(NULL AS CHAR)                                      AS default_value,
     CASE m.VARIABLE_SCOPE WHEN 'GLOBAL' THEN 'global' WHEN 'SESSION' THEN 'session' WHEN 'SESSION_ONLY' THEN 'session_only' END
                                                             AS scope,
@@ -11,8 +12,8 @@ SELECT
                                                             AS data_type,
     CAST(NULL AS CHAR)                                      AS unit,
     CAST(NULL AS CHAR)                                      AS allowed_values,
-    NULLIF(m.MIN_VALUE, '')                                 AS min_value,
-    NULLIF(m.MAX_VALUE, '')                                 AS max_value,
+    CASE WHEN m.DATA_TYPE <> 'Numeric' THEN NULLIF(m.MIN_VALUE, '') END AS min_value,
+    CASE WHEN m.DATA_TYPE <> 'Numeric' THEN NULLIF(m.MAX_VALUE, '') END AS max_value,
     LOWER(i.VARIABLE_SOURCE)                                AS source,
     CAST(NULL AS CHAR)                                      AS category,
     m.DOCUMENTATION                                         AS description

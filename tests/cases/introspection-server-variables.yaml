@@ -5,6 +5,10 @@ description: >
   a session change (SET / PRAGMA) shows in value while reset_value keeps the default.
 engines: [mysql, mariadb, postgresql, sqlserver, sqlite, manticore, sphinx]
 
+cleanup:
+  # undo the pending sp_configure value (the server option itself was never applied)
+  sqlserver: ["EXEC sp_configure 'remote login timeout (s)', 10"]
+
 steps:
   - sql:
       mysql: "SET SESSION sql_mode = 'ANSI_QUOTES'"
@@ -12,6 +16,9 @@ steps:
       postgresql: "SET work_mem = '8MB'"
       sqlserver: "SET NOCOUNT ON"
       sqlite: "PRAGMA foreign_keys = ON"
+      manticore: "SET SESSION wait_timeout = 50"
+  # SQL Server: a value set without RECONFIGURE is pending
+  - sql: { sqlserver: "EXEC sp_configure 'remote login timeout (s)', 5" }
   - query: introspection.server-variables
     expect:
       rows:
@@ -30,6 +37,10 @@ steps:
           values: { value: "ON", reset_value: "ON" }
         - { match: { variable_name: max_connections }, engine: mysql, until: "8.0", values: { scope: null, min_value: null, source: null } }
         - { match: { variable_name: max_connections }, engine: mysql, since: "8.0", values: { min_value: "1", max_value: "100000", source: compiled } }
+        - { match: { variable_name: long_query_time }, engine: mysql, since: "8.0", values: { min_value: null, max_value: null } }
+        - { match: { variable_name: timestamp }, engine: mysql, since: "9.0", values: { min_value: null, max_value: null, data_type: real } }
+        - { match: { variable_name: gtid_executed }, engine: mysql, since: "5.7", until: "8.0", values: { scope: null } }
+        - { match: { variable_name: sql_mode }, engine: mysql, values: { pending_restart: null } }
         - { match: { variable_name: autocommit }, engine: mysql, since: "8.0", until: "9.0", values: { min_value: null, max_value: null, data_type: null } }
         - { match: { variable_name: max_connections }, engine: mysql, since: "9.0", values: { scope: global, data_type: integer, description: The number of simultaneous clients allowed } }
         - { match: { variable_name: sql_mode }, engine: mysql, since: "9.0", values: { scope: session, data_type: set } }
@@ -55,10 +66,16 @@ steps:
         - match: { variable_name: port }
           engine: mariadb
           values: { changeable: restart, value: "3306" }
+        - match: { variable_name: log_bin }
+          engine: mariadb
+          values: { changeable: null, scope: global }
+        - match: { variable_name: have_ssl }
+          engine: mariadb
+          values: { changeable: read_only }
         # PostgreSQL
         - match: { variable_name: work_mem }
           engine: postgresql
-          values: { value: "8192", reset_value: "4096", default_value: "4096", pending_value: null, unit: kB, scope: session, changeable: session, data_type: integer, min_value: "64", source: session }
+          values: { value: "8192", reset_value: "4096", default_value: "4096", pending_value: null, pending_restart: false, unit: kB, scope: session, changeable: session, data_type: integer, min_value: "64", source: session }
           matches: { category: "^Resource Usage" }
         - match: { variable_name: max_connections }
           engine: postgresql
@@ -72,6 +89,12 @@ steps:
         - match: { variable_name: checkpoint_timeout }
           engine: postgresql
           values: { scope: global, changeable: reload, unit: s }
+        - match: { variable_name: log_connections }
+          engine: postgresql
+          values: { changeable: superuser_connect, scope: session }
+        - match: { variable_name: post_auth_delay }
+          engine: postgresql
+          values: { changeable: connect }
         - match: { variable_name: client_min_messages }
           engine: postgresql
           values: { data_type: enum }
@@ -79,13 +102,22 @@ steps:
         # SQL Server
         - match: { variable_name: show advanced options }
           engine: sqlserver
-          values: { value: "0", pending_value: null, scope: global, changeable: global, data_type: integer, min_value: "0", max_value: "1", category: server configuration }
+          values: { value: "0", pending_value: null, pending_restart: false, scope: global, changeable: global, data_type: integer, min_value: "0", max_value: "1", category: server configuration }
+        - match: { variable_name: remote login timeout (s) }
+          engine: sqlserver
+          values: { value: "10", pending_value: "5", pending_restart: false, changeable: global }
         - match: { variable_name: max degree of parallelism }
           engine: sqlserver
           values: { category: server configuration (advanced) }
         - match: { variable_name: MAXDOP }
           engine: sqlserver
-          values: { value: "0", default_value: "0", scope: database, category: database scoped configuration }
+          values: { value: "0", default_value: "0", scope: database, data_type: integer, category: database scoped configuration }
+        - match: { variable_name: READ_COMMITTED_SNAPSHOT }
+          engine: sqlserver
+          values: { value: "OFF", data_type: boolean, scope: database }
+        - match: { variable_name: ALLOW_SNAPSHOT_ISOLATION }
+          engine: sqlserver
+          values: { value: "OFF", data_type: enum }
         - match: { variable_name: COMPATIBILITY_LEVEL }
           engine: sqlserver
           values: { scope: database, data_type: integer, category: database option }
@@ -117,9 +149,15 @@ steps:
           values: { changeable: read_only }
         - match: { variable_name: encoding }
           engine: sqlite
-          values: { value: UTF-8 }
+          values: { value: UTF-8, changeable: read_only, scope: database }
+        - match: { variable_name: writable_schema }
+          engine: sqlite
+          values: { value: "0" }
         - { match: { variable_name: trusted_schema }, engine: sqlite, until: "3.34", count: 0 }
         - { match: { variable_name: trusted_schema }, engine: sqlite, since: "3.34", values: { value: "1" } }
+        - { match: { variable_name: analysis_limit }, engine: sqlite, since: "3.34", values: { value: "0" } }
+        - { match: { variable_name: hard_heap_limit }, engine: sqlite, since: "3.34", values: { scope: global } }
+        - { match: { variable_name: analysis_limit }, engine: sqlite, until: "3.34", count: 0 }
         # Manticore / Sphinx
         - match: { variable_name: autocommit }
           engine: manticore
@@ -127,6 +165,12 @@ steps:
         - match: { variable_name: collation_connection }
           engine: manticore
           values: { value: libc_ci }
+        - match: { variable_name: wait_timeout }
+          engine: manticore
+          values: { value: "50" }
+        - match: { variable_name: user }
+          engine: manticore
+          matches: { value: ".+" }
         - match: { variable_name: autocommit }
           engine: sphinx
           values: { value: "1" }

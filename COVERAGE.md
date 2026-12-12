@@ -197,13 +197,13 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1337 | 2895 | 61 | 291 |  |
 | postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1368 | 2962 | 61 | 294 |  |
 | postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1388 | 3017 | 61 | 294 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 400 | 80 | 256 | 125 |  |
-| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 44 | 91 | 296 | 20 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 400 | 79 | 256 | 126 |  |
+| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 45 | 89 | 296 | 21 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 325 | 100 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 395 | 216 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 408 | 254 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 408 | 275 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 414 | 296 |  | 4 |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 397 | 214 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 410 | 252 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 410 | 273 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 416 | 294 |  | 4 |  |
 | sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 485 | 3368 | 43 | 156 |  |
 | sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 512 | 3468 | 43 | 166 |  |
 | sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 536 | 3702 | 44 | 168 |  |
@@ -2070,7 +2070,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 60 | `docs-page:searching-overview: Overview`; `docs-page:expression-ranker: Expression based ranker (SPH_RANK_EXPR)`; `docs-page:document-factors: Document-level ranking factors` |
 | open | session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x). | 1 | `docs-page:sphinxql-threads: SHOW THREADS syntax` |
 | planned | roadmap `query.expressions` | 30 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:constlist_or_uservar: @<uservar>`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>` |
-| planned | roadmap `session.set-variable` | 29 | `sphinxql:boolean_value: FALSE`; `sphinxql:boolean_value: TRUE`; `sphinxql:opt_scope: GLOBAL` |
+| planned | roadmap `session.set-variable` | 16 | `sphinxql:boolean_value: FALSE`; `sphinxql:boolean_value: TRUE`; `sphinxql:opt_scope: GLOBAL` |
+| planned | roadmap `syntax.show-statements` | 12 | `sphinxql:show_stmt: SHOW <show_what>`; `sphinxql:show_what: <index_or_table> <ident> <dot_number> SETTINGS`; `sphinxql:show_what: <index_or_table> <ident> <opt_chunk> SETTINGS` |
 | planned | roadmap `lexical.functions` | 11 | `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )`; `sphinxexpr:function: <func> ( <expr> <for_loop> )` |
 | planned | roadmap `query.search-extensions` | 9 | `sphinxql:opt_outer_limit: LIMIT <const_int>`; `sphinxql:opt_outer_limit: LIMIT <const_int> , <const_int>`; `sphinxql:opt_outer_order: ORDER BY <order_items_list>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs-page:sphinxql-show-warnings: SHOW WARNINGS syntax` |
@@ -2082,7 +2083,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 166 | `docs-page:sphinx3: Getting started on Linux (and MacOS)`; `docs-page:sphinx3: Getting started on Windows`; `docs-page:sphinx3: Running queries via MySQL shell` |
 | open | Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec. | 130 | `docs-page:sphinx3: Schemas`; `docs-page:sphinx3: Schemas: index config`; `docs-page:sphinx3: Schemas: query order` |
 | planned | roadmap `lexical.functions` | 47 | `docs-page:sphinx3: Expression types`; `docs-page:sphinx3: Factor aggregation functions`; `docs-page:sphinx3: `ANNOTS()` function` |
-| planned | roadmap `session.set-variable` | 34 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
+| planned | roadmap `session.set-variable` | 22 | `docs-page:sphinx3: Agent connection variables`; `docs-page:sphinx3: Agent request hedging variables`; `docs-page:sphinx3: `attrindex_thresh` variable` |
+| planned | roadmap `syntax.show-statements` | 10 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
 | planned | roadmap `query.search-extensions` | 9 | `docs-page:sphinx3: Nested SELECTs (aka subselects)`; `docs-page:sphinx3: Annotation-specific ranking factors`; `docs-page:sphinx3: REMOVE_REPEATS table function` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:sphinx3: JSON syntax extensions` |
 
@@ -2107,7 +2109,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 63 | `func:ABS`; `func:AVG`; `func:CHANGES` |
 | planned | roadmap `query.expressions` | 41 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 23 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 21 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `query.json` | 16 | `func:JSON`; `func:JSON_ARRAY`; `func:JSON_ARRAY_LENGTH` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
@@ -2125,7 +2127,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 96 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
 | planned | roadmap `query.expressions` | 43 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 23 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 21 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `query.json` | 18 | `func:->`; `func:->>`; `func:JSON` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
@@ -2145,7 +2147,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | roadmap `query.json` | 31 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 23 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 21 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 19 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
@@ -2163,8 +2165,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 123 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
 | planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | roadmap `query.json` | 33 | `func:->`; `func:->>`; `func:JSON` |
-| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 23 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 22 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <expr> )` |
+| planned | PRAGMA is SQLite's settings interface (and the source of its introspection queries: pragma_table_info, ...). | 21 | `sql:cmd: PRAGMA <nm> <dbnm>`; `sql:cmd: PRAGMA <nm> <dbnm> ( <minus_num> )`; `sql:cmd: PRAGMA <nm> <dbnm> ( <nmnum> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |

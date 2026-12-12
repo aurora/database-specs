@@ -3,6 +3,7 @@ SELECT
     p.value                                                 AS value,
     NULL                                                    AS reset_value,
     NULL                                                    AS pending_value,
+    NULL                                                    AS pending_restart,
     NULL                                                    AS default_value,
     p.scope                                                 AS scope,
     p.changeable                                            AS changeable,
@@ -25,7 +26,7 @@ FROM (
     UNION ALL SELECT 'checkpoint_fullfsync', CAST((SELECT * FROM pragma_checkpoint_fullfsync) AS TEXT), 'session', 'session', 'boolean'
     UNION ALL SELECT 'data_version', CAST((SELECT * FROM pragma_data_version) AS TEXT), 'session', 'read_only', 'integer'
     UNION ALL SELECT 'defer_foreign_keys', CAST((SELECT * FROM pragma_defer_foreign_keys) AS TEXT), 'session', 'session', 'boolean'
-    UNION ALL SELECT 'encoding', CAST((SELECT * FROM pragma_encoding) AS TEXT), 'database', 'session', 'enum'
+    UNION ALL SELECT 'encoding', CAST((SELECT * FROM pragma_encoding) AS TEXT), 'database', 'read_only', 'enum'
     UNION ALL SELECT 'foreign_keys', CAST((SELECT * FROM pragma_foreign_keys) AS TEXT), 'session', 'session', 'boolean'
     UNION ALL SELECT 'freelist_count', CAST((SELECT * FROM pragma_freelist_count) AS TEXT), 'database', 'read_only', 'integer'
     UNION ALL SELECT 'fullfsync', CAST((SELECT * FROM pragma_fullfsync) AS TEXT), 'session', 'session', 'boolean'
@@ -47,6 +48,7 @@ FROM (
     UNION ALL SELECT 'synchronous', CAST((SELECT * FROM pragma_synchronous) AS TEXT), 'session', 'session', 'enum'
     UNION ALL SELECT 'temp_store', CAST((SELECT * FROM pragma_temp_store) AS TEXT), 'session', 'session', 'enum'
     UNION ALL SELECT 'threads', CAST((SELECT * FROM pragma_threads) AS TEXT), 'session', 'session', 'integer'
+    UNION ALL SELECT 'writable_schema', CAST((SELECT * FROM pragma_writable_schema) AS TEXT), 'session', 'session', 'boolean'
     UNION ALL SELECT 'user_version', CAST((SELECT * FROM pragma_user_version) AS TEXT), 'database', 'session', 'integer'
 ) AS p
 ORDER BY p.name

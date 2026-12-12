@@ -168,6 +168,7 @@ rules:
   - match: ["sql:show_param: <opt_var_type> VARIABLES *", "help:Administration: SHOW VARIABLES", "help:Contents: Options, System & Status Variables"]
     status: covered
     specs: ["query:introspection.server-variables"]
+    reason: "The help topic also lists status variables; those are out-of-scope with SHOW STATUS."
   - match: ["sql:show_param: <opt_var_type> STATUS *", "help:Administration: SHOW STATUS"]
     status: out-of-scope
     reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."

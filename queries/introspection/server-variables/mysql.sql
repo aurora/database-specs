@@ -3,6 +3,7 @@ SELECT
     v.value                                                 AS value,
     v.global_value                                          AS reset_value,
     CAST(NULL AS CHAR)                                      AS pending_value,
+    CAST(NULL AS SIGNED)                                    AS pending_restart,
     CAST(NULL AS CHAR)                                      AS default_value,
     CASE WHEN v.global_value IS NULL THEN 'session_only' END
                                                             AS scope,

@@ -8,8 +8,9 @@ result:
   columns:
     - { name: variable_name, type: string, nullable: false, description: "The name SET / SHOW / PRAGMA takes (MySQL / MariaDB in lower case; SQL Server as the SET option or sp_configure name)." }
     - { name: value, type: string, nullable: true, description: "The value in effect for the current session (the global value for settings without a session value), as text." }
-    - { name: reset_value, type: string, nullable: true, description: "What SET ... = DEFAULT / RESET restores in this session: MySQL / MariaDB the global value (NULL for session-only variables); PostgreSQL reset_val (configuration file, ALTER DATABASE / ROLE ... SET, connection options)." }
-    - { name: pending_value, type: string, nullable: true, description: "SQL Server: a value set with sp_configure that is not in effect yet (RECONFIGURE, or a restart for non-dynamic options); NULL elsewhere and when none is pending." }
+    - { name: reset_value, type: string, nullable: true, description: "What SET ... = DEFAULT / RESET restores in this session: MySQL / MariaDB the global value (NULL for session-only variables; for a global-only variable it equals value, and SET GLOBAL ... = DEFAULT restores the built-in default instead); PostgreSQL reset_val (configuration file, ALTER DATABASE / ROLE ... SET, connection options)." }
+    - { name: pending_value, type: string, nullable: true, description: "SQL Server: a value set with sp_configure that is not in effect yet (RECONFIGURE, or a restart for non-dynamic options); NULL when none is pending and on the other engines (PostgreSQL reports only that a change waits, see pending_restart)." }
+    - { name: pending_restart, type: boolean, nullable: true, description: "A changed value only takes effect after a restart: PostgreSQL pending_restart (the configuration file was changed and reloaded), SQL Server a non-dynamic option with a pending value. NULL on the other engines." }
     - { name: default_value, type: string, nullable: true, description: "The built-in default (MariaDB DEFAULT_VALUE, PostgreSQL boot_val, SQL Server database scoped configurations at their default); NULL where the server does not report it." }
     - name: scope
       type: string
@@ -19,18 +20,18 @@ result:
     - name: changeable
       type: string
       nullable: true
-      enum: [session, superuser, connect, global, reload, restart, read_only]
-      description: "The least disruptive way to change it: session (SET in the session), superuser (SET, but only by a superuser or a role granted SET on it), connect (only at connection start, PostgreSQL backend parameters), global (server-wide without restart: SET GLOBAL, sp_configure + RECONFIGURE, ALTER DATABASE), reload (configuration file + reload), restart (startup option), read_only (fixed). NULL where not known."
+      enum: [session, superuser, connect, superuser_connect, global, reload, restart, read_only]
+      description: "The least disruptive way to change it: session (SET in the session), superuser (SET, but only by a superuser or a role granted SET on it), connect (only at connection start, PostgreSQL backend parameters), superuser_connect (at connection start, by a superuser: log_connections), global (server-wide without restart: SET GLOBAL, sp_configure + RECONFIGURE, ALTER DATABASE), reload (configuration file + reload), restart (startup option), read_only (fixed). NULL where not known."
     - name: data_type
       type: string
       nullable: true
       enum: [boolean, integer, real, string, enum, set]
       description: "set: a comma-separated list of allowed words (sql_mode). NULL where not known."
-    - { name: unit, type: string, nullable: true, description: "PostgreSQL: the unit of value / min / max (kB, 8kB, ms, s, min); NULL elsewhere." }
+    - { name: unit, type: string, nullable: true, description: "PostgreSQL: the unit of value / min / max (B, kB, MB, 8kB, ms, s, min); NULL elsewhere." }
     - { name: allowed_values, type: string, nullable: true, description: "For enum / set settings: the allowed words, comma-separated (MariaDB, PostgreSQL)." }
     - { name: min_value, type: string, nullable: true }
     - { name: max_value, type: string, nullable: true }
-    - { name: source, type: string, nullable: true, description: "Where the value comes from, in the engine's words: MySQL 8.0+ variables_info source (compiled, global, dynamic, persisted, command_line, ...), MariaDB the origin of the global value (compile-time, config, command-line, sql, auto), PostgreSQL the source (default, configuration file, client, session, database, user, ...)." }
+    - { name: source, type: string, nullable: true, description: "Where the value comes from, in the engine's words: MySQL 8.0+ variables_info source (compiled, global, dynamic, persisted, command_line, ...), MariaDB the origin of the global value (compile-time, config, command-line, sql, auto, environment), PostgreSQL the source (default, configuration file, client, session, database, user, ...)." }
     - { name: category, type: string, nullable: true, description: "PostgreSQL: the parameter group; SQL Server: server configuration (advanced), database scoped configuration, database option, session option." }
     - { name: description, type: string, nullable: true }
 variants:
@@ -53,30 +54,33 @@ variants:
     until: "9.0"
     file: mysql-8.0.sql
     notes:
-      - "variables_info adds source and the range (both 0 means no range and gives NULL). No scope, type, read-only flag or description before 9.0; changeable is NULL on every MySQL version (no catalog says which variables are read-only)."
+      - "variables_info adds source and the range (both 0 means no range and gives NULL). The range of the floating-point variables (long_query_time, innodb_max_dirty_pages_pct, innodb_max_dirty_pages_pct_lwm, innodb_segment_reserve_factor, secondary_engine_cost_threshold, timestamp) is reported as IEEE bit patterns or truncated integers (long_query_time max 4719230590769954816, innodb_max_dirty_pages_pct max 99 for 99.99) and is left out. No scope, type, read-only flag or description before 9.0; changeable is NULL on every MySQL version (no catalog says which variables are read-only)."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.0/en/performance-schema-variables-info-table.html" }]
   - engine: mysql
     since: "9.0"
     file: mysql-9.0.sql
     notes:
-      - "performance_schema.variables_metadata (scope, data type, range, documentation) since 9.0 (absent on 8.0.46, 8.2, 8.3, 8.4.13; observed 9.0.1)."
+      - "performance_schema.variables_metadata (scope, data type, range, documentation) since 9.0 (absent on 8.0.46, 8.2, 8.3, 8.4.13; observed 9.0.1). The range of Numeric (floating-point) variables is reported wrongly as in 8.0 and is left out."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/9.0/en/performance-schema-variables-metadata-table.html" }]
   - engine: mariadb
     since: "10.3"
     file: mariadb.sql
     notes:
-      - "information_schema.SYSTEM_VARIABLES (since 10.1) has everything: session and global value, default, scope, type, range, allowed values, read-only flag and the origin of the global value. A read-only variable with a command-line option is changeable at startup (restart), one without is fixed (version, warning_count)."
+      - "information_schema.SYSTEM_VARIABLES (since 10.1) has everything: session and global value, default, scope, type, range, allowed values, read-only flag and the origin of the global value. A read-only variable with a command-line option is changeable at startup (restart); without one it is read_only only for the known fixed groups (version*, have_*, session-only counters, hostname, protocol_version, gtid positions, build properties) and NULL otherwise, because several are startup options under another name (log_bin, binlog_do_db, locked_in_memory, large_page_size, skip_external_locking)."
+      - "Session variables that need a privilege to change (SET SESSION sql_log_bin, ...) are reported as session; the privilege is not in the catalog."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-system_variables-table/" }]
   - engine: postgresql
     since: "11"
     file: postgresql.sql
     notes:
-      - "pg_settings: scope global for internal / postmaster / sighup parameters, session otherwise; changeable from the context (superuser parameters: settable by superusers, since 15 also by roles granted SET). Values are in the parameter's unit (shared_buffers 16384 with unit 8kB). ALTER SYSTEM writes postgresql.auto.conf (then reload / restart)."
+      - "pg_settings: scope global for internal / postmaster / sighup parameters, session otherwise; changeable from the context (superuser parameters: settable by superusers, since 15 also by roles granted SET). Values are in the parameter's unit (shared_buffers 16384 with unit 8kB). ALTER SYSTEM writes postgresql.auto.conf (then reload / restart); pending_restart shows a reloaded change that needs a restart, pg_file_settings (superuser) the file contents not applied yet."
+      - "pg_settings leaves out parameters flagged as hidden even when set (role, session_authorization, is_superuser) and custom parameters (SET myapp.x = ...); SHOW / current_setting() read those. Non-superusers see fewer rows (376 of 400 on 18: parameters restricted to pg_read_all_settings)."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/view-pg-settings.html" }]
   - engine: sqlserver
     since: "14"
     file: sqlserver.sql
     notes:
+      - "A login without VIEW SERVER STATE still sees its own session in sys.dm_exec_sessions; database scoped configurations: data_type from the variant's base type (bit, int / smallint, nvarchar); value_for_secondary (readable secondaries) is not part of the contract. ALLOW_SNAPSHOT_ISOLATION is OFF / ON or IN_TRANSITION_TO_ON / IN_TRANSITION_TO_OFF."
       - "Four sources in one list: sp_configure options (sys.configurations; value_in_use, pending_value when value differs), database scoped configurations of the current database, three database options (COMPATIBILITY_LEVEL, READ_COMMITTED_SNAPSHOT, ALLOW_SNAPSHOT_ISOLATION) and the session SET options (the ON / OFF options from @@OPTIONS, DATEFIRST, DATEFORMAT, DEADLOCK_PRIORITY, LANGUAGE, LOCK_TIMEOUT, TEXTSIZE, TRANSACTION ISOLATION LEVEL from sys.dm_exec_sessions of @@SPID). Client drivers set several options at login (the Python driver: CURSOR_CLOSE_ON_COMMIT ON, @@OPTIONS 5500)."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/functions/options-transact-sql" }]
   - engine: sqlite
@@ -84,12 +88,12 @@ variants:
     until: "3.34"
     file: sqlite.sql
     notes:
-      - "The value-returning pragmas available as table-valued functions (pragma_<name>) for the main database, a fixed list; pragmas with side effects or only a write form (case_sensitive_like, wal_autocheckpoint, mmap_size) cannot be read this way, deprecated ones (count_changes, full_column_names, short_column_names, empty_result_callbacks, legacy_file_format) are left out. scope database = stored in the file (page_size, encoding, user_version, application_id, auto_vacuum; page_size / auto_vacuum need VACUUM to take effect on an existing database, encoding only before the first table); soft_heap_limit / hard_heap_limit are process-wide."
+      - "The value-returning pragmas available as table-valued functions (pragma_<name>) for the main database, a fixed list; pragmas with side effects or only a write form (case_sensitive_like, wal_autocheckpoint, mmap_size) cannot be read this way, deprecated ones (count_changes, full_column_names, short_column_names, empty_result_callbacks, legacy_file_format) are left out. scope database = stored in the file (page_size, encoding, user_version, application_id, auto_vacuum; page_size / auto_vacuum need VACUUM to take effect on an existing database; encoding can only be set before the database has content, hence read_only); journal_mode is per connection except WAL, which is stored in the file; soft_heap_limit / hard_heap_limit are process-wide. Enum pragmas return their numeric codes (auto_vacuum 0 / 1 / 2, synchronous 0 - 3, temp_store 0 - 2) except journal_mode / locking_mode / encoding (words); allowed_values is NULL."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/pragma.html" }]
   - engine: sqlite
     since: "3.34"
     file: sqlite-3.34.sql
-    notes: ["Adds analysis_limit, hard_heap_limit and trusted_schema (absent on 3.27.2, present on 3.34.1)."]
+    notes: ["Adds analysis_limit, hard_heap_limit and trusted_schema (absent on 3.27.2, present on 3.34.1; the release log dates them to 3.32 / 3.31 / 3.31, 3.28 - 3.33 were not tested)."]
     sources: [{ evidence: tested, url: "https://www.sqlite.org/pragma.html" }]
   - engine: manticore
     file: manticore.sql
@@ -98,6 +102,7 @@ variants:
       value: { column: Value }
       reset_value: { const: null }
       pending_value: { const: null }
+      pending_restart: { const: null }
       default_value: { const: null }
       scope: { const: null }
       changeable: { const: null }
@@ -110,7 +115,7 @@ variants:
       category: { const: null }
       description: { const: null }
     notes:
-      - "SHOW VARIABLES: name and value only (about 25 settings; SET [GLOBAL] changes them). SHOW GLOBAL / SESSION VARIABLES return the same list; SHOW VARIABLES adds user (the connected user, session only). The full set of names is only in the manual (Server settings / Setting variables online)."
+      - "SHOW VARIABLES: name and value only (about 25 settings; SET [GLOBAL] changes them), with the session values: after SET SESSION wait_timeout = 50 only the plain form shows 50, SHOW SESSION / GLOBAL VARIABLES keep 28800 and leave out user (the connected user). SET GLOBAL also accepts variables that are never listed (query_log_min_msec, qcache_max_bytes); the full set of names is only in the manual (Server settings / Setting variables online)."
     sources: [{ evidence: tested, url: "https://manual.manticoresearch.com/Server_settings/Setting_variables_online" }]
   - engine: sphinx
     file: sphinx.sql
@@ -119,6 +124,7 @@ variants:
       value: { column: Value }
       reset_value: { const: null }
       pending_value: { const: null }
+      pending_restart: { const: null }
       default_value: { const: null }
       scope: { const: null }
       changeable: { const: null }

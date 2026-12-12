@@ -42,6 +42,9 @@ rules:
             "object:view: sys.partition_schemes"]
     status: covered
     specs: ["query:introspection.list-tables"]
+  - match: ["object:view: sys.partition_functions", "object:view: sys.partition_range_values"]
+    status: covered
+    specs: ["query:introspection.list-partitions"]
   - match: ["object:view: sys.triggers", "object:view: sys.trigger_events"]
     status: covered
     specs: ["query:introspection.list-triggers"]

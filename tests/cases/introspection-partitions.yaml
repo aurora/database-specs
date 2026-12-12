@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: introspection-partitions
+description: >
+  Partitions with bounds: MySQL / MariaDB RANGE with HASH subpartitions and LIST COLUMNS, MariaDB LIST with a DEFAULT
+  partition, PostgreSQL RANGE with a HASH-partitioned partition, a DEFAULT partition and a partition in another schema,
+  SQL Server RANGE RIGHT on int and RANGE LEFT on date; a table without partitioning returns no rows.
+engines: [mysql, mariadb, postgresql, sqlserver]
+
+setup:
+  mysql: &my_setup
+    - >-
+      CREATE TABLE p_r (id INT, d DATE, PRIMARY KEY (id, d)) PARTITION BY RANGE (YEAR(d))
+      SUBPARTITION BY HASH (id) SUBPARTITIONS 2
+      (PARTITION p2020 VALUES LESS THAN (2021) COMMENT 'old', PARTITION pmax VALUES LESS THAN MAXVALUE)
+    - CREATE TABLE p_l (id INT, c VARCHAR(5)) PARTITION BY LIST COLUMNS (c) (PARTITION pa VALUES IN ('a', 'b'), PARTITION pc VALUES IN ('c'))
+    - CREATE TABLE p_none (id INT)
+  mariadb:
+    - >-
+      CREATE TABLE p_r (id INT, d DATE, PRIMARY KEY (id, d)) PARTITION BY RANGE (YEAR(d))
+      SUBPARTITION BY HASH (id) SUBPARTITIONS 2
+      (PARTITION p2020 VALUES LESS THAN (2021) COMMENT 'old', PARTITION pmax VALUES LESS THAN MAXVALUE)
+    - CREATE TABLE p_l (id INT, c VARCHAR(5)) PARTITION BY LIST COLUMNS (c) (PARTITION pa VALUES IN ('a', 'b'), PARTITION pc VALUES IN ('c'))
+    - CREATE TABLE p_none (id INT)
+    - CREATE TABLE p_d (id INT) PARTITION BY LIST (id) (PARTITION p1 VALUES IN (1, 2), PARTITION pdef DEFAULT)
+  postgresql:
+    - CREATE SCHEMA p_other
+    - CREATE TABLE p_r (id int, d date) PARTITION BY RANGE (d)
+    - CREATE TABLE p_r_2020 PARTITION OF p_r FOR VALUES FROM ('2020-01-01') TO ('2021-01-01')
+    - CREATE TABLE p_other.p_r_2022 PARTITION OF p_r FOR VALUES FROM ('2022-01-01') TO ('2023-01-01')
+    - CREATE TABLE p_r_2024 PARTITION OF p_r FOR VALUES FROM ('2024-01-01') TO ('2025-01-01') PARTITION BY HASH (id)
+    - CREATE TABLE p_r_2024_h0 PARTITION OF p_r_2024 FOR VALUES WITH (MODULUS 2, REMAINDER 0)
+    - CREATE TABLE p_r_2024_h1 PARTITION OF p_r_2024 FOR VALUES WITH (MODULUS 2, REMAINDER 1)
+    - CREATE TABLE p_r_def PARTITION OF p_r DEFAULT
+    - COMMENT ON TABLE p_r_2020 IS 'old'
+    - CREATE TABLE p_l (id int, c text) PARTITION BY LIST (lower(c))
+    - CREATE TABLE p_l_ab PARTITION OF p_l FOR VALUES IN ('a', 'b')
+    - CREATE TABLE p_none (id int)
+  sqlserver:
+    - CREATE PARTITION FUNCTION pf_y (int) AS RANGE RIGHT FOR VALUES (2020, 2024)
+    - CREATE PARTITION SCHEME ps_y AS PARTITION pf_y ALL TO ([PRIMARY])
+    - CREATE TABLE p_r (id int NOT NULL, y int NOT NULL) ON ps_y (y)
+    - INSERT INTO p_r VALUES (1, 2019), (2, 2022), (3, 2025), (4, 2026)
+    - CREATE PARTITION FUNCTION pf_d (date) AS RANGE LEFT FOR VALUES ('2020-01-01', '2024-06-30')
+    - CREATE PARTITION SCHEME ps_d AS PARTITION pf_d ALL TO ([PRIMARY])
+    - CREATE TABLE p_l (id int NOT NULL, d date NOT NULL, CONSTRAINT pk_p_l PRIMARY KEY (id, d)) ON ps_d (d)
+    - CREATE TABLE p_none (id int)
+cleanup:
+  mysql: &my_cleanup ["DROP TABLE IF EXISTS p_r", "DROP TABLE IF EXISTS p_l", "DROP TABLE IF EXISTS p_none"]
+  mariadb: ["DROP TABLE IF EXISTS p_r", "DROP TABLE IF EXISTS p_l", "DROP TABLE IF EXISTS p_none", "DROP TABLE IF EXISTS p_d"]
+  postgresql: ["DROP TABLE IF EXISTS p_r", "DROP TABLE IF EXISTS p_l", "DROP TABLE IF EXISTS p_none", "DROP SCHEMA IF EXISTS p_other"]
+  sqlserver:
+    - DROP TABLE IF EXISTS p_r
+    - DROP TABLE IF EXISTS p_l
+    - DROP TABLE IF EXISTS p_none
+    - IF EXISTS (SELECT 1 FROM sys.partition_schemes WHERE name = 'ps_y') DROP PARTITION SCHEME ps_y
+    - IF EXISTS (SELECT 1 FROM sys.partition_functions WHERE name = 'pf_y') DROP PARTITION FUNCTION pf_y
+    - IF EXISTS (SELECT 1 FROM sys.partition_schemes WHERE name = 'ps_d') DROP PARTITION SCHEME ps_d
+    - IF EXISTS (SELECT 1 FROM sys.partition_functions WHERE name = 'pf_d') DROP PARTITION FUNCTION pf_d
+
+steps:
+  - query: introspection.list-partitions
+    params: { schema: "{{schema}}", table: p_none }
+    expect: { row_count: 0 }
+
+  - query: introspection.list-partitions
+    params: { schema: "{{schema}}", table: p_r }
+    expect:
+      rows:
+        # MySQL / MariaDB: RANGE with HASH subpartitions
+        - match: { partition_name: p2020, subpartition_name: p2020sp0 }
+          engine: mysql
+          values: { partition_position: 1, subpartition_position: 1, method: range, subpartition_method: hash, bound: "2021", subpartition_bound: null, is_default: false, comment: old, partition_schema: null }
+        - match: { partition_name: pmax, subpartition_name: pmaxsp1 }
+          engine: mysql
+          values: { partition_position: 2, subpartition_position: 2, bound: MAXVALUE, comment: null }
+        - match: { partition_name: p2020, subpartition_name: p2020sp0 }
+          engine: mysql
+          until: "8.0"
+          values: { expression: YEAR(d), subpartition_expression: id }
+        - match: { partition_name: p2020, subpartition_name: p2020sp0 }
+          engine: mysql
+          since: "8.0"
+          values: { expression: "year(`d`)", subpartition_expression: "`id`" }
+        - match: { partition_name: p2020, subpartition_name: p2020sp1 }
+          engine: mariadb
+          values: { partition_position: 1, subpartition_position: 2, method: range, subpartition_method: hash, expression: "year(`d`)", subpartition_expression: "`id`", bound: "2021", is_default: false, comment: old }
+        - match: { partition_name: pmax, subpartition_name: pmaxsp0 }
+          engine: mariadb
+          values: { bound: MAXVALUE }
+        # PostgreSQL: RANGE, one partition HASH-subpartitioned, one in another schema, a DEFAULT partition
+        - match: { partition_name: p_r_2020 }
+          engine: postgresql
+          values: { subpartition_name: null, partition_schema: public, partition_position: null, method: range, subpartition_method: null, expression: d, bound: "FOR VALUES FROM ('2020-01-01') TO ('2021-01-01')", is_default: false, comment: old }
+        - match: { partition_name: p_r_2022 }
+          engine: postgresql
+          values: { partition_schema: p_other }
+        - match: { partition_name: p_r_2024, subpartition_name: p_r_2024_h1 }
+          engine: postgresql
+          values: { subpartition_method: hash, subpartition_expression: id, bound: "FOR VALUES FROM ('2024-01-01') TO ('2025-01-01')", subpartition_bound: "FOR VALUES WITH (modulus 2, remainder 1)", is_default: false }
+        - match: { partition_name: p_r_2024, subpartition_name: null }
+          engine: postgresql
+          count: 0
+        - match: { partition_name: p_r_def }
+          engine: postgresql
+          values: { bound: DEFAULT, is_default: true }
+        # SQL Server: RANGE RIGHT on int
+        - match: { partition_position: 1 }
+          engine: sqlserver
+          values: { partition_name: null, method: range, expression: y, bound: "< 2020", is_default: false, row_estimate: 1 }
+        - match: { partition_position: 2 }
+          engine: sqlserver
+          values: { bound: ">= 2020 AND < 2024", row_estimate: 1 }
+        - match: { partition_position: 3 }
+          engine: sqlserver
+          values: { bound: ">= 2024", row_estimate: 2 }
+
+  - query: introspection.list-partitions
+    params: { schema: "{{schema}}", table: p_l }
+    expect:
+      rows:
+        - match: { partition_name: pa }
+          engine: mysql
+          values: { method: list_columns, expression: "`c`", bound: "'a','b'", is_default: false }
+        - match: { partition_name: pa }
+          engine: mariadb
+          values: { method: list_columns, expression: "`c`", bound: "'a','b'", is_default: null }
+        - match: { partition_name: p_l_ab }
+          engine: postgresql
+          values: { method: list, expression: lower(c), bound: "FOR VALUES IN ('a', 'b')" }
+        # SQL Server: RANGE LEFT on date
+        - match: { partition_position: 1 }
+          engine: sqlserver
+          values: { bound: "<= 2020-01-01", row_estimate: 0 }
+        - match: { partition_position: 2 }
+          engine: sqlserver
+          values: { bound: "> 2020-01-01 AND <= 2024-06-30" }
+        - match: { partition_position: 3 }
+          engine: sqlserver
+          values: { bound: "> 2024-06-30" }
+
+  - query: introspection.list-partitions
+    params: { schema: "{{schema}}", table: p_d }
+    engines: { mariadb: {} }
+    expect:
+      rows:
+        - match: { partition_name: pdef }
+          values: { method: list, bound: "0", is_default: null, partition_position: 2 }

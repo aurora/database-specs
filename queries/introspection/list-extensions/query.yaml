@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../../schemas/query.schema.json
+id: introspection.list-extensions
+title: List installed and available extensions
+parameters: []
+result:
+  order: extension_name
+  columns:
+    - { name: extension_name, type: string, nullable: false }
+    - { name: installed_version, type: string, nullable: true, description: "Version installed in the current database; NULL = available but not installed." }
+    - { name: default_version, type: string, nullable: true, description: "Version CREATE EXTENSION installs without VERSION (from the control file on the server); NULL if the extension is installed but its files are gone. An update exists when it differs from installed_version (ALTER EXTENSION ... UPDATE)." }
+    - { name: schema_name, type: string, nullable: true, description: "Schema of the extension's objects; NULL when not installed." }
+    - { name: is_relocatable, type: boolean, nullable: true, description: "Can be moved with ALTER EXTENSION ... SET SCHEMA (of the installed version, else of the default version)." }
+    - { name: requires_superuser, type: boolean, nullable: true, description: "Only a superuser may install it (unless trusted)." }
+    - { name: is_trusted, type: boolean, nullable: true, description: "Trusted extensions can be installed by users with CREATE privilege on the database (since 13); NULL before 13." }
+    - { name: owner, type: string, nullable: true, description: "NULL when not installed." }
+    - { name: comment, type: string, nullable: true, description: "Installed: the extension's comment (COMMENT ON EXTENSION, initially from the control file); otherwise the control file's comment." }
+variants:
+  - engine: postgresql
+    since: "11"
+    until: "13"
+    file: postgresql.sql
+    notes:
+      - "Extensions are per database: installed_version describes the current database, the available list the server's files (the official Docker image has about 45 contrib extensions, only plpgsql installed). pg_available_extension_versions has no trusted column before 13, so is_trusted is NULL."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/view-pg-available-extensions.html" }]
+  - engine: postgresql
+    since: "13"
+    file: postgresql-13.sql
+    notes: ["As before, plus is_trusted (trusted extensions, new in 13)."]
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/view-pg-available-extension-versions.html" }]
+
+not_applicable:
+  mysql: "No extensions; plugins and components are server-wide (INFORMATION_SCHEMA.PLUGINS, mysql.component) and not part of a schema."
+  mariadb: "No extensions; plugins are server-wide (INFORMATION_SCHEMA.PLUGINS)."
+  sqlserver: "No extensions."
+  sqlite: "Loadable extensions are loaded per connection by the application (sqlite3_load_extension); the database records none."
+  manticore: "No extensions; UDF plugins are listed by SHOW PLUGINS."
+  sphinx: "No extensions; UDF plugins only."

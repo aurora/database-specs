@@ -112,7 +112,7 @@ rules:
     specs: ["syntax:ddl.create-view"]
   - match: ["sql:AlterObjectSchemaStmt: ALTER EXTENSION *"]
     status: planned
-    roadmap: introspection.list-extensions
+    roadmap: ddl.extension
   - match: ["sql:AlterOwnerStmt: ALTER LARGE OBJECT *", "sql:AlterOwnerStmt: ALTER OPERATOR *", "sql:AlterOwnerStmt: ALTER TEXT SEARCH *",
             "sql:AlterOwnerStmt: ALTER PUBLICATION *", "sql:AlterOwnerStmt: ALTER SUBSCRIPTION *", "sql:AlterOwnerStmt: ALTER TABLESPACE *",
             "sql:AlterOwnerStmt: ALTER SERVER *", "sql:AlterOwnerStmt: ALTER FOREIGN DATA WRAPPER *", "sql:AlterOwnerStmt: ALTER EVENT TRIGGER *",
@@ -305,7 +305,7 @@ rules:
   - match: ["sql:CreateExtensionStmt: *", "sql:create_extension_opt_item: *", "sql:AlterExtensionStmt: *", "sql:AlterExtensionContentsStmt: *",
             "sql:alter_extension_opt_item: *", "sql:drop_type_name: EXTENSION", "sql:add_drop: *", "docs:SQL Commands: *EXTENSION"]
     status: planned
-    roadmap: introspection.list-extensions
+    roadmap: ddl.extension
   - match: ["sql:CreateRoleStmt: *", "sql:AlterRoleStmt: *", "sql:AlterRoleSetStmt: *", "sql:DropRoleStmt: *", "sql:CreateUserStmt: *",
             "sql:CreateGroupStmt: *", "sql:AlterGroupStmt: *", "sql:CreateOptRoleElem: *", "sql:AlterOptRoleElem: *", "sql:RoleSpec: *",
             "sql:GrantStmt: *", "sql:RevokeStmt: *", "sql:GrantRoleStmt: *", "sql:RevokeRoleStmt: *", "sql:grant_role_opt_value: *",

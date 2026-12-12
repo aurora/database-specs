@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: introspection-extensions
+description: >
+  Installed and available PostgreSQL extensions: plpgsql (installed by default), pg_trgm installed into its own schema,
+  hstore installed in an older version with a comment, citext only available.
+engines: [postgresql]
+
+setup:
+  postgresql:
+    - CREATE SCHEMA ext_x
+    - CREATE EXTENSION pg_trgm WITH SCHEMA ext_x
+    - CREATE EXTENSION hstore VERSION '1.4'
+    - COMMENT ON EXTENSION hstore IS 'kv pairs'
+cleanup:
+  postgresql:
+    - DROP EXTENSION IF EXISTS hstore
+    - DROP EXTENSION IF EXISTS pg_trgm
+    - DROP SCHEMA IF EXISTS ext_x
+
+steps:
+  - query: introspection.list-extensions
+    params: {}
+    expect:
+      rows:
+        - match: { extension_name: plpgsql }
+          values: { installed_version: "1.0", default_version: "1.0", schema_name: pg_catalog, is_relocatable: false, owner: postgres, comment: PL/pgSQL procedural language }
+        - match: { extension_name: pg_trgm }
+          values: { schema_name: ext_x, is_relocatable: true, owner: postgres }
+          matches: { installed_version: "^1\\.[0-9]$" }
+        - match: { extension_name: hstore }
+          values: { installed_version: "1.4", schema_name: public, is_relocatable: true, requires_superuser: true, comment: kv pairs }
+          matches: { default_version: "^1\\.[5-9]$" }
+        - match: { extension_name: hstore }
+          until: "13"
+          values: { is_trusted: null }
+        - match: { extension_name: hstore }
+          since: "13"
+          values: { is_trusted: true }
+        - match: { extension_name: citext }
+          values: { installed_version: null, schema_name: null, owner: null, comment: data type for case-insensitive character strings }

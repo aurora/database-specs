@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 61 | 60 | 61 | 69 | 54 | 47 | 38 |
+| ✅ tested against real servers | 61 | 60 | 62 | 69 | 54 | 47 | 38 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 4 | 3 | 2 | 3 | 17 | 24 | 33 |
+| ➖ not applicable: the engine has no such feature | 5 | 4 | 2 | 4 | 18 | 25 | 34 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
 ## Capabilities
@@ -46,6 +46,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `introspection.list-constraints` | List primary key, unique, check and exclusion constraints of a table | ◐ | ◐ | ◐ | ✅ | ✅ | ➖ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3, 10.4; postgresql: no variant for: 11 |
 | `introspection.list-databases` | List databases (server level above schemas) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `introspection.list-events` | List scheduled events of a schema | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
+| `introspection.list-extensions` | List installed and available extensions | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `introspection.list-foreign-keys` | List the foreign keys of a table | ✅ | ◐ | ◐ | ✅ | ✅ | ➖ | ➖ | mariadb: no variant for: 10.3, 10.4, 10.5; postgresql: no variant for: 11 |
 | `introspection.list-indexes` | List the indexes of a table | ◐ | ◐ | ◐ | ✅ | ✅ | ✅ | ➖ | mysql: no variant for: 8.0; mariadb: no variant for: 10.3, 10.4, 10.5; postgresql: no variant for: 11 |
 | `introspection.list-privileges` | List the privileges granted to a user or role | ◐ | ◐ | ✅ | ✅ | ➖ | ⬜ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3; manticore: no variant |
@@ -143,30 +144,30 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 880 | 564 | 53 | 373 |  |
 | manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 906 | 566 | 54 | 389 |  |
 | manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 909 | 571 | 55 | 393 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1471 | 1701 | 21 | 214 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1452 | 1720 | 24 | 221 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1457 | 1758 | 25 | 222 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1482 | 1783 | 25 | 222 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1490 | 1792 | 25 | 190 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1574 | 1853 | 43 | 226 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1500 | 1830 | 28 | 193 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1504 | 1831 | 28 | 195 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1504 | 1831 | 28 | 195 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1511 | 1845 | 29 | 197 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1511 | 1847 | 29 | 195 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1506 | 1916 | 29 | 202 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1523 | 1927 | 29 | 202 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1147 | 1359 |  | 195 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1200 | 1537 | 1 | 227 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1384 | 1471 | 1 | 261 |  |
-| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1406 | 1483 | 1 | 263 |  |
-| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1410 | 1495 | 1 | 271 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1410 | 1495 | 1 | 271 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1435 | 1511 | 1 | 276 |  |
-| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 1330 | 1653 | 1 | 278 |  |
-| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 1337 | 1665 | 1 | 282 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1348 | 1679 | 1 | 285 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1383 | 1699 | 1 | 298 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 1473 | 1699 | 21 | 214 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 1454 | 1718 | 24 | 221 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 1459 | 1756 | 25 | 222 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 1484 | 1781 | 25 | 222 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 1492 | 1790 | 25 | 190 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 1576 | 1851 | 43 | 226 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 1502 | 1828 | 28 | 193 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1506 | 1829 | 28 | 195 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 1506 | 1829 | 28 | 195 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 1513 | 1843 | 29 | 197 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 1513 | 1845 | 29 | 195 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 1508 | 1914 | 29 | 202 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 1525 | 1925 | 29 | 202 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1149 | 1357 |  | 195 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 1202 | 1535 | 1 | 227 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 1386 | 1469 | 1 | 261 |  |
+| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 1408 | 1481 | 1 | 263 |  |
+| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 1412 | 1493 | 1 | 271 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 1412 | 1493 | 1 | 271 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 1437 | 1509 | 1 | 276 |  |
+| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 1332 | 1651 | 1 | 278 |  |
+| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 1339 | 1663 | 1 | 282 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 1350 | 1677 | 1 | 285 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 1385 | 1697 | 1 | 298 |  |
 | mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 1428 | 1728 | 1 | 371 |  |
 | mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 1427 | 1728 | 1 | 372 |  |
 | mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 1432 | 1737 | 1 | 377 |  |
@@ -413,7 +414,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 710 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 97 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `lexical.functions` | 77 | `kw:DATE_FORMAT`; `kw:DECODE`; `kw:TRIM_ORACLE` |
 | planned | roadmap `admin.user-management` | 76 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -456,7 +457,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 718 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 141 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 97 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 82 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `lexical.functions` | 79 | `kw:DATE_FORMAT`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
@@ -499,7 +500,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 717 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 104 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 102 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `lexical.functions` | 80 | `kw:DATE_FORMAT`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -542,7 +543,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 724 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 104 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 102 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -586,7 +587,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 731 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 144 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 104 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 102 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.expressions` | 90 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `lexical.functions` | 87 | `kw:DATE_FORMAT`; `kw:DECODE`; `kw:TRIM_ORACLE` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
@@ -632,7 +633,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 166 | `help:Geographic Features: BUFFER`; `help:Geographic Features: CONVEXHULL`; `help:Geographic Features: ST_AsGeoJSON` |
 | planned | roadmap `lexical.functions` | 152 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `ddl.create-routine` | 116 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 107 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 77 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
@@ -679,7 +680,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 744 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -723,7 +724,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 744 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -767,7 +768,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 744 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -812,7 +813,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 752 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -857,7 +858,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 754 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -902,7 +903,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 776 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -948,7 +949,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `lexical.functions` | 777 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 149 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | roadmap `syntax.show-statements` | 105 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 103 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.functions` | 91 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -991,7 +992,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 120 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 110 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <clear_privileges> <alter_user_list>`; `sql:alter_user_list: <alter_user_list> , <user> PASSWORD EXPIRE`; `sql:alter_user_list: <user> PASSWORD EXPIRE` |
-| planned | roadmap `syntax.show-statements` | 87 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 32 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `introspection.server-variables` | 26 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_var_ident_type: GLOBAL .` |
@@ -1016,7 +1017,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 111 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 97 | `sql:alter: <alter_user_command> <user_func> IDENTIFIED BY <TEXT_STRING>`; `sql:alter_user_command: ALTER USER <if_exists> <clear_privileges>`; `sql:connect_option: MAX_CONNECTIONS_PER_HOUR <ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 32 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `introspection.server-variables` | 26 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_var_ident_type: GLOBAL .` |
@@ -1043,7 +1044,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `admin.user-management` | 111 | `sql:alter_user_command: ALTER USER <if_exists>`; `sql:alter_user_stmt: <alter_user_command> <user> DEFAULT ROLE <role_list>`; `sql:alter_user_stmt: <alter_user_command> <user> DEFAULT ROLE ALL` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 47 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
@@ -1071,7 +1072,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `admin.user-management` | 117 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text> BY <TEXT_STRING> REPLACE <TEXT_STRING>`; `sql:alter_user_command: ALTER USER <if_exists>` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 47 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
@@ -1099,7 +1100,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 124 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 51 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
@@ -1128,7 +1129,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 124 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 51 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
@@ -1157,7 +1158,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 129 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 110 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 53 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
@@ -1186,7 +1187,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 130 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 113 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 89 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 56 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | roadmap `introspection.server-variables` | 31 | `sql:internal_variable_name: <lvalue_ident> . <ident>`; `sql:internal_variable_name: DEFAULT . <ident>`; `sql:opt_set_var_ident_type: GLOBAL .` |
@@ -1215,7 +1216,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 136 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 113 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 57 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
@@ -1244,7 +1245,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 139 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 113 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 57 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
@@ -1273,7 +1274,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 144 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 118 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `syntax.show-statements` | 88 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
+| planned | roadmap `syntax.show-statements` | 86 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 59 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
@@ -1730,7 +1731,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 74 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 47 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `introspection.list-extensions` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 31 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `admin.table-maintenance` | 29 | `sql:AnalyzeStmt: <analyze_keyword> ( <analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
@@ -1743,7 +1744,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 12.22: open and planned
@@ -1763,7 +1764,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 45 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `introspection.list-extensions` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 31 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
@@ -1777,7 +1778,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 13.23: open and planned
@@ -1797,7 +1798,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `introspection.list-extensions` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 31 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
@@ -1811,7 +1812,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 14.25: open and planned
@@ -1833,7 +1834,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
-| planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
@@ -1845,7 +1846,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 15.20: open and planned
@@ -1867,7 +1868,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
-| planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
@@ -1879,7 +1880,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 16.16: open and planned
@@ -1901,7 +1902,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
-| planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | roadmap `dml.load-data` | 26 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 23 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
@@ -1913,7 +1914,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 17.12: open and planned
@@ -1936,7 +1937,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 29 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
-| planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> )` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
@@ -1947,7 +1948,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -1971,7 +1972,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `introspection.server-variables` | 38 | `sql:AlterSystemStmt: ALTER SYSTEM RESET <generic_reset>`; `sql:AlterSystemStmt: ALTER SYSTEM SET <generic_set>`; `sql:SetResetClause: SET <set_rest>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 29 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
-| planned | roadmap `introspection.list-extensions` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
+| planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> )` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
@@ -1982,7 +1983,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
-| planned | roadmap `introspection.list-extensions` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
+| planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
@@ -2249,7 +2250,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | medium | lexical | `lexical.functions` | Built-in function lists per version (autocomplete, highlighting) | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
-| medium | query | `introspection.list-extensions` | List installed extensions | postgresql |
 | medium | query | `introspection.list-partitions` | List partitions of a table with bounds | mysql, mariadb, postgresql, sqlserver |
 | medium | query | `introspection.server-variables` | Server / session settings (sql_mode, search_path, compatibility level, ...) | all |
 | medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |
@@ -2272,6 +2272,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `ddl.create-trigger` | CREATE / DROP TRIGGER | all |
 | low | syntax | `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types) | postgresql, sqlserver |
 | low | syntax | `ddl.create-virtual-table` | CREATE VIRTUAL TABLE with the module arguments of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |
+| low | syntax | `ddl.extension` | CREATE / ALTER / DROP EXTENSION | postgresql |
 | low | syntax | `ddl.kafka-integration` | Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW) | manticore |
 | low | syntax | `dml.cursors` | Cursors for reading large results in portions (DECLARE ... CURSOR, FETCH, MOVE, CLOSE) | postgresql, sqlserver |
 | low | syntax | `dml.load-data` | Bulk import / export statements (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | all |

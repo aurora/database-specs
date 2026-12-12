@@ -1,9 +1,20 @@
 # yaml-language-server: $schema=../../schemas/test.schema.json
 id: introspection-character-sets
 description: >
-  Character sets with default collation, bytes per character and whether they can be the connection character set:
-  utf8 / utf8mb3 naming by version, version-dependent default collations, the database default.
+  Character sets with default collation, bytes per character, aliases, deprecation and whether they can be the client
+  character set: utf8 / utf8mb3 naming by version, version-dependent default collations and deprecations, the database
+  default for a latin1 and a ucs2 database and without a current database, MariaDB old_mode and character_set_collations.
 engines: [mysql, mariadb]
+
+setup:
+  mysql: &setup
+    - CREATE DATABASE IF NOT EXISTS cs_latin1 CHARACTER SET latin1
+    - CREATE DATABASE IF NOT EXISTS cs_ucs2 CHARACTER SET ucs2
+    - CREATE DATABASE IF NOT EXISTS cs_gone
+  mariadb: *setup
+cleanup:
+  mysql: &cleanup ["DROP DATABASE IF EXISTS cs_latin1", "DROP DATABASE IF EXISTS cs_ucs2", "DROP DATABASE IF EXISTS cs_gone", "DROP TABLE IF EXISTS cs_dep"]
+  mariadb: *cleanup
 
 steps:
   - query: introspection.list-character-sets
@@ -12,7 +23,7 @@ steps:
         - match: { charset_name: utf8mb4 }
           values: { max_bytes_per_char: 4, description: UTF-8 Unicode, is_client_charset: true }
         - match: { charset_name: latin1 }
-          values: { default_collation: latin1_swedish_ci, max_bytes_per_char: 1, description: cp1252 West European, is_client_charset: true }
+          values: { default_collation: latin1_swedish_ci, max_bytes_per_char: 1, description: cp1252 West European, aliases: null, is_deprecated: false, is_client_charset: true }
         - match: { charset_name: binary }
           values: { default_collation: binary, max_bytes_per_char: 1, is_client_charset: true }
         - match: { charset_name: ucs2 }
@@ -23,20 +34,89 @@ steps:
           values: { is_client_charset: false }
         - match: { is_database_default: true }
           count: 1
-        # utf8 / utf8mb3
-        - { match: { charset_name: utf8 }, engine: mysql, until: "8.0.30", values: { max_bytes_per_char: 3, default_collation: utf8_general_ci } }
-        - { match: { charset_name: utf8mb3 }, engine: mysql, until: "8.0.30", count: 0 }
-        - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.30", values: { max_bytes_per_char: 3, default_collation: utf8mb3_general_ci } }
-        - { match: { charset_name: utf8 }, engine: mysql, since: "8.0.30", count: 0 }
-        - { match: { charset_name: utf8 }, engine: mariadb, until: "10.6", values: { max_bytes_per_char: 3 } }
-        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "10.6", values: { max_bytes_per_char: 3 } }
+        # utf8 / utf8mb3: the character set name, then the collation names one release later
+        - { match: { charset_name: utf8 }, engine: mysql, until: "8.0.29", values: { max_bytes_per_char: 3, default_collation: utf8_general_ci, aliases: utf8mb3 } }
+        - { match: { charset_name: utf8mb3 }, engine: mysql, until: "8.0.29", count: 0 }
+        - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.29", values: { max_bytes_per_char: 3, aliases: utf8 } }
+        - { match: { charset_name: utf8 }, engine: mysql, since: "8.0.29", count: 0 }
+        - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.29", until: "8.0.30", values: { default_collation: utf8_general_ci } }
+        - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.30", values: { default_collation: utf8mb3_general_ci } }
+        - { match: { charset_name: utf8 }, engine: mariadb, until: "10.6", values: { max_bytes_per_char: 3, aliases: utf8mb3 } }
+        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "10.6", values: { max_bytes_per_char: 3, aliases: utf8 } }
         - { match: { charset_name: utf8 }, engine: mariadb, since: "10.6", count: 0 }
-        # default collation of utf8mb4
+        - { match: { charset_name: utf8mb4 }, values: { aliases: null } }
+        # deprecations
+        - { match: { charset_name: ucs2 }, engine: mysql, until: "8.0.28", values: { is_deprecated: false } }
+        - { match: { charset_name: ucs2 }, engine: mysql, since: "8.0.28", values: { is_deprecated: true } }
+        - { match: { charset_name: dec8 }, engine: mysql, since: "8.0.28", values: { is_deprecated: true } }
+        - { match: { charset_name: utf8 }, engine: mysql, until: "8.0.13", values: { is_deprecated: false } }
+        - { match: { charset_name: utf8 }, engine: mysql, since: "8.0.13", until: "8.0.29", values: { is_deprecated: true } }
+        - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.29", values: { is_deprecated: true } }
+        - { match: { charset_name: ucs2 }, engine: mariadb, values: { is_deprecated: false } }
+        # default collation of utf8mb4 / ucs2
         - { match: { charset_name: utf8mb4 }, engine: mysql, until: "8.0", values: { default_collation: utf8mb4_general_ci } }
         - { match: { charset_name: utf8mb4 }, engine: mysql, since: "8.0", values: { default_collation: utf8mb4_0900_ai_ci } }
         - { match: { charset_name: utf8mb4 }, engine: mariadb, until: "11.4", values: { default_collation: utf8mb4_general_ci } }
         - { match: { charset_name: utf8mb4 }, engine: mariadb, since: "11.4", values: { default_collation: utf8mb4_uca1400_ai_ci } }
         - { match: { charset_name: ucs2 }, engine: mariadb, until: "11.5", values: { default_collation: ucs2_general_ci } }
         - { match: { charset_name: ucs2 }, engine: mariadb, since: "11.5", values: { default_collation: ucs2_uca1400_ai_ci } }
+        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "10.6", until: "11.5", values: { default_collation: utf8mb3_general_ci } }
+        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "11.5", values: { default_collation: utf8mb3_uca1400_ai_ci } }
         - { match: { charset_name: gb18030 }, engine: mysql, until: "5.7", count: 0 }
         - { match: { charset_name: gb18030 }, engine: mysql, since: "5.7", values: { max_bytes_per_char: 4 } }
+
+  # is_deprecated against the server's warnings
+  - sql: { mysql: "CREATE TABLE cs_dep (a CHAR(1) CHARACTER SET dec8, b CHAR(1) CHARACTER SET ucs2, c CHAR(1) CHARACTER SET latin1)", mariadb: "CREATE TABLE cs_dep (a CHAR(1) CHARACTER SET dec8, b CHAR(1) CHARACTER SET ucs2, c CHAR(1) CHARACTER SET latin1)" }
+  - sql: { mysql: "SHOW WARNINGS", mariadb: "SHOW WARNINGS" }
+    engines: { mysql: { until: "8.0.28" }, mariadb: {} }
+    expect: { row_count: 0 }
+  - sql: { mysql: "SHOW WARNINGS" }
+    engines: { mysql: { since: "8.0.28" } }
+    expect:
+      row_count: 2
+      rows:
+        - { match: { Code: 1287 }, count: 2 }
+        - { match: { Message: "'dec8' is deprecated and will be removed in a future release. Please use utf8mb4 instead" }, values: { Code: 1287 } }
+        - { match: { Message: "'ucs2' is deprecated and will be removed in a future release. Please use utf8mb4 instead" }, values: { Code: 1287 } }
+
+  # the database default follows the current database
+  - sql: { mysql: "USE cs_latin1", mariadb: "USE cs_latin1" }
+  - query: introspection.list-character-sets
+    expect:
+      rows:
+        - { match: { charset_name: latin1 }, values: { is_database_default: true } }
+        - { match: { is_database_default: true }, count: 1 }
+  - sql: { mysql: "USE cs_ucs2", mariadb: "USE cs_ucs2" }
+  - query: introspection.list-character-sets
+    expect:
+      rows:
+        - { match: { charset_name: ucs2 }, values: { is_database_default: true, is_client_charset: false } }
+  # without a current database (the current one dropped): the server's character set
+  - sql: { mysql: "USE cs_gone", mariadb: "USE cs_gone" }
+  - sql: { mysql: "DROP DATABASE cs_gone", mariadb: "DROP DATABASE cs_gone" }
+  - sql: { mysql: "SELECT DATABASE() AS db, @@character_set_database AS cs, @@character_set_server AS srv", mariadb: "SELECT DATABASE() AS db, @@character_set_database AS cs, @@character_set_server AS srv" }
+    expect:
+      rows:
+        - { match: { db: null } }
+  - query: introspection.list-character-sets
+    expect:
+      rows:
+        - { match: { is_database_default: true }, count: 1 }
+        - { match: { charset_name: ucs2 }, values: { is_database_default: false } }
+
+  # MariaDB: aliases follow old_mode, default_collation follows character_set_collations
+  - sql: { mariadb: "SET SESSION old_mode = ''" }
+    engines: { mariadb: { since: "10.6" } }
+  - query: introspection.list-character-sets
+    engines: { mariadb: { since: "10.6" } }
+    expect:
+      rows:
+        - { match: { charset_name: utf8mb4 }, values: { aliases: utf8 } }
+        - { match: { charset_name: utf8mb3 }, values: { aliases: null } }
+  - sql: { mariadb: "SET SESSION character_set_collations = 'latin1=latin1_general_ci'" }
+    engines: { mariadb: { since: "11.4" } }
+  - query: introspection.list-character-sets
+    engines: { mariadb: { since: "11.4" } }
+    expect:
+      rows:
+        - { match: { charset_name: latin1 }, values: { default_collation: latin1_general_ci } }

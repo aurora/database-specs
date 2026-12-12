@@ -1,5 +1,5 @@
-/* MariaDB - UPDATE (10.3 - 12.x): single-table UPDATE with ORDER BY / LIMIT and FOR PORTION OF (10.4), multi-table
-   UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables loose; JSON_TABLE and
+/* MariaDB - UPDATE (10.3 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
+   (13.0), multi-table UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables loose; JSON_TABLE and
    FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
    Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
 
@@ -11,11 +11,12 @@ with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' 
 /* ORDER BY / LIMIT; LIMIT takes a count only (no offset). FOR PORTION OF updates the part of each row's application-time
    period between the two values and keeps the rest of the period as new rows; single table only, before the alias */
 single_table ::= table_name partition? /* @since 10.4 */ portion? ( 'AS'? unreserved_identifier )? index_hint* set_clause
-                 where_clause? order_clause? ( 'LIMIT' limit_value )?
+                 where_clause? order_clause? ( 'LIMIT' limit_value )? /* @since 13.0 */ returning?
 
 portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' expr 'TO' expr
 
-/* several tables (comma list or joins); every table in the SET list is updated; unlike MySQL also ORDER BY / LIMIT */
+/* several tables (comma list or joins); every table in the SET list is updated; unlike MySQL also ORDER BY / LIMIT.
+   No RETURNING (13.x: error 1235, not supported for multi-table UPDATE) */
 multi_table ::= table_reference ( ',' table_reference )* set_clause where_clause? order_clause? ( 'LIMIT' limit_value )?
 
 table_reference ::= table_factor join*
@@ -61,6 +62,12 @@ where_clause ::= 'WHERE' expr
 order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
 
 limit_value ::= integer | '?' | identifier
+
+/* the new values: *, t.*, expressions with an optional alias; OLD_VALUE(column) is the value before the update. No
+   aggregates (error 1111) */
+returning ::= 'RETURNING' returning_item ( ',' returning_item )*
+
+returning_item ::= '*' | expr ( 'AS'? unreserved_identifier )?
 
 expr ::= ( identifier | expr_atom ) expr_atom*
 

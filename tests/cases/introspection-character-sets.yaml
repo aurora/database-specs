@@ -42,9 +42,14 @@ steps:
         - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.29", until: "8.0.30", values: { default_collation: utf8_general_ci } }
         - { match: { charset_name: utf8mb3 }, engine: mysql, since: "8.0.30", values: { default_collation: utf8mb3_general_ci } }
         - { match: { charset_name: utf8 }, engine: mariadb, until: "10.6", values: { max_bytes_per_char: 3, aliases: utf8mb3 } }
-        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "10.6", values: { max_bytes_per_char: 3, aliases: utf8 } }
+        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "10.6", values: { max_bytes_per_char: 3 } }
         - { match: { charset_name: utf8 }, engine: mariadb, since: "10.6", count: 0 }
-        - { match: { charset_name: utf8mb4 }, values: { aliases: null } }
+        # MariaDB: old_mode UTF8_IS_UTF8MB3 is the default up to 13.0 (observed 13.0.2), empty since 13.1 (utf8 = utf8mb4)
+        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "10.6", until: "13.1", values: { aliases: utf8 } }
+        - { match: { charset_name: utf8mb4 }, engine: mariadb, until: "13.1", values: { aliases: null } }
+        - { match: { charset_name: utf8mb3 }, engine: mariadb, since: "13.1", values: { aliases: null } }
+        - { match: { charset_name: utf8mb4 }, engine: mariadb, since: "13.1", values: { aliases: utf8 } }
+        - { match: { charset_name: utf8mb4 }, engine: mysql, values: { aliases: null } }
         # deprecations
         - { match: { charset_name: ucs2 }, engine: mysql, until: "8.0.28", values: { is_deprecated: false } }
         - { match: { charset_name: ucs2 }, engine: mysql, since: "8.0.28", values: { is_deprecated: true } }
@@ -105,6 +110,20 @@ steps:
         - { match: { charset_name: ucs2 }, values: { is_database_default: false } }
 
   # MariaDB: aliases follow old_mode, default_collation follows character_set_collations
+  - sql: { mariadb: "SELECT @@old_mode AS old_mode" }
+    engines: { mariadb: { since: "10.6", until: "13.1" } }
+    expect: { rows: [{ match: { old_mode: UTF8_IS_UTF8MB3 } }] }
+  - sql: { mariadb: "SELECT @@old_mode AS old_mode" }
+    engines: { mariadb: { since: "13.1" } }
+    expect: { rows: [{ match: { old_mode: "" } }] }
+  - sql: { mariadb: "SET SESSION old_mode = 'UTF8_IS_UTF8MB3'" }
+    engines: { mariadb: { since: "10.6" } }
+  - query: introspection.list-character-sets
+    engines: { mariadb: { since: "10.6" } }
+    expect:
+      rows:
+        - { match: { charset_name: utf8mb3 }, values: { aliases: utf8 } }
+        - { match: { charset_name: utf8mb4 }, values: { aliases: null } }
   - sql: { mariadb: "SET SESSION old_mode = ''" }
     engines: { mariadb: { since: "10.6" } }
   - query: introspection.list-character-sets

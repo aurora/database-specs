@@ -9,7 +9,7 @@ result:
     - { name: default_collation, type: string, nullable: false, description: "The collation a column gets with CHARACTER SET alone (introspection.list-collations has the others). MariaDB 11.4+: the default of the current session (character_set_collations)." }
     - { name: max_bytes_per_char, type: integer, nullable: false, description: "Bytes one character can take: the factor between VARCHAR(n) characters and its byte length (index prefix limits, row size)." }
     - { name: description, type: string, nullable: false }
-    - { name: aliases, type: string, nullable: true, description: "Another name that selects this character set in the current session: utf8 / utf8mb3 (MariaDB 10.6+ without old_mode UTF8_IS_UTF8MB3: utf8 is utf8mb4). NULL for none." }
+    - { name: aliases, type: string, nullable: true, description: "Another name that selects this character set in the current session: utf8 / utf8mb3 (MariaDB 10.6+ without old_mode UTF8_IS_UTF8MB3, the default since 13.1: utf8 is utf8mb4). NULL for none." }
     - { name: is_deprecated, type: boolean, nullable: true, description: "Using it raises a deprecation warning (1287): it may be removed in a later version. false where none is raised." }
     - { name: is_database_default, type: boolean, nullable: false, description: "The current database's default character set (@@character_set_database; without a current database the server's)." }
     - { name: is_client_charset, type: boolean, nullable: false, description: "Can be character_set_client (SET NAMES, the collation id in the handshake): false for the character sets with more than one byte per ASCII character (ucs2, utf16, utf16le, utf32), which character_set_connection / character_set_results do accept." }
@@ -38,7 +38,7 @@ variants:
     file: mariadb.sql
     notes:
       - "As MySQL for is_client_charset (observed 10.3 - 12.3.3, handshake included). No character set raises a deprecation warning (dec8, macroman, ucs2, utf8mb3 checked on 10.3.39, 10.6.28, 12.3.3)."
-      - "utf8 is listed as utf8mb3 since 10.6 (observed 10.5.29: utf8, 10.6.28: utf8mb3). Since 10.6 utf8 means utf8mb3 only while old_mode contains UTF8_IS_UTF8MB3 (the default up to 12.x), otherwise utf8mb4; aliases reads @@old_mode of the session. MariaDB 13.1.2 (no test target yet) defaults to an empty old_mode, so there utf8 means utf8mb4."
+      - "utf8 is listed as utf8mb3 since 10.6 (observed 10.5.29: utf8, 10.6.28: utf8mb3). Since 10.6 utf8 means utf8mb3 only while old_mode contains UTF8_IS_UTF8MB3, otherwise utf8mb4; aliases reads @@old_mode of the session. UTF8_IS_UTF8MB3 is the default old_mode up to 13.0 (observed 12.3.3, 13.0.2), the default is empty since 13.1 (observed 13.1.2), so there utf8 is an alias of utf8mb4 (SET NAMES utf8, CHARACTER SET utf8 in DDL)."
       - "default_collation follows the session's character_set_collations since 11.4: utf8mb4_uca1400_ai_ci for utf8mb4 since 11.4 (observed 11.4.2, 11.4.4, 11.4.5, 11.4.13, although the release notes name 11.5), for the other Unicode character sets since 11.5."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-character_sets-table/" }]
 

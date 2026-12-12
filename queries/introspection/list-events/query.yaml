@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../../schemas/query.schema.json
+id: introspection.list-events
+title: List scheduled events of a schema
+parameters:
+  - { name: schema, type: string }
+result:
+  order: event_name
+  columns:
+    - { name: schema_name, type: string, nullable: false }
+    - { name: event_name, type: string, nullable: false }
+    - { name: definer, type: string, nullable: false, description: "user@host the event runs as." }
+    - { name: time_zone, type: string, nullable: false, description: "Session time zone at creation (SYSTEM, +01:00, a named zone); execute_at / starts / ends / last_executed are in this zone." }
+    - { name: event_type, type: string, nullable: false, enum: [one_time, recurring] }
+    - { name: execute_at, type: string, nullable: true, description: "One-time events: the point in time, 'YYYY-MM-DD HH:MM:SS'. NULL for recurring events." }
+    - name: interval_value
+      type: string
+      nullable: true
+      description: "Recurring events: the EVERY quantity as written, without quotes ('2', '1:30'); see the MySQL 8.0.12 - 8.0.15 note. NULL for one-time events."
+    - { name: interval_field, type: string, nullable: true, description: "Recurring events: the unit in upper case (HOUR, DAY, HOUR_MINUTE, ...). NULL for one-time events." }
+    - { name: starts, type: string, nullable: true, description: "Recurring events: first execution, 'YYYY-MM-DD HH:MM:SS'; without STARTS the creation time. NULL for one-time events." }
+    - { name: ends, type: string, nullable: true, description: "Recurring events: ENDS, or NULL." }
+    - { name: status, type: string, nullable: false, enum: [enabled, disabled, replica_side_disabled], description: "replica_side_disabled: created on the source, disabled on a replica (DISABLE ON SLAVE / REPLICA)." }
+    - { name: on_completion, type: string, nullable: false, enum: [drop, preserve], description: "drop: the event is dropped after its last execution (default NOT PRESERVE)." }
+    - { name: last_executed, type: string, nullable: true, description: "Start of the last execution, NULL if never run. Depends on the event scheduler (event_scheduler = ON)." }
+    - { name: definition, type: string, nullable: false, description: "The DO body as stored (a statement or BEGIN ... END), not a complete CREATE statement (SHOW CREATE EVENT has that)." }
+    - { name: sql_mode, type: string, nullable: false, description: "sql_mode at creation; the body runs with it." }
+    - { name: comment, type: string, nullable: true }
+variants:
+  - engine: mysql
+    since: "5.6"
+    file: mysql.sql
+    notes:
+      - "information_schema.EVENTS lists the events the user may see (EVENT privilege on the schema). The scheduler itself is off by default on 5.7 and older (event_scheduler = OFF) and on by default since 8.0; it is a server variable, not a property of the event."
+      - "STATUS is SLAVESIDE_DISABLED up to 8.0 (observed 8.0.22, 8.0.46) and REPLICA_SIDE_DISABLED since 8.2 (observed 8.2.0, 8.4.13, 9.0.1; no 8.1 image); both map to replica_side_disabled. DISABLE ON REPLICA is accepted since 8.2 as well (8.0.22: syntax error)."
+      - "Composite intervals are stored quoted (INTERVAL_VALUE '1:30'); the quotes are removed. 8.0 before 8.0.16 reports the interval as a number of the smallest unit instead (EVERY '1:30' HOUR_MINUTE gives '90'; observed 8.0.12 - 8.0.15, 8.0.16 gives '1:30' again; no image before 8.0.12); SHOW CREATE EVENT shows '1:30' on all versions."
+      - "AT / STARTS / ENDS are TIMESTAMP values: on 5.6 a date after 2038-01-19 is error 1525 (Incorrect AT value); 8.0 accepts 2099."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-events-table.html" }]
+  - engine: mariadb
+    since: "10.3"
+    file: mysql.sql
+    notes:
+      - "As MySQL; STATUS is SLAVESIDE_DISABLED (observed 10.3.39, 12.3.3). event_scheduler is OFF by default."
+      - "10.3: AT after 2038 is error 1525 (TIMESTAMP range); 12.3 accepts 2099."
+    sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-events-table/" }]
+
+not_applicable:
+  postgresql: "No scheduled events in the server (the pg_cron extension has its own cron.job table)."
+  sqlserver: "No events in the database; SQL Server Agent jobs live in msdb (sysjobs, sysschedules) and are a different model (steps, schedules, not available in every edition / container)."
+  sqlite: "No server, no scheduler."
+  manticore: "No scheduled events."
+  sphinx: "No scheduled events."

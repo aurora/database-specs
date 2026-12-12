@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: introspection-events
+description: >
+  Scheduled events (MySQL, MariaDB): a one-time event, a recurring event with STARTS / ENDS, ON COMPLETION PRESERVE,
+  DISABLE and a comment, and one with a composite interval that is disabled on replicas; all in the future, so the
+  scheduler (on by default since MySQL 8.0) never runs them. The DDL of each event survives a drop and re-create.
+engines: [mysql, mariadb]
+
+setup:
+  mysql: &ev_setup
+    - CREATE TABLE t_ev (id INT)
+    - CREATE EVENT e_once ON SCHEDULE AT '2037-01-01 10:00:00' DO INSERT INTO t_ev VALUES (1)
+    - >-
+      CREATE EVENT e_rec ON SCHEDULE EVERY 2 HOUR STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
+      ON COMPLETION PRESERVE DISABLE COMMENT 'every two hours'
+      DO BEGIN INSERT INTO t_ev VALUES (2); INSERT INTO t_ev VALUES (3); END
+    - CREATE EVENT e_min ON SCHEDULE EVERY '1:30' HOUR_MINUTE STARTS '2030-06-01 00:00:00' DISABLE ON SLAVE DO DELETE FROM t_ev
+  mariadb: *ev_setup
+cleanup:
+  mysql: &ev_cleanup
+    - DROP EVENT IF EXISTS e_once
+    - DROP EVENT IF EXISTS e_rec
+    - DROP EVENT IF EXISTS e_min
+    - DROP TABLE IF EXISTS t_ev
+  mariadb: *ev_cleanup
+
+steps:
+  - query: introspection.list-events
+    params: { schema: "{{schema}}" }
+    expect:
+      row_count: 3
+      rows:
+        - match: { event_name: e_once }
+          values:
+            event_type: one_time
+            execute_at: "2037-01-01 10:00:00"
+            interval_value: null
+            interval_field: null
+            starts: null
+            ends: null
+            status: enabled
+            on_completion: drop
+            last_executed: null
+            definition: INSERT INTO t_ev VALUES (1)
+            time_zone: SYSTEM
+            comment: null
+          matches: { definer: "@" }
+        - match: { event_name: e_rec }
+          values:
+            event_type: recurring
+            execute_at: null
+            interval_value: "2"
+            interval_field: HOUR
+            starts: "2030-01-01 00:00:00"
+            ends: "2031-01-01 00:00:00"
+            status: disabled
+            on_completion: preserve
+            last_executed: null
+            definition: BEGIN INSERT INTO t_ev VALUES (2); INSERT INTO t_ev VALUES (3); END
+            comment: every two hours
+        - match: { event_name: e_min }
+          values:
+            event_type: recurring
+            interval_field: HOUR_MINUTE
+            starts: "2030-06-01 00:00:00"
+            ends: null
+            status: replica_side_disabled
+            last_executed: null
+        - match: { event_name: e_min }
+          engine: mariadb
+          values: { interval_value: "1:30" }
+        - match: { event_name: e_min }
+          engine: mysql
+          until: "8.0"
+          values: { interval_value: "1:30" }
+        - match: { event_name: e_min }
+          engine: mysql
+          since: "8.0"
+          until: "8.0.16"
+          values: { interval_value: "90" }
+        - match: { event_name: e_min }
+          engine: mysql
+          since: "8.0.16"
+          values: { interval_value: "1:30" }
+
+  - roundtrip:
+      operation: introspection.event-ddl
+      params: { event: e_rec }
+      drop:
+        mysql: [DROP EVENT e_rec]
+        mariadb: [DROP EVENT e_rec]
+      compare:
+        - { query: introspection.list-events, params: { schema: "{{schema}}" } }
+  - roundtrip:
+      operation: introspection.event-ddl
+      params: { event: e_min }
+      drop:
+        mysql: [DROP EVENT e_min]
+        mariadb: [DROP EVENT e_min]
+      compare:
+        - { query: introspection.list-events, params: { schema: "{{schema}}" } }
+  - roundtrip:
+      operation: introspection.event-ddl
+      params: { event: e_once }
+      drop:
+        mysql: [DROP EVENT e_once]
+        mariadb: [DROP EVENT e_once]
+      compare:
+        - { query: introspection.list-events, params: { schema: "{{schema}}" } }

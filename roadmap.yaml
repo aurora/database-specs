@@ -5,12 +5,6 @@
 
 items:
   # --- object tree / client features ------------------------------------------
-  - id: introspection.list-events
-    kind: query
-    title: List scheduled events
-    priority: medium
-    engines: [mysql, mariadb]
-    notes: ["SQL Server Agent jobs live in msdb; possibly a separate item."]
   - id: introspection.list-extensions
     kind: query
     title: List installed extensions

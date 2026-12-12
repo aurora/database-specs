@@ -493,8 +493,8 @@ rules:
     status: planned
     roadmap: ddl.create-event
   - match: ["help:Administration: SHOW EVENTS", "help:Administration: SHOW CREATE EVENT"]
-    status: planned
-    roadmap: introspection.list-events
+    status: covered
+    specs: ["query:introspection.list-events"]
 
   # --- planned: stored programs -----------------------------------------------------------------------
   - match: ["sql:sp_*", "sql:drop: DROP FUNCTION *", "sql:drop: DROP PROCEDURE *", "sql:alter: ALTER FUNCTION *",

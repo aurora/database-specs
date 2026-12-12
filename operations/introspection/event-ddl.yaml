@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: introspection.event-ddl
+title: Reconstruct the CREATE EVENT statement of a scheduled event
+parameters:
+  - { name: event, kind: qualified-identifier, description: "schema.event or event." }
+implementations:
+  mysql:
+    - status: supported
+      template: "SHOW CREATE EVENT {{event}}"
+      requires: [event]
+      result_column: 4
+      caveats:
+        - "Column 4 is the statement incl. DEFINER, the schedule with explicit STARTS (the creation time when none was given), ON COMPLETION, the status and the comment. Columns 2 and 3 are the event's sql_mode and time_zone: the statement does not carry them, so set both in the session before re-running it, otherwise the event gets the current ones."
+        - "8.2+ writes DISABLE ON REPLICA for a replica-side disabled event, which 8.0 and MariaDB do not parse (they write DISABLE ON SLAVE)."
+      sources: [{ evidence: tested }]
+  mariadb:
+    - status: supported
+      template: "SHOW CREATE EVENT {{event}}"
+      requires: [event]
+      result_column: 4
+      caveats: ["As MySQL (DISABLE ON SLAVE)."]
+      sources: [{ evidence: tested }]
+  postgresql:
+    - status: unsupported
+      caveats: ["No scheduled events (pg_cron is an extension with its own table)."]
+      sources: [{ evidence: docs }]
+  sqlserver:
+    - status: unsupported
+      caveats: ["No events; SQL Server Agent jobs (msdb) are a different model."]
+      sources: [{ evidence: docs }]
+  sqlite:
+    - status: unsupported
+      sources: [{ evidence: docs }]
+  manticore:
+    - status: unsupported
+      sources: [{ evidence: docs }]
+  sphinx:
+    - status: unsupported
+      sources: [{ evidence: docs }]

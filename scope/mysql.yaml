@@ -193,8 +193,8 @@ rules:
     roadmap: ddl.create-event
   - match: ["sql:show_events_stmt: *", "sql:show_create_event_stmt: *", "help:Administration: SHOW EVENTS",
             "help:Administration: SHOW CREATE EVENT"]
-    status: planned
-    roadmap: introspection.list-events
+    status: covered
+    specs: ["query:introspection.list-events"]
 
   # --- planned: stored programs -----------------------------------------------------------------------
   - match: ["sql:sp_*", "sql:sf_tail: *", "sql:stored_routine_body: *", "sql:lib_chistic: *", "sql:alter_function_stmt: *",

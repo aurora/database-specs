@@ -1,7 +1,7 @@
 /* MariaDB - change settings (10.3 - 13.x): SET with system variables (GLOBAL / SESSION) and user variables, and SET
-   STATEMENT ... FOR (settings for one statement). SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
-   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE belong to other specs. Built-ins: identifier,
-   string_literal, expression, tokens, token. */
+   STATEMENT ... FOR (settings for one statement). SET TRANSACTION (transactions.isolation-levels), SET PASSWORD / ROLE /
+   DEFAULT ROLE / PATH belong to other specs; SET NAMES / CHARACTER SET are assignments of the same list. Built-ins:
+   identifier, word, string_literal, expression, tokens, token. */
 
 statement ::= set_statement | set_statement_for
 
@@ -10,23 +10,29 @@ set_statement ::= 'SET' assignment ( ',' assignment )*
 /* no scope = SESSION; no PERSIST in MariaDB */
 assignment ::= scope? variable_name assign value
              | '@' '@' ( scope '.' )? variable_name assign value
-             | '@' user_variable assign expression
+             | '@' user_variable assign ( expression - ( ( 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' ) tokens? ) )
+             | 'NAMES' ( charset | 'DEFAULT' ) ( 'COLLATE' ( charset | 'DEFAULT' ) )?
+             | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset | 'DEFAULT' )
 
 scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL'
 
 /* key cache name.key_buffer_size, DEFAULT.key_buffer_size */
 variable_name ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
 
-user_variable ::= identifier | string_literal
+/* the lexer reads a user variable name with dots as one name: @a.b */
+user_variable ::= identifier ( '.' identifier )* | string_literal
+
+/* SET NAMES / CHARACTER SET (the connection character sets) as one assignment of the list */
+charset ::= word | string_literal
 
 assign ::= '=' | ':='
 
 value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | expression
 
-/* session values for one statement only, restored afterwards; only session variables, no user variables, and a list of
-   variables the server refuses (autocommit) */
+/* session values for one statement only, restored afterwards; only plain variable names (no @@, scope, user variables or
+   NAMES), and a list of variables the server refuses (autocommit) */
 set_statement_for ::= 'SET' 'STATEMENT' statement_assignment ( ',' statement_assignment )* 'FOR' tokens
 
-statement_assignment ::= variable_name '=' statement_value
+statement_assignment ::= variable_name assign statement_value
 
 statement_value ::= ( '(' tokens? ')' | token - 'FOR' )+

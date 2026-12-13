@@ -1,12 +1,27 @@
-/* Sphinx - change settings (2.2 - 3.x): SET [GLOBAL | SESSION] variable = value and global user variables (lists of
-   numbers for IN @var filters), also per index. SET NAMES / CHARACTER SET (connection-parameters) and SET TRANSACTION
-   (transactions.isolation-levels) belong to other specs. Built-ins: identifier, string_literal, integer, number. */
+/* Sphinx - change settings (2.2 - 3.x): SET [GLOBAL | SESSION] variable = value, @@ variables, SET NAMES / CHARACTER
+   SET and global user variables (lists of integers for IN @var filters). SET TRANSACTION (transactions.isolation-levels)
+   and per-index user variables (SET INDEX i GLOBAL @v) are other specs. Built-ins: identifier, string_literal, integer,
+   number. */
 
-statement ::= 'SET' ( 'GLOBAL' | 'SESSION' )? identifier '=' value
-            | 'SET' '@' '@' identifier '=' value
+statement ::= 'SET' 'SESSION'? identifier assign session_value
+            | 'SET' 'GLOBAL' identifier '=' global_value
+            | 'SET' '@' '@' ( ( 'SESSION' | 'GLOBAL' ) '.' )? identifier assign sysvar_value
             | 'SET' 'GLOBAL' '@' identifier '=' '(' number_list ')'
-            | 'SET' 'INDEX' identifier 'GLOBAL' '@' identifier '=' '(' number_list ')'
+            | 'SET' 'NAMES' name_value
+            | 'SET' 'CHARACTER' 'SET' name_value
 
-value ::= '-'? number | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
+/* := arrives as ':' '=' (no such operator in the lexer) */
+assign ::= '=' | ':' '='
 
-number_list ::= '-'? integer ( ',' '-'? integer )*
+/* negative numbers only up to 2.2 (3.x: syntax error) */
+sign ::= /* @until 3 */ '-'
+
+session_value ::= sign? integer | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
+
+global_value ::= sign? integer | string_literal | /* @until 3 */ 'NULL'
+
+sysvar_value ::= number | string_literal | identifier
+
+name_value ::= identifier | string_literal | number | 'NULL'
+
+number_list ::= integer ( ',' integer )*

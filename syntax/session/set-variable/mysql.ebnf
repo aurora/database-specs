@@ -1,7 +1,7 @@
 /* MySQL - change settings (5.6 - 9.x): SET with system variables (GLOBAL / SESSION / PERSIST scopes) and user
    variables, RESET PERSIST. SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
-   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP belong to other specs; NAMES and
-   CHARACTER SET may still appear in the same assignment list. Built-ins: identifier, string_literal, expression. */
+   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP belong to other specs. SET NAMES /
+   CHARACTER SET are assignments of the same list. Built-ins: identifier, word, string_literal, expression, tokens. */
 
 statement ::= set_statement | reset_persist
 
@@ -11,7 +11,9 @@ set_statement ::= 'SET' assignment ( ',' assignment )*
 /* no scope = SESSION (a global-only variable then needs GLOBAL); @@name without a scope is SESSION too */
 assignment ::= scope? variable_name assign value
              | '@' '@' ( scope '.' )? variable_name assign value
-             | '@' user_variable assign expression
+             | '@' user_variable assign ( expression - ( ( 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' ) tokens? ) )
+             | 'NAMES' ( charset | 'DEFAULT' ) ( 'COLLATE' ( charset | 'DEFAULT' ) )?
+             | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset | 'DEFAULT' )
 
 /* LOCAL = SESSION; PERSIST also writes the value to mysqld-auto.cnf, PERSIST_ONLY only writes it (read-only variables,
    effective after a restart) */
@@ -21,7 +23,11 @@ scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ ( 'PERSIST' | 'PERSI
 variable_name ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
 
 /* a quoted name is allowed: @'my var', @`x` */
-user_variable ::= identifier | string_literal
+/* the lexer reads a user variable name with dots as one name: @a.b */
+user_variable ::= identifier ( '.' identifier )* | string_literal
+
+/* SET NAMES / CHARACTER SET (the connection character sets) as one assignment of the list */
+charset ::= word | string_literal
 
 assign ::= '=' | ':='
 

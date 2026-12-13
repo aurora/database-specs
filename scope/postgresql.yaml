@@ -318,7 +318,7 @@ rules:
             "sql:AlterPolicyStmt: *", "sql:RowSecurity*", "sql:row_security_cmd: *", "sql:RenameStmt: ALTER ROLE *",
             "sql:RenameStmt: ALTER GROUP *", "sql:RenameStmt: ALTER POLICY *", "sql:opt_in_database: *", "sql:opt_with: *",
             "sql:set_rest_more: ROLE *", "sql:set_rest_more: SESSION AUTHORIZATION *",
-            "sql:VariableShowStmt: SHOW SESSION AUTHORIZATION",
+            "sql:VariableShowStmt: SHOW SESSION AUTHORIZATION", "sql:reset_rest: SESSION AUTHORIZATION",
             "docs:SQL Commands: *ROLE", "docs:SQL Commands: *USER", "docs:SQL Commands: *GROUP", "docs:SQL Commands: GRANT",
             "docs:SQL Commands: REVOKE", "docs:SQL Commands: ALTER DEFAULT PRIVILEGES", "docs:SQL Commands: *OWNED",
             "docs:SQL Commands: *POLICY", "docs:SQL Commands: SET SESSION AUTHORIZATION"]

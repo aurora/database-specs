@@ -1,7 +1,7 @@
 /* PostgreSQL - change settings (11 - 18): SET / RESET / SHOW of run-time parameters and ALTER SYSTEM. SET TRANSACTION /
    SESSION CHARACTERISTICS (transactions.isolation-levels), SET ROLE / SESSION AUTHORIZATION (user management) and ALTER
-   DATABASE / ROLE ... SET (per-database / per-role defaults) belong to other specs. Built-ins: identifier, word,
-   text_string, number. */
+   DATABASE / ROLE ... SET (per-database / per-role defaults) belong to other specs. Built-ins: identifier,
+   unreserved_identifier, text_string, integer, number. */
 
 statement ::= set_statement | reset_statement | show_statement | alter_system
 
@@ -13,7 +13,8 @@ set_rest ::= parameter ( 'TO' | '=' ) ( value_list | 'DEFAULT' )
            | parameter 'FROM' 'CURRENT'
            | 'TIME' 'ZONE' zone_value
            | 'SCHEMA' text_string
-           | 'NAMES' text_string?
+           | 'NAMES' ( text_string | 'DEFAULT' )?
+           | 'CATALOG' text_string
            | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
 
 /* custom parameters have a dot: myapp.tenant (any name with a prefix that is not a loaded module's) */
@@ -22,10 +23,11 @@ parameter ::= identifier ( '.' identifier )*
 /* a list only for list parameters (search_path, DateStyle) */
 value_list ::= value ( ',' value )*
 
-value ::= 'TRUE' | 'FALSE' | 'ON' | word | text_string | ( '+' | '-' )? number
+/* any unreserved word or quoted identifier ("$user"); reserved words other than these are syntax errors */
+value ::= 'TRUE' | 'FALSE' | 'ON' | unreserved_identifier | text_string | ( '+' | '-' )? number
 
-zone_value ::= text_string | word | ( '+' | '-' )? number | 'LOCAL' | 'DEFAULT'
-             | 'INTERVAL' text_string ( 'HOUR' ( 'TO' 'MINUTE' )? )?
+zone_value ::= text_string | unreserved_identifier | ( '+' | '-' )? number | 'LOCAL' | 'DEFAULT'
+             | 'INTERVAL' ( '(' integer ')' )? text_string ( 'HOUR' ( 'TO' 'MINUTE' )? | 'MINUTE' )?
 
 /* back to the session's reset value (configuration file, ALTER DATABASE / ROLE SET, connection options) */
 reset_statement ::= 'RESET' ( parameter | 'ALL' | 'TIME' 'ZONE' )

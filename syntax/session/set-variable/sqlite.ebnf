@@ -1,5 +1,6 @@
 /* SQLite - change settings (3.27 - 3.x): PRAGMA name = value, PRAGMA name(value) and PRAGMA name (read the value).
-   The same statement also runs the introspection pragmas (table_info, ...); this spec covers the setting form. Built-ins:
+   The statement form is the same for every pragma name, also the introspection pragmas (table_info, ...) and the
+   deprecated ones; this spec describes that form, settings being its main use. Built-ins:
    unreserved_identifier, identifier, text_string, number. */
 
 /* an unknown pragma name is ignored without an error; a pragma with an invalid value usually too (the setting keeps

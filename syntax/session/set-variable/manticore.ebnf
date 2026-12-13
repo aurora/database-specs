@@ -1,14 +1,30 @@
-/* Manticore - change settings (25 - 32): SET [GLOBAL | SESSION] variable = value, global user variables (lists of
-   numbers for IN @var filters), per-table user variables and cluster settings. SET NAMES / CHARACTER SET
-   (connection-parameters), SET TRANSACTION (transactions.isolation-levels) and SET PASSWORD belong to other specs.
-   Built-ins: identifier, string_literal, integer, number. */
+/* Manticore - change settings (25 - 32): SET [SESSION] variable = value (also as a comma list), SET GLOBAL, @@ variables,
+   SET NAMES / CHARACTER SET and global user variables (lists for IN @var filters). SET TRANSACTION
+   (transactions.isolation-levels), SET PASSWORD, per-table user variables (SET TABLE t GLOBAL @v) and cluster settings
+   (SET CLUSTER) are other specs. Built-ins: identifier, string_literal, integer, number. */
 
-statement ::= 'SET' ( 'GLOBAL' | 'SESSION' )? identifier '=' value
-            | 'SET' '@' '@' identifier '=' value
+statement ::= 'SET' assignment ( ',' assignment )*
+            | 'SET' 'GLOBAL' identifier '=' global_value
             | 'SET' 'GLOBAL' '@' identifier '=' '(' number_list ')'
-            | 'SET' ( 'TABLE' | 'INDEX' ) identifier 'GLOBAL' '@' identifier '=' '(' number_list ')'
-            | 'SET' 'CLUSTER' identifier 'GLOBAL' string_literal '=' ( '-'? integer | string_literal )
+            | 'SET' 'NAMES' name_value ( 'COLLATE' name_value )?
+            | 'SET' 'CHARACTER' 'SET' name_value
 
-value ::= '-'? number | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
+/* a list runs through another parser that knows fewer variables (SET profiling = 1, autocommit = 0 fails on profiling) */
+assignment ::= 'SESSION'? identifier assign session_value
+             | '@' '@' ( ( 'SESSION' | 'GLOBAL' ) '.' )? identifier ( '.' identifier )? assign sysvar_value
 
-number_list ::= '-'? integer ( ',' '-'? integer )*
+/* := arrives as ':' '=' (no such operator in the lexer) */
+assign ::= '=' | ':' '='
+
+/* no fractions */
+session_value ::= '-'? integer | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
+
+global_value ::= '-'? integer | string_literal | 'NULL'
+
+/* unsigned, fractions allowed */
+sysvar_value ::= number | string_literal | identifier
+
+name_value ::= identifier | string_literal | number | 'NULL'
+
+/* fractions are accepted too */
+number_list ::= '-'? number ( ',' '-'? number )*

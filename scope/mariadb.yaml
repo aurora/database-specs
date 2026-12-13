@@ -167,8 +167,8 @@ rules:
     roadmap: lexical.functions
     reason: "Spatial functions (ST_*, MBR*, *FromText, ...)."
   - match: ["help:Data Types: SET NAMES", "help:Data Types: SET CHARACTER SET", "help:Data Types: Setting Character Sets and Collations"]
-    status: planned
-    roadmap: connection-parameters
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:show_param: <opt_var_type> VARIABLES *", "help:Administration: SHOW VARIABLES", "help:Contents: Options, System & Status Variables"]
     status: covered
     specs: ["query:introspection.server-variables"]
@@ -421,7 +421,10 @@ rules:
             "help:Transactions: SERIALIZABLE"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
-  - match: ["sql:set_param: PATH *"]
+  - match: ["sql:option_value_no_option_type: ROLE *", "sql:option_value_no_option_type: DEFAULT ROLE *"]
+    status: planned
+    roadmap: admin.user-management
+  - match: ["sql:set_param: PATH *", "help:Administration: SET PATH"]
     status: open
     reason: "SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet."
   - match: ["sql:set_param: *", "sql:set_stmt_option: *", "sql:set_expr_misc: *", "sql:keyword_set_*", "sql:keyword_sysvar_*",
@@ -593,8 +596,8 @@ rules:
     status: planned
     roadmap: session.use-schema
   - match: ["sql:option_value_no_option_type: NAMES *"]
-    status: planned
-    roadmap: connection-parameters
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:option_value_no_option_type: PASSWORD *"]
     status: planned
     roadmap: admin.user-management

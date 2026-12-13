@@ -226,8 +226,8 @@ rules:
     status: covered
     specs: ["engine:manticore"]
   - match: ["sphinxql_extra:set_global_stmt: *", "sphinxql_extra:global_or_session: *"]
-    status: planned
-    roadmap: connection-parameters
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sphinxql_extra:savepoint_sp: *"]
     status: covered
     specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
@@ -293,8 +293,8 @@ rules:
     status: out-of-scope
     reason: "SHOW CHARACTER SET is a one-row compatibility stub for MySQL clients (utf8), like SHOW COLLATION; Manticore stores UTF-8 only."
   - match: ["sphinxql:set_stmt: SET NAMES *", "sphinxql:set_stmt: SET CHARACTER SET *"]
-    status: planned
-    roadmap: connection-parameters
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sphinxql:show_what: <global_or_session> VARIABLES *", "docs:SQL commands / Server status: SHOW VARIABLES"]
     status: covered
     specs: ["query:introspection.server-variables"]
@@ -349,7 +349,7 @@ rules:
     reason: "C plugins / UDFs and Buddy plugins are server extensions (shared libraries), not client-side SQL."
   - match: ["sphinxql_second:set_global_stmt: SET <index_or_table> *"]
     status: out-of-scope
-    reason: "Per-table user variable for IN @var filters, plain tables only (RT tables: 'unknown table in Set statement'); SET GLOBAL @var is planned with introspection.server-variables."
+    reason: "Per-table user variable for IN @var filters, plain tables only (RT tables: 'unknown table in Set statement'); the global form SET GLOBAL @var is in syntax session.set-variable."
   - match: ["sphinxql:optimize_index: *", "sphinxql:sysfilters: *", "sphinxql_second:attach_index: *", "sphinxql_second:backup*",
             "sphinxql_second:drop_cache: *", "sphinxql_second:flush_*", "sphinxql_second:freeze_indexes: *",
             "sphinxql_second:unfreeze_indexes: *", "sphinxql_second:purge: *", "sphinxql_second:reload_*",

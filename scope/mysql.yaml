@@ -305,8 +305,8 @@ rules:
     status: planned
     roadmap: session.use-schema
   - match: ["sql:option_value_no_option_type: NAMES *", "help:Administration: SET NAMES", "help:Administration: SET CHARACTER SET", "help:Administration: SET CHARSET"]
-    status: planned
-    roadmap: connection-parameters
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:set_role_stmt: *", "sql:option_value_no_option_type: PASSWORD *", "sql:start_option_value_list: PASSWORD *"]
     status: planned
     roadmap: admin.user-management

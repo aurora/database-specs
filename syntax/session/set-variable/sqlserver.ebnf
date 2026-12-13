@@ -5,16 +5,21 @@
 
 statement ::= set_option | sp_configure | reconfigure | scoped_configuration
 
+/* the ON / OFF options combine in one list; STATISTICS has its own list (SET STATISTICS IO, TIME ON) that does not mix
+   with the others */
 set_option ::= 'SET' ( on_off_option ( ',' on_off_option )* ( 'ON' | 'OFF' )
+                     | 'STATISTICS' statistics ( ',' statistics )* ( 'ON' | 'OFF' )
+                     | 'FIPS_FLAGGER' ( string_literal | 'OFF' )
+                     | 'OFFSETS' word ( ',' word )* ( 'ON' | 'OFF' )
                      | 'DATEFORMAT' ( word | string_literal | variable )
                      | 'DATEFIRST' ( integer | variable )
                      | 'LANGUAGE' ( identifier | string_literal | variable )
                      | 'LOCK_TIMEOUT' ( '-'? integer | variable )
                      | 'TEXTSIZE' ( '-'? integer | variable )
                      | 'ROWCOUNT' ( integer | variable )
-                     | 'DEADLOCK_PRIORITY' ( 'LOW' | 'NORMAL' | 'HIGH' | '-'? integer | variable )
-                     | 'QUERY_GOVERNOR_COST_LIMIT' integer
-                     | 'CONTEXT_INFO' ( number | variable )
+                     | 'DEADLOCK_PRIORITY' ( 'LOW' | 'NORMAL' | 'HIGH' | '-'? integer | string_literal | variable )
+                     | 'QUERY_GOVERNOR_COST_LIMIT' '-'? integer
+                     | 'CONTEXT_INFO' ( number | string_literal | variable )
                      | 'IDENTITY_INSERT' table_name ( 'ON' | 'OFF' ) )
 
 /* SHOWPLAN_* (and FMTONLY / PARSEONLY in effect) must be the only statement in their batch */
@@ -22,7 +27,9 @@ on_off_option ::= 'ANSI_DEFAULTS' | 'ANSI_NULL_DFLT_OFF' | 'ANSI_NULL_DFLT_ON' |
                 | 'ANSI_WARNINGS' | 'ARITHABORT' | 'ARITHIGNORE' | 'CONCAT_NULL_YIELDS_NULL' | 'CURSOR_CLOSE_ON_COMMIT'
                 | 'FMTONLY' | 'FORCEPLAN' | 'IMPLICIT_TRANSACTIONS' | 'NOCOUNT' | 'NOEXEC' | 'NUMERIC_ROUNDABORT'
                 | 'PARSEONLY' | 'QUOTED_IDENTIFIER' | 'REMOTE_PROC_TRANSACTIONS' | 'SHOWPLAN_ALL' | 'SHOWPLAN_TEXT'
-                | 'SHOWPLAN_XML' | 'STATISTICS' ( 'IO' | 'PROFILE' | 'TIME' | 'XML' ) | 'XACT_ABORT'
+                | 'SHOWPLAN_XML' | 'XACT_ABORT'
+
+statistics ::= 'IO' | 'PROFILE' | 'TIME' | 'XML'
 
 table_name ::= identifier ( '.' identifier )*
 
@@ -30,7 +37,13 @@ variable ::= '@' identifier
 
 /* without arguments it lists the options; EXEC may be left out only for the first statement of a batch. Advanced
    options need show advanced options = 1 */
-sp_configure ::= ( 'EXEC' | 'EXECUTE' )? ( 'sys' '.' )? 'sp_configure' ( config_name ( ',' config_value )? )?
+sp_configure ::= ( 'EXEC' | 'EXECUTE' )? ( identifier '.' ( identifier? '.' )? )? 'sp_configure'
+                 ( config_argument ( ',' value_argument )? )?
+
+/* sys.sp_configure, dbo.sp_configure, master.dbo.sp_configure, master..sp_configure; arguments by position or by name */
+config_argument ::= config_name | '@' 'configname' '=' config_name
+
+value_argument ::= config_value | '@' 'configvalue' '=' config_value
 
 config_name ::= string_literal | variable
 
@@ -41,6 +54,7 @@ reconfigure ::= 'RECONFIGURE' ( 'WITH' 'OVERRIDE' )?
 
 /* per database (the current one); FOR SECONDARY: the value for readable secondaries (PRIMARY = same as the primary) */
 scoped_configuration ::= 'ALTER' 'DATABASE' 'SCOPED' 'CONFIGURATION' ( 'FOR' 'SECONDARY' )?
-                         ( 'SET' identifier '=' scoped_value | 'CLEAR' 'PROCEDURE_CACHE' number? )
+                         ( 'SET' word '=' scoped_value | 'CLEAR' 'PROCEDURE_CACHE' number? )
 
-scoped_value ::= '-'? number | 'ON' | 'OFF' | 'PRIMARY' | string_literal | word
+/* one option per statement; the name is not quoted ([MAXDOP] is a syntax error), DEFAULT is not a value */
+scoped_value ::= '-'? number | 'ON' | 'OFF' | 'PRIMARY' | string_literal | word - 'DEFAULT'

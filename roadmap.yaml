@@ -40,6 +40,7 @@ items:
     priority: medium
     notes:
       - "dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword). Known loose acceptances: SQL Server SELECT TOP 1 DISTINCT a, SQLite SELECT DISTINCT ALL a and main.t1.*, PostgreSQL SELECT 1 year (no bare keyword alias), GROUP BY DISTINCT in PostgreSQL 13; a non-reserved clause keyword is a name only as the first token of an expression."
+      - "libdbspec step 4: a statement whose grammar uses expression / tokens can only be 'partial' in syntax.grammar-coverage, so the syntax check and completion level 2 stay silent inside its clauses until this exists. Function calls in it should carry the function-reference role (syntax.identifier-roles) and take their names from lexical.functions."
   - id: dml.cursors
     kind: syntax
     title: Cursors for reading large results in portions (DECLARE ... CURSOR, FETCH, MOVE, CLOSE)
@@ -97,6 +98,7 @@ items:
     title: SHOW statements (query-editor autocomplete; the object tree uses the introspection queries)
     priority: low
     engines: [mysql, mariadb, manticore, sphinx]
+    notes: ["libdbspec steps 3 and 4: SHOW is the most typed statement after SELECT in MySQL-protocol clients; statement classification (syntax.statement-classification, 'returns rows') and completion level 2 need its forms. Its object names carry identifier roles (SHOW COLUMNS FROM <table>)."]
   - id: query.optimizer-hints
     kind: syntax
     title: Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints
@@ -128,18 +130,104 @@ items:
     priority: low
     engines: [postgresql]
 
+  # --- editor support for clients (libdbspec roadmap steps 1, 2, 2a, 3, 4) ---------------
+  # Requested by libdbspec for QueryMole's SQL editor (splitting, highlighting, completion,
+  # server errors, syntax check). Every item needs data here first (schema, BUNDLE-FORMAT.md,
+  # Python reference, tests on the servers); libdbspec implements against that reference.
+  # Shape and open questions: docs/design/. Listed in libdbspec's step order.
+  # Step 1: splitting for every engine
+  - id: lexical.split-corpus
+    kind: lexical
+    title: Split corpus for every engine (tests/split) covering bodies, executable comments, client commands, setting changes and the unfinished tail
+    priority: high
+    notes:
+      - "libdbspec step 1: an engine without split cases is not supported for splitting there. Today 9 files; SQLite has only triggers, Manticore / Sphinx one shared file, SQL Server one batch file."
+      - "The expected units should also state complete / unfinished tail and statement / client command, and the settings in force at a unit's start (a split.schema.json change, docs/design/2026-12-13-lexical-data-for-editors.md)."
+  - id: lexical.client-commands
+    kind: lexical
+    title: Client commands per dialect (DELIMITER, GO, other commands of the vendors' command-line clients) and whether a unit is one
+    priority: high
+    notes: ["libdbspec step 1. Open: which commands of mysql / psql / sqlcmd / sqlite3 the specs describe at all (psql \\ meta-commands, sqlcmd :r / :setvar, sqlite3 dot-commands); docs/design/2026-12-13-lexical-data-for-editors.md."]
+  - id: lexical.setting-changes
+    kind: lexical
+    title: Statements that change a session setting the lexical rules depend on (SET sql_mode, standard_conforming_strings, QUOTED_IDENTIFIER, ...)
+    priority: high
+    notes: ["libdbspec step 1: the splitter marks such a unit and names the setting; the client reads the new value from the server and splits the rest with it. The value is never evaluated (SET sql_mode = CONCAT(@@sql_mode, ...)). Every setting used in a lexical 'when' needs its forms (SET, SET SESSION / LOCAL, @@ / set_config(), RESET), checked on the servers."]
+  # Step 2: highlighting
+  - id: lexical.token-classes
+    kind: lexical
+    title: Stable token classes for highlighting (keyword reserved / non-reserved, data type, function, identifier quoted / unquoted, string, number, comment kinds, operator, punctuation, parameter / variable, client command, unterminated, unknown)
+    priority: high
+    notes: ["libdbspec step 2: a fixed list of class names and how a lexer token maps onto one; a corpus per engine with the expected classes, covering every lexical feature of its spec. Keyword classes must agree with the keyword lists. docs/design/2026-12-13-lexical-data-for-editors.md."]
+  - id: lexical.data-types
+    kind: lexical
+    title: Data types per engine and version (names, aliases, parameters such as length / precision, category, documentation link)
+    priority: high
+    notes: ["libdbspec steps 2 and 2a (highlighting, completion after CREATE TABLE / CAST). Same catalogue format as lexical.functions: docs/design/2026-12-13-function-and-type-catalogue.md. Sources: inventory type items (pg_type, sys.types), the grammars' type productions; checked with CREATE TABLE / CAST on the servers."]
+  - id: lexical.highlight-context
+    kind: lexical
+    title: Context rules for highlighting where the lexer alone cannot decide (non-reserved word before '(' is a function, keyword after '.' is a name, LIMIT as a column name)
+    priority: medium
+    notes: ["libdbspec step 2: rules as data, applied by generic code over tokens; shares the rule format with lexical.completion-context (docs/design/2026-12-13-context-rules.md)."]
+  # Step 2a: code completion, level 1 (libdbspec ADR-0004)
+  - id: lexical.completion-context
+    kind: lexical
+    title: Completion context rules (which keywords open a table / column / function / type / new-alias slot, how relations, aliases and CTEs come into scope, where function arguments are)
+    priority: medium
+    notes: ["libdbspec step 2a, ADR-0004 level 1: the library answers the slots and relations in scope at an offset, the client fills in names from its schema cache. Needs lexical.functions and lexical.data-types for the candidates. A rule format and a scope question: docs/design/2026-12-13-context-rules.md."]
+  - id: lexical.completion-corpus
+    kind: lexical
+    title: Corpus of cursor positions with the expected completion answer (slots, qualifier, relations in scope, replace range, signature help)
+    priority: medium
+    notes: ["libdbspec step 2a: the test for lexical.completion-context, like tests/split for the splitter. Where an expected slot names an object, the completed statement must run on the server; positions where the rules must answer unknown belong in it too."]
+  # Step 3: statements and server errors
+  - id: errors.location-patterns
+    kind: protocol
+    title: Server error location - patterns that turn an error number and message into a range of the statement (MySQL / MariaDB near '...' at line N, PostgreSQL position, SQL Server line, SQLite near ...)
+    priority: medium
+    notes: ["libdbspec step 3.1: a new errors/ section, cases provoked on every target. docs/design/2026-12-13-errors-and-statement-classification.md. Filed under kind protocol because the roadmap has no kind for it yet (open question there)."]
+  - id: errors.catalogue
+    kind: protocol
+    title: Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory)
+    priority: medium
+    notes: ["libdbspec step 3.2. Names and numbers from the servers' own sources (MySQL / MariaDB errmsg, PostgreSQL errcodes.txt, sys.messages, SQLite result codes); classes in the project's own words; the classes that matter to a client (connection lost, deadlock) provoked on the servers."]
+  - id: syntax.statement-classification
+    kind: syntax
+    title: Statement classification from the first tokens (dml.select, ddl.create-table, ...) and statement facts (returns rows, reads / writes, implicit commit, allowed in a transaction, changes the session)
+    priority: medium
+    notes: ["libdbspec step 3.3: independent of complete grammars; ids are the syntax spec ids where one exists, other statements still get a class. Facts checked on the servers (implicit commit, transaction). docs/design/2026-12-13-errors-and-statement-classification.md."]
+  # Step 4: syntax check with positions
+  - id: syntax.grammar-coverage
+    kind: syntax
+    title: Grammar coverage per statement, engine and version (complete / partial - uses expression or tokens / absent)
+    priority: medium
+    notes: ["libdbspec step 4.1: without it no answer may say 'error', and completion level 2 cannot tell where to replace level 1. Partly derivable from the grammars (use of the loose built-ins); 'complete' is a claim that needs the inventory. docs/design/2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md."]
+  - id: syntax.matcher-diagnostics
+    kind: syntax
+    title: Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges
+    priority: low
+    notes: ["libdbspec step 4.2: tooling/dbspecs/ebnf.py answers only match / no match today. The invalid examples need the error position the server reports (errors.location-patterns) to confirm the expected range."]
+  - id: syntax.identifier-roles
+    kind: syntax
+    title: Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition)
+    priority: low
+    notes: ["libdbspec step 4.4, ADR-0004 level 2: today every name is the built-in identifier, so the grammar cannot say what fits at a position. Changes the EBNF dialect; docs/design/2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md."]
+
   # --- lexical / protocol ------------------------------------------------------------
   - id: lexical.functions
     kind: lexical
     title: Built-in function lists per version (autocomplete, highlighting)
-    priority: medium
+    priority: high
     notes:
       - "Manticore: the func: inventory items (function table g_dFuncs in src/sphinxexpr.cpp) are the complete name list; the Functions pages miss some (DATABASE, CURRENT_USER, VERSION, RANKFACTORS). MADD / MUL3 work but are undocumented helpers."
+      - "libdbspec steps 2 and 2a (highlighting, completion, signature help; raised to high for it): beyond names, each function needs its signatures (parameters, optional and variadic ones, return type), its kind (scalar / aggregate / window), a documentation link and a short description in the project's own words, never copied from the manuals. Same catalogue as lexical.data-types: docs/design/2026-12-13-function-and-type-catalogue.md."
   - id: lexical.system-objects
     kind: lexical
     title: Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete)
     priority: low
-    notes: ["SQL Server: object: items of inventory/sqlserver (sys.*, INFORMATION_SCHEMA.*); PostgreSQL pg_catalog / information_schema views are not inventoried yet."]
+    notes:
+      - "SQL Server: object: items of inventory/sqlserver (sys.*, INFORMATION_SCHEMA.*); PostgreSQL pg_catalog / information_schema views are not inventoried yet."
+      - "libdbspec step 2a: these are spec candidates for a table slot (ADR-0004), next to the names from the client's schema cache; system procedures are candidates after EXEC / CALL."
   - id: connection-parameters
     kind: protocol
     title: Connection parameters, authentication plugins and TLS modes per protocol

@@ -1,0 +1,82 @@
+# Server errors and statement classification
+
+- Status: Proposed
+- Date: 2026-12-13
+- Deciders: Harald Lapp (project owner)
+- Requested by: libdbspec, roadmap step 3 (statements and server errors)
+- Roadmap items: `errors.location-patterns`, `errors.catalogue`, `syntax.statement-classification`
+
+## Context
+
+Three small data steps a client wants early, independent of complete grammars:
+
+1. **Where the server says the error is.** MySQL / MariaDB quote the rest of the statement after `near '` and give a
+   line; PostgreSQL sends a character position (`P` field) and an internal position for SQL functions; SQL Server
+   reports a line per batch; SQLite reports `near "x": syntax error` with no position. A client wants a range in the
+   statement it sent.
+2. **What kind of error it is.** Reconnect on connection lost, offer retry on deadlock, show "duplicate key" without
+   a table of numbers per engine.
+3. **What kind of statement it is.** Result tab or "n rows affected", whether to wrap in a transaction, implicit
+   commit, session change (`USE`, `SET`). And for the syntax check, whether a grammar exists for it.
+
+None of this is in the specs. Error codes are partly in the protocols (the error packet / `ErrorResponse` / TDS
+`ERROR` token carry them) but not their meaning.
+
+## Proposed shape
+
+**Location patterns** (`errors/<engine>.yaml`, section `location`): a list of rules, each with the error codes it
+applies to (or any), a regex over the message (portable subset, README "Regular expressions", positional groups
+defined per rule kind) and a `kind` that says how a match becomes a range:
+
+- `near-text`: group 1 is the text from the error on (possibly truncated, MySQL cuts at 80 characters); find it in the
+  statement, starting at the line of group 2 if present;
+- `position`: a 1-based character offset (PostgreSQL `P`, sent as a field, not in the message: `source: field`);
+- `line`: a line number of the batch;
+- `near-token`: a token text (SQLite), which may occur more than once - the answer is a range only if it is unique.
+
+**Error catalogue** (`errors/<engine>.yaml`, section `codes`): number or SQLSTATE, symbolic name as the engine names
+it (`ER_DUP_ENTRY`, `unique_violation`, `SQLITE_CONSTRAINT_UNIQUE`), class from a fixed list (`connection-lost`,
+`deadlock`, `lock-timeout`, `duplicate-key`, `foreign-key`, `permission`, `syntax`, `unknown-object`, `timeout`,
+`out-of-memory`, `read-only`, `other`) and `retry: true` where a retry of the transaction can succeed. Versions as
+usual. A short description in our own words is optional.
+
+**Statement classification** (`statements/<dialect>.yaml` or a field of the syntax specs): rules from the first
+words (after comments, labels, `WITH ...` and executable-comment markers) to a class id, the syntax spec id where
+one exists (`dml.select`, `ddl.create-table`) and a class id for statements without a spec. Facts per class:
+`returns_rows` (yes / no / depends: `EXPLAIN`, `CALL`, `RETURNING`), `writes`, `implicit_commit`,
+`transactional`, `changes_session` (which setting or the current schema).
+
+## How it is checked
+
+- Locations: test cases provoke each error on every target (`tests/cases`, a new step kind `error` with the
+  expected code, class and range). A pattern that does not match the observed message fails.
+- Catalogue: names and numbers generated from the servers' own lists where possible (MySQL / MariaDB error headers at
+  the release tag, PostgreSQL `errcodes.txt`, SQL Server `sys.messages`, SQLite's result codes); the classes that
+  drive client behaviour (connection lost, deadlock, lock timeout) are provoked on the servers.
+- Classification: every syntax example is classified as its spec; facts are checked by effect (`implicit_commit`:
+  run inside a transaction and check `ROLLBACK` does not undo the work before it; `returns_rows`: column count of the
+  result).
+
+## Format and scope impact
+
+New top-level sections `errors` and `statements`: additive. The location rule kinds and the class lists are
+enums: new values later are breaking. Scope: error messages and classes are a new area; they are engine facts a
+client needs and that can be checked on the servers, so they fit the project's rules.
+
+## Open questions
+
+1. MySQL and MariaDB messages are localised (`lc_messages`); patterns are written for English only and the location
+   answers unknown otherwise?
+2. The catalogue's size: all ~5000 MySQL / MariaDB codes and all SQL Server messages, or only the classes a client
+   acts on with everything else `other`?
+3. Classification as its own section, or a `classify` field on each syntax spec plus a list of statements without a
+   spec? The second keeps one id per statement; the first covers statements no spec will ever describe.
+4. Does the roadmap need an `errors` kind (see `docs/design/README.md`)?
+5. Statement facts that depend on settings (`autocommit`, MySQL `implicit_commit` for `CREATE TEMPORARY TABLE`):
+   modelled as `depends` with a note, or with `when` conditions like the lexical specs?
+
+## Alternatives
+
+- **Error classes from SQLSTATE alone**: PostgreSQL and SQL Server send SQLSTATE everywhere; MySQL often sends
+  `HY000` for very different errors, so the number is needed.
+- **Location in libdbspec code** per engine: engine knowledge in code (libdbspec ADR-0001).

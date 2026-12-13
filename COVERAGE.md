@@ -2272,16 +2272,28 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
+| high | lexical | `lexical.client-commands` | Client commands per dialect (DELIMITER, GO, other commands of the vendors' command-line clients) and whether a unit is one | all |
+| high | lexical | `lexical.data-types` | Data types per engine and version (names, aliases, parameters such as length / precision, category, documentation link) | all |
+| high | lexical | `lexical.functions` | Built-in function lists per version (autocomplete, highlighting) | all |
+| high | lexical | `lexical.setting-changes` | Statements that change a session setting the lexical rules depend on (SET sql_mode, standard_conforming_strings, QUOTED_IDENTIFIER, ...) | all |
+| high | lexical | `lexical.split-corpus` | Split corpus for every engine (tests/split) covering bodies, executable comments, client commands, setting changes and the unfinished tail | all |
+| high | lexical | `lexical.token-classes` | Stable token classes for highlighting (keyword reserved / non-reserved, data type, function, identifier quoted / unquoted, string, number, comment kinds, operator, punctuation, parameter / variable, client command, unterminated, unknown) | all |
 | medium | capability | `query.json` | JSON type, functions and operators | all |
-| medium | lexical | `lexical.functions` | Built-in function lists per version (autocomplete, highlighting) | all |
+| medium | lexical | `lexical.completion-context` | Completion context rules (which keywords open a table / column / function / type / new-alias slot, how relations, aliases and CTEs come into scope, where function arguments are) | all |
+| medium | lexical | `lexical.completion-corpus` | Corpus of cursor positions with the expected completion answer (slots, qualifier, relations in scope, replace range, signature help) | all |
+| medium | lexical | `lexical.highlight-context` | Context rules for highlighting where the lexer alone cannot decide (non-reserved word before '(' is a function, keyword after '.' is a name, LIMIT as a column name) | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
+| medium | protocol | `errors.catalogue` | Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory) | all |
+| medium | protocol | `errors.location-patterns` | Server error location - patterns that turn an error number and message into a range of the statement (MySQL / MariaDB near '...' at line N, PostgreSQL position, SQL Server line, SQLite near ...) | all |
 | medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |
 | medium | syntax | `ddl.create-routine` | CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors) | all |
 | medium | syntax | `fulltext.mysql-boolean-query` | Operator language inside AGAINST ('...' IN BOOLEAN MODE) for MySQL / MariaDB | mysql, mariadb |
 | medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | all |
 | medium | syntax | `query.search-extensions` | Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments) | manticore, sphinx |
+| medium | syntax | `syntax.grammar-coverage` | Grammar coverage per statement, engine and version (complete / partial - uses expression or tokens / absent) | all |
+| medium | syntax | `syntax.statement-classification` | Statement classification from the first tokens (dml.select, ddl.create-table, ...) and statement facts (returns rows, reads / writes, implicit commit, allowed in a transaction, changes the session) | all |
 | low | capability | `query.full-outer-join` | FULL / RIGHT OUTER JOIN | all |
 | low | capability | `query.lateral` | LATERAL / CROSS APPLY | all |
 | low | engine | `azure-sql` | Azure SQL Database / Managed Instance | - |
@@ -2303,4 +2315,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `fulltext.postgresql-tsquery` | tsquery / websearch_to_tsquery input syntax | postgresql |
 | low | syntax | `fulltext.sqlite-fts5-query` | FTS5 query language inside MATCH (AND / OR / NOT, NEAR(), column filters, prefix *, ^) | sqlite |
 | low | syntax | `query.optimizer-hints` | Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints | all |
+| low | syntax | `syntax.identifier-roles` | Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition) | all |
+| low | syntax | `syntax.matcher-diagnostics` | Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges | all |
 | low | syntax | `syntax.show-statements` | SHOW statements (query-editor autocomplete; the object tree uses the introspection queries) | mysql, mariadb, manticore, sphinx |

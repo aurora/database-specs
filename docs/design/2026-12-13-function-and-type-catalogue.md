@@ -1,0 +1,93 @@
+# Function and data type catalogue
+
+- Status: Proposed
+- Date: 2026-12-13
+- Deciders: Harald Lapp (project owner)
+- Requested by: libdbspec, roadmap steps 2 (highlighting) and 2a (completion and signature help, ADR-0004)
+- Roadmap items: `lexical.functions` (amended), `lexical.data-types` (new)
+
+## Context
+
+Highlighting needs to know whether a word is a built-in function or a data type; completion needs the candidates for
+a function or type slot; signature help needs a function's parameters at the cursor. All three want the same data,
+per engine and version. Today there is none in the bundle: the inventories (`inventory/<engine>/<version>.yaml`)
+hold function and type *names* from the parsers and server catalogues (`func:` items, `pg_proc`, `sys.types`,
+`item_create.cc`, Manticore's `g_dFuncs`), classified in `scope/` as `planned` with `roadmap: lexical.functions`.
+The keyword lists are the precedent: generated per tested version, never hand-edited, checked against the server.
+
+## Proposed shape
+
+A new directory per kind, next to `keywords/`, with one file per engine and version, and a bundle section each:
+
+```yaml
+# functions/postgresql/17.yaml
+engine: postgresql
+version: "17"
+complete: true            # every built-in is listed (as keyword lists)
+functions:
+  - name: string_agg
+    kind: aggregate          # scalar | aggregate | window | table | procedure
+    category: string         # fixed list: numeric, string, date-time, json, spatial, ...
+    signatures:
+      - params:
+          - { name: value, type: text }
+          - { name: delimiter, type: text }
+        returns: text
+      - params: [{ name: value, type: bytea }, { name: delimiter, type: bytea }]
+        returns: bytea
+    syntax: call             # call | keyword-call (CAST(x AS t), EXTRACT(f FROM x)) | niladic (CURRENT_DATE)
+    description: Joins the non-null input values into one string, with the delimiter between them.
+    docs: https://www.postgresql.org/docs/17/functions-aggregate.html
+    since: "9"
+```
+
+- A parameter may be `optional: true` or `variadic: true`; `type` is the engine's type name or a pseudo-type of a
+  small fixed set (`any`, `any-numeric`, `same-as-1`, ...) where the engine is generic.
+- `syntax` covers functions that are not `name(args)`: they need a grammar of their own (`query.expressions`) and the
+  catalogue only names them.
+- Data types (`types/<engine>/<version>.yaml`): `name`, `aliases`, `params` (length, precision / scale, ...,
+  each optional or required), `category` (integer, decimal, float, string, binary, date-time, boolean, json, spatial,
+  other), `docs`, `description`, `since`.
+- **Descriptions** are one sentence, written here, never copied or paraphrased line by line from the manual; `docs`
+  links the source. A function without a description is fine; a copied one is not.
+- **Lookup** for an untested version follows the keyword-list rule (README "Keyword lists").
+
+## How it is generated and checked
+
+- Names and, where the server has them, signatures come from the server (`pg_proc` / `pg_aggregate`,
+  `sys.objects` + `sys.parameters` for system functions, SQLite `pragma_function_list` with `narg`), or from the
+  inventory where it does not (MySQL / MariaDB: `item_create.cc` and the grammar; Manticore: `g_dFuncs`). A
+  `dbspecs functions` command (like `dbspecs keywords`) regenerates the generated part; kinds, categories,
+  descriptions and `docs` are curated in a separate overlay file that `validate` keeps in step with the names.
+- `test` checks every listed function exists on its versions (a call with the declared argument count must not fail
+  with "unknown function") and that `complete: true` lists hold everything the server lists. Return types are
+  checked where the server can report them (PostgreSQL `pg_typeof`, MySQL a `CREATE TABLE ... AS SELECT` column).
+- `scope/` rules for `func:` items move from `planned` to `covered` as the lists arrive.
+
+## Format and scope impact
+
+Two new top-level bundle sections (`functions`, `types`): additive. Fixed enums (`kind`, `category`, `syntax`, the
+pseudo-types) are part of the format from the start; new values later are breaking. The descriptions are a new kind
+of content (prose per item), which the project so far kept to notes.
+
+## Open questions
+
+1. Overloads in PostgreSQL run into thousands of `pg_proc` rows (operators' support functions, internal ones). List
+   all, or only documented ones (the reference pages) with the rest as `internal: true`?
+2. Which pseudo-types, and is a parameter type a free string per engine or mapped to the categories?
+3. Descriptions for seven engines are a large writing effort. Required for every function, or optional with
+   completion showing the signature and link only?
+4. Window functions that are aggregates with `OVER` (most aggregates) vs. window-only ones (`row_number`): one `kind`
+   or a list?
+5. Do user-callable system procedures (`sp_*`, `CALL sys.*`) belong here (`kind: procedure`) or in
+   `lexical.system-objects`?
+6. One file per tested version (like keywords) duplicates a lot; per engine with `since` / `until` on each entry is
+   smaller but needs a bisected boundary for every function. Generated per version, merged into ranges at build?
+
+## Alternatives
+
+- **Names only** (the original `lexical.functions` scope): enough for highlighting, not for signature help; the
+  signatures would have to come later in a second format change.
+- **Signatures from the server at run time** (the client queries `pg_proc`): works for PostgreSQL and SQL Server
+  only; MySQL, MariaDB, Manticore and Sphinx have no catalogue of built-ins, and libdbspec's model is no server
+  access.

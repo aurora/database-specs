@@ -1,6 +1,6 @@
 # Function and data type catalogue
 
-- Status: Proposed
+- Status: Accepted (2026-12-14)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)
 - Requested by: libdbspec, roadmap steps 2 (highlighting) and 2a (completion and signature help, ADR-0004)
@@ -69,6 +69,20 @@ functions:
 Two new top-level bundle sections (`functions`, `types`): additive. Fixed enums (`kind`, `category`, `syntax`, the
 pseudo-types) are part of the format from the start; new values later are breaking. The descriptions are a new kind
 of content (prose per item), which the project so far kept to notes.
+
+## Decisions (2026-12-14)
+
+1. **PostgreSQL**: every `pg_proc` entry is listed, so `complete: true` stays checkable; undocumented ones carry
+   `internal: true` (completion hides them, highlighting still knows them).
+2. **Parameter types**: the engine's own type name, plus a small fixed set of pseudo-types for generic parameters
+   (`any`, `any-numeric`, `same-as-1`, ...); the category belongs to the type in the type catalogue.
+3. **Descriptions**: optional. Signature and documentation link are required for every function; short descriptions
+   in our own words follow, the common functions first.
+4. **Kind**: a list (`kinds: [aggregate, window]` for `sum`, `[window]` for `row_number`).
+5. **System procedures** (`sp_*`, `CALL sys.*`) belong in the function catalogue (`procedure` kind);
+   `lexical.system-objects` keeps the views, tables and DMVs.
+6. **Storage**: one generated file per tested version (like `keywords/`, never edited by hand); `dbspecs build` merges
+   them into ranges for the bundle.
 
 ## Open questions
 

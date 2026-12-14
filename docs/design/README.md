@@ -12,11 +12,11 @@ Alternatives.
 
 | Note | Status | Roadmap items | libdbspec step |
 |---|---|---|---|
-| [Lexical data for editors](2026-12-13-lexical-data-for-editors.md) | Proposed | `lexical.split-corpus`, `lexical.client-commands`, `lexical.setting-changes`, `lexical.token-classes` | 1, 2 |
-| [Function and data type catalogue](2026-12-13-function-and-type-catalogue.md) | Proposed | `lexical.functions`, `lexical.data-types` | 2, 2a |
-| [Context rules](2026-12-13-context-rules.md) | Proposed | `lexical.highlight-context`, `lexical.completion-context`, `lexical.completion-corpus` | 2, 2a |
-| [Errors and statement classification](2026-12-13-errors-and-statement-classification.md) | Proposed | `errors.location-patterns`, `errors.catalogue`, `syntax.statement-classification` | 3 |
-| [Grammar coverage, diagnostics and identifier roles](2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md) | Proposed | `syntax.grammar-coverage`, `syntax.matcher-diagnostics`, `syntax.identifier-roles`, `query.expressions` | 4 |
+| [Lexical data for editors](2026-12-13-lexical-data-for-editors.md) | Accepted | `lexical.split-corpus`, `lexical.client-commands`, `lexical.setting-changes`, `lexical.token-classes` | 1, 2 |
+| [Function and data type catalogue](2026-12-13-function-and-type-catalogue.md) | Accepted | `lexical.functions`, `lexical.data-types` | 2, 2a |
+| [Context rules](2026-12-13-context-rules.md) | Accepted | `lexical.highlight-context`, `lexical.completion-context`, `lexical.completion-corpus` | 2, 2a |
+| [Errors and statement classification](2026-12-13-errors-and-statement-classification.md) | Accepted | `errors.location-patterns`, `errors.catalogue`, `syntax.statement-classification` | 3 |
+| [Grammar coverage, diagnostics and identifier roles](2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md) | Accepted | `syntax.grammar-coverage`, `syntax.matcher-diagnostics`, `syntax.identifier-roles`, `query.expressions` | 4 |
 
 ## Common background
 
@@ -42,3 +42,6 @@ Rules all five follow, from libdbspec and from this project:
 under `lexical`, coverage and classification under `syntax`). Should the roadmap get kinds for them (`errors`,
 `catalogue`, `corpus`), so COVERAGE.md can group them and `validate` can report finished items, as it does for
 `syntax` / `query` / ...?
+
+**Decided (2026-12-14):** yes. `errors`, `catalogue` and `corpus` become roadmap kinds, each added to
+`schemas/roadmap.schema.json` with the first item that uses it.

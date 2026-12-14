@@ -1,6 +1,6 @@
 # Grammar coverage, matcher diagnostics and identifier roles
 
-- Status: Proposed
+- Status: Accepted (2026-12-14)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)
 - Requested by: libdbspec, roadmap step 4 (syntax check with positions) and completion level 2 (libdbspec ADR-0004)
@@ -78,6 +78,20 @@ statements need them. The matcher reports the role with the expected token, so c
 - Scope: the curated grammars were documentation-level ("not a parser grammar", README). Complete coverage and
   diagnostics move them towards parser grammars for the statements that reach `complete`; that is a change in what
   the project promises.
+
+## Decisions (2026-12-14)
+
+1. **Granularity**: per path, as proposed (`level: partial` with `loose: [...]`); a diagnosis may say `error` only on a
+   path that reaches no loose built-in. `validate` computes the reachability itself.
+2. **`complete`** is claimed only for versions with a test target (inventory and examples checked); between targets
+   the usual range rules apply, versions outside the tested ones answer `partial`.
+3. **Identifier roles become new built-ins** (`table_ref`, `column_ref`, ...), not annotations. This changes the
+   built-in list: a breaking change of the bundle format (`BUNDLE-FORMAT.md` entry and a `FORMAT_VERSION` bump when it
+   lands).
+4. **Expected tokens**: a flat list of literals plus built-in classes and roles, without duplicates and without further
+   grouping; how to present them is the client's choice.
+5. **Order**: coverage and diagnostics first (they work at once for statements and clauses without expressions:
+   DDL, FROM, transactions); `query.expressions` next, then roles inside expressions.
 
 ## Open questions
 

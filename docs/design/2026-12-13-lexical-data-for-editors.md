@@ -1,6 +1,6 @@
 # Lexical data for editors: split units, client commands, setting changes, token classes
 
-- Status: Proposed
+- Status: Accepted (2026-12-14)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)
 - Requested by: libdbspec, roadmap steps 1 (splitting for every engine) and 2 (highlighting)
@@ -71,6 +71,19 @@ new enum in a new schema: additive.
 
 Scope: client commands of the command-line clients would be a new area (until now the specs describe the server's
 language and two client conventions that every client honours).
+
+## Decisions (2026-12-14)
+
+1. **Client commands**: recognised, not described. DELIMITER and GO keep their effect on splitting; the common
+   commands of the vendor clients (psql `\` commands, sqlcmd `:r` / `:setvar`, sqlite3 `.` commands, mysql `\G` /
+   `source`) are listed only as "client command, never sent", with how far they reach (to the end of the line). No
+   semantics, not versioned by client version.
+2. **Corpora**: a separate fixture artefact. `dbspecs build` writes the split and highlight corpora next to the bundle
+   (`dist/fixtures*.json`), versioned with it; `db-specs.json` stays as it is.
+3. **search_path / USE**: statement facts of the classification (`changes_session`), not `setting_changes`, which stays
+   limited to settings a lexical `when` reads.
+4. **Executable comments**: the content is highlighted as SQL; only the markers (`/*!50001`, `*/`) get
+   `comment.executable`.
 
 ## Open questions
 

@@ -1,6 +1,6 @@
 # Context rules for highlighting and completion (level 1)
 
-- Status: Proposed
+- Status: Accepted (2026-12-14)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)
 - Requested by: libdbspec, roadmap steps 2 (highlighting) and 2a (completion level 1, libdbspec ADR-0004)
@@ -71,6 +71,18 @@ language that libdbspec implements: every later addition to it (a new slot, a ne
 Scope: database-specs so far describes what an engine accepts; these rules describe how an editor reads an incomplete
 statement. That is an extension of scope, justified because the rules are engine facts (which keywords open a table
 reference in this dialect) that a client otherwise hard-codes per engine.
+
+## Decisions (2026-12-14)
+
+1. **Rule language**: curated rules in their own small format; `validate` checks them against the grammars (the clause
+   keywords must occur in the syntax specs). More can be derived from the grammars as their coverage grows.
+2. **Scope depth at level 1**: nested subqueries, CTEs (`WITH [RECURSIVE]`) and derived tables with their plain column
+   names. `LATERAL`, `USING` columns and `UPDATE ... FROM` answer unknown at first.
+3. **Per dialect**: one file per lexical dialect; duplicates between MySQL and MariaDB are accepted (no inheritance,
+   as `extends` is lineage only).
+4. **Reference**: a Python implementation in database-specs (`dbspecs show complete`), as for the lexer; libdbspec
+   implements against it with generated fixtures.
+5. **Signature help**: the innermost call with its argument index, plus the enclosing calls as a list.
 
 ## Open questions
 

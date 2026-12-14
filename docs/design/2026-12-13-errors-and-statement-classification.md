@@ -1,6 +1,6 @@
 # Server errors and statement classification
 
-- Status: Proposed
+- Status: Accepted (2026-12-14)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)
 - Requested by: libdbspec, roadmap step 3 (statements and server errors)
@@ -62,6 +62,19 @@ one exists (`dml.select`, `ddl.create-table`) and a class id for statements with
 New top-level sections `errors` and `statements`: additive. The location rule kinds and the class lists are
 enums: new values later are breaking. Scope: error messages and classes are a new area; they are engine facts a
 client needs and that can be checked on the servers, so they fit the project's rules.
+
+## Decisions (2026-12-14)
+
+1. **Localised messages**: patterns for the English messages only; with another `lc_messages` the location answers
+   unknown (the code, and so the class, still works).
+2. **Catalogue size**: every code with its symbolic name, generated from the servers' own sources; a class other than
+   `other` only for the curated codes a client acts on, provoked on the servers.
+3. **Classification**: its own section (`statements/<dialect>.yaml`); class ids are the syntax spec ids where one
+   exists, so statements without a spec are covered too.
+4. **Roadmap kind**: the roadmap gets its own kinds (`errors`, `catalogue`, `corpus`), added with the first item of
+   each (see `README.md`).
+5. **Facts that depend on settings**: variants with `when` conditions as in the lexical specs; without the setting a
+   client answers `depends`.
 
 ## Open questions
 

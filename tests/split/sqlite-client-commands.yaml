@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlite-client-commands
+description: >
+  sqlite3 shell dot-commands on a line of their own while no statement is pending; a '.' line inside a statement is part
+  of it. Dot-commands are not sent; the server rejects each.
+engines: [sqlite]
+script: |
+  .mode box
+  SELECT 1;
+  .headers on
+  SELECT 2 +
+  .5 AS x;
+units:
+  - { text: ".mode box", kind: client-command }
+  - "SELECT 1"
+  - { text: ".headers on", kind: client-command }
+  - "SELECT 2 +\n.5 AS x"

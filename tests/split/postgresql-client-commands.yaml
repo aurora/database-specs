@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-client-commands
+description: >
+  psql meta-commands: \gx ends the statement before it, \r drops the pending one, other meta-commands on a line of
+  their own take the rest of the line; a backslash in a string is not a command. None is sent; the server rejects each.
+engines: [postgresql]
+script: |
+  SELECT 1 \gx
+  \set x 1
+  SELECT 'dropped'
+  \r
+  SELECT 3;
+  \echo done
+  SELECT E'\\g';
+units:
+  - "SELECT 1"
+  - { text: "\\gx", kind: client-command }
+  - { text: "\\set x 1", kind: client-command }
+  - { text: "\\r", kind: client-command }
+  - "SELECT 3"
+  - { text: "\\echo done", kind: client-command }
+  - "SELECT E'\\\\g'"

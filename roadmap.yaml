@@ -143,12 +143,7 @@ items:
     notes:
       - "libdbspec step 1: an engine without split cases is not supported for splitting there. Today 9 files; SQLite has only triggers, Manticore / Sphinx one shared file, SQL Server one batch file."
       - "The expected units should also state complete / unfinished tail and statement / client command, and the settings in force at a unit's start (a split.schema.json change, docs/design/2026-12-13-lexical-data-for-editors.md)."
-      - "Done 2026-12-14: the unfinished tail (complete: false, README 'Lexing and splitting'), quoting / block cases for SQLite and SQL Server, an unfinished tail for every engine, and dist/fixtures.json (the cases as consumer fixtures). Left: client-command units (with lexical.client-commands), setting-change units (with lexical.setting-changes) and more executable-comment cases."
-  - id: lexical.client-commands
-    kind: lexical
-    title: Client commands per dialect (DELIMITER, GO, other commands of the vendors' command-line clients) and whether a unit is one
-    priority: high
-    notes: ["libdbspec step 1. Open: which commands of mysql / psql / sqlcmd / sqlite3 the specs describe at all (psql \\ meta-commands, sqlcmd :r / :setvar, sqlite3 dot-commands); docs/design/2026-12-13-lexical-data-for-editors.md."]
+      - "Done 2026-12-14: the unfinished tail (complete: false, README 'Lexing and splitting'), quoting / block cases for SQLite and SQL Server, an unfinished tail for every engine, and dist/fixtures.json (the cases as consumer fixtures). Client-command units followed on 2026-12-15 (lexical client_commands). Left: setting-change units (with lexical.setting-changes) and more executable-comment cases."
   - id: lexical.setting-changes
     kind: lexical
     title: Statements that change a session setting the lexical rules depend on (SET sql_mode, standard_conforming_strings, QUOTED_IDENTIFIER, ...)

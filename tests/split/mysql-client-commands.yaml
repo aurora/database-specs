@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-client-commands
+description: >
+  mysql / mariadb client commands: \G and \g end the statement before them, \c drops it, long and short forms at the
+  start of a line take the rest of the line; none is sent, and the server rejects each.
+engines: [mysql, mariadb]
+script: |
+  SELECT 1\G
+  SELECT 2 \g SELECT 3;
+  SELECT 'dropped' \c
+  source /tmp/not_read.sql
+  WARNINGS
+  \. /tmp/not_read.sql
+  SELECT 4;
+units:
+  - "SELECT 1"
+  - { text: "\\G", kind: client-command }
+  - "SELECT 2"
+  - { text: "\\g", kind: client-command }
+  - "SELECT 3"
+  - { text: "\\c", kind: client-command }
+  - { text: "source /tmp/not_read.sql", kind: client-command }
+  - { text: "WARNINGS", kind: client-command }
+  - { text: "\\. /tmp/not_read.sql", kind: client-command }
+  - "SELECT 4"

@@ -58,7 +58,7 @@ def active_escapes(quote: dict, settings: dict[str, str]) -> set[str]:
 @dataclass
 class Token:
     kind: str  # whitespace comment executable-open executable-close string identifier word number parameter
-    #            variable operator punctuation terminator delimiter-command batch-separator
+    #            variable operator punctuation terminator delimiter-command client-command batch-separator
     start: int
     end: int
     sub: str | None = None  # string / identifier / number / parameter / variable / comment kind
@@ -107,6 +107,7 @@ class Lexer:
         st = lex["statements"]
         self.default_terminator = st["terminator"]
         self.delimiter = st.get("client_delimiter_command")
+        self.client_commands = [c for c in st.get("client_commands", []) if applies(c, self.version, self.settings)]
         self.batch = st.get("batch_separator")
         if self.batch:
             kw = re.escape(self.batch["keyword"])
@@ -232,6 +233,7 @@ class Lexer:
         executable: Token | None = None  # the open executable comment
         executable_close = None
         statement_start = True
+        batch_start = True  # batch dialects: no significant token since the last separator
         esc_outside = self.lexical.get("escape_outside_quotes") == "backslash"
 
         def separator_at(k: int) -> re.Match | None:
@@ -239,10 +241,17 @@ class Lexer:
             return self.batch_re.match(sql, k) if self.batch and not executable else None
 
         def emit(tok: Token):
-            nonlocal statement_start
+            nonlocal statement_start, batch_start
             out.append(tok)
-            if tok.kind in ("terminator", "delimiter-command", "batch-separator"):
+            if tok.kind == "batch-separator":
+                batch_start = True
+            elif tok.kind not in TRIVIA and tok.kind != "client-command":
+                batch_start = False
+            if tok.kind in ("terminator", "delimiter-command", "batch-separator") \
+                    or (tok.kind == "client-command" and tok.sub != "other"):
                 statement_start = True
+            elif tok.kind == "client-command":
+                pass
             elif tok.kind not in TRIVIA:
                 statement_start = False
 
@@ -301,6 +310,12 @@ class Lexer:
                 emit(tok)
                 i = tok.end
                 continue
+            if self.client_commands and not executable:
+                tok = self._client_command(sql, i, batch_start if self.batch else statement_start)
+                if tok:
+                    emit(tok)
+                    i = tok.end
+                    continue
             if esc_outside and ch == "\\" and i + 1 < n:
                 emit(Token("punctuation", i, i + 1))
                 emit(Token("punctuation", i + 1, i + 2))
@@ -323,6 +338,32 @@ class Lexer:
         if executable:
             executable.unterminated = True
         return out
+
+    def _client_command(self, sql: str, i: int, statement_start: bool) -> Token | None:
+        """A command of the vendor's command-line client at i (statements.client_commands)."""
+        best = None
+        for c in self.client_commands:
+            if c["position"] == "statement-start" and not (statement_start and self._line_start(sql, i)):
+                continue
+            for form in c["forms"]:
+                text = sql[i:i + len(form)]
+                if not (text.upper() == form.upper() if c.get("case_insensitive") else text == form):
+                    continue
+                after = sql[i + len(form):i + len(form) + 1]
+                if c.get("word") and after and not (is_space(after) or after == ";"):
+                    continue
+                if best is None or len(form) > len(best[1]):
+                    best = (c, form)
+        if not best:
+            return None
+        c, form = best
+        end = i + len(form)
+        if c["reach"] == "line":
+            nl = sql.find("\n", end)
+            end = len(sql) if nl < 0 else nl
+            while end > i + len(form) and sql[end - 1] in "\r \t":
+                end -= 1
+        return Token("client-command", i, end, c["effect"])
 
     def _line_start(self, sql: str, i: int) -> bool:
         line = sql.rfind("\n", 0, i) + 1
@@ -370,7 +411,7 @@ class Lexer:
 
 @dataclass
 class Unit:
-    kind: str  # statement | batch
+    kind: str  # statement | batch | client-command
     start: int
     end: int
     repeat: int | None = None
@@ -429,6 +470,13 @@ def split(lexer: Lexer, sql: str) -> list[Unit]:
 
     skip = 0  # significant tokens consumed by a matched sequence
     for t in tokens:
+        if t.kind == "client-command":
+            if t.sub == "discards-statement":
+                current, stack, words, statement_start = [], [], [], True
+            else:
+                flush()
+            units.append(Unit("client-command", t.start, t.end))
+            continue
         if t.kind == "batch-separator":
             flush(t.count)
             continue

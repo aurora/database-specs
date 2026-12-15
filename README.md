@@ -147,6 +147,16 @@ is *unfinished* (`complete: false` in `show split --json`) when the script ends 
 unterminated string, quoted identifier or comment; a client should not send it as a finished statement (the server
 rejects it). A last statement that only lacks its terminator is complete.
 
+**Client commands** (`statements.client_commands`). The vendors' command-line clients (mysql, mariadb, psql, sqlcmd,
+sqlite3) have commands that are not SQL. They are recognised, never sent, and not described beyond that. Outside
+strings, quoted identifiers and comments, the longest form of an entry that matches starts a command if the entry's
+`position` allows it there (`statement-start`: where a statement could start, and at the start of a line; `anywhere`)
+and, with `word`, whitespace, `;` or the end of the line follows. It reaches to the end of the form or of the line
+(`reach`) and becomes its own unit of kind `client-command`. Its `effect`: `ends-statement` completes the statement
+before it (mysql `\g`), `discards-statement` drops it (mysql `\c`), `other` changes nothing for splitting. A command
+of effect `other` inside a statement is not recognised (the units of a script are contiguous ranges), so it is part of
+the statement and the server rejects it.
+
 **Blocks** (`statements.blocks`, without a batch separator). Words are word tokens compared ignoring case; comments,
 whitespace and executable-comment markers are skipped. Scanning a statement:
 

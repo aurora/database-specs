@@ -83,9 +83,38 @@ statements:
     notes:
       - "Client-side only (mysql CLI convention); must be handled by the client and never sent to the server."
       - "Needed for CREATE PROCEDURE/FUNCTION/TRIGGER/EVENT bodies with BEGIN...END containing ';': MySQL has no blocks a splitter could track (the mysql client splits them too)."
+  client_commands:
+    - client: mysql
+      forms: ["\\g", "\\G"]
+      position: anywhere
+      reach: form
+      effect: ends-statement
+      notes: ["\\g sends the statement like the terminator, \\G also asks for vertical output."]
+      sources: [{ evidence: docs, url: "https://dev.mysql.com/doc/refman/8.4/en/mysql-commands.html" }]
+    - client: mysql
+      forms: ["\\c"]
+      position: anywhere
+      reach: form
+      effect: discards-statement
+      sources: [{ evidence: docs, url: "https://dev.mysql.com/doc/refman/8.4/en/mysql-commands.html" }]
+    - client: mysql
+      forms: ["charset", "clear", "connect", "edit", "ego", "exit", "go", "nopager", "notee", "pager", "print", "prompt", "quit", "rehash", "resetconnection", "source", "status", "system", "tee", "warnings", "nowarning", "query_attributes", "ssl_session_data_print"]
+      case_insensitive: true
+      word: true
+      position: statement-start
+      reach: line
+      effect: other
+      notes: ["The long forms; help / ? and use are left out (HELP and USE are also server statements). The short form of DELIMITER (\\d) is not described."]
+      sources: [{ evidence: docs, url: "https://dev.mysql.com/doc/refman/8.4/en/mysql-commands.html" }]
+    - client: mysql
+      forms: ["\\?", "\\h", "\\C", "\\r", "\\e", "\\q", "\\n", "\\t", "\\P", "\\p", "\\R", "\\#", "\\x", "\\.", "\\s", "\\!", "\\T", "\\u", "\\W", "\\w"]
+      position: statement-start
+      reach: line
+      effect: other
+      notes: ["The short forms (case-sensitive); the rest of the line is their argument."]
+      sources: [{ evidence: docs, url: "https://dev.mysql.com/doc/refman/8.4/en/mysql-commands.html" }]
   notes:
     - "'||' is OR unless sql_mode PIPES_AS_CONCAT is set."
-    - "Also \\g and \\G act as terminators in the mysql CLI; a client may support them."
 
 keywords:
   query: lexical.keywords

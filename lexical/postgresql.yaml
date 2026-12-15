@@ -63,6 +63,29 @@ operators: ["::", "->", "->>", "#>", "#>>", "@>", "<@", "?|", "?&", "||", "~*", 
 
 statements:
   terminator: ";"
+  client_commands:
+    - client: psql
+      forms: ["\\g", "\\gx", "\\gset", "\\gexec", "\\gdesc", "\\crosstabview", "\\watch"]
+      word: true
+      position: anywhere
+      reach: line
+      effect: ends-statement
+      notes: ["Meta-commands that send the statement typed so far (with their arguments to the end of the line)."]
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/app-psql.html" }]
+    - client: psql
+      forms: ["\\r", "\\reset"]
+      word: true
+      position: anywhere
+      reach: line
+      effect: discards-statement
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/app-psql.html" }]
+    - client: psql
+      forms: ["\\"]
+      position: statement-start
+      reach: line
+      effect: other
+      notes: ["Every other meta-command (\\set, \\echo, \\i, \\copy, \\d ...), on a line of its own. psql also takes them inside a statement and after other text on the line; such a command is not recognised here."]
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/app-psql.html" }]
   blocks:
     - begin: [[BEGIN], [CASE]]
       end: [[END]]

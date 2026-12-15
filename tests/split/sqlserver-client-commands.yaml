@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlserver-client-commands
+description: >
+  sqlcmd commands at the start of a batch (:setvar, :on error, EXIT) are units of their own; inside a batch they are not
+  recognised (here: none). None is sent; the server rejects each.
+engines: [sqlserver]
+script: |
+  :setvar tab split_cc
+  :on error exit
+  SELECT 1;
+  SELECT 2
+  GO
+  EXIT
+units:
+  - { text: ":setvar tab split_cc", kind: client-command }
+  - { text: ":on error exit", kind: client-command }
+  - "SELECT 1;\nSELECT 2"
+  - { text: "EXIT", kind: client-command }

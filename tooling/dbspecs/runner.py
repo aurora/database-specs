@@ -395,6 +395,8 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                 extra["repeat"] = u.repeat
             if not u.complete:
                 extra["complete"] = False
+            if u.kind == "client-command":
+                extra["kind"] = "client-command"
             return {"text": script[u.start:u.end], **extra} if extra else script[u.start:u.end]
 
         def normal(u):
@@ -414,6 +416,14 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                     _exec_all(conn, session.get("statements", []))
                     _exec_all(conn, test.get("setup", {}).get(server.engine, []))
                     for k, u in enumerate(units):
+                        if u.kind == "client-command":
+                            # never sent by a client; the server must not take it as SQL
+                            try:
+                                _exec_all(conn, [script[u.start:u.end]])
+                                problems.append(f"unit {k + 1} is a client command but the server ran it")
+                            except Exception:
+                                pass
+                            continue
                         try:
                             _exec_all(conn, [script[u.start:u.end]] * (u.repeat or 1))
                         except Exception as exc:

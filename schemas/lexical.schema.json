@@ -192,6 +192,28 @@
             "notes": { "$ref": "common.schema.json#/$defs/notes" }
           }
         },
+        "client_commands": {
+          "description": "Commands of the vendors' command-line clients (mysql, psql, sqlcmd, sqlite3) that are not SQL: recognised so a client never sends them, not described further (README, 'Client commands'). Each becomes its own unit of kind client-command.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["client", "forms", "position", "reach", "effect"],
+            "properties": {
+              "client": { "type": "string", "description": "The program that knows the commands (mysql, mariadb, psql, sqlcmd, sqlite3)." },
+              "forms": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Literal texts that start a command; the longest form that matches wins." },
+              "case_insensitive": { "type": "boolean" },
+              "word": { "type": "boolean", "description": "The form must be followed by whitespace, ';' or the end of the line (a whole word, not a prefix)." },
+              "position": { "enum": ["statement-start", "anywhere"], "description": "statement-start: where a statement could start and at the start of a line; anywhere: outside strings, quoted identifiers and comments." },
+              "reach": { "enum": ["form", "line"], "description": "form: the command is the form itself; line: it reaches to the end of the line (its arguments)." },
+              "effect": { "enum": ["ends-statement", "discards-statement", "other"], "description": "ends-statement: the statement before it is complete and sent (mysql \\g); discards-statement: the statement before it is dropped (mysql \\c); other: no effect on splitting." },
+              "since": { "$ref": "common.schema.json#/$defs/version" },
+              "until": { "$ref": "common.schema.json#/$defs/version" },
+              "notes": { "$ref": "common.schema.json#/$defs/notes" },
+              "sources": { "$ref": "common.schema.json#/$defs/sources" }
+            }
+          }
+        },
         "batch_separator": {
           "description": "Client-side batch separator (never sent to the server): a line holding only keyword, optionally followed by whitespace and a repeat count. It owns the line break before it. Where a dialect has one, the units a client sends are batches; the terminator does not split them.",
           "type": "object",

@@ -91,6 +91,36 @@ statements:
     keyword: DELIMITER
     case_insensitive: true
     notes: ["Client-side only, same convention as the mysql/mariadb CLI."]
+  client_commands:
+    - client: mariadb
+      forms: ["\\g", "\\G"]
+      position: anywhere
+      reach: form
+      effect: ends-statement
+      notes: ["\\g sends the statement like the terminator, \\G also asks for vertical output."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/mariadb-command-line-client/" }]
+    - client: mariadb
+      forms: ["\\c"]
+      position: anywhere
+      reach: form
+      effect: discards-statement
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/mariadb-command-line-client/" }]
+    - client: mariadb
+      forms: ["charset", "clear", "connect", "edit", "ego", "exit", "go", "nopager", "notee", "pager", "print", "prompt", "quit", "rehash", "resetconnection", "source", "status", "system", "tee", "warnings", "nowarning"]
+      case_insensitive: true
+      word: true
+      position: statement-start
+      reach: line
+      effect: other
+      notes: ["The long forms; help / ? and use are left out (HELP and USE are also server statements). The short form of DELIMITER (\\d) is not described."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/mariadb-command-line-client/" }]
+    - client: mariadb
+      forms: ["\\?", "\\h", "\\C", "\\r", "\\e", "\\q", "\\n", "\\t", "\\P", "\\p", "\\R", "\\#", "\\x", "\\.", "\\s", "\\!", "\\T", "\\u", "\\W", "\\w"]
+      position: statement-start
+      reach: line
+      effect: other
+      notes: ["The short forms (case-sensitive); the rest of the line is their argument."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/mariadb-command-line-client/" }]
   blocks:
     - begin: [[BEGIN, NOT, ATOMIC]]
       end: [[END]]

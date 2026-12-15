@@ -25,6 +25,15 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-15 - format_version 3 (additive)
+
+- `lexical.*.statements.client_commands` (`schemas/lexical.schema.json`): commands of the vendors' command-line clients
+  (mysql, mariadb, psql, sqlcmd, sqlite3) with `forms`, `position`, `reach` and `effect` (README, "Lexing and
+  splitting", "Client commands"). The reference lexer emits them as tokens of kind `client-command`, the splitter as
+  units of kind `client-command` (`show split --json`), which a client never sends. A consumer that ignores the field
+  splits exactly as before (and sends such a command to the server, which rejects it).
+- `dist/fixtures.json`: split units may have `kind: client-command`.
+
 ### 2026-12-14 - format_version 3 (additive)
 
 - The splitter marks the **unfinished tail**: the last unit is `complete: false` (in `show split --json`) when the

@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-unfinished
+description: The script ends inside a dollar-quoted string with ';' in it, so the last unit is unfinished.
+engines: [postgresql]
+script: |
+  SELECT 1;
+  SELECT $tag$ open; dollar quote
+units:
+  - "SELECT 1"
+  - { text: "SELECT $tag$ open; dollar quote\n", complete: false }

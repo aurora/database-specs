@@ -374,12 +374,15 @@ class Unit:
     start: int
     end: int
     repeat: int | None = None
+    complete: bool = True  # false only for the last unit: the script ends inside a block or an unterminated token
 
     def to_json(self, sql: str) -> dict:
         out = {"kind": self.kind, "start": len(sql[:self.start].encode()), "end": len(sql[:self.end].encode()),
                "text": sql[self.start:self.end]}
         if self.repeat is not None:
             out["repeat"] = self.repeat
+        if not self.complete:
+            out["complete"] = False
         return out
 
 
@@ -415,12 +418,13 @@ def split(lexer: Lexer, sql: str) -> list[Unit]:
             return False
         return all(sig[k + x].kind == "word" and text(sig[k + x]) == w.upper() for x, w in enumerate(seq))
 
-    def flush(repeat=None):
+    def flush(repeat=None, final=False):
         nonlocal current, stack, words, statement_start
         body = [t for t in current if t.kind not in ("whitespace", "comment", "executable-open", "executable-close")]
         if body:
             kept = [t for t in current if t.kind != "whitespace"]
-            units.append(Unit("batch" if batches else "statement", kept[0].start, kept[-1].end, repeat))
+            complete = not (final and (stack or any(t.unterminated for t in current)))
+            units.append(Unit("batch" if batches else "statement", kept[0].start, kept[-1].end, repeat, complete))
         current, stack, words, statement_start = [], [], [], True
 
     skip = 0  # significant tokens consumed by a matched sequence
@@ -479,7 +483,7 @@ def split(lexer: Lexer, sql: str) -> list[Unit]:
             skip = 1
             continue
         statement_start = bool(stack) and stack[-1].statement_block and text(t) in start_after
-    flush()
+    flush(final=True)
     return units
 
 

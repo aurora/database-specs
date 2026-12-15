@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-14 - format_version 3 (additive)
+
+- The splitter marks the **unfinished tail**: the last unit is `complete: false` (in `show split --json`) when the
+  script ends inside an open block or an unterminated string, quoted identifier or comment (README, "Lexing and
+  splitting"). A consumer that ignores it splits exactly as before and only misses the flag.
+- **`dist/fixtures.json`**, a new artefact written by `dbspecs build` next to the bundle, with the same
+  `format_version`: `split` lists the cases of `tests/split/` (id, engines, version ranges, the session settings the
+  splitter gets, the script and the expected units as `{text, repeat?, complete}`), each checked on the servers. A
+  consumer can use it as conformance fixtures for its splitter; the bundle itself is unchanged.
+
 ### 2026-12-11 - format_version 3 (breaking)
 
 The lexical specs (`schemas/lexical.schema.json`) carry what a lexer and statement splitter need as data; README,

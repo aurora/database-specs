@@ -91,7 +91,8 @@ partly covered, only documented, not applicable or missing, followed by the plan
 
 How a consumer applies `lexical/*.yaml` (`schemas/lexical.schema.json`). The reference implementation is
 `tooling/dbspecs/lexer.py`, reachable as `dbspecs show tokens` / `dbspecs show split`; the grammar checks use the same
-lexer, and `tests/split/` checks the splitter on real servers. Consumers compare their output with `show tokens` /
+lexer, and `tests/split/` checks the splitter on real servers (`dbspecs build` also writes those cases to
+`dist/fixtures.json` for consumers' conformance tests). Consumers compare their output with `show tokens` /
 `show split --json` (offsets in UTF-8 bytes).
 
 **Which entries apply.** Every entry with `since` / `until` / `when` applies to a server version and session: ranges as
@@ -141,7 +142,10 @@ two tokens).
 **Splitting.** Where a dialect has a batch separator, the units a client sends are the batches between separators
 (`count` repeats the batch before it); the terminator does not split them. Otherwise a statement ends at a terminator
 outside every block, and delimiter commands end the statement before them. A unit spans its first to its last token
-that is not whitespace (comments count); units with nothing but whitespace and comments are dropped.
+that is not whitespace (comments count); units with nothing but whitespace and comments are dropped. The last unit
+is *unfinished* (`complete: false` in `show split --json`) when the script ends inside an open block or inside an
+unterminated string, quoted identifier or comment; a client should not send it as a finished statement (the server
+rejects it). A last statement that only lacks its terminator is complete.
 
 **Blocks** (`statements.blocks`, without a batch separator). Words are word tokens compared ignoring case; comments,
 whitespace and executable-comment markers are skipped. Scanning a statement:

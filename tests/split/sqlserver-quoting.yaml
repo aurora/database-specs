@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlserver-quoting
+description: >
+  GO inside a block comment and a line comment does not separate; ';' inside [x], "x" and N'x' strings; BEGIN TRY /
+  CATCH blocks stay in their batch; block comments nest.
+engines: [sqlserver]
+cleanup:
+  sqlserver: ["DROP TABLE IF EXISTS [split;t]"]
+script: |
+  CREATE TABLE [split;t] ([a;b] int, "c;d" nvarchar(10))
+  GO
+  /* a comment
+  GO
+  inside */ INSERT INTO [split;t] VALUES (1, N'x;''y')
+  -- GO in a line comment
+  BEGIN TRY
+    INSERT INTO [split;t] VALUES (2, 'go');
+  END TRY
+  BEGIN CATCH
+    SELECT ERROR_MESSAGE();
+  END CATCH;
+  GO
+  /* nested /* comment */ still a comment */ SELECT COUNT(*) FROM [split;t]
+  GO
+  DROP TABLE [split;t]
+units:
+  - "CREATE TABLE [split;t] ([a;b] int, \"c;d\" nvarchar(10))"
+  - "/* a comment\nGO\ninside */ INSERT INTO [split;t] VALUES (1, N'x;''y')\n-- GO in a line comment\nBEGIN TRY\n  INSERT INTO [split;t] VALUES (2, 'go');\nEND TRY\nBEGIN CATCH\n  SELECT ERROR_MESSAGE();\nEND CATCH;"
+  - "/* nested /* comment */ still a comment */ SELECT COUNT(*) FROM [split;t]"
+  - "DROP TABLE [split;t]"

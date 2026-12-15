@@ -389,9 +389,22 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
         lexer = lexer_for(specs, server.engine, server.version, session.get("settings", {}))
         script = test["script"]
         units = split(lexer, script)
-        got = [script[u.start:u.end] if u.repeat is None else {"text": script[u.start:u.end], "repeat": u.repeat}
-               for u in units]
-        expected = [u if isinstance(u, str) else dict(u) for u in test["units"]]
+        def shape(u):
+            extra = {}
+            if u.repeat is not None:
+                extra["repeat"] = u.repeat
+            if not u.complete:
+                extra["complete"] = False
+            return {"text": script[u.start:u.end], **extra} if extra else script[u.start:u.end]
+
+        def normal(u):
+            if isinstance(u, str):
+                return u
+            u = {k: v for k, v in u.items() if not (k == "complete" and v is True)}
+            return u if len(u) > 1 else u["text"]
+
+        got = [shape(u) for u in units]
+        expected = [normal(u) for u in test["units"]]
         problems: list[str] = []
         if got != expected:
             problems.append(f"split into {got!r}, expected {expected!r}")
@@ -404,8 +417,12 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                         try:
                             _exec_all(conn, [script[u.start:u.end]] * (u.repeat or 1))
                         except Exception as exc:
-                            problems.append(f"unit {k + 1} failed: {str(exc).splitlines()[0]}")
+                            if u.complete:
+                                problems.append(f"unit {k + 1} failed: {str(exc).splitlines()[0]}")
                             break
+                        else:
+                            if not u.complete:
+                                problems.append(f"unit {k + 1} is unfinished but the server ran it")
             except Exception as exc:
                 problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
             finally:

@@ -47,4 +47,28 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     render_all(specs, out.parent / "syntax")
     out.write_text(json.dumps(bundle, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    fixtures = out.parent / "fixtures.json"
+    fixtures.write_text(json.dumps(build_fixtures(specs), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return out
+
+
+def build_fixtures(specs: Specs) -> dict:
+    """Test corpora for consumers (dist/fixtures.json, next to the bundle and with its format_version): the split
+    cases of tests/split with their expected units, each checked on the servers by `dbspecs test --only split`."""
+    split = []
+    for test_id, t in sorted(specs.docs["split"].items()):
+        units = []
+        for u in t["units"]:
+            u = {"text": u} if isinstance(u, str) else dict(u)
+            u.setdefault("complete", True)
+            units.append(u)
+        split.append({
+            "id": test_id,
+            "description": t.get("description"),
+            "engines": t["engines"],
+            "versions": t.get("versions", {}),
+            "settings": {e: s.get("settings", {}) for e, s in t.get("session", {}).items() if s.get("settings")},
+            "script": t["script"],
+            "units": units,
+        })
+    return {"format_version": FORMAT_VERSION, "split": split}

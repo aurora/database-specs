@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlite-unfinished
+description: The script ends inside a trigger body (BEGIN without END), so the last unit is unfinished.
+engines: [sqlite]
+cleanup:
+  sqlite: ["DROP TABLE IF EXISTS split_tail"]
+script: |
+  CREATE TABLE split_tail (a INTEGER);
+  CREATE TEMP TRIGGER split_tail_tr AFTER INSERT ON split_tail BEGIN
+    DELETE FROM split_tail WHERE a < 0;
+units:
+  - "CREATE TABLE split_tail (a INTEGER)"
+  - { text: "CREATE TEMP TRIGGER split_tail_tr AFTER INSERT ON split_tail BEGIN\n  DELETE FROM split_tail WHERE a < 0;", complete: false }

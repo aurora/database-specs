@@ -31,16 +31,21 @@
     "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
     "script": { "type": "string" },
     "units": {
-      "description": "The expected units, in order: their text, or {text, repeat} for a repeated batch.",
+      "description": "The expected units, in order: their text (a complete unit), or {text, repeat} for a repeated batch, or {text, complete: false} for the unfinished tail (last unit only; it must fail on the server).",
       "type": "array",
       "items": {
         "oneOf": [
           { "type": "string" },
           {
             "type": "object",
-            "required": ["text", "repeat"],
+            "required": ["text"],
+            "minProperties": 2,
             "additionalProperties": false,
-            "properties": { "text": { "type": "string" }, "repeat": { "type": "integer", "minimum": 1 } }
+            "properties": {
+              "text": { "type": "string" },
+              "repeat": { "type": "integer", "minimum": 1 },
+              "complete": { "type": "boolean" }
+            }
           }
         ]
       }

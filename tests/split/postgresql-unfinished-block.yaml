@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-unfinished-block
+description: The script ends inside a BEGIN ATOMIC body (since 14), so the last unit is unfinished.
+engines: [postgresql]
+versions:
+  postgresql: { since: "14" }
+script: |
+  SELECT 1;
+  CREATE FUNCTION split_tail() RETURNS int LANGUAGE sql BEGIN ATOMIC
+    SELECT 1;
+units:
+  - "SELECT 1"
+  - { text: "CREATE FUNCTION split_tail() RETURNS int LANGUAGE sql BEGIN ATOMIC\n  SELECT 1;", complete: false }

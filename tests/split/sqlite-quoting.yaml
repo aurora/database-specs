@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlite-quoting
+description: >
+  ';' inside every quote form ("x", [x], `x`, 'x', X'..') and block comments; BEGIN TRANSACTION and a CASE expression
+  are no blocks; a final statement without ';' is complete.
+engines: [sqlite]
+cleanup:
+  sqlite: ["DROP VIEW IF EXISTS split_v", "DROP TABLE IF EXISTS \"split;q\""]
+script: |
+  CREATE TABLE "split;q" ([a;b] INTEGER, `c;d` TEXT);
+  INSERT INTO "split;q" VALUES (1, 'x;''y'), (2, X'3B'); /* block; comment */
+  BEGIN TRANSACTION;
+  SELECT CASE WHEN [a;b] > 1 THEN 'end;' ELSE 'begin' END FROM "split;q";
+  COMMIT;
+  CREATE TEMP VIEW split_v AS SELECT 1 AS end_col;
+  DROP VIEW split_v;
+  DROP TABLE "split;q"
+units:
+  - "CREATE TABLE \"split;q\" ([a;b] INTEGER, `c;d` TEXT)"
+  - "INSERT INTO \"split;q\" VALUES (1, 'x;''y'), (2, X'3B')"
+  - "/* block; comment */\nBEGIN TRANSACTION"
+  - "SELECT CASE WHEN [a;b] > 1 THEN 'end;' ELSE 'begin' END FROM \"split;q\""
+  - "COMMIT"
+  - "CREATE TEMP VIEW split_v AS SELECT 1 AS end_col"
+  - "DROP VIEW split_v"
+  - "DROP TABLE \"split;q\""

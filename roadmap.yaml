@@ -192,10 +192,10 @@ items:
   # --- lexical / protocol ------------------------------------------------------------
   - id: lexical.functions
     kind: lexical
-    title: Built-in function lists per version (autocomplete, highlighting)
+    title: "Function catalogue, the rest: constructs with their own grammar (COALESCE, CAST, EXTRACT, TRIM ... FROM, CASE) and short descriptions (the lists per version exist: README 'Functions')"
     priority: high
     notes:
-      - "Done 2026-12-16 for PostgreSQL (pg_proc, docs from the book index), SQLite (pragma_function_list), MySQL and MariaDB (help tables, inventory, argument counts by probing), SQL Server (the reference's function pages, probing): README 'Functions', function-lists/. Left: Manticore / Sphinx (g_dFuncs), descriptions, and the constructs with their own grammar (COALESCE, CAST, EXTRACT) for highlighting and signature help."
+      - "Done 2026-12-16 for PostgreSQL (pg_proc, docs from the book index), SQLite (pragma_function_list), MySQL and MariaDB (help tables, inventory, argument counts by probing), SQL Server (the reference's function pages, probing): README 'Functions', function-lists/. Manticore / Sphinx (g_dFuncs, probed) followed the same day. Left: descriptions in our own words (functions/<engine>.yaml), the constructs with their own grammar (PostgreSQL COALESCE / NULLIF / GREATEST, the argument syntax of CAST, EXTRACT, TRIM ... FROM) for signature help, MIN / MAX (a, b) as scalar in Manticore / Sphinx, and the remaining planned scope items that point here."
       - "Manticore: the func: inventory items (function table g_dFuncs in src/sphinxexpr.cpp) are the complete name list; the Functions pages miss some (DATABASE, CURRENT_USER, VERSION, RANKFACTORS). MADD / MUL3 work but are undocumented helpers."
       - "libdbspec steps 2 and 2a (highlighting, completion, signature help; raised to high for it): beyond names, each function needs its signatures (parameters, optional and variadic ones, return type), its kind (scalar / aggregate / window), a documentation link and a short description in the project's own words, never copied from the manuals. Same catalogue approach as the data types (README, 'Data types', types/ + type-lists/): docs/design/2026-12-13-function-and-type-catalogue.md."
   - id: lexical.system-objects

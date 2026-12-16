@@ -382,6 +382,124 @@ def _sqlserver_functions(specs: Specs, server: Server, conn) -> list[dict]:
     return out
 
 
+# --- Manticore / Sphinx: Manticore's function table, probed with literal arguments ----------------------------------
+
+SEARCH_TABLE = {
+    "manticore": ("dbspecs_fn", ["DROP TABLE IF EXISTS dbspecs_fn", "CREATE TABLE dbspecs_fn (title text, n int)",
+                                 "INSERT INTO dbspecs_fn (id, title, n) VALUES (1, 'a', 1), (2, 'b', 2)"],
+                  ["DROP TABLE IF EXISTS dbspecs_fn"]),
+    # Sphinx 2.x has no CREATE TABLE: the fixture index of tests/images/sphinx-*
+    "sphinx": ("probe_rt", ["DELETE FROM probe_rt WHERE id IN (9001, 9002)",
+                            "INSERT INTO probe_rt (id, title, n) VALUES (9001, 'a', 1), (9002, 'b', 2)"],
+               ["DELETE FROM probe_rt WHERE id IN (9001, 9002)"]),
+}
+SEARCH_DOCS = {"sphinx": "http://sphinxsearch.com/docs/sphinx3.html"}
+# aggregates are grammar tokens, not entries of the function table
+SEARCH_AGGREGATES = ["AVG", "COUNT", "GROUP_CONCAT", "MAX", "MIN", "SUM"]
+SEARCH_ARG = {"COUNT": "*"}  # COUNT(*) / COUNT(DISTINCT col) only
+
+
+def _search_functions(specs: Specs, server: Server, conn) -> list[dict]:
+    from .inventory import stored as inventories
+
+    inv = inventories().get("manticore", {})
+    newest = inv[max(inv, key=parse_version)] if inv else {"items": []}
+    docs = {}
+    for i in newest["items"]:
+        m = re.match(r"docs:Functions / [^:]+: ([A-Z_][A-Z0-9_]*)\(\)$", i["id"])
+        if m and i.get("url"):
+            docs.setdefault(m.group(1), i["url"])
+    candidates = {i["id"][5:] for i in newest["items"] if i["id"].startswith("func:")} | set(docs)
+    for engine in ("manticore", server.engine):
+        candidates |= {f["name"] for d in stored_lists(specs).get(engine, {}).values() for f in d["functions"]}
+    candidates |= set(SEARCH_AGGREGATES)
+    candidates = {n for n in candidates if re.fullmatch(r"[A-Z_][A-Z0-9_]*", n)}
+    table, setup, cleanup = SEARCH_TABLE[server.engine]
+
+    def run(sql):
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+                return cur.fetchall()
+        except Exception as exc:
+            if not (exc.args and exc.args[0] == 1064):
+                raise RuntimeError(f"unexpected error during {sql!r}: {exc}") from exc
+            raise
+
+    def message(exc):
+        return str(exc.args[1]) if len(exc.args) > 1 else str(exc)
+
+    for sql in setup:
+        run(sql)
+    out = []
+    try:
+        for name in sorted(candidates):
+            kinds, signatures, by_form = [], [], {}
+            forms = ((f"SELECT {name}({{args}})", SEARCH_ARG.get(name, "1")),
+                     (f"SELECT {name}({{args}}) FROM {table}", SEARCH_ARG.get(name, "n")))
+            for form_sql, arg in forms:
+                accepted, syntax_only, rows_seen = [], True, None
+                for n in range(MAX_PROBE_ARGS + 1):
+                    try:
+                        rows = run(form_sql.format(args=", ".join([arg] * n)))
+                        accepted.append(n)
+                        syntax_only = False
+                        if rows_seen is None:
+                            rows_seen = len(rows)
+                    except RuntimeError:
+                        raise
+                    except Exception as exc:
+                        msg = message(exc)
+                        if re.search(r"called (with [0-9]+ args|without args)|args expected", msg):
+                            syntax_only = False
+                            continue
+                        if "syntax error" in msg:
+                            continue
+                        accepted.append(n)  # the call was understood (a type or value error)
+                        syntax_only = False
+                if syntax_only or not accepted:
+                    continue
+                from_table = "FROM" in form_sql
+                by_form[from_table] = set(accepted)
+                kind = "aggregate" if from_table and rows_seen == 1 else "scalar"
+                if from_table and kind == "scalar" and kinds:
+                    break  # a function of the row that also works without FROM: nothing new
+                kinds.append(kind)
+                if MAX_PROBE_ARGS in accepted and MAX_PROBE_ARGS - 1 in accepted:
+                    low = min(n for n in accepted if all(m in accepted for m in range(n, MAX_PROBE_ARGS + 1)))
+                    sigs = [{"arity": n} for n in accepted if n < low] + [{"min_arity": low}]
+                else:
+                    sigs = [{"arity": n} for n in accepted]
+                signatures += [s for s in sigs if s not in signatures]
+                if name not in SEARCH_AGGREGATES:
+                    break  # only the aggregate words can be both (MIN(a, b) and MIN(col))
+            if not kinds:
+                continue
+            if "aggregate" in kinds and "scalar" in kinds and not by_form.get(False, set()) - by_form.get(True, set()):
+                kinds.remove("scalar")  # SUM(1) without FROM aggregates over one row
+            f = {"name": name, "kinds": sorted(set(kinds), key=KINDS.index),
+                 "signatures": sorted(signatures, key=lambda s: s.get("arity", s.get("min_arity", 0)))}
+            url = docs.get(name) if server.engine == "manticore" else SEARCH_DOCS["sphinx"]
+            if url:
+                f["docs"] = url
+            out.append(f)
+    finally:
+        for sql in cleanup:
+            try:
+                run(sql)
+            except Exception:
+                pass
+    return out
+
+
+SEARCH_NOTE = ["No catalogue of built-in functions: the names are Manticore's function table (g_dFuncs, inventory), the "
+               "names of its Functions pages and of other lists (Sphinx shares the heritage), each called with 0 to "
+               f"{MAX_PROBE_ARGS} literal arguments without FROM, and where that is a syntax error (aggregates, functions "
+               "of the row) on a table with two rows: aggregate when that gives one row. Errors 'called with N args' / "
+               "'args expected' mean a wrong count, a syntax error that the name is not callable that way. Manticore "
+               "documentation links from its Functions pages; Sphinx has one documentation page."]
+
+
 MYSQL_NOTE = ["No catalogue of built-in functions: the names are those of the server's help tables (topics whose "
               "documentation URL is a function page) and of the inventory (item_create.cc), each called with 0 to "
               f"{MAX_PROBE_ARGS} NULL arguments (min_arity: any number from there). A name the server parses only with its own "
@@ -391,7 +509,7 @@ MYSQL_NOTE = ["No catalogue of built-in functions: the names are those of the se
 
 # --- generation ----------------------------------------------------------------------------------------------------
 
-GENERATORS = {"postgresql", "sqlite", "mysql", "mariadb", "sqlserver"}
+GENERATORS = {"postgresql", "sqlite", "mysql", "mariadb", "sqlserver", "manticore", "sphinx"}
 
 
 def generate(specs: Specs, server: Server) -> dict:
@@ -404,6 +522,8 @@ def generate(specs: Specs, server: Server) -> dict:
             funcs, method, complete = _mysql_functions(specs, server, conn), "probe", False
         elif server.engine == "sqlserver":
             funcs, method, complete = _sqlserver_functions(specs, server, conn), "probe", False
+        elif server.engine in ("manticore", "sphinx"):
+            funcs, method, complete = _search_functions(specs, server, conn), "probe", False
         else:
             raise ValueError(f"no function list generator for {server.engine}")
     doc = {"engine": server.engine, "version": server.version, "generated_at": dt.date.today().isoformat(),
@@ -417,6 +537,8 @@ def generate(specs: Specs, server: Server) -> dict:
                       "wrong count, 195: not a scalar function, then tried as table-valued with SELECT * FROM f(...); "
                       "10753: needs OVER, then tried with it; 102 / 156 / 1035: only its own syntax, as CAST). @@ names are "
                       "niladic. Documentation links from the function pages."],
+        "manticore": SEARCH_NOTE,
+        "sphinx": SEARCH_NOTE,
         "mysql": MYSQL_NOTE,
         "mariadb": MYSQL_NOTE,
         "sqlite": ["The functions of pragma_function_list on a fresh connection: the built-in ones and those of the compiled-in extensions (JSON before 3.38, FTS, R-Tree; narg: the argument count, -1 any); on versions "

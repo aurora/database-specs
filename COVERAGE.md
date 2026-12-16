@@ -144,12 +144,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 873 | 523 | 9 | 363 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 896 | 529 | 43 | 376 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 900 | 530 | 55 | 377 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 902 | 536 | 55 | 377 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 928 | 538 | 56 | 393 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 931 | 543 | 57 | 397 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1156 | 240 | 9 | 363 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1179 | 246 | 43 | 376 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1183 | 247 | 55 | 377 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1185 | 253 | 55 | 377 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1211 | 255 | 56 | 393 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1214 | 260 | 57 | 397 |  |
 | mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2112 | 1058 | 21 | 216 |  |
 | mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2101 | 1069 | 24 | 223 |  |
 | mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2113 | 1100 | 25 | 224 |  |
@@ -223,9 +223,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 65 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
+| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -253,9 +253,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 1 | `buddy:ConversationalSearch` |
-| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
+| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -283,9 +283,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
+| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -313,9 +313,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
+| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -343,9 +343,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 337 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
+| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 29 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -373,9 +373,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
-| planned | roadmap `lexical.functions` | 338 | `sphinxexpr:function: <accepted_funcs> ( <arglist> )`; `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
+| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 55 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 31 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -2289,7 +2289,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
-| high | lexical | `lexical.functions` | Built-in function lists per version (autocomplete, highlighting) | all |
+| high | lexical | `lexical.functions` | Function catalogue, the rest: constructs with their own grammar (COALESCE, CAST, EXTRACT, TRIM ... FROM, CASE) and short descriptions (the lists per version exist: README 'Functions') | all |
 | high | lexical | `lexical.split-corpus` | Split corpus for every engine (tests/split) covering bodies, executable comments, client commands, setting changes and the unfinished tail | all |
 | medium | capability | `query.json` | JSON type, functions and operators | all |
 | medium | lexical | `lexical.completion-context` | Completion context rules (which keywords open a table / column / function / type / new-alias slot, how relations, aliases and CTEs come into scope, where function arguments are) | all |

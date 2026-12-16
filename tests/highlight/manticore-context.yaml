@@ -78,7 +78,7 @@ tokens:
   - ["AS", keyword.reserved]
   - ["level", identifier]
   - [",", punctuation]
-  - ["COUNT", keyword.reserved]
+  - ["COUNT", function]
   - ["(", punctuation]
   - ["*", operator]
   - [")", punctuation]

@@ -161,10 +161,13 @@ rules:
             "docs-page:Searching/Highlighting: load_files_scattered"]
     status: covered
     specs: ["syntax:dml.call"]
-  - match: ["docs:Functions / *", "func:*", "sphinxql:accepted_funcs: *", "sphinxql:time_unit: *", "sphinxexpr:function: *",
-            "docs-page:Functions/*", "docs-page:Searching/Highlighting: *"]
+  - match: ["docs:Functions / *", "func:*", "sphinxexpr:function: *", "docs-page:Functions/*"]
+    status: covered
+    specs: ["functions:manticore"]
+  - match: ["sphinxql:accepted_funcs: *", "sphinxql:time_unit: *", "docs-page:Searching/Highlighting: *"]
     status: planned
     roadmap: lexical.functions
+    reason: "Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar."
 
   # --- data and schema editing --------------------------------------------------------------------------
   - match: ["sphinxql:insert_into: *", "sphinxql:insert_or_replace: *", "sphinxql:insert_row: *", "sphinxql:opt_column_list: *",

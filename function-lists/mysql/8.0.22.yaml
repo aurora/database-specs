@@ -4,9 +4,12 @@ version: 8.0.22
 generated_at: '2026-12-16'
 method: probe
 complete: false
-notes: ['No catalogue of built-in functions: the names are those of the server''s help tables (topics whose documentation URL is a function page) and of the inventory
-    (item_create.cc), each called with 0 to 6 NULL arguments (min_arity: any number from there). A name the server parses only with its own syntax (CAST, EXTRACT,
-    TRIM ... FROM) has no signature. kinds: aggregate when two rows give one, window when OVER () is accepted. Documentation links from the help tables.']
+notes: ['No catalogue of built-in functions: the candidates are the inventory''s names (item_create.cc and the grammar''s function productions, all versions) and
+    the server''s help topics with a function page. Each candidate is called with 0 to 12 arguments (NULL, or 1 where NULL is a syntax error: NTILE(1), LAG(x, 1));
+    errors that mean a wrong count, a missing function, a call that needs OVER or only its own syntax are told apart, any other error counts as a call the server
+    understood. Names that parse only with their own syntax (CAST, EXTRACT, TRY_PARSE) are confirmed by a real call of it and have no signature. min_arity: the two
+    highest probed counts work. Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation links from the server''s help tables (a NAME
+    FUNCTION topic first), else from the nearest inventory''s.']
 functions:
 - name: ABS
   kinds: [scalar]
@@ -115,44 +118,44 @@ functions:
   docs: https://dev.mysql.com/doc/refman/8.0/en/aggregate-functions.html
 - name: CAN_ACCESS_COLUMN
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: CAN_ACCESS_DATABASE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: CAN_ACCESS_EVENT
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: CAN_ACCESS_RESOURCE_GROUP
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: CAN_ACCESS_ROUTINE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: CAN_ACCESS_TABLE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: CAN_ACCESS_TRIGGER
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: CAN_ACCESS_USER
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: CAN_ACCESS_VIEW
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: CAST
   kinds: [scalar]
@@ -172,7 +175,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/string-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
 - name: CHARACTER_LENGTH
   kinds: [scalar]
   signatures:
@@ -192,7 +195,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html
 - name: COERCIBILITY
   kinds: [scalar]
   signatures:
@@ -223,10 +226,6 @@ functions:
   signatures:
   - {arity: 0}
   docs: https://dev.mysql.com/doc/refman/8.0/en/information-functions.html
-- name: CONTAINS
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/5.7/en/spatial-relation-functions-mbr.html
 - name: CONV
   kinds: [scalar]
   signatures:
@@ -238,12 +237,12 @@ functions:
   docs: https://dev.mysql.com/doc/refman/8.0/en/cast-functions.html
 - name: CONVERT_CPU_ID_MASK
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: CONVERT_INTERVAL_TO_USER_INTERVAL
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: CONVERT_TZ
   kinds: [scalar]
   signatures:
@@ -293,11 +292,13 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: CURRENT_TIMESTAMP
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: CURRENT_USER
   kinds: [scalar]
@@ -308,6 +309,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: DATABASE
   kinds: [scalar]
@@ -318,7 +320,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/date-and-time-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: DATEDIFF
   kinds: [scalar]
   signatures:
@@ -362,10 +364,6 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
-- name: DEFAULT
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/8.0/en/miscellaneous-functions.html
 - name: DEGREES
   kinds: [scalar]
   signatures:
@@ -471,35 +469,35 @@ functions:
   docs: https://dev.mysql.com/doc/refman/8.0/en/gis-mysql-specific-functions.html
 - name: GET_DD_COLUMN_PRIVILEGES
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: GET_DD_CREATE_OPTIONS
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: GET_DD_INDEX_PRIVATE_DATA
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: GET_DD_INDEX_SUB_PART_LENGTH
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: GET_DD_PROPERTY_KEY_VALUE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: GET_DD_SCHEMA_OPTIONS
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: GET_DD_TABLESPACE_PRIVATE_DATA
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: GET_FORMAT
   kinds: [scalar]
   signatures: []
@@ -513,7 +511,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html
 - name: GROUPING
   kinds: [scalar]
   signatures:
@@ -553,6 +551,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 3}
+  docs: https://dev.mysql.com/doc/refman/8.0/en/control-flow-functions.html
 - name: IFNULL
   kinds: [scalar]
   signatures:
@@ -582,7 +581,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 4}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/insert.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
 - name: INSTR
   kinds: [scalar]
   signatures:
@@ -590,181 +589,181 @@ functions:
   docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
 - name: INTERNAL_AUTO_INCREMENT
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_AVG_ROW_LENGTH
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_CHECKSUM
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_CHECK_TIME
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_DATA_FREE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_DATA_LENGTH
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_DD_CHAR_LENGTH
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_GET_COMMENT_OR_ERROR
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_GET_DD_COLUMN_EXTRA
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_GET_ENABLED_ROLE_JSON
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_GET_HOSTNAME
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_GET_MANDATORY_ROLES_JSON
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_GET_PARTITION_NODEGROUP
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_GET_USERNAME
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_GET_VIEW_WARNING_OR_ERROR
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_INDEX_COLUMN_CARDINALITY
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_INDEX_LENGTH
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_IS_ENABLED_ROLE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_IS_MANDATORY_ROLE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_KEYS_DISABLED
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_MAX_DATA_LENGTH
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_TABLESPACE_AUTOEXTEND_SIZE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_DATA_FREE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_EXTENT_SIZE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_EXTRA
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_FREE_EXTENTS
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_ID
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_INITIAL_SIZE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_LOGFILE_GROUP_NAME
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_LOGFILE_GROUP_NUMBER
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_MAXIMUM_SIZE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_ROW_FORMAT
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_STATUS
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_TOTAL_EXTENTS
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_TYPE
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLESPACE_VERSION
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: INTERNAL_TABLE_ROWS
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: INTERNAL_UPDATE_TIME
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: ISNULL
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html
 - name: IS_FREE_LOCK
   kinds: [scalar]
   signatures:
@@ -802,8 +801,8 @@ functions:
   docs: https://dev.mysql.com/doc/refman/8.0/en/miscellaneous-functions.html
 - name: IS_VISIBLE_DD_OBJECT
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
   docs: https://dev.mysql.com/doc/refman/8.0/en/internal-functions.html
 - name: JSON_ARRAY
   kinds: [scalar]
@@ -820,12 +819,18 @@ functions:
   signatures:
   - {arity: 3}
   - {arity: 5}
+  - {arity: 7}
+  - {arity: 9}
+  - {arity: 11}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-modification-functions.html
 - name: JSON_ARRAY_INSERT
   kinds: [scalar]
   signatures:
   - {arity: 3}
   - {arity: 5}
+  - {arity: 7}
+  - {arity: 9}
+  - {arity: 11}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-modification-functions.html
 - name: JSON_CONTAINS
   kinds: [scalar]
@@ -853,6 +858,9 @@ functions:
   signatures:
   - {arity: 3}
   - {arity: 5}
+  - {arity: 7}
+  - {arity: 9}
+  - {arity: 11}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-modification-functions.html
 - name: JSON_KEYS
   kinds: [scalar]
@@ -886,6 +894,9 @@ functions:
   - {arity: 2}
   - {arity: 4}
   - {arity: 6}
+  - {arity: 8}
+  - {arity: 10}
+  - {arity: 12}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-creation-functions.html
 - name: JSON_OBJECTAGG
   kinds: [aggregate, window]
@@ -917,6 +928,9 @@ functions:
   signatures:
   - {arity: 3}
   - {arity: 5}
+  - {arity: 7}
+  - {arity: 9}
+  - {arity: 11}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-modification-functions.html
 - name: JSON_SCHEMA_VALID
   kinds: [scalar]
@@ -938,6 +952,9 @@ functions:
   signatures:
   - {arity: 3}
   - {arity: 5}
+  - {arity: 7}
+  - {arity: 9}
+  - {arity: 11}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-modification-functions.html
 - name: JSON_STORAGE_FREE
   kinds: [scalar]
@@ -950,7 +967,7 @@ functions:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-utility-functions.html
 - name: JSON_TABLE
-  kinds: [scalar]
+  kinds: [table]
   signatures: []
   docs: https://dev.mysql.com/doc/refman/8.0/en/json-table-functions.html
 - name: JSON_TYPE
@@ -976,6 +993,8 @@ functions:
   kinds: [window]
   signatures:
   - {arity: 1}
+  - {arity: 2}
+  - {arity: 3}
   docs: https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html
 - name: LAST_DAY
   kinds: [scalar]
@@ -1002,12 +1021,14 @@ functions:
   kinds: [window]
   signatures:
   - {arity: 1}
+  - {arity: 2}
+  - {arity: 3}
   docs: https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html
 - name: LEAST
   kinds: [scalar]
   signatures:
   - {min_arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html
 - name: LEFT
   kinds: [scalar]
   signatures:
@@ -1037,11 +1058,13 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: LOCALTIMESTAMP
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: LOCATE
   kinds: [scalar]
@@ -1217,6 +1240,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: NTH_VALUE
   kinds: [window]
@@ -1224,8 +1248,9 @@ functions:
   - {arity: 2}
   docs: https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html
 - name: NTILE
-  kinds: [scalar]
-  signatures: []
+  kinds: [window]
+  signatures:
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html
 - name: NULLIF
   kinds: [scalar]
@@ -1247,10 +1272,6 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
-- name: PASSWORD
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/8.0/en/encryption-functions.html
 - name: PERCENT_RANK
   kinds: [window]
   signatures:
@@ -1339,19 +1360,26 @@ functions:
 - name: REGEXP_INSTR
   kinds: [scalar]
   signatures:
-  - {min_arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/regexp.html
+  - {arity: 2}
+  - {arity: 3}
+  - {arity: 4}
+  - {arity: 5}
+  - {arity: 6}
+  docs: https://dev.mysql.com/doc/refman/8.0/en/regexp.html
 - name: REGEXP_LIKE
   kinds: [scalar]
   signatures:
   - {arity: 2}
   - {arity: 3}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/regexp.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/regexp.html
 - name: REGEXP_REPLACE
   kinds: [scalar]
   signatures:
-  - {min_arity: 3}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/regexp.html
+  - {arity: 3}
+  - {arity: 4}
+  - {arity: 5}
+  - {arity: 6}
+  docs: https://dev.mysql.com/doc/refman/8.0/en/regexp.html
 - name: REGEXP_SUBSTR
   kinds: [scalar]
   signatures:
@@ -1359,7 +1387,7 @@ functions:
   - {arity: 3}
   - {arity: 4}
   - {arity: 5}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/regexp.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/regexp.html
 - name: RELEASE_ALL_LOCKS
   kinds: [scalar]
   signatures:
@@ -1372,17 +1400,18 @@ functions:
   docs: https://dev.mysql.com/doc/refman/8.0/en/locking-functions.html
 - name: REMOVE_DD_PROPERTY_KEY
   kinds: [scalar]
-  signatures:
-  - {min_arity: 0}
+  signatures: []
+  internal: true
 - name: REPEAT
   kinds: [scalar]
   signatures:
   - {arity: 2}
+  docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
 - name: REPLACE
   kinds: [scalar]
   signatures:
   - {arity: 3}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/replace.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
 - name: REVERSE
   kinds: [scalar]
   signatures:
@@ -1444,6 +1473,10 @@ functions:
   signatures:
   - {arity: 0}
   docs: https://dev.mysql.com/doc/refman/8.0/en/information-functions.html
+- name: SHA
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
 - name: SHA1
   kinds: [scalar]
   signatures:
@@ -1493,10 +1526,6 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/mathematical-functions.html
-- name: SRID
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/5.7/en/gis-general-property-functions.html
 - name: STATEMENT_DIGEST
   kinds: [scalar]
   signatures:
@@ -2078,6 +2107,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: SYSTEM_USER
   kinds: [scalar]
@@ -2093,7 +2123,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/date-and-time-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: TIMEDIFF
   kinds: [scalar]
   signatures:
@@ -2104,7 +2134,7 @@ functions:
   signatures:
   - {arity: 1}
   - {arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/date-and-time-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: TIMESTAMPADD
   kinds: [scalar]
   signatures: []
@@ -2198,11 +2228,13 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: UTC_TIMESTAMP
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html
 - name: UUID
   kinds: [scalar]
@@ -2225,10 +2257,6 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/8.0/en/encryption-functions.html
-- name: VALUES
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/8.0/en/miscellaneous-functions.html
 - name: VARIANCE
   kinds: [aggregate, window]
   signatures:
@@ -2282,6 +2310,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
+  - {arity: 4}
   docs: https://dev.mysql.com/doc/refman/8.0/en/string-functions.html
 - name: YEAR
   kinds: [scalar]

@@ -96,6 +96,14 @@ Functions, first part 2026-12-16: PostgreSQL and SQLite (README "Functions"). As
 (`function-lists/`) carry what the server says, the curated file only additions; documentation links and the internal
 marker come from the PostgreSQL book index, not from curation. pg_description texts are not used (vendor prose).
 
+Functions for all engines 2026-12-16, revised after an audit: engines without a catalogue are probed (README
+"Functions"). Deviations from the decisions: (3) a signature and a documentation link exist where the source has them
+(the probed engines give argument counts, not types; some functions have no documentation page); descriptions follow
+as curated additions. (2) Parameter types are the engine's own; the pseudo-type set is not introduced (PostgreSQL's
+own pseudo-types such as anyelement appear as they are). (5) System procedures and schema-qualified system functions
+are deferred to `lexical.system-objects`. No `category` and no `syntax` field: constructs with their own syntax are
+listed without signature where the engine documents them as functions.
+
 ## Open questions
 
 1. Overloads in PostgreSQL run into thousands of `pg_proc` rows (operators' support functions, internal ones). List

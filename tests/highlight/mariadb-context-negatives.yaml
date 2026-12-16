@@ -2,15 +2,25 @@
 id: mariadb-context-negatives
 description: >
   Where the context rules must not apply: UPDATE inside ON UPDATE and FOR UPDATE, keywords after INTO, calls after
-  FROM inside EXTRACT, calls after a qualifier.
+  FROM inside EXTRACT, calls after a qualifier, VALUES( after a table name, IF( ... ) THEN in a
+  procedure, column privileges in GRANT.
 engines: [mariadb]
-cleanup: { mariadb: ["DROP TABLE IF EXISTS hl_c, hl_p"] }
+cleanup: { mariadb: ["DROP TABLE IF EXISTS hl_c, hl_p", "DROP PROCEDURE IF EXISTS hl_proc", "DROP USER IF EXISTS hl_u"] }
 script: |
   CREATE TABLE hl_p (id INT PRIMARY KEY);
   CREATE TABLE hl_c (a INT, KEY k(a), FOREIGN KEY (a) REFERENCES hl_p (id) ON DELETE CASCADE ON UPDATE NO ACTION);
   SELECT EXTRACT(YEAR FROM now()) AS y FROM hl_p WHERE id IN (SELECT a FROM hl_c) FOR UPDATE;
   SELECT id FROM hl_p WHERE id = 1 INTO @v;
   SELECT 1 + 1, database() AS d;
+  INSERT INTO hl_p VALUES(5), (6);
+  REPLACE INTO hl_p VALUES(7);
+  DELIMITER //
+  CREATE PROCEDURE hl_proc() BEGIN IF(1 > 0) THEN SELECT 1; END IF; END//
+  DELIMITER ;
+  CREATE USER hl_u;
+  GRANT INSERT(id), SELECT(id) ON hl_p TO hl_u;
+  DROP USER hl_u;
+  DROP PROCEDURE hl_proc;
   DROP TABLE hl_c, hl_p;
 tokens:
   - ["CREATE", keyword.reserved]
@@ -101,6 +111,76 @@ tokens:
   - [")", punctuation]
   - ["AS", keyword.reserved]
   - ["d", identifier]
+  - [";", punctuation]
+  - ["INSERT", keyword.reserved]
+  - ["INTO", keyword.reserved]
+  - ["hl_p", identifier]
+  - ["VALUES", keyword.reserved]
+  - ["(", punctuation]
+  - ["5", number]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["(", punctuation]
+  - ["6", number]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["REPLACE", keyword.reserved]
+  - ["INTO", keyword.reserved]
+  - ["hl_p", identifier]
+  - ["VALUES", keyword.reserved]
+  - ["(", punctuation]
+  - ["7", number]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["DELIMITER //", client-command]
+  - ["CREATE", keyword.reserved]
+  - ["PROCEDURE", keyword.reserved]
+  - ["hl_proc", function]
+  - ["(", punctuation]
+  - [")", punctuation]
+  - ["BEGIN", keyword.nonreserved]
+  - ["IF", keyword.reserved]
+  - ["(", punctuation]
+  - ["1", number]
+  - [">", operator]
+  - ["0", number]
+  - [")", punctuation]
+  - ["THEN", keyword.reserved]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - [";", punctuation]
+  - ["END", keyword.nonreserved]
+  - ["IF", keyword.reserved]
+  - [";", punctuation]
+  - ["END", keyword.nonreserved]
+  - ["//", punctuation]
+  - ["DELIMITER ;", client-command]
+  - ["CREATE", keyword.reserved]
+  - ["USER", keyword.nonreserved]
+  - ["hl_u", identifier]
+  - [";", punctuation]
+  - ["GRANT", keyword.reserved]
+  - ["INSERT", keyword.reserved]
+  - ["(", punctuation]
+  - ["id", keyword.nonreserved]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["(", punctuation]
+  - ["id", keyword.nonreserved]
+  - [")", punctuation]
+  - ["ON", keyword.reserved]
+  - ["hl_p", identifier]
+  - ["TO", keyword.reserved]
+  - ["hl_u", identifier]
+  - [";", punctuation]
+  - ["DROP", keyword.reserved]
+  - ["USER", keyword.nonreserved]
+  - ["hl_u", identifier]
+  - [";", punctuation]
+  - ["DROP", keyword.reserved]
+  - ["PROCEDURE", keyword.reserved]
+  - ["hl_proc", identifier]
   - [";", punctuation]
   - ["DROP", keyword.reserved]
   - ["TABLE", keyword.reserved]

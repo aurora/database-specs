@@ -226,7 +226,7 @@ tokens:
   - ["AND", keyword.reserved]
   - ["level", identifier]
   - ["=", operator]
-  - ["TRY_CONVERT", keyword.reserved]
+  - ["TRY_CONVERT", function]
   - ["(", punctuation]
   - ["bigint", type]
   - [",", punctuation]

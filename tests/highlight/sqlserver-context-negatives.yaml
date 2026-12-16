@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-context-negatives
+description: Where the call rule must not apply - IDENTITY(1, 1) after a column type, VALUES( after a table name.
+engines: [sqlserver]
+cleanup: { sqlserver: ["DROP TABLE IF EXISTS hl_i"] }
+script: |
+  CREATE TABLE hl_i (a INT IDENTITY(1, 1), b INT);
+  INSERT INTO hl_i (b) VALUES(1);
+  DROP TABLE hl_i;
+tokens:
+  - ["CREATE", keyword.reserved]
+  - ["TABLE", keyword.reserved]
+  - ["hl_i", identifier]
+  - ["(", punctuation]
+  - ["a", identifier]
+  - ["INT", type]
+  - ["IDENTITY", keyword.reserved]
+  - ["(", punctuation]
+  - ["1", number]
+  - [",", punctuation]
+  - ["1", number]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["b", identifier]
+  - ["INT", type]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["INSERT", keyword.reserved]
+  - ["INTO", keyword.reserved]
+  - ["hl_i", identifier]
+  - ["(", punctuation]
+  - ["b", identifier]
+  - [")", punctuation]
+  - ["VALUES", keyword.reserved]
+  - ["(", punctuation]
+  - ["1", number]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["DROP", keyword.reserved]
+  - ["TABLE", keyword.reserved]
+  - ["hl_i", identifier]
+  - [";", punctuation]

@@ -15,7 +15,8 @@
         "name": { "type": "string" },
         "type": { "type": "string", "description": "The engine's type name, or a pseudo-type (\"any\", anyelement, ...)." },
         "optional": { "type": "boolean" },
-        "variadic": { "type": "boolean" }
+        "variadic": { "type": "boolean" },
+        "within_group": { "type": "boolean", "description": "Passed in WITHIN GROUP (ORDER BY ...), not in the parentheses (PostgreSQL ordered-set aggregates)." }
       }
     },
     "signature": {
@@ -30,7 +31,7 @@
           "type": "object",
           "required": ["arity"],
           "additionalProperties": false,
-          "properties": { "arity": { "type": "integer", "description": "Number of arguments; negative: any number (SQLite)." } }
+          "properties": { "arity": { "type": "integer", "minimum": 0, "description": "Exactly this many arguments." } }
         },
         {
           "type": "object",

@@ -29,12 +29,15 @@ files and fields involved), and what a consumer has to do.
 
 - New top-level section `functions` (README, "Functions"): per engine `{complete, versions, functions}`; each function
   has `name`, `kinds` (fixed list: scalar, aggregate, window, table, procedure; a new value later is breaking),
-  `versions` (ranges), optional `docs`, `internal`, `description`, `notes`, and `signatures`: each either
-  `{params: [{name?, type, optional?, variadic?}], returns?, versions}`, `{arity, versions}` (negative: any number of
-  arguments) or `{min_arity, versions}` (at least that many); an empty list: a call with its own syntax (CAST). Every
-  engine has lists; new versions and corrections are content (no format change).
+  `versions` (ranges), optional `docs`, `internal`, `description`, `notes` (kinds, docs and internal are those of the
+  newest version that has the function), and `signatures` (none for internal functions): each either
+  `{params: [{name?, type, optional?, variadic?, within_group?}], returns?}`, `{arity}` (exactly) or `{min_arity}` (at
+  least), with `versions` only where they differ from the function's. An empty list: a call with its own syntax
+  (CAST(x AS t)), confirmed on the server.
 - Context rules (README, "Context rules"): the call rule also makes a reserved word a `function` when the version's
-  function list has it (`left(`); a consumer without the `functions` section leaves it `keyword.reserved`.
+  function list has it (`left(`), except after an operand, before THEN / DO and in `no_calls_in` statements (a new
+  rule key). `dist/fixtures.json` `highlight` expects these classes: a consumer has to implement them to pass.
+- `dist/db-specs.json` is written without indentation (whitespace only).
 
 ### 2026-12-16 - format_version 3 (additive): context rules
 

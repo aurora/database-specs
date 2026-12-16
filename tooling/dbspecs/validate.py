@@ -12,7 +12,7 @@ from referencing import Registry, Resource
 
 from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
-from .specs import KINDS, Specs, load_yaml
+from .specs import KINDS, Specs, load_yaml, parse_version
 from .syntax import load_grammar, offline_check, operator_problems
 
 BASE = "https://db-specs.invalid/schemas/"
@@ -388,8 +388,32 @@ def validate(specs: Specs) -> list[str]:
                 errors.append(f"{rel}: '{f['name']}' is in no generated list of function-lists/{cat['engine']}/")
     for doc_id, d in specs.docs["functionlist"].items():
         path = specs.path("functionlist", doc_id)
+        rel = path.relative_to(specs.root)
         if path.parent.name != d["engine"] or path.stem != d["version"]:
-            errors.append(f"{path.relative_to(specs.root)}: must be function-lists/{d['engine']}/{d['version']}.yaml")
+            errors.append(f"{rel}: must be function-lists/{d['engine']}/{d['version']}.yaml")
+        for f in d["functions"]:
+            if not re.fullmatch(r"(@@)?[A-Za-z_][A-Za-z0-9_]*", f["name"]):
+                errors.append(f"{rel}: '{f['name']}' is not a callable name")
+            low = [s["min_arity"] for s in f["signatures"] if "min_arity" in s]
+            if low and len(f["kinds"]) == 1 and any(s.get("arity", -1) >= min(low) for s in f["signatures"]):
+                errors.append(f"{rel}: {f['name']}: an arity at or above its min_arity")
+    # inventory function items that scope covers by the catalogue must be in some list of the engine
+    from . import inventory as inv_mod
+
+    all_invs = inv_mod.stored() if flists else {}
+    for engine, versions in flists.items():
+        listed = {f["name"].upper().lstrip("@") for d in versions.values() for f in d["functions"]}
+        invs = all_invs.get(engine, {})
+        scope_doc = specs.docs["scope"].get(engine)
+        if not invs or not scope_doc:
+            continue
+        newest = invs[max(invs, key=parse_version)]
+        rules = inv_mod.classify(newest, scope_doc, None)
+        for item_id, rule in rules.items():
+            if (item_id.startswith("func:") and rule and f"functions:{engine}" in rule.get("specs", [])
+                    and item_id[5:].upper().lstrip("@") not in listed):
+                errors.append(f"scope/{engine}.yaml: {item_id} is covered by functions:{engine} but in no list "
+                              f"of function-lists/{engine}/ (classify it otherwise, with a reason)")
     for doc_id, d in specs.docs["typelist"].items():
         path = specs.path("typelist", doc_id)
         rel = path.relative_to(specs.root)

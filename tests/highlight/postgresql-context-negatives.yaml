@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: postgresql-context-negatives
 description: >
-  Where the context rules must not apply: UPDATE inside ON UPDATE and FOR UPDATE, keywords after AS (IDENTITY, ENUM), IF NOT EXISTS in ADD COLUMN, calls after FROM inside EXTRACT and IS DISTINCT FROM.
+  Where the context rules must not apply: UPDATE inside ON UPDATE and FOR UPDATE, keywords after AS (IDENTITY, ENUM), IF NOT EXISTS in ADD COLUMN, calls after FROM inside EXTRACT and IS DISTINCT FROM, FILTER( and OVER( after a call.
 engines: [postgresql]
 cleanup: { postgresql: ["DROP TABLE IF EXISTS hl_c, hl_p", "DROP TYPE IF EXISTS hl_mood"] }
 script: |
@@ -11,6 +11,7 @@ script: |
   CREATE TYPE hl_mood AS ENUM ('a');
   SELECT EXTRACT(YEAR FROM now()), 'a' IS DISTINCT FROM upper('b');
   SELECT id FROM hl_p FOR UPDATE SKIP LOCKED;
+  SELECT count(*) FILTER(WHERE id > 0) OVER(), sum(id) FILTER(WHERE id > 1) FROM hl_p GROUP BY id;
   DROP TABLE hl_c, hl_p;
   DROP TYPE hl_mood;
 tokens:
@@ -94,6 +95,39 @@ tokens:
   - ["UPDATE", keyword.nonreserved]
   - ["SKIP", keyword.nonreserved]
   - ["LOCKED", keyword.nonreserved]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["count", function]
+  - ["(", punctuation]
+  - ["*", operator]
+  - [")", punctuation]
+  - ["FILTER", keyword.nonreserved]
+  - ["(", punctuation]
+  - ["WHERE", keyword.reserved]
+  - ["id", identifier]
+  - [">", operator]
+  - ["0", number]
+  - [")", punctuation]
+  - ["OVER", keyword.nonreserved]
+  - ["(", punctuation]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["sum", function]
+  - ["(", punctuation]
+  - ["id", identifier]
+  - [")", punctuation]
+  - ["FILTER", keyword.nonreserved]
+  - ["(", punctuation]
+  - ["WHERE", keyword.reserved]
+  - ["id", identifier]
+  - [">", operator]
+  - ["1", number]
+  - [")", punctuation]
+  - ["FROM", keyword.reserved]
+  - ["hl_p", identifier]
+  - ["GROUP", keyword.reserved]
+  - ["BY", keyword.nonreserved]
+  - ["id", identifier]
   - [";", punctuation]
   - ["DROP", keyword.nonreserved]
   - ["TABLE", keyword.reserved]

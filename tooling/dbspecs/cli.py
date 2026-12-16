@@ -271,7 +271,7 @@ def cmd_functions(args) -> int:
         for target in (targets if rnd == 1 else deferred):
             with running(target) as server:
                 doc = generate(specs, server)
-                if rnd == 1 and doc["method"] == "probe":
+                if rnd == 1 and doc["method"] == "probe" and server.engine == "sqlite":
                     deferred.append(target)
                     continue
                 path = write(doc)

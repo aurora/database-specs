@@ -205,6 +205,7 @@ items:
     notes:
       - "SQL Server: object: items of inventory/sqlserver (sys.*, INFORMATION_SCHEMA.*); PostgreSQL pg_catalog / information_schema views are not inventoried yet."
       - "libdbspec step 2a: these are spec candidates for a table slot (ADR-0004), next to the names from the client's schema cache; system procedures are candidates after EXEC / CALL."
+      - "Includes the system procedures and schema-qualified system functions the function catalogue (README 'Functions') leaves out, decision 5 of docs/design/2026-12-13-function-and-type-catalogue.md: SQL Server sp_* / sys.fn_* with parameters (sys.all_objects, sys.all_parameters), the sys schema of MySQL / MariaDB (information_schema.ROUTINES / PARAMETERS)."
   - id: connection-parameters
     kind: protocol
     title: Connection parameters, authentication plugins and TLS modes per protocol

@@ -51,6 +51,7 @@
           }
         },
         "not_names": { "type": "array", "items": { "type": "string" }, "description": "Words a names rule never turns into identifier (AS IDENTITY, ON UPDATE CASCADE)." },
+        "no_calls_in": { "$ref": "#/$defs/seqs", "description": "In a statement starting with one of these sequences no word becomes a function by the call rule (GRANT INSERT(a) ON t)." },
         "name_lists": { "type": "boolean", "description": "A parenthesised list of plain names directly after a names_after name (INSERT INTO t (a, b), REFERENCES t (id), ON t (c)): each is identifier." },
         "name_skip": { "$ref": "#/$defs/seqs", "description": "Skipped between names_after / column_lists and the name (IF NOT EXISTS, ONLY)." },
         "type_after": { "type": "array", "items": { "$ref": "#/$defs/positioned" }, "description": "A data type follows the sequence (PostgreSQL ::, a T-SQL $variable): a column type spelling, or with usage cast one valid in CAST." },

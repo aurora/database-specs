@@ -5,6 +5,7 @@ highlight:
   qualifier: "."
   qualifier_reserved: true
   call: "("
+  no_calls_in: [[GRANT], [REVOKE]]
   name_lists: true
   names_after:
     - { after: [FROM], calls: true }

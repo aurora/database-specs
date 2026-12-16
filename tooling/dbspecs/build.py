@@ -51,7 +51,7 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
 
     out.parent.mkdir(parents=True, exist_ok=True)
     render_all(specs, out.parent / "syntax")
-    out.write_text(json.dumps(bundle, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), default=str) + "\n", encoding="utf-8")
     fixtures = out.parent / "fixtures.json"
     fixtures.write_text(json.dumps(build_fixtures(specs), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return out

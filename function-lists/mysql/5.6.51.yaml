@@ -4,9 +4,12 @@ version: 5.6.51
 generated_at: '2026-12-16'
 method: probe
 complete: false
-notes: ['No catalogue of built-in functions: the names are those of the server''s help tables (topics whose documentation URL is a function page) and of the inventory
-    (item_create.cc), each called with 0 to 6 NULL arguments (min_arity: any number from there). A name the server parses only with its own syntax (CAST, EXTRACT,
-    TRIM ... FROM) has no signature. kinds: aggregate when two rows give one, window when OVER () is accepted. Documentation links from the help tables.']
+notes: ['No catalogue of built-in functions: the candidates are the inventory''s names (item_create.cc and the grammar''s function productions, all versions) and
+    the server''s help topics with a function page. Each candidate is called with 0 to 12 arguments (NULL, or 1 where NULL is a syntax error: NTILE(1), LAG(x, 1));
+    errors that mean a wrong count, a missing function, a call that needs OVER or only its own syntax are told apart, any other error counts as a call the server
+    understood. Names that parse only with their own syntax (CAST, EXTRACT, TRY_PARSE) are confirmed by a real call of it and have no signature. min_arity: the two
+    highest probed counts work. Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation links from the server''s help tables (a NAME
+    FUNCTION topic first), else from the nearest inventory''s.']
 functions:
 - name: ABS
   kinds: [scalar]
@@ -65,6 +68,14 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-format-conversion-functions.html
+- name: ASWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+- name: ASWKT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
 - name: ATAN
   kinds: [scalar]
   signatures:
@@ -145,7 +156,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/string-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/string-functions.html
 - name: CHARACTER_LENGTH
   kinds: [scalar]
   signatures:
@@ -165,7 +176,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/comparison-operators.html
 - name: COERCIBILITY
   kinds: [scalar]
   signatures:
@@ -254,11 +265,13 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: CURRENT_TIMESTAMP
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: CURRENT_USER
   kinds: [scalar]
@@ -269,6 +282,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: DATABASE
   kinds: [scalar]
@@ -279,7 +293,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/date-and-time-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: DATEDIFF
   kinds: [scalar]
   signatures:
@@ -328,10 +342,6 @@ functions:
   signatures:
   - {arity: 2}
   docs: https://dev.mysql.com/doc/refman/5.6/en/encryption-functions.html
-- name: DEFAULT
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/5.6/en/miscellaneous-functions.html
 - name: DEGREES
   kinds: [scalar]
   signatures:
@@ -475,6 +485,26 @@ functions:
   signatures:
   - {min_arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-mysql-specific-functions.html
+- name: GEOMETRYCOLLECTIONFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: GEOMETRYCOLLECTIONFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: GEOMETRYFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: GEOMETRYFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
 - name: GEOMETRYN
   kinds: [scalar]
   signatures:
@@ -515,7 +545,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/comparison-operators.html
 - name: GROUP_CONCAT
   kinds: [aggregate]
   signatures:
@@ -545,6 +575,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 3}
+  docs: https://dev.mysql.com/doc/refman/5.6/en/flow-control-functions.html
 - name: IFNULL
   kinds: [scalar]
   signatures:
@@ -574,7 +605,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 4}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/insert.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/string-functions.html
 - name: INSTR
   kinds: [scalar]
   signatures:
@@ -604,7 +635,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/comparison-operators.html
 - name: ISSIMPLE
   kinds: [scalar]
   signatures:
@@ -660,7 +691,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {min_arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/comparison-operators.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/comparison-operators.html
 - name: LEFT
   kinds: [scalar]
   signatures:
@@ -688,6 +719,16 @@ functions:
   signatures:
   - {min_arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-mysql-specific-functions.html
+- name: LINESTRINGFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: LINESTRINGFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
 - name: LN
   kinds: [scalar]
   signatures:
@@ -702,11 +743,13 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: LOCALTIMESTAMP
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: LOCATE
   kinds: [scalar]
@@ -888,16 +931,46 @@ functions:
   signatures:
   - {min_arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-mysql-specific-functions.html
+- name: MULTILINESTRINGFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: MULTILINESTRINGFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
 - name: MULTIPOINT
   kinds: [scalar]
   signatures:
   - {min_arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-mysql-specific-functions.html
+- name: MULTIPOINTFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: MULTIPOINTFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
 - name: MULTIPOLYGON
   kinds: [scalar]
   signatures:
   - {min_arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-mysql-specific-functions.html
+- name: MULTIPOLYGONFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: MULTIPOLYGONFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
 - name: NAME_CONST
   kinds: [scalar]
   signatures:
@@ -907,6 +980,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: NULLIF
   kinds: [scalar]
@@ -1012,6 +1086,16 @@ functions:
   signatures:
   - {min_arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/gis-mysql-specific-functions.html
+- name: POLYGONFROMTEXT
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
+- name: POLYGONFROMWKB
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  - {arity: 2}
 - name: POSITION
   kinds: [scalar]
   signatures: []
@@ -1061,11 +1145,12 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 2}
+  docs: https://dev.mysql.com/doc/refman/5.6/en/string-functions.html
 - name: REPLACE
   kinds: [scalar]
   signatures:
   - {arity: 3}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/replace.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/string-functions.html
 - name: REVERSE
   kinds: [scalar]
   signatures:
@@ -1117,6 +1202,10 @@ functions:
   signatures:
   - {arity: 0}
   docs: https://dev.mysql.com/doc/refman/5.6/en/information-functions.html
+- name: SHA
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
 - name: SHA1
   kinds: [scalar]
   signatures:
@@ -1377,7 +1466,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/gis-linestring-property-functions.html
+  docs: https://dev.mysql.com/doc/refman/5.7/en/gis-linestring-property-functions.html
 - name: ST_LINEFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1535,6 +1624,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: SYSTEM_USER
   kinds: [scalar]
@@ -1550,7 +1640,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/date-and-time-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: TIMEDIFF
   kinds: [scalar]
   signatures:
@@ -1561,7 +1651,7 @@ functions:
   signatures:
   - {arity: 1}
   - {arity: 2}
-  docs: https://dev.mysql.com/doc/refman/9.1/en/date-and-time-type-syntax.html
+  docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: TIMESTAMPADD
   kinds: [scalar]
   signatures: []
@@ -1660,11 +1750,13 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: UTC_TIMESTAMP
   kinds: [scalar]
   signatures:
   - {arity: 0}
+  - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/date-and-time-functions.html
 - name: UUID
   kinds: [scalar]
@@ -1681,10 +1773,6 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://dev.mysql.com/doc/refman/5.6/en/encryption-functions.html
-- name: VALUES
-  kinds: [scalar]
-  signatures: []
-  docs: https://dev.mysql.com/doc/refman/5.6/en/miscellaneous-functions.html
 - name: VARIANCE
   kinds: [aggregate]
   signatures:
@@ -1731,6 +1819,7 @@ functions:
   kinds: [scalar]
   signatures:
   - {arity: 1}
+  - {arity: 4}
   docs: https://dev.mysql.com/doc/refman/5.6/en/string-functions.html
 - name: WITHIN
   kinds: [scalar]

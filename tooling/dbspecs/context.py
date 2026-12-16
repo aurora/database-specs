@@ -30,6 +30,24 @@ def _type_spellings(specs: Specs, engine: str, version: str) -> dict[str, list[t
     return out
 
 
+_GRAMMAR_WORDS: dict[tuple[int, str], set[str]] = {}
+
+
+def _grammar_words(specs: Specs, engine: str) -> set[str]:
+    """Keywords of the engine's grammars (where the keyword list has reserved words only, a keyword such as Sphinx
+    WHERE is classed identifier: it must not count as an operand)."""
+    key = (id(specs), engine)
+    if key not in _GRAMMAR_WORDS:
+        from .syntax import load_grammar
+
+        words: set[str] = set()
+        for syn_id, syn in specs.docs["syntax"].items():
+            if engine in syn["grammars"]:
+                words |= {w.upper() for w in load_grammar(specs, syn_id, engine).keywords()}
+        _GRAMMAR_WORDS[key] = words
+    return _GRAMMAR_WORDS[key]
+
+
 def _function_names(specs: Specs, engine: str, version: str) -> set[str]:
     """Upper-case names of the version's documented functions (README, "Functions")."""
     from .functions import resolve_list
@@ -129,6 +147,11 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
     paren = hl.get("call")
     fired: set[str] = set()
     function_names = _function_names(specs, engine, version)
+    from . import keywords as kw
+
+    kw_doc = kw.resolve(engine, version)
+    # an incomplete keyword list (reserved words only) classes keywords as identifier: tell them apart by the grammars
+    grammar_words = _grammar_words(specs, engine) if kw_doc and not kw_doc[0]["complete"] else set()
 
     # statements: split at terminators, batch separators and client commands
     stmts, cur = [], []
@@ -307,6 +330,28 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
 
         # 4. calls: a word directly followed by the call parenthesis; a type spelling after a name or variable is a
         #    typed definition (a parameter, a DECLARE), not a call
+        #    No call: right after an operand (t VALUES(1), id IN(1), INT IDENTITY(1, 1), ) FILTER(), before THEN / DO
+        #    after the parenthesis (IF(a > 1) THEN), in a statement starting with a no_calls_in sequence (GRANT).
+        no_calls = any(st.match(0, s) is not None for s in hl.get("no_calls_in", []))
+
+        def operand_before(p):
+            if p == 0:
+                return False
+            prev = st.item(p - 1)
+            return (prev.token.kind in ("number", "string", "identifier")
+                    or (prev.cls == "identifier" and st.up(p - 1) not in grammar_words)
+                    or prev.cls in ("identifier.quoted", "type")
+                    or (prev.token.kind == "punctuation" and st.text(p - 1) == ")"))
+
+        def control_flow(p):
+            depth, q = 0, p + 1
+            while q < len(st):
+                depth += {"(": 1, ")": -1}.get(st.text(q), 0) if st.kind(q) == "punctuation" else 0
+                q += 1
+                if depth == 0:
+                    break
+            return st.up(q) in ("THEN", "DO")
+
         if paren:
             for p in range(len(st) - 1):
                 it = st.item(p)
@@ -314,14 +359,16 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
                 if p in fixed or it.token.kind != "word" or not call_follows(p) \
                         or (it.cls not in NAME_CLASSES and not reserved_function):
                     continue
+                prev = st.item(p - 1) if p else None
+                if prev and (prev.cls in ("identifier", "identifier.quoted") or prev.token.kind == "variable") \
+                        and mark_type(p, "call"):
+                    continue  # a typed definition: a numeric(10,2), @v varchar(10)
+                if no_calls or operand_before(p) or control_flow(p):
+                    continue
                 if reserved_function:
                     it.cls = "function"  # a reserved word that the function list has (left(, MySQL INSERT( / IF()
                     fixed.add(p)
                     fired.add("call")
-                    continue
-                prev = st.item(p - 1) if p else None
-                if prev and (prev.cls in ("identifier", "identifier.quoted") or prev.token.kind == "variable") \
-                        and mark_type(p, "call"):
                     continue
                 set_class(p, "function", "call")
     return fired

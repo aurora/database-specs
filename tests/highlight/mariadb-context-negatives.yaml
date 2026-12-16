@@ -96,7 +96,7 @@ tokens:
   - ["+", operator]
   - ["1", number]
   - [",", punctuation]
-  - { text: "database", class: keyword.reserved, by_version: [{ since: "10.6", class: function }, { since: "10.7", class: keyword.reserved }, { since: "10.11", class: function }] }
+  - ["database", function]
   - ["(", punctuation]
   - [")", punctuation]
   - ["AS", keyword.reserved]

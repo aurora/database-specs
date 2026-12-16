@@ -145,9 +145,130 @@ def _sqlite_functions(specs: Specs, server: Server, conn) -> tuple[list[dict], s
     return list(by_name.values()), method, method == "catalogue"
 
 
+# --- MySQL / MariaDB: names from the help tables and the inventory, everything else by probing ----------------------
+
+MAX_PROBE_ARGS = 6
+# argument for functions that NULL breaks: JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 (observed)
+PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'"}}
+LOST_CONNECTION = {2006, 2013, 2014}
+
+
+def _mysql_error(exc) -> int | None:
+    return exc.args[0] if getattr(exc, "args", None) and isinstance(exc.args[0], int) else None
+
+
+def _mysql_functions(specs: Specs, server: Server, conn) -> list[dict]:
+    from .inventory import stored as inventories
+    from .syntax import lexical_for
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT t.name, t.url FROM mysql.help_topic t")
+        help_urls = {name.upper(): url for name, url in cur.fetchall() if url}
+    inv = inventories().get(server.engine, {})
+    newest = inv[max(inv, key=parse_version)] if inv else {"items": []}
+    candidates = {i["id"][5:].upper() for i in newest["items"] if i["id"].startswith("func:")}
+    # functions of the grammar (IF, LEFT, INSERT, TRIM, AVG, ROW_NUMBER ...): the first word of the productions
+    grammar_rules = r"(function_call_[a-z_]+|sum_expr|simple_window_func|window_func|percentile_function|inverse_distribution_function[a-z_]*)"
+    candidates |= {m.group(2) for i in newest["items"]
+                   if (m := re.match(rf"sql:{grammar_rules}: ([A-Z_][A-Z0-9_]*)", i["id"]))}
+    candidates |= {n for n, url in help_urls.items() if "function" in url.lower()}
+    # names found on other versions (help tables differ between images): the same candidates everywhere
+    others = stored_lists(specs).get(server.engine, {})
+    known_docs = {f["name"]: f["docs"] for d in sorted(others.values(), key=lambda d: parse_version(d["version"]))
+                  for f in d["functions"] if f.get("docs")}
+    candidates |= {f["name"] for d in others.values() for f in d["functions"]}
+    # operators that the help tables file under functions (MOD is also a function: MOD(a, b))
+    operators = ({w.upper() for w in lexical_for(specs, server.engine).get("operator_words", [])} - {"MOD"}) | {
+        "LIKE", "INTERVAL", "REGEXP", "RLIKE"}
+    candidates = {n for n in candidates if re.fullmatch(r"[A-Z_][A-Z0-9_]*", n)}
+
+    def run(sql):
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+                return cur.fetchall()
+        except Exception as exc:
+            if _mysql_error(exc) in LOST_CONNECTION or _mysql_error(exc) is None:
+                raise RuntimeError(f"connection lost during {sql!r} (server crash?): {exc}") from exc
+            raise
+
+    out = []
+    for name in sorted(candidates):
+        accepted, exists = [], True
+        arg = PROBE_ARGUMENT.get(server.engine, {}).get(name, "NULL")
+        for n in range(MAX_PROBE_ARGS + 1):
+            try:
+                run(f"SELECT {name}({', '.join([arg] * n)})")
+                accepted.append(n)
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                code = _mysql_error(exc)
+                if code == 1305:  # no such function
+                    exists = False
+                    break
+                if code in (1582, 1064):  # wrong argument count / only its own syntax
+                    continue
+                accepted.append(n)  # another error: the call itself was understood
+        window_only = False
+        if exists and not accepted:  # window functions that require OVER (ROW_NUMBER, LAG)
+            for n in range(MAX_PROBE_ARGS + 1):
+                try:
+                    run(f"SELECT {name}({', '.join([arg] * n)}) OVER () FROM (SELECT 1) AS t")
+                    accepted.append(n)
+                except RuntimeError:
+                    raise
+                except Exception as exc:
+                    if _mysql_error(exc) not in (1582, 1064, 1305):
+                        accepted.append(n)
+            window_only = bool(accepted)
+        documented = "function" in help_urls.get(name, "").lower() or "function" in known_docs.get(name, "").lower()
+        if not exists or (not accepted and not documented) or name in operators:
+            continue
+        f = {"name": name, "kinds": ["scalar"], "signatures": []}
+        if accepted:
+            if MAX_PROBE_ARGS in accepted and MAX_PROBE_ARGS - 1 in accepted:
+                low = min(n for n in accepted if all(m in accepted for m in range(n, MAX_PROBE_ARGS + 1)))
+                f["signatures"] = [{"arity": n} for n in accepted if n < low] + [{"min_arity": low}]
+            else:
+                f["signatures"] = [{"arity": n} for n in accepted]
+            n = accepted[0]
+            args = ", ".join(["x" if arg == "NULL" else arg] * n)
+            kinds = ["window"] if window_only else []
+            if not window_only:
+                try:
+                    rows = run(f"SELECT {name}({args}) FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t")
+                    kinds.append("aggregate" if len(rows) == 1 and n > 0 else "scalar")
+                except RuntimeError:
+                    raise
+                except Exception:
+                    pass
+                try:
+                    run(f"SELECT {name}({args}) OVER () FROM (SELECT 1 AS x) AS t")
+                    kinds.append("window")
+                except RuntimeError:
+                    raise
+                except Exception:
+                    pass
+            f["kinds"] = sorted(set(kinds) or {"scalar"}, key=KINDS.index)
+        if "function" in help_urls.get(name, "").lower() or (name in help_urls and name not in known_docs):
+            f["docs"] = help_urls[name]
+        elif name in known_docs:
+            f["docs"] = known_docs[name]  # this image's help tables lack the topic
+        out.append(f)
+    return out
+
+
+MYSQL_NOTE = ["No catalogue of built-in functions: the names are those of the server's help tables (topics whose "
+              "documentation URL is a function page) and of the inventory (item_create.cc), each called with 0 to "
+              f"{MAX_PROBE_ARGS} NULL arguments (min_arity: any number from there). A name the server parses only with its own "
+              "syntax (CAST, EXTRACT, TRIM ... FROM) has no signature. kinds: aggregate when two rows give one, window when "
+              "OVER () is accepted. Documentation links from the help tables."]
+
+
 # --- generation ----------------------------------------------------------------------------------------------------
 
-GENERATORS = {"postgresql", "sqlite"}
+GENERATORS = {"postgresql", "sqlite", "mysql", "mariadb"}
 
 
 def generate(specs: Specs, server: Server) -> dict:
@@ -156,6 +277,8 @@ def generate(specs: Specs, server: Server) -> dict:
             funcs, method, complete = _pg_functions(server, conn), "catalogue", True
         elif server.engine == "sqlite":
             funcs, method, complete = _sqlite_functions(specs, server, conn)
+        elif server.engine in ("mysql", "mariadb"):
+            funcs, method, complete = _mysql_functions(specs, server, conn), "probe", False
         else:
             raise ValueError(f"no function list generator for {server.engine}")
     doc = {"engine": server.engine, "version": server.version, "generated_at": dt.date.today().isoformat(),
@@ -164,6 +287,8 @@ def generate(specs: Specs, server: Server) -> dict:
         "postgresql": ["Every function of pg_catalog (pg_proc) with its signatures; documentation links from the book "
                        "index of the major version, functions not in it are internal (operator implementations, type "
                        "I/O, support functions)."],
+        "mysql": MYSQL_NOTE,
+        "mariadb": MYSQL_NOTE,
         "sqlite": ["The functions of pragma_function_list on a fresh connection: the built-in ones and those of the compiled-in extensions (JSON before 3.38, FTS, R-Tree; narg: the argument count, -1 any); on versions "
                    "without the pragma, the newest list's functions called with NULL arguments."],
     }[server.engine]

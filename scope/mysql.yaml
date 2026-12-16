@@ -238,10 +238,13 @@ rules:
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:user_func: *", "sql:opt_gconcat_separator: *",
             "sql:opt_gorder_clause: *", "sql:grouping_operation: *", "sql:now: *", "sql:func_datetime_precision: *",
             "sql:json_on_response: *", "sql:on_empty: *", "sql:on_error: *", "sql:opt_returning_type: *",
-            "sql:opt_json_constructor_null_clause: *", "sql:ws_*", "sql:opt_ws_levels: *", "func:*", "help:Functions / *", "sql:opt_on_empty: *", "sql:opt_on_error: *",
-            "help:Functions and Modifiers for Use with GROUP BY: *", "help:Geographic / *"]
+            "sql:opt_json_constructor_null_clause: *", "sql:ws_*", "sql:opt_ws_levels: *", "sql:opt_on_empty: *", "sql:opt_on_error: *"]
     status: planned
     roadmap: lexical.functions
+    reason: "The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions."
+  - match: ["func:*", "help:Functions / *", "help:Functions and Modifiers for Use with GROUP BY: *", "help:Geographic / *"]
+    status: covered
+    specs: ["functions:mysql"]
   - match: ["sql:derived_table: LATERAL *"]
     status: planned
     roadmap: query.lateral

@@ -557,10 +557,13 @@ rules:
     status: planned
     roadmap: dml.load-data
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:opt_gconcat_separator: *",
-            "sql:opt_gorder_clause: *", "sql:ws_*", "sql:opt_ws_levels: *", "func:*",
-            "help:Functions / *"]
+            "sql:opt_gorder_clause: *", "sql:ws_*", "sql:opt_ws_levels: *"]
     status: planned
     roadmap: lexical.functions
+    reason: "The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions."
+  - match: ["func:*", "help:Functions / *"]
+    status: covered
+    specs: ["functions:mariadb"]
   - match: ["sql:table_function: JSON_TABLE *"]
     status: planned
     roadmap: query.json

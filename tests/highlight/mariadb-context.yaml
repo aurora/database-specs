@@ -228,7 +228,7 @@ tokens:
   - ["WHERE", keyword.reserved]
   - ["id", keyword.nonreserved]
   - ["=", operator]
-  - ["CONVERT", keyword.reserved]
+  - ["CONVERT", function]
   - ["(", punctuation]
   - ["'1'", string]
   - [",", punctuation]

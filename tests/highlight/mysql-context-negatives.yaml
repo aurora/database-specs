@@ -96,7 +96,7 @@ tokens:
   - ["+", operator]
   - ["1", number]
   - [",", punctuation]
-  - ["database", keyword.reserved]
+  - ["database", function]
   - ["(", punctuation]
   - [")", punctuation]
   - ["AS", keyword.reserved]

@@ -31,6 +31,12 @@
           "required": ["arity"],
           "additionalProperties": false,
           "properties": { "arity": { "type": "integer", "description": "Number of arguments; negative: any number (SQLite)." } }
+        },
+        {
+          "type": "object",
+          "required": ["min_arity"],
+          "additionalProperties": false,
+          "properties": { "min_arity": { "type": "integer", "minimum": 0, "description": "At least this many arguments, any number more." } }
         }
       ]
     }

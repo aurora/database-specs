@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: sqlserver-setting-changes
+description: >
+  SET QUOTED_IDENTIFIER (alone, in an option list, through ANSI_DEFAULTS) marks its batch; with it off, "x" is a
+  string. Splitting is the same either way.
+engines: [sqlserver]
+script: |
+  SET ANSI_NULLS, QUOTED_IDENTIFIER OFF
+  GO
+  SELECT "a;b" AS x
+  GO
+  SET ANSI_DEFAULTS ON; SET IMPLICIT_TRANSACTIONS OFF
+  GO
+  SELECT "c" FROM (SELECT 1 AS c) AS t
+units:
+  - { text: "SET ANSI_NULLS, QUOTED_IDENTIFIER OFF", changes_setting: QUOTED_IDENTIFIER }
+  - "SELECT \"a;b\" AS x"
+  - { text: "SET ANSI_DEFAULTS ON; SET IMPLICIT_TRANSACTIONS OFF", changes_setting: QUOTED_IDENTIFIER }
+  - "SELECT \"c\" FROM (SELECT 1 AS c) AS t"

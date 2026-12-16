@@ -157,6 +157,26 @@ before it (mysql `\g`), `discards-statement` drops it (mysql `\c`), `other` chan
 of effect `other` inside a statement is not recognised (the units of a script are contiguous ranges), so it is part of
 the statement and the server rejects it.
 
+**Setting changes** (`setting_changes`). A unit that changes, for the session, a setting that a `when` reads gets
+`changes_setting` (the setting names) in `show split --json`. The client runs it, reads the new value with the entry's
+`read` query and lexes the rest of the script with that value, continuing with the terminator in effect (a
+`DELIMITER` before it); the value itself is never evaluated (`SET sql_mode = CONCAT(@@sql_mode, ',ANSI_QUOTES')`).
+`dbspecs test --only split` runs the split cases this way. Words are compared ignoring case, over the unit's tokens that
+are not whitespace or comments. A unit matches a form by its `kind`:
+
+- `assignment-list`: the unit starts with `statement`; the rest is a list of assignments separated by `,` outside
+  parentheses. A word of `session_scopes` or `global_scopes` before an assignment sets the scope for it and the
+  following ones (the statement starts in session scope); a target `<variable_prefix><name>` is session scope,
+  `<variable_prefix><scope>.<name>` has the scope of that word, both only for their own assignment; user variables
+  change nothing. It matches when a target in session scope is one of `names` and is followed by one of `assign`.
+- `set`: `statement`, at most one word of `scopes`, a word of `names`, then one of `assign`.
+- `reset`: `statement` followed by a word of `names` and nothing else.
+- `statement`: the unit starts with `statement` (DISCARD ALL resets every setting).
+- `call`: anywhere in the unit, the word `function`, `(`, and as argument number `argument` a string whose value is
+  one of `names`.
+- `option-list`: anywhere in the unit, the words of `statement` followed by a list of words separated by `,` that
+  contains one of `names` (SET ANSI_NULLS, QUOTED_IDENTIFIER ON).
+
 **Blocks** (`statements.blocks`, without a batch separator). Words are word tokens compared ignoring case; comments,
 whitespace and executable-comment markers are skipped. Scanning a statement:
 
@@ -334,10 +354,13 @@ Run `uv run dbspecs validate` after every change. Then:
 | `engines/*.yaml` identification, `protocols/*.yaml` `detection_order` | `test --extended -j 4 --only ident` (all targets of the protocol) |
 | protocol `type_mapping`, engine `type_probe` | `test --extended -j 4 --only protocol --target <engine>` |
 | `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split` (the lexer and reserved words affect every grammar and the splitter) |
+| only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*'` (only the splitter reads them; setup scripts are split too) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |
 | `tooling/dbspecs/specs.py` query / operation / template / quoting code, `servers.py` placeholder translation | `test --extended -j 4 --only 'test:*' --only 'syntax:fulltext.*'` (test cases run every query and operation; quoting also wraps the embedded full-text examples) |
-| `tooling/dbspecs/lexer.py`, `ebnf.py` (lexer, grammar matcher) | `test --extended -j 4 --only syntax --only split --only 'test:*'` (setup scripts are split too) |
+| `tooling/dbspecs/lexer.py` tokenizer (`Lexer`: everything above the `splitting` marker) | `test --extended -j 4 --only syntax --only split --only 'test:*'` (the grammar checks match its tokens; setup scripts are split too) |
+| `tooling/dbspecs/lexer.py` splitter only (`Unit`, `split`, `setting_changes`: below the `splitting` marker) | `test --extended -j 4 --only split --only 'test:*'` (the grammar checks call only `Lexer.tokens`, never `split`) |
+| `tooling/dbspecs/ebnf.py` (grammar matcher) | `test --extended -j 4 --only syntax` |
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
 | other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4` |
 

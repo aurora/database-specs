@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-15 - format_version 3 (additive): setting changes
+
+- `lexical.*.setting_changes` (`schemas/lexical.schema.json`): per setting a `when` reads, a `read` query and the
+  `forms` of statements that change it for the session (kinds `assignment-list`, `set`, `reset`, `statement`, `call`,
+  `option-list`; README, "Lexing and splitting", "Setting changes"). The reference splitter marks such units with
+  `changes_setting` (`show split --json`); a client runs the unit, reads the value back and lexes the rest of the
+  script with it. A consumer that ignores the field splits as before, with the settings it started with.
+- `dist/fixtures.json`: split units may carry `changes_setting`; the units after it assume the value the server
+  reported, so a consumer replays them with the setting from the case's next units (or runs them on a server).
+
 ### 2026-12-15 - format_version 3 (additive)
 
 - `lexical.*.statements.client_commands` (`schemas/lexical.schema.json`): commands of the vendors' command-line clients

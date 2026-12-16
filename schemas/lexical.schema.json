@@ -175,6 +175,45 @@
       "description": "backslash: a backslash outside quotes and the character after it are two tokens, and that character never opens a quote (the full-text query language).",
       "enum": ["backslash"]
     },
+    "setting_changes": {
+      "description": "Statements that change, for the current session, a setting that a 'when' of this spec reads (README, 'Setting changes'). The splitter marks a unit that matches; the client reads the new value with 'read' and lexes the rest of the script with it. The value itself is never evaluated.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["setting", "read", "forms"],
+        "properties": {
+          "setting": { "type": "string", "description": "The setting as the 'when' entries name it." },
+          "read": { "type": "string", "description": "A query whose first column of the first row is the session's current value, in the form 'when' compares." },
+          "forms": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": { "enum": ["assignment-list", "set", "reset", "statement", "call", "option-list"] },
+                "statement": { "type": "array", "items": { "type": "string" }, "description": "The first words of the statement (assignment-list, set, reset, statement, option-list)." },
+                "names": { "type": "array", "items": { "type": "string" }, "description": "Names that change the setting (the setting itself, ALL, an option that implies it)." },
+                "assign": { "type": "array", "items": { "type": "string" } },
+                "scopes": { "type": "array", "items": { "type": "string" }, "description": "set: words allowed between the statement and the name." },
+                "session_scopes": { "type": "array", "items": { "type": "string" } },
+                "global_scopes": { "type": "array", "items": { "type": "string" } },
+                "variable_prefix": { "type": "string", "description": "assignment-list: the prefix of a system variable (@@), alone (@@name: session) or before a scope and '.' (@@global.name)." },
+                "function": { "type": "string" },
+                "argument": { "type": "integer", "minimum": 1, "description": "call: the 1-based argument that holds the setting name as a string." },
+                "since": { "$ref": "common.schema.json#/$defs/version" },
+                "until": { "$ref": "common.schema.json#/$defs/version" },
+                "notes": { "$ref": "common.schema.json#/$defs/notes" }
+              }
+            }
+          },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" },
+          "sources": { "$ref": "common.schema.json#/$defs/sources" }
+        }
+      }
+    },
     "statements": {
       "type": "object",
       "required": ["terminator"],

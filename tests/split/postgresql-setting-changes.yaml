@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-setting-changes
+description: >
+  standard_conforming_strings changed by SET, RESET and set_config(): each unit is marked, the runner reads the value
+  back and lexes the rest with it, so a backslash escapes the quote only while the setting is off.
+engines: [postgresql]
+session:
+  postgresql:
+    statements: ["SET escape_string_warning = off"]
+script: |
+  SELECT 'a\' AS x;
+  SET standard_conforming_strings = off;
+  SELECT 'a\';b' AS y;
+  RESET standard_conforming_strings;
+  SELECT 'b\' AS z;
+  SELECT set_config('standard_conforming_strings', 'off', false);
+  SELECT 'c\';d' AS w;
+units:
+  - "SELECT 'a\\' AS x"
+  - { text: "SET standard_conforming_strings = off", changes_setting: standard_conforming_strings }
+  - "SELECT 'a\\';b' AS y"
+  - { text: "RESET standard_conforming_strings", changes_setting: standard_conforming_strings }
+  - "SELECT 'b\\' AS z"
+  - { text: "SELECT set_config('standard_conforming_strings', 'off', false)", changes_setting: standard_conforming_strings }
+  - "SELECT 'c\\';d' AS w"

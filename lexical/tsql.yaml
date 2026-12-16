@@ -58,6 +58,15 @@ variables:
 
 operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::", "||", "||=", "<=", ">=", "<>", "!="]
 
+setting_changes:
+  - setting: QUOTED_IDENTIFIER
+    read: "SELECT CASE WHEN @@OPTIONS & 256 = 256 THEN 'ON' ELSE 'OFF' END"
+    forms:
+      - { kind: option-list, statement: [SET], names: [QUOTED_IDENTIFIER, ANSI_DEFAULTS] }
+    notes:
+      - "The change takes effect at parse time, already for the rest of its own batch (SET QUOTED_IDENTIFIER OFF; SELECT \"a\" returns the string a, observed 16.0.4325); the splitter is not affected, a highlighter is. SET ANSI_DEFAULTS ON / OFF sets it too. Procedures, functions and triggers keep the value they were created with."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-quoted-identifier-transact-sql" }]
+
 statements:
   terminator: ";"
   batch_separator:

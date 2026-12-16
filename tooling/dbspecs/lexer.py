@@ -226,10 +226,12 @@ class Lexer:
 
     # -- the token loop --
 
-    def tokens(self, sql: str) -> list[Token]:
+    def tokens(self, sql: str, terminator: str | None = None) -> list[Token]:
+        """terminator: the one in effect at the start (a client that re-lexes the rest of a script after a setting
+        change continues with the terminator a delimiter command set before)."""
         out: list[Token] = []
         n, i = len(sql), 0
-        terminator = self.default_terminator
+        terminator = terminator or self.default_terminator
         executable: Token | None = None  # the open executable comment
         executable_close = None
         statement_start = True
@@ -416,6 +418,7 @@ class Unit:
     end: int
     repeat: int | None = None
     complete: bool = True  # false only for the last unit: the script ends inside a block or an unterminated token
+    changes_setting: list | None = None  # settings this unit changes for the session (setting_changes)
 
     def to_json(self, sql: str) -> dict:
         out = {"kind": self.kind, "start": len(sql[:self.start].encode()), "end": len(sql[:self.end].encode()),
@@ -424,6 +427,8 @@ class Unit:
             out["repeat"] = self.repeat
         if not self.complete:
             out["complete"] = False
+        if self.changes_setting:
+            out["changes_setting"] = self.changes_setting
         return out
 
 
@@ -433,9 +438,9 @@ class _Open:
     statement_block: bool
 
 
-def split(lexer: Lexer, sql: str) -> list[Unit]:
+def split(lexer: Lexer, sql: str, terminator: str | None = None) -> list[Unit]:
     """The units a client sends: statements, or batches where the dialect has a batch separator."""
-    tokens = lexer.tokens(sql)
+    tokens = lexer.tokens(sql, terminator)
     st = lexer.lexical["statements"]
     batches = bool(st.get("batch_separator"))
     blocks = [] if batches else [b for b in st.get("blocks", []) if applies(b, lexer.version, lexer.settings)]
@@ -465,7 +470,9 @@ def split(lexer: Lexer, sql: str) -> list[Unit]:
         if body:
             kept = [t for t in current if t.kind != "whitespace"]
             complete = not (final and (stack or any(t.unterminated for t in current)))
-            units.append(Unit("batch" if batches else "statement", kept[0].start, kept[-1].end, repeat, complete))
+            changes = setting_changes(lexer, sql, current) or None
+            units.append(Unit("batch" if batches else "statement", kept[0].start, kept[-1].end, repeat, complete,
+                              changes))
         current, stack, words, statement_start = [], [], [], True
 
     skip = 0  # significant tokens consumed by a matched sequence
@@ -533,6 +540,114 @@ def split(lexer: Lexer, sql: str) -> list[Unit]:
         statement_start = bool(stack) and stack[-1].statement_block and text(t) in start_after
     flush(final=True)
     return units
+
+
+def setting_changes(lexer: Lexer, sql: str, tokens: list[Token]) -> list[str]:
+    """The settings of lexical.setting_changes that this unit's tokens change for the session (README)."""
+    sig = [t for t in tokens if t.kind not in TRIVIA]
+    texts = [sql[t.start:t.end] for t in sig]
+    up = [x.upper() for x in texts]
+    out = []
+    for entry in lexer.lexical.get("setting_changes", []):
+        for form in entry["forms"]:
+            if in_range(lexer.version, form) and _form_matches(form, sig, texts, up):
+                out.append(entry["setting"])
+                break
+    return out
+
+
+def _starts(up: list[str], seq: list[str], at: int = 0) -> bool:
+    return up[at:at + len(seq)] == [w.upper() for w in seq]
+
+
+def _form_matches(form: dict, sig: list, texts: list[str], up: list[str]) -> bool:
+    kind = form["kind"]
+    names = {n.upper() for n in form.get("names", [])}
+    stmt = form.get("statement", [])
+    assign = {a.upper() for a in form.get("assign", [])}
+    if kind == "statement":
+        return _starts(up, stmt)
+    if kind == "reset":
+        return _starts(up, stmt) and len(up) == len(stmt) + 1 and up[-1] in names
+    if kind == "set":
+        if not _starts(up, stmt):
+            return False
+        k = len(stmt)
+        if k < len(up) and up[k] in {s.upper() for s in form.get("scopes", [])}:
+            k += 1
+        return k + 1 < len(up) and up[k] in names and up[k + 1] in assign
+    if kind == "call":
+        fn, arg = form["function"].upper(), form["argument"]
+        for k in range(len(up) - 2):
+            if up[k] == fn and texts[k + 1] == "(":
+                depth, n, j = 0, 1, k + 2
+                while j < len(up):
+                    if texts[j] == "(":
+                        depth += 1
+                    elif texts[j] == ")":
+                        if depth == 0:
+                            break
+                        depth -= 1
+                    elif texts[j] == "," and depth == 0:
+                        n += 1
+                    elif n == arg and depth == 0 and sig[j].kind == "string" \
+                            and (sig[j].value or "").upper() in names:
+                        return True
+                    j += 1
+        return False
+    if kind == "option-list":
+        for k in range(len(up)):
+            if _starts(up, stmt, k):
+                j = k + len(stmt)
+                while j < len(up):
+                    if up[j] in names:
+                        return True
+                    if j + 1 < len(up) and texts[j + 1] == ",":
+                        j += 2
+                        continue
+                    break
+        return False
+    if kind == "assignment-list":
+        if not _starts(up, stmt):
+            return False
+        session_scopes = {s.upper() for s in form.get("session_scopes", [])}
+        global_scopes = {s.upper() for s in form.get("global_scopes", [])}
+        prefix = form.get("variable_prefix", "").upper()
+        carried = "session"
+        k, depth, at_target = len(stmt), 0, True
+        while k < len(up):
+            x = up[k]
+            if texts[k] == "(":
+                depth += 1
+            elif texts[k] == ")":
+                depth -= 1
+            elif texts[k] == "," and depth == 0:
+                at_target = True
+                k += 1
+                continue
+            if at_target and depth == 0:
+                at_target = False
+                if x in session_scopes or x in global_scopes:
+                    carried = "session" if x in session_scopes else "global"
+                    k += 1
+                    x = up[k] if k < len(up) else ""
+                scope, name, nxt = carried, x, k + 1
+                if prefix and x.startswith(prefix):
+                    rest = x[len(prefix):]
+                    word, dot, after = rest.partition(".")
+                    if dot and word in session_scopes | global_scopes:  # one token: @@session.name
+                        scope = "session" if word in session_scopes else "global"
+                        name = after
+                    elif rest in session_scopes | global_scopes and k + 2 < len(up) and texts[k + 1] == ".":
+                        scope = "session" if rest in session_scopes else "global"
+                        name, nxt = up[k + 2], k + 3
+                    else:
+                        scope, name = "session", rest
+                if scope == "session" and name in names and nxt < len(up) and up[nxt] in assign:
+                    return True
+            k += 1
+        return False
+    raise ValueError(f"unknown setting change kind {kind}")
 
 
 def lexer_for(specs, engine: str, version: str, settings: dict[str, str] | None = None) -> Lexer:

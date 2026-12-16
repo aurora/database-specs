@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-setting-changes
+description: >
+  SET sql_mode in the middle of a script: the unit is marked, the runner reads the new sql_mode back and lexes the rest
+  with it, so 'a\' ends at the backslash under NO_BACKSLASH_ESCAPES and not before. A GLOBAL scope carried to a later
+  assignment does not change the session and is not marked.
+engines: [mysql, mariadb]
+cleanup:
+  mysql: &cleanup ["SET GLOBAL sql_mode = DEFAULT"]
+  mariadb: *cleanup
+script: |
+  SELECT 'a\';b' AS x;
+  SET sql_mode = 'NO_BACKSLASH_ESCAPES';
+  SELECT 'a\' AS y;
+  SET GLOBAL net_read_timeout = 30, sql_mode = DEFAULT;
+  SELECT 'b\' AS z;
+  SET @@session.sql_mode := DEFAULT;
+  SELECT 'c\';d' AS w;
+units:
+  - "SELECT 'a\\';b' AS x"
+  - { text: "SET sql_mode = 'NO_BACKSLASH_ESCAPES'", changes_setting: sql_mode }
+  - "SELECT 'a\\' AS y"
+  - "SET GLOBAL net_read_timeout = 30, sql_mode = DEFAULT"
+  - "SELECT 'b\\' AS z"
+  - { text: "SET @@session.sql_mode := DEFAULT", changes_setting: sql_mode }
+  - "SELECT 'c\\';d' AS w"

@@ -375,8 +375,11 @@ def _missing_variant(specs: Specs, test: dict, server: Server) -> str | None:
 
 
 def run_split(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
-    """Split tests (tests/split): the reference splitter's units must be the expected ones, and each must run."""
+    """Split tests (tests/split): run the script as a client would - unit by unit, re-lexing the rest after a unit that
+    changes a lexical setting (README, "Setting changes") with the value read back from the server - and compare the
+    units with the expected ones."""
     from .lexer import split
+    from .syntax import lexical_for
 
     for test_id, test in sorted(specs.docs["split"].items()):
         if not selected(only, "split", test_id) or server.engine not in test["engines"]:
@@ -386,10 +389,13 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                               "outside the test's version range"))
             continue
         session = test.get("session", {}).get(server.engine, {})
-        lexer = lexer_for(specs, server.engine, server.version, session.get("settings", {}))
+        settings = dict(session.get("settings", {}))
+        reads = {e["setting"]: e["read"] for e in lexical_for(specs, server.engine).get("setting_changes", [])}
         script = test["script"]
-        units = split(lexer, script)
-        def shape(u):
+        problems: list[str] = []
+        got: list = []
+
+        def shape(u, base):
             extra = {}
             if u.repeat is not None:
                 extra["repeat"] = u.repeat
@@ -397,46 +403,70 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                 extra["complete"] = False
             if u.kind == "client-command":
                 extra["kind"] = "client-command"
-            return {"text": script[u.start:u.end], **extra} if extra else script[u.start:u.end]
+            if u.changes_setting:
+                extra["changes_setting"] = u.changes_setting
+            text = script[base + u.start:base + u.end]
+            return {"text": text, **extra} if extra else text
 
         def normal(u):
             if isinstance(u, str):
                 return u
             u = {k: v for k, v in u.items() if not (k == "complete" and v is True)}
+            if isinstance(u.get("changes_setting"), str):
+                u["changes_setting"] = [u["changes_setting"]]
             return u if len(u) > 1 else u["text"]
 
-        got = [shape(u) for u in units]
-        expected = [normal(u) for u in test["units"]]
-        problems: list[str] = []
-        if got != expected:
-            problems.append(f"split into {got!r}, expected {expected!r}")
-        else:
-            try:
-                with server.connect() as conn:
-                    _exec_all(conn, session.get("statements", []))
-                    _exec_all(conn, test.get("setup", {}).get(server.engine, []))
-                    for k, u in enumerate(units):
+        try:
+            with server.connect() as conn:
+                _exec_all(conn, session.get("statements", []))
+                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+                base, terminator, n = 0, None, 0
+                while True:
+                    lexer = lexer_for(specs, server.engine, server.version, settings)
+                    rest = script[base:]
+                    units = split(lexer, rest, terminator)
+                    delimiters = [t for t in lexer.tokens(rest, terminator) if t.kind == "delimiter-command"]
+                    relex = None
+                    for u in units:
+                        n += 1
+                        got.append(shape(u, base))
+                        text = rest[u.start:u.end]
                         if u.kind == "client-command":
                             # never sent by a client; the server must not take it as SQL
                             try:
-                                _exec_all(conn, [script[u.start:u.end]])
-                                problems.append(f"unit {k + 1} is a client command but the server ran it")
+                                _exec_all(conn, [text])
+                                problems.append(f"unit {n} is a client command but the server ran it")
                             except Exception:
                                 pass
                             continue
                         try:
-                            _exec_all(conn, [script[u.start:u.end]] * (u.repeat or 1))
+                            _exec_all(conn, [text] * (u.repeat or 1))
                         except Exception as exc:
                             if u.complete:
-                                problems.append(f"unit {k + 1} failed: {str(exc).splitlines()[0]}")
+                                problems.append(f"unit {n} failed: {str(exc).splitlines()[0]}")
+                            relex = None
                             break
-                        else:
-                            if not u.complete:
-                                problems.append(f"unit {k + 1} is unfinished but the server ran it")
-            except Exception as exc:
-                problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
-            finally:
-                _cleanup(server, test.get("cleanup", {}).get(server.engine))
+                        if not u.complete:
+                            problems.append(f"unit {n} is unfinished but the server ran it")
+                        if u.changes_setting:
+                            for name in u.changes_setting:
+                                with conn.cursor() as cur:
+                                    cur.execute(reads[name])
+                                    settings[name] = str(cur.fetchone()[0])
+                            before = [t for t in delimiters if t.end <= u.end]
+                            terminator = before[-1].terminator if before else terminator
+                            relex = base + u.end
+                            break
+                    if relex is None:
+                        break
+                    base = relex
+        except Exception as exc:
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        finally:
+            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        expected = [normal(u) for u in test["units"]]
+        if got != expected:
+            problems.insert(0, f"split into {got!r}, expected {expected!r}")
         report.add(Result(server.target["id"], server.version, "split", test_id, "fail" if problems else "pass",
                           "; ".join(problems)))
 

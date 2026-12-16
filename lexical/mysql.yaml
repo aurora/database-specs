@@ -75,6 +75,22 @@ variables:
 operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]
 operator_words: [DIV, MOD, XOR]
 
+setting_changes:
+  - setting: sql_mode
+    read: "SELECT @@SESSION.sql_mode"
+    forms:
+      - kind: assignment-list
+        statement: [SET]
+        names: [sql_mode]
+        assign: ["=", ":="]
+        session_scopes: [SESSION, LOCAL]
+        global_scopes: [GLOBAL, PERSIST, PERSIST_ONLY]
+        variable_prefix: "@@"
+    notes:
+      - "A scope word applies to its assignment and the following ones (SET GLOBAL a = 1, sql_mode = 'x' changes the global sql_mode); @@global.x / @@x apply to their own assignment only; user variables change nothing (observed 5.7.44, 8.4.13, MariaDB 12.3.3)."
+      - "SET GLOBAL / PERSIST changes new sessions only and is not marked. Stored routines, triggers and events run with the sql_mode they were created with."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/set-variable.html" }]
+
 statements:
   terminator: ";"
   client_delimiter_command:

@@ -61,6 +61,18 @@ parameters:
 
 operators: ["::", "->", "->>", "#>", "#>>", "@>", "<@", "?|", "?&", "||", "~*", "!~", "!~*", "&&", "<->", "<=", ">=", "<>", "!=", "<<", ">>", "@@", "=>", ":="]
 
+setting_changes:
+  - setting: standard_conforming_strings
+    read: "SHOW standard_conforming_strings"
+    forms:
+      - { kind: set, statement: [SET], scopes: [SESSION, LOCAL], names: [standard_conforming_strings], assign: ["=", TO] }
+      - { kind: reset, statement: [RESET], names: [standard_conforming_strings, ALL] }
+      - { kind: statement, statement: [DISCARD, ALL] }
+      - { kind: call, function: set_config, argument: 1, names: [standard_conforming_strings] }
+    notes:
+      - "SET LOCAL and set_config(..., true) last until the end of the transaction; ALTER DATABASE / ROLE ... SET affect new sessions and are not marked (observed 18.7: set_config, RESET, DISCARD ALL)."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-set.html" }]
+
 statements:
   terminator: ";"
   client_commands:

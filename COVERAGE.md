@@ -2274,7 +2274,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|---|
 | high | lexical | `lexical.data-types` | Data types per engine and version (names, aliases, parameters such as length / precision, category, documentation link) | all |
 | high | lexical | `lexical.functions` | Built-in function lists per version (autocomplete, highlighting) | all |
-| high | lexical | `lexical.setting-changes` | Statements that change a session setting the lexical rules depend on (SET sql_mode, standard_conforming_strings, QUOTED_IDENTIFIER, ...) | all |
 | high | lexical | `lexical.split-corpus` | Split corpus for every engine (tests/split) covering bodies, executable comments, client commands, setting changes and the unfinished tail | all |
 | high | lexical | `lexical.token-classes` | Stable token classes for highlighting (keyword reserved / non-reserved, data type, function, identifier quoted / unquoted, string, number, comment kinds, operator, punctuation, parameter / variable, client command, unterminated, unknown) | all |
 | medium | capability | `query.json` | JSON type, functions and operators | all |

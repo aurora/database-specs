@@ -45,6 +45,10 @@
               "text": { "type": "string" },
               "repeat": { "type": "integer", "minimum": 1 },
               "complete": { "type": "boolean" },
+              "changes_setting": {
+                "description": "The settings the unit changes for the session (README, 'Setting changes'); the runner reads them back and lexes the rest of the script with the new values, as a client does.",
+                "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+              },
               "kind": { "enum": ["client-command"], "description": "A command of the vendor's command-line client: never sent; the runner checks that the server rejects it." }
             }
           }

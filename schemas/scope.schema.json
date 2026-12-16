@@ -22,7 +22,7 @@
           },
           "specs": {
             "description": "For covered: <kind>:<id> (syntax:query.fulltext-select, capability:..., operation:..., query:..., lexical:..., engine:...).",
-            "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(syntax|capability|operation|query|lexical|engine|keywords):[a-z0-9._-]+$" }
+            "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(syntax|capability|operation|query|lexical|engine|keywords|types):[a-z0-9._-]+$" }
           },
           "roadmap": { "type": "string", "description": "For planned: roadmap.yaml item id." },
           "reason": { "type": "string" }

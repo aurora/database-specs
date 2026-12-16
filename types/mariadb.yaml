@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: mariadb
+engine: mariadb
+notes:
+  - "SYS_REFCURSOR and ASSOCIATIVE_ARRAY (Oracle mode) are types of stored-program variables only, neither column types nor CAST targets."
+  - "With sql_mode ORACLE the server also takes VARCHAR2 (varchar), NUMBER (double; NUMBER(p,s) decimal), RAW (varbinary) and CLOB (longtext), and DATE means DATETIME (observed 13.1.2; not in CAST). The lists are probed in the default sql_mode only."
+  - "Probed spellings and the type the server reports for them: type-lists/mariadb/. REAL is DOUBLE unless sql_mode has REAL_AS_FLOAT."
+  - "Attributes after the type (UNSIGNED, ZEROFILL, CHARACTER SET, COLLATE, SRID, BYTE in CHAR BYTE, BINARY in LONG BINARY) are not part of the name. NCHAR / NATIONAL ... spellings are the CHAR / VARCHAR types with the utf8mb3 character set."
+types:
+  # integers
+  - { name: TINYINT, aliases: [INT1], category: integer, params: [{ name: display_width, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: SMALLINT, aliases: [INT2], category: integer, params: [{ name: display_width, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: MEDIUMINT, aliases: [INT3, MIDDLEINT], category: integer, params: [{ name: display_width, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: INT, aliases: [INTEGER, INT4], category: integer, params: [{ name: display_width, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: BIGINT, aliases: [INT8], category: integer, params: [{ name: display_width, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: BOOL, aliases: [BOOLEAN], category: boolean, description: "TINYINT(1): zero is false, any other value true.", docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: SERIAL, category: integer, description: "BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE.", docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: SIGNED, aliases: [SIGNED INT, SIGNED INTEGER], category: integer, description: "CAST target only: a signed 64-bit integer.", docs: "https://mariadb.com/docs/server/reference/sql-functions/string-functions/cast" }
+  - { name: UNSIGNED, aliases: [UNSIGNED INT, UNSIGNED INTEGER], category: integer, description: "CAST target only: an unsigned 64-bit integer.", docs: "https://mariadb.com/docs/server/reference/sql-functions/string-functions/cast" }
+  # exact and approximate numbers
+  - { name: DECIMAL, aliases: [DEC, NUMERIC, FIXED], category: decimal, params: [{ name: precision, kind: precision }, { name: scale, kind: scale }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: FLOAT, aliases: [FLOAT4], category: float, params: [{ name: precision, kind: precision }], notes: ["FLOAT(p) with p 25 to 53 is DOUBLE (the server reports double)."], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: DOUBLE, aliases: [DOUBLE PRECISION, REAL, FLOAT8], category: float, docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  - { name: BIT, category: bit, params: [{ name: bits, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/numeric-data-types/numeric-data-type-overview" }
+  # date and time
+  - { name: DATE, category: date-time, docs: "https://mariadb.com/docs/server/reference/data-types/date-and-time-data-types" }
+  - { name: DATETIME, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://mariadb.com/docs/server/reference/data-types/date-and-time-data-types" }
+  - { name: TIMESTAMP, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://mariadb.com/docs/server/reference/data-types/date-and-time-data-types" }
+  - { name: TIME, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://mariadb.com/docs/server/reference/data-types/date-and-time-data-types" }
+  - { name: YEAR, aliases: [SQL_TSI_YEAR], category: date-time, params: [{ name: display_width, kind: length, notes: ["Only 4 (YEAR(4)); deprecated."] }], notes: ["SQL_TSI_YEAR is an ODBC synonym the lexer maps to YEAR."], docs: "https://mariadb.com/docs/server/reference/data-types/date-and-time-data-types" }
+  # strings
+  - { name: CHAR, aliases: [CHARACTER, NCHAR, NATIONAL CHAR, NATIONAL CHARACTER], category: string, params: [{ name: length, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: VARCHAR, aliases: [CHARACTER VARYING, CHAR VARYING, VARCHARACTER, NVARCHAR, NATIONAL VARCHAR, NATIONAL VARCHARACTER, NCHAR VARCHAR, NCHAR VARCHARACTER, NCHAR VARYING, NATIONAL CHAR VARYING, NATIONAL CHARACTER VARYING], category: string, params: [{ name: length, kind: length, required: true }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: TINYTEXT, category: string, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: TEXT, category: string, params: [{ name: length, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: MEDIUMTEXT, aliases: [LONG, LONG VARCHAR, LONG VARCHARACTER, LONG CHAR VARYING, LONG CHARACTER VARYING], category: string, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: LONGTEXT, category: string, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: ENUM, category: enum, params: [{ name: values, kind: values, required: true }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: SET, category: enum, params: [{ name: values, kind: values, required: true }], description: "Any combination of the listed values (a set, not one of them).", docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  # binary
+  - { name: BINARY, category: binary, params: [{ name: length, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: VARBINARY, category: binary, params: [{ name: length, kind: length, required: true }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: TINYBLOB, category: binary, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: BLOB, category: binary, params: [{ name: length, kind: length }], docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: MEDIUMBLOB, aliases: [LONG VARBINARY], category: binary, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  - { name: LONGBLOB, category: binary, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
+  # other
+  - { name: JSON, category: json, description: "LONGTEXT with a JSON_VALID check; the server reports longtext.", docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types/json" }
+  - { name: GEOMETRY, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: POINT, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: LINESTRING, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: POLYGON, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: MULTIPOINT, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: MULTILINESTRING, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: MULTIPOLYGON, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: GEOMETRYCOLLECTION, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
+  - { name: INET4, category: network, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types/inet4" }
+  - { name: INET6, category: network, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types/inet6" }
+  - { name: UUID, category: uuid, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types/uuid-data-type" }
+  - { name: VECTOR, category: vector, params: [{ name: dimensions, kind: dimensions, required: true }], docs: "https://mariadb.com/docs/server/reference/sql-structure/vectors/vector" }
+  - { name: XMLTYPE, category: xml, docs: "https://mariadb.com/docs/server/reference/data-types" }
+  - { name: INTERVAL DAY_SECOND, category: date-time, params: [{ name: fsp, kind: fsp, required: true }], description: "CAST target only: a time interval of days to seconds.", docs: "https://mariadb.com/docs/server/reference/sql-functions/string-functions/cast" }

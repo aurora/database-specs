@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: sqlserver
+engine: sqlserver
+notes:
+  - "Every built-in type of sys.types and the SQL standard spellings T-SQL accepts, probed in type-lists/sqlserver/. varchar, nvarchar and varbinary also take MAX as length. cursor and table are types of variables and parameters only, neither column types nor CAST targets."
+types:
+  - { name: bit, category: boolean, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/bit-transact-sql" }
+  - { name: tinyint, category: integer, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql" }
+  - { name: smallint, category: integer, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql" }
+  - { name: int, aliases: [integer], category: integer, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql" }
+  - { name: bigint, category: integer, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql" }
+  - { name: decimal, aliases: [dec], category: decimal, params: [{ name: precision, kind: precision }, { name: scale, kind: scale }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/decimal-and-numeric-transact-sql" }
+  - { name: numeric, category: decimal, params: [{ name: precision, kind: precision }, { name: scale, kind: scale }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/decimal-and-numeric-transact-sql" }
+  - { name: money, category: decimal, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/money-and-smallmoney-transact-sql" }
+  - { name: smallmoney, category: decimal, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/money-and-smallmoney-transact-sql" }
+  - { name: float, aliases: [double precision], category: float, params: [{ name: mantissa_bits, kind: precision }], notes: ["float(1) to float(24), and double precision(n) with such an n, are real."], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/float-and-real-transact-sql" }
+  - { name: real, category: float, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/float-and-real-transact-sql" }
+  - { name: date, category: date-time, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/date-transact-sql" }
+  - { name: time, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/time-transact-sql" }
+  - { name: datetime, category: date-time, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetime-transact-sql" }
+  - { name: datetime2, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetime2-transact-sql" }
+  - { name: datetimeoffset, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetimeoffset-transact-sql" }
+  - { name: smalldatetime, category: date-time, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/smalldatetime-transact-sql" }
+  - { name: char, aliases: [character], category: string, params: [{ name: length, kind: length }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/char-and-varchar-transact-sql" }
+  - { name: varchar, aliases: [char varying, character varying], category: string, params: [{ name: length, kind: length }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/char-and-varchar-transact-sql" }
+  - { name: nchar, aliases: [national character, national char], category: string, params: [{ name: length, kind: length }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/nchar-and-nvarchar-transact-sql" }
+  - { name: nvarchar, aliases: [national character varying, national char varying, nchar varying], category: string, params: [{ name: length, kind: length }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/nchar-and-nvarchar-transact-sql" }
+  - { name: text, category: string, notes: ["Deprecated."], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/ntext-text-and-image-transact-sql" }
+  - { name: ntext, aliases: [national text], category: string, notes: ["Deprecated."], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/ntext-text-and-image-transact-sql" }
+  - { name: sysname, category: string, description: "nvarchar(128) NOT NULL, for object names.", docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-types-transact-sql" }
+  - { name: binary, category: binary, params: [{ name: length, kind: length }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/binary-and-varbinary-transact-sql" }
+  - { name: varbinary, aliases: [binary varying], category: binary, params: [{ name: length, kind: length }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/binary-and-varbinary-transact-sql" }
+  - { name: image, category: binary, notes: ["Deprecated."], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/ntext-text-and-image-transact-sql" }
+  - { name: timestamp, aliases: [rowversion], category: binary, description: "An 8-byte row version the server sets on every change; no date or time.", docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/rowversion-transact-sql" }
+  - { name: uniqueidentifier, category: uuid, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/uniqueidentifier-transact-sql" }
+  - { name: xml, category: xml, docs: "https://learn.microsoft.com/en-us/sql/t-sql/xml/xml-transact-sql" }
+  - { name: json, category: json, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type" }
+  - { name: vector, category: vector, params: [{ name: dimensions, kind: dimensions, required: true }], docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/vector-data-type" }
+  - { name: sql_variant, category: other, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/sql-variant-transact-sql" }
+  - { name: hierarchyid, category: other, docs: "https://learn.microsoft.com/en-us/sql/t-sql/data-types/hierarchyid-data-type-method-reference" }
+  - { name: geometry, category: spatial, docs: "https://learn.microsoft.com/en-us/sql/t-sql/spatial-geometry/spatial-types-geometry-transact-sql" }
+  - { name: geography, category: spatial, docs: "https://learn.microsoft.com/en-us/sql/t-sql/spatial-geography/spatial-types-geography" }

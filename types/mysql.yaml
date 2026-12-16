@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: mysql
+engine: mysql
+notes:
+  - "Probed spellings and the type the server reports for them: type-lists/mysql/. REAL is DOUBLE unless sql_mode has REAL_AS_FLOAT."
+  - "Attributes after the type (UNSIGNED, ZEROFILL, CHARACTER SET, COLLATE, SRID, BYTE in CHAR BYTE, BINARY in LONG BINARY) are not part of the name. NCHAR / NATIONAL ... spellings are the CHAR / VARCHAR types with the utf8mb3 character set."
+types:
+  # integers
+  - { name: TINYINT, aliases: [INT1], category: integer, params: [{ name: display_width, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/integer-types.html" }
+  - { name: SMALLINT, aliases: [INT2], category: integer, params: [{ name: display_width, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/integer-types.html" }
+  - { name: MEDIUMINT, aliases: [INT3, MIDDLEINT], category: integer, params: [{ name: display_width, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/integer-types.html" }
+  - { name: INT, aliases: [INTEGER, INT4], category: integer, params: [{ name: display_width, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/integer-types.html" }
+  - { name: BIGINT, aliases: [INT8], category: integer, params: [{ name: display_width, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/integer-types.html" }
+  - { name: BOOL, aliases: [BOOLEAN], category: boolean, description: "TINYINT(1): zero is false, any other value true.", docs: "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-syntax.html" }
+  - { name: SERIAL, category: integer, description: "BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE.", docs: "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-syntax.html" }
+  - { name: SIGNED, aliases: [SIGNED INT, SIGNED INTEGER], category: integer, description: "CAST target only: a signed 64-bit integer.", docs: "https://dev.mysql.com/doc/refman/8.4/en/cast-functions.html" }
+  - { name: UNSIGNED, aliases: [UNSIGNED INT, UNSIGNED INTEGER], category: integer, description: "CAST target only: an unsigned 64-bit integer.", docs: "https://dev.mysql.com/doc/refman/8.4/en/cast-functions.html" }
+  # exact and approximate numbers
+  - { name: DECIMAL, aliases: [DEC, NUMERIC, FIXED], category: decimal, params: [{ name: precision, kind: precision }, { name: scale, kind: scale }], docs: "https://dev.mysql.com/doc/refman/8.4/en/fixed-point-types.html" }
+  - { name: FLOAT, aliases: [FLOAT4], category: float, params: [{ name: precision, kind: precision }], notes: ["FLOAT(p) with p 25 to 53 is DOUBLE (the server reports double)."], docs: "https://dev.mysql.com/doc/refman/8.4/en/floating-point-types.html" }
+  - { name: DOUBLE, aliases: [DOUBLE PRECISION, REAL, FLOAT8], category: float, docs: "https://dev.mysql.com/doc/refman/8.4/en/floating-point-types.html" }
+  - { name: BIT, category: bit, params: [{ name: bits, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/bit-type.html" }
+  # date and time
+  - { name: DATE, category: date-time, docs: "https://dev.mysql.com/doc/refman/8.4/en/datetime.html" }
+  - { name: DATETIME, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://dev.mysql.com/doc/refman/8.4/en/datetime.html" }
+  - { name: TIMESTAMP, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://dev.mysql.com/doc/refman/8.4/en/datetime.html" }
+  - { name: TIME, category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://dev.mysql.com/doc/refman/8.4/en/time.html" }
+  - { name: YEAR, aliases: [SQL_TSI_YEAR], category: date-time, params: [{ name: display_width, kind: length, notes: ["Only 4 (YEAR(4)); deprecated."] }], notes: ["SQL_TSI_YEAR is an ODBC synonym the lexer maps to YEAR."], docs: "https://dev.mysql.com/doc/refman/8.4/en/year.html" }
+  # strings
+  - { name: CHAR, aliases: [CHARACTER, NCHAR, NATIONAL CHAR, NATIONAL CHARACTER], category: string, params: [{ name: length, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/char.html" }
+  - { name: VARCHAR, aliases: [CHARACTER VARYING, CHAR VARYING, VARCHARACTER, NVARCHAR, NATIONAL VARCHAR, NATIONAL VARCHARACTER, NCHAR VARCHAR, NCHAR VARCHARACTER, NCHAR VARYING, NATIONAL CHAR VARYING, NATIONAL CHARACTER VARYING], category: string, params: [{ name: length, kind: length, required: true }], docs: "https://dev.mysql.com/doc/refman/8.4/en/char.html" }
+  - { name: TINYTEXT, category: string, docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: TEXT, category: string, params: [{ name: length, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: MEDIUMTEXT, aliases: [LONG, LONG VARCHAR, LONG VARCHARACTER, LONG CHAR VARYING, LONG CHARACTER VARYING], category: string, docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: LONGTEXT, category: string, docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: ENUM, category: enum, params: [{ name: values, kind: values, required: true }], docs: "https://dev.mysql.com/doc/refman/8.4/en/enum.html" }
+  - { name: SET, category: enum, params: [{ name: values, kind: values, required: true }], description: "Any combination of the listed values (a set, not one of them).", docs: "https://dev.mysql.com/doc/refman/8.4/en/set.html" }
+  # binary
+  - { name: BINARY, category: binary, params: [{ name: length, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/binary-varbinary.html" }
+  - { name: VARBINARY, category: binary, params: [{ name: length, kind: length, required: true }], docs: "https://dev.mysql.com/doc/refman/8.4/en/binary-varbinary.html" }
+  - { name: TINYBLOB, category: binary, docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: BLOB, category: binary, params: [{ name: length, kind: length }], docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: MEDIUMBLOB, aliases: [LONG VARBINARY], category: binary, docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  - { name: LONGBLOB, category: binary, docs: "https://dev.mysql.com/doc/refman/8.4/en/blob.html" }
+  # other
+  - { name: JSON, category: json, docs: "https://dev.mysql.com/doc/refman/8.4/en/json.html" }
+  - { name: GEOMETRY, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: POINT, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: LINESTRING, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: POLYGON, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: MULTIPOINT, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: MULTILINESTRING, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: MULTIPOLYGON, category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: GEOMETRYCOLLECTION, aliases: [GEOMCOLLECTION], category: spatial, docs: "https://dev.mysql.com/doc/refman/8.4/en/spatial-type-overview.html" }
+  - { name: VECTOR, category: vector, params: [{ name: dimensions, kind: dimensions }], docs: "https://dev.mysql.com/doc/refman/9.7/en/vector.html" }

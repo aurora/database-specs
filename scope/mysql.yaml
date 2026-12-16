@@ -178,7 +178,7 @@ rules:
             "sql:duplicate: *", "sql:opt_duplicate: *", "sql:file_attribute: *", "sql:opt_temporary_or_external: *", "sql:opt_duplicate_as_qe: *", "sql:table_options: *",
             "help:Geographic Features*", "help:Data Definition: CREATE TABLE", "help:Data Types: *", "help:Storage Engines: *", "sql:opt_constraint: *", "help:Data Definition: CONSTRAINT"]
     status: covered
-    specs: ["syntax:ddl.create-table"]
+    specs: ["syntax:ddl.create-table", "types:mysql"]
   - match: ["sql:create: CREATE DATABASE *", "sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:alter_database_stmt: *",
             "sql:alter_database_option: *", "sql:drop_database_stmt: *", "sql:opt_default: *","help:Data Definition: *DATABASE", "help:Data Definition: *SCHEMA"]
     status: covered

@@ -276,6 +276,28 @@ def resolve_keywords(engine: str, version: str, word: str | None) -> dict:
     return res
 
 
+def resolve_types(specs: Specs, engine: str, version: str, word: str | None) -> dict:
+    """The data types of a version (README, "Data types"): the curated entries with the spellings its list has."""
+    from .types import resolve_list as resolve_type_list, spellings
+
+    cat = specs.docs["types"].get(engine)
+    found = resolve_type_list(specs, engine, version) if cat else None
+    if found is None:
+        raise ShowError(f"no type list for {engine} <= {version}")
+    got = {t["name"].lower(): t for t in found["types"]}
+    types = []
+    for entry in cat["types"]:
+        sp = [{"name": s, **{k: v for k, v in got[s.lower()].items() if k != "name"}}
+              for s in spellings(entry) if s.lower() in got]
+        if not sp:
+            continue
+        if word and word.lower() not in {s["name"].lower() for s in sp}:
+            continue
+        types.append({k: v for k, v in entry.items() if k != "aliases"} | {"spellings": sp})
+    return {"kind": "types", "engine": engine, "version": version, "data_version": found["version"],
+            "exact": found["version"] == version, "complete": found["complete"], "types": types}
+
+
 def resolve_profile(specs: Specs, engine: str, version: str) -> dict:
     """Everything relevant for one engine/version at a glance (also usable as LLM context)."""
     eng = specs.get("engine", engine)
@@ -364,6 +386,10 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         if not (engine and version):
             raise ShowError("keywords needs --engine and --version")
         return resolve_keywords(engine, version, ident)
+    if kind in ("types", "type"):
+        if not (engine and version):
+            raise ShowError("types needs --engine and --version")
+        return resolve_types(specs, engine, version, ident)
     if kind not in KIND_ALIASES:
         raise ShowError(f"unknown kind '{kind}'. Use: list, profile, {', '.join(sorted(set(KIND_ALIASES.values())))}")
     kind = KIND_ALIASES[kind]
@@ -412,6 +438,15 @@ def render_text(res: dict) -> str:
             extra = " ".join(f"{key}={t[key]}" for key in ("sub", "version", "terminator", "count", "unterminated")
                              if key in t)
             out.append(f"{t['start']:>6}-{t['end']:<6} {t['kind']:<17} {t['text']!r}" + (f"  {extra}" if extra else ""))
+        return "\n".join(out)
+    if k == "types":
+        approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"
+        out.append(f"{res['engine']} {res['version']}: type list from {res['data_version']}"
+                   f" ({'complete' if res['complete'] else 'probed spellings'}){approx}")
+        for t in res["types"]:
+            names = ", ".join(s["name"] + ("" if s["column"] else " (CAST only)") for s in t["spellings"])
+            reported = {s.get("reported") for s in t["spellings"] if s.get("reported")}
+            out.append(f"  {t['category']:<11} {names}" + (f"  -> {reported.pop()}" if len(reported) == 1 else ""))
         return "\n".join(out)
     if k == "highlight":
         for t in res["tokens"]:

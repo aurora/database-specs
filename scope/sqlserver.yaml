@@ -241,7 +241,7 @@ rules:
   - match: ["docs:statements: CREATE TABLE*", "docs:statements: COLLATION*",
             "docs:statements: *COLLATION NAME", "docs:data-types: *", "type:*"]
     status: covered
-    specs: ["syntax:ddl.create-table"]
+    specs: ["syntax:ddl.create-table", "types:sqlserver"]
   - match: ["docs:statements: *DATABASE", "docs:statements: ALTER DATABASE TRANSACT SQL *", "docs:statements: *SCHEMA",
             "docs:statements: ALTER AUTHORIZATION"]
     status: covered

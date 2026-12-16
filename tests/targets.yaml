@@ -15,6 +15,7 @@ targets:
   - { id: mysql-8.0.18,   engine: mysql,      image: docker.io/library/mysql:8.0.18, tier: extended }
   - { id: mysql-8.0.19,   engine: mysql,      image: docker.io/library/mysql:8.0.19, tier: extended }
   - { id: mysql-8.0.22,   engine: mysql,      image: docker.io/library/mysql:8.0.22, tier: extended }
+  - { id: mysql-8.0.24,   engine: mysql,      image: docker.io/library/mysql:8.0.24, tier: extended }
   - { id: mysql-8.0.28,   engine: mysql,      image: docker.io/library/mysql:8.0.28, tier: extended }
   - { id: mysql-8.0.29,   engine: mysql,      image: docker.io/library/mysql:8.0.29, tier: extended }
   - { id: mysql-8.0.30,   engine: mysql,      image: docker.io/library/mysql:8.0.30, tier: extended }

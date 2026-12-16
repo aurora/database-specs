@@ -112,7 +112,7 @@ rules:
             "sql:init_deferred_pred_opt: *", "sql:onconf: *", "sql:resolvetype: *", "sql:eidlist_opt: *",
             "sql:plus_num: *", "sql:minus_num: *", "docs:SQL language: CREATE TABLE"]
     status: covered
-    specs: ["syntax:ddl.create-table"]
+    specs: ["syntax:ddl.create-table", "types:sqlite"]
   - match: ["sql:create_vtab: *", "sql:cmd: <create_vtab> *", "sql:vtabargtoken: *", "sql:anylist: *", "sql:lp: *",
             "docs:SQL language: CREATE VIRTUAL TABLE", "module:*"]
     status: planned

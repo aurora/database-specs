@@ -199,11 +199,12 @@ rules:
     roadmap: query.optimizer-hints
     reason: "Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */."
   - match: ["type:VECTOR"]
-    status: open
-    reason: "VECTOR(n) column type (11.7+, probed with CREATE TEMPORARY TABLE): no spec for vector search yet."
+    status: covered
+    specs: ["types:mariadb"]
+    reason: "VECTOR(n) column type (11.7+): in the type catalogue; no spec for vector search yet."
   - match: ["type:INET4", "type:INET6", "type:UUID", "type:XMLTYPE"]
     status: covered
-    specs: ["syntax:ddl.create-table"]
+    specs: ["syntax:ddl.create-table", "types:mariadb"]
     reason: "Data types provided by type plugins (information_schema.PLUGINS), resolved by name - not keywords."
   - match: ["type:ASSOCIATIVE_ARRAY", "type:SYS_REFCURSOR"]
     status: planned
@@ -510,7 +511,7 @@ rules:
             "sql:opt_sub_part*", "sql:opt_num_parts: *", "sql:opt_num_subparts: *", "sql:opt_linear: *", "sql:opt_key_algo: *",
             "sql:part_func_max: *", "sql:opt_duplicate: *", "help:Data Definition: CREATE TABLE", "help:Data Types: *"]
     status: covered
-    specs: ["syntax:ddl.create-table"]
+    specs: ["syntax:ddl.create-table", "types:mariadb"]
   - match: ["sql:drop: DROP DATABASE *", "sql:alter: ALTER DATABASE *", "sql:opt_default: *", "help:Data Definition: *DATABASE"]
     status: covered
     specs: ["syntax:ddl.create-schema"]

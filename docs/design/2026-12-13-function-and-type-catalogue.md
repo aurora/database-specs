@@ -84,6 +84,14 @@ of content (prose per item), which the project so far kept to notes.
 6. **Storage**: one generated file per tested version (like `keywords/`, never edited by hand); `dbspecs build` merges
    them into ranges for the bundle.
 
+Implemented for data types 2026-12-16 (`lexical.data-types`): README "Data types". Instead of one generated file
+holding everything, the curated part (category, params, docs, descriptions) is `types/<engine>.yaml` and the
+generated part (`type-lists/`) only records what each server accepts and reports; validate keys them by spelling.
+The proposed per-type `since` became version ranges per spelling, computed at build from the lists (`column`, `cast`,
+`strict`, `reported`).
+Categories grew beyond the proposal (bit, xml, network, uuid, range, text-search, vector, enum) to cover the engines'
+types. The highlight class `type` is applied by context rules (`lexical.highlight-context`), not by name alone.
+
 ## Open questions
 
 1. Overloads in PostgreSQL run into thousands of `pg_proc` rows (operators' support functions, internal ones). List

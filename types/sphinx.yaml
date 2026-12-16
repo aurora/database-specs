@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: sphinx
+engine: sphinx
+notes:
+  - "Column types of CREATE TABLE in Sphinx 3 (the first column must be id bigint, full-text fields come before attributes); Sphinx 2.x has no CREATE TABLE, its indexes are declared in sphinx.conf (rt_field, rt_attr_uint, ...), so type-lists/sphinx/2.2.11.yaml is empty. There is no CAST(... AS type)."
+  - "Not types: int alone (only int[N]), double, boolean, timestamp, mva (observed 3.9.1)."
+types:
+  - { name: field, category: string, description: "A full-text field, indexed, not stored.", docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: field_string, category: string, description: "A full-text field that is also a string attribute.", docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: string, category: string, docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: uint, aliases: [integer], category: integer, description: "Unsigned 32-bit integer; uint:N is a bit field of N bits.", docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: bigint, category: integer, docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: float, category: float, params: [{ name: size, kind: dimensions, brackets: true }], notes: ["float[N] is an array of N floats (reported float_array[N])."], docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: bool, category: boolean, docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: json, category: json, docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: blob, category: binary, docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: uint_set, aliases: [multi], category: other, description: "A set of unsigned 32-bit integers.", docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: bigint_set, aliases: [multi64], category: other, description: "A set of signed 64-bit integers.", docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: int, category: vector, params: [{ name: size, kind: dimensions, required: true, brackets: true }], description: "Only as int[N]: an array of N signed 32-bit integers (reported int_array[N]).", docs: "http://sphinxsearch.com/docs/sphinx3.html" }
+  - { name: int8, category: vector, params: [{ name: size, kind: dimensions, required: true, brackets: true }], description: "Only as int8[N]: an array of N signed 8-bit integers (reported int8_array[N]).", docs: "http://sphinxsearch.com/docs/sphinx3.html" }

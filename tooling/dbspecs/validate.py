@@ -341,6 +341,47 @@ def validate(specs: Specs) -> list[str]:
                     if name not in names:
                         errors.append(f"{rel}: operation {op_id} has no parameter '{name}'")
 
+    # data types: curated entries and generated lists in step
+    from .types import spellings as type_spellings, stored_lists
+
+    lists = stored_lists(specs)
+    for doc_id, cat in specs.docs["types"].items():
+        rel = specs.path("types", doc_id).relative_to(specs.root)
+        check_engine(rel, cat["engine"])
+        if doc_id != cat["engine"] or rel.name != f"{cat['engine']}.yaml":
+            errors.append(f"{rel}: must be types/<engine>.yaml with id = engine")
+        seen: dict[str, str] = {}
+        for entry in cat["types"]:
+            for s in type_spellings(entry):
+                if s.lower() in seen:
+                    errors.append(f"{rel}: spelling '{s}' in {seen[s.lower()]} and {entry['name']}")
+                seen[s.lower()] = entry["name"]
+        engine_lists = lists.get(cat["engine"], {})
+        if not engine_lists:
+            errors.append(f"{rel}: no generated list in type-lists/{cat['engine']}/ - run `dbspecs types`")
+            continue
+        accepted = {t["name"].lower() for d in engine_lists.values() for t in d["types"]}
+        for s, name in seen.items():
+            if s not in accepted:
+                errors.append(f"{rel}: '{s}' ({name}) is accepted by no tested version")
+        for version, d in sorted(engine_lists.items()):
+            got = {t["name"].lower(): t for t in d["types"]}
+            for t in d["types"]:
+                if t["name"].lower() not in seen:
+                    errors.append(f"{rel}: type-lists/{cat['engine']}/{version}.yaml lists '{t['name']}', which no entry names")
+            for entry in cat["types"]:
+                reported = {got[s.lower()]["reported"] for s in type_spellings(entry)
+                            if s.lower() in got and got[s.lower()]["column"]}
+                if len(reported) > 1:
+                    errors.append(f"{rel}: {entry['name']}: its spellings report different types on {version}: {sorted(reported)}")
+    for doc_id, d in specs.docs["typelist"].items():
+        path = specs.path("typelist", doc_id)
+        rel = path.relative_to(specs.root)
+        if path.parent.name != d["engine"] or path.stem != d["version"]:
+            errors.append(f"{rel}: must be type-lists/{d['engine']}/{d['version']}.yaml")
+        if d["engine"] not in specs.docs["types"]:
+            errors.append(f"{rel}: no types/{d['engine']}.yaml")
+
     # highlight corpus: the classes at every version with a keyword list, and every lexical entry covered
     from .highlight import check_case, coverage_problems, offline_versions
 

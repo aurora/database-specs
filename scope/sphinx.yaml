@@ -74,7 +74,7 @@ rules:
     specs: ["syntax:ddl.alter-table", "operation:ddl.add-column", "operation:ddl.drop-column"]
   - match: ["docs-page:sphinx3: Schemas: CREATE TABLE", "docs-page:sphinx3: CREATE TABLE syntax"]
     status: covered
-    specs: ["syntax:ddl.create-table", "operation:introspection.table-ddl"]
+    specs: ["syntax:ddl.create-table", "operation:introspection.table-ddl", "types:sphinx"]
   - match: ["docs-page:sphinx3: DROP TABLE syntax", "docs-page:sphinx3: CREATE and DROP index performance"]
     status: covered
     specs: ["operation:ddl.drop-table"]

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: manticore
+engine: manticore
+notes:
+  - "Column types of CREATE TABLE, probed in type-lists/manticore/ (DESC reports the internal names: uint, mva, mva64). The id column is always bigint and added implicitly. There is no CAST(... AS type); conversion functions (INTEGER(), BIGINT(), DOUBLE(), TO_STRING()) are in the function catalogue."
+  - "Not types: double (use float), boolean (bool), varchar (string), date / datetime (timestamp), int64 (bigint): unknown column type (observed 25.0.0, 32.1.3)."
+types:
+  - { name: text, category: string, description: "A full-text field: indexed for MATCH(), stored unless declared otherwise.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: string, category: string, description: "A string attribute: stored, filterable and sortable, not full-text indexed.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: int, aliases: [integer, uint], category: integer, description: "Unsigned 32-bit integer.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: bigint, category: integer, description: "Signed 64-bit integer.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: bit, category: integer, params: [{ name: bits, kind: length, required: true }], description: "An unsigned integer of 1 to 32 bits (reported as uint:N, as uint for 32).", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: float, category: float, docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: bool, category: boolean, docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: timestamp, category: date-time, description: "Unix timestamp (seconds).", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: json, category: json, docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: multi, aliases: [mva], category: other, description: "A set of unsigned 32-bit integers.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: multi64, aliases: [mva64], category: other, description: "A set of signed 64-bit integers.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: float_vector_array, category: vector, description: "Several float vectors per document for KNN search.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }
+  - { name: float_vector, category: vector, description: "A list of floats for KNN search.", docs: "https://manual.manticoresearch.com/Creating_a_table/Data_types" }

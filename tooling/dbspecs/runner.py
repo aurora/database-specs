@@ -668,6 +668,25 @@ def run_keywords(specs: Specs, server: Server, report: Report):
                       "fail" if problems else "pass", "; ".join(problems)))
 
 
+def run_types(specs: Specs, server: Server, report: Report):
+    """The stored type list for this exact version must still match the server."""
+    from . import types as ty
+
+    if server.engine not in ty.PROBES or server.engine not in specs.docs["types"]:
+        return
+    stored = ty.stored_lists(specs).get(server.engine, {}).get(server.version)
+    if stored is None:
+        report.add(Result(server.target["id"], server.version, "types", server.engine, "observed",
+                          f"no type-lists/{server.engine}/{server.version}.yaml - run `dbspecs types --target {server.target['id']}`"))
+        return
+    try:
+        problems = ty.compare(stored, ty.generate(specs, server))
+    except Exception as exc:
+        problems = [f"{type(exc).__name__}: {exc}".splitlines()[0]]
+    report.add(Result(server.target["id"], server.version, "types", server.engine,
+                      "fail" if problems else "pass", "; ".join(problems)))
+
+
 def report_json(report: Report) -> dict:
     return {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

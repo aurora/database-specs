@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-16 - format_version 3 (additive): data types
+
+- New top-level section `types` (README, "Data types"): per engine `{complete, versions, types}`. Each type has `name`,
+  `category` (fixed list in `schemas/types.schema.json`; a new value later is breaking), optional `params`
+  (`{name, kind, required?, brackets?}`, kinds length / precision / scale / fsp / values / dimensions) and
+  `params_after_word`, `docs`, optional `description`, `internal`, `notes`, and `spellings`:
+  `{name, column, cast?, strict?, reported}`. `column`, `cast` (only for engines with CAST) and `strict` (SQLite) are
+  lists of ranges `{since?, until?}`, an empty list meaning never on a tested version; `reported` is a list of
+  `{value, versions: [ranges]}` (MySQL GEOMETRYCOLLECTION is geometrycollection before 8.0, geomcollection since).
+  Versions older than the first of `versions` are unknown. A consumer that ignores the section answers as before.
+
 ### 2026-12-16 - format_version 3 (additive): token classes
 
 - README, "Highlighting": a fixed list of token classes (`keyword.reserved`, `keyword.nonreserved`, `type`, `function`,

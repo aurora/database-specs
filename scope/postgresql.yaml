@@ -241,7 +241,7 @@ rules:
             "sql:opt_type_modifiers: *", "sql:opt_collate: *", "sql:opt_collate_clause: *",
             "type:*", "docs:SQL Commands: CREATE TABLE", "docs:SQL Commands: CREATE TABLE AS", "docs:SQL Commands: SELECT INTO"]
     status: covered
-    specs: ["syntax:ddl.create-table"]
+    specs: ["syntax:ddl.create-table", "types:postgresql"]
   - match: ["sql:CreateForeignTableStmt: *", "sql:AlterForeignTableStmt: *", "sql:ImportForeignSchemaStmt: *", "sql:import_qualification*",
             "sql:RenameStmt: ALTER FOREIGN TABLE *", "docs:SQL Commands: *FOREIGN TABLE", "docs:SQL Commands: IMPORT FOREIGN SCHEMA"]
     status: open

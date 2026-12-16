@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: postgresql
+engine: postgresql
+notes:
+  - "Every built-in type of pg_type (base, range and multirange types of pg_catalog without the array types) as the server names it (format_type), probed in type-lists/postgresql/. Pseudo-types (any, anyelement, record, void, ...) are no column types; a few pass CAST of NULL but hold no values, and the function catalogue names its own generic types. The domains of information_schema (cardinal_number, sql_identifier, ...) are left out."
+  - "Keyword spellings work only unquoted: \"int\" is no type, \"time\" is (also a typname)."
+  - "Every type has an array type (integer[], text[]); arrays are written with [] after any type and not listed separately."
+types:
+  - { name: boolean, aliases: [bool], category: boolean, docs: "https://www.postgresql.org/docs/current/datatype-boolean.html" }
+  - { name: bigint, aliases: [int8], category: integer, docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: double precision, aliases: [float8, float], category: float, params: [{ name: precision, kind: precision }], notes: ["float(p) with p 1 to 24 is real, 25 to 53 double precision; the precision belongs to float only."], docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: integer, aliases: [int, int4], category: integer, docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: money, category: decimal, docs: "https://www.postgresql.org/docs/current/datatype-money.html" }
+  - { name: numeric, aliases: [decimal, dec], category: decimal, params: [{ name: precision, kind: precision }, { name: scale, kind: scale }], docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: oid, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: real, aliases: [float4], category: float, docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: regclass, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regcollation, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regconfig, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regdictionary, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regnamespace, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regoper, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regoperator, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regproc, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regprocedure, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regrole, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: regtype, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: smallint, aliases: [int2], category: integer, docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: bit, category: bit, params: [{ name: length, kind: length }], notes: ["Without a length: bit(1)."], docs: "https://www.postgresql.org/docs/current/datatype-bit.html" }
+  - { name: bit varying, aliases: [varbit], category: bit, params: [{ name: length, kind: length }], docs: "https://www.postgresql.org/docs/current/datatype-bit.html" }
+  - { name: abstime, category: date-time, notes: ["Removed in PostgreSQL 12."], docs: "https://www.postgresql.org/docs/11/datatype-datetime.html" }
+  - { name: date, category: date-time, docs: "https://www.postgresql.org/docs/current/datatype-datetime.html" }
+  - { name: time with time zone, params_after_word: 1, aliases: [timetz], category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://www.postgresql.org/docs/current/datatype-datetime.html" }
+  - { name: time without time zone, params_after_word: 1, aliases: [time], category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://www.postgresql.org/docs/current/datatype-datetime.html" }
+  - { name: timestamp with time zone, params_after_word: 1, aliases: [timestamptz], category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://www.postgresql.org/docs/current/datatype-datetime.html" }
+  - { name: timestamp without time zone, params_after_word: 1, aliases: [timestamp], category: date-time, params: [{ name: fsp, kind: fsp }], docs: "https://www.postgresql.org/docs/current/datatype-datetime.html" }
+  - { name: interval, category: date-time, params: [{ name: fsp, kind: fsp }], notes: ["Optional fields restrict it: interval year, month, day, hour, minute, second, year to month, day to hour / minute / second, hour to minute / second, minute to second; the precision follows the fields (interval day to second(3)) or the name (interval(3))."], docs: "https://www.postgresql.org/docs/current/datatype-datetime.html" }
+  - { name: reltime, category: date-time, notes: ["Removed in PostgreSQL 12."], docs: "https://www.postgresql.org/docs/11/datatype-datetime.html" }
+  - { name: tinterval, category: date-time, notes: ["Removed in PostgreSQL 12."], docs: "https://www.postgresql.org/docs/11/datatype-datetime.html" }
+  - { name: character, aliases: [char, bpchar, nchar, national character, national char], category: string, params: [{ name: length, kind: length }], notes: ["Without a length, character / char / nchar are character(1); bpchar has no length limit."], docs: "https://www.postgresql.org/docs/current/datatype-character.html" }
+  - { name: character varying, aliases: [varchar, char varying, nchar varying, national character varying, national char varying], category: string, params: [{ name: length, kind: length }], docs: "https://www.postgresql.org/docs/current/datatype-character.html" }
+  - { name: name, category: string, docs: "https://www.postgresql.org/docs/current/datatype-character.html" }
+  - { name: text, category: string, docs: "https://www.postgresql.org/docs/current/datatype-character.html" }
+  - { name: aclitem, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: bytea, category: binary, docs: "https://www.postgresql.org/docs/current/datatype-binary.html" }
+  - { name: cid, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: gtsvector, category: text-search, internal: true, docs: "https://www.postgresql.org/docs/current/datatype-textsearch.html" }
+  - { name: json, category: json, docs: "https://www.postgresql.org/docs/current/datatype-json.html" }
+  - { name: jsonb, category: json, docs: "https://www.postgresql.org/docs/current/datatype-json.html" }
+  - { name: jsonpath, category: json, docs: "https://www.postgresql.org/docs/current/datatype-json.html" }
+  - { name: macaddr, category: network, docs: "https://www.postgresql.org/docs/current/datatype-net-types.html" }
+  - { name: macaddr8, category: network, docs: "https://www.postgresql.org/docs/current/datatype-net-types.html" }
+  - { name: pg_lsn, category: other, docs: "https://www.postgresql.org/docs/current/datatype-pg-lsn.html" }
+  - { name: pg_snapshot, category: other, docs: "https://www.postgresql.org/docs/current/functions-info.html" }
+  - { name: refcursor, category: other, docs: "https://www.postgresql.org/docs/current/plpgsql-cursors.html" }
+  - { name: smgr, category: other, internal: true, notes: ["Removed in PostgreSQL 12."], docs: "https://www.postgresql.org/docs/11/datatype.html" }
+  - { name: tid, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: tsquery, category: text-search, docs: "https://www.postgresql.org/docs/current/datatype-textsearch.html" }
+  - { name: tsvector, category: text-search, docs: "https://www.postgresql.org/docs/current/datatype-textsearch.html" }
+  - { name: txid_snapshot, category: other, docs: "https://www.postgresql.org/docs/current/functions-info.html" }
+  - { name: uuid, category: uuid, docs: "https://www.postgresql.org/docs/current/datatype-uuid.html" }
+  - { name: xid, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: xid8, category: other, docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: xml, category: xml, docs: "https://www.postgresql.org/docs/current/datatype-xml.html" }
+  - { name: cidr, category: network, docs: "https://www.postgresql.org/docs/current/datatype-net-types.html" }
+  - { name: inet, category: network, docs: "https://www.postgresql.org/docs/current/datatype-net-types.html" }
+  - { name: box, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: circle, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: line, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: lseg, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: path, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: point, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: polygon, category: spatial, docs: "https://www.postgresql.org/docs/current/datatype-geometric.html" }
+  - { name: datemultirange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: daterange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: int4multirange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: int4range, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: int8multirange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: int8range, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: nummultirange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: numrange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: tsmultirange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: tsrange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: tstzmultirange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: tstzrange, category: range, docs: "https://www.postgresql.org/docs/current/rangetypes.html" }
+  - { name: '"char"', category: string, docs: "https://www.postgresql.org/docs/current/datatype-character.html" }
+  - { name: pg_brin_bloom_summary, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: pg_brin_minmax_multi_summary, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: pg_dependencies, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: pg_mcv_list, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: pg_ndistinct, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: pg_node_tree, category: other, internal: true, docs: "https://www.postgresql.org/docs/current/datatype.html" }
+  - { name: int2vector, category: other, internal: true, description: "An array of smallint used by the system catalogues.", docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: oidvector, category: other, internal: true, description: "An array of oid used by the system catalogues.", docs: "https://www.postgresql.org/docs/current/datatype-oid.html" }
+  - { name: serial, aliases: [serial4], category: integer, description: "Column shorthand, not a type: integer NOT NULL with a sequence as default (not in CAST).", docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: bigserial, aliases: [serial8], category: integer, description: "Column shorthand, not a type: bigint NOT NULL with a sequence as default (not in CAST).", docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }
+  - { name: smallserial, aliases: [serial2], category: integer, description: "Column shorthand, not a type: smallint NOT NULL with a sequence as default (not in CAST).", docs: "https://www.postgresql.org/docs/current/datatype-numeric.html" }

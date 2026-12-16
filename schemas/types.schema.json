@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/types.schema.json",
+  "title": "Data type catalogue of an engine",
+  "description": "The built-in data types of an engine (README, 'Data types'): one entry per type with its other spellings. Which spellings a version accepts, and the type the server reports for them, comes from the generated lists in type-lists/<engine>/; validate keeps both in step.",
+  "type": "object",
+  "required": ["id", "engine", "types"],
+  "additionalProperties": false,
+  "$defs": {
+    "category": {
+      "enum": ["integer", "decimal", "float", "string", "binary", "bit", "boolean", "date-time", "json", "xml", "spatial",
+               "network", "uuid", "range", "text-search", "vector", "enum", "other"]
+    }
+  },
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/engineId" },
+    "engine": { "$ref": "common.schema.json#/$defs/engineId" },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" },
+    "types": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "category", "docs"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "description": "The name as the documentation writes it; probed as written." },
+          "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other spellings of the same base type (the server reports the same name for all); defaults such as the length of a bare spelling or the character set may differ (notes)." },
+          "category": { "$ref": "#/$defs/category" },
+          "params": {
+            "type": "array",
+            "description": "Parameters in parentheses after the name (after word params_after_word of the name), in order.",
+            "items": {
+              "type": "object",
+              "required": ["name", "kind"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "kind": { "enum": ["length", "precision", "scale", "fsp", "values", "dimensions"] },
+                "required": { "type": "boolean" },
+                "brackets": { "type": "boolean", "description": "Written in square brackets (Sphinx int[N]) instead of parentheses." },
+                "notes": { "$ref": "common.schema.json#/$defs/notes" }
+              }
+            }
+          },
+          "params_after_word": { "type": "integer", "minimum": 1, "description": "The parameters follow this many words of the name, not the whole name (PostgreSQL time(3) with time zone); aliases take them at the end." },
+          "internal": { "type": "boolean", "description": "Not documented for users (PostgreSQL catalogue types); completion hides it, highlighting knows it." },
+          "description": { "type": "string", "description": "One sentence in the project's own words." },
+          "docs": { "type": "string", "format": "uri" },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" }
+        }
+      }
+    }
+  }
+}

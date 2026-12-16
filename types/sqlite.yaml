@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schemas/types.schema.json
+id: sqlite
+engine: sqlite
+notes:
+  - "Any word sequence is a valid column type: its affinity follows from the name (INT in it: INTEGER; CHAR, CLOB or TEXT: TEXT; BLOB or none: BLOB; REAL, FLOA or DOUB: REAL; otherwise NUMERIC). Listed are the names the documentation uses; type-lists/sqlite/ reports the affinity each gives (CAST applies it) and whether a STRICT table accepts it (3.37+: INT, INTEGER, REAL, TEXT, BLOB, ANY)."
+types:
+  - { name: INTEGER, aliases: [INT, TINYINT, SMALLINT, MEDIUMINT, BIGINT, UNSIGNED BIG INT, INT2, INT8], category: integer, docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: REAL, aliases: [DOUBLE, DOUBLE PRECISION, FLOAT], category: float, docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: NUMERIC, aliases: [DECIMAL], category: decimal, params: [{ name: precision, kind: precision }, { name: scale, kind: scale }], notes: ["Precision and scale are ignored."], docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: TEXT, aliases: [CHARACTER, VARCHAR, VARYING CHARACTER, NCHAR, NATIVE CHARACTER, NVARCHAR, CLOB], category: string, params: [{ name: length, kind: length }], notes: ["The length is ignored in ordinary tables; a STRICT table takes no parameters (TEXT(10) is an error there)."], docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: BLOB, category: binary, docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: BOOLEAN, category: boolean, description: "NUMERIC affinity; true and false are the integers 1 and 0.", docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: DATE, category: date-time, description: "NUMERIC affinity; dates are stored as text, real or integer values for the date and time functions.", docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: DATETIME, category: date-time, description: "NUMERIC affinity, as DATE.", docs: "https://www.sqlite.org/datatype3.html" }
+  - { name: ANY, category: other, description: "In a STRICT table: a column without affinity that keeps any value as given; elsewhere a name with NUMERIC affinity.", docs: "https://www.sqlite.org/stricttables.html" }

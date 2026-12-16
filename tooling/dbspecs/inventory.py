@@ -1059,5 +1059,6 @@ def spec_applies(specs, ref: str, engine: str) -> str | None:
         "query": lambda d: any(v["engine"] == engine for v in d["variants"]) or engine in d.get("not_applicable", {}),
         "lexical": lambda d: specs.get("engine", engine)["lexical"] == sid,
         "engine": lambda d: sid == engine,
+        "types": lambda d: sid == engine,
     }[kind]
     return None if present(doc) else f"{kind} '{sid}' says nothing about {engine}"

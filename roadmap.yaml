@@ -145,22 +145,17 @@ items:
       - "The expected units should also state complete / unfinished tail and statement / client command, and the settings in force at a unit's start (a split.schema.json change, docs/design/2026-12-13-lexical-data-for-editors.md)."
       - "Done 2026-12-14: the unfinished tail (complete: false, README 'Lexing and splitting'), quoting / block cases for SQLite and SQL Server, an unfinished tail for every engine, and dist/fixtures.json (the cases as consumer fixtures). Client-command units followed on 2026-12-15 (lexical client_commands). Setting-change units followed on 2026-12-15 (lexical setting_changes). Left: more executable-comment cases."
   # Step 2: highlighting
-  - id: lexical.data-types
-    kind: lexical
-    title: Data types per engine and version (names, aliases, parameters such as length / precision, category, documentation link)
-    priority: high
-    notes: ["libdbspec steps 2 and 2a (highlighting, completion after CREATE TABLE / CAST). Same catalogue format as lexical.functions: docs/design/2026-12-13-function-and-type-catalogue.md. Sources: inventory type items (pg_type, sys.types), the grammars' type productions; checked with CREATE TABLE / CAST on the servers. Gives the highlight class `type` (README, 'Highlighting'): extend tests/highlight with type names then."]
   - id: lexical.highlight-context
     kind: lexical
     title: Context rules for highlighting where the lexer alone cannot decide (non-reserved word before '(' is a function, keyword after '.' is a name, LIMIT as a column name)
     priority: medium
-    notes: ["libdbspec step 2: rules as data, applied by generic code over tokens; shares the rule format with lexical.completion-context (docs/design/2026-12-13-context-rules.md). Refines the classes of README 'Highlighting' (keyword.* / identifier to identifier / function); the corpus in tests/highlight records the classes without context today and gets the refined ones with it."]
+    notes: ["libdbspec step 2: rules as data, applied by generic code over tokens; shares the rule format with lexical.completion-context (docs/design/2026-12-13-context-rules.md). Refines the classes of README 'Highlighting' (keyword.* / identifier to identifier / function / type: a spelling of README 'Data types' at a type position, after AS in CAST, after the column name in CREATE TABLE / ALTER TABLE, after :: in PostgreSQL); the corpus in tests/highlight records the classes without context today and gets the refined ones with it."]
   # Step 2a: code completion, level 1 (libdbspec ADR-0004)
   - id: lexical.completion-context
     kind: lexical
     title: Completion context rules (which keywords open a table / column / function / type / new-alias slot, how relations, aliases and CTEs come into scope, where function arguments are)
     priority: medium
-    notes: ["libdbspec step 2a, ADR-0004 level 1: the library answers the slots and relations in scope at an offset, the client fills in names from its schema cache. Needs lexical.functions and lexical.data-types for the candidates. A rule format and a scope question: docs/design/2026-12-13-context-rules.md."]
+    notes: ["libdbspec step 2a, ADR-0004 level 1: the library answers the slots and relations in scope at an offset, the client fills in names from its schema cache. Needs lexical.functions and the data types (README, 'Data types') for the candidates. A rule format and a scope question: docs/design/2026-12-13-context-rules.md."]
   - id: lexical.completion-corpus
     kind: lexical
     title: Corpus of cursor positions with the expected completion answer (slots, qualifier, relations in scope, replace range, signature help)
@@ -206,7 +201,7 @@ items:
     priority: high
     notes:
       - "Manticore: the func: inventory items (function table g_dFuncs in src/sphinxexpr.cpp) are the complete name list; the Functions pages miss some (DATABASE, CURRENT_USER, VERSION, RANKFACTORS). MADD / MUL3 work but are undocumented helpers."
-      - "libdbspec steps 2 and 2a (highlighting, completion, signature help; raised to high for it): beyond names, each function needs its signatures (parameters, optional and variadic ones, return type), its kind (scalar / aggregate / window), a documentation link and a short description in the project's own words, never copied from the manuals. Same catalogue as lexical.data-types: docs/design/2026-12-13-function-and-type-catalogue.md."
+      - "libdbspec steps 2 and 2a (highlighting, completion, signature help; raised to high for it): beyond names, each function needs its signatures (parameters, optional and variadic ones, return type), its kind (scalar / aggregate / window), a documentation link and a short description in the project's own words, never copied from the manuals. Same catalogue approach as the data types (README, 'Data types', types/ + type-lists/): docs/design/2026-12-13-function-and-type-catalogue.md."
   - id: lexical.system-objects
     kind: lexical
     title: Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete)

@@ -3,8 +3,8 @@ id: mariadb-literals
 description: Strings with every prefix, numbers of every kind, quoted and unquoted names, keywords.
 engines: [mariadb]
 script: |
-  SELECT 'it''s', "dq", N'nat', X'4D', B'101', _utf8mb4'intro', 0x4D, 0b101, 42, 1.5e3, .5 AS `col``x`, t.status, 3 AS account, 4 AS array
-  FROM (SELECT 1 AS status) AS t WHERE t.status IN (1, 2);
+  SELECT 'it''s', "dq", N'nat', X'4D', B'101', _utf8mb4'intro', 0x4D, 0b101, 42, 1.5e3, .5 AS `col``x`, t.status, account, array
+  FROM (SELECT 1 AS status, 3 AS account, 4 AS array) AS t WHERE t.status IN (1, 2);
 tokens:
   - ["SELECT", keyword.reserved]
   - ["'it''s'", string]
@@ -35,6 +35,16 @@ tokens:
   - [".", punctuation]
   - ["status", identifier]
   - [",", punctuation]
+  - { text: "account", class: identifier, by_version: [{ since: "10.4", class: keyword.nonreserved }] }
+  - [",", punctuation]
+  - { text: "array", class: identifier, by_version: [{ since: "12.3", class: keyword.nonreserved }] }
+  - ["FROM", keyword.reserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["status", identifier]
+  - [",", punctuation]
   - ["3", number]
   - ["AS", keyword.reserved]
   - ["account", identifier]
@@ -42,12 +52,6 @@ tokens:
   - ["4", number]
   - ["AS", keyword.reserved]
   - ["array", identifier]
-  - ["FROM", keyword.reserved]
-  - ["(", punctuation]
-  - ["SELECT", keyword.reserved]
-  - ["1", number]
-  - ["AS", keyword.reserved]
-  - ["status", identifier]
   - [")", punctuation]
   - ["AS", keyword.reserved]
   - ["t", identifier]

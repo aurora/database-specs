@@ -1,20 +1,30 @@
 # yaml-language-server: $schema=../schemas/context.schema.json
 id: tsql
 dialect: tsql
-notes: ["DECLARE @v type (a type position) needs a syntax spec for DECLARE first: rule words must occur in the dialect's grammars."]
+notes: ["The keyword list of SQL Server has reserved words only, so a name is identifier anyway: the names rules only keep a name directly before '(' from becoming a function (INSERT INTO t(a)), and there is no qualifier rule."]
 highlight:
-  qualifier: "."
   call: "("
-  name_lists: true
-  names_after: [[FROM], [JOIN], [INTO], [UPDATE], [TABLE], [REFERENCES], [AS], [VIEW], [INDEX, $name, "ON"]]
+  names_after:
+    - [INTO]
+    - [REFERENCES]
+    - [AS]
+    - [VIEW]
+    - [INDEX, $name, "ON"]
+    - [WITH, $name, "("]
   name_skip: [[IF, EXISTS]]
+  not_names: [CASCADE, SET, "NO"]
+  type_after:
+    - { after: [$variable] }
+    - { after: [$variable, AS] }
   types_in_calls:
     - { function: CAST, after: [AS] }
     - { function: TRY_CAST, after: [AS] }
+    - { function: PARSE, after: [AS] }
+    - { function: TRY_PARSE, after: [AS] }
     - { function: CONVERT, argument: 1 }
     - { function: TRY_CONVERT, argument: 1 }
   column_lists: [[CREATE, TABLE]]
   definition_after:
     - { after: [ADD], in: [[ALTER, TABLE]] }
     - { after: [ALTER, COLUMN], in: [[ALTER, TABLE]] }
-  not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, INDEX, DEFAULT]
+  not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, INDEX, DEFAULT, PERIOD]

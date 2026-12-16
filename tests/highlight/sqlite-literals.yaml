@@ -3,8 +3,8 @@ id: sqlite-literals
 description: Strings and blobs, the three name quotes, numbers, comments, keywords whose class changed between versions.
 engines: [sqlite]
 script: |
-  SELECT 'it''s', X'1F', 0x1F, 42, 1.5e3, .5 AS "a""b", 1 AS [br], 2 AS `bt`, 3 AS nulls, 4 AS materialized -- line
-  /* block */;
+  SELECT 'it''s', X'1F', 0x1F, 42, 1.5e3, .5 AS "a""b", 1 AS [br], 2 AS `bt`, nulls, materialized -- line
+  /* block */ FROM (SELECT 3 AS nulls, 4 AS materialized);
 tokens:
   - ["SELECT", keyword.reserved]
   - ["'it''s'", string]
@@ -29,13 +29,20 @@ tokens:
   - ["AS", keyword.reserved]
   - ["`bt`", identifier.quoted]
   - [",", punctuation]
+  - { text: "nulls", class: identifier, by_version: [{ since: "3.34", class: keyword.nonreserved }] }
+  - [",", punctuation]
+  - { text: "materialized", class: identifier, by_version: [{ since: "3.40", class: keyword.nonreserved }] }
+  - ["-- line", comment.line]
+  - ["/* block */", comment.block]
+  - ["FROM", keyword.reserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
   - ["3", number]
   - ["AS", keyword.reserved]
   - ["nulls", identifier]
   - [",", punctuation]
   - ["4", number]
   - ["AS", keyword.reserved]
-  - ["materialized", identifier]
-  - ["-- line", comment.line]
-  - ["/* block */", comment.block]
+  - { text: "materialized", class: identifier, by_version: [{ since: "3.40", class: keyword.nonreserved }] }
+  - [")", punctuation]
   - [";", punctuation]

@@ -1,9 +1,8 @@
 # yaml-language-server: $schema=../schemas/context.schema.json
 id: sphinx
 dialect: sphinx
+notes: ["Sphinx 3 has a reserved-word list only, so a name is identifier anyway; Sphinx 2 has no CREATE TABLE. The names rule only keeps a name directly before '(' from becoming a function (INSERT INTO t(a))."]
 highlight:
-  qualifier: "."
   call: "("
-  name_lists: true
-  names_after: [[FROM], [INTO], [AS]]
+  names_after: [[INTO]]
   column_lists: [[CREATE, TABLE]]

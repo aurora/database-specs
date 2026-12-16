@@ -3,18 +3,35 @@ id: postgresql
 dialect: postgresql
 highlight:
   qualifier: "."
+  qualifier_reserved: true
   call: "("
   name_lists: true
-  names_after: [[FROM], [JOIN], [INTO], [UPDATE], [TABLE], [REFERENCES], [AS], [VIEW], [SCHEMA], [INDEX, $name, "ON"]]
-  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS], [ONLY]]
+  names_after:
+    - { after: [FROM], calls: true }
+    - { after: [JOIN], calls: true }
+    - [INTO]
+    - { after: [UPDATE], unless_after: ["ON", FOR, DO, THEN, KEY, AFTER, BEFORE, OF] }
+    - [TABLE]
+    - [REFERENCES]
+    - [AS]
+    - [VIEW]
+    - [SCHEMA]
+    - [INDEX, $name, "ON"]
+    - [WITH, $name, "("]
+    - [WITH, RECURSIVE, $name, "("]
+  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS], [ONLY], [TEMPORARY], [TEMP], [UNLOGGED]]
+  not_names: [IDENTITY, ENUM, RANGE, MATERIALIZED, EXECUTE, OPERATOR, STDIN, STDOUT, PROGRAM, CASCADE, RESTRICT, SET, "NO", NOWAIT, SKIP, OF, LATERAL]
   type_after:
-    - { after: ["::"] }
+    - { after: ["::"], usage: cast }
     - { after: [ALTER, COLUMN, $name, TYPE], in: [[ALTER, TABLE]] }
     - { after: [ALTER, COLUMN, $name, SET, DATA, TYPE], in: [[ALTER, TABLE]] }
+    - { after: [ALTER, $name, TYPE], in: [[ALTER, TABLE]] }
+    - { after: [ALTER, $name, SET, DATA, TYPE], in: [[ALTER, TABLE]] }
   types_in_calls:
     - { function: CAST, after: [AS] }
+    - { function: XMLSERIALIZE, after: [AS] }
   column_lists: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, TEMP, TABLE], [CREATE, UNLOGGED, TABLE]]
   definition_after:
     - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }
     - { after: [ADD], in: [[ALTER, TABLE]] }
-  not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, EXCLUDE, LIKE, COLUMN]
+  not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, EXCLUDE, LIKE, COLUMN, GENERATED]

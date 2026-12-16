@@ -1,24 +1,35 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: sqlserver-context
 description: >
-  Context rules: names after FROM, JOIN, INTO, UPDATE, TABLE, REFERENCES, AS, VIEW and CREATE INDEX ... ON, qualified
-  names, function calls, data types in column definitions, in ALTER TABLE ADD / ALTER COLUMN and in CAST, TRY_CAST,
-  CONVERT and TRY_CONVERT.
+  Context rules: names directly before '(' after INTO, REFERENCES, AS, VIEW, CREATE INDEX ... ON and WITH stay names,
+  calls (also qualified), data types after a variable (DECLARE, AS), in column definitions (also in a batch without
+  ';'), in ALTER TABLE ADD / ALTER COLUMN and in CAST, TRY_CAST, PARSE, TRY_PARSE, CONVERT and TRY_CONVERT.
 engines: [sqlserver]
-cleanup: { sqlserver: ["DROP VIEW IF EXISTS status_view", "DROP TABLE IF EXISTS status_log", "DROP TABLE IF EXISTS status"] }
+cleanup: { sqlserver: ["DROP VIEW IF EXISTS cv", "DROP VIEW IF EXISTS status_view", "DROP TABLE IF EXISTS status_log", "DROP TABLE IF EXISTS status", "DROP TABLE IF EXISTS t2"] }
 script: |
   CREATE TABLE status (id int PRIMARY KEY, name varchar(10), comment nvarchar(max), CONSTRAINT u UNIQUE (name));
   ALTER TABLE status ADD level int;
   ALTER TABLE status ALTER COLUMN name varchar(20);
-  CREATE INDEX idx ON status (name);
-  CREATE TABLE status_log (id int REFERENCES status (id));
+  CREATE INDEX idx ON status(name);
+  CREATE TABLE status_log (id int REFERENCES status(id));
   GO
   CREATE VIEW status_view AS SELECT s.name, COUNT(*) AS count FROM status AS s JOIN status_log AS l ON s.id = l.id GROUP BY s.name;
   GO
-  INSERT INTO status (id, name) VALUES (1, CAST('a' AS varchar(10)));
-  UPDATE status SET level = TRY_CAST('1' AS int) WHERE id = CONVERT(int, '1') AND level = TRY_CONVERT(bigint, '1');
+  CREATE VIEW cv(a) AS SELECT 1 AS a;
+  GO
+  DECLARE @v varchar(10) = 'a';
+  DECLARE @w AS int = 1;
+  INSERT INTO status(id, name) VALUES (1, CAST(@v AS varchar(10)));
+  UPDATE status SET name = CAST('b' AS varchar(10)), level = TRY_CAST('1' AS int) WHERE id = CONVERT(int, '1') AND level = TRY_CONVERT(bigint, '1') AND id = PARSE('1' AS int) AND id = TRY_PARSE('1' AS int);
+  WITH c(n) AS (SELECT 1) SELECT n, v.a, dbo.f FROM c, (VALUES (1)) AS v(a), (SELECT 1 AS f) AS dbo;
+  GO
+  SET NOCOUNT ON
+  CREATE TABLE t2 (a varchar(10), b date)
+  ALTER TABLE t2 ADD c varchar(20)
+  GO
+  DROP VIEW cv;
   DROP VIEW status_view;
-  DROP TABLE IF EXISTS status_log, status;
+  DROP TABLE IF EXISTS status_log, status, t2;
 tokens:
   - ["CREATE", keyword.reserved]
   - ["TABLE", keyword.reserved]
@@ -128,6 +139,35 @@ tokens:
   - ["name", identifier]
   - [";", punctuation]
   - ["GO", client-command]
+  - ["CREATE", keyword.reserved]
+  - ["VIEW", keyword.reserved]
+  - ["cv", identifier]
+  - ["(", punctuation]
+  - ["a", identifier]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]
+  - ["GO", client-command]
+  - ["DECLARE", keyword.reserved]
+  - ["@v", variable]
+  - ["varchar", type]
+  - ["(", punctuation]
+  - ["10", number]
+  - [")", punctuation]
+  - ["=", operator]
+  - ["'a'", string]
+  - [";", punctuation]
+  - ["DECLARE", keyword.reserved]
+  - ["@w", variable]
+  - ["AS", keyword.reserved]
+  - ["int", type]
+  - ["=", operator]
+  - ["1", number]
+  - [";", punctuation]
   - ["INSERT", keyword.reserved]
   - ["INTO", keyword.reserved]
   - ["status", identifier]
@@ -142,7 +182,7 @@ tokens:
   - [",", punctuation]
   - ["CAST", function]
   - ["(", punctuation]
-  - ["'a'", string]
+  - ["@v", variable]
   - ["AS", keyword.reserved]
   - ["varchar", type]
   - ["(", punctuation]
@@ -154,6 +194,18 @@ tokens:
   - ["UPDATE", keyword.reserved]
   - ["status", identifier]
   - ["SET", keyword.reserved]
+  - ["name", identifier]
+  - ["=", operator]
+  - ["CAST", function]
+  - ["(", punctuation]
+  - ["'b'", string]
+  - ["AS", keyword.reserved]
+  - ["varchar", type]
+  - ["(", punctuation]
+  - ["10", number]
+  - [")", punctuation]
+  - [")", punctuation]
+  - [",", punctuation]
   - ["level", identifier]
   - ["=", operator]
   - ["TRY_CAST", function]
@@ -180,6 +232,99 @@ tokens:
   - [",", punctuation]
   - ["'1'", string]
   - [")", punctuation]
+  - ["AND", keyword.reserved]
+  - ["id", identifier]
+  - ["=", operator]
+  - ["PARSE", function]
+  - ["(", punctuation]
+  - ["'1'", string]
+  - ["AS", keyword.reserved]
+  - ["int", type]
+  - [")", punctuation]
+  - ["AND", keyword.reserved]
+  - ["id", identifier]
+  - ["=", operator]
+  - ["TRY_PARSE", function]
+  - ["(", punctuation]
+  - ["'1'", string]
+  - ["AS", keyword.reserved]
+  - ["int", type]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["WITH", keyword.reserved]
+  - ["c", identifier]
+  - ["(", punctuation]
+  - ["n", identifier]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - [")", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["n", identifier]
+  - [",", punctuation]
+  - ["v", identifier]
+  - [".", punctuation]
+  - ["a", identifier]
+  - [",", punctuation]
+  - ["dbo", identifier]
+  - [".", punctuation]
+  - ["f", identifier]
+  - ["FROM", keyword.reserved]
+  - ["c", identifier]
+  - [",", punctuation]
+  - ["(", punctuation]
+  - ["VALUES", keyword.reserved]
+  - ["(", punctuation]
+  - ["1", number]
+  - [")", punctuation]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["v", identifier]
+  - ["(", punctuation]
+  - ["a", identifier]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["f", identifier]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["dbo", identifier]
+  - [";", punctuation]
+  - ["GO", client-command]
+  - ["SET", keyword.reserved]
+  - ["NOCOUNT", identifier]
+  - ["ON", keyword.reserved]
+  - ["CREATE", keyword.reserved]
+  - ["TABLE", keyword.reserved]
+  - ["t2", identifier]
+  - ["(", punctuation]
+  - ["a", identifier]
+  - ["varchar", type]
+  - ["(", punctuation]
+  - ["10", number]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["b", identifier]
+  - ["date", type]
+  - [")", punctuation]
+  - ["ALTER", keyword.reserved]
+  - ["TABLE", keyword.reserved]
+  - ["t2", identifier]
+  - ["ADD", keyword.reserved]
+  - ["c", identifier]
+  - ["varchar", type]
+  - ["(", punctuation]
+  - ["20", number]
+  - [")", punctuation]
+  - ["GO", client-command]
+  - ["DROP", keyword.reserved]
+  - ["VIEW", keyword.reserved]
+  - ["cv", identifier]
   - [";", punctuation]
   - ["DROP", keyword.reserved]
   - ["VIEW", keyword.reserved]
@@ -192,4 +337,6 @@ tokens:
   - ["status_log", identifier]
   - [",", punctuation]
   - ["status", identifier]
+  - [",", punctuation]
+  - ["t2", identifier]
   - [";", punctuation]

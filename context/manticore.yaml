@@ -5,7 +5,7 @@ highlight:
   qualifier: "."
   call: "("
   name_lists: true
-  names_after: [[FROM], [INTO], [TABLE], [AS]]
+  names_after: [{ after: [FROM], calls: true }, [INTO], [TABLE], [AS]]
   name_skip: [[IF, NOT, EXISTS], [IF, EXISTS]]
   column_lists: [[CREATE, TABLE]]
   definition_after:

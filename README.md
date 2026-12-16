@@ -227,25 +227,38 @@ not make a word `type`. Without the context rules no token gets these classes, a
 **Context rules** (`context/<dialect>.yaml`, `schemas/context.schema.json`, reference `tooling/dbspecs/context.py`).
 They refine the classes above where the position decides, over the tokens of each statement (split at terminators,
 batch separators and client commands; comments skipped). A sequence is a list of words (ignoring case), literal tokens
-(`::`, `(`), `$name` (a name, qualified with `.`) and `$variable`. Applied in this order, a token decided by an earlier
-step keeps its class:
+(`::`, `(`), `$name` (a name, qualified with the `qualifier`) and `$variable`; every `$name` in a matched sequence
+becomes `identifier`. An `in` condition holds where one of its sequences occurs earlier in the same statement (T-SQL
+batches need no `;`). Applied in this order, a token decided by an earlier step keeps its class:
 
-1. Type positions: after a `type_after` sequence (PostgreSQL `::`, `ALTER COLUMN $name TYPE`); inside a call of a
-   `types_in_calls` function after its `after` sequence at the call's level (`CAST(x AS type)`) or at argument number
-   `argument` (T-SQL `CONVERT(type, x)`); in a column definition: each item of the parenthesised list after a
-   `column_lists` statement start and the table name, and after a `definition_after` sequence, is a name followed by a
-   type, unless its first word is in `not_columns`. At a type position the longest spelling of the version's type list
-   (README, "Data types") becomes `type`, also a reserved word (`INT`); anything else keeps its class.
-2. Names: after a `names_after` sequence (and a `name_skip` sequence such as `IF NOT EXISTS`), the name, and with
-   `name_lists` a parenthesised list of plain names right after it (`INSERT INTO t (a, b)`), are `identifier`; so are
-   `$name`s inside the sequences.
-3. A name next to the `qualifier` (`t.col`) is `identifier`.
-4. A word directly followed by the `call` punctuation, without space (`count(`), is `function`.
+1. Type positions: after a `type_after` sequence (PostgreSQL `::`, `ALTER COLUMN $name TYPE`, a T-SQL `$variable`);
+   inside a call of a `types_in_calls` function after its `after` sequence at the call's level (`CAST(x AS type)`) or
+   at argument number `argument` (T-SQL `CONVERT(type, x)`); in a column definition: each item of the parenthesised
+   list after a `column_lists` sequence and the table name, and the text after a `definition_after` sequence, is (after
+   a `name_skip` sequence) a name followed by a type, unless its first word is in `not_columns`. At a type position the
+   longest spelling of the version's type list (README, "Data types": the generated list resolved like the keyword
+   lists; in CAST and after `::` the spellings with `cast: true`, elsewhere those with `column: true`; engines without
+   CAST use the column spellings) becomes `type`, also a reserved word (`INT`). A parenthesised group may follow any
+   word of a multi-word spelling (`timestamp(3) with time zone`). Spellings that are quoted identifiers (`"char"`)
+   never match. Anything else keeps its class.
+2. Names: after a `names_after` sequence (unless it follows a word of its `unless_after`, as in `ON UPDATE`) and a
+   `name_skip` sequence (`IF NOT EXISTS`), the name is `identifier`, unless its first word is in `not_names` (`AS
+   IDENTITY`). With `calls`, a name directly followed by the call parenthesis is left to step 4 (`FROM
+   generate_series(1, 3)`, `EXTRACT(YEAR FROM now())`); otherwise it stays a name (`INSERT INTO t(a)`). With
+   `name_lists`, a parenthesised list of plain names right after the name (`INSERT INTO t (a, b)`) is `identifier` too.
+3. A name next to the `qualifier` (`t.col`) is `identifier`; with `qualifier_reserved` also a reserved word after it
+   (`t.select`, MySQL and PostgreSQL). A word after it directly followed by the call parenthesis is left to step 4
+   (`schema.f(1)`).
+4. A word directly followed by the `call` punctuation, without space (`count(`), is `function`; but a type spelling
+   after a name or variable is the type of a parameter or variable (`a numeric(10,2)`, `@v varchar(10)`): `type`.
 
-Rules change only `keyword.nonreserved` and `identifier` (and reserved words to `type` at a type position). Every rule
-must change a class somewhere in the dialect's corpus, and every word of the rules must occur in a grammar of the
-dialect's engines (`validate`). The rules are approximations: a position no rule covers keeps the lexical class (`SET
-col = ...`, the second table of `FROM a, b`).
+Rules change only `keyword.nonreserved` and `identifier` (and reserved words to `type` at a type position or to
+`identifier` after a `qualifier_reserved` qualifier). `validate` checks that every rule changes a class somewhere in
+the dialect's corpus, or keeps a name from becoming a function (where the keyword list has reserved words only, that
+is all a names rule can do), and that every word that makes a rule apply occurs in a grammar of the dialect's engines
+(function names such as CAST belong to the function catalogue; `not_names` and `unless_after` are not checked). The
+corpus has a negatives case per dialect for positions where a rule must not apply. The rules are approximations: a
+position no rule covers keeps the lexical class (`SET col = ...`, the second table of `FROM a, b`).
 
 **The corpus** (`schemas/highlight.schema.json`): a script, its engines and version range, session settings, and the
 `[text, class]` of every token but whitespace; `by_version` gives the class where it depends on the engine or version

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-context-negatives-12
+description: Where the names rule after AS must not apply - WITH x AS MATERIALIZED (12+).
+engines: [postgresql]
+versions: { postgresql: { since: "12" } }
+script: |
+  WITH x AS MATERIALIZED (SELECT 1 AS a) SELECT a FROM x;
+tokens:
+  - ["WITH", keyword.reserved]
+  - ["x", identifier]
+  - ["AS", keyword.reserved]
+  - ["MATERIALIZED", keyword.nonreserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [")", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["a", identifier]
+  - ["FROM", keyword.reserved]
+  - ["x", identifier]
+  - [";", punctuation]

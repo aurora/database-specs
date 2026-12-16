@@ -5,8 +5,20 @@ highlight:
   qualifier: "."
   call: "("
   name_lists: true
-  names_after: [[FROM], [JOIN], [INTO], [UPDATE], [TABLE], [REFERENCES], [AS], [VIEW], [INDEX, $name, "ON"]]
+  names_after:
+    - { after: [FROM], calls: true }
+    - { after: [JOIN], calls: true }
+    - [INTO]
+    - { after: [UPDATE], unless_after: ["ON", FOR, DO, THEN, KEY, AFTER, BEFORE, OF] }
+    - [TABLE]
+    - [REFERENCES]
+    - [AS]
+    - [VIEW]
+    - [INDEX, $name, "ON"]
+    - [WITH, $name, "("]
+    - [WITH, RECURSIVE, $name, "("]
   name_skip: [[IF, NOT, EXISTS], [IF, EXISTS]]
+  not_names: [MATERIALIZED, CASCADE, RESTRICT, SET, "NO", OF]
   types_in_calls:
     - { function: CAST, after: [AS] }
   column_lists: [[CREATE, TABLE], [CREATE, TEMP, TABLE], [CREATE, TEMPORARY, TABLE]]

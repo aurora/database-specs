@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: sphinx-context
-description: "Context rules (Sphinx 3, which has CREATE TABLE) - names after FROM, INTO and AS, JSON keys after the qualifier dot, function calls, data types in column definitions."
+description: "Context rules (Sphinx 3, which has CREATE TABLE) - the table name before '(' after INTO stays a name, function calls, data types in column definitions."
 engines: [sphinx]
 versions: { sphinx: { since: "3" } }
 cleanup: { sphinx: ["DROP TABLE hl_ctx"] }
 script: |
   CREATE TABLE hl_ctx (id bigint, title field, j json);
-  INSERT INTO hl_ctx (id, title, j) VALUES (1, 'a', '{"a":1}');
+  INSERT INTO hl_ctx(id, title, j) VALUES (1, 'a', '{"a":1}');
   SELECT id, j.a AS a FROM hl_ctx WHERE MATCH('a');
   DROP TABLE hl_ctx;
 tokens:

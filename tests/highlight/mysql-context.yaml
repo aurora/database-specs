@@ -1,36 +1,37 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: mysql-context
 description: >
-  Context rules: names after FROM, JOIN, INTO, UPDATE, TABLE, REFERENCES, AS, VIEW, DATABASE, USE and CREATE INDEX ...
-  ON (non-reserved keywords used as names), qualified names, function calls, data types in column definitions, in
-  ALTER TABLE ADD / MODIFY / CHANGE and in CAST / CONVERT.
+  Context rules: non-reserved keywords as names after FROM, JOIN, INTO, UPDATE, TABLE, REFERENCES, AS, VIEW, DATABASE,
+  USE, CREATE INDEX ... ON and as index names (KEY level(name)), qualified names, function calls, data types in column
+  definitions, in ALTER TABLE ADD / MODIFY / CHANGE and in CAST / CONVERT.
 engines: [mysql]
-cleanup: { mysql: ["DROP DATABASE IF EXISTS hl_ctx"] }
+cleanup: { mysql: ["DROP DATABASE IF EXISTS event"] }
 script: |
-  CREATE DATABASE IF NOT EXISTS hl_ctx;
-  USE hl_ctx;
-  CREATE TABLE IF NOT EXISTS status (id INT PRIMARY KEY, name VARCHAR(10), comment TEXT, KEY k (name));
+  CREATE DATABASE IF NOT EXISTS event;
+  USE event;
+  CREATE TABLE IF NOT EXISTS status (id INT PRIMARY KEY, name VARCHAR(10), comment TEXT, KEY level(name), INDEX action(comment(5)), UNIQUE value(id));
   CREATE TEMPORARY TABLE tmp (value DECIMAL(10, 2));
   ALTER TABLE status ADD COLUMN level INT, ADD flag BOOL, MODIFY COLUMN name VARCHAR(20), MODIFY comment MEDIUMTEXT;
   ALTER TABLE status CHANGE COLUMN flag active TINYINT;
+  ALTER TABLE status CHANGE active enabled BOOL;
   CREATE INDEX idx ON status (name);
-  CREATE TABLE status_log (id INT, FOREIGN KEY (id) REFERENCES status (id));
-  CREATE VIEW status_view AS SELECT s.name, COUNT(*) AS count FROM status AS s JOIN status_log AS l ON s.id = l.id GROUP BY s.name;
+  CREATE TABLE action (id INT, FOREIGN KEY (id) REFERENCES status (id));
+  CREATE VIEW comment AS SELECT s.name, COUNT(*) AS count FROM status AS s JOIN action AS a ON s.id = a.id GROUP BY s.name;
   INSERT INTO status (id, name) VALUES (1, 'a');
   UPDATE status SET level = CAST('1' AS SIGNED) WHERE id = CONVERT('1', UNSIGNED);
-  DROP VIEW status_view;
-  DROP TABLE status_log, status;
-  DROP DATABASE hl_ctx;
+  DROP VIEW comment;
+  DROP TABLE action, status;
+  DROP DATABASE event;
 tokens:
   - ["CREATE", keyword.reserved]
   - ["DATABASE", keyword.reserved]
   - ["IF", keyword.reserved]
   - ["NOT", keyword.reserved]
   - ["EXISTS", keyword.reserved]
-  - ["hl_ctx", identifier]
+  - ["event", identifier]
   - [";", punctuation]
   - ["USE", keyword.reserved]
-  - ["hl_ctx", identifier]
+  - ["event", identifier]
   - [";", punctuation]
   - ["CREATE", keyword.reserved]
   - ["TABLE", keyword.reserved]
@@ -54,9 +55,24 @@ tokens:
   - ["TEXT", type]
   - [",", punctuation]
   - ["KEY", keyword.reserved]
-  - ["k", identifier]
+  - ["level", identifier]
   - ["(", punctuation]
-  - ["name", keyword.nonreserved]
+  - ["name", identifier]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["INDEX", keyword.reserved]
+  - ["action", identifier]
+  - ["(", punctuation]
+  - ["comment", identifier]
+  - ["(", punctuation]
+  - ["5", number]
+  - [")", punctuation]
+  - [")", punctuation]
+  - [",", punctuation]
+  - ["UNIQUE", keyword.reserved]
+  - ["value", identifier]
+  - ["(", punctuation]
+  - ["id", identifier]
   - [")", punctuation]
   - [")", punctuation]
   - [";", punctuation]
@@ -107,6 +123,14 @@ tokens:
   - ["active", identifier]
   - ["TINYINT", type]
   - [";", punctuation]
+  - ["ALTER", keyword.reserved]
+  - ["TABLE", keyword.reserved]
+  - ["status", identifier]
+  - ["CHANGE", keyword.reserved]
+  - ["active", identifier]
+  - ["enabled", identifier]
+  - ["BOOL", type]
+  - [";", punctuation]
   - ["CREATE", keyword.reserved]
   - ["INDEX", keyword.reserved]
   - ["idx", identifier]
@@ -118,7 +142,7 @@ tokens:
   - [";", punctuation]
   - ["CREATE", keyword.reserved]
   - ["TABLE", keyword.reserved]
-  - ["status_log", identifier]
+  - ["action", identifier]
   - ["(", punctuation]
   - ["id", identifier]
   - ["INT", type]
@@ -137,7 +161,7 @@ tokens:
   - [";", punctuation]
   - ["CREATE", keyword.reserved]
   - ["VIEW", keyword.nonreserved]
-  - ["status_view", identifier]
+  - ["comment", identifier]
   - ["AS", keyword.reserved]
   - ["SELECT", keyword.reserved]
   - ["s", identifier]
@@ -155,15 +179,15 @@ tokens:
   - ["AS", keyword.reserved]
   - ["s", identifier]
   - ["JOIN", keyword.reserved]
-  - ["status_log", identifier]
+  - ["action", identifier]
   - ["AS", keyword.reserved]
-  - ["l", identifier]
+  - ["a", identifier]
   - ["ON", keyword.reserved]
   - ["s", identifier]
   - [".", punctuation]
   - ["id", identifier]
   - ["=", operator]
-  - ["l", identifier]
+  - ["a", identifier]
   - [".", punctuation]
   - ["id", identifier]
   - ["GROUP", keyword.reserved]
@@ -210,15 +234,15 @@ tokens:
   - [";", punctuation]
   - ["DROP", keyword.reserved]
   - ["VIEW", keyword.nonreserved]
-  - ["status_view", identifier]
+  - ["comment", identifier]
   - [";", punctuation]
   - ["DROP", keyword.reserved]
   - ["TABLE", keyword.reserved]
-  - ["status_log", identifier]
+  - ["action", identifier]
   - [",", punctuation]
   - ["status", keyword.nonreserved]
   - [";", punctuation]
   - ["DROP", keyword.reserved]
   - ["DATABASE", keyword.reserved]
-  - ["hl_ctx", identifier]
+  - ["event", identifier]
   - [";", punctuation]

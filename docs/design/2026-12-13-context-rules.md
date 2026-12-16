@@ -87,7 +87,8 @@ reference in this dialect) that a client otherwise hard-codes per engine.
 Implemented for highlighting 2026-12-16 (`lexical.highlight-context`): `context/<dialect>.yaml` with a `highlight`
 section (README "Highlighting", "Context rules"); completion (`lexical.completion-context`) adds its own sections to the
 same files. The grammar check covers the rule words; function names (CAST, CONVERT) are left to the function
-catalogue. T-SQL DECLARE @v type waits for a DECLARE syntax spec.
+catalogue. An audit added guards against wrong classes (`not_names`, `unless_after`, calls after FROM and after a
+qualifier, typed parameters) and a negatives case per dialect.
 
 ## Open questions
 

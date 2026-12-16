@@ -3,18 +3,37 @@ id: mariadb
 dialect: mariadb
 highlight:
   qualifier: "."
+  qualifier_reserved: true
   call: "("
   name_lists: true
-  names_after: [[FROM], [JOIN], [INTO], [UPDATE], [TABLE], [REFERENCES], [AS], [VIEW], [DATABASE], [USE], [INDEX, $name, "ON"]]
+  names_after:
+    - { after: [FROM], calls: true }
+    - { after: [JOIN], calls: true }
+    - [INTO]
+    - { after: [UPDATE], unless_after: ["ON", FOR, DO, THEN, KEY, AFTER, BEFORE, OF] }
+    - [TABLE]
+    - [REFERENCES]
+    - [AS]
+    - [VIEW]
+    - [DATABASE]
+    - [USE]
+    - [INDEX, $name, "ON"]
+    - [KEY, $name, "("]
+    - [INDEX, $name, "("]
+    - [UNIQUE, $name, "("]
+    - [WITH, $name, "("]
+    - [WITH, RECURSIVE, $name, "("]
   name_skip: [[IF, NOT, EXISTS], [IF, EXISTS]]
+  not_names: [DUMPFILE, OUTFILE, ENCRYPTION, CASCADE, RESTRICT, SET, "NO", NOWAIT, SKIP, OF]
   types_in_calls:
     - { function: CAST, after: [AS] }
     - { function: CONVERT, argument: 2 }
-  column_lists: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE]]
+  column_lists: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, OR, REPLACE, TABLE], [CREATE, OR, REPLACE, TEMPORARY, TABLE]]
   definition_after:
-    - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }
-    - { after: [ADD], in: [[ALTER, TABLE]] }
-    - { after: [MODIFY, COLUMN], in: [[ALTER, TABLE]] }
-    - { after: [MODIFY], in: [[ALTER, TABLE]] }
-    - { after: [CHANGE, COLUMN, $name], in: [[ALTER, TABLE]] }
-  not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION]
+    - { after: [ADD, COLUMN], in: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, IGNORE, TABLE]] }
+    - { after: [ADD], in: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, IGNORE, TABLE]] }
+    - { after: [MODIFY, COLUMN], in: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, IGNORE, TABLE]] }
+    - { after: [MODIFY], in: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, IGNORE, TABLE]] }
+    - { after: [CHANGE, COLUMN, $name], in: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, IGNORE, TABLE]] }
+    - { after: [CHANGE, $name], in: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, IGNORE, TABLE]] }
+  not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION, PERIOD]

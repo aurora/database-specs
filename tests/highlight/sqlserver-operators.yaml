@@ -10,7 +10,7 @@ script: |
 tokens:
   - ["DECLARE", keyword.reserved]
   - ["@a", variable]
-  - ["int", identifier]
+  - ["int", type]
   - ["=", operator]
   - ["1", number]
   - [";", punctuation]

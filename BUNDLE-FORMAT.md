@@ -28,11 +28,13 @@ files and fields involved), and what a consumer has to do.
 ### 2026-12-16 - format_version 3 (additive): context rules
 
 - New top-level section `context`: per dialect (lexical id) the rules of `context/<dialect>.yaml`
-  (`schemas/context.schema.json`): `highlight` with `qualifier`, `call`, `name_lists`, `names_after`, `name_skip`,
-  `type_after`, `types_in_calls`, `column_lists`, `definition_after`, `not_columns`, applied as README "Highlighting",
+  (`schemas/context.schema.json`): `highlight` with `qualifier`, `qualifier_reserved`, `call`, `name_lists`,
+  `names_after` (a sequence or `{after, unless_after, calls}`), `name_skip`, `not_names`, `type_after` (`{after, in,
+  usage}`), `types_in_calls`, `column_lists`, `definition_after`, `not_columns`, applied as README "Highlighting",
   "Context rules" says. The rule kinds and their order are part of the format: a new kind later is breaking. A consumer
   that ignores the section classifies as before (without `type` / `function`).
-- `dist/fixtures.json` `highlight`: the expected classes now include the context rules.
+- `dist/fixtures.json` `highlight`: the expected classes include the context rules, so a consumer has to implement
+  them to pass these fixtures.
 
 ### 2026-12-16 - format_version 3 (additive): data types
 

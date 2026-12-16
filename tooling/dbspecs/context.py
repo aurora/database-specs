@@ -16,20 +16,25 @@ def rules_for(specs: Specs, engine: str) -> dict | None:
     return specs.docs["context"].get(lexical)
 
 
-def _type_spellings(specs: Specs, engine: str, version: str) -> list[tuple[str, ...]]:
+def _type_spellings(specs: Specs, engine: str, version: str) -> dict[str, list[tuple[str, ...]]]:
+    """The version's type spellings (README, "Data types"; the list resolved like the keyword lists) as word tuples,
+    longest first: those valid as column types and those valid in CAST."""
     from .types import resolve_list
 
     doc = resolve_list(specs, engine, version) if engine in specs.docs["types"] else None
-    if not doc:
-        return []
-    return sorted({tuple(t["name"].upper().split()) for t in doc["types"]}, key=len, reverse=True)
+    out: dict[str, list[tuple[str, ...]]] = {"column": [], "cast": []}
+    for usage in out:
+        found = {tuple(t["name"].upper().split()) for t in (doc or {}).get("types", [])
+                 if t.get(usage, usage == "cast" and t["column"])}  # engines without CAST: column types
+        out[usage] = sorted(found, key=len, reverse=True)
+    return out
 
 
 class _Statement:
     """The significant items (no comments) of one statement, with matching helpers."""
 
-    def __init__(self, items, idx, sql):
-        self.items, self.idx, self.sql = items, idx, sql
+    def __init__(self, items, idx, sql, dot="."):
+        self.items, self.idx, self.sql, self.dot = items, idx, sql, dot
 
     def __len__(self):
         return len(self.idx)
@@ -58,7 +63,7 @@ class _Statement:
         if not self.is_name(p):
             return None
         q = p + 1
-        while q + 1 < len(self) and self.text(q) == "." and self.is_name(q + 1):
+        while q + 1 < len(self) and self.text(q) == self.dot and self.is_name(q + 1):
             q += 2
         return q
 
@@ -96,14 +101,24 @@ class _Statement:
         return p
 
 
+def _names_entry(entry) -> tuple[list, set[str], bool]:
+    """(sequence, words that must not precede it, whether a call may follow the name) of a names_after entry."""
+    if isinstance(entry, list):
+        return entry, set(), False
+    return entry["after"], {w.upper() for w in entry.get("unless_after", [])}, bool(entry.get("calls"))
+
+
 def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set[str]:
     """Refine the classes of `items` (Classified, whitespace left out) in place; returns the labels of the rules that
-    changed a class (for the corpus coverage check)."""
+    changed a class, or kept a name from becoming a function (for the corpus coverage check)."""
     rules = rules_for(specs, engine)
     if not rules:
         return set()
     hl = rules.get("highlight", {})
     types = _type_spellings(specs, engine, version)
+    not_columns = {w.upper() for w in hl.get("not_columns", [])}
+    not_names = {w.upper() for w in hl.get("not_names", [])}
+    paren = hl.get("call")
     fired: set[str] = set()
 
     # statements: split at terminators, batch separators and client commands
@@ -117,46 +132,67 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
     stmts.append(cur)
 
     for idx in stmts:
-        st = _Statement(items, idx, sql)
+        st = _Statement(items, idx, sql, hl.get("qualifier", "."))
         fixed: set[int] = set()  # positions decided by a rule
 
-        def set_class(p, cls, label):
+        def call_follows(p):
+            return (paren and p + 1 < len(st) and st.text(p + 1) == paren
+                    and st.item(p + 1).start == st.item(p).end)
+
+        def set_class(p, cls, label, reserved_too=False):
             it = st.item(p)
             if p in fixed:
                 return
             fixed.add(p)
-            # a type position is decided: a type spelling there is a type even when it is a reserved word (INT)
-            if (it.cls in NAME_CLASSES or (cls == "type" and it.cls == "keyword.reserved")) and it.cls != cls:
+            if (it.cls in NAME_CLASSES or (reserved_too and it.cls == "keyword.reserved")) and it.cls != cls:
                 it.cls = cls
                 fired.add(label)
-            elif it.cls in NAME_CLASSES or it.cls == "identifier.quoted":
-                fired.add(label)
+            elif it.cls in NAME_CLASSES and it.token.kind == "word" and call_follows(p):
+                fired.add(label)  # kept a name from becoming a function (INSERT INTO t(a))
 
-        def mark_name(p, label):
+        def mark_name(p, label, calls=False):
+            """Mark the (qualified) name at p; with calls, its last word stays for the call rule when ( follows."""
+            if st.up(p) in not_names:
+                return p
             q = st.name_end(p)
             if q is None:
                 return p
             for r in range(p, q):
-                if st.is_name(r):
+                if st.is_name(r) and not (calls and r == q - 1 and call_follows(r)):
                     set_class(r, "identifier", label)
             return q
 
-        def mark_type(p, label):
-            """The longest type spelling at p (word tokens) becomes type; True if one matched."""
-            for spelling in types:
-                if all(st.up(p + k) == w for k, w in enumerate(spelling)):
-                    for k in range(len(spelling)):
-                        set_class(p + k, "type", label)
-                    fired.add(label)
+        def mark_type(p, label, usage="column"):
+            """The longest type spelling at p (word tokens; a parenthesised group may follow any word of it, as in
+            time(3) with time zone) becomes type, also a reserved word; True if one matched."""
+            for spelling in types[usage]:
+                pos, q = [], p
+                for k, w in enumerate(spelling):
+                    if k and q < len(st) and st.text(q) == "(":  # parameters inside a multi-word name
+                        depth = 0
+                        while q < len(st):
+                            depth += {"(": 1, ")": -1}.get(st.text(q), 0)
+                            q += 1
+                            if depth == 0:
+                                break
+                    if st.up(q) != w:
+                        break
+                    pos.append(q)
+                    q += 1
+                else:
+                    for r in pos:
+                        set_class(r, "type", label, reserved_too=True)
                     return True
             return False
 
-        def starts(prefixes):
-            return not prefixes or any(st.match(0, s) is not None for s in prefixes)
+        def after_prefix(prefixes, p):
+            """No condition, or one of the statement prefixes occurs at or before p (T-SQL batches need no ;)."""
+            return not prefixes or any(st.match(r, s) is not None for r in range(p + 1) for s in prefixes)
 
         def definition(p, label):
             """A column definition at p: name, then a type."""
-            if st.up(p) in {w.upper() for w in hl.get("not_columns", [])}:
+            p = st.skip(p, hl.get("name_skip"))
+            if st.up(p) in not_columns:
                 return
             q = mark_name(p, label)
             if q != p:
@@ -164,15 +200,13 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
 
         # 1. type positions
         for n, entry in enumerate(hl.get("type_after", [])):
-            if not starts(entry.get("in")):
-                continue
             for p in range(len(st)):
                 names: list[int] = []
                 q = st.match(p, entry["after"], names)
-                if q is not None and q < len(st):
+                if q is not None and q < len(st) and after_prefix(entry.get("in"), p):
                     for r in names:
                         mark_name(r, f"type_after[{n}]")
-                    mark_type(q, f"type_after[{n}]")
+                    mark_type(q, f"type_after[{n}]", entry.get("usage", "column"))
         for n, entry in enumerate(hl.get("types_in_calls", [])):
             for p in range(len(st) - 1):
                 if st.up(p) != entry["function"].upper() or st.text(p + 1) != "(":
@@ -189,56 +223,58 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
                     elif t == "," and depth == 1:
                         arg += 1
                         if entry.get("argument") == arg:
-                            mark_type(q + 1, f"types_in_calls[{n}]")
+                            mark_type(q + 1, f"types_in_calls[{n}]", "cast")
                     elif depth == 1 and "after" in entry and st.match(q, entry["after"]) is not None:
-                        mark_type(st.match(q, entry["after"]), f"types_in_calls[{n}]")
+                        mark_type(st.match(q, entry["after"]), f"types_in_calls[{n}]", "cast")
                     if depth == 1 and q == p + 1 and entry.get("argument") == 1:
-                        mark_type(q + 1, f"types_in_calls[{n}]")
+                        mark_type(q + 1, f"types_in_calls[{n}]", "cast")
                     q += 1
         for n, prefix in enumerate(hl.get("column_lists", [])):
-            q = st.match(0, prefix)
-            if q is None:
-                continue
-            q = st.skip(q, hl.get("name_skip"))
-            q = mark_name(q, f"column_lists[{n}]")
-            if q >= len(st) or st.text(q) != "(":
-                continue
-            depth, item_start = 0, q + 1
-            for r in range(q, len(st)):
-                t = st.text(r) if st.kind(r) == "punctuation" else None
-                if t == "(":
-                    depth += 1
-                elif t == ")":
-                    depth -= 1
-                    if depth == 0:
-                        break
-                elif t == "," and depth == 1:
-                    item_start = r + 1
-                if r == item_start and depth == 1:
-                    definition(r, f"column_lists[{n}]")
+            for p in range(len(st)):
+                q = st.match(p, prefix)
+                if q is None:
+                    continue
+                q = st.skip(q, hl.get("name_skip"))
+                q = mark_name(q, f"column_lists[{n}]")
+                if q >= len(st) or st.text(q) != "(":
+                    continue
+                depth, item_start = 0, q + 1
+                for r in range(q, len(st)):
+                    t = st.text(r) if st.kind(r) == "punctuation" else None
+                    if t == "(":
+                        depth += 1
+                    elif t == ")":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    elif t == "," and depth == 1:
+                        item_start = r + 1
+                    if r == item_start and depth == 1:
+                        definition(r, f"column_lists[{n}]")
         for n, entry in enumerate(hl.get("definition_after", [])):
-            if not starts(entry.get("in")):
-                continue
             for p in range(len(st)):
                 names: list[int] = []
                 q = st.match(p, entry["after"], names)
-                if q is not None and q < len(st) and q not in fixed:
+                if q is not None and q < len(st) and q not in fixed and after_prefix(entry.get("in"), p):
                     for r in names:
                         mark_name(r, f"definition_after[{n}]")
                     definition(q, f"definition_after[{n}]")
 
         # 2. names after a word sequence
-        for n, seq in enumerate(hl.get("names_after", [])):
+        for n, entry in enumerate(hl.get("names_after", [])):
+            seq, unless, calls = _names_entry(entry)
             for p in range(len(st)):
                 names: list[int] = []
                 q = st.match(p, seq, names)
-                if q is None or q >= len(st) or q in fixed:
+                if q is None or q >= len(st) or q in fixed or (p and st.up(p - 1) in unless):
                     continue
                 for r in names:
                     mark_name(r, f"names_after[{n}]")
-                end = mark_name(st.skip(q, hl.get("name_skip")), f"names_after[{n}]")
+                start = st.skip(q, hl.get("name_skip"))
+                end = mark_name(start, f"names_after[{n}]", calls)
                 # a parenthesised list of plain names right after the name (INSERT INTO t (a, b), ON t (c))
-                if hl.get("name_lists") and end < len(st) and st.text(end) == "(" and end not in fixed:
+                if (hl.get("name_lists") and end != start and end < len(st) and st.text(end) == "("
+                        and not (calls and call_follows(end - 1))):
                     r, listed = end + 1, []
                     while r + 1 < len(st) and st.is_name(r) and st.text(r + 1) in (",", ")"):
                         listed.append(r)
@@ -249,24 +285,29 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
                         for r in listed:
                             set_class(r, "identifier", "name_lists")
 
-        # 3. words next to the qualifier
+        # 3. words next to the qualifier (a word after it followed by the call parenthesis is left to the call rule)
         dot = hl.get("qualifier")
         if dot:
             for p in range(len(st)):
                 if st.text(p) != dot or st.kind(p) != "punctuation":
                     continue
-                for r in (p - 1, p + 1):
-                    if 0 <= r < len(st) and st.is_name(r):
-                        set_class(r, "identifier", "qualifier")
+                if p > 0 and st.is_name(p - 1):
+                    set_class(p - 1, "identifier", "qualifier")
+                if p + 1 < len(st) and st.is_name(p + 1) and not call_follows(p + 1):
+                    set_class(p + 1, "identifier", "qualifier", reserved_too=bool(hl.get("qualifier_reserved")))
 
-        # 4. calls: a word directly followed by the call parenthesis
-        paren = hl.get("call")
+        # 4. calls: a word directly followed by the call parenthesis; a type spelling after a name or variable is a
+        #    typed definition (a parameter, a DECLARE), not a call
         if paren:
             for p in range(len(st) - 1):
-                it, nxt = st.item(p), st.item(p + 1)
-                if (p not in fixed and it.token.kind == "word" and it.cls in NAME_CLASSES
-                        and st.text(p + 1) == paren and nxt.start == it.end):
-                    set_class(p, "function", "call")
+                it = st.item(p)
+                if p in fixed or it.token.kind != "word" or it.cls not in NAME_CLASSES or not call_follows(p):
+                    continue
+                prev = st.item(p - 1) if p else None
+                if prev and (prev.cls in ("identifier", "identifier.quoted") or prev.token.kind == "variable") \
+                        and mark_type(p, "call"):
+                    continue
+                set_class(p, "function", "call")
     return fired
 
 
@@ -279,12 +320,14 @@ def rule_labels(rules: dict) -> list[str]:
 
 
 def rule_words(rules: dict) -> set[str]:
-    """Every word the rules name (checked against the grammars' keywords)."""
+    """Every word that makes a rule apply (checked against the grammars' keywords). Function names (CAST) belong to
+    the function catalogue; not_names / unless_after only keep rules from applying."""
     hl = rules.get("highlight", {})
-    seqs = list(hl.get("names_after", [])) + list(hl.get("column_lists", [])) + list(hl.get("name_skip", []))
+    seqs = [_names_entry(e)[0] for e in hl.get("names_after", [])]
+    seqs += list(hl.get("column_lists", [])) + list(hl.get("name_skip", []))
     seqs += [e["after"] for e in hl.get("type_after", []) + hl.get("definition_after", [])]
     seqs += [s for e in hl.get("type_after", []) + hl.get("definition_after", []) for s in e.get("in", [])]
     seqs += [e.get("after", []) for e in hl.get("types_in_calls", [])]
     words = {w.upper() for s in seqs for w in s if w[:1].isalpha()}
-    words |= {w.upper() for w in hl.get("not_columns", [])}  # function names (CAST) belong to the function catalogue
+    words |= {w.upper() for w in hl.get("not_columns", [])}
     return words

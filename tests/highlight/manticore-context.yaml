@@ -1,28 +1,28 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: manticore-context
 description: >
-  Context rules: names after FROM, INTO, TABLE and AS, JSON keys after the qualifier dot, function calls, data types in
-  column definitions and in ALTER TABLE ADD COLUMN.
+  Context rules: non-reserved keywords as names after FROM, INTO, TABLE and AS and after the qualifier dot (JSON
+  keys), function calls, data types in column definitions and in ALTER TABLE ADD COLUMN.
 engines: [manticore]
-cleanup: { manticore: ["DROP TABLE IF EXISTS hl_ctx"] }
+cleanup: { manticore: ["DROP TABLE IF EXISTS plan"] }
 script: |
-  CREATE TABLE IF NOT EXISTS hl_ctx (title text, tag string, price float, j json);
-  ALTER TABLE hl_ctx ADD COLUMN level int;
-  INSERT INTO hl_ctx (id, title, tag, price, j, level) VALUES (1, 'a', 'b', 1.5, '{"a":1}', 2);
-  SELECT j.a AS a, COUNT(*) AS cnt FROM hl_ctx GROUP BY tag;
-  DROP TABLE hl_ctx;
+  CREATE TABLE IF NOT EXISTS plan (title text, status string, price float, j json);
+  ALTER TABLE plan ADD COLUMN level int;
+  INSERT INTO plan (id, title, status, price, j, level) VALUES (1, 'a', 'b', 1.5, '{"plan":1}', 2);
+  SELECT j.plan AS level, COUNT(*) AS cnt FROM plan GROUP BY status;
+  DROP TABLE plan;
 tokens:
   - ["CREATE", keyword.nonreserved]
   - ["TABLE", keyword.nonreserved]
   - ["IF", keyword.reserved]
   - ["NOT", keyword.reserved]
   - ["EXISTS", keyword.nonreserved]
-  - ["hl_ctx", identifier]
+  - ["plan", identifier]
   - ["(", punctuation]
   - ["title", identifier]
   - ["text", type]
   - [",", punctuation]
-  - ["tag", identifier]
+  - ["status", identifier]
   - ["string", type]
   - [",", punctuation]
   - ["price", identifier]
@@ -34,7 +34,7 @@ tokens:
   - [";", punctuation]
   - ["ALTER", keyword.nonreserved]
   - ["TABLE", keyword.nonreserved]
-  - ["hl_ctx", identifier]
+  - ["plan", identifier]
   - ["ADD", keyword.nonreserved]
   - ["COLUMN", keyword.nonreserved]
   - ["level", identifier]
@@ -42,13 +42,13 @@ tokens:
   - [";", punctuation]
   - ["INSERT", keyword.nonreserved]
   - ["INTO", keyword.nonreserved]
-  - ["hl_ctx", identifier]
+  - ["plan", identifier]
   - ["(", punctuation]
   - ["id", identifier]
   - [",", punctuation]
   - ["title", identifier]
   - [",", punctuation]
-  - ["tag", identifier]
+  - ["status", identifier]
   - [",", punctuation]
   - ["price", identifier]
   - [",", punctuation]
@@ -66,7 +66,7 @@ tokens:
   - [",", punctuation]
   - ["1.5", number]
   - [",", punctuation]
-  - ["'{\"a\":1}'", string]
+  - ["'{\"plan\":1}'", string]
   - [",", punctuation]
   - ["2", number]
   - [")", punctuation]
@@ -74,9 +74,9 @@ tokens:
   - ["SELECT", keyword.reserved]
   - ["j", identifier]
   - [".", punctuation]
-  - ["a", identifier]
+  - ["plan", identifier]
   - ["AS", keyword.reserved]
-  - ["a", identifier]
+  - ["level", identifier]
   - [",", punctuation]
   - ["COUNT", keyword.reserved]
   - ["(", punctuation]
@@ -85,12 +85,12 @@ tokens:
   - ["AS", keyword.reserved]
   - ["cnt", identifier]
   - ["FROM", keyword.reserved]
-  - ["hl_ctx", identifier]
+  - ["plan", identifier]
   - ["GROUP", keyword.nonreserved]
   - ["BY", keyword.reserved]
-  - ["tag", identifier]
+  - ["status", keyword.nonreserved]
   - [";", punctuation]
   - ["DROP", keyword.nonreserved]
   - ["TABLE", keyword.nonreserved]
-  - ["hl_ctx", identifier]
+  - ["plan", identifier]
   - [";", punctuation]

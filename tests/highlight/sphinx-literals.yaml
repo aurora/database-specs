@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sphinx-literals
+description: Strings with backslash escapes, backquoted names, decimal numbers, block comments, the comparison operators.
+engines: [sphinx]
+notes: ["Sphinx 3 has a reserved-word list only (probed, keywords/sphinx/3.9.1.yaml): its non-reserved keywords are classed identifier, those of 2.2 (from its grammar) keyword.nonreserved."]
+script: |
+  SELECT id, `n` FROM probe_rt /* block */
+  WHERE MATCH('it\'s') AND n != 1 AND n <> 2 AND n <= 3 AND n >= 0 AND f > 0.5 LIMIT 1;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - { text: "id", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - [",", punctuation]
+  - ["`n`", identifier.quoted]
+  - ["FROM", keyword.reserved]
+  - ["probe_rt", identifier]
+  - ["/* block */", comment.block]
+  - { text: "WHERE", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - { text: "MATCH", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["(", punctuation]
+  - ["'it\\'s'", string]
+  - [")", punctuation]
+  - ["AND", keyword.reserved]
+  - ["n", identifier]
+  - ["!=", operator]
+  - ["1", number]
+  - ["AND", keyword.reserved]
+  - ["n", identifier]
+  - ["<>", operator]
+  - ["2", number]
+  - ["AND", keyword.reserved]
+  - ["n", identifier]
+  - ["<=", operator]
+  - ["3", number]
+  - ["AND", keyword.reserved]
+  - ["n", identifier]
+  - [">=", operator]
+  - ["0", number]
+  - ["AND", keyword.reserved]
+  - ["f", identifier]
+  - [">", operator]
+  - ["0.5", number]
+  - ["LIMIT", keyword.reserved]
+  - ["1", number]
+  - [";", punctuation]

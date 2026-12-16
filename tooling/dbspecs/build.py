@@ -54,7 +54,8 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
 
 def build_fixtures(specs: Specs) -> dict:
     """Test corpora for consumers (dist/fixtures.json, next to the bundle and with its format_version): the split
-    cases of tests/split with their expected units, each checked on the servers by `dbspecs test --only split`."""
+    cases of tests/split with their expected units, each checked on the servers by `dbspecs test --only split`, and
+    the highlight cases of tests/highlight with their token classes (`dbspecs test --only highlight`)."""
     split = []
     for test_id, t in sorted(specs.docs["split"].items()):
         units = []
@@ -71,4 +72,15 @@ def build_fixtures(specs: Specs) -> dict:
             "script": t["script"],
             "units": units,
         })
-    return {"format_version": FORMAT_VERSION, "split": split}
+    highlight = []
+    for test_id, t in sorted(specs.docs["highlight"].items()):
+        highlight.append({
+            "id": test_id,
+            "description": t.get("description"),
+            "engines": t["engines"],
+            "versions": t.get("versions", {}),
+            "settings": {e: s.get("settings", {}) for e, s in t.get("session", {}).items() if s.get("settings")},
+            "script": t["script"],
+            "tokens": [{"text": x[0], "class": x[1]} if isinstance(x, list) else x for x in t["tokens"]],
+        })
+    return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight}

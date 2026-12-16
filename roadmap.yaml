@@ -145,21 +145,16 @@ items:
       - "The expected units should also state complete / unfinished tail and statement / client command, and the settings in force at a unit's start (a split.schema.json change, docs/design/2026-12-13-lexical-data-for-editors.md)."
       - "Done 2026-12-14: the unfinished tail (complete: false, README 'Lexing and splitting'), quoting / block cases for SQLite and SQL Server, an unfinished tail for every engine, and dist/fixtures.json (the cases as consumer fixtures). Client-command units followed on 2026-12-15 (lexical client_commands). Setting-change units followed on 2026-12-15 (lexical setting_changes). Left: more executable-comment cases."
   # Step 2: highlighting
-  - id: lexical.token-classes
-    kind: lexical
-    title: Stable token classes for highlighting (keyword reserved / non-reserved, data type, function, identifier quoted / unquoted, string, number, comment kinds, operator, punctuation, parameter / variable, client command, unterminated, unknown)
-    priority: high
-    notes: ["libdbspec step 2: a fixed list of class names and how a lexer token maps onto one; a corpus per engine with the expected classes, covering every lexical feature of its spec. Keyword classes must agree with the keyword lists. docs/design/2026-12-13-lexical-data-for-editors.md."]
   - id: lexical.data-types
     kind: lexical
     title: Data types per engine and version (names, aliases, parameters such as length / precision, category, documentation link)
     priority: high
-    notes: ["libdbspec steps 2 and 2a (highlighting, completion after CREATE TABLE / CAST). Same catalogue format as lexical.functions: docs/design/2026-12-13-function-and-type-catalogue.md. Sources: inventory type items (pg_type, sys.types), the grammars' type productions; checked with CREATE TABLE / CAST on the servers."]
+    notes: ["libdbspec steps 2 and 2a (highlighting, completion after CREATE TABLE / CAST). Same catalogue format as lexical.functions: docs/design/2026-12-13-function-and-type-catalogue.md. Sources: inventory type items (pg_type, sys.types), the grammars' type productions; checked with CREATE TABLE / CAST on the servers. Gives the highlight class `type` (README, 'Highlighting'): extend tests/highlight with type names then."]
   - id: lexical.highlight-context
     kind: lexical
     title: Context rules for highlighting where the lexer alone cannot decide (non-reserved word before '(' is a function, keyword after '.' is a name, LIMIT as a column name)
     priority: medium
-    notes: ["libdbspec step 2: rules as data, applied by generic code over tokens; shares the rule format with lexical.completion-context (docs/design/2026-12-13-context-rules.md)."]
+    notes: ["libdbspec step 2: rules as data, applied by generic code over tokens; shares the rule format with lexical.completion-context (docs/design/2026-12-13-context-rules.md). Refines the classes of README 'Highlighting' (keyword.* / identifier to identifier / function); the corpus in tests/highlight records the classes without context today and gets the refined ones with it."]
   # Step 2a: code completion, level 1 (libdbspec ADR-0004)
   - id: lexical.completion-context
     kind: lexical

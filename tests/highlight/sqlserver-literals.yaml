@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-literals
+description: >
+  Strings and national strings, bracketed and double-quoted names (QUOTED_IDENTIFIER ON, the default), binary,
+  decimal and money constants, line and nested block comments, a batch separator with a count.
+engines: [sqlserver]
+script: |
+  SELECT 'it''s' AS [a]]b], N'nat' AS "q", 0x1F AS h, 42 AS i, 1.5e3 AS f, .5 AS g, $1.50 AS m -- line
+  /* outer /* inner */ still outer */
+  GO
+  SELECT 1 AS x
+  GO 2
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["'it''s'", string]
+  - ["AS", keyword.reserved]
+  - ["[a]]b]", identifier.quoted]
+  - [",", punctuation]
+  - ["N'nat'", string]
+  - ["AS", keyword.reserved]
+  - ["\"q\"", identifier.quoted]
+  - [",", punctuation]
+  - ["0x1F", number]
+  - ["AS", keyword.reserved]
+  - ["h", identifier]
+  - [",", punctuation]
+  - ["42", number]
+  - ["AS", keyword.reserved]
+  - ["i", identifier]
+  - [",", punctuation]
+  - ["1.5e3", number]
+  - ["AS", keyword.reserved]
+  - ["f", identifier]
+  - [",", punctuation]
+  - [".5", number]
+  - ["AS", keyword.reserved]
+  - ["g", identifier]
+  - [",", punctuation]
+  - ["$1.50", number]
+  - ["AS", keyword.reserved]
+  - ["m", identifier]
+  - ["-- line", comment.line]
+  - ["/* outer /* inner */ still outer */", comment.block]
+  - ["GO", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["x", identifier]
+  - ["GO 2", client-command]

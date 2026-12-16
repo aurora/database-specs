@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-comments
+description: Line comments and nested block comments.
+engines: [postgresql]
+script: |
+  SELECT 1 -- line
+  /* outer /* inner */ still outer */ AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["-- line", comment.line]
+  - ["/* outer /* inner */ still outer */", comment.block]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

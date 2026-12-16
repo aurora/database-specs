@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-comments
+description: Line, hash and block comments; executable comments with and without a version, whose content is SQL.
+engines: [mysql]
+script: |
+  SELECT 1 -- line
+  # hash
+  /* block */ /*! + 1 */ /*!50100 + 2 */ AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["-- line", comment.line]
+  - ["# hash", comment.line]
+  - ["/* block */", comment.block]
+  - ["/*!", comment.executable]
+  - ["+", operator]
+  - ["1", number]
+  - ["*/", comment.executable]
+  - ["/*!50100", comment.executable]
+  - ["+", operator]
+  - ["2", number]
+  - ["*/", comment.executable]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

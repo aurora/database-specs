@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-16 - format_version 3 (additive): token classes
+
+- README, "Highlighting": a fixed list of token classes (`keyword.reserved`, `keyword.nonreserved`, `type`, `function`,
+  `identifier`, `identifier.quoted`, `string`, `number`, `comment.line`, `comment.block`, `comment.hint`,
+  `comment.executable`, `operator`, `punctuation`, `parameter`, `variable`, `client-command`, `unterminated`,
+  `unknown`; `schemas/highlight.schema.json`) and the rule that maps a lexer token onto one, using the keyword lists
+  already in the bundle. Nothing in `db-specs.json` changed.
+- `dist/fixtures.json`: a new section `highlight`, a list of `{id, description, engines, versions, settings, script,
+  tokens}` with `tokens` a list of `{text, class}` or `{text, class, by_version: [{engine?, since?, until?, class}]}`
+  (the last matching entry wins); whitespace is not listed. A consumer can ignore it.
+
 ### 2026-12-15 - format_version 3 (additive): setting changes
 
 - `lexical.*.setting_changes` (`schemas/lexical.schema.json`): per setting a `when` reads, a `read` query and the

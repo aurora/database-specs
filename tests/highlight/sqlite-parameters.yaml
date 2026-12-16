@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-parameters
+description: Positional, numbered and named placeholders.
+engines: [sqlite]
+run: prepare
+script: |
+  SELECT ? AS a, ?2 AS b;
+  SELECT :a AS a, @b AS b, $c AS c;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["?", parameter]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [",", punctuation]
+  - ["?2", parameter]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - [":a", parameter]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [",", punctuation]
+  - ["@b", parameter]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]
+  - [",", punctuation]
+  - ["$c", parameter]
+  - ["AS", keyword.reserved]
+  - ["c", identifier]
+  - [";", punctuation]

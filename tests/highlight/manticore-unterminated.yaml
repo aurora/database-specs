@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: manticore-unterminated
+description: A string left open at the end of the script.
+engines: [manticore]
+script: |-
+  SHOW STATUS;
+  SHOW VARIABLES LIKE 'open
+tokens:
+  - ["SHOW", keyword.nonreserved]
+  - ["STATUS", keyword.nonreserved]
+  - [";", punctuation]
+  - ["SHOW", keyword.nonreserved]
+  - ["VARIABLES", keyword.nonreserved]
+  - ["LIKE", keyword.nonreserved]
+  - ["'open", unterminated]

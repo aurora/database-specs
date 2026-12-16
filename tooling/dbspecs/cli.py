@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .build import build
 from .runner import (Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_split, run_syntax, run_tests)
+                     run_highlight, run_split, run_syntax, run_tests)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -110,6 +110,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
             run_tests(specs, server, report, only)
             run_syntax(specs, server, report, only)
             run_split(specs, server, report, only)
+            run_highlight(specs, server, report, only)
             for kind, run in (("keywords", run_keywords), ("inventory", run_inventory),
                               ("protocol", run_protocol), ("ident", run_identification)):
                 if selected(only, kind):
@@ -447,6 +448,7 @@ kinds:
   keywords [WORD]             keyword lists for --engine/--version (README, "Keyword lists")
   tokens                      the tokens of --sql / --file (reference lexer; --setting NAME=VALUE for session settings)
   split                       the statements (or T-SQL batches) of --sql / --file a client sends
+  highlight                   the token class of every token of --sql / --file (README, "Highlighting")
   engine ID | lexical ID | protocol ID   the raw document (or --engine for engine/lexical)
 
 IDs can be shortened to their last segment if unique (e.g. 'returning').
@@ -460,6 +462,7 @@ examples:
   dbspecs show syntax create-index --engine mysql --version 5.7 --sql "CREATE INDEX i ON t ((a+1))"
   dbspecs show tokens -e mysql -v 8.4 --setting sql_mode=ANSI_QUOTES --sql 'SELECT "a"'
   dbspecs show split -e postgresql -v 16 --file script.sql
+  dbspecs show highlight -e mysql -v 8.4 --sql 'SELECT `a` FROM t -- c'
 """
 
 
@@ -476,7 +479,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "inventory, protocol, ident, split[:id]; results are merged into the stored ones (README, Testing)")
+                        "inventory, protocol, ident, split[:id], highlight[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
@@ -500,10 +503,10 @@ def main(argv=None) -> int:
     p.add_argument("id", nargs="?", help="spec id (or kind for 'list')")
     p.add_argument("--engine", "-e")
     p.add_argument("--version", "-v", help="server version, e.g. 8.0.13 (range bounds: since incl., until excl.)")
-    p.add_argument("--sql", help="syntax: check this statement against the grammar; tokens / split: the input")
-    p.add_argument("--file", help="tokens / split: read the input from this file")
+    p.add_argument("--sql", help="syntax: check this statement against the grammar; tokens / split / highlight: the input")
+    p.add_argument("--file", help="tokens / split / highlight: read the input from this file")
     p.add_argument("--setting", action="append", metavar="NAME=VALUE",
-                   help="tokens / split: a session setting (sql_mode=ANSI_QUOTES,NO_BACKSLASH_ESCAPES); repeatable")
+                   help="tokens / split / highlight: a session setting (sql_mode=ANSI_QUOTES,NO_BACKSLASH_ESCAPES); repeatable")
     p.add_argument("--param", action="append", metavar="NAME=VALUE",
                    help="query: a parameter; adds the SQL with inline parameters and the placeholder positions")
     p.add_argument("--rows", metavar="FILE",

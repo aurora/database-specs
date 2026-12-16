@@ -336,6 +336,10 @@ def resolve_lexing(specs: Specs, kind: str, engine: str | None, version: str | N
            "offsets": "UTF-8 bytes; end exclusive"}
     if kind == "tokens":
         res["tokens"] = [t.to_json(sql) for t in lexer.tokens(sql)]
+    elif kind == "highlight":
+        from .highlight import classify
+
+        res["tokens"] = [c.to_json(sql) for c in classify(lexer, engine, version, sql)]
     else:
         res["units"] = [u.to_json(sql) for u in split(lexer, sql)]
     return res
@@ -350,7 +354,7 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         raise ShowError("--version needs --engine")
     if kind == "list":
         return resolve_list(specs, KIND_ALIASES.get(ident) if ident else None)
-    if kind in ("tokens", "split"):
+    if kind in ("tokens", "split", "highlight"):
         return resolve_lexing(specs, kind, engine, version, sql, settings or {})
     if kind == "profile":
         if not (engine and version):
@@ -408,6 +412,10 @@ def render_text(res: dict) -> str:
             extra = " ".join(f"{key}={t[key]}" for key in ("sub", "version", "terminator", "count", "unterminated")
                              if key in t)
             out.append(f"{t['start']:>6}-{t['end']:<6} {t['kind']:<17} {t['text']!r}" + (f"  {extra}" if extra else ""))
+        return "\n".join(out)
+    if k == "highlight":
+        for t in res["tokens"]:
+            out.append(f"{t['start']:>6}-{t['end']:<6} {t['class']:<19} {t['text']!r}")
         return "\n".join(out)
     if k == "split":
         for u in res["units"]:

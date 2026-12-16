@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-literals
+description: Strings and blobs, the three name quotes, numbers, comments, keywords whose class changed between versions.
+engines: [sqlite]
+script: |
+  SELECT 'it''s', X'1F', 0x1F, 42, 1.5e3, .5 AS "a""b", 1 AS [br], 2 AS `bt`, 3 AS nulls, 4 AS materialized -- line
+  /* block */;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["'it''s'", string]
+  - [",", punctuation]
+  - ["X'1F'", string]
+  - [",", punctuation]
+  - ["0x1F", number]
+  - [",", punctuation]
+  - ["42", number]
+  - [",", punctuation]
+  - ["1.5e3", number]
+  - [",", punctuation]
+  - [".5", number]
+  - ["AS", keyword.reserved]
+  - ["\"a\"\"b\"", identifier.quoted]
+  - [",", punctuation]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["[br]", identifier.quoted]
+  - [",", punctuation]
+  - ["2", number]
+  - ["AS", keyword.reserved]
+  - ["`bt`", identifier.quoted]
+  - [",", punctuation]
+  - ["3", number]
+  - ["AS", keyword.reserved]
+  - { text: "nulls", class: identifier, by_version: [{ since: "3.34", class: keyword.nonreserved }] }
+  - [",", punctuation]
+  - ["4", number]
+  - ["AS", keyword.reserved]
+  - { text: "materialized", class: identifier, by_version: [{ since: "3.40", class: keyword.nonreserved }] }
+  - ["-- line", comment.line]
+  - ["/* block */", comment.block]
+  - [";", punctuation]

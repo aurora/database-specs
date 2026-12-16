@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-unterminated
+description: A bracketed name left open at the end of the script.
+engines: [sqlserver]
+script: |-
+  SELECT 1 AS a
+  GO
+  SELECT 1 AS [open
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - ["GO", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["[open", unterminated]

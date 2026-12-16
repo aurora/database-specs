@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-unterminated
+description: A bracketed name left open at the end of the script.
+engines: [sqlite]
+script: |-
+  SELECT 1 AS a;
+  SELECT [open
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["[open", unterminated]

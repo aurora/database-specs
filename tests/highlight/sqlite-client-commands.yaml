@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-client-commands
+description: Dot-commands of the sqlite3 shell at the start of a statement; none is sent.
+engines: [sqlite]
+script: |
+  .headers on
+  SELECT 1 AS a;
+  .mode list
+tokens:
+  - [".headers on", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]
+  - [".mode list", client-command]

@@ -85,6 +85,10 @@ language and two client conventions that every client honours).
 4. **Executable comments**: the content is highlighted as SQL; only the markers (`/*!50001`, `*/`) get
    `comment.executable`.
 
+Implemented 2026-12-16 (`lexical.token-classes`): README "Highlighting", `tests/highlight/`. One class more than
+proposed: `comment.hint` (optimizer hints, `/*+ ... */`, are one token kept for the server, unlike a comment). `type`
+and `function` stay unused until the catalogues and context rules exist.
+
 ## Open questions
 
 1. Which client commands are in scope: only those that change splitting (`DELIMITER`, `GO`), or every command of the

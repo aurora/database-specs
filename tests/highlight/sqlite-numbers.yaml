@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-numbers
+description: Underscores between digits (3.46+).
+engines: [sqlite]
+versions: { sqlite: { since: "3.46" } }
+script: |
+  SELECT 0x1_F, 1_000, 1_000.5;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["0x1_F", number]
+  - [",", punctuation]
+  - ["1_000", number]
+  - [",", punctuation]
+  - ["1_000.5", number]
+  - [";", punctuation]

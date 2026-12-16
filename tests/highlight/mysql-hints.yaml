@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-hints
+description: Optimizer hint comments (5.7+), one token kept for the server.
+engines: [mysql]
+versions: { mysql: { since: "5.7" } }
+script: |
+  SELECT /*+ MAX_EXECUTION_TIME(1000) */ 1 AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["/*+ MAX_EXECUTION_TIME(1000) */", comment.hint]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

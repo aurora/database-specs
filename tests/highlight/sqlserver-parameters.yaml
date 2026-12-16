@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-parameters
+description: ODBC / OLE DB placeholders.
+engines: [sqlserver]
+run: none
+notes: ["The driver rewrites ? before the server sees the statement; sent as it is, the server rejects it."]
+script: |
+  SELECT ? AS a
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["?", parameter]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]

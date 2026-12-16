@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-json-operators
+description: The JSON operators -> and ->> (3.38+).
+engines: [sqlite]
+versions: { sqlite: { since: "3.38" } }
+script: |
+  SELECT '{"a":1}' -> '$.a', '{"a":1}' ->> '$.a';
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["'{\"a\":1}'", string]
+  - ["->", operator]
+  - ["'$.a'", string]
+  - [",", punctuation]
+  - ["'{\"a\":1}'", string]
+  - ["->>", operator]
+  - ["'$.a'", string]
+  - [";", punctuation]

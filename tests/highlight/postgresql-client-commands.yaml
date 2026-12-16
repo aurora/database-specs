@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-client-commands
+description: psql meta-commands that end or discard the statement, and one at the start of a line; none is sent.
+engines: [postgresql]
+script: |
+  SELECT 1 AS a \g
+  SELECT 2 AS b \gx
+  SELECT 3 AS c \r
+  \echo done
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - ["\\g", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["2", number]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]
+  - ["\\gx", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["3", number]
+  - ["AS", keyword.reserved]
+  - ["c", identifier]
+  - ["\\r", client-command]
+  - ["\\echo done", client-command]

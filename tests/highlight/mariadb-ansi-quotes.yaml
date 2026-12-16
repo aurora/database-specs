@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mariadb-ansi-quotes
+description: Under ANSI_QUOTES a double-quoted text is a name, not a string.
+engines: [mariadb]
+session: { mariadb: { statements: ["SET SESSION sql_mode = 'ANSI_QUOTES'"], settings: { sql_mode: ANSI_QUOTES } } }
+script: |
+  SELECT "a" FROM (SELECT 1 AS "a") AS "t";
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["\"a\"", identifier.quoted]
+  - ["FROM", keyword.reserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["\"a\"", identifier.quoted]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["\"t\"", identifier.quoted]
+  - [";", punctuation]

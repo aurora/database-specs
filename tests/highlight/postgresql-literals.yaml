@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-literals
+description: >
+  Strings with every prefix, dollar quoting with and without a tag, a string continued on the next line, quoted and
+  Unicode names, numbers, keywords whose class changed between versions.
+engines: [postgresql]
+script: |
+  SELECT 'it''s', E'a\nb', U&'d\0061t', N'nat', B'101', X'1F', $$dollar$$, $tag$it's$tag$, 'con'
+  'cat' AS "Quoted""x", 42 AS U&"d\0061t", 1.5e3, .5, 1 AS absent, 2 AS atomic, 3 AS empty;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["'it''s'", string]
+  - [",", punctuation]
+  - ["E'a\\nb'", string]
+  - [",", punctuation]
+  - ["U&'d\\0061t'", string]
+  - [",", punctuation]
+  - ["N'nat'", string]
+  - [",", punctuation]
+  - ["B'101'", string]
+  - [",", punctuation]
+  - ["X'1F'", string]
+  - [",", punctuation]
+  - ["$$dollar$$", string]
+  - [",", punctuation]
+  - ["$tag$it's$tag$", string]
+  - [",", punctuation]
+  - ["'con'\n'cat'", string]
+  - ["AS", keyword.reserved]
+  - ["\"Quoted\"\"x\"", identifier.quoted]
+  - [",", punctuation]
+  - ["42", number]
+  - ["AS", keyword.reserved]
+  - ["U&\"d\\0061t\"", identifier.quoted]
+  - [",", punctuation]
+  - ["1.5e3", number]
+  - [",", punctuation]
+  - [".5", number]
+  - [",", punctuation]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - { text: "absent", class: identifier, by_version: [{ since: "16", class: keyword.nonreserved }] }
+  - [",", punctuation]
+  - ["2", number]
+  - ["AS", keyword.reserved]
+  - { text: "atomic", class: identifier, by_version: [{ since: "14", class: keyword.nonreserved }] }
+  - [",", punctuation]
+  - ["3", number]
+  - ["AS", keyword.reserved]
+  - { text: "empty", class: identifier, by_version: [{ since: "17", class: keyword.nonreserved }] }
+  - [";", punctuation]

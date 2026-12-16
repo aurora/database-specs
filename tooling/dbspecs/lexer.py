@@ -67,6 +67,7 @@ class Token:
     version: str | None = None  # executable-open: the version gate (x.y.z) if any
     terminator: str | None = None  # delimiter-command: the new terminator
     count: int | None = None  # batch-separator: the repeat count
+    rule: object = field(default=None, repr=False, compare=False)  # the lexical entry (or operator) it came from
 
     def to_json(self, sql: str) -> dict:
         out = {"kind": self.kind, "start": len(sql[:self.start].encode()), "end": len(sql[:self.end].encode()),
@@ -98,10 +99,9 @@ class Lexer:
         self.idents = [q for q in lex["identifiers"]["quotes"] if ok(q)]
         self.strings = [q for q in lex["strings"] if ok(q)]
         self.comments = sorted((c for c in lex["comments"] if ok(c)), key=lambda c: -len(c["open"]))
-        self.numbers = [re.compile(n["pattern"]) for n in lex.get("numbers", []) if ok(n)]
-        self.number_kinds = [n["kind"] for n in lex.get("numbers", []) if ok(n)]
-        self.variables = [] if self.grammar else [(re.compile(x["pattern"]), x["kind"]) for x in lex.get("variables", [])]
-        self.parameters = [] if self.grammar else [(re.compile(p["pattern"]), p["kind"])
+        self.numbers = [(re.compile(n["pattern"]), n["kind"], n) for n in lex.get("numbers", []) if ok(n)]
+        self.variables = [] if self.grammar else [(re.compile(x["pattern"]), x["kind"], x) for x in lex.get("variables", [])]
+        self.parameters = [] if self.grammar else [(re.compile(p["pattern"]), p["kind"], p)
                                                    for p in lex.get("parameters", []) if ok(p)]
         self.operators = sorted(lex.get("operators", []), key=len, reverse=True)
         st = lex["statements"]
@@ -168,8 +168,8 @@ class Lexer:
                 delim = sql[j:after + len(q["close"])]
                 k = sql.find(delim, after + len(q["close"]))
                 if k < 0:
-                    return Token(kind, i, len(sql), sub, sql[after + len(q["close"]):], unterminated=True)
-                return Token(kind, i, k + len(delim), sub, sql[after + len(q["close"]):k])
+                    return Token(kind, i, len(sql), sub, sql[after + len(q["close"]):], unterminated=True, rule=q)
+                return Token(kind, i, k + len(delim), sub, sql[after + len(q["close"]):k], rule=q)
             end, value, unterminated = self._read_quoted(sql, j + len(q["open"]), q)
             while q.get("continuation") == "newline" and not unterminated:
                 k = end
@@ -179,7 +179,7 @@ class Lexer:
                     break
                 end, more, unterminated = self._read_quoted(sql, k + len(q["open"]), q)
                 value += more
-            return Token(kind, i, end, sub, value, unterminated)
+            return Token(kind, i, end, sub, value, unterminated, rule=q)
         return None
 
     # -- comments --
@@ -195,7 +195,7 @@ class Lexer:
             kind = c["kind"]
             if kind == "line":
                 k = sql.find("\n", j)
-                return Token("comment", i, n if k < 0 else k, "line")
+                return Token("comment", i, n if k < 0 else k, "line", rule=c)
             if kind == "executable":
                 if in_executable:
                     continue
@@ -209,7 +209,7 @@ class Lexer:
                         j += len(run)
                 if version is None or self.version >= version:
                     vtext = ".".join(map(str, version)) if version else None
-                    return Token("executable-open", i, j, "executable", version=vtext)
+                    return Token("executable-open", i, j, "executable", version=vtext, rule=c)
             close = c["close"]
             depth, k = 1, j
             while k < n:
@@ -218,10 +218,10 @@ class Lexer:
                 elif sql.startswith(close, k):
                     depth, k = depth - 1, k + len(close)
                     if depth == 0:
-                        return Token("comment", i, k, kind)
+                        return Token("comment", i, k, kind, rule=c)
                 else:
                     k += 1
-            return Token("comment", i, n, kind, unterminated=True)
+            return Token("comment", i, n, kind, unterminated=True, rule=c)
         return None
 
     # -- the token loop --
@@ -268,7 +268,8 @@ class Lexer:
                     k = i + 1
                 m = separator_at(k)
                 if m:
-                    emit(Token("batch-separator", i, m.end(), count=int(m.group(1)) if m.group(1) else None))
+                    emit(Token("batch-separator", i, m.end(), count=int(m.group(1)) if m.group(1) else None,
+                               rule=self.batch))
                     i = m.end()
                     continue
             if executable and sql.startswith(executable_close, i):
@@ -326,7 +327,7 @@ class Lexer:
             tok = self._candidate(sql, i)
             if not tok:
                 op = next((o for o in self.operators if sql.startswith(o, i)), None)
-                tok = Token("operator", i, i + len(op)) if op else None
+                tok = Token("operator", i, i + len(op), rule=op) if op else None
             if tok:
                 # the terminator ends a word, number or operator where it starts (DELIMITER $$: END$$)
                 cut = sql.find(terminator, i + 1, tok.end) if terminator else -1
@@ -365,7 +366,7 @@ class Lexer:
             end = len(sql) if nl < 0 else nl
             while end > i + len(form) and sql[end - 1] in "\r \t":
                 end -= 1
-        return Token("client-command", i, end, c["effect"])
+        return Token("client-command", i, end, c["effect"], rule=c)
 
     def _line_start(self, sql: str, i: int) -> bool:
         line = sql.rfind("\n", 0, i) + 1
@@ -391,20 +392,20 @@ class Lexer:
         end = len(sql) if end < 0 else end
         while end > k and sql[end - 1] == "\r":
             end -= 1
-        return Token("delimiter-command", i, end, terminator=sql[start:k])
+        return Token("delimiter-command", i, end, terminator=sql[start:k], rule=self.delimiter)
 
     def _candidate(self, sql: str, i: int) -> Token | None:
         """Numbers, variables, parameters, words: the longest match; on a tie in this order."""
         best: Token | None = None
-        candidates = [(r, "number", k) for r, k in zip(self.numbers, self.number_kinds)]
-        candidates += [(r, "variable", k) for r, k in self.variables]
-        candidates += [(r, "parameter", k) for r, k in self.parameters]
+        candidates = [(r, "number", k, e) for r, k, e in self.numbers]
+        candidates += [(r, "variable", k, e) for r, k, e in self.variables]
+        candidates += [(r, "parameter", k, e) for r, k, e in self.parameters]
         if self.word_re:
-            candidates.append((self.word_re, "word", None))
-        for regex, kind, sub in candidates:
+            candidates.append((self.word_re, "word", None, None))
+        for regex, kind, sub, entry in candidates:
             m = regex.match(sql, i)
             if m and m.end() > i and (best is None or m.end() > best.end):
-                best = Token(kind, i, m.end(), sub)
+                best = Token(kind, i, m.end(), sub, rule=entry)
         return best
 
 

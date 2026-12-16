@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-json-operators
+description: The JSON path operators -> and ->> (5.7+).
+engines: [mysql]
+versions: { mysql: { since: "5.7" } }
+script: |
+  SELECT j->'$.a', j->>'$.a' FROM (SELECT CAST('{"a":1}' AS JSON) AS j) AS t;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["j", identifier]
+  - ["->", operator]
+  - ["'$.a'", string]
+  - [",", punctuation]
+  - ["j", identifier]
+  - ["->>", operator]
+  - ["'$.a'", string]
+  - ["FROM", keyword.reserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["CAST", identifier]
+  - ["(", punctuation]
+  - ["'{\"a\":1}'", string]
+  - ["AS", keyword.reserved]
+  - ["JSON", keyword.nonreserved]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["j", identifier]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["t", identifier]
+  - [";", punctuation]

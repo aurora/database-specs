@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-client-commands
+description: sqlcmd commands at the start of a batch; none is sent.
+engines: [sqlserver]
+script: |
+  :setvar name value
+  SELECT 1 AS a
+  GO
+  !! echo hi
+  RESET
+  SELECT 2 AS b
+tokens:
+  - [":setvar name value", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - ["GO", client-command]
+  - ["!! echo hi", client-command]
+  - ["RESET", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["2", number]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]

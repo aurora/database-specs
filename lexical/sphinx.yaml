@@ -26,7 +26,7 @@ comments:
   - { kind: block, open: "/*", close: "*/", nestable: false }
 
 numbers:
-  - { kind: hex, pattern: '0[xX][0-9A-Fa-f]+', notes: ["Unverified; kept from the former tokenizer."] }
+  - { kind: hex, pattern: '0[xX][0-9A-Fa-f]+', notes: ["Not a constant: one token of the server's lexer (BAD_NUMERIC: a run of letters and digits that starts with a digit and is no integer or float) that every statement rejects (observed 2.2.11 and 3.9.1). Kept so a client sees one token, as the server does; tests/highlight/sphinx-bad-number."] }
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
 
 operators: ["!=", "<>", "<=", ">="]

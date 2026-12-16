@@ -341,6 +341,28 @@ def validate(specs: Specs) -> list[str]:
                     if name not in names:
                         errors.append(f"{rel}: operation {op_id} has no parameter '{name}'")
 
+    # highlight corpus: the classes at every version with a keyword list, and every lexical entry covered
+    from .highlight import check_case, coverage_problems, offline_versions
+
+    for doc_id, case in specs.docs["highlight"].items():
+        rel = specs.path("highlight", doc_id).relative_to(specs.root)
+        for eid in case["engines"]:
+            check_engine(rel, eid)
+            if eid not in engines:
+                continue
+            versions = offline_versions(case, eid)
+            if not versions:
+                errors.append(f"{rel}: no version with a keyword list in the range of {eid}")
+            for version in versions:
+                errors += [f"{rel}: {p}" for p in check_case(specs, case, eid, version)[0]]
+    by_dialect: dict[str, list[str]] = {}
+    for eid, eng in sorted(engines.items()):
+        by_dialect.setdefault(eng["lexical"], []).append(eid)
+    for dialect, eids in sorted(by_dialect.items()):
+        if any(set(c["engines"]) & set(eids) for c in specs.docs["highlight"].values()):
+            errors += [f"lexical/{dialect}.yaml: no highlight case covers the {label}"
+                       for label in coverage_problems(specs, dialect, eids)]
+
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)
 

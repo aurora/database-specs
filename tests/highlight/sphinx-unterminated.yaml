@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sphinx-unterminated
+description: A string left open at the end of the script.
+engines: [sphinx]
+notes: ["Sphinx 3 has a reserved-word list only (probed, keywords/sphinx/3.9.1.yaml): its non-reserved keywords are classed identifier, those of 2.2 (from its grammar) keyword.nonreserved."]
+script: |-
+  SHOW STATUS;
+  SHOW VARIABLES LIKE 'open
+tokens:
+  - { text: "SHOW", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - { text: "STATUS", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - [";", punctuation]
+  - { text: "SHOW", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - { text: "VARIABLES", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - { text: "LIKE", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["'open", unterminated]

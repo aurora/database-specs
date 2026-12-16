@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mariadb-oracle-parameters
+description: Named placeholders (:name) exist only with sql_mode ORACLE.
+engines: [mariadb]
+session: { mariadb: { statements: ["SET SESSION sql_mode = 'ORACLE'"], settings: { sql_mode: ORACLE } } }
+run: prepare
+script: |
+  SELECT :a + 1 AS a FROM DUAL
+tokens:
+  - ["SELECT", keyword.reserved]
+  - [":a", parameter]
+  - ["+", operator]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - ["FROM", keyword.reserved]
+  - ["DUAL", keyword.reserved]

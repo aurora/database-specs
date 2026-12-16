@@ -91,8 +91,8 @@ partly covered, only documented, not applicable or missing, followed by the plan
 
 How a consumer applies `lexical/*.yaml` (`schemas/lexical.schema.json`). The reference implementation is
 `tooling/dbspecs/lexer.py`, reachable as `dbspecs show tokens` / `dbspecs show split`; the grammar checks use the same
-lexer, and `tests/split/` checks the splitter on real servers (`dbspecs build` also writes those cases to
-`dist/fixtures.json` for consumers' conformance tests). Consumers compare their output with `show tokens` /
+lexer, and `tests/split/` checks the splitter on real servers (`dbspecs build` also writes those cases, and the
+highlight corpus, to `dist/fixtures.json` for consumers' conformance tests). Consumers compare their output with `show tokens` /
 `show split --json` (offsets in UTF-8 bytes).
 
 **Which entries apply.** Every entry with `since` / `until` / `when` applies to a server version and session: ranges as
@@ -190,6 +190,48 @@ whitespace and executable-comment markers are skipped. Scanning a statement:
   `statement_start_after`, and after a label (with `labels`: a word followed by `:`). A block opened elsewhere (a
   `CASE` expression) is not a statement block, so an `IF(` after its `THEN` stays a function.
 - An `end` sequence with no block open is an ordinary word.
+
+## Highlighting
+
+A fixed list of token classes a client maps to colours, the same for every dialect (dialects add data, never
+classes). `dbspecs show highlight` gives the class of every token (reference: `tooling/dbspecs/highlight.py`);
+`tests/highlight/` holds a corpus per dialect (in `dist/fixtures.json` as `highlight`). A token's class, from the
+token the lexer gives (README, "Lexing and splitting"), in this order:
+
+| Token | Class |
+|---|---|
+| whitespace | none (not classified) |
+| string, quoted identifier or comment left open at the end | `unterminated` |
+| line comment / block comment / hint comment | `comment.line` / `comment.block` / `comment.hint` |
+| executable comment: its opening (`/*!50001`, `/*M!`) and closing marker, or the whole comment where its version does not apply | `comment.executable` (the content in between is SQL and classed as such) |
+| string of any kind (prefixed, dollar-quoted, hex, bit) | `string` |
+| quoted identifier | `identifier.quoted` |
+| number | `number` |
+| parameter / variable | `parameter` / `variable` |
+| client command, `DELIMITER` command, batch separator (`GO 2`; the range without the whitespace around it) | `client-command` |
+| statement terminator (also a `DELIMITER` terminator such as `$$`) | `punctuation` |
+| word in the reserved list of the keyword list for the version (README, "Keyword lists") | `keyword.reserved` |
+| word in its non-reserved list | `keyword.nonreserved` |
+| any other word | `identifier` |
+| operator of the dialect (`operators`) | `operator` |
+| any other single character: `( ) , . ; [ ] { }` | `punctuation` |
+| one of `+ - * / % = < > ! ~ ^ & \| # ? @ :` | `operator` |
+| anything else | `unknown` |
+
+Words are compared with the keyword lists ignoring case. Where the list for a version is incomplete (reserved words
+only: SQL Server, Sphinx 3), non-reserved keywords are `identifier`. `type` and `function` are in the list for the
+catalogues of data types and functions (roadmap: `lexical.data-types`, `lexical.functions`) and context rules
+(`lexical.highlight-context`: a non-reserved keyword used as a name, a word before `(`); until those exist no token
+gets them, and a client that applies them refines `keyword.*` and `identifier` only.
+
+**The corpus** (`schemas/highlight.schema.json`): a script, its engines and version range, session settings, and the
+`[text, class]` of every token but whitespace; `by_version` gives the class where it depends on the engine or version
+(the last matching entry wins). `validate` compares the classes at every version that has a keyword list in the range,
+and fails when an entry of a dialect's lexical spec (a string, quote, comment, number, parameter or variable kind, an
+operator, a client command, the delimiter command, the batch separator) is the source of no token in that dialect's
+corpus. `dbspecs test --only highlight` also runs each script on the targets, split into units as a client sends them
+(`run: prepare` prepares the units with placeholders instead, `run: reject` expects every unit to fail, `run: none`
+does not send the script).
 
 ## Queries and templates
 
@@ -310,6 +352,7 @@ image, or the local Python). Against it, `test` runs:
 | `protocol` | the protocol profile's type codes and flags (`type_probe`) | `<protocol>.type-mapping` |
 | `ident` | `version_pattern` and the full engine detection (README, "Engine detection") | `identification`, `<protocol>.detection` |
 | `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
+| `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
 
 `test` runs `validate` first; it skips it when no source file changed since the last successful
 `validate` (fingerprint in `dist/.validated`). Exit code 1 means at least one result failed; the
@@ -353,13 +396,15 @@ Run `uv run dbspecs validate` after every change. Then:
 | `tests/cases/<case>.yaml` | `test --extended -j 4 --only test:<case>` |
 | `engines/*.yaml` identification, `protocols/*.yaml` `detection_order` | `test --extended -j 4 --only ident` (all targets of the protocol) |
 | protocol `type_mapping`, engine `type_probe` | `test --extended -j 4 --only protocol --target <engine>` |
-| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split` (the lexer and reserved words affect every grammar and the splitter) |
-| only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*'` (only the splitter reads them; setup scripts are split too) |
+| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split --only highlight` (the lexer and reserved words affect every grammar, the splitter and the token classes) |
+| only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*' --only highlight` (only the splitter reads them; setup scripts and highlight scripts are split too) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
+| `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
+| `tooling/dbspecs/highlight.py` | `test --extended -j 4 --only highlight` |
 | a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |
 | `tooling/dbspecs/specs.py` query / operation / template / quoting code, `servers.py` placeholder translation | `test --extended -j 4 --only 'test:*' --only 'syntax:fulltext.*'` (test cases run every query and operation; quoting also wraps the embedded full-text examples) |
-| `tooling/dbspecs/lexer.py` tokenizer (`Lexer`: everything above the `splitting` marker) | `test --extended -j 4 --only syntax --only split --only 'test:*'` (the grammar checks match its tokens; setup scripts are split too) |
-| `tooling/dbspecs/lexer.py` splitter only (`Unit`, `split`, `setting_changes`: below the `splitting` marker) | `test --extended -j 4 --only split --only 'test:*'` (the grammar checks call only `Lexer.tokens`, never `split`) |
+| `tooling/dbspecs/lexer.py` tokenizer (`Lexer`: everything above the `splitting` marker) | `test --extended -j 4 --only syntax --only split --only 'test:*' --only highlight` (the grammar checks match its tokens; setup scripts are split too) |
+| `tooling/dbspecs/lexer.py` splitter only (`Unit`, `split`, `setting_changes`: below the `splitting` marker) | `test --extended -j 4 --only split --only 'test:*' --only highlight` (the grammar checks call only `Lexer.tokens`, never `split`) |
 | `tooling/dbspecs/ebnf.py` (grammar matcher) | `test --extended -j 4 --only syntax` |
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
 | other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4` |

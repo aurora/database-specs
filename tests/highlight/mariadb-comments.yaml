@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mariadb-comments
+description: >
+  Line, hash and block comments; executable comments (/*! and the MariaDB-only /*M!) with and without a version, whose
+  content is SQL; /*+ is a plain comment before 12 and an optimizer hint since.
+engines: [mariadb]
+script: |
+  SELECT /*+ BKA() */ 1 -- line
+  # hash
+  /* block */ /*! + 1 */ /*!50100 + 2 */ /*M! + 3 */ /*M!100300 + 4 */ AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - { text: "/*+ BKA() */", class: comment.block, by_version: [{ since: "12", class: comment.hint }] }
+  - ["1", number]
+  - ["-- line", comment.line]
+  - ["# hash", comment.line]
+  - ["/* block */", comment.block]
+  - ["/*!", comment.executable]
+  - ["+", operator]
+  - ["1", number]
+  - ["*/", comment.executable]
+  - ["/*!50100", comment.executable]
+  - ["+", operator]
+  - ["2", number]
+  - ["*/", comment.executable]
+  - ["/*M!", comment.executable]
+  - ["+", operator]
+  - ["3", number]
+  - ["*/", comment.executable]
+  - ["/*M!100300", comment.executable]
+  - ["+", operator]
+  - ["4", number]
+  - ["*/", comment.executable]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

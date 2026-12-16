@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-quoted-identifier-off
+description: With QUOTED_IDENTIFIER OFF a double-quoted text is a string.
+engines: [sqlserver]
+session: { sqlserver: { statements: ["SET QUOTED_IDENTIFIER OFF"], settings: { QUOTED_IDENTIFIER: "OFF" } } }
+script: |
+  SELECT "dq" AS [a]
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["\"dq\"", string]
+  - ["AS", keyword.reserved]
+  - ["[a]", identifier.quoted]

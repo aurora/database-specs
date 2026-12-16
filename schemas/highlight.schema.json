@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/highlight.schema.json",
+  "title": "Highlighting test",
+  "description": "A script and the token class of every token the reference lexer finds in it (README, 'Highlighting'), whitespace left out. validate compares the classes at every version with a keyword list in the range; on every target of the engines the script must also run (split into units as a client does; an unfinished tail must fail). Together the cases of a dialect cover every entry of its lexical spec.",
+  "type": "object",
+  "required": ["id", "engines", "script", "tokens"],
+  "additionalProperties": false,
+  "$defs": {
+    "class": {
+      "description": "README, 'Highlighting'.",
+      "enum": ["keyword.reserved", "keyword.nonreserved", "type", "function", "identifier", "identifier.quoted", "string",
+               "number", "comment.line", "comment.block", "comment.hint", "comment.executable", "operator", "punctuation",
+               "parameter", "variable", "client-command", "unterminated", "unknown"]
+    }
+  },
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "description": { "type": "string" },
+    "engines": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/engineId" } },
+    "versions": {
+      "description": "Optional version range per engine; targets outside the range are skipped.",
+      "type": "object",
+      "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" }
+    },
+    "session": {
+      "description": "Per engine: statements that set session settings before the script, and the settings the lexer gets.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statements": { "type": "array", "items": { "type": "string" } },
+          "settings": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "setup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "script": { "type": "string" },
+    "run": {
+      "description": "How the script is checked on the server: execute (the default), prepare (each unit is prepared, not run: scripts with placeholders; MySQL / MariaDB PREPARE ... FROM, PostgreSQL PREPARE ... AS, SQLite binds NULL to every parameter), reject (every unit must fail: tokens the server's lexer has but no statement accepts), or none (not sent at all, e.g. placeholders a client library rewrites; say why in notes).",
+      "enum": ["execute", "prepare", "reject", "none"]
+    },
+    "tokens": {
+      "description": "Every token but whitespace, in order: [text, class], or {text, class, by_version} where the class depends on the engine or version (the last matching by_version entry wins).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "$ref": "#/$defs/class" }], "minItems": 2, "maxItems": 2 },
+          {
+            "type": "object",
+            "required": ["text", "class", "by_version"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string" },
+              "class": { "$ref": "#/$defs/class" },
+              "by_version": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["class"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "engine": { "$ref": "common.schema.json#/$defs/engineId" },
+                    "since": { "$ref": "common.schema.json#/$defs/version" },
+                    "until": { "$ref": "common.schema.json#/$defs/version" },
+                    "class": { "$ref": "#/$defs/class" }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" }
+  }
+}

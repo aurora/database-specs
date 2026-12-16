@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-parameters
+description: Numbered placeholders of server-side prepared statements.
+engines: [postgresql]
+run: prepare
+script: |
+  SELECT $1::int + $2::int AS a
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["$1", parameter]
+  - ["::", operator]
+  - ["int", keyword.nonreserved]
+  - ["+", operator]
+  - ["$2", parameter]
+  - ["::", operator]
+  - ["int", keyword.nonreserved]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]

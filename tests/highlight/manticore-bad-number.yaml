@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: manticore-bad-number
+description: A run of digits and letters such as 0x1F is one token of the server's lexer, which every statement rejects.
+engines: [manticore]
+run: reject
+script: |
+  SELECT 0x1F;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["0x1F", number]
+  - [";", punctuation]

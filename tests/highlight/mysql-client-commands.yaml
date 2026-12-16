@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-client-commands
+description: The mysql client's DELIMITER, its backslash commands that end or discard a statement, and its line commands; none is sent.
+engines: [mysql]
+script: |
+  DELIMITER $$
+  SELECT 1 AS a$$
+  DELIMITER ;
+  SELECT 2 AS b\g
+  SELECT 3 AS c\G
+  SELECT 4 AS d \c
+  source dummy.sql
+  \! true
+tokens:
+  - ["DELIMITER $$", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - ["$$", punctuation]
+  - ["DELIMITER ;", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["2", number]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]
+  - ["\\g", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["3", number]
+  - ["AS", keyword.reserved]
+  - ["c", identifier]
+  - ["\\G", client-command]
+  - ["SELECT", keyword.reserved]
+  - ["4", number]
+  - ["AS", keyword.reserved]
+  - ["d", identifier]
+  - ["\\c", client-command]
+  - ["source dummy.sql", client-command]
+  - ["\\! true", client-command]

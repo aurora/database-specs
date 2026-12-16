@@ -471,6 +471,76 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                           "; ".join(problems)))
 
 
+def _prepare(conn, engine: str, text: str, lexer):
+    """Prepare a statement with placeholders without running it (highlight tests, run: prepare)."""
+    with conn.cursor() as cur:
+        if engine in ("mysql", "mariadb"):
+            cur.execute("PREPARE dbspecs_h FROM '" + text.replace("\\", "\\\\").replace("'", "''") + "'")
+            cur.execute("DEALLOCATE PREPARE dbspecs_h")
+        elif engine == "postgresql":
+            cur.execute("PREPARE dbspecs_h AS " + text)
+            cur.execute("DEALLOCATE dbspecs_h")
+        elif engine == "sqlite":
+            params = [text[t.start:t.end] for t in lexer.tokens(text) if t.kind == "parameter"]
+            named = {p[1:]: None for p in params if p[0] in ":@$"}
+            cur.execute(text, named if named else [None] * len(params))
+        else:
+            raise ValueError(f"no prepare for {engine}")
+
+
+def run_highlight(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Highlight tests (tests/highlight): the classes at the server's version (README, "Highlighting"), and the script
+    runs on the server unit by unit as a client sends it (client commands not sent, an unfinished tail must fail)."""
+    from .highlight import case_settings, check_case
+    from .lexer import split
+
+    for test_id, test in sorted(specs.docs["highlight"].items()):
+        if not selected(only, "highlight", test_id) or server.engine not in test["engines"]:
+            continue
+        if not in_range(server.version, test.get("versions", {}).get(server.engine, {})):
+            report.add(Result(server.target["id"], server.version, "highlight", test_id, "skip",
+                              "outside the test's version range"))
+            continue
+        session = test.get("session", {}).get(server.engine, {})
+        problems, _ = check_case(specs, test, server.engine, server.version)
+        script = test["script"]
+        mode = test.get("run", "execute")
+        if mode == "none":
+            report.add(Result(server.target["id"], server.version, "highlight", test_id, "fail" if problems else "pass",
+                              "; ".join(problems) or "classes only (run: none)"))
+            continue
+        try:
+            with server.connect() as conn:
+                _exec_all(conn, session.get("statements", []))
+                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+                lexer = lexer_for(specs, server.engine, server.version, case_settings(test, server.engine))
+                for n, u in enumerate(split(lexer, script), 1):
+                    if u.kind == "client-command":
+                        continue
+                    text = script[u.start:u.end]
+                    try:
+                        if mode == "prepare":
+                            _prepare(conn, server.engine, text, lexer)
+                        else:
+                            _exec_all(conn, [text] * (u.repeat or 1))
+                    except Exception as exc:
+                        if mode == "reject":
+                            continue
+                        if u.complete:
+                            problems.append(f"unit {n} failed: {str(exc).splitlines()[0]}")
+                        break
+                    if mode == "reject":
+                        problems.append(f"unit {n} should fail but the server ran it")
+                        continue
+                    if not u.complete:
+                        problems.append(f"unit {n} is unfinished but the server ran it")
+        except Exception as exc:
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        finally:
+            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        report.add(Result(server.target["id"], server.version, "highlight", test_id, "fail" if problems else "pass",
+                          "; ".join(problems)))
+
 def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     for test_id, test in sorted(specs.docs["test"].items()):
         if not selected(only, "test", test_id):

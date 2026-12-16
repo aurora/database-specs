@@ -7,13 +7,13 @@ description: >
 
 identifiers:
   quotes:
-    - { open: "`", close: "`", escape: [] }
+    - { open: "`", close: "`", escape: [], notes: ["Only a name (letters, digits, _; also starting with digits: `1a`) between backticks; `a``b` and `a b` are syntax errors (observed 2.2.11, 3.9.1): there is no escape."] }
   preferred_quote: "`"
   word_pattern: '[A-Za-z_][A-Za-z0-9_]*'
   unquoted_pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
   case_folding: lower
   notes:
-    - "Index (table) and column names are case-insensitive. Escaping a backtick inside a quoted name is not verified."
+    - "Index (table) and column names are case-insensitive."
 
 strings:
   - kind: string
@@ -29,7 +29,11 @@ numbers:
   - { kind: hex, pattern: '0[xX][0-9A-Fa-f]+', notes: ["Not a constant: one token of the server's lexer (BAD_NUMERIC: a run of letters and digits that starts with a digit and is no integer or float) that every statement rejects (observed 2.2.11 and 3.9.1). Kept so a client sees one token, as the server does; tests/highlight/sphinx-bad-number."] }
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
 
-operators: ["!=", "<>", "<=", ">="]
+operators: ["!=", "<>", "<=", ">=", ":="]
+
+variables:
+  - { kind: system-variable, pattern: '@@[A-Za-z0-9_]+(?:\.[A-Za-z_][A-Za-z0-9_]*)?', notes: ["@@name and @@name.name (SET @@session.autocommit := 1, observed 2.2.11, 3.9.1)."] }
+  - { kind: user-variable, pattern: '@[A-Za-z_][A-Za-z0-9_]*', notes: ["Global user variables (SET GLOBAL @ids = (1, 2, 3), WHERE id IN @ids); a token of its own, so not usable as an alias (SELECT id AS @x is a syntax error; observed 2.2.11, 3.9.1). @id, @weight and @count are the deprecated built-in names, rejected in queries."] }
 operator_words: [AND, OR, NOT, IN, BETWEEN, IS, DIV, MOD]
 
 statements:

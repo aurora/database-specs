@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: manticore-variables
+description: Global user variables, system variables and := (the server reads it as =, also in a filter).
+engines: [manticore]
+setup: { manticore: ["CREATE TABLE hl_t (title text, n int, f float)"] }
+cleanup: { manticore: ["DROP TABLE IF EXISTS hl_t"] }
+script: |
+  SET GLOBAL @hl_ids = (1, 2, 3);
+  SET @@session.autocommit := 1;
+  SELECT @@version_comment;
+  SELECT id FROM hl_t WHERE id IN @hl_ids AND n := 1;
+tokens:
+  - ["SET", keyword.nonreserved]
+  - ["GLOBAL", keyword.nonreserved]
+  - ["@hl_ids", variable]
+  - ["=", operator]
+  - ["(", punctuation]
+  - ["1", number]
+  - [",", punctuation]
+  - ["2", number]
+  - [",", punctuation]
+  - ["3", number]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["SET", keyword.nonreserved]
+  - ["@@session.autocommit", variable]
+  - [":=", operator]
+  - ["1", number]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["@@version_comment", variable]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["id", identifier]
+  - ["FROM", keyword.reserved]
+  - ["hl_t", identifier]
+  - ["WHERE", keyword.nonreserved]
+  - ["id", identifier]
+  - ["IN", keyword.reserved]
+  - ["@hl_ids", variable]
+  - ["AND", keyword.reserved]
+  - ["n", identifier]
+  - [":=", operator]
+  - ["1", number]
+  - [";", punctuation]

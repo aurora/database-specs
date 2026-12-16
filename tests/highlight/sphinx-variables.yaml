@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sphinx-variables
+description: Global user variables, system variables and := (the server reads it as =, also in a filter).
+engines: [sphinx]
+notes: ["Sphinx 3 has a reserved-word list only (probed, keywords/sphinx/3.9.1.yaml): its non-reserved keywords are classed identifier, those of 2.2 (from its grammar) keyword.nonreserved."]
+script: |
+  SET GLOBAL @hl_ids = (1, 2, 3);
+  SET @@session.autocommit := 1;
+  SELECT id FROM probe_rt WHERE id IN @hl_ids AND n := 1;
+tokens:
+  - { text: "SET", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - { text: "GLOBAL", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["@hl_ids", variable]
+  - ["=", operator]
+  - ["(", punctuation]
+  - ["1", number]
+  - [",", punctuation]
+  - ["2", number]
+  - [",", punctuation]
+  - ["3", number]
+  - [")", punctuation]
+  - [";", punctuation]
+  - { text: "SET", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["@@session.autocommit", variable]
+  - [":=", operator]
+  - ["1", number]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - { text: "id", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["FROM", keyword.reserved]
+  - ["probe_rt", identifier]
+  - { text: "WHERE", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - { text: "id", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["IN", keyword.reserved]
+  - ["@hl_ids", variable]
+  - ["AND", keyword.reserved]
+  - ["n", identifier]
+  - [":=", operator]
+  - ["1", number]
+  - [";", punctuation]

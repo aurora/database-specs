@@ -13,8 +13,8 @@ statement ::= 'SET' assignment ( ',' assignment )*
 assignment ::= 'SESSION'? identifier assign session_value
              | '@' '@' ( ( 'SESSION' | 'GLOBAL' ) '.' )? identifier ( '.' identifier )? assign sysvar_value
 
-/* := arrives as ':' '=' (no such operator in the lexer) */
-assign ::= '=' | ':' '='
+/* the server's lexer returns := as = (anywhere: WHERE id := 1 too); ': =' with a space is a syntax error */
+assign ::= '=' | ':='
 
 /* no fractions */
 session_value ::= '-'? integer | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier

@@ -84,6 +84,11 @@ reference in this dialect) that a client otherwise hard-codes per engine.
    implements against it with generated fixtures.
 5. **Signature help**: the innermost call with its argument index, plus the enclosing calls as a list.
 
+Implemented for highlighting 2026-12-16 (`lexical.highlight-context`): `context/<dialect>.yaml` with a `highlight`
+section (README "Highlighting", "Context rules"); completion (`lexical.completion-context`) adds its own sections to the
+same files. The grammar check covers the rule words; function names (CAST, CONVERT) are left to the function
+catalogue. T-SQL DECLARE @v type waits for a DECLARE syntax spec.
+
 ## Open questions
 
 1. Is a rule language that is not a grammar acceptable in database-specs, or should level 1 rules be derived from the

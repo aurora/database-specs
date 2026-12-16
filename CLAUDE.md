@@ -84,7 +84,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   official image - the Dockerfile uses the vendor's release files and pins their checksum, and a
   fixture config can predefine tables, as for Sphinx 2.x which has no CREATE TABLE),
   `tests/cases/` (integration tests), `tests/split/` (scripts the reference splitter splits; every unit runs on the server), `tests/highlight/` (token classes
-  per dialect; together they cover every entry of its lexical spec). Embedded engines
+  per dialect; together they cover every entry of its lexical spec and every rule of `context/<dialect>.yaml`, the
+  context rules that refine the classes). Embedded engines
   (SQLite) run `tooling/dbspecs/sqlite_worker.py` inside a `python:*-slim` image (that Debian's
   libsqlite3) or locally; setup entries can be `{sql, since, until}` for version-specific DDL.
 - `schemas/` JSON Schemas; `tooling/dbspecs/` Python tooling.

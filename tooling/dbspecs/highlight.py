@@ -82,7 +82,8 @@ def token_class(tok: Token, text: str, reserved: set[str], nonreserved: set[str]
     return "unknown"
 
 
-def classify(lexer: Lexer, engine: str, version: str, sql: str) -> list[Classified]:
+def classify(lexer: Lexer, engine: str, version: str, sql: str, specs=None, fired: set | None = None) -> list[Classified]:
+    """The class of every token; with specs, the dialect's context rules refine them (README, "Context rules")."""
     reserved, nonreserved = keyword_lists(engine, version)
     out = []
     for tok in lexer.tokens(sql):
@@ -95,6 +96,12 @@ def classify(lexer: Lexer, engine: str, version: str, sql: str) -> list[Classifi
                 while end > start and sql[end - 1].isspace():
                     end -= 1
             out.append(Classified(tok, cls, start, end))
+    if specs is not None:
+        from .context import apply
+
+        used = apply(specs, engine, version, sql, out)
+        if fired is not None:
+            fired |= used
     return out
 
 
@@ -120,11 +127,12 @@ def case_settings(case: dict, engine: str) -> dict[str, str]:
     return dict(case.get("session", {}).get(engine, {}).get("settings", {}))
 
 
-def check_case(specs, case: dict, engine: str, version: str) -> tuple[list[str], list[Token]]:
-    """Problems of the reference classification against the case; also returns the tokens (for coverage)."""
+def check_case(specs, case: dict, engine: str, version: str, fired: set | None = None) -> tuple[list[str], list[Token]]:
+    """Problems of the reference classification against the case; also returns the tokens (for coverage) and adds
+    the context rules that changed a class to `fired`."""
     lexer = lexer_for(specs, engine, version, case_settings(case, engine))
     sql = case["script"]
-    got_c = classify(lexer, engine, version, sql)
+    got_c = classify(lexer, engine, version, sql, specs, fired)
     got = [[sql[c.start:c.end], c.cls] for c in got_c]
     want = expected_tokens(case, engine, version)
     problems = []

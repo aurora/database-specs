@@ -25,6 +25,15 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-16 - format_version 3 (additive): context rules
+
+- New top-level section `context`: per dialect (lexical id) the rules of `context/<dialect>.yaml`
+  (`schemas/context.schema.json`): `highlight` with `qualifier`, `call`, `name_lists`, `names_after`, `name_skip`,
+  `type_after`, `types_in_calls`, `column_lists`, `definition_after`, `not_columns`, applied as README "Highlighting",
+  "Context rules" says. The rule kinds and their order are part of the format: a new kind later is breaking. A consumer
+  that ignores the section classifies as before (without `type` / `function`).
+- `dist/fixtures.json` `highlight`: the expected classes now include the context rules.
+
 ### 2026-12-16 - format_version 3 (additive): data types
 
 - New top-level section `types` (README, "Data types"): per engine `{complete, versions, types}`. Each type has `name`,

@@ -399,6 +399,30 @@ def validate(specs: Specs) -> list[str]:
     by_dialect: dict[str, list[str]] = {}
     for eid, eng in sorted(engines.items()):
         by_dialect.setdefault(eng["lexical"], []).append(eid)
+
+    # context rules: every rule changes a class in the dialect's corpus; every word occurs in a dialect grammar
+    from .context import rule_labels, rule_words
+    from .syntax import load_grammar as grammar_of
+
+    for doc_id, rules in specs.docs["context"].items():
+        rel = specs.path("context", doc_id).relative_to(specs.root)
+        dialect = rules["dialect"]
+        if doc_id != dialect or rel.name != f"{dialect}.yaml" or dialect not in by_dialect:
+            errors.append(f"{rel}: must be context/<dialect>.yaml with id = dialect = a lexical id used by an engine")
+            continue
+        eids = by_dialect[dialect]
+        fired: set[str] = set()
+        for case in specs.docs["highlight"].values():
+            for eid in set(case["engines"]) & set(eids):
+                for version in offline_versions(case, eid):
+                    check_case(specs, case, eid, version, fired)
+        errors += [f"{rel}: rule {label} changes no class in the highlight corpus" for label in rule_labels(rules)
+                   if label not in fired]
+        grammar_words: set[str] = set()
+        for syn_id, syn in specs.docs["syntax"].items():
+            for eid in set(syn["grammars"]) & set(eids):
+                grammar_words |= {w.upper() for w in grammar_of(specs, syn_id, eid).keywords()}
+        errors += [f"{rel}: '{w}' occurs in no grammar of {', '.join(eids)}" for w in sorted(rule_words(rules) - grammar_words)]
     for dialect, eids in sorted(by_dialect.items()):
         if any(set(c["engines"]) & set(eids) for c in specs.docs["highlight"].values()):
             errors += [f"lexical/{dialect}.yaml: no highlight case covers the {label}"

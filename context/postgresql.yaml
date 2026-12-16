@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schemas/context.schema.json
+id: postgresql
+dialect: postgresql
+highlight:
+  qualifier: "."
+  call: "("
+  name_lists: true
+  names_after: [[FROM], [JOIN], [INTO], [UPDATE], [TABLE], [REFERENCES], [AS], [VIEW], [SCHEMA], [INDEX, $name, "ON"]]
+  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS], [ONLY]]
+  type_after:
+    - { after: ["::"] }
+    - { after: [ALTER, COLUMN, $name, TYPE], in: [[ALTER, TABLE]] }
+    - { after: [ALTER, COLUMN, $name, SET, DATA, TYPE], in: [[ALTER, TABLE]] }
+  types_in_calls:
+    - { function: CAST, after: [AS] }
+  column_lists: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, TEMP, TABLE], [CREATE, UNLOGGED, TABLE]]
+  definition_after:
+    - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }
+    - { after: [ADD], in: [[ALTER, TABLE]] }
+  not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, EXCLUDE, LIKE, COLUMN]

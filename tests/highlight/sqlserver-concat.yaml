@@ -10,7 +10,7 @@ script: |
 tokens:
   - ["DECLARE", keyword.reserved]
   - ["@s", variable]
-  - ["varchar", identifier]
+  - ["varchar", function]
   - ["(", punctuation]
   - ["10", number]
   - [")", punctuation]

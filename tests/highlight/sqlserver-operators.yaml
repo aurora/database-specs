@@ -65,7 +65,7 @@ tokens:
   - [",", punctuation]
   - ["geometry", identifier]
   - ["::", operator]
-  - ["Point", identifier]
+  - ["Point", function]
   - ["(", punctuation]
   - ["1", number]
   - [",", punctuation]

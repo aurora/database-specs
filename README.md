@@ -220,10 +220,32 @@ token the lexer gives (README, "Lexing and splitting"), in this order:
 
 Words are compared with the keyword lists ignoring case. Where the list for a version is incomplete (reserved words
 only: SQL Server, Sphinx 3), non-reserved keywords are `identifier`. `type` and `function` are in the list for the
-catalogues of data types ("Data types") and functions (roadmap: `lexical.functions`), applied by context rules
-(`lexical.highlight-context`: a type spelling at a type position, a non-reserved keyword used as a name, a word before
-`(`); many type names are keywords or common column names (MySQL `SET`, PostgreSQL `name`), so a type name alone does
-not make a word `type`. Until the context rules exist no token gets these classes, and a client that applies them refines `keyword.*` and `identifier` only.
+catalogues of data types ("Data types") and functions (roadmap: `lexical.functions`), applied by the context rules
+below; many type names are keywords or common column names (MySQL `SET`, PostgreSQL `name`), so a type name alone does
+not make a word `type`. Without the context rules no token gets these classes, and a client that applies them refines `keyword.*` and `identifier` only.
+
+**Context rules** (`context/<dialect>.yaml`, `schemas/context.schema.json`, reference `tooling/dbspecs/context.py`).
+They refine the classes above where the position decides, over the tokens of each statement (split at terminators,
+batch separators and client commands; comments skipped). A sequence is a list of words (ignoring case), literal tokens
+(`::`, `(`), `$name` (a name, qualified with `.`) and `$variable`. Applied in this order, a token decided by an earlier
+step keeps its class:
+
+1. Type positions: after a `type_after` sequence (PostgreSQL `::`, `ALTER COLUMN $name TYPE`); inside a call of a
+   `types_in_calls` function after its `after` sequence at the call's level (`CAST(x AS type)`) or at argument number
+   `argument` (T-SQL `CONVERT(type, x)`); in a column definition: each item of the parenthesised list after a
+   `column_lists` statement start and the table name, and after a `definition_after` sequence, is a name followed by a
+   type, unless its first word is in `not_columns`. At a type position the longest spelling of the version's type list
+   (README, "Data types") becomes `type`, also a reserved word (`INT`); anything else keeps its class.
+2. Names: after a `names_after` sequence (and a `name_skip` sequence such as `IF NOT EXISTS`), the name, and with
+   `name_lists` a parenthesised list of plain names right after it (`INSERT INTO t (a, b)`), are `identifier`; so are
+   `$name`s inside the sequences.
+3. A name next to the `qualifier` (`t.col`) is `identifier`.
+4. A word directly followed by the `call` punctuation, without space (`count(`), is `function`.
+
+Rules change only `keyword.nonreserved` and `identifier` (and reserved words to `type` at a type position). Every rule
+must change a class somewhere in the dialect's corpus, and every word of the rules must occur in a grammar of the
+dialect's engines (`validate`). The rules are approximations: a position no rule covers keeps the lexical class (`SET
+col = ...`, the second table of `FROM a, b`).
 
 **The corpus** (`schemas/highlight.schema.json`): a script, its engines and version range, session settings, and the
 `[text, class]` of every token but whitespace; `by_version` gives the class where it depends on the engine or version
@@ -432,7 +454,7 @@ Run `uv run dbspecs validate` after every change. Then:
 | only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*' --only highlight` (only the splitter reads them; setup scripts and highlight scripts are split too) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
-| `tooling/dbspecs/highlight.py` | `test --extended -j 4 --only highlight` |
+| `tooling/dbspecs/highlight.py`, `context.py`, `context/<dialect>.yaml` | `test --extended -j 4 --only highlight` |
 | `types/<engine>.yaml` | `dbspecs types --extended --target <engine>`, then `validate` (new spellings are probed only by regenerating) |
 | `tooling/dbspecs/types.py` | `test --extended -j 4 --only types` |
 | a new target in `tests/targets.yaml` | `test --target <id>` (everything on that target) |

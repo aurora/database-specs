@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schemas/context.schema.json
+id: mariadb
+dialect: mariadb
+highlight:
+  qualifier: "."
+  call: "("
+  name_lists: true
+  names_after: [[FROM], [JOIN], [INTO], [UPDATE], [TABLE], [REFERENCES], [AS], [VIEW], [DATABASE], [USE], [INDEX, $name, "ON"]]
+  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS]]
+  types_in_calls:
+    - { function: CAST, after: [AS] }
+    - { function: CONVERT, argument: 2 }
+  column_lists: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE]]
+  definition_after:
+    - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }
+    - { after: [ADD], in: [[ALTER, TABLE]] }
+    - { after: [MODIFY, COLUMN], in: [[ALTER, TABLE]] }
+    - { after: [MODIFY], in: [[ALTER, TABLE]] }
+    - { after: [CHANGE, COLUMN, $name], in: [[ALTER, TABLE]] }
+  not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION]

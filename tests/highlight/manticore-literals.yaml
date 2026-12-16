@@ -18,7 +18,7 @@ tokens:
   - ["hl_t", identifier]
   - ["/* block */", comment.block]
   - ["WHERE", keyword.nonreserved]
-  - ["MATCH", keyword.nonreserved]
+  - ["MATCH", function]
   - ["(", punctuation]
   - ["'it\\'s'", string]
   - [")", punctuation]

@@ -361,7 +361,7 @@ def resolve_lexing(specs: Specs, kind: str, engine: str | None, version: str | N
     elif kind == "highlight":
         from .highlight import classify
 
-        res["tokens"] = [c.to_json(sql) for c in classify(lexer, engine, version, sql)]
+        res["tokens"] = [c.to_json(sql) for c in classify(lexer, engine, version, sql, specs)]
     else:
         res["units"] = [u.to_json(sql) for u in split(lexer, sql)]
     return res

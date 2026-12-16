@@ -39,13 +39,13 @@ tokens:
   - [",", punctuation]
   - ["1", number]
   - ["AS", keyword.reserved]
-  - { text: "absent", class: identifier, by_version: [{ since: "16", class: keyword.nonreserved }] }
+  - ["absent", identifier]
   - [",", punctuation]
   - ["2", number]
   - ["AS", keyword.reserved]
-  - { text: "atomic", class: identifier, by_version: [{ since: "14", class: keyword.nonreserved }] }
+  - ["atomic", identifier]
   - [",", punctuation]
   - ["3", number]
   - ["AS", keyword.reserved]
-  - { text: "empty", class: identifier, by_version: [{ since: "17", class: keyword.nonreserved }] }
+  - ["empty", identifier]
   - [";", punctuation]

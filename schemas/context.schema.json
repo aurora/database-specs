@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/context.schema.json",
+  "title": "Context rules of a dialect",
+  "description": "Rules that refine the token classes where the position decides (README, 'Highlighting', 'Context rules'). A sequence is a list of words (compared ignoring case), literal tokens (::, (, .), $name (a possibly qualified name) and $variable. Every rule must change a class in the dialect's highlight corpus, and every word must occur in a grammar of the dialect's engines.",
+  "type": "object",
+  "required": ["id", "dialect", "highlight"],
+  "additionalProperties": false,
+  "$defs": {
+    "seq": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "seqs": { "type": "array", "items": { "$ref": "#/$defs/seq" } },
+    "positioned": {
+      "type": "object",
+      "required": ["after"],
+      "additionalProperties": false,
+      "properties": {
+        "after": { "$ref": "#/$defs/seq" },
+        "in": { "$ref": "#/$defs/seqs", "description": "Only in statements that start with one of these sequences." }
+      }
+    }
+  },
+  "properties": {
+    "id": { "type": "string" },
+    "dialect": { "type": "string", "description": "The lexical id (lexical/<dialect>.yaml)." },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" },
+    "highlight": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "qualifier": { "type": "string", "description": "A name next to this punctuation (t.col) is identifier." },
+        "call": { "type": "string", "description": "A word of class identifier or keyword.nonreserved directly followed by this punctuation (no space) is function, unless a rule made it a name or type." },
+        "names_after": { "$ref": "#/$defs/seqs", "description": "After one of these sequences (and a name_skip sequence) a name follows: identifier, never function." },
+        "name_lists": { "type": "boolean", "description": "A parenthesised list of plain names directly after a names_after name (INSERT INTO t (a, b), REFERENCES t (id), ON t (c)): each is identifier." },
+        "name_skip": { "$ref": "#/$defs/seqs", "description": "Skipped between names_after / column_lists and the name (IF NOT EXISTS, ONLY)." },
+        "type_after": { "type": "array", "items": { "$ref": "#/$defs/positioned" }, "description": "A data type follows the sequence (PostgreSQL ::, T-SQL DECLARE $variable)." },
+        "types_in_calls": {
+          "type": "array",
+          "description": "Inside the parentheses of a call: the type after a sequence at the call's level (CAST(x AS type)), or argument number n (T-SQL CONVERT(type, x)).",
+          "items": {
+            "type": "object",
+            "required": ["function"],
+            "additionalProperties": false,
+            "properties": {
+              "function": { "type": "string" },
+              "after": { "$ref": "#/$defs/seq" },
+              "argument": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "column_lists": { "$ref": "#/$defs/seqs", "description": "A statement starting with one of these sequences, then (name_skip) a table name and '(': each item of the list at its first level is a column definition (name, then type) unless it starts with a not_columns word." },
+        "definition_after": { "type": "array", "items": { "$ref": "#/$defs/positioned" }, "description": "A column definition (name, then type) follows the sequence (ALTER TABLE ... ADD COLUMN)." },
+        "not_columns": { "type": "array", "items": { "type": "string" }, "description": "Words that start a table constraint or index instead of a column definition." }
+      }
+    }
+  }
+}

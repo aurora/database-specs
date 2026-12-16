@@ -43,6 +43,7 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
         bundle["keywords"][kw["engine"]][kw["version"]] = kw
     from .types import bundle_section
     bundle["types"] = bundle_section(specs)
+    bundle["context"] = specs.docs["context"]
     if verification and verification.is_file():
         bundle["verification"] = json.loads(verification.read_text(encoding="utf-8"))
 

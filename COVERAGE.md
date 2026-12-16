@@ -2299,7 +2299,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | medium | capability | `query.json` | JSON type, functions and operators | all |
 | medium | lexical | `lexical.completion-context` | Completion context rules (which keywords open a table / column / function / type / new-alias slot, how relations, aliases and CTEs come into scope, where function arguments are) | all |
 | medium | lexical | `lexical.completion-corpus` | Corpus of cursor positions with the expected completion answer (slots, qualifier, relations in scope, replace range, signature help) | all |
-| medium | lexical | `lexical.highlight-context` | Context rules for highlighting where the lexer alone cannot decide (non-reserved word before '(' is a function, keyword after '.' is a name, LIMIT as a column name) | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
 | medium | protocol | `errors.catalogue` | Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory) | all |

@@ -15,7 +15,7 @@ tokens:
   - ["probe_rt", identifier]
   - ["/* block */", comment.block]
   - { text: "WHERE", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
-  - { text: "MATCH", class: keyword.nonreserved, by_version: [{ since: "3.9", class: identifier }] }
+  - ["MATCH", function]
   - ["(", punctuation]
   - ["'it\\'s'", string]
   - [")", punctuation]

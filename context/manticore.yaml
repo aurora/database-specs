@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schemas/context.schema.json
+id: manticore
+dialect: manticore
+highlight:
+  qualifier: "."
+  call: "("
+  name_lists: true
+  names_after: [[FROM], [INTO], [TABLE], [AS]]
+  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS]]
+  column_lists: [[CREATE, TABLE]]
+  definition_after:
+    - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }

@@ -193,21 +193,21 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 1521 | 1744 | 3 | 311 |  |
 | mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 1533 | 1741 | 3 | 311 |  |
 | mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 1538 | 1746 | 3 | 313 |  |
-| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 1296 | 2633 | 61 | 286 |  |
-| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 1298 | 2632 | 61 | 287 |  |
-| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 1326 | 2699 | 61 | 289 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 1324 | 2777 | 61 | 282 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 1355 | 2794 | 61 | 291 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 1370 | 2862 | 61 | 291 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 1401 | 2929 | 61 | 294 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 1421 | 2984 | 61 | 294 |  |
+| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 2964 | 965 | 61 | 286 |  |
+| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 2955 | 975 | 61 | 287 |  |
+| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 3028 | 997 | 61 | 289 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 3108 | 993 | 61 | 282 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 3151 | 998 | 61 | 291 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 3186 | 1046 | 61 | 291 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 3229 | 1101 | 61 | 294 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 3301 | 1104 | 61 | 294 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 416 | 63 | 256 | 126 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 67 | 67 | 296 | 21 |  |
-| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 334 | 91 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 418 | 193 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 431 | 231 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 431 | 252 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 437 | 273 |  | 4 |  |
+| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 338 | 87 |  |  |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 481 | 130 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 527 | 135 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 533 | 150 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 560 | 150 |  | 4 |  |
 | sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 552 | 3300 | 43 | 157 |  |
 | sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 579 | 3400 | 43 | 167 |  |
 | sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 603 | 3634 | 44 | 169 |  |
@@ -1793,10 +1793,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1754 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 143 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 86 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 80 | `op:!`; `op:!!`; `op:!~` |
 | planned | roadmap `query.json` | 74 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1826,10 +1826,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1745 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 88 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 82 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1860,10 +1860,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1796 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 127 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 94 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1894,10 +1894,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1884 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 143 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 100 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1928,10 +1928,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1896 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 145 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 100 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1962,11 +1962,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1925 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 148 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 125 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
 | planned | roadmap `query.json` | 117 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_output_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_output_clause_opt> )`; `sql:json_array_aggregate_order_by_clause_opt: ORDER BY <sortby_list>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 109 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1996,11 +1996,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1944 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 152 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_returning_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_returning_clause_opt> )`; `sql:json_argument: <json_value_expr> AS <ColLabel>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 148 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 127 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 116 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
@@ -2031,11 +2031,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `lexical.functions` | 1996 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 152 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_returning_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_returning_clause_opt> )`; `sql:json_argument: <json_value_expr> AS <ColLabel>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 149 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 128 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
+| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 116 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
@@ -2090,7 +2090,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
-| planned | roadmap `lexical.functions` | 4 | `docs:SQL language: aggregate functions`; `docs:SQL language: core functions`; `docs:SQL language: date and time functions` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
 | planned | roadmap `query.json` | 1 | `docs:SQL language: JSON functions` |
 
@@ -2098,7 +2097,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `lexical.functions` | 63 | `func:ABS`; `func:AVG`; `func:CHANGES` |
 | planned | roadmap `query.expressions` | 41 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
@@ -2115,7 +2113,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `lexical.functions` | 96 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
 | planned | roadmap `query.expressions` | 43 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
@@ -2133,7 +2130,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `lexical.functions` | 102 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
 | planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | roadmap `query.json` | 31 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
@@ -2151,7 +2147,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `lexical.functions` | 123 | `func:ABS`; `func:ACOS`; `func:ACOSH` |
 | planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | roadmap `query.json` | 33 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 22 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <expr> )` |

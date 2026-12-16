@@ -1049,6 +1049,9 @@ def spec_applies(specs, ref: str, engine: str) -> str | None:
     kind, _, sid = ref.partition(":")
     if kind == "keywords":
         return None
+    if kind == "functions":
+        from .functions import stored_lists
+        return None if sid == engine and sid in stored_lists(specs) else f"no function list for {engine}"
     if sid not in specs.docs.get(kind, {}):
         return f"unknown {kind} '{sid}'"
     doc = specs.get(kind, sid)
@@ -1060,5 +1063,6 @@ def spec_applies(specs, ref: str, engine: str) -> str | None:
         "lexical": lambda d: specs.get("engine", engine)["lexical"] == sid,
         "engine": lambda d: sid == engine,
         "types": lambda d: sid == engine,
+        "functions": lambda d: sid == engine,
     }[kind]
     return None if present(doc) else f"{kind} '{sid}' says nothing about {engine}"

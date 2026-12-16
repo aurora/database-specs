@@ -374,6 +374,22 @@ def validate(specs: Specs) -> list[str]:
                             if s.lower() in got and got[s.lower()]["column"]}
                 if len(reported) > 1:
                     errors.append(f"{rel}: {entry['name']}: its spellings report different types on {version}: {sorted(reported)}")
+    from .functions import stored_lists as function_lists
+
+    flists = function_lists(specs)
+    for doc_id, cat in specs.docs["functions"].items():
+        rel = specs.path("functions", doc_id).relative_to(specs.root)
+        check_engine(rel, cat["engine"])
+        if doc_id != cat["engine"] or rel.name != f"{cat['engine']}.yaml":
+            errors.append(f"{rel}: must be functions/<engine>.yaml with id = engine")
+        listed = {f["name"] for d in flists.get(cat["engine"], {}).values() for f in d["functions"]}
+        for f in cat["functions"]:
+            if f["name"] not in listed:
+                errors.append(f"{rel}: '{f['name']}' is in no generated list of function-lists/{cat['engine']}/")
+    for doc_id, d in specs.docs["functionlist"].items():
+        path = specs.path("functionlist", doc_id)
+        if path.parent.name != d["engine"] or path.stem != d["version"]:
+            errors.append(f"{path.relative_to(specs.root)}: must be function-lists/{d['engine']}/{d['version']}.yaml")
     for doc_id, d in specs.docs["typelist"].items():
         path = specs.path("typelist", doc_id)
         rel = path.relative_to(specs.root)

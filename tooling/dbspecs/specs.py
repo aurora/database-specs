@@ -22,6 +22,8 @@ KINDS = {
     "keywords": "keywords",
     "types": "types",
     "type-lists": "typelist",
+    "functions": "functions",
+    "function-lists": "functionlist",
     "inventory": "inventory",
     "scope": "scope",
     "tests/cases": "test",

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .build import build
 from .runner import (Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_highlight, run_split, run_syntax, run_tests, run_types)
+                     run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -111,7 +111,8 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
             run_syntax(specs, server, report, only)
             run_split(specs, server, report, only)
             run_highlight(specs, server, report, only)
-            for kind, run in (("keywords", run_keywords), ("types", run_types), ("inventory", run_inventory),
+            for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions),
+                              ("inventory", run_inventory),
                               ("protocol", run_protocol), ("ident", run_identification)):
                 if selected(only, kind):
                     run(specs, server, report)
@@ -257,6 +258,26 @@ def cmd_types(args) -> int:
             path = write(doc)
             print(f"{target['id']:16} {server.version:10} {doc['method']:10} spellings {len(doc['types']):4}  "
                   f"-> {path.relative_to(ROOT)}", flush=True)
+    return 0
+
+
+def cmd_functions(args) -> int:
+    from .functions import GENERATORS, generate, write
+
+    specs = Specs.load()
+    targets = [t for t in select_targets(args.target, args.extended) if t["engine"] in GENERATORS]
+    deferred = []
+    for rnd in (1, 2):  # versions without a catalogue probe the names of the newest list: they run last
+        for target in (targets if rnd == 1 else deferred):
+            with running(target) as server:
+                doc = generate(specs, server)
+                if rnd == 1 and doc["method"] == "probe":
+                    deferred.append(target)
+                    continue
+                path = write(doc)
+                specs = Specs.load()
+                print(f"{target['id']:16} {server.version:10} {doc['method']:10} functions {len(doc['functions']):5}  "
+                      f"-> {path.relative_to(ROOT)}", flush=True)
     return 0
 
 
@@ -462,6 +483,7 @@ kinds:
   syntax ID                   EBNF (filtered with --version), examples; --sql checks a statement
   keywords [WORD]             keyword lists for --engine/--version (README, "Keyword lists")
   types [NAME]                data types of --engine/--version with their spellings (README, "Data types")
+  functions [NAME]            built-in functions of --engine/--version with kinds and signatures (README, "Functions")
   tokens                      the tokens of --sql / --file (reference lexer; --setting NAME=VALUE for session settings)
   split                       the statements (or T-SQL batches) of --sql / --file a client sends
   highlight                   the token class of every token of --sql / --file (README, "Highlighting")
@@ -495,7 +517,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, inventory, protocol, ident, split[:id], highlight[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
@@ -507,6 +529,10 @@ def main(argv=None) -> int:
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")
     p.set_defaults(func=cmd_types)
+    p = sub.add_parser("functions", help="generate function-lists/<engine>/<version>.yaml from the test targets")
+    p.add_argument("--target", action="append", help="target id or engine (repeatable)")
+    p.add_argument("--extended", action="store_true", help="include tier: extended targets")
+    p.set_defaults(func=cmd_functions)
     p = sub.add_parser("inventory", help="generate inventory/<engine>/<version>.yaml from the engine's sources")
     p.add_argument("--target", action="append", required=True, help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")

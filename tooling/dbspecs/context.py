@@ -30,6 +30,14 @@ def _type_spellings(specs: Specs, engine: str, version: str) -> dict[str, list[t
     return out
 
 
+def _function_names(specs: Specs, engine: str, version: str) -> set[str]:
+    """Upper-case names of the version's documented functions (README, "Functions")."""
+    from .functions import resolve_list
+
+    doc = resolve_list(specs, engine, version) if specs.docs.get("functionlist") else None
+    return {f["name"].upper() for f in (doc or {}).get("functions", []) if not f.get("internal")}
+
+
 class _Statement:
     """The significant items (no comments) of one statement, with matching helpers."""
 
@@ -120,6 +128,7 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
     not_names = {w.upper() for w in hl.get("not_names", [])}
     paren = hl.get("call")
     fired: set[str] = set()
+    function_names = _function_names(specs, engine, version)
 
     # statements: split at terminators, batch separators and client commands
     stmts, cur = [], []
@@ -301,7 +310,14 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
         if paren:
             for p in range(len(st) - 1):
                 it = st.item(p)
-                if p in fixed or it.token.kind != "word" or it.cls not in NAME_CLASSES or not call_follows(p):
+                reserved_function = it.cls == "keyword.reserved" and st.up(p) in function_names
+                if p in fixed or it.token.kind != "word" or not call_follows(p) \
+                        or (it.cls not in NAME_CLASSES and not reserved_function):
+                    continue
+                if reserved_function:
+                    it.cls = "function"  # a reserved word that the function list has (left(, MySQL INSERT( / IF()
+                    fixed.add(p)
+                    fired.add("call")
                     continue
                 prev = st.item(p - 1) if p else None
                 if prev and (prev.cls in ("identifier", "identifier.quoted") or prev.token.kind == "variable") \

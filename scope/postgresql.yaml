@@ -374,10 +374,13 @@ rules:
     reason: "Server administration: the shared libraries loaded into the backend (18+), not a client feature."
   - match: ["sql:func_application: *", "sql:func_expr_common_subexpr: *", "sql:extract_list: *", "sql:overlay_*", "sql:position_list: *",
             "sql:substr_*", "sql:trim_list: *", "sql:unicode_normal_form: *", "sql:within_group_clause: *", "sql:xml*", "sql:document_or_content: *",
-            "sql:opt_xml_root_standalone: *", "sql:func_table: *", "sql:func_alias_clause: *", "sql:opt_ordinality: *", "sql:opt_col_def_list: *",
-            "func:*"]
+            "sql:opt_xml_root_standalone: *", "sql:func_table: *", "sql:func_alias_clause: *", "sql:opt_ordinality: *", "sql:opt_col_def_list: *"]
     status: planned
     roadmap: lexical.functions
+    reason: "Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar."
+  - match: ["func:*"]
+    status: covered
+    specs: ["functions:postgresql"]
   - match: ["sql:a_expr: *", "sql:b_expr: *", "sql:c_expr: *", "sql:in_expr: *", "sql:case_expr: *",
             "sql:case_default: *", "sql:when_clause: *", "sql:array_expr: *", "sql:row: *", "sql:explicit_row: *",
             "sql:implicit_row: *", "sql:indirection_el: *", "sql:AexprConst: *", "sql:qual_Op: *",

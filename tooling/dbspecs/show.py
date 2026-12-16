@@ -298,6 +298,20 @@ def resolve_types(specs: Specs, engine: str, version: str, word: str | None) -> 
             "exact": found["version"] == version, "complete": found["complete"], "types": types}
 
 
+def resolve_functions(specs: Specs, engine: str, version: str, name: str | None) -> dict:
+    """The built-in functions of a version (README, "Functions"), with the curated additions."""
+    from .functions import resolve_list as resolve_function_list
+
+    found = resolve_function_list(specs, engine, version)
+    if found is None:
+        raise ShowError(f"no function list for {engine} <= {version}")
+    curated = {c["name"]: c for c in specs.docs["functions"].get(engine, {}).get("functions", [])}
+    funcs = [f | {k: v for k, v in curated.get(f["name"], {}).items() if k != "name"} for f in found["functions"]
+             if not name or f["name"].lower() == name.lower()]
+    return {"kind": "functions", "engine": engine, "version": version, "data_version": found["version"],
+            "exact": found["version"] == version, "complete": found["complete"], "functions": funcs}
+
+
 def resolve_profile(specs: Specs, engine: str, version: str) -> dict:
     """Everything relevant for one engine/version at a glance (also usable as LLM context)."""
     eng = specs.get("engine", engine)
@@ -386,6 +400,10 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         if not (engine and version):
             raise ShowError("keywords needs --engine and --version")
         return resolve_keywords(engine, version, ident)
+    if kind in ("functions", "function"):
+        if not (engine and version):
+            raise ShowError("functions needs --engine and --version")
+        return resolve_functions(specs, engine, version, ident)
     if kind in ("types", "type"):
         if not (engine and version):
             raise ShowError("types needs --engine and --version")
@@ -438,6 +456,23 @@ def render_text(res: dict) -> str:
             extra = " ".join(f"{key}={t[key]}" for key in ("sub", "version", "terminator", "count", "unterminated")
                              if key in t)
             out.append(f"{t['start']:>6}-{t['end']:<6} {t['kind']:<17} {t['text']!r}" + (f"  {extra}" if extra else ""))
+        return "\n".join(out)
+    if k == "functions":
+        approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"
+        out.append(f"{res['engine']} {res['version']}: function list from {res['data_version']}"
+                   f" ({'complete' if res['complete'] else 'probed'}){approx}")
+        for f in res["functions"]:
+            if f.get("internal") and len(res["functions"]) > 1:
+                continue
+            for s in f["signatures"]:
+                if "arity" in s:
+                    args = "..." if s["arity"] < 0 else ", ".join(["x"] * s["arity"])
+                    out.append(f"  {f['name']}({args})  [{', '.join(f['kinds'])}]")
+                else:
+                    ps = ", ".join(("VARIADIC " if p.get("variadic") else "") + (p.get("name", "") + " " if p.get("name") else "")
+                                   + p["type"] + (" = ..." if p.get("optional") else "") for p in s["params"])
+                    out.append(f"  {f['name']}({ps})" + (f" -> {s['returns']}" if "returns" in s else "")
+                               + f"  [{', '.join(f['kinds'])}]")
         return "\n".join(out)
     if k == "types":
         approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"

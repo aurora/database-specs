@@ -92,6 +92,10 @@ The proposed per-type `since` became version ranges per spelling, computed at bu
 Categories grew beyond the proposal (bit, xml, network, uuid, range, text-search, vector, enum) to cover the engines'
 types. The highlight class `type` is applied by context rules (`lexical.highlight-context`), not by name alone.
 
+Functions, first part 2026-12-16: PostgreSQL and SQLite (README "Functions"). As for the types, the generated lists
+(`function-lists/`) carry what the server says, the curated file only additions; documentation links and the internal
+marker come from the PostgreSQL book index, not from curation. pg_description texts are not used (vendor prose).
+
 ## Open questions
 
 1. Overloads in PostgreSQL run into thousands of `pg_proc` rows (operators' support functions, internal ones). List

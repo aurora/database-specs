@@ -44,6 +44,8 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     from .types import bundle_section
     bundle["types"] = bundle_section(specs)
     bundle["context"] = specs.docs["context"]
+    from .functions import bundle_section as functions_section
+    bundle["functions"] = functions_section(specs)
     if verification and verification.is_file():
         bundle["verification"] = json.loads(verification.read_text(encoding="utf-8"))
 

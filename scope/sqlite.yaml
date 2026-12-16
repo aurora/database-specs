@@ -157,8 +157,8 @@ rules:
     roadmap: query.json
   - match: ["func:*", "docs:SQL language: core functions", "docs:SQL language: aggregate functions",
             "docs:SQL language: date and time functions", "docs:SQL language: math functions"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:sqlite"]
   - match: ["sql:cmd: SAVEPOINT *", "sql:cmd: RELEASE *", "sql:cmd: ROLLBACK <trans_opt> TO *", "sql:savepoint_opt: *",
             "docs:SQL language: SAVEPOINT", "docs:SQL language: RELEASE SAVEPOINT"]
     status: covered

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/functions.schema.json",
+  "title": "Curated additions to the function catalogue of an engine",
+  "description": "Per function what the generated lists cannot say (README, 'Functions'): a description in the project's own words, a better documentation link, notes. Every name must occur in a generated list of the engine.",
+  "type": "object",
+  "required": ["id", "engine", "functions"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/engineId" },
+    "engine": { "$ref": "common.schema.json#/$defs/engineId" },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "minProperties": 2,
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string", "description": "One sentence in the project's own words." },
+          "docs": { "type": "string", "format": "uri" },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" }
+        }
+      }
+    }
+  }
+}

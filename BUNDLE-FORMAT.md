@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-16 - format_version 3 (additive): functions
+
+- New top-level section `functions` (README, "Functions"): per engine `{complete, versions, functions}`; each function
+  has `name`, `kinds` (fixed list: scalar, aggregate, window, table, procedure; a new value later is breaking),
+  `versions` (ranges), optional `docs`, `internal`, `description`, `notes`, and `signatures`: each either
+  `{params: [{name?, type, optional?, variadic?}], returns?, versions}` or `{arity, versions}` (negative: any number of
+  arguments). So far PostgreSQL and SQLite; other engines appear as their lists are generated (content, no format
+  change).
+- Context rules (README, "Context rules"): the call rule also makes a reserved word a `function` when the version's
+  function list has it (`left(`); a consumer without the `functions` section leaves it `keyword.reserved`.
+
 ### 2026-12-16 - format_version 3 (additive): context rules
 
 - New top-level section `context`: per dialect (lexical id) the rules of `context/<dialect>.yaml`

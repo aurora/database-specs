@@ -259,6 +259,129 @@ def _mysql_functions(specs: Specs, server: Server, conn) -> list[dict]:
     return out
 
 
+# --- SQL Server: names of the reference's function pages (inventory), everything else by probing ----------------------
+
+def _sqlserver_functions(specs: Specs, server: Server, conn) -> list[dict]:
+    from .inventory import stored as inventories
+
+    inv = inventories().get("sqlserver", {})
+    newest = inv[max(inv, key=parse_version)] if inv else {"items": []}
+    docs = {re.sub(r"[^A-Z0-9]+", "_", i["id"].split(": ", 1)[1].upper()).strip("_"): i["url"]
+            for i in newest["items"] if i["id"].startswith("docs:functions: ") and i.get("url")}
+    candidates = {i["id"][5:] for i in newest["items"] if i["id"].startswith("func:")}
+    candidates |= {f["name"] for d in stored_lists(specs).get("sqlserver", {}).values() for f in d["functions"]}
+    # names of the function pages the inventory's probe cannot find (own syntax: CAST and CONVERT, IIF, OPENJSON)
+    for title in (i["id"].split(": ", 1)[1].upper() for i in newest["items"] if i["id"].startswith("docs:functions: ")):
+        title = re.sub(r"^(LOGICAL FUNCTIONS|TEXT AND IMAGE FUNCTIONS) ", "", title)  # group pages: name last
+        for part in title.split(" AND "):
+            if re.fullmatch(r"[A-Z_][A-Z0-9_]*", part.strip()):
+                docs.setdefault(part.strip(), docs.get(re.sub(r"[^A-Z0-9]+", "_", title).strip("_"), ""))
+                candidates.add(part.strip())
+    docs = {k: v for k, v in docs.items() if v}
+
+    def code(exc):
+        return exc.args[0] if exc.args and isinstance(exc.args[0], int) else None
+
+    def run(sql):
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+                return cur.fetchall()
+        except Exception as exc:
+            if code(exc) is None or code(exc) >= 20000:  # DB-Library / connection errors
+                raise RuntimeError(f"connection problem during {sql!r}: {exc}") from exc
+            raise
+
+    wrong_count = {174, 189, 1076, 4114, 10755}
+    needs_over: set[int] = set()
+
+    def accepted_counts(template, wrong):
+        found, own_syntax = [], False
+        needs_over.clear()
+        for n in range(MAX_PROBE_ARGS + 1):
+            try:
+                run(template.format(args=", ".join(["NULL"] * n)))
+                found.append(n)
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                c = code(exc)
+                if c in (195, 208):  # no such function / object
+                    return None, False
+                if c in (102, 1035, 156, 4145):  # also IIF: its first argument is a condition
+                    own_syntax = True
+                    continue
+                if c == 10753:  # the count is right, the call needs OVER
+                    needs_over.add(n)
+                    found.append(n)
+                    continue
+                if c in wrong:
+                    continue
+                found.append(n)
+        return found, own_syntax
+
+    out = []
+    for name in sorted(candidates):
+        if name.startswith("@@"):
+            try:
+                run(f"SELECT {name}")
+            except RuntimeError:
+                raise
+            except Exception:
+                continue
+            f = {"name": name, "kinds": ["scalar"], "signatures": [{"arity": 0}]}
+        else:
+            kinds: list[str] = []
+            counts, own = accepted_counts(f"SELECT {name}({{args}})", wrong_count)
+            window_only = bool(needs_over)
+            if window_only:  # the OVER check comes before the argument count: count again with OVER
+                counts, own = accepted_counts(f"SELECT {name}({{args}}) OVER (ORDER BY (SELECT NULL))", wrong_count)
+            if counts is None:  # not a scalar function: a table-valued one?
+                counts, own = accepted_counts(f"SELECT * FROM {name}({{args}})", wrong_count | {216, 313, 8144})
+                if counts is None:
+                    continue
+                kinds = ["table"]
+            if not counts and not own:
+                continue
+            if counts and not kinds:
+                args = ", ".join(["x"] * counts[0])
+                if window_only:
+                    kinds = ["window"]
+                else:
+                    tries = [(values, args) for values in ("(1), (2)", "('a'), ('b')")]
+                    tries.append(("('a'), ('b')", ", ".join(["x"] + ["','"] * (counts[0] - 1))))  # STRING_AGG(x, ',')
+                    for values, call_args in tries:  # numbers, then strings
+                        try:
+                            rows = run(f"SELECT {name}({call_args}) FROM (VALUES {values}) AS t(x)")
+                            kinds.append("aggregate" if len(rows) == 1 and counts[0] > 0 else "scalar")
+                            break
+                        except RuntimeError:
+                            raise
+                        except Exception:
+                            continue
+                    else:
+                        kinds.append("scalar")
+                    try:
+                        run(f"SELECT {name}({args}) OVER (ORDER BY (SELECT NULL)) FROM (VALUES (1)) AS t(x)")
+                        kinds.append("window")
+                    except RuntimeError:
+                        raise
+                    except Exception:
+                        pass
+            f = {"name": name, "kinds": sorted(set(kinds or ["scalar"]), key=KINDS.index), "signatures": []}
+            if counts:
+                if MAX_PROBE_ARGS in counts and MAX_PROBE_ARGS - 1 in counts:
+                    low = min(n for n in counts if all(m in counts for m in range(n, MAX_PROBE_ARGS + 1)))
+                    f["signatures"] = [{"arity": n} for n in counts if n < low] + [{"min_arity": low}]
+                else:
+                    f["signatures"] = [{"arity": n} for n in counts]
+        key = re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_")
+        if key in docs:
+            f["docs"] = docs[key]
+        out.append(f)
+    return out
+
+
 MYSQL_NOTE = ["No catalogue of built-in functions: the names are those of the server's help tables (topics whose "
               "documentation URL is a function page) and of the inventory (item_create.cc), each called with 0 to "
               f"{MAX_PROBE_ARGS} NULL arguments (min_arity: any number from there). A name the server parses only with its own "
@@ -268,7 +391,7 @@ MYSQL_NOTE = ["No catalogue of built-in functions: the names are those of the se
 
 # --- generation ----------------------------------------------------------------------------------------------------
 
-GENERATORS = {"postgresql", "sqlite", "mysql", "mariadb"}
+GENERATORS = {"postgresql", "sqlite", "mysql", "mariadb", "sqlserver"}
 
 
 def generate(specs: Specs, server: Server) -> dict:
@@ -279,6 +402,8 @@ def generate(specs: Specs, server: Server) -> dict:
             funcs, method, complete = _sqlite_functions(specs, server, conn)
         elif server.engine in ("mysql", "mariadb"):
             funcs, method, complete = _mysql_functions(specs, server, conn), "probe", False
+        elif server.engine == "sqlserver":
+            funcs, method, complete = _sqlserver_functions(specs, server, conn), "probe", False
         else:
             raise ValueError(f"no function list generator for {server.engine}")
     doc = {"engine": server.engine, "version": server.version, "generated_at": dt.date.today().isoformat(),
@@ -287,6 +412,11 @@ def generate(specs: Specs, server: Server) -> dict:
         "postgresql": ["Every function of pg_catalog (pg_proc) with its signatures; documentation links from the book "
                        "index of the major version, functions not in it are internal (operator implementations, type "
                        "I/O, support functions)."],
+        "sqlserver": ["No catalogue of built-in functions: the names are those of the reference's function pages "
+                      "(inventory) and of other versions' lists, each called with 0 to 6 NULL arguments (errors 174 / 189: "
+                      "wrong count, 195: not a scalar function, then tried as table-valued with SELECT * FROM f(...); "
+                      "10753: needs OVER, then tried with it; 102 / 156 / 1035: only its own syntax, as CAST). @@ names are "
+                      "niladic. Documentation links from the function pages."],
         "mysql": MYSQL_NOTE,
         "mariadb": MYSQL_NOTE,
         "sqlite": ["The functions of pragma_function_list on a fresh connection: the built-in ones and those of the compiled-in extensions (JSON before 3.38, FTS, R-Tree; narg: the argument count, -1 any); on versions "

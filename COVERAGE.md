@@ -208,10 +208,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 527 | 135 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 533 | 150 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 560 | 150 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 552 | 3300 | 43 | 157 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 579 | 3400 | 43 | 167 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 603 | 3634 | 44 | 169 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 626 | 3808 | 49 | 169 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 798 | 3054 | 43 | 157 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 828 | 3151 | 43 | 167 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 863 | 3374 | 44 | 169 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 904 | 3530 | 49 | 169 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -2177,7 +2177,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2186 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | roadmap `lexical.functions` | 514 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 387 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
@@ -2208,7 +2208,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2274 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | roadmap `lexical.functions` | 515 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 390 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
@@ -2239,7 +2239,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2471 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | roadmap `lexical.functions` | 529 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 401 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
@@ -2270,7 +2270,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2595 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | roadmap `lexical.functions` | 551 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
-| planned | Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info). | 422 | `func:@@CONNECTIONS`; `func:@@CPU_BUSY`; `func:@@CURSOR_ROWS` |
+| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 144 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
 | planned | roadmap `query.optimizer-hints` | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |

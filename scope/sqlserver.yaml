@@ -112,10 +112,13 @@ rules:
   - match: ["func:JSON*", "func:ISJSON"]
     status: planned
     roadmap: query.json
-  - match: ["func:*", "opt:AT TIME ZONE: *"]
+  - match: ["func:*"]
+    status: covered
+    specs: ["functions:sqlserver"]
+  - match: ["opt:AT TIME ZONE: *"]
     status: planned
     roadmap: lexical.functions
-    reason: "Built-in functions this server accepts (probed per version), AT TIME ZONE names (sys.time_zone_info)."
+    reason: "AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal."
   - match: ["opt:USE HINT: *"]
     status: planned
     roadmap: query.optimizer-hints

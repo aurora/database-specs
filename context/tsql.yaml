@@ -31,10 +31,20 @@ highlight:
   not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, INDEX, DEFAULT, PERIOD]
 completion:
   alias: AS
+  set_operators: [UNION, EXCEPT, INTERSECT]
+  lateral: APPLY
   clauses:
     - { open: [[FROM]], slot: relation, list: true }
-    - { open: [[JOIN], [UPDATE], [INTO], [TABLE], [REFERENCES]], slot: relation }
-    - { open: [[SELECT], [SELECT, DISTINCT], [GROUP, BY], [ORDER, BY], [SET], [VALUES], [OUTPUT]], slot: expression, list: true }
+    - { open: [[JOIN], [APPLY]], slot: relation }
+    - { open: [[UPDATE]], slot: relation, in: [[UPDATE]] }
+    - { open: [[MERGE], [MERGE, INTO], [USING]], slot: relation, in: [[MERGE]] }
+    - { open: [[INTO]], slot: relation, alias: false, in: [[INSERT]] }
+    - { open: [[INTO]], slot: new-name, in: [[SELECT]] }
+    - { open: [[TABLE], [REFERENCES], [INDEX, $name, "ON"]], slot: relation, alias: false }
+    - { open: [[SELECT], [GROUP, BY], [ORDER, BY], [VALUES], [OUTPUT], [PARTITION, BY]], slot: expression, list: true }
+    - { open: [[SET]], slot: expression, list: true }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, VIEW]], slot: new-name }
-  not_alias: [WHERE, "ON", JOIN, INNER, LEFT, RIGHT, FULL, CROSS, OUTER, GROUP, ORDER, HAVING, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WITH, OPTION, OUTPUT, PIVOT, UNPIVOT]
+  skip: [[TOP, $number, PERCENT], [TOP, $number], [DISTINCT], [ALL]]
+  stop: [TOP, OFFSET, FETCH, OPTION, FOR]
+  not_alias: [WHERE, "ON", JOIN, INNER, LEFT, RIGHT, FULL, CROSS, OUTER, APPLY, GROUP, ORDER, HAVING, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WITH, OPTION, OUTPUT, PIVOT, UNPIVOT, USING, WHEN]

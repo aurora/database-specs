@@ -491,13 +491,19 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
             with server.connect() as conn:
                 _exec_all(conn, test.get("setup", {}).get(server.engine, []))
                 for case in cases:
-                    if "complete" not in case:
-                        continue
-                    sql = completed_sql(specs, server.engine, server.version, case)
-                    try:
-                        _exec_all(conn, [sql])
-                    except Exception as exc:
-                        problems.append(f"completed {sql!r} failed: {str(exc).splitlines()[0]}")
+                    if "complete" in case:
+                        sql = completed_sql(specs, server.engine, server.version, case, case["complete"])
+                        try:
+                            _exec_all(conn, [sql])
+                        except Exception as exc:
+                            problems.append(f"completed {sql!r} failed: {str(exc).splitlines()[0]}")
+                    for text in case.get("reject", []):  # a value of a slot the answer must not offer
+                        sql = completed_sql(specs, server.engine, server.version, case, text)
+                        try:
+                            _exec_all(conn, [sql])
+                            problems.append(f"{sql!r} ran, but the case says a client must not offer {text!r} there")
+                        except Exception:
+                            pass
         except Exception as exc:
             problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
         finally:

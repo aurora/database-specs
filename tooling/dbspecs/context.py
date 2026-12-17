@@ -393,5 +393,8 @@ def rule_words(rules: dict) -> set[str]:
     seqs += [e.get("after", []) for e in hl.get("types_in_calls", [])]
     words = {w.upper() for s in seqs for w in s if w[:1].isalpha()}
     words |= {w.upper() for w in hl.get("not_columns", [])}
-    words |= {w.upper() for cl in rules.get("completion", {}).get("clauses", []) for s in cl["open"] for w in s}
+    comp = rules.get("completion", {})
+    words |= {w.upper() for cl in comp.get("clauses", []) for s in cl["open"] for w in s if w[:1].isalpha()}
+    words |= {w.upper() for s in comp.get("skip", []) for w in s if w[:1].isalpha()}
+    words |= {w.upper() for key in ("not_alias", "stop", "set_operators") for w in comp.get(key, [])}
     return words

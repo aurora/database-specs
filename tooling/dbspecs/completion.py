@@ -1,18 +1,25 @@
 """Completion at a cursor, level 1 (README, "Completion"): the slots that fit at an offset, the relation a qualifier
-names, the relations in scope, the text a choice replaces and the call the cursor is in. Generic code over the tokens
-of the unit around the cursor; the dialect adds the `completion` section of context/<dialect>.yaml. The client fills
-the slots with names from its schema cache, the function catalogue and the data types. Approximations by design:
-where the rules cannot decide, the answer is the slot `unknown`."""
+names, the relations and CTEs in scope, the text a choice replaces and the call the cursor is in. Generic code over the
+tokens of the unit around the cursor; the dialect adds the `completion` section of context/<dialect>.yaml. The client
+fills the slots with names from its schema cache, the function catalogue and the data types. Approximations by design:
+where the rules cannot decide, the answer is the slot `unknown` (unknown is better than wrong); inside a string, a
+comment or a variable there is nothing to complete (no slots)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .specs import Specs
 
 SLOTS = ["keyword", "function", "type", "schema", "table", "column", "relation", "new-name", "new-alias", "unknown"]
 EXPRESSION = ["column", "function", "keyword"]
 CURSOR = "|"
+# words glued to '(' that are no calls
+NOT_CALLS = {"EXISTS", "IN", "ANY", "SOME", "ALL", "OVER", "FILTER", "WITHIN", "VALUES", "USING", "AS", "ON", "KEY",
+             "INDEX", "UNIQUE", "CHECK", "PRIMARY", "REFERENCES", "LATERAL", "ROW", "ARRAY", "TABLE", "INTO", "WITH"}
+# words that separate the arguments of a call with its own syntax: the position is not a positional argument
+KEYWORD_SEPARATORS = {"FROM", "FOR", "IN", "USING", "AS", "PLACING"}
+SUBQUERY_STARTS = {"SELECT", "WITH", "VALUES"}
 
 
 @dataclass
@@ -24,23 +31,20 @@ class Tok:
     end: int
     cls: str = ""
 
-
-@dataclass
-class Level:
-    """One query level: the tokens between a statement start or '(' and its closing ')'."""
-    start: int  # index into toks
-    end: int
-    parent: "Level | None" = None
-    children: list = field(default_factory=list)
+    def punct(self, text: str) -> bool:
+        return self.kind in ("punctuation", "operator") and self.text == text
 
 
-def _tokens(specs: Specs, engine: str, version: str, sql: str) -> list[Tok]:
+def _classified(specs: Specs, engine: str, version: str, sql: str):
     from .highlight import classify
     from .lexer import lexer_for
 
-    lexer = lexer_for(specs, engine, version)
+    return classify(lexer_for(specs, engine, version), engine, version, sql, specs)
+
+
+def _tokens(specs: Specs, engine: str, version: str, sql: str) -> list[Tok]:
     out = []
-    for c in classify(lexer, engine, version, sql, specs):
+    for c in _classified(specs, engine, version, sql):
         if c.cls.startswith("comment."):
             continue
         t = c.token
@@ -50,60 +54,86 @@ def _tokens(specs: Specs, engine: str, version: str, sql: str) -> list[Tok]:
 
 
 def _unit(specs: Specs, engine: str, version: str, sql: str, offset: int) -> tuple[str, int]:
-    """The statement (or batch) around the offset, and the offset in it."""
+    """The statement (or batch) around the offset, and the offset of its start in the input."""
     from .lexer import lexer_for, split
 
     lexer = lexer_for(specs, engine, version)
     units = [u for u in split(lexer, sql) if u.start <= offset]
     if not units:
-        return "", 0
+        return "", offset
     u = units[-1]
-    gap = sql[u.end:offset]
-    terminator = lexer.default_terminator
-    if offset > u.end and (terminator and terminator in gap):
-        return "", 0  # after the terminator: a new statement
-    return sql[u.start:max(u.end, offset)], offset - u.start
+    if offset > u.end:  # after the unit: a terminator (also one a DELIMITER set) in between starts a new statement
+        for t in lexer.tokens(sql):
+            if u.end <= t.start < offset and t.kind in ("terminator", "batch-separator", "delimiter-command"):
+                return "", offset
+    return sql[u.start:max(u.end, offset)], u.start
 
 
 class _Rules:
     def __init__(self, rules: dict):
         c = rules.get("completion", {})
+        hl = rules.get("highlight", {})
         self.clauses = [(seq, cl) for cl in c.get("clauses", []) for seq in cl["open"]]
         self.clauses.sort(key=lambda x: -len(x[0]))
         self.alias = (c.get("alias") or "AS").upper()
         self.not_alias = {w.upper() for w in c.get("not_alias", [])}
-        self.qualifier = rules.get("highlight", {}).get("qualifier", ".")
-        self.cte = c.get("cte")
+        self.stop = {w.upper() for w in c.get("stop", [])}
+        self.set_operators = {w.upper() for w in c.get("set_operators", ["UNION", "EXCEPT", "INTERSECT"])}
+        self.skip = [list(s) for s in c.get("skip", [])] + [list(s) for s in hl.get("name_skip", [])]
+        self.qualifier = hl.get("qualifier", ".")
+        self.lateral = (c.get("lateral") or "LATERAL").upper()
 
 
-def _match(toks, i, seq) -> int | None:
+def _match(toks, i, seq, dot=".") -> int | None:
+    """End index if the sequence matches at i: words (ignoring case), literal tokens, $name, $number."""
     for w in seq:
-        if i >= len(toks) or toks[i].up != w.upper():
+        if i >= len(toks):
+            return None
+        if w == "$name":
+            if toks[i].kind not in ("word", "identifier"):
+                return None
+            i += 1
+            while i + 1 < len(toks) and toks[i].text == dot and toks[i + 1].kind in ("word", "identifier"):
+                i += 2
+            continue
+        if w == "$number":
+            if toks[i].kind == "number":
+                i += 1
+                continue
+            if toks[i].punct("(") and i + 2 < len(toks) and toks[i + 1].kind == "number" and toks[i + 2].punct(")"):
+                i += 3
+                continue
+            return None
+        if toks[i].kind == "word":
+            if toks[i].up != w.upper():
+                return None
+        elif toks[i].text != w:
             return None
         i += 1
+    return i
+
+
+def _skip(toks, i, seqs, dot=".") -> int:
+    changed = True
+    while changed:
+        changed = False
+        for s in seqs:
+            j = _match(toks, i, s, dot)
+            if j is not None and j > i:
+                i, changed = j, True
+                break
     return i
 
 
 def _depths(toks) -> list[int]:
     d, out = 0, []
     for t in toks:
-        if t.kind == "punctuation" and t.text == ")":
+        if t.punct(")"):
             d -= 1
         out.append(d)
-        if t.kind == "punctuation" and t.text == "(":
+        if t.punct("("):
             d += 1
     return out
-
-
-def _name_at(toks, i, dot) -> tuple[list[str], int] | None:
-    """A (qualified) name at i: its parts and the index after it."""
-    if i >= len(toks) or toks[i].kind not in ("word", "identifier") or toks[i].cls.startswith("keyword.reserved"):
-        return None
-    parts, j = [_unquote(toks[i])], i + 1
-    while j + 1 < len(toks) and toks[j].text == dot and toks[j + 1].kind in ("word", "identifier"):
-        parts.append(_unquote(toks[j + 1]))
-        j += 2
-    return parts, j
 
 
 def _unquote(t: Tok) -> str:
@@ -115,107 +145,208 @@ def _unquote(t: Tok) -> str:
 def _close(toks, depths, i) -> int:
     """Index of the ')' that closes the '(' at i (or len(toks))."""
     for j in range(i + 1, len(toks)):
-        if toks[j].text == ")" and toks[j].kind == "punctuation" and depths[j] == depths[i]:
+        if toks[j].punct(")") and depths[j] == depths[i]:
             return j
     return len(toks)
 
 
-def _select_columns(toks, depths, start, end, rules) -> list[str]:
-    """Plain names and aliases of a select list (between SELECT and FROM at the level of `start`)."""
-    level = depths[start]
+def _opener_of(toks, lo) -> int | None:
+    """Index of the '(' that opens the level starting at lo."""
+    return lo - 1 if lo > 0 and toks[lo - 1].punct("(") else None
+
+
+def _is_call(toks, k) -> bool:
+    """The '(' at k belongs to a call: a word glued to it that is no keyword construct and starts no subquery."""
+    if k == 0 or toks[k - 1].kind != "word" or toks[k - 1].end != toks[k].start:
+        return False
+    if (toks[k - 1].up or "") in NOT_CALLS:
+        return False
+    if k + 1 < len(toks) and (toks[k + 1].up or "") in SUBQUERY_STARTS:
+        return False
+    if k >= 2 and (toks[k - 2].up or "") in ("FUNCTION", "PROCEDURE"):
+        return False  # a parameter list
+    return True
+
+
+def _select_columns(toks, depths, start, end, rules) -> list[str] | None:
+    """Names of a select list's items (between SELECT and FROM at the level of `start`), or None when one item has no
+    name of its own (an expression without alias, a *): the list would look complete although it is not."""
+    level = depths[start] if start < len(toks) else 0
     i = start
     while i < end and toks[i].up != "SELECT":
         i += 1
-    i += 1
+    i = _skip(toks, i + 1, [["DISTINCT"], ["ALL"], ["TOP", "$number"], ["SQL_CALC_FOUND_ROWS"], ["DISTINCTROW"]],
+              rules.qualifier)
+    stops = {"FROM", "WHERE", "GROUP", "ORDER", "LIMIT", "HAVING", "INTO", "WINDOW", "FOR", "OFFSET", "FETCH",
+             "OPTION"} | rules.set_operators
     cols, item = [], []
-    while i < end:
-        t = toks[i]
-        if depths[i] == level and (t.up in ("FROM", "WHERE", "GROUP", "ORDER", "LIMIT", "UNION", "HAVING", "INTO")
-                                   or (t.text == "," and t.kind == "punctuation")):
+    while i <= end:
+        t = toks[i] if i < end else None
+        if t is None or (depths[i] == level and ((t.up or "") in stops or t.punct(","))):
             cols.append(_item_name(item, rules))
             item = []
-            if t.text != ",":
+            if t is None or not t.punct(","):
                 break
         else:
             item.append(t)
         i += 1
-    else:
-        cols.append(_item_name(item, rules))
-    return [c for c in cols if c]
+    return None if not cols or any(c is None for c in cols) else cols
 
 
 def _item_name(item, rules) -> str | None:
-    if not item:
+    if not item or any(t.punct("*") for t in item):
         return None
     last = item[-1]
-    if len(item) >= 2 and item[-2].up == rules.alias and last.kind in ("word", "identifier"):
+    if last.kind not in ("word", "identifier") or last.cls.startswith("keyword.reserved"):
+        return None
+    if len(item) >= 2 and item[-2].up == rules.alias:
         return _unquote(last)
-    if last.kind in ("word", "identifier") and (len(item) == 1 or item[-2].text == rules.qualifier
-                                                 or item[-2].kind in ("word", "identifier", "punctuation")):
-        if len(item) == 1 or item[-2].text == rules.qualifier or item[-2].text == ")" or item[-2].kind == "identifier" \
-                or (item[-2].kind == "word" and item[-2].cls in ("identifier", "keyword.nonreserved")):
-            return _unquote(last)
+    if len(item) == 1 or item[-2].text == rules.qualifier:
+        return _unquote(last)  # a plain or qualified column
+    if item[-2].punct(")") or item[-2].kind in ("identifier", "number", "string") \
+            or (item[-2].kind == "word" and item[-2].cls in ("identifier", "keyword.nonreserved")):
+        return _unquote(last)  # an alias without AS
     return None
 
 
-def _relations(toks, depths, lo, hi, rules, ctes) -> list[dict]:
-    """Relation references of one query level (tokens lo..hi at depths[lo])."""
+def _column_list(toks, depths, j, end) -> list[str] | None:
+    """Names of a parenthesised column list at j (AS x (a, b), WITH c (x, y))."""
+    if j < end and toks[j].punct("("):
+        k = _close(toks, depths, j)
+        return [_unquote(x) for x in toks[j + 1:k] if x.kind in ("word", "identifier")]
+    return None
+
+
+def _branch(toks, depths, lo, hi, at, rules) -> tuple[int, int]:
+    """The part of a level between set operators (UNION, EXCEPT, ...) that holds index `at`."""
+    level = depths[lo] if lo < len(toks) else 0
+    b_lo, b_hi = lo, hi
+    for k in range(lo, hi):
+        if depths[k] == level and (toks[k].up or "") in rules.set_operators:
+            if k < at:
+                b_lo = k + 1
+            elif b_hi == hi:
+                b_hi = k
+    return b_lo, b_hi
+
+
+def _opener_ok(toks, i, cl, rules) -> bool:
+    """unless_after and the statement condition `in` (the statement, or what follows its WITH, starts so)."""
+    if i > 0 and (toks[i - 1].up or "") in {w.upper() for w in cl.get("unless_after", [])}:
+        return False
+    if cl.get("in"):
+        stmt_start = _skip(toks, 0, [["WITH", "RECURSIVE"]], rules.qualifier)
+        return any(_match(toks, 0, s, rules.qualifier) is not None
+                   or _match(toks, stmt_start, s, rules.qualifier) is not None for s in cl["in"])
+    return True
+
+
+def _choose_clause(toks, depths, lo, at, level, rules):
+    """The clause opener at this level before `at` that ends last (the longest of those ending at the same token);
+    (clause, index after the opener)."""
+    best = None
+    for k in range(lo, at):
+        if depths[k] != level:
+            continue
+        for seq, cl in rules.clauses:
+            j = _match(toks, k, seq, rules.qualifier)
+            if j is None or j > at or not all(depths[m] == level for m in range(k, j)) or not _opener_ok(toks, k, cl, rules):
+                continue
+            if best is None or j > best[1] or (j == best[1] and k < best[2]):
+                best = (cl, j, k, seq)
+    return (best[0], best[1], best[3]) if best else None
+
+
+def _choose_clause_at(toks, i, hi, rules):
+    """The opener that starts at i (the longest)."""
+    for seq, cl in rules.clauses:
+        j = _match(toks, i, seq, rules.qualifier)
+        if j is not None and j <= hi and _opener_ok(toks, i, cl, rules):
+            return cl, j
+    return None
+
+
+def _relations(toks, depths, lo, hi, rules, ctes, typing) -> list[dict]:
+    """Relation references of one query level (tokens lo..hi at depths[lo]); a reference that contains the word being
+    typed (index `typing`, -1 for none) is left out, and that word is no alias."""
     level = depths[lo] if lo < len(toks) else 0
     out = []
     i = lo
     while i < hi:
-        t = toks[i]
         if depths[i] != level:
             i += 1
             continue
-        clause = None
-        for seq, cl in rules.clauses:  # the longest opener here (CREATE TABLE before TABLE)
-            j = _match(toks, i, seq)
-            if j is not None:
-                clause = (j, cl)
-                break
-        if not clause:
+        found = _choose_clause_at(toks, i, hi, rules)
+        if not found:
             i += 1
             continue
-        j, cl = clause
+        cl, j = found
         if cl["slot"] != "relation":
             i = j
             continue
         while j < hi:
-            if toks[j].text == "(" and toks[j].kind == "punctuation":  # derived table
+            j = _skip(toks, j, rules.skip, rules.qualifier)
+            if j >= hi:
+                break
+            if toks[j].punct("("):  # derived table (a parenthesised join is not followed)
                 k = _close(toks, depths, j)
-                cols = _select_columns(toks, depths, j + 1, k, rules) if j + 1 < len(toks) and toks[j + 1].up == "SELECT" else []
-                a = j = k + 1
-                if a < hi and toks[a].up == rules.alias:
-                    a += 1
-                if a < hi and toks[a].kind in ("word", "identifier") and (toks[a].up or "") not in rules.not_alias:
-                    out.append({"name": None, "alias": _unquote(toks[a]), "kind": "derived", "columns": cols})
-                    j = a + 1
-            else:
-                named = _name_at(toks, j, rules.qualifier)
-                if not named:
+                cols = _select_columns(toks, depths, j + 1, k, rules) if j + 1 < len(toks) and \
+                    (toks[j + 1].up or "") in SUBQUERY_STARTS else None
+                ref = {"name": None, "kind": "derived", "span": (j, k)}
+                if cols is not None:
+                    ref["columns"] = cols
+                j = k + 1
+            elif toks[j].kind in ("word", "identifier") and not _choose_clause_at(toks, j, hi, rules) and (
+                    not toks[j].cls.startswith("keyword.reserved")
+                    or (j + 1 < hi and toks[j + 1].punct("(") and toks[j + 1].start == toks[j].end
+                        and (toks[j].up or "") not in NOT_CALLS | SUBQUERY_STARTS)):  # JSON_TABLE(...)
+                start = j
+                parts = [_unquote(toks[j])]
+                j += 1
+                while j + 1 < hi and toks[j].text == rules.qualifier and toks[j + 1].kind in ("word", "identifier"):
+                    parts.append(_unquote(toks[j + 1]))
+                    j += 2
+                if j < hi and toks[j].text == rules.qualifier:
+                    break  # schema. being typed
+                if j < hi and toks[j].punct("(") and toks[j].start == toks[j - 1].end:  # a table-valued function
+                    k = _close(toks, depths, j)
+                    ref = {"name": ".".join(parts), "kind": "function"}
+                    j = k + 1
+                else:
+                    ref = {"name": ".".join(parts), "kind": "table"}
+                    if len(parts) == 1 and parts[0].lower() in ctes:
+                        ref["kind"] = "cte"
+                        if ctes[parts[0].lower()] is not None:
+                            ref["columns"] = ctes[parts[0].lower()]
+                if start <= typing < j:
                     break
-                parts, j = named
-                ref = {"name": ".".join(parts), "kind": "table"}
-                if len(parts) == 1 and parts[0].lower() in ctes:
-                    ref.update(kind="cte", columns=ctes[parts[0].lower()])
+            else:
+                break
+            if cl.get("alias", True):
                 a = j
-                if a < hi and toks[a].up == rules.alias:
+                explicit = a < hi and toks[a].up == rules.alias
+                if explicit:
                     a += 1
-                if a < hi and toks[a].kind in ("word", "identifier") and (toks[a].up or "") not in rules.not_alias \
-                        and not toks[a].cls.startswith("keyword.reserved"):
+                if a < hi and a != typing and toks[a].kind in ("word", "identifier") \
+                        and (toks[a].up or "") not in rules.not_alias \
+                        and (explicit or not toks[a].cls.startswith("keyword.reserved")):
                     ref["alias"] = _unquote(toks[a])
                     j = a + 1
+                    cols = _column_list(toks, depths, j, hi)  # AS x (a, b) renames the columns
+                    if cols is not None:
+                        ref["columns"] = cols
+                        j = _close(toks, depths, j) + 1
+            if ref["kind"] != "derived" or ref.get("alias"):
                 out.append(ref)
-            if not cl.get("list") or j >= hi or toks[j].text != ",":
+            if not cl.get("list") or j >= hi or not toks[j].punct(","):
                 break
             j += 1
-        i = j
+        i = max(j, i + 1)
     return out
 
 
-def _ctes(toks, depths, rules) -> dict[str, list[str]]:
-    """CTE name -> columns, from WITH [RECURSIVE] name [(cols)] AS (select) at any level."""
+def _ctes(toks, depths, rules) -> dict[str, list[str] | None]:
+    """CTE name -> columns (None: unknown), from WITH [RECURSIVE] name [(cols)] AS [[NOT] MATERIALIZED] (select)."""
     out = {}
     for i, t in enumerate(toks):
         if t.up != "WITH":
@@ -226,19 +357,17 @@ def _ctes(toks, depths, rules) -> dict[str, list[str]]:
         while j < len(toks) and toks[j].kind in ("word", "identifier"):
             name = _unquote(toks[j]).lower()
             j += 1
-            cols = None
-            if j < len(toks) and toks[j].text == "(":
-                k = _close(toks, depths, j)
-                cols = [_unquote(x) for x in toks[j + 1:k] if x.kind in ("word", "identifier")]
-                j = k + 1
+            cols = _column_list(toks, depths, j, len(toks))
+            if cols is not None:
+                j = _close(toks, depths, j) + 1
             if j >= len(toks) or toks[j].up != rules.alias:
                 break
-            j += 1
-            if j < len(toks) and toks[j].text == "(":
+            j = _skip(toks, j + 1, [["MATERIALIZED"], ["NOT", "MATERIALIZED"]], rules.qualifier)
+            if j < len(toks) and toks[j].punct("("):
                 k = _close(toks, depths, j)
                 out[name] = cols if cols is not None else _select_columns(toks, depths, j + 1, k, rules)
                 j = k + 1
-            if j < len(toks) and toks[j].text == ",":
+            if j < len(toks) and toks[j].punct(","):
                 j += 1
                 continue
             break
@@ -246,23 +375,24 @@ def _ctes(toks, depths, rules) -> dict[str, list[str]]:
 
 
 def _signature(specs, engine, version, toks, depths, cursor_index) -> dict | None:
-    """The innermost call around the cursor (argument index from 0) and the enclosing calls."""
+    """The innermost call around the cursor (argument from 0; null where the call's own syntax separates its arguments
+    with words such as FROM / FOR / AS) and the enclosing calls."""
     from .functions import resolve_list
 
-    calls = []
     stack = []
     for i in range(cursor_index):
         t = toks[i]
-        if t.kind == "punctuation" and t.text == "(":
-            is_call = i > 0 and toks[i - 1].kind == "word" and toks[i - 1].end == t.start
-            stack.append([toks[i - 1].text if is_call else None, 0])
-        elif t.kind == "punctuation" and t.text == ")" and stack:
+        if t.punct("("):
+            stack.append([toks[i - 1].text if _is_call(toks, i) else None, 0, False])
+        elif t.punct(")") and stack:
             stack.pop()
-        elif t.kind == "punctuation" and t.text == "," and stack:
+        elif t.punct(",") and stack:
             stack[-1][1] += 1
-    calls = [{"function": name, "argument": arg} for name, arg in reversed(stack) if name]
-    if not calls or stack[-1][0] is None:
+        elif stack and (t.up or "") in KEYWORD_SEPARATORS and depths[i] == len(stack):
+            stack[-1][2] = True
+    if not stack or stack[-1][0] is None:
         return None
+    calls = [{"function": name, "argument": None if kw else arg} for name, arg, kw in reversed(stack) if name]
     doc = resolve_list(specs, engine, version)
     funcs = {f["name"].upper(): f for f in (doc or {}).get("functions", [])}
     inner = dict(calls[0])
@@ -286,122 +416,224 @@ def _placeholder_type(specs: Specs, engine: str, version: str) -> str | None:
     return words[0] if words else None
 
 
+def _resolve_qualifier(q: str, rels: list[dict]) -> dict | None:
+    """Aliases first, then names of relations without an alias (UPDATE x ... FROM t x: x is t)."""
+    for r in rels:
+        if (r.get("alias") or "").lower() == q.lower():
+            return r
+    for r in rels:
+        if not r.get("alias") and r.get("name") and r["name"].split(".")[-1].lower() == q.lower():
+            return r
+    return None
+
+
+def _expression_start(last: Tok, rules: _Rules) -> bool:
+    """After this token an expression starts: a comma, '(', an operator, a keyword other than the alias keyword."""
+    return (last.punct(",") or last.punct("(") or last.cls == "operator" or last.kind == "operator"
+            or (last.cls.startswith("keyword") and last.up != rules.alias))
+
+
 def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> dict:
+    """The answer at a character offset of `sql` (the replace range in characters of `sql` too; `to_bytes` converts it
+    to UTF-8 bytes as the other show kinds and the fixtures report offsets)."""
     from .context import rules_for
 
+    offset = max(0, min(offset, len(sql)))
     rules = _Rules(rules_for(specs, engine) or {})
-    text, pos = _unit(specs, engine, version, sql, offset)
-    base = offset - pos
+    text, base = _unit(specs, engine, version, sql, offset)
+    pos = offset - base
+    answer = {"slots": ["unknown"], "qualifier": None, "relations": [], "ctes": [],
+              "replace": {"start": offset, "end": offset, "text": ""}, "signature": None, "clause": None, "opener": None}
+    # inside a string, a comment, a number or a variable: nothing to complete (a quoted name being typed is fine)
+    for c in _classified(specs, engine, version, text) if text else []:
+        t = c.token
+        if t.kind == "identifier":
+            continue
+        inside = t.start < pos < t.end or (pos == t.end and t.unterminated)
+        if inside and (c.cls in ("string", "unterminated", "number") or c.cls.startswith("comment.")):
+            answer["slots"] = []
+            return answer
+        if t.start < pos <= t.end and t.kind in ("variable", "parameter"):
+            answer["slots"] = []
+            return answer
+    # a variable prefix (@, @@) typed without its name yet
+    if pos and not text[pos - 1].isspace():
+        probe = next((t for t in _tokens(specs, engine, version, text[:pos] + "x") if t.start < pos < t.end), None)
+        if probe is not None and probe.kind in ("variable", "parameter"):
+            answer["slots"] = []
+            return answer
     toks = _tokens(specs, engine, version, text)
-    # the token the cursor is in or at the end of: that text is replaced
     current = next((k for k, t in enumerate(toks) if t.start < pos <= t.end and t.kind in ("word", "identifier")), None)
-    replace = {"start": base + (toks[current].start if current is not None else pos),
-               "end": base + (toks[current].end if current is not None else pos)}
-    replace["text"] = sql[replace["start"]:replace["end"]]
+    if current is not None:
+        answer["replace"] = {"start": base + toks[current].start, "end": base + toks[current].end,
+                             "text": toks[current].text}
     ci = current if current is not None else next((k for k, t in enumerate(toks) if t.start >= pos), len(toks))
     depths = _depths(toks)
-    before = toks[:ci]
-    answer = {"slots": ["unknown"], "qualifier": None, "relations": [], "replace": replace,
-              "signature": _signature(specs, engine, version, toks, depths, ci)}
+    answer["signature"] = _signature(specs, engine, version, toks, depths, ci)
+    if not toks[:ci]:
+        answer["slots"] = ["keyword"]
+        return answer
 
-    # the query level of the cursor: back to the '(' that opens it, forward to its ')'
-    level = (depths[ci - 1] + (1 if toks[ci - 1].kind == "punctuation" and toks[ci - 1].text == "(" else 0)) if ci else 0
-    lo = 0
-    for k in range(ci - 1, -1, -1):
-        if toks[k].text == "(" and toks[k].kind == "punctuation" and depths[k] == level - 1:
-            lo = k + 1
-            break
-    hi = len(toks)
-    for k in range(ci, len(toks)):
-        if toks[k].text == ")" and toks[k].kind == "punctuation" and depths[k] == level - 1:
-            hi = k
-            break
+    level = (depths[ci - 1] + (1 if toks[ci - 1].punct("(") else 0)) if ci else 0
+    lo = next((k + 1 for k in range(ci - 1, -1, -1) if toks[k].punct("(") and depths[k] == level - 1), 0) if level else 0
+    hi = next((k for k in range(ci, len(toks)) if toks[k].punct(")") and depths[k] == level - 1), len(toks)) if level \
+        else len(toks)
     ctes = _ctes(toks, depths, rules)
-    # relations in scope: this level and the enclosing ones
-    rels, l, h = [], lo, hi
+    answer["ctes"] = [{"name": n, **({"columns": c} if c is not None else {})} for n, c in ctes.items()]
+    # relations in scope: the cursor's branch of its level, then the enclosing levels, except across a derived table
+    # (a subquery in FROM sees outer tables only with LATERAL) and never the derived table itself
+    rels, l, h, at = [], lo, hi, ci
     while True:
-        rels += [r for r in _relations(toks, depths, l, h, rules, ctes) if r not in rels]
-        if l == 0:
+        b_lo, b_hi = _branch(toks, depths, l, h, at, rules)
+        for r in _relations(toks, depths, b_lo, b_hi, rules, ctes, -1 if current is None else current):
+            if r not in rels and not (r.get("span") and r["span"][0] < ci <= r["span"][1]):
+                rels.append(r)
+        opener = _opener_of(toks, l)
+        if opener is None:
             break
-        opener = l - 1
+        before = toks[opener - 1] if opener else None
+        lateral = before is not None and before.up == rules.lateral
+        derived = before is not None and ((before.up or "") in ("FROM", "JOIN", "APPLY") or before.punct(",") or lateral)
+        if derived and not lateral:
+            break
         outer = depths[opener]
-        l = next((k + 1 for k in range(opener - 1, -1, -1) if toks[k].text == "(" and depths[k] == outer - 1), 0)
-        h = next((k for k in range(opener, len(toks)) if toks[k].text == ")" and depths[k] == outer - 1), len(toks))
+        at = opener
+        l = next((k + 1 for k in range(opener - 1, -1, -1) if toks[k].punct("(") and depths[k] == outer - 1), 0) \
+            if outer else 0
+        h = next((k for k in range(opener, len(toks)) if toks[k].punct(")") and depths[k] == outer - 1), len(toks)) \
+            if outer else len(toks)
+    # an INSERT target is not visible in the SELECT that fills it
+    filling = next((k for k in range(lo, ci) if (toks[k].up or "") in ("SELECT", "WITH") and depths[k] == level
+                    and any(toks[m].up == "INTO" for m in range(lo, k))), None)
+    if filling is not None:
+        names = {_unquote(toks[m + 1]).lower() for m in range(lo, filling) if toks[m].up == "INTO" and m + 1 < len(toks)}
+        rels = [r for r in rels if not (r["kind"] == "table" and (r.get("name") or "").lower() in names
+                                        and not r.get("alias"))]
+    # T-SQL UPDATE x ... FROM t x: the target x is the alias, not a table
+    aliases = {(r.get("alias") or "").lower() for r in rels if r.get("alias")}
+    rels = [r for r in rels if not (r["kind"] == "table" and not r.get("alias")
+                                    and (r.get("name") or "").lower() in aliases)]
+    for r in rels:
+        r.pop("span", None)
     answer["relations"] = rels
 
     prev = [k for k in range(lo, ci) if depths[k] == level]
-    # qualifier: name '.' before the cursor
+    found = _choose_clause(toks, depths, lo, ci, level, rules)
+    clause, after, seq = found if found else (None, None, None)
+    if clause:
+        answer["clause"] = clause
+        answer["opener"] = seq
+
+    # a qualifier: name '.' before the cursor
     if len(prev) >= 2 and toks[prev[-1]].text == rules.qualifier and toks[prev[-2]].kind in ("word", "identifier"):
         q = _unquote(toks[prev[-2]])
-        rel = next((r for r in rels if (r.get("alias") or "").lower() == q.lower()
-                    or (not r.get("alias") and (r.get("name") or "").split(".")[-1].lower() == q.lower())), None)
+        items = [k for k in prev if after is not None and k >= after]
+        if clause and clause["slot"] == "relation" and (len(items) <= 2 or toks[items[-3]].punct(",")):
+            answer["qualifier"] = {"text": q, "relation": None}  # FROM schema.| : the tables of that schema
+            answer["slots"] = ["relation"]
+            return answer
+        rel = _resolve_qualifier(q, rels)
         answer["qualifier"] = {"text": q, "relation": rel}
         answer["slots"] = ["column"] if rel else ["table", "column", "function"]
         return answer
 
-    if not before or (before and before[-1].kind in ("terminator",)):
-        answer["slots"] = ["keyword"]
-        return answer
-    # a type position of the context rules: classify the statement with a placeholder word at the cursor
-    # (a type spelling as placeholder: the rules mark it type exactly at a type position)
+    # a type position of the context rules: a type spelling placed at the cursor is classed type there
     word = _placeholder_type(specs, engine, version)
-    marker = None
     if word:
         cut = toks[current].start if current is not None else pos
         probe = text[:cut] + f" {word} " + text[(toks[current].end if current is not None else pos):]
         marker = next((t for t in _tokens(specs, engine, version, probe) if t.start == cut + 1), None)
+        if marker is not None and marker.cls == "type":
+            answer["slots"] = ["type"]
+            return answer
 
-    # the last clause opener at this level before the cursor
-    clause, after, best = None, None, None
-    for k in prev:  # the opener that ends last; of those ending at the same token the longest (CREATE TABLE, not TABLE)
-        for seq, cl in rules.clauses:
-            j = _match(toks, k, seq)
-            if j is not None and j <= ci and all(depths[m] == level for m in range(k, j)):
-                if best is None or j > best[0] or (j == best[0] and k < best[1]):
-                    best, clause, after = (j, k), cl, j
-    if marker is not None and marker.cls == "type":
-        answer["slots"] = ["type"]
-        return answer
-    # inside a call's parentheses: an argument
-    if answer["signature"] and level > 0 and lo > 0 and toks[lo - 1].text == "(" and lo >= 2 \
-            and toks[lo - 2].kind == "word" and toks[lo - 2].end == toks[lo - 1].start and toks[lo - 2].cls == "function":
-        answer["slots"] = EXPRESSION
-        return answer
+    opener = _opener_of(toks, lo) if level else None
+    if opener is not None and _is_call(toks, opener):
+        clause = None  # FROM in TRIM(... FROM x), EXTRACT(... FROM x) is an argument separator, no clause
+        answer["clause"] = answer["opener"] = None
+    if opener is not None and clause is None:
+        name_before = opener >= 1 and toks[opener - 1].kind in ("word", "identifier")
+        # a routine's parameter list: a new parameter name, after it its type
+        if name_before and opener >= 2 and (toks[opener - 2].up or "") in ("FUNCTION", "PROCEDURE"):
+            answer["slots"] = ["new-name"] if not prev or toks[prev[-1]].punct(",") else (
+                ["type"] if len(prev) == 1 or toks[prev[-2]].punct(",") else ["unknown"])
+            return answer
+        # a column list after a relation name: INSERT INTO t (, CREATE INDEX i ON t (, REFERENCES t (
+        k = opener - 1
+        while k >= 2 and toks[k - 1].text == rules.qualifier:
+            k -= 2
+        if name_before and not _is_call(toks, opener) and k >= 1 and (toks[k - 1].up or "") in ("INTO", "ON", "REFERENCES"):
+            answer["slots"] = ["column"] if not prev or toks[prev[-1]].punct(",") else ["keyword"]
+            return answer
+        # inside a call's parentheses: an argument (USING: a character set, unknown)
+        if _is_call(toks, opener):
+            last = toks[prev[-1]] if prev else None
+            answer["slots"] = ["unknown"] if last is not None and last.up == "USING" else (
+                EXPRESSION if last is None or _expression_start(last, rules) else ["keyword"])
+            return answer
+        # plain parentheses (not a subquery): the expression clause around them goes on
+        if not (lo < len(toks) and (toks[lo].up or "") in SUBQUERY_STARTS):
+            outer_lo = next((m + 1 for m in range(opener - 1, -1, -1) if toks[m].punct("(") and depths[m] == level - 2),
+                            0) if level > 1 else 0
+            around = _choose_clause(toks, depths, outer_lo, opener, level - 1, rules)
+            if around and around[0]["slot"] == "expression":
+                answer["clause"], answer["opener"] = around[0], around[2]
+                last = toks[prev[-1]] if prev else None
+                answer["slots"] = EXPRESSION if last is None or _expression_start(last, rules) else ["keyword"]
+                return answer
+
     if clause is None:
         return answer
-    items = [k for k in prev if k >= after]
+    skipped = _skip(toks, after, rules.skip, rules.qualifier)
+    items = [k for k in prev if k >= skipped]
     last = toks[items[-1]] if items else None
+    if any((toks[k].up or "") in rules.stop for k in [m for m in prev if m >= after]) and skipped == after:
+        return answer  # the clause ended with a word the rules do not describe (LIMIT, OFFSET, TOP): unknown
+    if any((toks[k].up or "") in rules.stop for k in items):
+        return answer
     slot = clause["slot"]
     if slot == "relation":
-        if last is not None and any((toks[k].up or "") in rules.not_alias for k in items):
-            pass  # the table references ended with a clause the rules do not describe (LIMIT): unknown
-        elif last is None or last.text == ",":
+        if any((toks[k].up or "") in rules.not_alias for k in items):
+            pass  # the table references ended with a clause the rules do not describe: unknown
+        elif last is None or last.punct(","):
             answer["slots"] = ["relation"]
+        elif not clause.get("alias", True):
+            if len(items) == 1 or (len(items) >= 3 and toks[items[-2]].text == rules.qualifier
+                                   and all(toks[m].text == rules.qualifier or toks[m].kind in ("word", "identifier")
+                                           for m in items)):
+                answer["slots"] = ["keyword"]
         elif last.up == rules.alias:
             answer["slots"] = ["new-alias"]
-        elif len(items) == 1 or toks[items[-2]].text in (",", rules.qualifier) or last.text == ")":
+        elif len(items) == 1 or toks[items[-2]].text in (",", rules.qualifier) or last.punct(")"):
             answer["slots"] = ["new-alias", "keyword"]
         else:
             answer["slots"] = ["keyword"]
     elif slot == "expression":
-        if last is None or last.text in (",", "(") or last.kind == "operator" or (last.cls.startswith("keyword")
-                                                                                     and last.up != rules.alias):
+        if last is None or _expression_start(last, rules):
             answer["slots"] = EXPRESSION
         elif last.up == rules.alias:
             answer["slots"] = ["new-alias"]
         else:
             answer["slots"] = ["keyword"]
     elif slot == "column":
-        answer["slots"] = ["column"] if last is None or last.text in (",", "(") else ["keyword"]
+        answer["slots"] = ["column"] if last is None or last.punct(",") else ["keyword"]
     elif slot == "new-name":
         answer["slots"] = ["new-name"] if last is None else ["unknown"]
     return answer
 
 
-def complete_marked(specs: Specs, engine: str, version: str, sql_with_cursor: str) -> dict:
-    """complete() for a statement with the cursor written as '|' (the first one)."""
-    offset = sql_with_cursor.index(CURSOR)
-    return complete(specs, engine, version, sql_with_cursor[:offset] + sql_with_cursor[offset + 1:], offset)
+def complete_marked(specs: Specs, engine: str, version: str, sql_with_cursor: str, marker: str = CURSOR) -> dict:
+    """complete() for a statement with the cursor written as `marker` (the first one)."""
+    offset = sql_with_cursor.index(marker)
+    return complete(specs, engine, version, sql_with_cursor[:offset] + sql_with_cursor[offset + len(marker):], offset)
+
+
+def public(answer: dict, sql: str) -> dict:
+    """The answer as show / consumers see it: the replace range in UTF-8 bytes of the whole input, without internals."""
+    r = answer["replace"]
+    out = {k: v for k, v in answer.items() if k not in ("clause", "opener")}
+    out["replace"] = {**r, "start": len(sql[:r["start"]].encode()), "end": len(sql[:r["end"]].encode())}
+    return out
 
 
 # --- the corpus (tests/completion) --------------------------------------------------------------------------------
@@ -410,21 +642,25 @@ def render(answer: dict) -> dict:
     """The answer in the corpus' compact form (schemas/completion.schema.json)."""
     def rel(r):
         text = (r.get("name") or "(derived)") + (f" AS {r['alias']}" if r.get("alias") else "")
-        if r["kind"] == "cte":
-            text += " [cte]"
-        if r.get("columns"):
+        if r["kind"] in ("cte", "function"):
+            text += f" [{r['kind']}]"
+        if r.get("columns") is not None:
             text += f" ({', '.join(r['columns'])})"
         return text
     q = answer["qualifier"]
     sig = answer["signature"]
+
+    def arg(c):
+        return f"{c['function']}#{'?' if c['argument'] is None else c['argument']}"
     return {
         "slots": answer["slots"],
         "qualifier": q["text"] if q else None,
-        "qualifier_relation": ((q["relation"].get("name") or q["relation"].get("alias")) if q and q["relation"] else None),
+        "qualifier_relation": ((q["relation"].get("alias") if q["relation"].get("kind") in ("derived", "function")
+                                else q["relation"].get("name")) if q and q["relation"] else None),
         "relations": [rel(r) for r in answer["relations"]],
+        "ctes": [c["name"] + (f" ({', '.join(c['columns'])})" if "columns" in c else "") for c in answer["ctes"]],
         "replace": answer["replace"]["text"],
-        "signature": (f"{sig['function']}#{sig['argument']}"
-                      + (" in " + ", ".join(f"{o['function']}#{o['argument']}" for o in sig["outer"]) if sig["outer"] else "")
+        "signature": (arg(sig) + (" in " + ", ".join(arg(o) for o in sig["outer"]) if sig["outer"] else "")
                       if sig else None),
     }
 
@@ -436,15 +672,20 @@ def case_applies(case: dict, engine: str, version: str) -> bool:
     return rng is None or (engine in rng and in_range(version, rng[engine]))
 
 
-def check_case(specs: Specs, case: dict, engine: str, version: str) -> list[str]:
-    got = render(complete_marked(specs, engine, version, case["sql"]))
+def check_case(specs: Specs, case: dict, engine: str, version: str, used: set | None = None) -> list[str]:
+    a = complete_marked(specs, engine, version, case["sql"], case.get("cursor", CURSOR))
+    if used is not None and a.get("opener"):
+        used.add(id(a["opener"]))
+    got = render(a)
     return [f"{case['sql']!r} on {engine} {version}: {k} is {got[k]!r}, expected {v!r}"
             for k, v in case["expect"].items() if got[k] != v]
 
 
-def completed_sql(specs: Specs, engine: str, version: str, case: dict) -> str:
-    """The statement with `complete` in place of the replace range."""
-    offset = case["sql"].index(CURSOR)
-    sql = case["sql"][:offset] + case["sql"][offset + 1:]
+def completed_sql(specs: Specs, engine: str, version: str, case: dict, text: str) -> str:
+    """The statement with `text` at the cursor (in place of the word being typed)."""
+    marker = case.get("cursor", CURSOR)
+    offset = case["sql"].index(marker)
+    sql = case["sql"][:offset] + case["sql"][offset + len(marker):]
     a = complete(specs, engine, version, sql, offset)
-    return sql[:a["replace"]["start"]] + case["complete"] + sql[a["replace"]["end"]:]
+    start, end = (a["replace"]["start"], a["replace"]["end"]) if a["replace"]["text"] else (offset, offset)
+    return sql[:start] + text + sql[end:]

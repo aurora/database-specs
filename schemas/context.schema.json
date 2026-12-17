@@ -41,11 +41,18 @@
             "properties": {
               "open": { "$ref": "#/$defs/seqs" },
               "slot": { "enum": ["relation", "expression", "column", "new-name"] },
-              "list": { "type": "boolean" }
+              "list": { "type": "boolean" },
+              "alias": { "type": "boolean", "description": "false: a table reference of this clause takes no alias (ALTER TABLE t, INSERT INTO t)." },
+              "unless_after": { "type": "array", "items": { "type": "string" }, "description": "Not an opener after one of these words (FOR UPDATE, CHARACTER SET, SHOW CREATE TABLE)." },
+              "in": { "$ref": "#/$defs/seqs", "description": "Only in a statement that starts with one of these sequences (after WITH [RECURSIVE] ...)." }
             }
           }
         },
-        "not_alias": { "type": "array", "items": { "type": "string" }, "description": "Words after a table reference that are no alias (the next clause or a join)." }
+        "not_alias": { "type": "array", "items": { "type": "string" }, "description": "Words after a table reference that are no alias (the next clause or a join); after one of them the relation clause answers unknown." },
+        "stop": { "type": "array", "items": { "type": "string" }, "description": "Words that end any clause the rules describe (LIMIT, OFFSET, TOP): unknown after them." },
+        "skip": { "$ref": "#/$defs/seqs", "description": "Skipped right after an opener, besides the highlight rules' name_skip ($number: a number or (number)): DISTINCT, TOP 10, ONLY." },
+        "set_operators": { "type": "array", "items": { "type": "string" }, "description": "Words that split a query level into branches (UNION, EXCEPT, INTERSECT); relations of other branches are not in scope." },
+        "lateral": { "type": "string", "description": "The word that lets a derived table see the tables before it (LATERAL)." }
       }
     },
     "highlight": {

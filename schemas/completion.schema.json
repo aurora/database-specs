@@ -21,21 +21,24 @@
         "required": ["sql", "expect"],
         "additionalProperties": false,
         "properties": {
-          "sql": { "type": "string", "description": "The statement with the cursor written as |." },
+          "sql": { "type": "string", "description": "The statement with the cursor written as | (or as `cursor`)." },
+          "cursor": { "type": "string", "minLength": 1, "description": "Another cursor marker, for statements that contain | (|| concatenation)." },
           "expect": {
             "type": "object",
             "additionalProperties": false,
             "description": "Only the fields given are compared.",
             "properties": {
-              "slots": { "type": "array", "items": { "enum": ["keyword", "function", "type", "schema", "table", "column", "relation", "new-name", "new-alias", "unknown"] } },
+              "slots": { "type": "array", "description": "Empty: nothing to complete (inside a string, a comment or a variable).", "items": { "enum": ["keyword", "function", "type", "schema", "table", "column", "relation", "new-name", "new-alias", "unknown"] } },
               "qualifier": { "type": ["string", "null"], "description": "The qualifier text, null for none." },
               "qualifier_relation": { "type": ["string", "null"], "description": "The relation the qualifier names: its name, or its alias for a derived table." },
               "relations": { "type": "array", "items": { "type": "string" }, "description": "Relations in scope, each as `name`, `name AS alias`, `(derived) AS alias` or `name [cte]`, columns in parentheses where known: `(derived) AS t (id, total)`." },
+              "ctes": { "type": "array", "items": { "type": "string" }, "description": "CTEs of the statement (candidates for a relation), as `name (columns)`." },
               "replace": { "type": "string", "description": "The text the choice replaces." },
-              "signature": { "type": ["string", "null"], "description": "`function#argument`, enclosing calls after `in`: `substr#1 in upper#0`; null for none." }
+              "signature": { "type": ["string", "null"], "description": "`function#argument`, enclosing calls after `in`: `substr#1 in upper#0`, `?` for an argument after a word separator (TRIM(LEADING 'x' FROM |)); null for none." }
             }
           },
           "complete": { "type": "string", "description": "Text for the cursor; the completed statement must run on the server." },
+          "reject": { "type": "array", "items": { "type": "string" }, "description": "Texts for the cursor the answer must not offer (a column where only a number fits, a column of a relation not in scope): each completed statement must fail on the server." },
           "engines": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" }, "description": "Only these engines / ranges (default: all of the file)." }
         }
       }

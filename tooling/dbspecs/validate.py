@@ -471,16 +471,23 @@ def validate(specs: Specs) -> list[str]:
     # completion corpus: the reference answers at every version with a keyword list
     from .completion import case_applies, check_case as check_completion
 
+    deciding: dict[str, set[int]] = {}  # dialect -> ids of the clause openers some case was decided by
     for doc_id, test in specs.docs["completion"].items():
         rel = specs.path("completion", doc_id).relative_to(specs.root)
         for eid in test["engines"]:
             check_engine(rel, eid)
             if eid not in engines:
                 continue
+            used = deciding.setdefault(engines[eid]["lexical"], set())
             for version in offline_versions(test, eid):
                 for case in test["cases"]:
                     if case_applies(case, eid, version):
-                        errors += [f"{rel}: {p}" for p in check_completion(specs, case, eid, version)]
+                        errors += [f"{rel}: {p}" for p in check_completion(specs, case, eid, version, used)]
+    # every clause opener of a dialect's completion rules decides at least one case
+    for dialect, used in deciding.items():
+        for cl in ((specs.docs["context"].get(dialect) or {}).get("completion") or {}).get("clauses", []):
+            errors += [f"context/{dialect}.yaml: no completion case is decided by the opener {' '.join(map(str, seq))}"
+                       for seq in cl["open"] if id(seq) not in used]
 
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)

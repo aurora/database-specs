@@ -391,12 +391,16 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
     if kind == "list":
         return resolve_list(specs, KIND_ALIASES.get(ident) if ident else None)
     if kind == "complete":
-        from .completion import complete_marked
+        from .completion import CURSOR, complete_marked, public
 
-        if not (engine and version) or sql is None or "|" not in sql:
-            raise ShowError("complete needs --engine, --version and --sql with the cursor written as |")
-        return {"kind": "complete", "engine": engine, "version": version, "sql": sql,
-                "offsets": "characters of the statement without the |", **complete_marked(specs, engine, version, sql)}
+        marker = (params or {}).get("cursor", CURSOR) if isinstance(params, dict) else CURSOR
+        if not (engine and version) or sql is None or marker not in sql:
+            raise ShowError(f"complete needs --engine, --version and --sql with the cursor written as {marker} "
+                            "(another marker: --param cursor=<text>)")
+        plain = sql.replace(marker, "", 1)
+        return {"kind": "complete", "engine": engine, "version": version, "sql": plain,
+                "offsets": "UTF-8 bytes of the whole input without the cursor marker; end exclusive",
+                **public(complete_marked(specs, engine, version, sql, marker), plain)}
     if kind in ("tokens", "split", "highlight"):
         return resolve_lexing(specs, kind, engine, version, sql, settings or {})
     if kind == "profile":
@@ -465,10 +469,11 @@ def render_text(res: dict) -> str:
             out.append(f"{t['start']:>6}-{t['end']:<6} {t['kind']:<17} {t['text']!r}" + (f"  {extra}" if extra else ""))
         return "\n".join(out)
     if k == "complete":
-        out.append(f"slots:      {', '.join(res['slots'])}")
+        out.append(f"slots:      {', '.join(res['slots']) or '(none: inside a string, comment or variable)'}")
         if res["qualifier"]:
             r = res["qualifier"]["relation"]
-            out.append(f"qualifier:  {res['qualifier']['text']} -> " + (f"{r.get('name') or '(derived)'}" if r else "unknown"))
+            out.append(f"qualifier:  {res['qualifier']['text']} -> " + (
+                f"{r.get('name') or '(derived)'}" + (f" AS {r['alias']}" if r.get("alias") else "") if r else "unresolved"))
         for r in res["relations"]:
             cols = f" ({', '.join(r['columns'])})" if r.get("columns") else ""
             out.append(f"relation:   {r.get('name') or '(derived)'}" + (f" AS {r['alias']}" if r.get("alias") else "")
@@ -477,7 +482,9 @@ def render_text(res: dict) -> str:
         if res["signature"]:
             s = res["signature"]
             outer = " in " + ", ".join(f"{o['function']}#{o['argument']}" for o in s["outer"]) if s["outer"] else ""
-            out.append(f"signature:  {s['function']} argument {s['argument']}{outer}")
+            out.append(f"signature:  {s['function']} argument {'?' if s['argument'] is None else s['argument']}{outer}")
+        for c in res.get("ctes", []):
+            out.append(f"cte:        {c['name']}" + (f" ({', '.join(c['columns'])})" if c.get("columns") else ""))
         return "\n".join(out)
     if k == "functions":
         approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"

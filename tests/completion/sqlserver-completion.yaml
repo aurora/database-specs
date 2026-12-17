@@ -2,7 +2,9 @@
 id: sqlserver-completion
 description: 'Completion at a cursor: the select list, FROM with commas, aliases and JOIN, WHERE, SET, INSERT INTO, qualifiers
   (tables, derived tables, CTEs, an outer query from a subquery), signature help with enclosing calls, type positions (column
-  definitions, CAST), CREATE TABLE, an empty batch and a position the rules do not know.
+  definitions, CAST), CREATE TABLE, an empty batch and a position the rules do not know. Further: positions after an operator,
+  nothing to complete in strings, comments and variables, the branch of a set operation, schema prefixes, what a derived table
+  cannot see, every clause opener of the dialect rules, quoted names and multi-byte text before the cursor.
 
   '
 engines:
@@ -13,10 +15,12 @@ setup:
   - CREATE TABLE c_items (id int, order_id int, qty int)
 cleanup:
   sqlserver:
-  - DROP TABLE IF EXISTS c_orders
   - DROP TABLE IF EXISTS c_items
   - DROP TABLE IF EXISTS c_new
   - DROP TABLE IF EXISTS c_new2
+  - DROP VIEW IF EXISTS c_v
+  - DROP TABLE IF EXISTS c_new3
+  - DROP TABLE IF EXISTS c_orders
 cases:
   - { "sql": "|", "expect": {"slots": ["keyword"]}}
   - { "sql": "SELECT | FROM c_orders AS o", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders AS o"]}, "complete": "o.name"}
@@ -32,11 +36,46 @@ cases:
   - { "sql": "SELECT SUBSTRING(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "SUBSTRING#1", "relations": ["c_orders"]}, "complete": "1, 2"}
   - { "sql": "SELECT UPPER(SUBSTRING(name, 1, |)) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "SUBSTRING#2 in UPPER#0", "relations": ["c_orders"]}, "complete": "2"}
   - { "sql": "SELECT * FROM (SELECT id, name AS n FROM c_orders) AS d WHERE d.|", "expect": {"slots": ["column"], "qualifier": "d", "qualifier_relation": "d", "relations": ["(derived) AS d (id, n)"]}, "complete": "n = 'a'"}
-  - { "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT * FROM c WHERE c.|", "expect": {"slots": ["column"], "qualifier": "c", "qualifier_relation": "c", "relations": ["c [cte] (x, y)"]}, "complete": "x = 1"}
+  - { "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT * FROM c WHERE c.|", "expect": {"slots": ["column"], "qualifier": "c", "qualifier_relation": "c", "relations": ["c [cte] (x, y)"], "ctes": ["c (x, y)"]}, "complete": "x = 1"}
   - { "sql": "SELECT * FROM c_orders o WHERE o.id IN (SELECT order_id FROM c_items WHERE c_items.order_id = o.|)", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_items", "c_orders AS o"]}, "complete": "id"}
-  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#0", "relations": ["c_orders"]}, "complete": "varchar(5)"}
+  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?", "relations": ["c_orders"]}, "complete": "varchar(5)"}
   - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a int)"}
   - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "int"}
   - { "sql": "INSERT INTO |", "expect": {"slots": ["relation"]}, "complete": "c_items (id) VALUES (1)"}
   - { "sql": "UPDATE c_orders SET |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name = 'b'"}
-  - { "sql": "SELECT TOP | * FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}}
+  - { "sql": "SELECT TOP | * FROM c_orders", "expect": {"slots": ["unknown"], "relations": ["c_orders"]}}
+  - { "sql": "SELECT * FROM c_orders o WHERE o.id = |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders AS o"]}, "complete": "1"}
+  - { "sql": "SELECT * FROM c_orders o JOIN c_items i ON i.order_id = |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders AS o", "c_items AS i"]}, "complete": "o.id"}
+  - { "sql": "UPDATE c_orders SET name = |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "'x'"}
+  - { "sql": "SELECT '|' FROM c_orders", "expect": {"slots": []}}
+  - { "sql": "SELECT @|", "expect": {"slots": []}}
+  - { "sql": "SELECT id FROM c_items UNION SELECT | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "id", "reject": ["c_items.qty"]}
+  - { "sql": "SELECT * FROM dbo.|", "expect": {"slots": ["relation"], "qualifier": "dbo"}, "complete": "c_orders"}
+  - { "sql": "SELECT * FROM c_orders o, (SELECT id FROM c_items x WHERE x.id = o.|) d", "expect": {"slots": ["table", "column", "function"], "qualifier": "o", "relations": ["c_items AS x"]}, "reject": ["id"]}
+  - { "sql": "SELECT * FROM c_orders o CROSS APPLY (SELECT * FROM c_items i WHERE i.order_id = o.|) a", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_items AS i", "c_orders AS o"]}, "complete": "id"}
+  - { "sql": "SELECT TOP 10 | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "id"}
+  - { "sql": "SELECT TOP (10) | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "id"}
+  - { "sql": "SELECT * FROM c_orders ORDER BY id OFFSET | ROWS", "expect": {"slots": ["unknown"], "relations": ["c_orders"]}, "complete": "1", "reject": ["id"]}
+  - { "sql": "SELECT * INTO | FROM c_orders", "expect": {"slots": ["new-name"], "relations": ["c_orders"]}, "complete": "#c_tmp"}
+  - { "sql": "MERGE INTO c_items AS t USING | ON 1 = 0 WHEN MATCHED THEN DELETE;", "expect": {"slots": ["relation"], "relations": ["c_items AS t"]}, "complete": "c_orders AS s"}
+  - { "sql": "UPDATE x SET x.| = 1 FROM c_items AS x", "expect": {"slots": ["column"], "qualifier": "x", "qualifier_relation": "c_items", "relations": ["c_items AS x"]}, "complete": "qty"}
+  - { "sql": "DELETE FROM c_items OUTPUT |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_items"]}, "complete": "deleted.id"}
+  - { "sql": "SELECT name FROM c_orders GROUP BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name"}
+  - { "sql": "SELECT * FROM c_orders ORDER BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "id"}
+  - { "sql": "SELECT name FROM c_orders GROUP BY name HAVING |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "COUNT(*) > 0"}
+  - { "sql": "INSERT INTO c_items (id) VALUES (|)", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_items"]}, "complete": "5"}
+  - { "sql": "INSERT INTO c_items (|) VALUES (6)", "expect": {"slots": ["column"], "relations": ["c_items"]}, "complete": "id"}
+  - { "sql": "CREATE TABLE c_new3 (a int REFERENCES |)", "expect": {"slots": ["relation"]}, "complete": "c_orders (id)"}
+  - { "sql": "ALTER TABLE |", "expect": {"slots": ["relation"]}, "complete": "c_items ADD z int"}
+  - { "sql": "CREATE INDEX c_idx ON |", "expect": {"slots": ["relation"]}, "complete": "c_items (qty)"}
+  - { "sql": "CREATE INDEX c_idx2 ON c_items (|)", "expect": {"slots": ["column"], "relations": ["c_items"]}, "complete": "id"}
+  - { "sql": "CREATE VIEW |", "expect": {"slots": ["new-name"]}, "complete": "c_v AS SELECT 1 AS a"}
+  - { "sql": "SELECT ROW_NUMBER() OVER (PARTITION BY | ORDER BY id) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name"}
+  - { "sql": "WITH c AS (SELECT 1 AS x) SELECT * FROM |", "expect": {"slots": ["relation"], "ctes": ["c (x)"]}, "complete": "c"}
+  - { "sql": "SELECT 1 FROM c_orders WHERE EXISTS(SELECT * FROM |)", "expect": {"slots": ["relation"], "relations": ["c_orders"]}, "complete": "c_items"}
+  - { "sql": "SELECT [o].| FROM c_orders AS [o]", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_orders AS o"]}, "complete": "name"}
+  - { "sql": "SELECT N'ä€' AS x, | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name"}
+  - { "sql": "UPDATE | SET name = 'z'", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "SELECT * FROM c_orders o CROSS APPLY |", "expect": {"slots": ["relation"], "relations": ["c_orders AS o"]}, "complete": "(SELECT 1 AS x) AS a"}
+  - { "sql": "MERGE |", "expect": {"slots": ["relation"]}, "complete": "c_items AS t USING c_orders AS s ON 1 = 0 WHEN MATCHED THEN DELETE;"}
+  - { "sql": "MERGE INTO |", "expect": {"slots": ["relation"]}, "complete": "c_items AS t USING c_orders AS s ON 1 = 0 WHEN MATCHED THEN DELETE;"}

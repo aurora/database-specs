@@ -92,7 +92,10 @@ qualifier, typed parameters) and a negatives case per dialect.
 
 Implemented for completion 2026-12-17 (`lexical.completion-context`, `lexical.completion-corpus`): the `completion`
 section of the same files (README "Completion"); the corpus checks every completed statement on the server instead of
-filling slots from a fixture schema. Type positions reuse the highlight rules.
+filling slots from a fixture schema. Type positions reuse the highlight rules. An audit added scope rules (set-operation
+branches, derived tables see outer tables only after LATERAL / APPLY, INSERT targets hidden in their SELECT, T-SQL
+`UPDATE x ... FROM t x` resolved), `stop` / `skip` / `in` / `unless_after` in the rules, `reject` texts in the corpus
+and a check that every opener decides a case.
 
 ## Open questions
 

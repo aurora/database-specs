@@ -38,10 +38,18 @@ highlight:
   not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, EXCLUDE, LIKE, COLUMN, GENERATED]
 completion:
   alias: AS
+  set_operators: [UNION, EXCEPT, INTERSECT]
+  lateral: LATERAL
   clauses:
     - { open: [[FROM]], slot: relation, list: true }
-    - { open: [[JOIN], [UPDATE], [INTO], [TABLE], [REFERENCES]], slot: relation }
-    - { open: [[SELECT], [SELECT, DISTINCT], [GROUP, BY], [ORDER, BY], [SET], [VALUES], [RETURNING]], slot: expression, list: true }
+    - { open: [[JOIN]], slot: relation }
+    - { open: [[UPDATE]], slot: relation, in: [[UPDATE]] }
+    - { open: [[INTO]], slot: relation, alias: false, in: [[INSERT]] }
+    - { open: [[TABLE], [REFERENCES], [INDEX, $name, "ON"]], slot: relation, alias: false }
+    - { open: [[SELECT], [GROUP, BY], [ORDER, BY], [VALUES], [RETURNING], [PARTITION, BY]], slot: expression, list: true }
+    - { open: [[SET]], slot: expression, list: true }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, TEMP, TABLE], [CREATE, UNLOGGED, TABLE], [CREATE, VIEW], [CREATE, SCHEMA]], slot: new-name }
+  skip: [[DISTINCT], [ALL]]
+  stop: [LIMIT, OFFSET, FETCH, FOR, INTO, WINDOW]
   not_alias: [WHERE, "ON", USING, JOIN, INNER, LEFT, RIGHT, FULL, CROSS, NATURAL, GROUP, ORDER, HAVING, LIMIT, OFFSET, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WINDOW, RETURNING, TABLESAMPLE, FETCH]

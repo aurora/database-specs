@@ -276,47 +276,71 @@ does not send the script).
 ## Completion
 
 Completion at a cursor, level 1 (libdbspec ADR-0004): `dbspecs show complete -e <engine> -v <version> --sql 'SELECT
-o.| FROM orders o'` (the cursor written as `|`; reference `tooling/dbspecs/completion.py`). The answer:
+o.| FROM orders o'` (the cursor written as `|`; another marker with `--param cursor=<text>`, for statements that
+contain `|` themselves; reference `tooling/dbspecs/completion.py`). The answer:
 
 - `slots`: what fits at the cursor, from a fixed list: `keyword`, `function`, `type`, `schema`, `table`, `column`,
   `relation` (a table reference: schema or table), `new-name`, `new-alias`, `unknown`. The client fills them from its
-  schema cache, the function catalogue ("Functions") and the data types ("Data types").
-- `qualifier`: the name before a `.` at the cursor and the relation in scope it names (columns of that relation).
-- `relations`: the relations in scope (`name`, `alias`, `kind` table / cte / derived, and `columns` where the
-  statement names them: a CTE's column list or select list, a derived table's select list with plain names and
-  aliases).
-- `replace`: the range (and text) a choice replaces: the word or quoted name the cursor is in or at the end of.
+  schema cache, the function catalogue ("Functions") and the data types ("Data types"). An empty list means nothing
+  to complete: the cursor is inside a string, a comment, a number or a variable (also right after `@` / `@@` where
+  the dialect starts a variable with them). `unknown` means the rules do not know the position.
+- `qualifier`: the name before a `.` at the cursor and the relation in scope it names (columns of that relation);
+  aliases are looked up first, then table names without alias. In a relation position (`FROM sales.|`) the qualifier
+  is a schema and the relation is null: tables of that schema.
+- `relations`: the relations in scope (`name`, `alias`, `kind` table / cte / derived / function, and `columns` where
+  the statement names them: a CTE's column list or select list, a derived table's select list with plain names and
+  aliases, `AS x (a, b)` after a derived table or table function).
+- `ctes`: the CTEs of the statement (`name`, `columns` where known), candidates for a relation position.
+- `replace`: the range (and text) a choice replaces: the word or quoted name the cursor is in or at the end of. In
+  `--json` the offsets are UTF-8 bytes of the whole input without the cursor marker, as in the other show kinds.
 - `signature`: the innermost call around the cursor (`function`, `argument` counted from 0, the `signatures` of the
-  function list) and the enclosing calls (`outer`), or null.
+  function list) and the enclosing calls (`outer`), or null. `argument` is null after a keyword that separates
+  arguments (`CAST(x AS |`, `TRIM(LEADING 'x' FROM |`, `EXTRACT(YEAR FROM |`): the position is no plain argument.
 
-The rules are the `completion` section of `context/<dialect>.yaml`: `clauses` (sequences that open a clause, with the
-slot of its items: `relation`, `expression` = column / function / keyword, `column`, `new-name`; `list` when a comma
-starts the next item), `alias` (the alias keyword) and `not_alias` (words after a table reference that are no alias).
-The reference works over the tokens of the unit around the cursor, per parenthesis level:
+The rules are the `completion` section of `context/<dialect>.yaml`:
 
-1. After a terminator or at the start: `keyword`.
-2. A `.` before the cursor: `column` of the relation the qualifier names (alias, or name without alias); unknown
-   qualifier: `table`, `column`, `function`.
+- `clauses`: sequences that open a clause (`open`, words, `$name` for any name, `$number`), with the slot of its items
+  (`relation`, `expression` = column / function / keyword, `column`, `new-name`); `list` when a comma starts the next
+  item; `alias: false` when a relation clause takes no alias (INSERT INTO, TRUNCATE); `unless_after` (words before the
+  opener that rule it out: `CHARACTER SET`) and `in` (statement starts the opener applies in: INTO only in INSERT).
+- `alias` (the alias keyword), `not_alias` (words after a table reference that are no alias), `skip` (words after an
+  opener that are no item: DISTINCT, TOP n), `stop` (words that end a clause into a position the rules do not describe:
+  LIMIT, OFFSET, FOR UPDATE, `INTO` of SELECT ... INTO), `set_operators` (UNION / EXCEPT / INTERSECT and dialect
+  variants) and `lateral` (the word that lets a derived table see the tables before it: LATERAL, T-SQL APPLY).
+
+The reference works over the tokens of the unit around the cursor (the statement or batch the splitter gives; text
+after a terminator is the next statement), per parenthesis level:
+
+1. Inside a string, comment, number or variable: no slots. After a terminator or at the start: `keyword`.
+2. A `.` before the cursor: see `qualifier`; unknown qualifier: `table`, `column`, `function`.
 3. A type position of the context rules ("Highlighting", "Context rules": a type spelling placed at the cursor would be
    `type`): `type`.
-4. Inside the parentheses of a call: an expression (and the `signature`).
+4. Inside parentheses: a routine's parameter list (new name, then type); a column list after a relation name
+   (`INSERT INTO t (|`, `CREATE INDEX i ON t (|`, `REFERENCES t (|`): `column`; a call's arguments: an expression
+   (clause openers inside a call such as the FROM of TRIM do not count); plain parentheses continue the expression
+   clause around them.
 5. Otherwise the last clause opener at the cursor's level before it (the opener that ends last, the longest of those
    ending at the same token) decides: in a `relation` clause a relation (at the start or after a comma of a list), a
    new alias after the alias keyword, `new-alias` or `keyword` after a table reference, `keyword` after its alias,
-   `unknown` after a `not_alias` word (LIMIT ...); in an `expression` clause an expression at the start, after a comma,
-   `(`, an operator or a keyword, a new alias after the alias keyword, else `keyword`; in a `new-name` clause
-   `new-name` right after the opener. No opener: `unknown`.
+   `unknown` after a `not_alias` word; in an `expression` clause an expression at the start, after a comma, `(`, an
+   operator or a keyword, a new alias after the alias keyword, else `keyword`; in a `new-name` clause `new-name` right
+   after the opener. A `stop` word between the opener and the cursor, or no opener: `unknown`.
 
-Relations in scope are those of the cursor's query level and all enclosing levels (a correlated subquery sees the
-outer tables); a CTE (`WITH [RECURSIVE] name [(columns)] AS (...)`) is known everywhere in the statement. `LATERAL`,
-`USING` columns and the special cases of each dialect answer `unknown` or nothing at level 1.
+Relations in scope: those of the cursor's branch of a set operation (`SELECT ... UNION SELECT |` sees only its own
+FROM) and of the enclosing levels (a correlated subquery sees the outer tables), but a derived table in FROM does not
+see the query around it unless it follows `lateral`. The derived table the cursor is in is not its own relation. An
+INSERT target is not in scope in the SELECT that fills it; in T-SQL `UPDATE x SET ... FROM t x` the target `x` is the
+alias of `t`. A CTE (`WITH [RECURSIVE] name [(columns)] AS [[NOT] MATERIALIZED] (...)`) is known everywhere in the
+statement. `USING` columns and the special cases of each dialect answer `unknown` or nothing at level 1.
 
 **The corpus** (`tests/completion/*.yaml`, `schemas/completion.schema.json`): per dialect statements with a cursor and
 the expected answer in a compact form (`slots`, `qualifier`, `qualifier_relation`, `relations` as `name AS alias
-[cte] (columns)`, `replace`, `signature` as `function#argument in outer#argument`); only the fields given are
-compared. `validate` compares them at every version with a keyword list; `dbspecs test --only completion` also runs
-each case's `complete` text at the cursor on the targets: a completed statement the server rejects means a wrong slot
-or relation. The cases are in `dist/fixtures.json` as `completion`.
+[cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument in outer#argument`, `?` for a null argument);
+only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
+with a keyword list and fails when an opener of a dialect's `clauses` decides no case. `dbspecs test --only completion`
+also runs each case's `complete` text at the cursor on the targets (a completed statement the server rejects means a
+wrong slot or relation) and each `reject` text, which must fail there (a column of another branch or of the outer
+query, which the answer leaves out). The cases are in `dist/fixtures.json` as `completion`.
 
 ## Data types
 

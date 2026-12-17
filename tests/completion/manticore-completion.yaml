@@ -1,7 +1,11 @@
 # yaml-language-server: $schema=../../schemas/completion.schema.json
 id: manticore-completion
-description: Completion at a cursor - the select list, FROM, WHERE, GROUP BY, a call's arguments, CREATE TABLE and its column
-  types, an empty statement.
+description: 'Completion at a cursor - the select list, FROM, WHERE, GROUP BY, a call''s arguments, CREATE TABLE and its column
+  types, an empty statement. Further: positions after an operator, nothing to complete in strings, comments and variables,
+  the branch of a set operation, schema prefixes, what a derived table cannot see, every clause opener of the dialect rules,
+  quoted names and multi-byte text before the cursor.
+
+  '
 engines:
 - manticore
 setup:
@@ -9,9 +13,9 @@ setup:
   - CREATE TABLE c_orders (title text, n int)
 cleanup:
   manticore:
-  - DROP TABLE IF EXISTS c_orders
   - DROP TABLE IF EXISTS c_new
   - DROP TABLE IF EXISTS c_new2
+  - DROP TABLE IF EXISTS c_orders
 cases:
   - { "sql": "|", "expect": {"slots": ["keyword"]}}
   - { "sql": "SELECT | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "n"}
@@ -21,3 +25,15 @@ cases:
   - { "sql": "SELECT ABS(|) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "ABS#0", "relations": ["c_orders"]}, "complete": "n"}
   - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a int)"}
   - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "int"}
+  - { "sql": "SELECT * FROM c_orders WHERE n = |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "1"}
+  - { "sql": "INSERT INTO |", "expect": {"slots": ["relation"]}, "complete": "c_orders (id, n) VALUES (5, 1)"}
+  - { "sql": "UPDATE | SET n = 2 WHERE id = 5", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "UPDATE c_orders SET |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "n = 3 WHERE id = 5"}
+  - { "sql": "ALTER TABLE |", "expect": {"slots": ["relation"]}, "complete": "c_orders ADD COLUMN z int"}
+  - { "sql": "SELECT * FROM c_orders ORDER BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "n ASC"}
+  - { "sql": "SELECT * FROM c_orders LIMIT |", "expect": {"slots": ["unknown"], "relations": ["c_orders"]}, "complete": "1", "reject": ["n"]}
+  - { "sql": "SHOW CREATE TABLE |", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "SELECT * FROM c_orders JOIN |", "expect": {"slots": ["relation"], "relations": ["c_orders"]}}
+  - { "sql": "SELECT * FROM c_orders JOIN c_new2 ON c_orders.id = |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders", "c_new2"]}}
+  - { "sql": "REPLACE INTO c_orders (id, n) VALUES (|)", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "6, 2"}
+  - { "sql": "SELECT '|' FROM c_orders", "expect": {"slots": []}}

@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-17 - format_version 3 (additive): completion after the audit
+
+- `context.<dialect>.completion`: clauses get `alias` (false: no alias after the relation), `unless_after` and `in`
+  (statement starts), `open` sequences may use `$name` / `$number`; new keys `skip`, `stop`, `set_operators` and
+  `lateral` (README "Completion"). A consumer ignoring them answers wrong slots (INTO in SELECT, LIMIT, DISTINCT), so
+  implement them with the rest of the section; nothing was published in between, the version stays 3.
+- The answer: `slots` may be empty (nothing to complete), `ctes` lists the statement's CTEs, a relation may have
+  `kind: function`, `signature.argument` may be null, `replace` offsets are UTF-8 bytes in `show complete --json`.
+- `dist/fixtures.json` completion cases: `cursor` (another marker), `reject` (texts the server must reject),
+  `expect.ctes`, `?` in `expect.signature`.
+
 ### 2026-12-17 - format_version 3 (additive): completion
 
 - `context.<dialect>.completion` (`schemas/context.schema.json`): `alias`, `clauses` (`{open, slot, list?}`, slot one

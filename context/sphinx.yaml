@@ -8,10 +8,13 @@ highlight:
   column_lists: [[CREATE, TABLE]]
 completion:
   alias: AS
+  set_operators: []
   clauses:
     - { open: [[FROM]], slot: relation, list: true }
-    - { open: [[INTO]], slot: relation }
-    - { open: [[SELECT], [GROUP, BY], [ORDER, BY], [VALUES]], slot: expression, list: true }
+    - { open: [[INTO]], slot: relation, alias: false, in: [[INSERT], [REPLACE]] }
+    - { open: [[UPDATE]], slot: relation, alias: false, in: [[UPDATE]] }
+    - { open: [[SELECT], [GROUP, BY], [ORDER, BY], [SET], [VALUES]], slot: expression, list: true }
     - { open: [[WHERE]], slot: expression }
-    - { open: [[CREATE, TABLE]], slot: new-name }
+    - { open: [[CREATE, TABLE]], slot: new-name, unless_after: [SHOW] }
+  stop: [LIMIT, OPTION, FACET]
   not_alias: [WHERE, GROUP, ORDER, LIMIT, OPTION, FACET, WITHIN, VALUES]

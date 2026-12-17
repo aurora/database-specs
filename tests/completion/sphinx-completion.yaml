@@ -1,12 +1,27 @@
 # yaml-language-server: $schema=../../schemas/completion.schema.json
 id: sphinx-completion
-description: Completion at a cursor - the select list, FROM, WHERE, a call's arguments, an empty statement (against the fixture
-  index probe_rt).
+description: 'Completion at a cursor - the select list, FROM, WHERE, a call''s arguments, an empty statement (against the
+  fixture index probe_rt). Further: positions after an operator, nothing to complete in strings, comments and variables, the
+  branch of a set operation, schema prefixes, what a derived table cannot see, every clause opener of the dialect rules, quoted
+  names and multi-byte text before the cursor.
+
+  '
 engines:
 - sphinx
+cleanup:
+  sphinx:
+  - DELETE FROM probe_rt WHERE id IN (9100, 9101)
 cases:
   - { "sql": "|", "expect": {"slots": ["keyword"]}}
   - { "sql": "SELECT | FROM probe_rt", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n"}
   - { "sql": "SELECT * FROM |", "expect": {"slots": ["relation"]}, "complete": "probe_rt"}
   - { "sql": "SELECT * FROM probe_rt WHERE |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n = 1"}
   - { "sql": "SELECT ABS(|) FROM probe_rt", "expect": {"slots": ["column", "function", "keyword"], "signature": "ABS#0", "relations": ["probe_rt"]}, "complete": "n"}
+  - { "sql": "SELECT * FROM probe_rt WHERE n = |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "1"}
+  - { "sql": "INSERT INTO |", "expect": {"slots": ["relation"]}, "complete": "probe_rt (id, n) VALUES (9100, 1)"}
+  - { "sql": "UPDATE | SET n = 2 WHERE id = 9100", "expect": {"slots": ["relation"]}, "complete": "probe_rt"}
+  - { "sql": "UPDATE probe_rt SET |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n = 3 WHERE id = 9100"}
+  - { "sql": "SELECT n FROM probe_rt GROUP BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n"}
+  - { "sql": "SELECT * FROM probe_rt ORDER BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n ASC"}
+  - { "sql": "REPLACE INTO probe_rt (id, n) VALUES (|)", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "9101, 2"}
+  - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}}

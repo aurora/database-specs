@@ -90,6 +90,10 @@ same files. The grammar check covers the rule words; function names (CAST, CONVE
 catalogue. An audit added guards against wrong classes (`not_names`, `unless_after`, calls after FROM and after a
 qualifier, typed parameters) and a negatives case per dialect.
 
+Implemented for completion 2026-12-17 (`lexical.completion-context`, `lexical.completion-corpus`): the `completion`
+section of the same files (README "Completion"); the corpus checks every completed statement on the server instead of
+filling slots from a fixture schema. Type positions reuse the highlight rules.
+
 ## Open questions
 
 1. Is a rule language that is not a grammar acceptable in database-specs, or should level 1 rules be derived from the

@@ -88,4 +88,7 @@ def build_fixtures(specs: Specs) -> dict:
             "script": t["script"],
             "tokens": [{"text": x[0], "class": x[1]} if isinstance(x, list) else x for x in t["tokens"]],
         })
-    return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight}
+    completion = [{"id": test_id, "description": t.get("description"), "engines": t["engines"],
+                   "versions": t.get("versions", {}), "cases": t["cases"]}
+                  for test_id, t in sorted(specs.docs["completion"].items())]
+    return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight, "completion": completion}

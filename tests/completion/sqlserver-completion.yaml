@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schemas/completion.schema.json
+id: sqlserver-completion
+description: 'Completion at a cursor: the select list, FROM with commas, aliases and JOIN, WHERE, SET, INSERT INTO, qualifiers
+  (tables, derived tables, CTEs, an outer query from a subquery), signature help with enclosing calls, type positions (column
+  definitions, CAST), CREATE TABLE, an empty batch and a position the rules do not know.
+
+  '
+engines:
+- sqlserver
+setup:
+  sqlserver:
+  - CREATE TABLE c_orders (id int PRIMARY KEY, name varchar(10), total int)
+  - CREATE TABLE c_items (id int, order_id int, qty int)
+cleanup:
+  sqlserver:
+  - DROP TABLE IF EXISTS c_orders
+  - DROP TABLE IF EXISTS c_items
+  - DROP TABLE IF EXISTS c_new
+  - DROP TABLE IF EXISTS c_new2
+cases:
+  - { "sql": "|", "expect": {"slots": ["keyword"]}}
+  - { "sql": "SELECT | FROM c_orders AS o", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders AS o"]}, "complete": "o.name"}
+  - { "sql": "SELECT o.| FROM c_orders AS o", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_orders AS o"]}, "complete": "name"}
+  - { "sql": "SELECT o.na| FROM c_orders AS o JOIN c_items AS i ON i.order_id = o.id", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_orders AS o", "c_items AS i"], "replace": "na"}, "complete": "name"}
+  - { "sql": "SELECT * FROM |", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "SELECT * FROM c_orders o, |", "expect": {"slots": ["relation"], "relations": ["c_orders AS o"]}, "complete": "c_items"}
+  - { "sql": "SELECT * FROM c_orders |", "expect": {"slots": ["new-alias", "keyword"], "relations": ["c_orders"]}, "complete": "x"}
+  - { "sql": "SELECT * FROM c_orders AS |", "expect": {"slots": ["new-alias"], "relations": ["c_orders"]}, "complete": "x"}
+  - { "sql": "SELECT * FROM c_orders o JOIN |", "expect": {"slots": ["relation"], "relations": ["c_orders AS o"]}, "complete": "c_items i ON i.order_id = o.id"}
+  - { "sql": "SELECT * FROM c_orders o WHERE |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders AS o"]}, "complete": "o.id = 1"}
+  - { "sql": "SELECT * FROM c_orders o WHERE o.id |", "expect": {"slots": ["keyword"], "relations": ["c_orders AS o"]}, "complete": "IS NULL"}
+  - { "sql": "SELECT SUBSTRING(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "SUBSTRING#1", "relations": ["c_orders"]}, "complete": "1, 2"}
+  - { "sql": "SELECT UPPER(SUBSTRING(name, 1, |)) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "SUBSTRING#2 in UPPER#0", "relations": ["c_orders"]}, "complete": "2"}
+  - { "sql": "SELECT * FROM (SELECT id, name AS n FROM c_orders) AS d WHERE d.|", "expect": {"slots": ["column"], "qualifier": "d", "qualifier_relation": "d", "relations": ["(derived) AS d (id, n)"]}, "complete": "n = 'a'"}
+  - { "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT * FROM c WHERE c.|", "expect": {"slots": ["column"], "qualifier": "c", "qualifier_relation": "c", "relations": ["c [cte] (x, y)"]}, "complete": "x = 1"}
+  - { "sql": "SELECT * FROM c_orders o WHERE o.id IN (SELECT order_id FROM c_items WHERE c_items.order_id = o.|)", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_items", "c_orders AS o"]}, "complete": "id"}
+  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#0", "relations": ["c_orders"]}, "complete": "varchar(5)"}
+  - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a int)"}
+  - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "int"}
+  - { "sql": "INSERT INTO |", "expect": {"slots": ["relation"]}, "complete": "c_items (id) VALUES (1)"}
+  - { "sql": "UPDATE c_orders SET |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name = 'b'"}
+  - { "sql": "SELECT TOP | * FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}}

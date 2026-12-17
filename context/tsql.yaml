@@ -29,3 +29,12 @@ highlight:
     - { after: [ADD], in: [[ALTER, TABLE]] }
     - { after: [ALTER, COLUMN], in: [[ALTER, TABLE]] }
   not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, INDEX, DEFAULT, PERIOD]
+completion:
+  alias: AS
+  clauses:
+    - { open: [[FROM]], slot: relation, list: true }
+    - { open: [[JOIN], [UPDATE], [INTO], [TABLE], [REFERENCES]], slot: relation }
+    - { open: [[SELECT], [SELECT, DISTINCT], [GROUP, BY], [ORDER, BY], [SET], [VALUES], [OUTPUT]], slot: expression, list: true }
+    - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
+    - { open: [[CREATE, TABLE], [CREATE, VIEW]], slot: new-name }
+  not_alias: [WHERE, "ON", JOIN, INNER, LEFT, RIGHT, FULL, CROSS, OUTER, GROUP, ORDER, HAVING, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WITH, OPTION, OUTPUT, PIVOT, UNPIVOT]

@@ -36,3 +36,12 @@ highlight:
     - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }
     - { after: [ADD], in: [[ALTER, TABLE]] }
   not_columns: [PRIMARY, UNIQUE, CONSTRAINT, FOREIGN, CHECK, EXCLUDE, LIKE, COLUMN, GENERATED]
+completion:
+  alias: AS
+  clauses:
+    - { open: [[FROM]], slot: relation, list: true }
+    - { open: [[JOIN], [UPDATE], [INTO], [TABLE], [REFERENCES]], slot: relation }
+    - { open: [[SELECT], [SELECT, DISTINCT], [GROUP, BY], [ORDER, BY], [SET], [VALUES], [RETURNING]], slot: expression, list: true }
+    - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
+    - { open: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, TEMP, TABLE], [CREATE, UNLOGGED, TABLE], [CREATE, VIEW], [CREATE, SCHEMA]], slot: new-name }
+  not_alias: [WHERE, "ON", USING, JOIN, INNER, LEFT, RIGHT, FULL, CROSS, NATURAL, GROUP, ORDER, HAVING, LIMIT, OFFSET, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WINDOW, RETURNING, TABLESAMPLE, FETCH]

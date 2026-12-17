@@ -471,6 +471,41 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                           "; ".join(problems)))
 
 
+def run_completion(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Completion tests (tests/completion): the reference answers at the server's version, and every completed
+    statement runs on the server (README, "Completion")."""
+    from .completion import case_applies, check_case, completed_sql
+
+    for test_id, test in sorted(specs.docs["completion"].items()):
+        if not selected(only, "completion", test_id) or server.engine not in test["engines"]:
+            continue
+        if not in_range(server.version, test.get("versions", {}).get(server.engine, {})):
+            report.add(Result(server.target["id"], server.version, "completion", test_id, "skip",
+                              "outside the test's version range"))
+            continue
+        problems = []
+        cases = [c for c in test["cases"] if case_applies(c, server.engine, server.version)]
+        for case in cases:
+            problems += check_case(specs, case, server.engine, server.version)
+        try:
+            with server.connect() as conn:
+                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+                for case in cases:
+                    if "complete" not in case:
+                        continue
+                    sql = completed_sql(specs, server.engine, server.version, case)
+                    try:
+                        _exec_all(conn, [sql])
+                    except Exception as exc:
+                        problems.append(f"completed {sql!r} failed: {str(exc).splitlines()[0]}")
+        except Exception as exc:
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        finally:
+            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        report.add(Result(server.target["id"], server.version, "completion", test_id, "fail" if problems else "pass",
+                          "; ".join(problems)))
+
+
 def _prepare(conn, engine: str, text: str, lexer):
     """Prepare a statement with placeholders without running it (highlight tests, run: prepare)."""
     with conn.cursor() as cur:

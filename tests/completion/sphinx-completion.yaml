@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../schemas/completion.schema.json
+id: sphinx-completion
+description: Completion at a cursor - the select list, FROM, WHERE, a call's arguments, an empty statement (against the fixture
+  index probe_rt).
+engines:
+- sphinx
+cases:
+  - { "sql": "|", "expect": {"slots": ["keyword"]}}
+  - { "sql": "SELECT | FROM probe_rt", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n"}
+  - { "sql": "SELECT * FROM |", "expect": {"slots": ["relation"]}, "complete": "probe_rt"}
+  - { "sql": "SELECT * FROM probe_rt WHERE |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n = 1"}
+  - { "sql": "SELECT ABS(|) FROM probe_rt", "expect": {"slots": ["column", "function", "keyword"], "signature": "ABS#0", "relations": ["probe_rt"]}, "complete": "n"}

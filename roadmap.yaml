@@ -145,17 +145,6 @@ items:
       - "The expected units should also state complete / unfinished tail and statement / client command, and the settings in force at a unit's start (a split.schema.json change, docs/design/2026-12-13-lexical-data-for-editors.md)."
       - "Done 2026-12-14: the unfinished tail (complete: false, README 'Lexing and splitting'), quoting / block cases for SQLite and SQL Server, an unfinished tail for every engine, and dist/fixtures.json (the cases as consumer fixtures). Client-command units followed on 2026-12-15 (lexical client_commands). Setting-change units followed on 2026-12-15 (lexical setting_changes). Left: more executable-comment cases."
   # Step 2: highlighting
-  # Step 2a: code completion, level 1 (libdbspec ADR-0004)
-  - id: lexical.completion-context
-    kind: lexical
-    title: Completion context rules (which keywords open a table / column / function / type / new-alias slot, how relations, aliases and CTEs come into scope, where function arguments are)
-    priority: medium
-    notes: ["libdbspec step 2a, ADR-0004 level 1: the library answers the slots and relations in scope at an offset, the client fills in names from its schema cache. Needs lexical.functions and the data types (README, 'Data types') for the candidates. A rule format and a scope question: docs/design/2026-12-13-context-rules.md."]
-  - id: lexical.completion-corpus
-    kind: lexical
-    title: Corpus of cursor positions with the expected completion answer (slots, qualifier, relations in scope, replace range, signature help)
-    priority: medium
-    notes: ["libdbspec step 2a: the test for lexical.completion-context, like tests/split for the splitter. Where an expected slot names an object, the completed statement must run on the server; positions where the rules must answer unknown belong in it too."]
   # Step 3: statements and server errors
   - id: errors.location-patterns
     kind: protocol

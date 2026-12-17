@@ -468,6 +468,20 @@ def validate(specs: Specs) -> list[str]:
             errors += [f"lexical/{dialect}.yaml: no highlight case covers the {label}"
                        for label in coverage_problems(specs, dialect, eids)]
 
+    # completion corpus: the reference answers at every version with a keyword list
+    from .completion import case_applies, check_case as check_completion
+
+    for doc_id, test in specs.docs["completion"].items():
+        rel = specs.path("completion", doc_id).relative_to(specs.root)
+        for eid in test["engines"]:
+            check_engine(rel, eid)
+            if eid not in engines:
+                continue
+            for version in offline_versions(test, eid):
+                for case in test["cases"]:
+                    if case_applies(case, eid, version):
+                        errors += [f"{rel}: {p}" for p in check_completion(specs, case, eid, version)]
+
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)
 

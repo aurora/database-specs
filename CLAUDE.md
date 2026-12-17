@@ -26,6 +26,7 @@ uv run dbspecs show split -e postgresql -v 16 --file script.sql   # statements /
 uv run dbspecs show highlight -e mysql -v 8.4 --sql 'SELECT `a`'  # token classes (README, "Highlighting")
 uv run dbspecs show types -e mysql -v 8.4                         # data types, spellings, CAST support
 uv run dbspecs show functions string_agg -e postgresql -v 16       # built-in functions with signatures
+uv run dbspecs show complete -e mysql -v 8.4 --sql 'SELECT o.| FROM orders o'   # completion at the | (README, "Completion")
 uv run dbspecs show list                                          # all ids
 ```
 
@@ -89,7 +90,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   fixture config can predefine tables, as for Sphinx 2.x which has no CREATE TABLE),
   `tests/cases/` (integration tests), `tests/split/` (scripts the reference splitter splits; every unit runs on the server), `tests/highlight/` (token classes
   per dialect; together they cover every entry of its lexical spec and every rule of `context/<dialect>.yaml`, the
-  context rules that refine the classes). Embedded engines
+  context rules that refine the classes), `tests/completion/` (cursor positions with the expected completion answer;
+  every completed statement runs on the server). Embedded engines
   (SQLite) run `tooling/dbspecs/sqlite_worker.py` inside a `python:*-slim` image (that Debian's
   libsqlite3) or locally; setup entries can be `{sql, since, until}` for version-specific DDL.
 - `schemas/` JSON Schemas; `tooling/dbspecs/` Python tooling.

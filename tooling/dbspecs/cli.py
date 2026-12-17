@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .build import build
 from .runner import (Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
+                     run_completion, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -111,6 +111,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
             run_syntax(specs, server, report, only)
             run_split(specs, server, report, only)
             run_highlight(specs, server, report, only)
+            run_completion(specs, server, report, only)
             for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions),
                               ("inventory", run_inventory),
                               ("protocol", run_protocol), ("ident", run_identification)):
@@ -487,6 +488,7 @@ kinds:
   tokens                      the tokens of --sql / --file (reference lexer; --setting NAME=VALUE for session settings)
   split                       the statements (or T-SQL batches) of --sql / --file a client sends
   highlight                   the token class of every token of --sql / --file (README, "Highlighting")
+  complete                    completion at the | in --sql: slots, qualifier, relations, replace range, signature
   engine ID | lexical ID | protocol ID   the raw document (or --engine for engine/lexical)
 
 IDs can be shortened to their last segment if unique (e.g. 'returning').
@@ -517,7 +519,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)

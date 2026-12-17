@@ -38,3 +38,12 @@ highlight:
     - { after: [CHANGE, COLUMN, $name], in: [[ALTER, TABLE]] }
     - { after: [CHANGE, $name], in: [[ALTER, TABLE]] }
   not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION]
+completion:
+  alias: AS
+  clauses:
+    - { open: [[FROM]], slot: relation, list: true }
+    - { open: [[JOIN], [STRAIGHT_JOIN], [UPDATE], [INTO], [TABLE], [REFERENCES], [TRUNCATE]], slot: relation }
+    - { open: [[SELECT], [SELECT, DISTINCT], [GROUP, BY], [ORDER, BY], [SET], [VALUES]], slot: expression, list: true }
+    - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
+    - { open: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, VIEW], [CREATE, DATABASE]], slot: new-name }
+  not_alias: [WHERE, "ON", USING, JOIN, INNER, LEFT, RIGHT, CROSS, NATURAL, STRAIGHT_JOIN, GROUP, ORDER, HAVING, LIMIT, UNION, SET, VALUES, FOR, WINDOW, LOCK, PARTITION, USE, FORCE, IGNORE, INTO]

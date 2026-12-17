@@ -29,6 +29,7 @@ KINDS = {
     "tests/cases": "test",
     "tests/split": "split",
     "tests/highlight": "highlight",
+    "tests/completion": "completion",
     "context": "context",
 }
 

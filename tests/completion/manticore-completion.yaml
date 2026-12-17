@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/completion.schema.json
+id: manticore-completion
+description: Completion at a cursor - the select list, FROM, WHERE, GROUP BY, a call's arguments, CREATE TABLE and its column
+  types, an empty statement.
+engines:
+- manticore
+setup:
+  manticore:
+  - CREATE TABLE c_orders (title text, n int)
+cleanup:
+  manticore:
+  - DROP TABLE IF EXISTS c_orders
+  - DROP TABLE IF EXISTS c_new
+  - DROP TABLE IF EXISTS c_new2
+cases:
+  - { "sql": "|", "expect": {"slots": ["keyword"]}}
+  - { "sql": "SELECT | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "n"}
+  - { "sql": "SELECT * FROM |", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "SELECT * FROM c_orders WHERE |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "n = 1"}
+  - { "sql": "SELECT n FROM c_orders GROUP BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "n"}
+  - { "sql": "SELECT ABS(|) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "ABS#0", "relations": ["c_orders"]}, "complete": "n"}
+  - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a int)"}
+  - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "int"}

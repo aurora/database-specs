@@ -6,3 +6,12 @@ highlight:
   call: "("
   names_after: [[INTO]]
   column_lists: [[CREATE, TABLE]]
+completion:
+  alias: AS
+  clauses:
+    - { open: [[FROM]], slot: relation, list: true }
+    - { open: [[INTO]], slot: relation }
+    - { open: [[SELECT], [GROUP, BY], [ORDER, BY], [VALUES]], slot: expression, list: true }
+    - { open: [[WHERE]], slot: expression }
+    - { open: [[CREATE, TABLE]], slot: new-name }
+  not_alias: [WHERE, GROUP, ORDER, LIMIT, OPTION, FACET, WITHIN, VALUES]

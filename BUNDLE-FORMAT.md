@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-17 - format_version 3 (additive): completion
+
+- `context.<dialect>.completion` (`schemas/context.schema.json`): `alias`, `clauses` (`{open, slot, list?}`, slot one
+  of relation / expression / column / new-name; a new value later is breaking) and `not_alias`, applied as README
+  "Completion" says. The answer's slot list (keyword, function, type, schema, table, column, relation, new-name,
+  new-alias, unknown) is part of the format.
+- `dist/fixtures.json`: a new section `completion`, a list of `{id, description, engines, versions, cases}` with each
+  case `{sql (cursor as |), expect: {slots?, qualifier?, qualifier_relation?, relations?, replace?, signature?}, complete?,
+  engines?}`.
+
 ### 2026-12-16 - format_version 3 (additive): functions
 
 - New top-level section `functions` (README, "Functions"): per engine `{complete, versions, functions}`; each function

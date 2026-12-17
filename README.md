@@ -273,6 +273,51 @@ corpus. `dbspecs test --only highlight` also runs each script on the targets, sp
 (`run: prepare` prepares the units with placeholders instead, `run: reject` expects every unit to fail, `run: none`
 does not send the script).
 
+## Completion
+
+Completion at a cursor, level 1 (libdbspec ADR-0004): `dbspecs show complete -e <engine> -v <version> --sql 'SELECT
+o.| FROM orders o'` (the cursor written as `|`; reference `tooling/dbspecs/completion.py`). The answer:
+
+- `slots`: what fits at the cursor, from a fixed list: `keyword`, `function`, `type`, `schema`, `table`, `column`,
+  `relation` (a table reference: schema or table), `new-name`, `new-alias`, `unknown`. The client fills them from its
+  schema cache, the function catalogue ("Functions") and the data types ("Data types").
+- `qualifier`: the name before a `.` at the cursor and the relation in scope it names (columns of that relation).
+- `relations`: the relations in scope (`name`, `alias`, `kind` table / cte / derived, and `columns` where the
+  statement names them: a CTE's column list or select list, a derived table's select list with plain names and
+  aliases).
+- `replace`: the range (and text) a choice replaces: the word or quoted name the cursor is in or at the end of.
+- `signature`: the innermost call around the cursor (`function`, `argument` counted from 0, the `signatures` of the
+  function list) and the enclosing calls (`outer`), or null.
+
+The rules are the `completion` section of `context/<dialect>.yaml`: `clauses` (sequences that open a clause, with the
+slot of its items: `relation`, `expression` = column / function / keyword, `column`, `new-name`; `list` when a comma
+starts the next item), `alias` (the alias keyword) and `not_alias` (words after a table reference that are no alias).
+The reference works over the tokens of the unit around the cursor, per parenthesis level:
+
+1. After a terminator or at the start: `keyword`.
+2. A `.` before the cursor: `column` of the relation the qualifier names (alias, or name without alias); unknown
+   qualifier: `table`, `column`, `function`.
+3. A type position of the context rules ("Highlighting", "Context rules": a type spelling placed at the cursor would be
+   `type`): `type`.
+4. Inside the parentheses of a call: an expression (and the `signature`).
+5. Otherwise the last clause opener at the cursor's level before it (the opener that ends last, the longest of those
+   ending at the same token) decides: in a `relation` clause a relation (at the start or after a comma of a list), a
+   new alias after the alias keyword, `new-alias` or `keyword` after a table reference, `keyword` after its alias,
+   `unknown` after a `not_alias` word (LIMIT ...); in an `expression` clause an expression at the start, after a comma,
+   `(`, an operator or a keyword, a new alias after the alias keyword, else `keyword`; in a `new-name` clause
+   `new-name` right after the opener. No opener: `unknown`.
+
+Relations in scope are those of the cursor's query level and all enclosing levels (a correlated subquery sees the
+outer tables); a CTE (`WITH [RECURSIVE] name [(columns)] AS (...)`) is known everywhere in the statement. `LATERAL`,
+`USING` columns and the special cases of each dialect answer `unknown` or nothing at level 1.
+
+**The corpus** (`tests/completion/*.yaml`, `schemas/completion.schema.json`): per dialect statements with a cursor and
+the expected answer in a compact form (`slots`, `qualifier`, `qualifier_relation`, `relations` as `name AS alias
+[cte] (columns)`, `replace`, `signature` as `function#argument in outer#argument`); only the fields given are
+compared. `validate` compares them at every version with a keyword list; `dbspecs test --only completion` also runs
+each case's `complete` text at the cursor on the targets: a completed statement the server rejects means a wrong slot
+or relation. The cases are in `dist/fixtures.json` as `completion`.
+
 ## Data types
 
 The built-in data types per engine and version, for completion (after a column name in CREATE TABLE, after `AS` in
@@ -477,6 +522,7 @@ image, or the local Python). Against it, `test` runs:
 | `ident` | `version_pattern` and the full engine detection (README, "Engine detection") | `identification`, `<protocol>.detection` |
 | `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
 | `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
+| `completion` | cursor positions in `tests/completion/`: the answer at the server's version, and every completed statement runs on the server (README, "Completion") | `<test>` |
 
 `test` runs `validate` first; it skips it when no source file changed since the last successful
 `validate` (fingerprint in `dist/.validated`). Exit code 1 means at least one result failed; the
@@ -524,7 +570,8 @@ Run `uv run dbspecs validate` after every change. Then:
 | only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*' --only highlight` (only the splitter reads them; setup scripts and highlight scripts are split too) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
-| `tooling/dbspecs/highlight.py`, `context.py`, `context/<dialect>.yaml` | `test --extended -j 4 --only highlight` |
+| `tooling/dbspecs/highlight.py`, `context.py`, `context/<dialect>.yaml` | `test --extended -j 4 --only highlight --only completion` |
+| `tooling/dbspecs/completion.py`, `tests/completion/<test>.yaml` | `test --extended -j 4 --only completion` |
 | `types/<engine>.yaml` | `dbspecs types --extended --target <engine>`, then `validate` (new spellings are probed only by regenerating) |
 | `tooling/dbspecs/types.py` | `test --extended -j 4 --only types` |
 | `tooling/dbspecs/functions.py` | `dbspecs functions --extended`, then `test --extended -j 4 --only functions --only highlight` |

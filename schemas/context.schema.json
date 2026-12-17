@@ -24,6 +24,30 @@
     "id": { "type": "string" },
     "dialect": { "type": "string", "description": "The lexical id (lexical/<dialect>.yaml)." },
     "notes": { "$ref": "common.schema.json#/$defs/notes" },
+    "completion": {
+      "type": "object",
+      "description": "Completion at a cursor, level 1 (README, 'Completion').",
+      "required": ["clauses"],
+      "additionalProperties": false,
+      "properties": {
+        "alias": { "type": "string", "description": "The keyword before an alias (AS)." },
+        "clauses": {
+          "type": "array",
+          "description": "Sequences that open a clause and what its items are: relation (a table reference with an optional alias), expression (column, function, keyword), column, new-name. With list, a comma starts the next item.",
+          "items": {
+            "type": "object",
+            "required": ["open", "slot"],
+            "additionalProperties": false,
+            "properties": {
+              "open": { "$ref": "#/$defs/seqs" },
+              "slot": { "enum": ["relation", "expression", "column", "new-name"] },
+              "list": { "type": "boolean" }
+            }
+          }
+        },
+        "not_alias": { "type": "array", "items": { "type": "string" }, "description": "Words after a table reference that are no alias (the next clause or a join)." }
+      }
+    },
     "highlight": {
       "type": "object",
       "additionalProperties": false,

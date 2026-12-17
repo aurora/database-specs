@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schemas/functions.schema.json
+# Curated additions to function-lists/sphinx/ (README, "Functions"): the argument syntax (forms) of calls with their own
+# grammar, run against the fixture index probe_rt of tests/images/sphinx-*.
+id: sphinx
+engine: sphinx
+functions:
+  - name: ANY
+    forms:
+      - { text: "ANY(<condition> FOR <variable:name> IN <field>)", example: "SELECT ANY(x > 0 FOR x IN j.a) FROM probe_rt" }
+  - name: ALL
+    forms:
+      - { text: "ALL(<condition> FOR <variable:name> IN <field>)", example: "SELECT ALL(x > 0 FOR x IN j.a) FROM probe_rt" }
+  - name: INDEXOF
+    forms:
+      - { text: "INDEXOF(<condition> FOR <variable:name> IN <field>)", example: "SELECT INDEXOF(x > 0 FOR x IN j.a) FROM probe_rt" }

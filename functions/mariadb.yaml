@@ -1,0 +1,128 @@
+# yaml-language-server: $schema=../schemas/functions.schema.json
+# Curated additions to function-lists/mariadb/ (README, "Functions"): the argument syntax (forms) of calls with
+# their own grammar.
+id: mariadb
+engine: mariadb
+functions:
+  - name: CAST
+    forms:
+      - text: "CAST(<value> AS <type:type>)"
+        example: "SELECT CAST('1' AS UNSIGNED)"
+  - name: CONVERT
+    forms:
+      - text: "CONVERT(<value>, <type:type>)"
+        example: "SELECT CONVERT('1', SIGNED)"
+      - text: "CONVERT(<value> USING <charset:unknown>)"
+        example: "SELECT CONVERT('a' USING utf8mb4)"
+  - name: EXTRACT
+    forms:
+      - text: "EXTRACT(<unit:keyword> FROM <date>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        example: "SELECT EXTRACT(YEAR_MONTH FROM '2024-05-06')"
+  - name: TRIM
+    forms:
+      - text: "TRIM([{BOTH|LEADING|TRAILING}] [<remstr>] FROM <str>)"
+        example: ["SELECT TRIM(LEADING 'x' FROM 'xxa')", "SELECT TRIM(BOTH FROM ' a ')", "SELECT TRIM('x' FROM 'xax')"]
+  - name: SUBSTRING
+    forms:
+      - text: "SUBSTRING(<str> FROM <pos> [FOR <len>])"
+        example: ["SELECT SUBSTRING('abc' FROM 2 FOR 1)", "SELECT SUBSTRING('abc' FROM 2)"]
+  - name: SUBSTR
+    forms:
+      - text: "SUBSTR(<str> FROM <pos> [FOR <len>])"
+        example: ["SELECT SUBSTR('abc' FROM 2 FOR 1)", "SELECT SUBSTR('abc' FROM 2)"]
+  - name: POSITION
+    forms:
+      - text: "POSITION(<substr> IN <str>)"
+        example: "SELECT POSITION('b' IN 'abc')"
+  - name: GROUP_CONCAT
+    forms:
+      - text: "GROUP_CONCAT([DISTINCT] <expr> [, <expr>]... [ORDER BY <order:list>] [SEPARATOR <separator>])"
+        example: "SELECT GROUP_CONCAT(DISTINCT x, 'y' ORDER BY x DESC, 2 SEPARATOR ';') FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"
+  - name: DATE_ADD
+    forms:
+      - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        example: "SELECT DATE_ADD('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+  - name: DATE_SUB
+    forms:
+      - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        example: "SELECT DATE_SUB('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+  - name: ADDDATE
+    forms:
+      - text: "ADDDATE(<date>, INTERVAL <interval> <unit:keyword>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        example: "SELECT ADDDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+  - name: SUBDATE
+    forms:
+      - text: "SUBDATE(<date>, INTERVAL <interval> <unit:keyword>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        example: "SELECT SUBDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+  - name: TIMESTAMPADD
+    forms:
+      - text: "TIMESTAMPADD(<unit:keyword>, <interval>, <datetime>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
+        example: ["SELECT TIMESTAMPADD(MINUTE, 1, '2024-05-06')", "SELECT TIMESTAMPADD(SQL_TSI_DAY, 1, '2024-05-06')"]
+  - name: TIMESTAMPDIFF
+    forms:
+      - text: "TIMESTAMPDIFF(<unit:keyword>, <datetime1>, <datetime2>)"
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
+        example: "SELECT TIMESTAMPDIFF(MONTH, '2024-01-01', '2024-05-06')"
+  - name: GET_FORMAT
+    forms:
+      - text: "GET_FORMAT(<type:keyword>, <format>)"
+        values: {type: [DATE, TIME, DATETIME, TIMESTAMP]}
+        example: "SELECT GET_FORMAT(DATETIME, 'ISO')"
+  - name: CHAR
+    forms:
+      - text: "CHAR(<code> [, <code>]... [USING <charset:unknown>])"
+        example: "SELECT CHAR(77, 121 USING utf8mb4)"
+  - name: WEIGHT_STRING
+    forms:
+      - text: "WEIGHT_STRING(<str> [AS {CHAR|BINARY} (<length>)])"
+        example: "SELECT WEIGHT_STRING('ab' AS CHAR(4))"
+  - name: JSON_VALUE
+    forms:
+      - text: "JSON_VALUE(<json>, <path>)"
+        example: "SELECT JSON_VALUE('{\"a\": 1}', '$.a')"
+  - name: JSON_TABLE
+    forms:
+      - text: "JSON_TABLE(<json>, <path> COLUMNS (<columns:list>))"
+        example: "SELECT * FROM JSON_TABLE('[{\"a\": 1}]', '$[*]' COLUMNS (a INT PATH '$.a', n FOR ORDINALITY)) AS jt"
+  - name: CURRENT_DATE
+    forms:
+      - text: "CURRENT_DATE[()]"
+        example: ["SELECT CURRENT_DATE", "SELECT CURRENT_DATE()"]
+  - name: UTC_DATE
+    forms:
+      - text: "UTC_DATE[()]"
+        example: ["SELECT UTC_DATE", "SELECT UTC_DATE()"]
+  - name: CURRENT_TIME
+    forms:
+      - text: "CURRENT_TIME[(<fsp>)]"
+        example: ["SELECT CURRENT_TIME", "SELECT CURRENT_TIME()", "SELECT CURRENT_TIME(3)"]
+  - name: CURRENT_TIMESTAMP
+    forms:
+      - text: "CURRENT_TIMESTAMP[(<fsp>)]"
+        example: ["SELECT CURRENT_TIMESTAMP", "SELECT CURRENT_TIMESTAMP()", "SELECT CURRENT_TIMESTAMP(3)"]
+  - name: LOCALTIME
+    forms:
+      - text: "LOCALTIME[(<fsp>)]"
+        example: ["SELECT LOCALTIME", "SELECT LOCALTIME()", "SELECT LOCALTIME(3)"]
+  - name: LOCALTIMESTAMP
+    forms:
+      - text: "LOCALTIMESTAMP[(<fsp>)]"
+        example: ["SELECT LOCALTIMESTAMP", "SELECT LOCALTIMESTAMP()", "SELECT LOCALTIMESTAMP(3)"]
+  - name: UTC_TIME
+    forms:
+      - text: "UTC_TIME[(<fsp>)]"
+        example: ["SELECT UTC_TIME", "SELECT UTC_TIME()", "SELECT UTC_TIME(3)"]
+  - name: UTC_TIMESTAMP
+    forms:
+      - text: "UTC_TIMESTAMP[(<fsp>)]"
+        example: ["SELECT UTC_TIMESTAMP", "SELECT UTC_TIMESTAMP()", "SELECT UTC_TIMESTAMP(3)"]
+  - name: CURRENT_USER
+    forms:
+      - text: "CURRENT_USER[()]"
+        example: ["SELECT CURRENT_USER", "SELECT CURRENT_USER()"]

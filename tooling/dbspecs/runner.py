@@ -728,12 +728,22 @@ def run_types(specs: Specs, server: Server, report: Report):
                       "fail" if problems else "pass", "; ".join(problems)))
 
 
-def run_functions(specs: Specs, server: Server, report: Report):
-    """The stored function list for this exact version must still match the server."""
+def run_functions(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """The stored function list for this exact version must still match the server; the curated forms' examples
+    run (`--only functions:<engine>.forms` runs only those)."""
     from . import functions as fn
 
     if server.engine not in fn.GENERATORS:
         return
+    if selected(only, "functions", server.engine):
+        _run_function_list(specs, server, report)
+    if selected(only, "functions", f"{server.engine}.forms"):
+        _run_function_forms(specs, server, report)
+
+
+def _run_function_list(specs: Specs, server: Server, report: Report):
+    from . import functions as fn
+
     stored = fn.stored_lists(specs).get(server.engine, {}).get(server.version)
     if stored is None:
         report.add(Result(server.target["id"], server.version, "functions", server.engine, "observed",
@@ -744,6 +754,26 @@ def run_functions(specs: Specs, server: Server, report: Report):
     except Exception as exc:
         problems = [f"{type(exc).__name__}: {exc}".splitlines()[0]]
     report.add(Result(server.target["id"], server.version, "functions", server.engine,
+                      "fail" if problems else "pass", "; ".join(problems)))
+
+
+def _run_function_forms(specs: Specs, server: Server, report: Report):
+    """The curated forms (README, "Functions", "Forms"): every example in force runs."""
+    from . import functions as fn
+
+    examples = fn.form_examples(specs, server.engine, server.version)
+    if not examples:
+        return
+    problems = []
+    with server.connect() as conn:
+        for text, statements in examples:
+            for sql in statements:
+                try:
+                    _exec_all(conn, [sql])
+                except Exception as exc:
+                    problems.append(f"{text}: {sql!r} failed: {str(exc).splitlines()[0]}")
+                    break
+    report.add(Result(server.target["id"], server.version, "functions", f"{server.engine}.forms",
                       "fail" if problems else "pass", "; ".join(problems)))
 
 

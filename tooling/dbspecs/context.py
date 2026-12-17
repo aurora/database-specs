@@ -52,8 +52,11 @@ def _function_names(specs: Specs, engine: str, version: str) -> set[str]:
     """Upper-case names of the version's documented functions (README, "Functions")."""
     from .functions import resolve_list
 
+    from .functions import constructs_for
+
     doc = resolve_list(specs, engine, version) if specs.docs.get("functionlist") else None
-    return {f["name"].upper() for f in (doc or {}).get("functions", []) if not f.get("internal")}
+    names = {f["name"].upper() for f in (doc or {}).get("functions", []) if not f.get("internal")}
+    return names | {c["name"].upper() for c in constructs_for(specs, engine, version)}
 
 
 class _Statement:

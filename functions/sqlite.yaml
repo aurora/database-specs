@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../schemas/functions.schema.json
+# Curated additions to function-lists/sqlite/ (README, "Functions"): constructs of the grammar that
+# pragma_function_list does not list, and the argument syntax (forms) of calls with their own grammar.
+id: sqlite
+engine: sqlite
+functions:
+  - name: CAST
+    construct: true
+    kinds: [scalar]
+    docs: https://www.sqlite.org/lang_expr.html#castexpr
+    forms:
+      - { text: "CAST(<value> AS <type:type>)", example: "SELECT CAST('1' AS INTEGER)" }
+  - name: RAISE
+    construct: true
+    kinds: [scalar]
+    docs: https://www.sqlite.org/lang_createtrigger.html#raise
+    forms:
+      - text: "RAISE({IGNORE|ROLLBACK, <message>|ABORT, <message>|FAIL, <message>})"
+        example:
+          - "CREATE TEMP TABLE fn_raise (a INTEGER)"
+          - "CREATE TEMP TRIGGER fn_raise_t BEFORE INSERT ON fn_raise BEGIN SELECT RAISE(IGNORE) WHERE NEW.a < 0; SELECT RAISE(ABORT, 'no') WHERE NEW.a > 9; END"
+          - "INSERT INTO fn_raise VALUES (-1)"
+          - "DROP TABLE fn_raise"
+        notes: ["Only inside a trigger body; elsewhere the call is an error."]
+  - name: current_date
+    forms:
+      - { text: "CURRENT_DATE", example: "SELECT CURRENT_DATE" }
+  - name: current_time
+    forms:
+      - { text: "CURRENT_TIME", example: "SELECT CURRENT_TIME" }
+  - name: current_timestamp
+    forms:
+      - { text: "CURRENT_TIMESTAMP", example: "SELECT CURRENT_TIMESTAMP" }

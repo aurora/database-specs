@@ -4,12 +4,12 @@ version: 8.0.29
 generated_at: '2026-12-16'
 method: probe
 complete: false
-notes: ['No catalogue of built-in functions: the candidates are the inventory''s names (item_create.cc and the grammar''s function productions, all versions) and
-    the server''s help topics with a function page. Each candidate is called with 0 to 12 arguments (NULL, or 1 where NULL is a syntax error: NTILE(1), LAG(x, 1));
-    errors that mean a wrong count, a missing function, a call that needs OVER or only its own syntax are told apart, any other error counts as a call the server
-    understood. Names that parse only with their own syntax (CAST, EXTRACT, TRY_PARSE) are confirmed by a real call of it and have no signature. min_arity: the two
-    highest probed counts work. Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation links from the server''s help tables (a NAME
-    FUNCTION topic first), else from the nearest inventory''s.']
+notes: ['No catalogue of built-in functions: the candidates are the inventory''s names (item_create.cc and the grammar''s function productions, all versions), the
+    server''s help topics with a function page and the function topics of every inventoried version''s help tables. Each candidate is called with 0 to 12 arguments
+    (NULL, or 1 where NULL is a syntax error: NTILE(1), LAG(x, 1)); errors that mean a wrong count, a missing function, a call that needs OVER or only its own syntax
+    are told apart, any other error counts as a call the server understood. Names that parse only with their own syntax (CAST, EXTRACT, TRY_PARSE) are confirmed by
+    a real call of it and have no signature. min_arity: the two highest probed counts work. Error 3566 (access rejected) marks data-dictionary helpers as internal.
+    Documentation links from the server''s help tables (a NAME FUNCTION topic first), else from the nearest inventory''s.']
 functions:
 - name: ABS
   kinds: [scalar]

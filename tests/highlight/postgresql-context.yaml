@@ -301,7 +301,7 @@ tokens:
   - ["SET", keyword.nonreserved]
   - ["level", keyword.nonreserved]
   - ["=", operator]
-  - ["CAST", keyword.reserved]
+  - ["CAST", function]
   - ["(", punctuation]
   - ["'1'", string]
   - ["AS", keyword.reserved]

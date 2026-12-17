@@ -38,7 +38,7 @@ cases:
   - { "sql": "SELECT * FROM (SELECT id, name AS n FROM c_orders) AS d WHERE d.|", "expect": {"slots": ["column"], "qualifier": "d", "qualifier_relation": "d", "relations": ["(derived) AS d (id, n)"]}, "complete": "n = 'a'"}
   - { "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT * FROM c WHERE c.|", "expect": {"slots": ["column"], "qualifier": "c", "qualifier_relation": "c", "relations": ["c [cte] (x, y)"], "ctes": ["c (x, y)"]}, "complete": "x = 1"}
   - { "sql": "SELECT * FROM c_orders o WHERE o.id IN (SELECT order_id FROM c_items WHERE c_items.order_id = o.|)", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_items", "c_orders AS o"]}, "complete": "id"}
-  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?", "relations": ["c_orders"]}, "complete": "varchar(5)"}
+  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?:type", "relations": ["c_orders"]}, "complete": "varchar(5)"}
   - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a int)"}
   - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "int"}
   - { "sql": "INSERT INTO |", "expect": {"slots": ["relation"]}, "complete": "c_items (id) VALUES (1)"}
@@ -79,3 +79,7 @@ cases:
   - { "sql": "SELECT * FROM c_orders o CROSS APPLY |", "expect": {"slots": ["relation"], "relations": ["c_orders AS o"]}, "complete": "(SELECT 1 AS x) AS a"}
   - { "sql": "MERGE |", "expect": {"slots": ["relation"]}, "complete": "c_items AS t USING c_orders AS s ON 1 = 0 WHEN MATCHED THEN DELETE;"}
   - { "sql": "MERGE INTO |", "expect": {"slots": ["relation"]}, "complete": "c_items AS t USING c_orders AS s ON 1 = 0 WHEN MATCHED THEN DELETE;"}
+  - { "sql": "SELECT DATEADD(|, 1, '2024-05-06')", "expect": {"slots": ["keyword"], "signature": "DATEADD#0:datepart"}, "complete": "month"}
+  - { "sql": "SELECT CONVERT(|, name) FROM c_orders", "expect": {"slots": ["type"], "signature": "CONVERT#0:type", "relations": ["c_orders"]}, "complete": "varchar(20)"}
+  - { "sql": "SELECT TRY_PARSE(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "TRY_PARSE#?:type", "relations": ["c_orders"]}, "complete": "int"}
+  - { "sql": "SELECT COALESCE(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "COALESCE#1:value", "relations": ["c_orders"]}, "complete": "'x'"}

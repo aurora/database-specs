@@ -85,7 +85,7 @@ rules:
     reason: "Table / index storage parameters (WITH (fillfactor = ...)); syntax ddl.create-index accepts any name, the names belong to the table / index editor."
   - match: ["op:*"]
     status: planned
-    roadmap: lexical.functions
+    roadmap: lexical.operators
     reason: "Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know."
   - match: ["sql:JsonType: *"]
     status: planned
@@ -355,8 +355,8 @@ rules:
     status: covered
     specs: ["query:introspection.list-partitions"]
   - match: ["func:PG_PARTITION_TREE", "func:PG_PARTITION_ROOT", "func:PG_PARTITION_ANCESTORS", "func:PG_GET_PARTITION_CONSTRAINTDEF"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:postgresql"]
   - match: ["func:SATISFIES_HASH_PARTITION"]
     status: out-of-scope
     reason: "Internal helper of hash partition constraints."
@@ -375,9 +375,9 @@ rules:
   - match: ["sql:func_application: *", "sql:func_expr_common_subexpr: *", "sql:extract_list: *", "sql:overlay_*", "sql:position_list: *",
             "sql:substr_*", "sql:trim_list: *", "sql:unicode_normal_form: *", "sql:within_group_clause: *", "sql:xml*", "sql:document_or_content: *",
             "sql:opt_xml_root_standalone: *", "sql:func_table: *", "sql:func_alias_clause: *", "sql:opt_ordinality: *", "sql:opt_col_def_list: *"]
-    status: planned
-    roadmap: lexical.functions
-    reason: "Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar."
+    status: covered
+    specs: ["functions:postgresql"]
+    reason: "Calls with their own grammar: constructs and forms in functions/postgresql.yaml (README, 'Functions', 'Forms')."
   - match: ["func:*"]
     status: covered
     specs: ["functions:postgresql"]

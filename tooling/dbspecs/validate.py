@@ -12,7 +12,7 @@ from referencing import Registry, Resource
 
 from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
-from .specs import KINDS, Specs, load_yaml, parse_version
+from .specs import KINDS, Specs, in_range, load_yaml, parse_version
 from .syntax import load_grammar, offline_check, operator_problems
 
 BASE = "https://db-specs.invalid/schemas/"
@@ -383,9 +383,41 @@ def validate(specs: Specs) -> list[str]:
         if doc_id != cat["engine"] or rel.name != f"{cat['engine']}.yaml":
             errors.append(f"{rel}: must be functions/<engine>.yaml with id = engine")
         listed = {f["name"] for d in flists.get(cat["engine"], {}).values() for f in d["functions"]}
+        from . import forms as fm
+
+        listed_upper = {n.upper() for n in listed}
         for f in cat["functions"]:
-            if f["name"] not in listed:
-                errors.append(f"{rel}: '{f['name']}' is in no generated list of function-lists/{cat['engine']}/")
+            if f.get("construct"):
+                clash = [v for v, d in flists.get(cat["engine"], {}).items() if in_range(v, f)
+                         and f["name"].upper() in {x["name"].upper() for x in d["functions"]}]
+                if clash:
+                    errors.append(f"{rel}: '{f['name']}' is a construct, but the list of {clash[0]} has it")
+                missing = [k for k in ("kinds", "docs", "forms") if k not in f]
+                if missing:
+                    errors.append(f"{rel}: construct '{f['name']}' needs {', '.join(missing)}")
+            else:
+                if f["name"] not in listed:
+                    errors.append(f"{rel}: '{f['name']}' is in no generated list of function-lists/{cat['engine']}/")
+                extra = [k for k in ("kinds", "since", "until") if k in f]
+                if extra:
+                    errors.append(f"{rel}: '{f['name']}': {', '.join(extra)} only for a construct")
+            for form in f.get("forms", []):
+                try:
+                    parsed = fm.parse(form["text"])
+                except fm.FormError as exc:
+                    errors.append(f"{rel}: {f['name']}: form {form['text']!r}: {exc}")
+                    continue
+                if parsed["name"].upper() != f["name"].upper():
+                    errors.append(f"{rel}: {f['name']}: form {form['text']!r} names another function")
+                names = [p["param"] for p in fm.params(parsed)]
+                values = form.get("values", {})
+                errors += [f"{rel}: {f['name']}: values for '{k}', which is no parameter of {form['text']!r}"
+                           for k in values if k not in names]
+                errors += [f"{rel}: {f['name']}: keyword parameter '{p['param']}' of {form['text']!r} needs values"
+                           for p in fm.params(parsed) if p["slot"] == "keyword" and p["param"] not in values]
+                example = form["example"] if isinstance(form["example"], list) else [form["example"]]
+                if not any(re.search(rf"\b{re.escape(f['name'])}\b", e, re.I) for e in example):
+                    errors.append(f"{rel}: {f['name']}: the example of {form['text']!r} does not use it")
     for doc_id, d in specs.docs["functionlist"].items():
         path = specs.path("functionlist", doc_id)
         rel = path.relative_to(specs.root)

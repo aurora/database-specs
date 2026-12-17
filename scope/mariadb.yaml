@@ -22,12 +22,12 @@ rules:
             "kw:EXTRACT", "kw:GROUP_CONCAT", "kw:JSON_ARRAYAGG", "kw:JSON_OBJECTAGG", "kw:MAX", "kw:MID", "kw:MIN",
             "kw:POSITION", "kw:STD", "kw:STDDEV_SAMP", "kw:ST_COLLECT", "kw:SUBDATE", "kw:SUM", "kw:SYSDATE", "kw:TRIM",
             "kw:VARIANCE", "kw:VAR_SAMP"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:mariadb"]
     reason: "Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS."
   - match: ["kw:TO_DATE"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:mariadb"]
     reason: "TO_DATE (Oracle-style conversion function): in information_schema.KEYWORDS up to 13.0 (observed 12.3.3, 13.0.2), a function-like word since 13.1 (13.1.2)."
   # --- specs that exist ---------------------------------------------------------------------------
   - match: ["sql:key_part: *", "sql:key_using_alg: *", "sql:btree_or_rtree: BTREE", "sql:btree_or_rtree: HASH",
@@ -163,9 +163,8 @@ rules:
     specs: ["syntax:ddl.create-table"]
     reason: "Spatial data types and indexes."
   - match: ["help:Geographic Features*"]
-    status: planned
-    roadmap: lexical.functions
-    reason: "Spatial functions (ST_*, MBR*, *FromText, ...)."
+    status: covered
+    specs: ["functions:mariadb"]
   - match: ["help:Data Types: SET NAMES", "help:Data Types: SET CHARACTER SET", "help:Data Types: Setting Character Sets and Collations"]
     status: covered
     specs: ["syntax:session.set-variable"]
@@ -189,8 +188,8 @@ rules:
     status: planned
     roadmap: query.json
   - match: ["help:Contents: VEC_*"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:mariadb"]
   - match: ["kw:BKA", "kw:BNL", "kw:DERIVED_CONDITION_PUSHDOWN", "kw:DUPSWEEDOUT", "kw:FIRSTMATCH", "kw:GROUP_INDEX", "kw:INDEX_MERGE",
             "kw:INTOEXISTS", "kw:JOIN_FIXED_ORDER", "kw:JOIN_INDEX", "kw:JOIN_ORDER", "kw:JOIN_PREFIX", "kw:JOIN_SUFFIX", "kw:LOOSESCAN",
             "kw:MATERIALIZATION", "kw:MAX_EXECUTION_TIME", "kw:MRR", "kw:NO_*", "kw:ORDER_INDEX", "kw:QB_NAME", "kw:ROWID_FILTER",
@@ -353,9 +352,12 @@ rules:
             "help:Contents: WSREP_*", "help:Contents: Functions & Operators", "help:Contents: Geographic Functions",
             "help:Contents: SQL Functions", "help:Contents: Secondary Functions", "help:Contents: Special Functions",
             "help:Contents: Galera Functions", "help:Contents: Encryption, Hashing and Compression Functions",
-            "help:Functions and Modifiers for Use with GROUP BY: *", "help:Functions: *", "help:Operators*"]
+            "help:Functions and Modifiers for Use with GROUP BY: *", "help:Functions: *"]
+    status: covered
+    specs: ["functions:mariadb"]
+  - match: ["help:Operators*"]
     status: planned
-    roadmap: lexical.functions
+    roadmap: lexical.operators
   - match: ["sql:procedure_clause: *", "help:Data Manipulation: PROCEDURE"]
     status: out-of-scope
     reason: "PROCEDURE ANALYSE (column type suggestions): a diagnostic, not part of a query a client builds."
@@ -558,9 +560,9 @@ rules:
     roadmap: dml.load-data
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:opt_gconcat_separator: *",
             "sql:opt_gorder_clause: *", "sql:ws_*", "sql:opt_ws_levels: *"]
-    status: planned
-    roadmap: lexical.functions
-    reason: "The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions."
+    status: covered
+    specs: ["functions:mariadb"]
+    reason: "The argument syntax of calls with their own grammar: forms in functions/mariadb.yaml (README, 'Functions', 'Forms')."
   - match: ["func:*", "help:Functions / *"]
     status: covered
     specs: ["functions:mariadb"]

@@ -1,0 +1,293 @@
+# yaml-language-server: $schema=../schemas/functions.schema.json
+# Curated additions to function-lists/postgresql/ (README, "Functions"): constructs of the grammar that pg_proc does
+# not list, and the argument syntax (forms) of calls with their own grammar.
+id: postgresql
+engine: postgresql
+functions:
+  # --- constructs: grammar, not in pg_proc -------------------------------------------------------------------------
+  - name: CAST
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/sql-expressions.html#SQL-SYNTAX-TYPE-CASTS
+    forms:
+      - { text: "CAST(<value> AS <type:type>)", example: "SELECT CAST('1' AS integer)" }
+  - name: COALESCE
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-COALESCE-NVL-IFNULL
+    forms:
+      - { text: "COALESCE(<value> [, <value>]...)", example: "SELECT COALESCE(NULL, 2, 3)" }
+  - name: NULLIF
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-NULLIF
+    forms:
+      - { text: "NULLIF(<value1>, <value2>)", example: "SELECT NULLIF(1, 1)" }
+  - name: GREATEST
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-GREATEST-LEAST
+    forms:
+      - { text: "GREATEST(<value> [, <value>]...)", example: "SELECT GREATEST(1, 3, 2)" }
+  - name: LEAST
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-GREATEST-LEAST
+    forms:
+      - { text: "LEAST(<value> [, <value>]...)", example: "SELECT LEAST(1, 3, 2)" }
+  - name: TRIM
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-string.html
+    forms:
+      - { text: "TRIM([{BOTH|LEADING|TRAILING}] [<characters>] FROM <string>)", example: "SELECT TRIM(LEADING 'x' FROM 'xxa')" }
+      - { text: "TRIM([{BOTH|LEADING|TRAILING}] [FROM] <string> [, <characters>]...)", example: "SELECT TRIM(BOTH 'xax', 'x')" }
+  - name: CURRENT_DATE
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
+    forms:
+      - { text: "CURRENT_DATE", example: "SELECT CURRENT_DATE" }
+  - name: CURRENT_TIME
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
+    forms:
+      - { text: "CURRENT_TIME[(<precision>)]", example: ["SELECT CURRENT_TIME", "SELECT CURRENT_TIME(2)"] }
+  - name: CURRENT_TIMESTAMP
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
+    forms:
+      - { text: "CURRENT_TIMESTAMP[(<precision>)]", example: ["SELECT CURRENT_TIMESTAMP", "SELECT CURRENT_TIMESTAMP(2)"] }
+  - name: LOCALTIME
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
+    forms:
+      - { text: "LOCALTIME[(<precision>)]", example: ["SELECT LOCALTIME", "SELECT LOCALTIME(2)"] }
+  - name: LOCALTIMESTAMP
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
+    forms:
+      - { text: "LOCALTIMESTAMP[(<precision>)]", example: ["SELECT LOCALTIMESTAMP", "SELECT LOCALTIMESTAMP(2)"] }
+  - name: CURRENT_ROLE
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-info.html
+    forms:
+      - { text: "CURRENT_ROLE", example: "SELECT CURRENT_ROLE" }
+  - name: USER
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-info.html
+    forms:
+      - { text: "USER", example: "SELECT USER" }
+  - name: CURRENT_CATALOG
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-info.html
+    forms:
+      - { text: "CURRENT_CATALOG", example: "SELECT CURRENT_CATALOG" }
+  - name: XMLCONCAT
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLCONCAT
+    forms:
+      - { text: "XMLCONCAT(<xml> [, <xml>]...)", example: "SELECT XMLCONCAT('<a/>'::xml, '<b/>'::xml)" }
+  - name: XMLELEMENT
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLELEMENT
+    forms:
+      - text: "XMLELEMENT(NAME <name:name> [, XMLATTRIBUTES (<attributes:list>)] [, <content>]...)"
+        example: "SELECT XMLELEMENT(NAME a, XMLATTRIBUTES(1 AS x), 'text')"
+  - name: XMLFOREST
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLFOREST
+    forms:
+      - { text: "XMLFOREST(<content> [AS <name:name>] [, <content> [AS <name:name>]]...)", example: "SELECT XMLFOREST(1 AS a, 'x' AS b)" }
+  - name: XMLPARSE
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/datatype-xml.html#DATATYPE-XML-CREATING
+    forms:
+      - { text: "XMLPARSE({DOCUMENT|CONTENT} <value>)", example: "SELECT XMLPARSE(CONTENT '<a/>')" }
+  - name: XMLPI
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLPI
+    forms:
+      - { text: "XMLPI(NAME <target:name> [, <content>])", example: "SELECT XMLPI(NAME php, 'echo 1;')" }
+  - name: XMLROOT
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLROOT
+    forms:
+      - text: "XMLROOT(<xml>, VERSION {<version>|NO VALUE} [, STANDALONE {YES|NO|NO VALUE}])"
+        example: "SELECT XMLROOT('<a/>'::xml, VERSION '1.0', STANDALONE YES)"
+  - name: XMLSERIALIZE
+    construct: true
+    kinds: [scalar]
+    docs: https://www.postgresql.org/docs/current/datatype-xml.html#DATATYPE-XML-SERIALIZING
+    forms:
+      - { text: "XMLSERIALIZE({DOCUMENT|CONTENT} <value> AS <type:type>)", example: "SELECT XMLSERIALIZE(CONTENT '<a/>'::xml AS text)", until: "16" }
+      - text: "XMLSERIALIZE({DOCUMENT|CONTENT} <value> AS <type:type> [[NO] INDENT])"
+        example: "SELECT XMLSERIALIZE(CONTENT '<a/>'::xml AS text INDENT)"
+        since: "16"
+  - name: XMLTABLE
+    construct: true
+    kinds: [table]
+    docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-XML-PROCESSING-XMLTABLE
+    forms:
+      - text: "XMLTABLE([XMLNAMESPACES (<namespaces:list>),] <row_expression> PASSING [BY REF] <document> [BY REF] COLUMNS <columns:list>)"
+        example: "SELECT * FROM XMLTABLE('/r/a' PASSING BY REF ('<r><a>1</a></r>'::xml) COLUMNS v int PATH '.', n FOR ORDINALITY)"
+        until: "12"
+      - text: "XMLTABLE([XMLNAMESPACES (<namespaces:list>),] <row_expression> PASSING [BY {REF|VALUE}] <document> [BY {REF|VALUE}] COLUMNS <columns:list>)"
+        example: "SELECT * FROM XMLTABLE('/r/a' PASSING BY VALUE ('<r><a>1</a></r>'::xml) COLUMNS v int PATH '.', n FOR ORDINALITY)"
+        since: "12"
+        notes: ["The row expression and the document after PASSING are restricted expressions: a cast with :: needs parentheses (observed)."]
+  - name: JSON_ARRAY
+    construct: true
+    kinds: [scalar]
+    since: "16"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-JSON-CREATION-TABLE
+    forms:
+      - text: "JSON_ARRAY([<value> [FORMAT JSON] [, <value> [FORMAT JSON]]...] [{NULL|ABSENT} ON NULL] [RETURNING <type:type>])"
+        example: "SELECT JSON_ARRAY(1, 'a', NULL ABSENT ON NULL RETURNING jsonb)"
+  - name: JSON_ARRAYAGG
+    construct: true
+    kinds: [aggregate]
+    since: "16"
+    docs: https://www.postgresql.org/docs/current/functions-aggregate.html
+    forms:
+      - text: "JSON_ARRAYAGG(<value> [FORMAT JSON] [ORDER BY <order:list>] [{NULL|ABSENT} ON NULL] [RETURNING <type:type>])"
+        example: "SELECT JSON_ARRAYAGG(x ORDER BY x DESC NULL ON NULL) FROM (VALUES (1), (2)) AS t(x)"
+  - name: JSON_OBJECTAGG
+    construct: true
+    kinds: [aggregate]
+    since: "16"
+    docs: https://www.postgresql.org/docs/current/functions-aggregate.html
+    forms:
+      - text: "JSON_OBJECTAGG(<key> {VALUE|:} <value> [{NULL|ABSENT} ON NULL] [{WITH|WITHOUT} UNIQUE [KEYS]] [RETURNING <type:type>])"
+        example: "SELECT JSON_OBJECTAGG(k VALUE v ABSENT ON NULL WITH UNIQUE KEYS) FROM (VALUES ('a', 1), ('b', 2)) AS t(k, v)"
+  - name: JSON
+    construct: true
+    kinds: [scalar]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-JSON-CREATION-TABLE
+    forms:
+      - text: "JSON(<expression> [FORMAT JSON [ENCODING UTF8]] [{WITH|WITHOUT} UNIQUE [KEYS]])"
+        example: "SELECT JSON('{\"a\": 1}' WITH UNIQUE KEYS)"
+  - name: JSON_SCALAR
+    construct: true
+    kinds: [scalar]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-JSON-CREATION-TABLE
+    forms:
+      - { text: "JSON_SCALAR(<expression>)", example: "SELECT JSON_SCALAR(1.5)" }
+  - name: JSON_SERIALIZE
+    construct: true
+    kinds: [scalar]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-JSON-CREATION-TABLE
+    forms:
+      - { text: "JSON_SERIALIZE(<expression> [FORMAT JSON [ENCODING UTF8]] [RETURNING <type:type>])", example: "SELECT JSON_SERIALIZE('[1]' RETURNING text)" }
+  - name: JSON_EXISTS
+    construct: true
+    kinds: [scalar]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#SQLJSON-QUERY-FUNCTIONS
+    forms:
+      - text: "JSON_EXISTS(<context>, <path> [PASSING <variables:list>] [{TRUE|FALSE|UNKNOWN|ERROR} ON ERROR])"
+        example: "SELECT JSON_EXISTS(jsonb '{\"a\": 1}', '$.a ? (@ > $x)' PASSING 0 AS x FALSE ON ERROR)"
+  - name: JSON_QUERY
+    construct: true
+    kinds: [scalar]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#SQLJSON-QUERY-FUNCTIONS
+    forms:
+      - text: "JSON_QUERY(<context>, <path> [PASSING <variables:list>] [RETURNING <type:type> [FORMAT JSON [ENCODING UTF8]]] [{WITHOUT|WITH} [{CONDITIONAL|UNCONDITIONAL}] [ARRAY] WRAPPER] [{KEEP|OMIT} QUOTES [ON SCALAR STRING]] [{ERROR|NULL|EMPTY ARRAY|EMPTY OBJECT|EMPTY|DEFAULT <default>} ON EMPTY] [{ERROR|NULL|EMPTY ARRAY|EMPTY OBJECT|EMPTY|DEFAULT <default>} ON ERROR])"
+        example: "SELECT JSON_QUERY(jsonb '{\"a\": [1, 2]}', '$.a[*]' WITH WRAPPER EMPTY ARRAY ON EMPTY)"
+  - name: JSON_VALUE
+    construct: true
+    kinds: [scalar]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#SQLJSON-QUERY-FUNCTIONS
+    forms:
+      - text: "JSON_VALUE(<context>, <path> [PASSING <variables:list>] [RETURNING <type:type>] [{ERROR|NULL|DEFAULT <default>} ON EMPTY] [{ERROR|NULL|DEFAULT <default>} ON ERROR])"
+        example: "SELECT JSON_VALUE(jsonb '{\"a\": 1}', '$.b' RETURNING int DEFAULT 0 ON EMPTY)"
+  - name: JSON_TABLE
+    construct: true
+    kinds: [table]
+    since: "17"
+    docs: https://www.postgresql.org/docs/current/functions-json.html#FUNCTIONS-SQLJSON-TABLE
+    forms:
+      - text: "JSON_TABLE(<context>, <path> [AS <path_name:name>] [PASSING <variables:list>] COLUMNS (<columns:list>) [{ERROR|EMPTY [ARRAY]} ON ERROR])"
+        example: "SELECT * FROM JSON_TABLE(jsonb '[{\"a\": 1}]', '$[*]' COLUMNS (a int PATH '$.a'))"
+
+  - name: EXTRACT
+    construct: true
+    kinds: [scalar]
+    until: "14"
+    docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-EXTRACT
+    notes: ["Before 14 the grammar maps EXTRACT to date_part; since 14 pg_proc has extract (its own entry, with the same form)."]
+    forms:
+      - text: "EXTRACT(<field:keyword> FROM <source>)"
+        values:
+          field: [CENTURY, DAY, DECADE, DOW, DOY, EPOCH, HOUR, ISODOW, ISOYEAR, JULIAN, MICROSECONDS, MILLENNIUM, MILLISECONDS,
+                  MINUTE, MONTH, QUARTER, SECOND, TIMEZONE, TIMEZONE_HOUR, TIMEZONE_MINUTE, WEEK, YEAR]
+        example: "SELECT EXTRACT(YEAR FROM DATE '2024-05-06')"
+
+  # --- forms of functions pg_proc lists ---------------------------------------------------------------------------
+  - name: extract
+    forms:
+      - text: "EXTRACT(<field:keyword> FROM <source>)"
+        values:
+          field: [CENTURY, DAY, DECADE, DOW, DOY, EPOCH, HOUR, ISODOW, ISOYEAR, JULIAN, MICROSECONDS, MILLENNIUM, MILLISECONDS,
+                  MINUTE, MONTH, QUARTER, SECOND, TIMEZONE, TIMEZONE_HOUR, TIMEZONE_MINUTE, WEEK, YEAR]
+        example: "SELECT EXTRACT(YEAR FROM DATE '2024-05-06')"
+  - name: substring
+    forms:
+      - { text: "SUBSTRING(<string> [FROM <start>] [FOR <count>])", example: ["SELECT SUBSTRING('abc' FROM 2 FOR 1)", "SELECT SUBSTRING('abc' FOR 1)"] }
+      - { text: "SUBSTRING(<string> SIMILAR <pattern> ESCAPE <escape>)", example: "SELECT SUBSTRING('abc' SIMILAR '%#\"b#\"%' ESCAPE '#')", since: "14" }
+  - name: position
+    forms:
+      - { text: "POSITION(<substring> IN <string>)", example: "SELECT POSITION('b' IN 'abc')" }
+  - name: overlay
+    forms:
+      - { text: "OVERLAY(<string> PLACING <newsubstring> FROM <start> [FOR <count>])", example: "SELECT OVERLAY('abc' PLACING 'x' FROM 2 FOR 1)" }
+  - name: normalize
+    forms:
+      - text: "NORMALIZE(<string> [, <form:keyword>])"
+        values: { form: [NFC, NFD, NFKC, NFKD] }
+        example: "SELECT NORMALIZE('a', NFKC)"
+  - name: current_schema
+    forms:
+      - { text: "CURRENT_SCHEMA[()]", example: ["SELECT CURRENT_SCHEMA", "SELECT CURRENT_SCHEMA()"] }
+  - name: current_user
+    forms:
+      - { text: "CURRENT_USER", example: "SELECT CURRENT_USER" }
+  - name: session_user
+    forms:
+      - { text: "SESSION_USER", example: "SELECT SESSION_USER" }
+  - name: system_user
+    forms:
+      - { text: "SYSTEM_USER", example: "SELECT SYSTEM_USER" }
+  - name: xmlexists
+    forms:
+      - text: "XMLEXISTS(<xpath> PASSING [BY REF] <xml> [BY REF])"
+        example: "SELECT XMLEXISTS('/a' PASSING BY REF ('<a/>'::xml))"
+        until: "12"
+        notes: ["BY VALUE is a syntax error in 11 (observed 11.16)."]
+      - text: "XMLEXISTS(<xpath> PASSING [BY {REF|VALUE}] <xml> [BY {REF|VALUE}])"
+        example: "SELECT XMLEXISTS('/a' PASSING BY VALUE ('<a/>'::xml))"
+        since: "12"
+        notes: ["The arguments are restricted expressions: a cast with :: needs parentheses (observed)."]
+  - name: json_object
+    forms:
+      - text: "JSON_OBJECT([<key> {VALUE|:} <value> [FORMAT JSON] [, <key> {VALUE|:} <value> [FORMAT JSON]]...] [{NULL|ABSENT} ON NULL] [{WITH|WITHOUT} UNIQUE [KEYS]] [RETURNING <type:type>])"
+        example: "SELECT JSON_OBJECT('a' VALUE 1, 'b': NULL ABSENT ON NULL RETURNING jsonb)"
+        since: "16"

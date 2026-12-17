@@ -32,9 +32,8 @@ rules:
     roadmap: query.expressions
     reason: "FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions."
   - match: ["func:SQLITE_VERSION", "func:LAST_INSERT_ROWID", "func:GROUP_CONCAT", "func:BM25", "func:HIGHLIGHT", "func:SNIPPET"]
-    status: planned
-    roadmap: lexical.functions
-    reason: "Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search."
+    status: covered
+    specs: ["functions:sqlite"]
   - match: ["func:FTS5_DECODE*", "func:FTS5_EXPR*", "func:FTS5_FOLD", "func:FTS5_ISALNUM", "func:FTS5_ROWID", "func:RTREENODE",
             "func:RTREEDEPTH", "func:RTREECHECK", "func:GEOPOLY_DEBUG"]
     status: out-of-scope
@@ -185,9 +184,14 @@ rules:
   - match: ["opt:PRAGMA: READ_UNCOMMITTED"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
-  - match: ["opt:PRAGMA: FUNCTION_LIST", "opt:PRAGMA: MODULE_LIST"]
+  - match: ["opt:PRAGMA: MODULE_LIST"]
     status: planned
-    roadmap: lexical.functions
+    roadmap: ddl.create-virtual-table
+    reason: "The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING."
+  - match: ["opt:PRAGMA: FUNCTION_LIST"]
+    status: covered
+    specs: ["functions:sqlite"]
+    reason: "FUNCTION_LIST is the source of the function lists."
   - match: ["opt:PRAGMA: APPLICATION_ID", "opt:PRAGMA: AUTO_VACUUM", "opt:PRAGMA: AUTOMATIC_INDEX", "opt:PRAGMA: BUSY_TIMEOUT", "opt:PRAGMA: CACHE_SIZE", "opt:PRAGMA: CACHE_SPILL", "opt:PRAGMA: CELL_SIZE_CHECK", "opt:PRAGMA: CHECKPOINT_FULLFSYNC", "opt:PRAGMA: DATA_VERSION", "opt:PRAGMA: DEFER_FOREIGN_KEYS", "opt:PRAGMA: FREELIST_COUNT", "opt:PRAGMA: FULLFSYNC", "opt:PRAGMA: IGNORE_CHECK_CONSTRAINTS", "opt:PRAGMA: JOURNAL_MODE", "opt:PRAGMA: JOURNAL_SIZE_LIMIT", "opt:PRAGMA: LEGACY_ALTER_TABLE", "opt:PRAGMA: LOCKING_MODE", "opt:PRAGMA: MAX_PAGE_COUNT", "opt:PRAGMA: PAGE_COUNT", "opt:PRAGMA: PAGE_SIZE", "opt:PRAGMA: QUERY_ONLY", "opt:PRAGMA: RECURSIVE_TRIGGERS", "opt:PRAGMA: REVERSE_UNORDERED_SELECTS", "opt:PRAGMA: SCHEMA_VERSION", "opt:PRAGMA: SECURE_DELETE", "opt:PRAGMA: SOFT_HEAP_LIMIT", "opt:PRAGMA: SYNCHRONOUS", "opt:PRAGMA: TEMP_STORE", "opt:PRAGMA: THREADS", "opt:PRAGMA: USER_VERSION", "opt:PRAGMA: WRITABLE_SCHEMA", "opt:PRAGMA: ANALYSIS_LIMIT", "opt:PRAGMA: HARD_HEAP_LIMIT", "opt:PRAGMA: TRUSTED_SCHEMA"]
     status: covered
     specs: ["query:introspection.server-variables"]

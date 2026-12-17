@@ -104,6 +104,11 @@ own pseudo-types such as anyelement appear as they are). (5) System procedures a
 are deferred to `lexical.system-objects`. No `category` and no `syntax` field: constructs with their own syntax are
 listed without signature where the engine documents them as functions.
 
+Constructs and forms 2026-12-17: the proposed `syntax` field became curated `forms` (README "Functions", "Forms"):
+the argument syntax as text with typed parameters, parsed into parts for the bundle, each with an example run on the
+servers; grammar that looks like a call but is no listed function is a curated `construct`. Signature help names the
+parameters that fit at the cursor and completion takes their slots (type, keyword with its values, new name).
+
 ## Open questions
 
 1. Overloads in PostgreSQL run into thousands of `pg_proc` rows (operators' support functions, internal ones). List

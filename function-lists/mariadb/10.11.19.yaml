@@ -1710,6 +1710,11 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://mariadb.com/docs/server/reference/sql-functions/aggregate-functions/stddev
+- name: STDDEV_POP
+  kinds: [aggregate, window]
+  signatures:
+  - {arity: 1}
+  docs: https://mariadb.com/docs/server/reference/sql-functions/aggregate-functions/stddev_pop
 - name: STDDEV_SAMP
   kinds: [aggregate, window]
   signatures:
@@ -2186,6 +2191,11 @@ functions:
   - {arity: 0}
   - {arity: 1}
   docs: https://mariadb.com/docs/server/reference/sql-functions/date-time-functions/sysdate
+- name: SYSTEM_USER
+  kinds: [scalar]
+  signatures:
+  - {arity: 0}
+  docs: https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/information-functions/system_user
 - name: SYS_GUID
   kinds: [scalar]
   signatures:
@@ -2345,6 +2355,11 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://mariadb.com/docs/server/reference/sql-functions/aggregate-functions/variance
+- name: VAR_POP
+  kinds: [aggregate, window]
+  signatures:
+  - {arity: 1}
+  docs: https://mariadb.com/docs/server/reference/sql-functions/aggregate-functions/var_pop
 - name: VAR_SAMP
   kinds: [aggregate, window]
   signatures:

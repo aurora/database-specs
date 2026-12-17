@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../schemas/functions.schema.json
+# Curated additions to function-lists/manticore/ (README, "Functions"): the argument syntax (forms) of calls with their
+# own grammar. Options in braces ({calendar_interval='month'}) are one opaque parameter.
+id: manticore
+engine: manticore
+functions:
+  - name: ANY
+    forms:
+      - text: "ANY(<condition> FOR <variable:name> IN <field>)"
+        example: ["CREATE TABLE fn_any (n int, j json)", "SELECT ANY(x > 0 FOR x IN j.a) FROM fn_any", "DROP TABLE fn_any"]
+  - name: ALL
+    forms:
+      - text: "ALL(<condition> FOR <variable:name> IN <field>)"
+        example: ["CREATE TABLE fn_all (n int, j json)", "SELECT ALL(x > 0 FOR x IN j.a) FROM fn_all", "DROP TABLE fn_all"]
+  - name: INDEXOF
+    forms:
+      - text: "INDEXOF(<condition> FOR <variable:name> IN <field>)"
+        example: ["CREATE TABLE fn_indexof (n int, j json)", "SELECT INDEXOF(x > 0 FOR x IN j.a) FROM fn_indexof", "DROP TABLE fn_indexof"]
+  - name: DATE_ADD
+    forms:
+      - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
+        values: { unit: [SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR] }
+        example: ["SELECT DATE_ADD(NOW(), INTERVAL 1 DAY)", "SELECT DATE_ADD(NOW(), INTERVAL 2 QUARTER)"]
+  - name: DATE_SUB
+    forms:
+      - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
+        values: { unit: [SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR] }
+        example: ["SELECT DATE_SUB(NOW(), INTERVAL 1 DAY)", "SELECT DATE_SUB(NOW(), INTERVAL 2 WEEK)"]
+  - name: DATE_HISTOGRAM
+    forms:
+      - text: "DATE_HISTOGRAM(<field>, <options:unknown>)"
+        example:
+          - "CREATE TABLE fn_dh (ts timestamp, n int)"
+          - "SELECT COUNT(*), DATE_HISTOGRAM(ts, {calendar_interval='month'}) AS m FROM fn_dh GROUP BY m"
+          - "DROP TABLE fn_dh"
+  - name: HISTOGRAM
+    forms:
+      - text: "HISTOGRAM(<expr>, <options:unknown>)"
+        example:
+          - "CREATE TABLE fn_h (n int)"
+          - "SELECT COUNT(*), HISTOGRAM(n, {hist_interval=10, hist_offset=0}) AS h FROM fn_h GROUP BY h"
+          - "DROP TABLE fn_h"
+  - name: RANGE
+    forms:
+      - text: "RANGE(<expr>, <ranges:unknown>)"
+        example:
+          - "CREATE TABLE fn_r (n int)"
+          - "SELECT COUNT(*), RANGE(n, {range_to=10}, {range_from=10}) AS r FROM fn_r GROUP BY r"
+          - "DROP TABLE fn_r"
+  - name: DATE_RANGE
+    forms:
+      - text: "DATE_RANGE(<field>, <ranges:unknown>)"
+        example:
+          - "CREATE TABLE fn_dr (ts timestamp)"
+          - "SELECT COUNT(*), DATE_RANGE(ts, {range_to='now-1y'}, {range_from='now-1y'}) AS r FROM fn_dr GROUP BY r"
+          - "DROP TABLE fn_dr"
+  - name: HIGHLIGHT
+    forms:
+      - text: "HIGHLIGHT([<options:unknown>] [, <fields>] [, <query>])"
+        example:
+          - "CREATE TABLE fn_hl (title text)"
+          - "SELECT HIGHLIGHT({limit=50, before_match='['}, 'title') FROM fn_hl WHERE MATCH('a')"
+          - "DROP TABLE fn_hl"

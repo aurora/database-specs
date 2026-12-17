@@ -165,9 +165,9 @@ rules:
     status: covered
     specs: ["functions:manticore"]
   - match: ["sphinxql:accepted_funcs: *", "sphinxql:time_unit: *", "docs-page:Searching/Highlighting: *"]
-    status: planned
-    roadmap: lexical.functions
-    reason: "Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar."
+    status: covered
+    specs: ["functions:manticore"]
+    reason: "Function arguments with their own grammar: forms in functions/manticore.yaml; option lists in braces are one opaque parameter."
 
   # --- data and schema editing --------------------------------------------------------------------------
   - match: ["sphinxql:insert_into: *", "sphinxql:insert_or_replace: *", "sphinxql:insert_row: *", "sphinxql:opt_column_list: *",

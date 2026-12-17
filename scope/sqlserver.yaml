@@ -117,7 +117,7 @@ rules:
     specs: ["functions:sqlserver"]
   - match: ["opt:AT TIME ZONE: *"]
     status: planned
-    roadmap: lexical.functions
+    roadmap: lexical.system-objects
     reason: "AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal."
   - match: ["opt:USE HINT: *"]
     status: planned
@@ -331,8 +331,8 @@ rules:
     status: planned
     roadmap: dml.load-data
   - match: ["docs:functions: *", "docs:spatial-geography: *", "docs:spatial-geometry: *", "docs:xml: *"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:sqlserver"]
   - match: ["docs:statements: SET TRANSACTION ISOLATION LEVEL", "docs:language-elements: TRANSACTION ISOLATION LEVELS"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]

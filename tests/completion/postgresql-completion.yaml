@@ -36,7 +36,7 @@ cases:
   - { "sql": "SELECT * FROM (SELECT id, name AS n FROM c_orders) AS d WHERE d.|", "expect": {"slots": ["column"], "qualifier": "d", "qualifier_relation": "d", "relations": ["(derived) AS d (id, n)"]}, "complete": "n = 'a'"}
   - { "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT * FROM c WHERE c.|", "expect": {"slots": ["column"], "qualifier": "c", "qualifier_relation": "c", "relations": ["c [cte] (x, y)"], "ctes": ["c (x, y)"]}, "complete": "x = 1"}
   - { "sql": "SELECT * FROM c_orders o WHERE o.id IN (SELECT order_id FROM c_items WHERE c_items.order_id = o.|)", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_items", "c_orders AS o"]}, "complete": "id"}
-  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?", "relations": ["c_orders"]}, "complete": "text"}
+  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?:type", "relations": ["c_orders"]}, "complete": "text"}
   - { "sql": "SELECT name::| FROM c_orders", "expect": {"slots": ["type"], "relations": ["c_orders"]}, "complete": "text"}
   - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a int)"}
   - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "int"}
@@ -73,8 +73,14 @@ cases:
   - { "sql": "WITH c AS (SELECT 1 AS x) SELECT * FROM |", "expect": {"slots": ["relation"], "ctes": ["c (x)"]}, "complete": "c"}
   - { "sql": "SELECT * FROM ONLY |", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
   - { "sql": "SELECT 1 FROM c_orders WHERE EXISTS(SELECT * FROM |)", "expect": {"slots": ["relation"], "relations": ["c_orders"]}, "complete": "c_items"}
-  - { "sql": "SELECT trim(LEADING 'x' FROM |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "trim#?", "relations": ["c_orders"]}, "complete": "name"}
+  - { "sql": "SELECT trim(LEADING 'x' FROM |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "trim#?:string", "relations": ["c_orders"]}, "complete": "name"}
   - { "sql": "SELECT name || <|> FROM c_orders", "cursor": "<|>", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "'x'"}
   - { "sql": "SELECT 'ä€' AS x, | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name"}
   - { "sql": "SELECT \"o\".| FROM c_orders AS \"o\"", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_orders AS o"]}, "complete": "name"}
   - { "sql": "UPDATE | SET name = 'z'", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "SELECT EXTRACT(| FROM DATE '2024-05-06')", "expect": {"slots": ["keyword"], "signature": "EXTRACT#0:field"}, "complete": "YEAR"}
+  - { "sql": "SELECT XMLELEMENT(NAME |)", "expect": {"slots": ["new-name"], "signature": "XMLELEMENT#0:name"}, "complete": "a"}
+  - { "sql": "SELECT XMLPARSE(| '<a/>')", "expect": {"slots": ["keyword"], "signature": "XMLPARSE#0"}, "complete": "CONTENT"}
+  - { "sql": "SELECT NORMALIZE(name, |) FROM c_orders", "expect": {"slots": ["keyword"], "signature": "NORMALIZE#1:form", "relations": ["c_orders"]}, "complete": "NFKC", "engines": {"postgresql": {"since": "13"}}}
+  - { "sql": "SELECT COALESCE(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "COALESCE#1:value", "relations": ["c_orders"]}, "complete": "'x'"}
+  - { "sql": "SELECT OVERLAY(name PLACING 'x' |) FROM c_orders", "expect": {"slots": ["keyword"], "signature": "OVERLAY#?:newsubstring", "relations": ["c_orders"]}, "complete": "FROM 1"}

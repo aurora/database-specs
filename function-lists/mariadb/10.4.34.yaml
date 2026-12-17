@@ -323,6 +323,11 @@ functions:
   signatures:
   - {arity: 0}
   docs: https://mariadb.com/kb/en/cume_dist/
+- name: CURDATE
+  kinds: [scalar]
+  signatures:
+  - {arity: 0}
+  docs: https://mariadb.com/kb/en/curdate/
 - name: CURRENT_DATE
   kinds: [scalar]
   signatures:
@@ -350,6 +355,12 @@ functions:
   signatures:
   - {arity: 0}
   docs: https://mariadb.com/kb/en/current_user/
+- name: CURTIME
+  kinds: [scalar]
+  signatures:
+  - {arity: 0}
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/curtime/
 - name: DATABASE
   kinds: [scalar]
   signatures:
@@ -567,6 +578,11 @@ functions:
   - {arity: 1}
   - {arity: 2}
   docs: https://mariadb.com/kb/en/wkb-geomcollfromwkb/
+- name: GEOMETRYCOLLECTION
+  kinds: [scalar]
+  signatures:
+  - {min_arity: 1}
+  docs: https://mariadb.com/kb/en/geometrycollection/
 - name: GEOMETRYCOLLECTIONFROMTEXT
   kinds: [scalar]
   signatures:
@@ -992,6 +1008,11 @@ functions:
   - {arity: 1}
   - {arity: 2}
   docs: https://mariadb.com/kb/en/wkb-linefromwkb/
+- name: LINESTRING
+  kinds: [scalar]
+  signatures:
+  - {min_arity: 1}
+  docs: https://mariadb.com/kb/en/linestring/
 - name: LINESTRINGFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1014,6 +1035,12 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://mariadb.com/kb/en/load_file/
+- name: LOCALTIME
+  kinds: [scalar]
+  signatures:
+  - {arity: 0}
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/localtime/
 - name: LOCALTIMESTAMP
   kinds: [scalar]
   signatures:
@@ -1223,6 +1250,11 @@ functions:
   - {arity: 1}
   - {arity: 2}
   docs: https://mariadb.com/kb/en/mpolyfromwkb/
+- name: MULTILINESTRING
+  kinds: [scalar]
+  signatures:
+  - {min_arity: 1}
+  docs: https://mariadb.com/kb/en/multilinestring/
 - name: MULTILINESTRINGFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1235,6 +1267,11 @@ functions:
   - {arity: 1}
   - {arity: 2}
   docs: https://mariadb.com/kb/en/multilinestringfromwkb/
+- name: MULTIPOINT
+  kinds: [scalar]
+  signatures:
+  - {min_arity: 1}
+  docs: https://mariadb.com/kb/en/multipoint/
 - name: MULTIPOINTFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1247,6 +1284,11 @@ functions:
   - {arity: 1}
   - {arity: 2}
   docs: https://mariadb.com/kb/en/multipointfromwkb/
+- name: MULTIPOLYGON
+  kinds: [scalar]
+  signatures:
+  - {min_arity: 1}
+  docs: https://mariadb.com/kb/en/multipolygon/
 - name: MULTIPOLYGONFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1264,6 +1306,12 @@ functions:
   signatures:
   - {arity: 2}
   docs: https://mariadb.com/kb/en/name_const/
+- name: NOW
+  kinds: [scalar]
+  signatures:
+  - {arity: 0}
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/now/
 - name: NTH_VALUE
   kinds: [window]
   signatures:
@@ -1362,6 +1410,11 @@ functions:
   signatures:
   - {arity: 0}
   docs: https://mariadb.com/kb/en/pi/
+- name: POINT
+  kinds: [scalar]
+  signatures:
+  - {arity: 2}
+  docs: https://mariadb.com/kb/en/point/
 - name: POINTFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1396,6 +1449,11 @@ functions:
   - {arity: 1}
   - {arity: 2}
   docs: https://mariadb.com/kb/en/wkb-polyfromwkb/
+- name: POLYGON
+  kinds: [scalar]
+  signatures:
+  - {min_arity: 1}
+  docs: https://mariadb.com/kb/en/polygon/
 - name: POLYGONFROMTEXT
   kinds: [scalar]
   signatures:
@@ -1620,6 +1678,16 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://mariadb.com/kb/en/std/
+- name: STDDEV
+  kinds: [aggregate, window]
+  signatures:
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/stddev/
+- name: STDDEV_POP
+  kinds: [aggregate, window]
+  signatures:
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/stddev_pop/
 - name: STDDEV_SAMP
   kinds: [aggregate, window]
   signatures:
@@ -2057,6 +2125,18 @@ functions:
   signatures:
   - {arity: 2}
   docs: https://mariadb.com/kb/en/subdate/
+- name: SUBSTR
+  kinds: [scalar]
+  signatures:
+  - {arity: 2}
+  - {arity: 3}
+  docs: https://mariadb.com/kb/en/substr/
+- name: SUBSTRING
+  kinds: [scalar]
+  signatures:
+  - {arity: 2}
+  - {arity: 3}
+  docs: https://mariadb.com/kb/en/substring/
 - name: SUBSTRING_INDEX
   kinds: [scalar]
   signatures:
@@ -2084,6 +2164,11 @@ functions:
   - {arity: 0}
   - {arity: 1}
   docs: https://mariadb.com/kb/en/sysdate/
+- name: SYSTEM_USER
+  kinds: [scalar]
+  signatures:
+  - {arity: 0}
+  docs: https://mariadb.com/kb/en/system_user/
 - name: TAN
   kinds: [scalar]
   signatures:
@@ -2232,6 +2317,11 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://mariadb.com/kb/en/variance/
+- name: VAR_POP
+  kinds: [aggregate, window]
+  signatures:
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/var_pop/
 - name: VAR_SAMP
   kinds: [aggregate, window]
   signatures:
@@ -2295,6 +2385,11 @@ functions:
   signatures:
   - {arity: 1}
   docs: https://mariadb.com/kb/en/point-properties-y/
+- name: YEAR
+  kinds: [scalar]
+  signatures:
+  - {arity: 1}
+  docs: https://mariadb.com/kb/en/year/
 - name: YEARWEEK
   kinds: [scalar]
   signatures:

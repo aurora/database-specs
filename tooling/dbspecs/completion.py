@@ -374,16 +374,19 @@ def _ctes(toks, depths, rules) -> dict[str, list[str] | None]:
     return out
 
 
-def _signature(specs, engine, version, toks, depths, cursor_index) -> dict | None:
+def _signature(specs, engine, version, toks, depths, cursor_index) -> tuple[dict | None, dict | None]:
     """The innermost call around the cursor (argument from 0; null where the call's own syntax separates its arguments
-    with words such as FROM / FOR / AS) and the enclosing calls."""
-    from .functions import resolve_list
+    with words such as FROM / FOR / AS) and the enclosing calls; with a curated form of the call (README, "Functions",
+    "Forms") also `params`, the parameters at the cursor. Second value: what the forms allow at the cursor
+    ({start: slots of parameters that may begin, continue: a parameter goes on, keywords: words that may come})."""
+    from . import forms as fm
+    from .functions import forms_for, resolve_list
 
     stack = []
     for i in range(cursor_index):
         t = toks[i]
         if t.punct("("):
-            stack.append([toks[i - 1].text if _is_call(toks, i) else None, 0, False])
+            stack.append([toks[i - 1].text if _is_call(toks, i) else None, 0, False, i])
         elif t.punct(")") and stack:
             stack.pop()
         elif t.punct(",") and stack:
@@ -391,8 +394,8 @@ def _signature(specs, engine, version, toks, depths, cursor_index) -> dict | Non
         elif stack and (t.up or "") in KEYWORD_SEPARATORS and depths[i] == len(stack):
             stack[-1][2] = True
     if not stack or stack[-1][0] is None:
-        return None
-    calls = [{"function": name, "argument": None if kw else arg} for name, arg, kw in reversed(stack) if name]
+        return None, None
+    calls = [{"function": name, "argument": None if kw else arg} for name, arg, kw, _ in reversed(stack) if name]
     doc = resolve_list(specs, engine, version)
     funcs = {f["name"].upper(): f for f in (doc or {}).get("functions", [])}
     inner = dict(calls[0])
@@ -400,7 +403,49 @@ def _signature(specs, engine, version, toks, depths, cursor_index) -> dict | Non
     if f:
         inner["signatures"] = f["signatures"]
     inner["outer"] = calls[1:]
-    return inner
+    forms = [x for x in forms_for(specs, engine, version).get(inner["function"].upper(), [])
+             if x["parsed"]["parens"] != "none"]
+    if not forms:
+        return inner, None
+    units, k, opened = [], stack[-1][3] + 1, stack[-1][3]
+    while k < cursor_index:
+        t = toks[k]
+        if t.punct("("):
+            units.append(("group", ""))
+            k = _close(toks, depths, k) + 1
+            continue
+        if t.kind == "word" or (t.kind == "identifier" and t.text[:1].isalpha()):
+            units.append(("word", t.up or t.text.upper()))
+        elif t.kind in ("punctuation", "operator") or t.cls == "operator":
+            units.append(("punct", t.text))
+        else:
+            units.append(("other", t.text))
+        k += 1
+    params, info = [], {"start": [], "continue": False, "keywords": []}
+    for form in forms:
+        parts = fm.param_parts(form["parsed"])
+        for c in fm.candidates(form["parsed"], units, form.get("values")):
+            if c[0] == "param":
+                part = parts[c[1]]
+                p = {"name": c[1], "slot": part["slot"]}
+                if c[1] in form.get("values", {}):
+                    p["values"] = form["values"][c[1]]
+                if p not in params:
+                    params.append(p)
+                if c[2] == "start":
+                    info["start"].append(part["slot"])
+                else:
+                    info["continue"] = True
+            elif c[0] == "keyword" and c[1] not in info["keywords"]:
+                info["keywords"].append(c[1])
+    if params:
+        inner["params"] = params
+    return inner, (info if params or info["keywords"] else None)
+
+
+SLOT_OF_PARAM = {"expression": EXPRESSION, "list": EXPRESSION, "type": ["type"], "keyword": ["keyword"],
+                 "name": ["new-name"], "unknown": ["unknown"]}
+SLOT_ORDER = ["column", "function", "keyword", "type", "relation", "table", "schema", "new-name", "new-alias", "unknown"]
 
 
 def _placeholder_type(specs: Specs, engine: str, version: str) -> str | None:
@@ -469,7 +514,7 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
                              "text": toks[current].text}
     ci = current if current is not None else next((k for k, t in enumerate(toks) if t.start >= pos), len(toks))
     depths = _depths(toks)
-    answer["signature"] = _signature(specs, engine, version, toks, depths, ci)
+    answer["signature"], form_info = _signature(specs, engine, version, toks, depths, ci)
     if not toks[:ci]:
         answer["slots"] = ["keyword"]
         return answer
@@ -484,11 +529,12 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
     # (a subquery in FROM sees outer tables only with LATERAL) and never the derived table itself
     rels, l, h, at = [], lo, hi, ci
     while True:
-        b_lo, b_hi = _branch(toks, depths, l, h, at, rules)
-        for r in _relations(toks, depths, b_lo, b_hi, rules, ctes, -1 if current is None else current):
-            if r not in rels and not (r.get("span") and r["span"][0] < ci <= r["span"][1]):
-                rels.append(r)
         opener = _opener_of(toks, l)
+        if not (opener is not None and _is_call(toks, opener)):  # no clauses inside a call: EXTRACT(x FROM d)
+            b_lo, b_hi = _branch(toks, depths, l, h, at, rules)
+            for r in _relations(toks, depths, b_lo, b_hi, rules, ctes, -1 if current is None else current):
+                if r not in rels and not (r.get("span") and r["span"][0] < ci <= r["span"][1]):
+                    rels.append(r)
         if opener is None:
             break
         before = toks[opener - 1] if opener else None
@@ -570,6 +616,12 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
             last = toks[prev[-1]] if prev else None
             answer["slots"] = ["unknown"] if last is not None and last.up == "USING" else (
                 EXPRESSION if last is None or _expression_start(last, rules) else ["keyword"])
+            if form_info:  # a curated form: the slots of the parameters that may begin here, keywords that may come
+                slots = [x for sl in form_info["start"] for x in SLOT_OF_PARAM[sl]]
+                slots += answer["slots"] if form_info["continue"] else []
+                slots += ["keyword"] if form_info["keywords"] else []
+                slots = sorted(set(slots), key=SLOT_ORDER.index)
+                answer["slots"] = [x for x in slots if x != "unknown"] or slots
             return answer
         # plain parentheses (not a subquery): the expression clause around them goes on
         if not (lo < len(toks) and (toks[lo].up or "") in SUBQUERY_STARTS):
@@ -651,7 +703,8 @@ def render(answer: dict) -> dict:
     sig = answer["signature"]
 
     def arg(c):
-        return f"{c['function']}#{'?' if c['argument'] is None else c['argument']}"
+        text = f"{c['function']}#{'?' if c['argument'] is None else c['argument']}"
+        return text + (":" + "|".join(p["name"] for p in c["params"]) if c.get("params") else "")
     return {
         "slots": answer["slots"],
         "qualifier": q["text"] if q else None,

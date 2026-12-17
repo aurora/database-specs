@@ -294,7 +294,11 @@ contain `|` themselves; reference `tooling/dbspecs/completion.py`). The answer:
 - `replace`: the range (and text) a choice replaces: the word or quoted name the cursor is in or at the end of. In
   `--json` the offsets are UTF-8 bytes of the whole input without the cursor marker, as in the other show kinds.
 - `signature`: the innermost call around the cursor (`function`, `argument` counted from 0, the `signatures` of the
-  function list) and the enclosing calls (`outer`), or null. `argument` is null after a keyword that separates
+  function list) and the enclosing calls (`outer`), or null. Where the function has forms ("Functions", "Forms"),
+  `params` lists the parameters that may begin or go on at the cursor (`name`, `slot`, `values` of a keyword
+  parameter), and the slots follow them: a `type` parameter gives `type`, a `keyword` parameter `keyword` (the client
+  offers its values), keywords of the form that may come next add `keyword`, a parameter that goes on keeps the
+  expression rules. `argument` is null after a keyword that separates
   arguments (`CAST(x AS |`, `TRIM(LEADING 'x' FROM |`, `EXTRACT(YEAR FROM |`): the position is no plain argument.
 
 The rules are the `completion` section of `context/<dialect>.yaml`:
@@ -335,7 +339,7 @@ statement. `USING` columns and the special cases of each dialect answer `unknown
 
 **The corpus** (`tests/completion/*.yaml`, `schemas/completion.schema.json`): per dialect statements with a cursor and
 the expected answer in a compact form (`slots`, `qualifier`, `qualifier_relation`, `relations` as `name AS alias
-[cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument in outer#argument`, `?` for a null argument);
+[cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument:param|param in outer#argument`, `?` for a null argument);
 only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
 with a keyword list and fails when an opener of a dialect's `clauses` decides no case. `dbspecs test --only completion`
 also runs each case's `complete` text at the cursor on the targets (a completed statement the server rejects means a
@@ -395,7 +399,8 @@ syntax of constructs with their own grammar). Two parts (`schemas/functionlist.s
     where the page has one.
   - The other engines have no catalogue of built-ins and are probed: every candidate (from the inventories of all
     versions and the documentation: MySQL / MariaDB `item_create.cc`, the grammar's function productions and the
-    server's help topics with a function page; SQL Server the reference's function pages; Manticore its function table
+    server's help topics with a function page and the function topics of every inventoried version's help tables,
+    whose URLs differ between versions; SQL Server the reference's function pages; Manticore its function table
     `g_dFuncs`, its Functions pages and the aggregate words of the grammar; Sphinx those plus the names its manual
     writes as NAME()) is called with 0 to 12 arguments (NULL, or a literal where NULL is a syntax error: `NTILE(1)`,
     `LAG(x, 1)`; Manticore / Sphinx literals only). The error tells a wrong count, a missing function, a call that needs
@@ -412,7 +417,31 @@ syntax of constructs with their own grammar). Two parts (`schemas/functionlist.s
   - Documentation pages are cached in `dist/cache/docs/` (generation and `test` do not depend on the live sites once
     fetched).
 - `functions/<engine>.yaml` (curated, optional): per function a `description` in our own words, a better `docs` link,
-  `notes`. Every name must occur in a generated list.
+  `notes`, `forms`. Every name must occur in a generated list, except a `construct`: grammar that looks like a call
+  but is no function the server lists (PostgreSQL `CAST`, `COALESCE`, `CURRENT_DATE`, the XML and SQL/JSON
+  constructors; SQLite `CAST`, `RAISE`; SQL Server `COALESCE`, `NULLIF`, `USER`), kept here with its `kinds`, `docs`,
+  `forms` and a `since` / `until` range.
+
+**Forms** (`dbspecs.forms`): the argument syntax of a call with its own grammar, for signature help and completion
+inside the call. A form is text such as `TRIM([{BOTH|LEADING|TRAILING}] [<remstr>] FROM <str>)`: `WORDS` are keywords,
+`<name>` or `<name:slot>` a parameter (slots: `expression`, the default; `type`; `keyword`, one word of the form's
+`values`; `name`, a new name; `list`, expressions with commas such as ORDER BY a, b; `unknown`, text the rules do not
+describe: character set names, Manticore's `{option=value}` lists), `[...]` optional, `{a|b}` a choice, `(...)` a
+parenthesised group, `item...` one or more (after an optional item: zero or more), punctuation `,` `:` `*` `=`. The
+whole form is `NAME(...)`, `NAME` (no parentheses: `CURRENT_DATE`) or `NAME[(...)]` (optional). A form may have its own
+`since` / `until` within the function's range, and an `example` (one statement or a list run in order) that
+`dbspecs test --only functions:<engine>.forms` runs on every target in range. The bundle carries the parsed form
+(`parens`, `parts`: `{keyword}`, `{punct}`, `{param, slot, values?}`, `{optional: [...]}`, `{choice: [[...], ...]}`,
+`{group: [...]}`, `{repeat: part}`), not the example. Matching (the reference: `forms.candidates`): the call's
+arguments before the cursor, one unit per token at the call's level and one per parenthesised group, are matched
+against the parts; a parameter takes one or more units up to a keyword of the form (NULL, TRUE, FALSE, UNKNOWN and NOT
+are values, not ends) and no comma (except `list` and `unknown`), a `keyword` parameter one word. What may follow is
+the answer: parameters that may begin or go on at the cursor, keywords and punctuation that may come next. Forms
+cover CAST / CONVERT / TRY_* / PARSE, EXTRACT and the interval units of DATE_ADD and its relatives, TRIM ... FROM,
+SUBSTRING ... FROM ... FOR, POSITION ... IN, OVERLAY, GROUP_CONCAT ... SEPARATOR, the SQL/JSON and XML constructors
+and queries, the date parts of SQL Server's DATEADD family, the niladic date / user functions, and Manticore's
+ANY / ALL / INDEXOF (... FOR x IN ...) and the option lists of its grouping functions; aggregate modifiers that every
+aggregate takes (DISTINCT, ORDER BY inside the call, WITHIN GROUP and FILTER after it) are not forms.
 
 `dbspecs test --only functions` regenerates the list on each target and compares. `validate` checks names and
 signatures and that every inventory function item the scope covers by `functions:<engine>` is in some list. The
@@ -420,8 +449,9 @@ bundle's `functions` section merges the lists per engine: `complete`, the tested
 kinds, docs and `internal` of the newest version that has it, the version ranges it exists in (`versions`), its
 signatures with their own `versions` where they differ from the function's (internal functions carry none), and the
 curated fields. Ranges follow the rule of "Data types". `dbspecs show functions -e <engine> -v <version> [NAME]`.
-Constructs that are grammar, not functions, are not listed: PostgreSQL / SQL Server `COALESCE`, `NULLIF`, `CASE`, and
-PostgreSQL / SQLite / Manticore `CAST`. System procedures and schema-qualified system functions (SQL Server `sp_*`,
+Constructs that are grammar, not functions, are curated (`construct`, above); `CASE` is no call and stays out. In the
+bundle a construct has `construct: true` and `versions` from its `since` / `until`; a function with forms has `forms`.
+System procedures and schema-qualified system functions (SQL Server `sp_*`,
 `sys.fn_*`, the `sys` schema of MySQL / MariaDB) are not listed yet (roadmap `lexical.system-objects`).
 
 ## Queries and templates

@@ -174,9 +174,14 @@ items:
     title: "Function catalogue, the rest: constructs with their own grammar (COALESCE, CAST, EXTRACT, TRIM ... FROM, CASE) and short descriptions (the lists per version exist: README 'Functions')"
     priority: high
     notes:
-      - "Done 2026-12-16 for PostgreSQL (pg_proc, docs from the book index), SQLite (pragma_function_list), MySQL and MariaDB (help tables, inventory, argument counts by probing), SQL Server (the reference's function pages, probing): README 'Functions', function-lists/. Manticore / Sphinx (g_dFuncs, probed) followed the same day. Left: descriptions in our own words (functions/<engine>.yaml), the constructs with their own grammar (PostgreSQL COALESCE / NULLIF / GREATEST, the argument syntax of CAST, EXTRACT, TRIM ... FROM) for signature help, MIN / MAX (a, b) as scalar in Manticore / Sphinx, and the remaining planned scope items that point here."
+      - "Done 2026-12-16 for PostgreSQL (pg_proc, docs from the book index), SQLite (pragma_function_list), MySQL and MariaDB (help tables, inventory, argument counts by probing), SQL Server (the reference's function pages, probing): README 'Functions', function-lists/. Manticore / Sphinx (g_dFuncs, probed) followed the same day. Constructs and forms followed 2026-12-17 (README 'Functions', 'Forms': functions/<engine>.yaml, examples run on every target; signature help names the parameter at the cursor); MIN / MAX (a, b) were already listed as scalar for Manticore / Sphinx; the scope items that pointed here are covered or moved (lexical.operators, lexical.system-objects, ddl.create-virtual-table). Left: descriptions in our own words."
       - "Manticore: the func: inventory items (function table g_dFuncs in src/sphinxexpr.cpp) are the complete name list; the Functions pages miss some (DATABASE, CURRENT_USER, VERSION, RANKFACTORS). MADD / MUL3 work but are undocumented helpers."
       - "libdbspec steps 2 and 2a (highlighting, completion, signature help; raised to high for it): beyond names, each function needs its signatures (parameters, optional and variadic ones, return type), its kind (scalar / aggregate / window), a documentation link and a short description in the project's own words, never copied from the manuals. Same catalogue approach as the data types (README, 'Data types', types/ + type-lists/): docs/design/2026-12-13-function-and-type-catalogue.md."
+  - id: lexical.operators
+    kind: lexical
+    title: Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover
+    priority: low
+    notes: ["PostgreSQL: pg_operator (op: inventory items); MySQL / MariaDB: the Operators topics of the help tables. lexical/<dialect>.yaml lists only what the tokenizer must know."]
   - id: lexical.system-objects
     kind: lexical
     title: Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete)

@@ -116,7 +116,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
                               ("inventory", run_inventory),
                               ("protocol", run_protocol), ("ident", run_identification)):
                 if selected(only, kind):
-                    run(specs, server, report)
+                    run(specs, server, report, only) if kind == "functions" else run(specs, server, report)
             report.results = [r for r in report.results if selected(only, r.kind, r.id)]
             for r in report.results:
                 lines.append(f"   {MARKS.get(r.outcome, r.outcome)} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))

@@ -35,7 +35,7 @@ cases:
   - { "sql": "SELECT * FROM (SELECT id, name AS n FROM c_orders) AS d WHERE d.|", "expect": {"slots": ["column"], "qualifier": "d", "qualifier_relation": "d", "relations": ["(derived) AS d (id, n)"]}, "complete": "n = 'a'"}
   - { "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT * FROM c WHERE c.|", "expect": {"slots": ["column"], "qualifier": "c", "qualifier_relation": "c", "relations": ["c [cte] (x, y)"], "ctes": ["c (x, y)"]}, "complete": "x = 1", "engines": {"mysql": {"since": "8.0"}}}
   - { "sql": "SELECT * FROM c_orders o WHERE o.id IN (SELECT order_id FROM c_items WHERE c_items.order_id = o.|)", "expect": {"slots": ["column"], "qualifier": "o", "qualifier_relation": "c_orders", "relations": ["c_items", "c_orders AS o"]}, "complete": "id"}
-  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?", "relations": ["c_orders"]}, "complete": "CHAR"}
+  - { "sql": "SELECT CAST(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "CAST#?:type", "relations": ["c_orders"]}, "complete": "CHAR"}
   - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}, "complete": "c_new (a INT)"}
   - { "sql": "CREATE TABLE c_new2 (a |)", "expect": {"slots": ["type"]}, "complete": "INT"}
   - { "sql": "INSERT INTO |", "expect": {"slots": ["relation"]}, "complete": "c_items (id) VALUES (1)"}
@@ -75,8 +75,14 @@ cases:
   - { "sql": "SELECT * FROM `c_ord|`", "expect": {"slots": ["relation"], "replace": "`c_ord`"}, "complete": "`c_orders`"}
   - { "sql": "SELECT 'ä€' AS x, | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name"}
   - { "sql": "SELECT 1 FROM c_orders WHERE EXISTS(SELECT * FROM |)", "expect": {"slots": ["relation"], "relations": ["c_orders"]}, "complete": "c_items"}
-  - { "sql": "SELECT TRIM(LEADING 'x' FROM |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "TRIM#?", "relations": ["c_orders"]}, "complete": "name"}
+  - { "sql": "SELECT TRIM(LEADING 'x' FROM |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "TRIM#?:str", "relations": ["c_orders"]}, "complete": "name"}
   - { "sql": "SELECT ROW_NUMBER() OVER (PARTITION BY |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "name", "engines": {"mysql": {"since": "8.0"}}}
   - { "sql": "WITH c AS (SELECT 1 AS x) SELECT * FROM |", "expect": {"slots": ["relation"], "ctes": ["c (x)"]}, "complete": "c", "engines": {"mysql": {"since": "8.0"}}}
   - { "sql": "SELECT jt.| FROM JSON_TABLE('[1]', '$[*]' COLUMNS (a INT PATH '$')) AS jt", "expect": {"slots": ["column"], "qualifier": "jt", "qualifier_relation": "jt", "relations": ["JSON_TABLE AS jt [function]"]}, "complete": "a", "engines": {"mysql": {"since": "8.0"}}}
   - { "sql": "UPDATE | SET name = 'z'", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - { "sql": "SELECT EXTRACT(| FROM '2024-05-06')", "expect": {"slots": ["keyword"], "signature": "EXTRACT#0:unit"}, "complete": "YEAR"}
+  - { "sql": "SELECT DATE_ADD('2024-05-06', INTERVAL 1 |)", "expect": {"slots": ["keyword"], "signature": "DATE_ADD#1:interval|unit"}, "complete": "DAY"}
+  - { "sql": "SELECT TIMESTAMPDIFF(|, '2024-01-01', '2024-05-06')", "expect": {"slots": ["keyword"], "signature": "TIMESTAMPDIFF#0:unit"}, "complete": "MONTH"}
+  - { "sql": "SELECT GROUP_CONCAT(name ORDER BY name |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "GROUP_CONCAT#0:order", "relations": ["c_orders"]}, "complete": "SEPARATOR ';'"}
+  - { "sql": "SELECT CONVERT(name USING |) FROM c_orders", "expect": {"slots": ["unknown"], "signature": "CONVERT#?:value|charset", "relations": ["c_orders"]}, "complete": "utf8mb4"}
+  - { "sql": "SELECT TRIM(|) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "TRIM#0:remstr", "relations": ["c_orders"]}, "complete": "LEADING 'x' FROM name"}

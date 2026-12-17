@@ -471,6 +471,8 @@ def _mysql_functions(specs: Specs, server: Server, conn) -> list[dict]:
                 candidates.add(i["id"][5:].upper())
             elif m := re.match(rf"sql:{grammar}: ([A-Z_][A-Z0-9_]*)", i["id"]):
                 candidates.add(m.group(2))
+            elif m := re.match(r"help:(?:Functions|Geographic Features)[^:]*: ([A-Za-z_][A-Za-z0-9_]*)$", i["id"]):
+                candidates.add(m.group(1).upper())  # a function topic of any version's help tables (their URLs vary)
     candidates |= {n for n, url in help_urls.items() if "function" in url.lower()}
     # operators that the help tables file under functions (MOD is also a function: MOD(a, b))
     operators = ({w.upper() for w in lexical_for(specs, server.engine).get("operator_words", [])} - {"MOD"}) | {
@@ -697,7 +699,8 @@ NOTES = {
                "compiled-in extensions (they depend on the build, not only on the version), plus the eponymous "
                "table-valued JSON functions; on versions without the pragma (3.27) the inventory's names, probed."],
     "mysql": ["No catalogue of built-in functions: the candidates are the inventory's names (item_create.cc and the "
-              "grammar's function productions, all versions) and the server's help topics with a function page. "
+              "grammar's function productions, all versions), the server's help topics with a function page and "
+              "the function topics of every inventoried version's help tables. "
               + PROBE_NOTE + " Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation "
               "links from the server's help tables (a NAME FUNCTION topic first), else from the nearest inventory's."],
     "mariadb": ["As MySQL; JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 and is probed with '[1]'; the "
@@ -778,6 +781,23 @@ def resolve_list(specs: Specs, engine: str, version: str) -> dict | None:
     return versions[max(older, key=parse_version)] if older else None
 
 
+def _bundle_form(form: dict) -> dict:
+    """A curated form as the bundle carries it: text, the parsed parts (keyword-slot parameters with their values),
+    its own version range where it has one; the example stays in the specs."""
+    from . import forms as fm
+
+    parsed = fm.parse(form["text"])
+    values = form.get("values", {})
+    for p in fm.params(parsed):
+        if p["param"] in values:
+            p["values"] = values[p["param"]]
+    out = {"text": form["text"], "parens": parsed["parens"], "parts": parsed["parts"]}
+    rng = {k: form[k] for k in ("since", "until") if k in form}
+    if rng:
+        out["versions"] = [rng]
+    return out
+
+
 def bundle_section(specs: Specs) -> dict:
     """Per engine: the tested versions and per function its kinds, docs and internal flag (those of the newest version
     that has it), the version ranges it exists in, and its signatures with their own ranges (left out where they equal
@@ -807,8 +827,76 @@ def bundle_section(specs: Specs) -> dict:
                 for s in sigs:
                     r = ranges(versions, [bool(f and s in f["signatures"]) for f in found])
                     entry["signatures"].append(s if r == present else {**s, "versions": r})
-            entry.update({k: v for k, v in curated.get(name, {}).items() if k != "name"})
+            entry.update({k: v for k, v in curated.get(name, {}).items() if k not in ("name", "forms")})
+            if curated.get(name, {}).get("forms"):
+                entry["forms"] = [_bundle_form(f) for f in curated[name]["forms"]]
             funcs.append(entry)
+        for name, c in curated.items():  # constructs: grammar the lists do not hold
+            if c.get("construct"):
+                rng = {k: c[k] for k in ("since", "until") if k in c}
+                entry = {"name": name, "construct": True, "kinds": c["kinds"], "versions": [rng]}
+                entry.update({k: v for k, v in c.items() if k not in ("name", "construct", "kinds", "since", "until", "forms")})
+                entry["forms"] = [_bundle_form(f) for f in c["forms"]]
+                funcs.append(entry)
+        funcs.sort(key=lambda f: f["name"].upper())
         out[engine] = {"complete": all(docs[v]["complete"] for v in versions), "versions": versions,
                        "functions": funcs}
+    return out
+
+
+# --- curated forms and constructs (README, "Functions", "Forms") ----------------------------------------------------
+
+def curated(specs: Specs, engine: str) -> list[dict]:
+    return specs.docs["functions"].get(engine, {}).get("functions", [])
+
+
+def _form_applies(entry: dict, form: dict, version: str, listed: set[str]) -> bool:
+    from .specs import in_range
+
+    if entry.get("construct"):
+        if not in_range(version, entry):
+            return False
+    elif entry["name"] not in listed:
+        return False
+    return in_range(version, form)
+
+
+_FORMS_CACHE: dict = {}
+
+
+def forms_for(specs: Specs, engine: str, version: str) -> dict[str, list[dict]]:
+    """Upper-case function name -> the forms in force at a version, each {text, values?, parsed}."""
+    key = (id(specs.docs["functions"]), id(specs.docs["functionlist"]), engine, version)
+    if key not in _FORMS_CACHE:
+        _FORMS_CACHE[key] = _forms_for(specs, engine, version)
+    return _FORMS_CACHE[key]
+
+
+def _forms_for(specs: Specs, engine: str, version: str) -> dict[str, list[dict]]:
+    from . import forms as fm
+
+    doc = resolve_list(specs, engine, version)
+    listed = {f["name"] for f in (doc or {}).get("functions", [])}
+    out: dict[str, list[dict]] = {}
+    for entry in curated(specs, engine):
+        for form in entry.get("forms", []):
+            if _form_applies(entry, form, version, listed):
+                out.setdefault(entry["name"].upper(), []).append({**form, "parsed": fm.parse(form["text"])})
+    return out
+
+
+def constructs_for(specs: Specs, engine: str, version: str) -> list[dict]:
+    """The curated constructs in force at a version (grammar the lists do not hold)."""
+    from .specs import in_range
+
+    return [e for e in curated(specs, engine) if e.get("construct") and in_range(version, e)]
+
+
+def form_examples(specs: Specs, engine: str, version: str) -> list[tuple[str, list[str]]]:
+    """(form text, statements) of every form in force at a version."""
+    out = []
+    for name, forms in forms_for(specs, engine, version).items():
+        for f in forms:
+            ex = f["example"]
+            out.append((f["text"], [ex] if isinstance(ex, str) else list(ex)))
     return out

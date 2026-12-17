@@ -144,74 +144,74 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1156 | 240 | 9 | 363 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1179 | 246 | 43 | 376 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1183 | 247 | 55 | 377 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1185 | 253 | 55 | 377 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1211 | 255 | 56 | 393 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1214 | 260 | 57 | 397 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2112 | 1058 | 21 | 216 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2101 | 1069 | 24 | 223 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2113 | 1100 | 25 | 224 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 2162 | 1101 | 25 | 224 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 2161 | 1119 | 25 | 192 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 2248 | 1176 | 44 | 228 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 2203 | 1125 | 28 | 195 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2207 | 1126 | 28 | 197 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2207 | 1126 | 28 | 197 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 2221 | 1134 | 28 | 199 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 2223 | 1134 | 28 | 197 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 2239 | 1182 | 28 | 204 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2257 | 1191 | 29 | 204 |  |
-| mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2257 | 1192 | 29 | 203 |  |
-| mariadb | 13.1.2 | 4034 (743 / 1665 / 413 / 42 / 1171) | 2351 | 1300 | 54 | 329 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1837 | 668 |  | 196 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 2003 | 733 | 1 | 228 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 2064 | 790 | 1 | 262 |  |
-| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 2088 | 800 | 1 | 264 |  |
-| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 2092 | 812 | 1 | 272 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 2092 | 812 | 1 | 272 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 2125 | 820 | 1 | 277 |  |
-| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 2149 | 833 | 1 | 279 |  |
-| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 2158 | 843 | 1 | 283 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 2180 | 846 | 1 | 286 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 2202 | 879 | 1 | 299 |  |
-| mysql | 8.0.24 | 3501 (782 / 1613 / 346 / 62 / 698) | 2249 | 878 | 1 | 373 |  |
-| mysql | 8.0.28 | 3524 (791 / 1621 / 347 / 66 / 699) | 2260 | 889 | 1 | 374 |  |
-| mysql | 8.0.29 | 3526 (791 / 1622 / 347 / 67 / 699) | 2263 | 889 | 1 | 373 |  |
-| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 2263 | 891 | 1 | 373 |  |
-| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 2262 | 891 | 1 | 374 |  |
-| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 2269 | 898 | 1 | 379 |  |
-| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 2271 | 898 | 1 | 379 |  |
-| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 2267 | 910 | 3 | 382 |  |
-| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 2270 | 911 | 3 | 383 |  |
-| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 2258 | 911 | 3 | 311 |  |
-| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 2262 | 911 | 3 | 311 |  |
-| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 2269 | 911 | 3 | 311 |  |
-| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 2274 | 934 | 3 | 311 |  |
-| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 2318 | 941 | 3 | 311 |  |
-| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 2324 | 941 | 3 | 311 |  |
-| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 2333 | 941 | 3 | 311 |  |
-| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 2341 | 943 | 3 | 313 |  |
-| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 2964 | 965 | 61 | 286 |  |
-| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 2955 | 975 | 61 | 287 |  |
-| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 3028 | 997 | 61 | 289 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 3108 | 993 | 61 | 282 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 3151 | 998 | 61 | 291 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 3186 | 1046 | 61 | 291 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 3229 | 1101 | 61 | 294 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 3301 | 1104 | 61 | 294 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 416 | 63 | 256 | 126 |  |
-| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 67 | 67 | 296 | 21 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1210 | 186 | 9 | 363 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1233 | 192 | 43 | 376 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1237 | 193 | 55 | 377 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1239 | 199 | 55 | 377 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1265 | 201 | 56 | 393 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1269 | 205 | 57 | 397 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2449 | 721 | 21 | 216 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2440 | 730 | 24 | 223 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2451 | 762 | 25 | 224 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 2494 | 769 | 25 | 224 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 2510 | 770 | 25 | 192 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 2698 | 726 | 44 | 228 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 2535 | 793 | 28 | 195 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2539 | 794 | 28 | 197 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2539 | 794 | 28 | 197 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 2556 | 799 | 28 | 199 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 2558 | 799 | 28 | 197 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 2577 | 844 | 28 | 204 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2600 | 848 | 29 | 204 |  |
+| mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2600 | 849 | 29 | 203 |  |
+| mariadb | 13.1.2 | 4034 (743 / 1665 / 413 / 42 / 1171) | 2837 | 814 | 54 | 329 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1972 | 533 |  | 196 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 2142 | 594 | 1 | 228 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 2198 | 656 | 1 | 262 |  |
+| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 2222 | 666 | 1 | 264 |  |
+| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 2226 | 678 | 1 | 272 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 2226 | 678 | 1 | 272 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 2259 | 686 | 1 | 277 |  |
+| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 2283 | 699 | 1 | 279 |  |
+| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 2292 | 709 | 1 | 283 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 2314 | 712 | 1 | 286 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 2341 | 740 | 1 | 299 |  |
+| mysql | 8.0.24 | 3501 (782 / 1613 / 346 / 62 / 698) | 2391 | 736 | 1 | 373 |  |
+| mysql | 8.0.28 | 3524 (791 / 1621 / 347 / 66 / 699) | 2402 | 747 | 1 | 374 |  |
+| mysql | 8.0.29 | 3526 (791 / 1622 / 347 / 67 / 699) | 2405 | 747 | 1 | 373 |  |
+| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 2405 | 749 | 1 | 373 |  |
+| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 2404 | 749 | 1 | 374 |  |
+| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 2411 | 756 | 1 | 379 |  |
+| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 2413 | 756 | 1 | 379 |  |
+| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 2411 | 766 | 3 | 382 |  |
+| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 2414 | 767 | 3 | 383 |  |
+| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 2402 | 767 | 3 | 311 |  |
+| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 2406 | 767 | 3 | 311 |  |
+| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 2413 | 767 | 3 | 311 |  |
+| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 2418 | 790 | 3 | 311 |  |
+| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 2466 | 793 | 3 | 311 |  |
+| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 2472 | 793 | 3 | 311 |  |
+| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 2481 | 793 | 3 | 311 |  |
+| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 2489 | 795 | 3 | 313 |  |
+| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 3051 | 878 | 61 | 286 |  |
+| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 3047 | 883 | 61 | 287 |  |
+| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 3126 | 899 | 61 | 289 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 3212 | 889 | 61 | 282 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 3255 | 894 | 61 | 291 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 3299 | 933 | 61 | 291 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 3349 | 981 | 61 | 294 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 3421 | 984 | 61 | 294 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 427 | 52 | 256 | 126 |  |
+| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 114 | 20 | 296 | 21 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 338 | 87 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 481 | 130 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 527 | 135 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 533 | 150 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 560 | 150 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 798 | 3054 | 43 | 157 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 828 | 3151 | 43 | 167 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 863 | 3374 | 44 | 169 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 904 | 3530 | 49 | 169 |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 488 | 123 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 534 | 128 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 540 | 143 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 567 | 143 |  | 4 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1312 | 2540 | 43 | 157 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1343 | 2636 | 43 | 167 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1392 | 2845 | 44 | 169 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1455 | 2979 | 49 | 169 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -225,7 +225,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | roadmap `query.expressions` | 65 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
-| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -255,7 +254,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 1 | `buddy:ConversationalSearch` |
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
-| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -285,7 +283,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | roadmap `query.expressions` | 71 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
-| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -315,7 +312,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
-| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -345,7 +341,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
-| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 54 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 29 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -375,7 +370,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | roadmap `query.expressions` | 77 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>`; `sphinxexpr:maparg: <map_key> <eq> <const_float>` |
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
-| planned | Function arguments with their own grammar (time units of DATE_HISTOGRAM, HIGHLIGHT options): need the expression grammar. | 55 | `sphinxql:accepted_funcs: BIGINT`; `sphinxql:accepted_funcs: DAY`; `sphinxql:accepted_funcs: DOUBLE` |
 | planned | roadmap `query.search-extensions` | 31 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -398,21 +392,18 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 120 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | roadmap `syntax.show-statements` | 93 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `lexical.functions` | 77 | `kw:DATE_FORMAT`; `kw:DECODE`; `kw:TRIM_ORACLE` |
 | planned | roadmap `admin.user-management` | 76 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `admin.user-management` | 38 | `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>`; `sql:create: <create_or_replace> ROLE <opt_if_not_exists> <clear_privileges> <role_list> <opt_with_admin>`; `sql:create: <create_or_replace> USER <opt_if_not_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options>` |
 | planned | roadmap `ddl.create-routine` | 37 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create: <create_or_replace> <definer> AGGREGATE FUNCTION <sf_tail_aggregate>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 33 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `query.json` | 29 | `help:Functions / JSON Functions: JSONPath Expressions`; `help:Functions / JSON Functions: JSON_ARRAY`; `help:Functions / JSON Functions: JSON_ARRAY_APPEND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 22 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -438,21 +429,18 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 10 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 141 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 120 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | roadmap `syntax.show-statements` | 93 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 82 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `lexical.functions` | 79 | `kw:DATE_FORMAT`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 43 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `ddl.create-routine` | 36 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> ( <sp_fdparam_list> ) <sf_return_type> <sf_c_chistics_and_body>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 33 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `query.json` | 29 | `help:Functions / JSON Functions: JSONPath Expressions`; `help:Functions / JSON Functions: JSON_ARRAY`; `help:Functions / JSON Functions: JSON_ARRAY_APPEND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 22 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -478,21 +466,18 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 116 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | roadmap `syntax.show-statements` | 98 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
-| planned | roadmap `lexical.functions` | 80 | `kw:DATE_FORMAT`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `ddl.create-routine` | 42 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | roadmap `query.json` | 31 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -518,21 +503,18 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 142 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 103 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 98 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `ddl.create-routine` | 46 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | roadmap `query.json` | 32 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -559,20 +541,17 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 144 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 119 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: COALESCE ( <expr_list> )` |
 | planned | roadmap `syntax.show-statements` | 98 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.expressions` | 90 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | roadmap `lexical.functions` | 87 | `kw:DATE_FORMAT`; `kw:DECODE`; `kw:TRIM_ORACLE` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `ddl.create-routine` | 44 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 34 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `query.expressions` | 29 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:choice: DEFAULT` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:ADD_MONTHS`; `kw:BIT_AND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -602,10 +581,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 6 | `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors`; `help:Contents: Optimizing Hybrid Search Query with Reciprocal Rank Fusion (RRF)` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | open | SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet. | 1 | `help:Administration: SET PATH` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 166 | `help:Geographic Features: BUFFER`; `help:Geographic Features: CONVEXHULL`; `help:Geographic Features: ST_AsGeoJSON` |
-| planned | roadmap `lexical.functions` | 152 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `ddl.create-routine` | 116 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 103 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 101 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `admin.user-management` | 86 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
@@ -614,14 +590,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.expressions` | 41 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 23 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | Authentication plugin and password-check names used in CREATE USER ... IDENTIFIED VIA / password policies. | 20 | `help:Plugins: Authentication Plugin - caching_sha2_password`; `help:Plugins: Authentication Plugin - ed25519`; `help:Plugins: Authentication Plugin - GSSAPI` |
 | planned | roadmap `ddl.create-event` | 16 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 11 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 7 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `lexical.functions` | 5 | `help:Contents: VEC_DISTANCE_COSINE`; `help:Contents: VEC_DISTANCE_EUCLIDEAN`; `help:Contents: VEC_FromText` |
 | planned | roadmap `admin.user-management` | 4 | `sql:option_value_no_option_type: DEFAULT ROLE <grant_role>`; `sql:option_value_no_option_type: DEFAULT ROLE <grant_role> FOR <user>`; `sql:option_value_no_option_type: ROLE <equal> <set_expr_or_default>` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: LOAD DATA INFILE`; `help:Data Manipulation: LOAD XML`; `help:Data Manipulation: SELECT INTO DUMPFILE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
@@ -645,11 +619,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 103 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 55 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -657,9 +628,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -686,11 +657,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 103 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 55 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -698,9 +666,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -727,11 +695,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 103 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 87 | `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>`; `sql:cast_type_numeric: DOUBLE <opt_precision>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 55 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -739,9 +704,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -768,11 +733,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 105 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 60 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -780,9 +742,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -809,11 +771,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 146 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 105 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 60 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -821,9 +780,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -850,11 +809,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec. | 13 | `sql:numeric_dyncol_type: DEC <float_options>`; `sql:numeric_dyncol_type: DOUBLE`; `sql:numeric_dyncol_type: FLOAT` |
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 107 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 88 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 60 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -863,8 +819,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 42 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 13 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -893,11 +849,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | open | SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet. | 1 | `sql:set_param: PATH <set_expr_or_default>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 149 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 108 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 91 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 80 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 60 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -906,8 +859,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 13 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -920,7 +873,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
 | planned | Types of stored-program variables (Oracle-style associative arrays, SYS_REFCURSOR) provided by plugins. | 2 | `type:ASSOCIATIVE_ARRAY`; `type:SYS_REFCURSOR` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
-| planned | TO_DATE (Oracle-style conversion function): in information_schema.KEYWORDS up to 13.0 (observed 12.3.3, 13.0.2), a function-like word since 13.1 (13.1.2). | 1 | `kw:TO_DATE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -937,11 +889,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | open | SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet. | 1 | `sql:set_param: PATH <set_expr_or_default>` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 150 | `help:Geographic Features / Polygon Properties: AREA`; `help:Geographic Features / Polygon Properties: CENTROID`; `help:Geographic Features / Polygon Properties: ExteriorRing` |
 | planned | roadmap `ddl.create-routine` | 147 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 108 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 99 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
-| planned | roadmap `lexical.functions` | 91 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>`; `sql:grant: GRANT <clear_privileges> <grant_command>` |
 | planned | roadmap `query.expressions` | 81 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 62 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
@@ -950,8 +899,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
+| planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 13 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -964,7 +913,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
 | planned | Types of stored-program variables (Oracle-style associative arrays, SYS_REFCURSOR) provided by plugins. | 2 | `type:ASSOCIATIVE_ARRAY`; `type:SYS_REFCURSOR` |
 | planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
-| planned | TO_DATE (Oracle-style conversion function): in information_schema.KEYWORDS up to 13.0 (observed 12.3.3, 13.0.2), a function-like word since 13.1 (13.1.2). | 1 | `kw:TO_DATE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -983,10 +931,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | open | SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet. | 2 | `sql:set_param: PATH <set_expr_or_default>`; `help:Administration: SET PATH` |
-| planned | Spatial functions (ST_*, MBR*, *FromText, ...). | 178 | `help:Geographic Features: Geometry Statements`; `help:Geographic Features: Geometry Constructors`; `help:Geographic Features: BUFFER` |
-| planned | roadmap `lexical.functions` | 169 | `kw:SESSION_USER`; `kw:TRIM_ORACLE`; `sql:cast_type_numeric: DEC <float_options>` |
 | planned | roadmap `ddl.create-routine` | 119 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics> <stmt_end>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics> <stmt_end>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR): needs the expression grammar; the catalogue names the functions. | 108 | `sql:function_call_conflict: ASCII ( <expr> )`; `sql:function_call_conflict: CHARSET ( <expr> )`; `sql:function_call_conflict: IF ( <expr> , <expr> , <expr> )` |
 | planned | roadmap `syntax.show-statements` | 101 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `ddl.create-routine` | 99 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
 | planned | roadmap `admin.user-management` | 91 | `sql:alter: ALTER USER <opt_if_exists> <clear_privileges> <grant_list> <opt_require_clause> <opt_resource_options> <opt_account_locking_and_opt_password_expiration>`; `sql:deny: DENY <clear_privileges> <grant_privileges_command>`; `sql:drop: DROP USER <opt_if_exists> <clear_privileges> <user_list>` |
@@ -996,14 +941,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Authentication plugin and password-check names used in CREATE USER ... IDENTIFIED VIA / password policies. | 26 | `help:Plugins: Authentication Plugin`; `help:Plugins: Password Validation Plugin`; `help:Plugins: Authentication Plugins` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `ddl.create-event` | 16 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 8 | `sql:deallocate: <deallocate_or_drop> PREPARE <sql_statement_name>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | roadmap `lexical.functions` | 5 | `help:Contents: VEC_DISTANCE_COSINE`; `help:Contents: VEC_DISTANCE_EUCLIDEAN`; `help:Contents: VEC_FromText` |
 | planned | roadmap `admin.user-management` | 4 | `sql:option_value_no_option_type: DEFAULT ROLE <grant_role>`; `sql:option_value_no_option_type: DEFAULT ROLE <grant_role> FOR <user>`; `sql:option_value_no_option_type: ROLE <equal> <set_expr_or_default>` |
 | planned | roadmap `dml.load-data` | 4 | `help:Data Manipulation: LOAD DATA INFILE`; `help:Data Manipulation: LOAD XML`; `help:Data Manipulation: SELECT INTO DUMPFILE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
@@ -1011,7 +954,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 2 | `sql:alter: ALTER <definer_opt> <remember_name> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:create: <create_or_replace> <definer_opt> EVENT <event_tail>` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
 | planned | Types of stored-program variables (Oracle-style associative arrays, SYS_REFCURSOR) provided by plugins. | 2 | `type:ASSOCIATIVE_ARRAY`; `type:SYS_REFCURSOR` |
-| planned | TO_DATE (Oracle-style conversion function): in information_schema.KEYWORDS up to 13.0 (observed 12.3.3, 13.0.2), a function-like word since 13.1 (13.1.2). | 1 | `kw:TO_DATE` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1026,14 +968,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | roadmap `ddl.create-routine` | 120 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 113 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `query.expressions` | 110 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 87 | `sql:alter: ALTER USER <clear_privileges> <alter_user_list>`; `sql:alter_user_list: <alter_user_list> , <user> PASSWORD EXPIRE`; `sql:alter_user_list: <user> PASSWORD EXPIRE` |
 | planned | roadmap `syntax.show-statements` | 83 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 32 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 22 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 9 | `sql:drop: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -1049,7 +989,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_command: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 115 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `query.expressions` | 111 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `admin.user-management` | 97 | `sql:alter: <alter_user_command> <user_func> IDENTIFIED BY <TEXT_STRING>`; `sql:alter_user_command: ALTER USER <if_exists> <clear_privileges>`; `sql:connect_option: MAX_CONNECTIONS_PER_HOUR <ulong_num>` |
 | planned | roadmap `syntax.show-statements` | 84 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
@@ -1057,7 +996,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 25 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 18 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1075,14 +1013,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `admin.user-management` | 111 | `sql:alter_user_command: ALTER USER <if_exists>`; `sql:alter_user_stmt: <alter_user_command> <user> DEFAULT ROLE <role_list>`; `sql:alter_user_stmt: <alter_user_command> <user> DEFAULT ROLE ALL` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 47 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -1101,14 +1037,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `admin.user-management` | 117 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text> BY <TEXT_STRING> REPLACE <TEXT_STRING>`; `sql:alter_user_command: ALTER USER <if_exists>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 47 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -1127,14 +1061,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `admin.user-management` | 124 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 51 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -1154,14 +1086,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `admin.user-management` | 124 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `query.expressions` | 109 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 51 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -1182,13 +1112,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 129 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 110 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 53 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -1209,13 +1137,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 130 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED WITH <ident_or_text>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 113 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `syntax.show-statements` | 88 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 56 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1236,13 +1162,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 136 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 113 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 57 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1263,13 +1187,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 139 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 113 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 110 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 57 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1290,13 +1212,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 144 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 121 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 118 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 115 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `syntax.show-statements` | 85 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 59 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 24 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1317,13 +1237,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 149 | `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> IDENTIFIED BY RANDOM PASSWORD <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 125 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 63 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1344,13 +1262,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 155 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 125 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 67 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1372,13 +1288,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 155 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 68 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1400,13 +1314,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 69 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1428,13 +1340,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 69 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 27 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1456,13 +1366,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 70 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 33 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1484,13 +1392,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
 | planned | roadmap `ddl.create-routine` | 123 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 117 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 70 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 33 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1512,13 +1418,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 125 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 119 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 72 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 36 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1540,13 +1444,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 125 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 119 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 73 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 36 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1568,13 +1470,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 125 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 119 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 74 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 35 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1596,13 +1496,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 125 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 119 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 74 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 35 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1624,13 +1522,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 156 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 125 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 119 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 74 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `dml.load-data` | 35 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1652,13 +1548,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 157 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 133 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 119 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 75 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 48 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 25 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1680,13 +1574,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 157 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 133 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 122 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 75 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1708,13 +1600,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 157 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 133 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 122 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 75 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1736,13 +1626,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 157 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 133 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 122 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 75 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1764,13 +1652,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 157 | `sql:alter_user: <user> <identified_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_by_random_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>`; `sql:alter_user: <user> <identified_with_plugin_by_password> REPLACE <TEXT_STRING_password> <opt_retain_current_password>` |
 | planned | roadmap `ddl.create-routine` | 133 | `sql:alter_function_stmt: ALTER FUNCTION <sp_name> <sp_a_chistics>`; `sql:alter_procedure_stmt: ALTER PROCEDURE <sp_name> <sp_a_chistics>`; `sql:condition_information_item: <simple_target_specification> = <condition_information_item_name>` |
 | planned | roadmap `query.expressions` | 124 | `sql:all_or_any: ALL`; `sql:all_or_any: ANY`; `sql:and: &&` |
-| planned | The argument syntax of calls with their own grammar (CAST, EXTRACT, TRIM ... FROM, GROUP_CONCAT ... SEPARATOR, JSON ... ON EMPTY): needs the expression grammar; the catalogue names the functions. | 122 | `sql:func_datetime_precision: ( )`; `sql:func_datetime_precision: ( <NUM> )`; `sql:function_call_conflict: ASCII ( <expr> )` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 76 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `syntax.show-statements` | 66 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | roadmap `dml.load-data` | 51 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS. | 26 | `kw:ADDDATE`; `kw:BIT_AND`; `kw:BIT_OR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | roadmap `ddl.create-event` | 20 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
@@ -1796,7 +1682,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 143 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 86 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 80 | `op:!`; `op:!!`; `op:!~` |
 | planned | roadmap `query.json` | 74 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1815,7 +1700,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
-| planned | roadmap `lexical.functions` | 1 | `func:PG_GET_PARTITION_CONSTRAINTDEF` |
 
 ### postgresql 12.22: open and planned
 
@@ -1829,7 +1713,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 88 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 82 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1846,7 +1729,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 8 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
@@ -1863,7 +1745,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 127 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 94 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1880,7 +1761,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.collation` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 6 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:drop_type_name_on_any_name: TRIGGER` |
@@ -1897,7 +1777,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 143 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 100 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1914,7 +1793,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.collation` | 8 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>`; `sql:DefineStmt: CREATE COLLATION <any_name> FROM <any_name>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -1931,7 +1809,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 145 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 100 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
@@ -1948,7 +1825,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.collation` | 9 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -1966,7 +1842,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 148 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 125 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
 | planned | roadmap `query.json` | 117 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_output_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_output_clause_opt> )`; `sql:json_array_aggregate_order_by_clause_opt: ORDER BY <sortby_list>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 109 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1982,7 +1857,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.collation` | 9 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
@@ -2000,7 +1874,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 148 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 127 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 116 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
@@ -2016,7 +1889,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.collation` | 9 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
@@ -2035,7 +1907,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 149 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 128 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | Function calls with their own grammar (EXTRACT, OVERLAY, POSITION, SUBSTRING, TRIM, XML*, table functions): the catalogue names them; their argument syntax needs the expression grammar. | 116 | `sql:document_or_content: CONTENT`; `sql:document_or_content: DOCUMENT`; `sql:extract_list: <extract_arg> FROM <a_expr>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
@@ -2051,7 +1922,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.collation` | 9 | `sql:AlterCollationStmt: ALTER COLLATION <any_name> REFRESH VERSION`; `sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION`; `sql:DefineStmt: CREATE COLLATION <any_name> <definition>` |
 | planned | roadmap `admin.user-management` | 7 | `sql:RenameStmt: ALTER USER <RoleId> RENAME TO <RoleId>`; `sql:alter_table_cmd: DISABLE ROW LEVEL SECURITY`; `sql:alter_table_cmd: ENABLE ROW LEVEL SECURITY` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
-| planned | roadmap `lexical.functions` | 4 | `func:PG_GET_PARTITION_CONSTRAINTDEF`; `func:PG_PARTITION_ANCESTORS`; `func:PG_PARTITION_ROOT` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
 | planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
@@ -2066,7 +1936,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x). | 1 | `docs-page:sphinxql-threads: SHOW THREADS syntax` |
 | planned | roadmap `query.expressions` | 30 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:constlist_or_uservar: @<uservar>`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>` |
 | planned | roadmap `syntax.show-statements` | 12 | `sphinxql:show_stmt: SHOW <show_what>`; `sphinxql:show_what: <index_or_table> <ident> <dot_number> SETTINGS`; `sphinxql:show_what: <index_or_table> <ident> <opt_chunk> SETTINGS` |
-| planned | roadmap `lexical.functions` | 11 | `sphinxexpr:function: <func> ( )`; `sphinxexpr:function: <func> ( <arglist> )`; `sphinxexpr:function: <func> ( <expr> <for_loop> )` |
 | planned | roadmap `query.search-extensions` | 9 | `sphinxql:opt_outer_limit: LIMIT <const_int>`; `sphinxql:opt_outer_limit: LIMIT <const_int> , <const_int>`; `sphinxql:opt_outer_order: ORDER BY <order_items_list>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs-page:sphinxql-show-warnings: SHOW WARNINGS syntax` |
 
@@ -2076,7 +1945,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 166 | `docs-page:sphinx3: Getting started on Linux (and MacOS)`; `docs-page:sphinx3: Getting started on Windows`; `docs-page:sphinx3: Running queries via MySQL shell` |
 | open | Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec. | 130 | `docs-page:sphinx3: Schemas`; `docs-page:sphinx3: Schemas: index config`; `docs-page:sphinx3: Schemas: query order` |
-| planned | roadmap `lexical.functions` | 47 | `docs-page:sphinx3: Expression types`; `docs-page:sphinx3: Factor aggregation functions`; `docs-page:sphinx3: `ANNOTS()` function` |
 | planned | roadmap `syntax.show-statements` | 10 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
 | planned | roadmap `query.search-extensions` | 9 | `docs-page:sphinx3: Nested SELECTs (aka subselects)`; `docs-page:sphinx3: Annotation-specific ranking factors`; `docs-page:sphinx3: REMOVE_REPEATS table function` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:sphinx3: JSON syntax extensions` |
@@ -2103,11 +1971,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 16 | `func:JSON`; `func:JSON_ARRAY`; `func:JSON_ARRAY_LENGTH` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.40.1: open and planned
 
@@ -2119,12 +1986,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 18 | `func:->`; `func:->>`; `func:JSON` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.46.1: open and planned
 
@@ -2136,12 +2002,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 19 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.53.1: open and planned
 
@@ -2153,13 +2018,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Already used by engines/sqlite.yaml (version_query), dml.insert-row, introspection.table-ddl and query.fulltext-search. | 6 | `func:BM25`; `func:GROUP_CONCAT`; `func:HIGHLIGHT` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested). | 2 | `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> )`; `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> ) <filter_over>` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `lexical.functions` | 2 | `opt:PRAGMA: FUNCTION_LIST`; `opt:PRAGMA: MODULE_LIST` |
 | planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
+| planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlserver 14.0.3570: open and planned
 
@@ -2176,7 +2040,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2186 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 514 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
@@ -2207,7 +2070,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2274 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 515 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
@@ -2238,7 +2100,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2471 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 529 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
@@ -2269,7 +2130,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2595 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
-| planned | roadmap `lexical.functions` | 551 | `docs:functions: ABS`; `docs:functions: ACOS`; `docs:functions: AGGREGATE FUNCTIONS` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 144 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `admin.user-management` | 61 | `docs:statements: ALTER APPLICATION ROLE`; `docs:statements: ALTER LOGIN`; `docs:statements: ALTER ROLE` |
@@ -2309,6 +2169,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | engine | `cockroachdb` | CockroachDB (PostgreSQL protocol) | - |
 | low | engine | `percona` | Percona Server for MySQL | - |
 | low | engine | `tidb` | TiDB (MySQL protocol) | - |
+| low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
 | low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | operation | `admin.table-maintenance` | Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, UPDATE STATISTICS) | all |
 | low | protocol | `tds-type-codes-verified` | Verify the TDS / ODBC type codes against msodbcsql (currently unverified) | all |

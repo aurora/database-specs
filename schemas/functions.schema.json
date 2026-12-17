@@ -19,6 +19,28 @@
         "additionalProperties": false,
         "properties": {
           "name": { "type": "string" },
+          "construct": { "const": true, "description": "Grammar, not a function the server lists (PostgreSQL COALESCE, CAST): kept here with its kinds, docs, forms and version range, every form's example run on the servers." },
+          "kinds": { "type": "array", "minItems": 1, "items": { "enum": ["scalar", "aggregate", "window", "table", "procedure"] }, "description": "For a construct only." },
+          "since": { "$ref": "common.schema.json#/$defs/version", "description": "For a construct only: first version with it." },
+          "until": { "$ref": "common.schema.json#/$defs/version", "description": "For a construct only: first version without it." },
+          "forms": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The argument syntax of a call with its own grammar (README, 'Functions', 'Forms'), for signature help and completion inside the call.",
+            "items": {
+              "type": "object",
+              "required": ["text", "example"],
+              "additionalProperties": false,
+              "properties": {
+                "text": { "type": "string", "description": "NAME(...) with <param[:slot]>, WORDS, [optional], {a|b}, (group), item..." },
+                "values": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "description": "The words a keyword-slot parameter takes." },
+                "example": { "oneOf": [{ "type": "string" }, { "type": "array", "minItems": 1, "items": { "type": "string" } }], "description": "Statements that use the form; run in order on every target in range and must succeed." },
+                "since": { "$ref": "common.schema.json#/$defs/version" },
+                "until": { "$ref": "common.schema.json#/$defs/version" },
+                "notes": { "$ref": "common.schema.json#/$defs/notes" }
+              }
+            }
+          },
           "description": { "type": "string", "description": "One sentence in the project's own words." },
           "docs": { "type": "string", "format": "uri" },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }

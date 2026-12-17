@@ -34,7 +34,7 @@
               "relations": { "type": "array", "items": { "type": "string" }, "description": "Relations in scope, each as `name`, `name AS alias`, `(derived) AS alias` or `name [cte]`, columns in parentheses where known: `(derived) AS t (id, total)`." },
               "ctes": { "type": "array", "items": { "type": "string" }, "description": "CTEs of the statement (candidates for a relation), as `name (columns)`." },
               "replace": { "type": "string", "description": "The text the choice replaces." },
-              "signature": { "type": ["string", "null"], "description": "`function#argument`, enclosing calls after `in`: `substr#1 in upper#0`, `?` for an argument after a word separator (TRIM(LEADING 'x' FROM |)); null for none." }
+              "signature": { "type": ["string", "null"], "description": "`function#argument`, enclosing calls after `in`: `substr#1 in upper#0`, `?` for an argument after a word separator (TRIM(LEADING 'x' FROM |)), `:a|b` for the parameters of a form at the cursor (`TRIM#?:str`); null for none." }
             }
           },
           "complete": { "type": "string", "description": "Text for the cursor; the completed statement must run on the server." },

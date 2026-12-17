@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=../schemas/functions.schema.json
+# Curated additions to function-lists/sqlserver/ (README, "Functions"): constructs of the grammar the probe does not
+# find, and the argument syntax (forms) of calls with their own grammar.
+id: sqlserver
+engine: sqlserver
+functions:
+  - name: COALESCE
+    construct: true
+    kinds: [scalar]
+    docs: https://learn.microsoft.com/sql/t-sql/language-elements/coalesce-transact-sql
+    forms:
+      - text: "COALESCE(<value> [, <value>]...)"
+        example: "SELECT COALESCE(NULL, 2, 3)"
+  - name: NULLIF
+    construct: true
+    kinds: [scalar]
+    docs: https://learn.microsoft.com/sql/t-sql/language-elements/nullif-transact-sql
+    forms:
+      - text: "NULLIF(<value1>, <value2>)"
+        example: "SELECT NULLIF(1, 1)"
+  - name: USER
+    construct: true
+    kinds: [scalar]
+    docs: https://learn.microsoft.com/sql/t-sql/functions/user-transact-sql
+    forms:
+      - text: "USER"
+        example: "SELECT USER"
+  - name: CAST
+    forms:
+      - text: "CAST(<value> AS <type:type>)"
+        example: "SELECT CAST('1' AS int)"
+  - name: TRY_CAST
+    forms:
+      - text: "TRY_CAST(<value> AS <type:type>)"
+        example: "SELECT TRY_CAST('x' AS int)"
+  - name: CONVERT
+    forms:
+      - text: "CONVERT(<type:type>, <value> [, <style>])"
+        example: ["SELECT CONVERT(varchar(10), GETDATE(), 112)", "SELECT CONVERT(int, '1')"]
+  - name: TRY_CONVERT
+    forms:
+      - text: "TRY_CONVERT(<type:type>, <value> [, <style>])"
+        example: "SELECT TRY_CONVERT(date, '2024-05-06', 23)"
+  - name: PARSE
+    forms:
+      - text: "PARSE(<string> AS <type:type> [USING <culture>])"
+        example: "SELECT PARSE('06.05.2024' AS date USING 'de-DE')"
+  - name: TRY_PARSE
+    forms:
+      - text: "TRY_PARSE(<string> AS <type:type> [USING <culture>])"
+        example: "SELECT TRY_PARSE('x' AS int USING 'en-US')"
+  - name: IIF
+    forms:
+      - text: "IIF(<condition>, <true_value>, <false_value>)"
+        example: "SELECT IIF(1 > 0, 'a', 'b')"
+  - name: DATEADD
+    forms:
+      - text: "DATEADD(<datepart:keyword>, <number>, <date>)"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
+        example: "SELECT DATEADD(month, 1, '2024-05-06')"
+  - name: DATEDIFF
+    forms:
+      - text: "DATEDIFF(<datepart:keyword>, <startdate>, <enddate>)"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
+        example: "SELECT DATEDIFF(dd, '2024-05-01', '2024-05-06')"
+  - name: DATEDIFF_BIG
+    forms:
+      - text: "DATEDIFF_BIG(<datepart:keyword>, <startdate>, <enddate>)"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
+        example: "SELECT DATEDIFF_BIG(ns, '2024-05-01', '2024-05-06')"
+  - name: DATENAME
+    forms:
+      - text: "DATENAME(<datepart:keyword>, <date>)"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS, TZOFFSET, TZ, ISO_WEEK, ISOWK, ISOWW]}
+        example: "SELECT DATENAME(weekday, '2024-05-06')"
+  - name: DATEPART
+    forms:
+      - text: "DATEPART(<datepart:keyword>, <date>)"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS, TZOFFSET, TZ, ISO_WEEK, ISOWK, ISOWW]}
+        example: "SELECT DATEPART(iso_week, '2024-05-06')"
+  - name: DATETRUNC
+    forms:
+      - text: "DATETRUNC(<datepart:keyword>, <date>)"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, ISO_WEEK, ISOWK, ISOWW]}
+        example: "SELECT DATETRUNC(quarter, CAST('2024-05-06' AS date))"
+  - name: DATE_BUCKET
+    forms:
+      - text: "DATE_BUCKET(<datepart:keyword>, <number>, <date> [, <origin>])"
+        values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, WEEK, WK, WW, DAY, DD, D, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS]}
+        example: "SELECT DATE_BUCKET(week, 1, CAST('2024-05-06' AS date))"
+  - name: TRIM
+    forms:
+      - text: "TRIM([<characters> FROM] <string>)"
+        example: ["SELECT TRIM('x' FROM 'xax')", "SELECT TRIM(' a ')"]
+        until: "16"
+      - text: "TRIM([{LEADING|TRAILING|BOTH}] [<characters> FROM] <string>)"
+        example: ["SELECT TRIM(LEADING 'x' FROM 'xax')", "SELECT TRIM('x' FROM 'xax')"]
+        since: "16"
+  - name: JSON_OBJECT
+    forms:
+      - text: "JSON_OBJECT([<key>: <value> [, <key>: <value>]...] [{NULL|ABSENT} ON NULL])"
+        example: "SELECT JSON_OBJECT('a': 1, 'b': NULL ABSENT ON NULL)"
+  - name: JSON_ARRAY
+    forms:
+      - text: "JSON_ARRAY([<value> [, <value>]...] [{NULL|ABSENT} ON NULL])"
+        example: "SELECT JSON_ARRAY(1, NULL NULL ON NULL)"
+  - name: CURRENT_TIMESTAMP
+    forms:
+      - text: "CURRENT_TIMESTAMP"
+        example: "SELECT CURRENT_TIMESTAMP"
+  - name: CURRENT_USER
+    forms:
+      - text: "CURRENT_USER"
+        example: "SELECT CURRENT_USER"
+  - name: SESSION_USER
+    forms:
+      - text: "SESSION_USER"
+        example: "SELECT SESSION_USER"
+  - name: SYSTEM_USER
+    forms:
+      - text: "SYSTEM_USER"
+        example: "SELECT SYSTEM_USER"
+  - name: CURRENT_DATE
+    forms:
+      - text: "CURRENT_DATE"
+        example: "SELECT CURRENT_DATE"

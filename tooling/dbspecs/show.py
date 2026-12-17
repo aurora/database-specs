@@ -483,6 +483,8 @@ def render_text(res: dict) -> str:
             s = res["signature"]
             outer = " in " + ", ".join(f"{o['function']}#{o['argument']}" for o in s["outer"]) if s["outer"] else ""
             out.append(f"signature:  {s['function']} argument {'?' if s['argument'] is None else s['argument']}{outer}")
+            for p in s.get("params", []):
+                out.append(f"parameter:  {p['name']} ({p['slot']}" + (": " + ", ".join(p["values"]) if p.get("values") else "") + ")")
         for c in res.get("ctes", []):
             out.append(f"cte:        {c['name']}" + (f" ({', '.join(c['columns'])})" if c.get("columns") else ""))
         return "\n".join(out)

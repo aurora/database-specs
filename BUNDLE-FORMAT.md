@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-17 - format_version 3 (additive): function forms and constructs
+
+- `functions.<engine>.functions[]`: `forms` (README "Functions", "Forms"): `{text, parens: required | none | optional,
+  parts, versions?}` with parts `{keyword}`, `{punct}`, `{param, slot, values?}`, `{optional}`, `{choice}`,
+  `{group}`, `{repeat}`; slots expression / type / keyword / name / list / unknown (a new value later is breaking).
+  New entries with `construct: true` (grammar such as PostgreSQL `CAST`, `COALESCE`, `CURRENT_DATE`): `kinds`,
+  `versions` (`[{}]` = every version), `docs`, `forms`, no `signatures`. A consumer that ignores them misses
+  candidates and parameter names but answers nothing wrong.
+- The completion answer: `signature.params` (`[{name, slot, values?}]`), and inside a call with forms the slots follow
+  them (README "Completion"). Corpus signatures may end in `:param|param`.
+
 ### 2026-12-17 - format_version 3 (additive): completion after the audit
 
 - `context.<dialect>.completion`: clauses get `alias` (false: no alias after the relation), `unless_after` and `in`

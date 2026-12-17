@@ -49,8 +49,8 @@ rules:
     roadmap: query.search-extensions
   - match: ["sphinxexpr:function: *", "docs-page:expressions: *", "docs-page:sphinx3: `*()` function", "docs-page:sphinx3: *functions*",
             "docs-page:sphinx3: Expression types"]
-    status: planned
-    roadmap: lexical.functions
+    status: covered
+    specs: ["functions:sphinx"]
 
   # --- data and schema editing -------------------------------------------------------------------------------
   - match: ["sphinxql:insert_into: *", "sphinxql:insert_or_replace: *", "sphinxql:insert_row: *", "sphinxql:insert_val: *",

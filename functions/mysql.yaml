@@ -5,6 +5,7 @@ id: mysql
 engine: mysql
 functions:
   - name: CAST
+    description: "Converts a value to another data type."
     forms:
       - text: "CAST(<value> AS <type:type>)"
         example: "SELECT CAST('1' AS UNSIGNED)"
@@ -12,120 +13,588 @@ functions:
         example: ["CREATE TABLE fn_tz (t TIMESTAMP)", "SELECT CAST(t AT TIME ZONE '+00:00' AS DATETIME) FROM fn_tz", "DROP TABLE fn_tz"]
         since: "8.0.22"
   - name: CONVERT
+    description: "Converts a value to another data type or a string to another character set."
     forms:
       - text: "CONVERT(<value>, <type:type>)"
         example: "SELECT CONVERT('1', SIGNED)"
       - text: "CONVERT(<value> USING <charset:unknown>)"
         example: "SELECT CONVERT('a' USING utf8mb4)"
   - name: EXTRACT
+    description: "Returns a part of a date (YEAR, MONTH, DAY_MINUTE, ...)."
     forms:
       - text: "EXTRACT(<unit:keyword> FROM <date>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
         example: "SELECT EXTRACT(YEAR_MONTH FROM '2024-05-06')"
   - name: TRIM
+    description: "Removes spaces, or the given string, from both ends (or one end) of a string."
     forms:
       - text: "TRIM([{BOTH|LEADING|TRAILING}] [<remstr>] FROM <str>)"
         example: ["SELECT TRIM(LEADING 'x' FROM 'xxa')", "SELECT TRIM(BOTH FROM ' a ')", "SELECT TRIM('x' FROM 'xax')"]
   - name: SUBSTRING
+    description: "Returns part of a string from a position, optionally limited to a length."
     forms:
       - text: "SUBSTRING(<str> FROM <pos> [FOR <len>])"
         example: ["SELECT SUBSTRING('abc' FROM 2 FOR 1)", "SELECT SUBSTRING('abc' FROM 2)"]
   - name: SUBSTR
+    description: "Returns part of a string from a position, optionally limited to a length."
     forms:
       - text: "SUBSTR(<str> FROM <pos> [FOR <len>])"
         example: ["SELECT SUBSTR('abc' FROM 2 FOR 1)", "SELECT SUBSTR('abc' FROM 2)"]
   - name: POSITION
+    description: "Returns the 1-based position of a substring in a string (POSITION(sub IN str)), or 0."
     forms:
       - text: "POSITION(<substr> IN <str>)"
         example: "SELECT POSITION('b' IN 'abc')"
   - name: GROUP_CONCAT
+    description: "Joins the values of a group into one string, optionally distinct, ordered and with a separator."
     forms:
       - text: "GROUP_CONCAT([DISTINCT] <expr> [, <expr>]... [ORDER BY <order:list>] [SEPARATOR <separator>])"
         example: "SELECT GROUP_CONCAT(DISTINCT x, 'y' ORDER BY x DESC, 2 SEPARATOR ';') FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"
   - name: DATE_ADD
+    description: "Adds an interval to a date."
     forms:
       - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
         example: "SELECT DATE_ADD('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
   - name: DATE_SUB
+    description: "Subtracts an interval from a date."
     forms:
       - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
         example: "SELECT DATE_SUB('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
   - name: ADDDATE
+    description: "Adds an interval, or a number of days, to a date."
     forms:
       - text: "ADDDATE(<date>, INTERVAL <interval> <unit:keyword>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
         example: "SELECT ADDDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
   - name: SUBDATE
+    description: "Subtracts an interval, or a number of days, from a date."
     forms:
       - text: "SUBDATE(<date>, INTERVAL <interval> <unit:keyword>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
         example: "SELECT SUBDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
   - name: TIMESTAMPADD
+    description: "Adds a number of units to a date or datetime."
     forms:
       - text: "TIMESTAMPADD(<unit:keyword>, <interval>, <datetime>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: ["SELECT TIMESTAMPADD(MINUTE, 1, '2024-05-06')", "SELECT TIMESTAMPADD(SQL_TSI_DAY, 1, '2024-05-06')"]
   - name: TIMESTAMPDIFF
+    description: "Returns the difference between two date or datetime values in the given unit."
     forms:
       - text: "TIMESTAMPDIFF(<unit:keyword>, <datetime1>, <datetime2>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT TIMESTAMPDIFF(MONTH, '2024-01-01', '2024-05-06')"
   - name: GET_FORMAT
+    description: "Returns the format string of a date or time type for a standard (EUR, USA, JIS, ISO, INTERNAL)."
     forms:
       - text: "GET_FORMAT(<type:keyword>, <format>)"
         values: {type: [DATE, TIME, DATETIME, TIMESTAMP]}
         example: "SELECT GET_FORMAT(DATETIME, 'ISO')"
   - name: CHAR
+    description: "Builds a string from character codes, optionally in a given character set."
     forms:
       - text: "CHAR(<code> [, <code>]... [USING <charset:unknown>])"
         example: "SELECT CHAR(77, 121 USING utf8mb4)"
   - name: WEIGHT_STRING
+    description: "Returns the sort weights of a string under its collation, as a binary string."
     forms:
       - text: "WEIGHT_STRING(<str> [AS {CHAR|BINARY} (<length>)])"
         example: "SELECT WEIGHT_STRING('ab' AS CHAR(4))"
   - name: JSON_VALUE
+    description: "Extracts a scalar value at a path of a JSON document, optionally as a given type."
     forms:
       - text: "JSON_VALUE(<json>, <path> [RETURNING <type:type>] [{NULL|ERROR|DEFAULT <default>} ON EMPTY] [{NULL|ERROR|DEFAULT <default>} ON ERROR])"
         example: "SELECT JSON_VALUE('{\"a\": 1}', '$.b' RETURNING SIGNED DEFAULT 0 ON EMPTY NULL ON ERROR)"
   - name: JSON_TABLE
+    description: "Table function that turns JSON data into rows and typed columns."
     forms:
       - text: "JSON_TABLE(<json>, <path> COLUMNS (<columns:list>))"
         example: "SELECT * FROM JSON_TABLE('[{\"a\": 1}]', '$[*]' COLUMNS (a INT PATH '$.a', n FOR ORDINALITY)) AS jt"
   - name: CURRENT_DATE
+    description: "Returns the current date."
     forms:
       - text: "CURRENT_DATE[()]"
         example: ["SELECT CURRENT_DATE", "SELECT CURRENT_DATE()"]
   - name: UTC_DATE
+    description: "Returns the current UTC date."
     forms:
       - text: "UTC_DATE[()]"
         example: ["SELECT UTC_DATE", "SELECT UTC_DATE()"]
   - name: CURRENT_TIME
+    description: "Returns the current time, with optional fractional seconds."
     forms:
       - text: "CURRENT_TIME[(<fsp>)]"
         example: ["SELECT CURRENT_TIME", "SELECT CURRENT_TIME()", "SELECT CURRENT_TIME(3)"]
   - name: CURRENT_TIMESTAMP
+    description: "Returns the current date and time, with optional fractional seconds."
     forms:
       - text: "CURRENT_TIMESTAMP[(<fsp>)]"
         example: ["SELECT CURRENT_TIMESTAMP", "SELECT CURRENT_TIMESTAMP()", "SELECT CURRENT_TIMESTAMP(3)"]
   - name: LOCALTIME
+    description: "Returns the current date and time, with optional fractional seconds."
     forms:
       - text: "LOCALTIME[(<fsp>)]"
         example: ["SELECT LOCALTIME", "SELECT LOCALTIME()", "SELECT LOCALTIME(3)"]
   - name: LOCALTIMESTAMP
+    description: "Returns the current date and time, with optional fractional seconds."
     forms:
       - text: "LOCALTIMESTAMP[(<fsp>)]"
         example: ["SELECT LOCALTIMESTAMP", "SELECT LOCALTIMESTAMP()", "SELECT LOCALTIMESTAMP(3)"]
   - name: UTC_TIME
+    description: "Returns the current UTC time, with optional fractional seconds."
     forms:
       - text: "UTC_TIME[(<fsp>)]"
         example: ["SELECT UTC_TIME", "SELECT UTC_TIME()", "SELECT UTC_TIME(3)"]
   - name: UTC_TIMESTAMP
+    description: "Returns the current UTC date and time, with optional fractional seconds."
     forms:
       - text: "UTC_TIMESTAMP[(<fsp>)]"
         example: ["SELECT UTC_TIMESTAMP", "SELECT UTC_TIMESTAMP()", "SELECT UTC_TIMESTAMP(3)"]
   - name: CURRENT_USER
+    description: "Returns the account the server authenticated the session as (user@host)."
     forms:
       - text: "CURRENT_USER[()]"
         example: ["SELECT CURRENT_USER", "SELECT CURRENT_USER()"]
+  - { name: "ABS", description: "Returns the absolute value of a number." }
+  - { name: "ACOS", description: "Returns the arc cosine of a number, in radians." }
+  - { name: "ADDTIME", description: "Adds a time to a time or datetime value." }
+  - { name: "AES_DECRYPT", description: "Decrypts data encrypted with AES, using a key and an optional initialization vector." }
+  - { name: "AES_ENCRYPT", description: "Encrypts data with AES, using a key and an optional initialization vector." }
+  - { name: "ANY_VALUE", description: "Returns a value of the group without the ONLY_FULL_GROUP_BY check complaining about it." }
+  - { name: "AREA", description: "Returns the area of a polygon or multipolygon." }
+  - { name: "ASBINARY", description: "Returns a geometry in well-known binary (WKB) form." }
+  - { name: "ASCII", description: "Returns the code of the first byte of a string." }
+  - { name: "ASIN", description: "Returns the arc sine of a number, in radians." }
+  - { name: "ASTEXT", description: "Returns a geometry in well-known text (WKT) form." }
+  - { name: "ASWKB", description: "Returns a geometry in well-known binary (WKB) form." }
+  - { name: "ASWKT", description: "Returns a geometry in well-known text (WKT) form." }
+  - { name: "ATAN", description: "Returns the arc tangent of a number, or of y / x with two arguments, in radians." }
+  - { name: "ATAN2", description: "Returns the arc tangent of y / x, using the signs of both to pick the quadrant." }
+  - { name: "AVG", description: "Returns the average of the non-NULL values of a group." }
+  - { name: "BENCHMARK", description: "Evaluates an expression the given number of times, for timing; returns 0." }
+  - { name: "BIN", description: "Returns a number as a string of binary digits." }
+  - { name: "BIN_TO_UUID", description: "Converts a 16-byte binary UUID to its text form, optionally undoing the swapped time parts." }
+  - { name: "BIT_AND", description: "Returns the bitwise AND of the values of a group." }
+  - { name: "BIT_COUNT", description: "Returns the number of bits set to 1 in a number." }
+  - { name: "BIT_LENGTH", description: "Returns the length of a string in bits." }
+  - { name: "BIT_OR", description: "Returns the bitwise OR of the values of a group." }
+  - { name: "BIT_XOR", description: "Returns the bitwise XOR of the values of a group." }
+  - { name: "BUFFER", description: "Returns the area within a given distance of a geometry." }
+  - { name: "CEIL", description: "Rounds a number up to the next integer." }
+  - { name: "CEILING", description: "Rounds a number up to the next integer." }
+  - { name: "CENTROID", description: "Returns the centroid of a geometry." }
+  - { name: "CHARACTER_LENGTH", description: "Returns the number of characters of a string." }
+  - { name: "CHARSET", description: "Returns the character set of a string value." }
+  - { name: "CHAR_LENGTH", description: "Returns the number of characters of a string." }
+  - { name: "COALESCE", description: "Returns the first argument that is not NULL." }
+  - { name: "COERCIBILITY", description: "Returns the collation coercibility of a string value (lower wins in comparisons)." }
+  - { name: "COLLATION", description: "Returns the collation of a string value." }
+  - { name: "COMPRESS", description: "Compresses a string with zlib." }
+  - { name: "CONCAT", description: "Joins its arguments into one string; NULL when any argument is NULL." }
+  - { name: "CONCAT_WS", description: "Joins its arguments with a separator given as the first argument, skipping NULL values." }
+  - { name: "CONNECTION_ID", description: "Returns the identifier of the current connection (thread)." }
+  - { name: "CONTAINS", description: "Tells whether the first geometry contains the second." }
+  - { name: "CONV", description: "Converts a number between two bases." }
+  - { name: "CONVERT_TZ", description: "Converts a datetime from one time zone to another." }
+  - { name: "CONVEXHULL", description: "Returns the convex hull of a geometry." }
+  - { name: "COS", description: "Returns the cosine of an angle in radians." }
+  - { name: "COT", description: "Returns the cotangent of an angle in radians." }
+  - { name: "COUNT", description: "Counts the rows of a group, or the non-NULL (or distinct) values of an expression." }
+  - { name: "CRC32", description: "Returns the CRC32 checksum of a string." }
+  - { name: "CROSSES", description: "Tells whether two geometries cross each other." }
+  - { name: "CUME_DIST", description: "Returns the cumulative distribution of the current row in its partition." }
+  - { name: "CURDATE", description: "Returns the current date." }
+  - { name: "CURRENT_ROLE", description: "Returns the roles active in the current session." }
+  - { name: "CURTIME", description: "Returns the current time, with optional fractional seconds." }
+  - { name: "DATABASE", description: "Returns the name of the default database." }
+  - { name: "DATE", description: "Returns the date part of a date or datetime value." }
+  - { name: "DATEDIFF", description: "Returns the number of days between two dates." }
+  - { name: "DATE_FORMAT", description: "Formats a date with %-specifiers." }
+  - { name: "DAY", description: "Returns the day of the month of a date." }
+  - { name: "DAYNAME", description: "Returns the weekday name of a date." }
+  - { name: "DAYOFMONTH", description: "Returns the day of the month of a date." }
+  - { name: "DAYOFWEEK", description: "Returns the weekday index of a date (1 = Sunday)." }
+  - { name: "DAYOFYEAR", description: "Returns the day of the year of a date." }
+  - { name: "DECODE", description: "Decrypts a string encrypted with ENCODE and a password (removed in MySQL 8.0)." }
+  - { name: "DEGREES", description: "Converts radians to degrees." }
+  - { name: "DENSE_RANK", description: "Returns the rank of the current row in its partition without gaps between peer groups." }
+  - { name: "DES_DECRYPT", description: "Decrypts a string encrypted with Triple-DES (removed in MySQL 8.0)." }
+  - { name: "DES_ENCRYPT", description: "Encrypts a string with Triple-DES (removed in MySQL 8.0)." }
+  - { name: "DIMENSION", description: "Returns the dimension of a geometry (0 for points, 1 for lines, 2 for areas)." }
+  - { name: "DISJOINT", description: "Tells whether two geometries have no point in common." }
+  - { name: "DISTANCE", description: "Returns the distance between two geometries." }
+  - { name: "ELT", description: "Returns the N-th string of its argument list." }
+  - { name: "ENCODE", description: "Encrypts a string with a password, weakly (removed in MySQL 8.0)." }
+  - { name: "ENCRYPT", description: "Encrypts a string with the Unix crypt() system call (removed in MySQL 8.0)." }
+  - { name: "ENDPOINT", description: "Returns the last point of a linestring." }
+  - { name: "ENVELOPE", description: "Returns the minimum bounding rectangle of a geometry." }
+  - { name: "EQUALS", description: "Tells whether two geometries are spatially equal." }
+  - { name: "ETAG", description: "Returns a hash of its arguments, used as an entity tag (for example by JSON duality views)." }
+  - { name: "EXP", description: "Returns e raised to the given power." }
+  - { name: "EXPORT_SET", description: "Returns a string with an on or off string for every bit of a number." }
+  - { name: "EXTERIORRING", description: "Returns the exterior ring of a polygon as a linestring." }
+  - { name: "EXTRACTVALUE", description: "Returns the text of the XML nodes an XPath expression selects." }
+  - { name: "FIELD", description: "Returns the 1-based index of the first argument in the list of the other arguments, or 0." }
+  - { name: "FIND_IN_SET", description: "Returns the 1-based position of a string in a comma-separated list, or 0." }
+  - { name: "FIRST_VALUE", description: "Returns the value of the expression for the first row of the window frame." }
+  - { name: "FLOOR", description: "Rounds a number down to the next integer." }
+  - { name: "FORMAT", description: "Formats a number with thousands separators and the given decimals, optionally for a locale." }
+  - { name: "FORMAT_BYTES", description: "Formats a byte count with a unit such as KiB or MiB." }
+  - { name: "FORMAT_PICO_TIME", description: "Formats a duration in picoseconds with a unit such as ms or s." }
+  - { name: "FOUND_ROWS", description: "Returns the row count the last SELECT with SQL_CALC_FOUND_ROWS would have had without LIMIT." }
+  - { name: "FROM_BASE64", description: "Decodes a Base64 string." }
+  - { name: "FROM_DAYS", description: "Converts a day number (days since year 0) to a date." }
+  - { name: "FROM_UNIXTIME", description: "Converts a Unix timestamp to a datetime, optionally formatted." }
+  - { name: "FROM_VECTOR", description: "Returns a VECTOR value as its text form (same as VECTOR_TO_STRING)." }
+  - { name: "GEOMCOLLECTION", description: "Builds a geometry collection from geometries." }
+  - { name: "GEOMCOLLFROMTEXT", description: "Builds a geometry collection from well-known text." }
+  - { name: "GEOMCOLLFROMWKB", description: "Builds a geometry collection from well-known binary." }
+  - { name: "GEOMETRYCOLLECTION", description: "Builds a geometry collection from geometries." }
+  - { name: "GEOMETRYCOLLECTIONFROMTEXT", description: "Builds a geometry collection from well-known text." }
+  - { name: "GEOMETRYCOLLECTIONFROMWKB", description: "Builds a geometry collection from well-known binary." }
+  - { name: "GEOMETRYFROMTEXT", description: "Builds a geometry from well-known text, with an optional SRID." }
+  - { name: "GEOMETRYFROMWKB", description: "Builds a geometry from well-known binary, with an optional SRID." }
+  - { name: "GEOMETRYN", description: "Returns the N-th geometry of a geometry collection." }
+  - { name: "GEOMETRYTYPE", description: "Returns the type name of a geometry." }
+  - { name: "GEOMFROMTEXT", description: "Builds a geometry from well-known text, with an optional SRID." }
+  - { name: "GEOMFROMWKB", description: "Builds a geometry from well-known binary, with an optional SRID." }
+  - { name: "GET_LOCK", description: "Acquires a named user lock, waiting up to a timeout; returns 1 on success." }
+  - { name: "GLENGTH", description: "Returns the length of a linestring or multilinestring." }
+  - { name: "GREATEST", description: "Returns the largest of its arguments." }
+  - { name: "GROUPING", description: "Tells whether a GROUP BY column is aggregated in a WITH ROLLUP super-aggregate row." }
+  - { name: "GTID_SUBSET", description: "Tells whether all GTIDs of one set are also in another." }
+  - { name: "GTID_SUBTRACT", description: "Returns the GTIDs of one set that are not in another." }
+  - { name: "HEX", description: "Returns a number or string as hexadecimal digits." }
+  - { name: "HOUR", description: "Returns the hour of a time." }
+  - { name: "ICU_VERSION", description: "Returns the version of the ICU library used for regular expressions." }
+  - { name: "IF", description: "Returns the second argument when the condition is true, else the third." }
+  - { name: "IFNULL", description: "Returns the first argument if it is not NULL, else the second." }
+  - { name: "INET6_ATON", description: "Converts an IPv4 or IPv6 address to its binary form." }
+  - { name: "INET6_NTOA", description: "Converts a binary IPv4 or IPv6 address to its text form." }
+  - { name: "INET_ATON", description: "Converts an IPv4 address to a number." }
+  - { name: "INET_NTOA", description: "Converts a number to an IPv4 address." }
+  - { name: "INSERT", description: "Replaces a number of characters at a position of a string with another string." }
+  - { name: "INSTR", description: "Returns the 1-based position of the first occurrence of a substring, or 0." }
+  - { name: "INTERIORRINGN", description: "Returns the N-th interior ring of a polygon." }
+  - { name: "INTERSECTS", description: "Tells whether two geometries have any point in common." }
+  - { name: "ISCLOSED", description: "Tells whether the start and end points of a linestring are the same." }
+  - { name: "ISEMPTY", description: "Tells whether a geometry is empty." }
+  - { name: "ISNULL", description: "Returns 1 when the argument is NULL, else 0." }
+  - { name: "ISSIMPLE", description: "Tells whether a geometry has no anomalous points such as self-intersections." }
+  - { name: "IS_FREE_LOCK", description: "Tells whether a named user lock is free." }
+  - { name: "IS_IPV4", description: "Tells whether a string is a valid IPv4 address." }
+  - { name: "IS_IPV4_COMPAT", description: "Tells whether a binary IPv6 address is an IPv4-compatible address." }
+  - { name: "IS_IPV4_MAPPED", description: "Tells whether a binary IPv6 address is an IPv4-mapped address." }
+  - { name: "IS_IPV6", description: "Tells whether a string is a valid IPv6 address." }
+  - { name: "IS_USED_LOCK", description: "Returns the connection identifier holding a named user lock, or NULL." }
+  - { name: "IS_UUID", description: "Tells whether a string is a valid UUID." }
+  - { name: "JSON_ARRAY", description: "Builds a JSON array from its arguments." }
+  - { name: "JSON_ARRAYAGG", description: "Aggregates the values of a group into a JSON array." }
+  - { name: "JSON_ARRAY_APPEND", description: "Appends values to the JSON arrays at the given paths." }
+  - { name: "JSON_ARRAY_INSERT", description: "Inserts values into JSON arrays at the given paths." }
+  - { name: "JSON_CONTAINS", description: "Tells whether a JSON document contains a candidate value, optionally at a path." }
+  - { name: "JSON_CONTAINS_PATH", description: "Tells whether a JSON document has data at one or all of the given paths." }
+  - { name: "JSON_DEPTH", description: "Returns the maximum nesting depth of a JSON document." }
+  - { name: "JSON_EXTRACT", description: "Returns the data at the given paths of a JSON document." }
+  - { name: "JSON_INSERT", description: "Inserts values at JSON paths that do not exist yet." }
+  - { name: "JSON_KEYS", description: "Returns the keys of a JSON object as a JSON array, optionally at a path." }
+  - { name: "JSON_LENGTH", description: "Returns the number of elements of a JSON document, optionally at a path." }
+  - { name: "JSON_MERGE", description: "Merges JSON documents, keeping duplicate keys as arrays (deprecated name of JSON_MERGE_PRESERVE)." }
+  - { name: "JSON_MERGE_PATCH", description: "Merges JSON documents as an RFC 7396 merge patch (later values replace earlier ones)." }
+  - { name: "JSON_MERGE_PRESERVE", description: "Merges JSON documents, combining the values of duplicate keys into arrays." }
+  - { name: "JSON_OBJECT", description: "Builds a JSON object from key / value pairs." }
+  - { name: "JSON_OBJECTAGG", description: "Aggregates key / value pairs of a group into a JSON object." }
+  - { name: "JSON_OVERLAPS", description: "Tells whether two JSON documents have any key / value pair or array element in common." }
+  - { name: "JSON_PRETTY", description: "Returns a JSON document formatted with line breaks and indentation." }
+  - { name: "JSON_QUOTE", description: "Returns a string as a quoted JSON string value." }
+  - { name: "JSON_REMOVE", description: "Removes the data at the given paths of a JSON document." }
+  - { name: "JSON_REPLACE", description: "Replaces values at JSON paths that already exist." }
+  - { name: "JSON_SCHEMA_VALID", description: "Tells whether a JSON document is valid against a JSON schema." }
+  - { name: "JSON_SCHEMA_VALIDATION_REPORT", description: "Returns a JSON report on whether a document is valid against a JSON schema, and why not." }
+  - { name: "JSON_SEARCH", description: "Returns the path of one or all occurrences of a string in a JSON document." }
+  - { name: "JSON_SET", description: "Sets values at JSON paths, creating or replacing them." }
+  - { name: "JSON_STORAGE_FREE", description: "Returns the space freed in a JSON column value by partial in-place updates." }
+  - { name: "JSON_STORAGE_SIZE", description: "Returns the number of bytes a JSON value takes in storage." }
+  - { name: "JSON_TYPE", description: "Returns the type of a JSON value (OBJECT, ARRAY, INTEGER, STRING, ...)." }
+  - { name: "JSON_UNQUOTE", description: "Returns the unquoted string of a JSON string value." }
+  - { name: "JSON_VALID", description: "Tells whether a value is valid JSON." }
+  - { name: "LAG", description: "Returns the value of the expression for a row a given offset before the current one in its partition." }
+  - { name: "LAST_DAY", description: "Returns the last day of the month of a date." }
+  - { name: "LAST_INSERT_ID", description: "Returns the first AUTO_INCREMENT value generated by the last INSERT, or sets the value it returns next." }
+  - { name: "LAST_VALUE", description: "Returns the value of the expression for the last row of the window frame." }
+  - { name: "LCASE", description: "Converts a string to lower case." }
+  - { name: "LEAD", description: "Returns the value of the expression for a row a given offset after the current one in its partition." }
+  - { name: "LEAST", description: "Returns the smallest of its arguments." }
+  - { name: "LEFT", description: "Returns the given number of characters from the start of a string." }
+  - { name: "LENGTH", description: "Returns the length of a string in bytes." }
+  - { name: "LINEFROMTEXT", description: "Builds a linestring from well-known text." }
+  - { name: "LINEFROMWKB", description: "Builds a linestring from well-known binary." }
+  - { name: "LINESTRING", description: "Builds a linestring from points." }
+  - { name: "LINESTRINGFROMTEXT", description: "Builds a linestring from well-known text." }
+  - { name: "LINESTRINGFROMWKB", description: "Builds a linestring from well-known binary." }
+  - { name: "LN", description: "Returns the natural logarithm of a number." }
+  - { name: "LOAD_FILE", description: "Reads a file on the server host and returns its content as a string." }
+  - { name: "LOCATE", description: "Returns the 1-based position of a substring in a string, optionally from a start position, or 0." }
+  - { name: "LOG", description: "Returns the natural logarithm of a number, or the logarithm to a given base." }
+  - { name: "LOG10", description: "Returns the base-10 logarithm of a number." }
+  - { name: "LOG2", description: "Returns the base-2 logarithm of a number." }
+  - { name: "LOWER", description: "Converts a string to lower case." }
+  - { name: "LPAD", description: "Pads a string on the left to a length with the given characters." }
+  - { name: "LTRIM", description: "Removes leading spaces from a string." }
+  - { name: "MAKEDATE", description: "Builds a date from a year and a day of the year." }
+  - { name: "MAKETIME", description: "Builds a time from hour, minute and second." }
+  - { name: "MAKE_SET", description: "Returns a comma-separated list of the strings whose bits are set in a number." }
+  - { name: "MASTER_POS_WAIT", description: "Waits until a replica has applied events up to a binary log position of the source." }
+  - { name: "MAX", description: "Returns the largest value of a group." }
+  - { name: "MBRCONTAINS", description: "Tells whether, for the minimum bounding rectangles of two geometries, the first contains the second." }
+  - { name: "MBRCOVEREDBY", description: "Tells whether, for the minimum bounding rectangles of two geometries, the first is covered by the second." }
+  - { name: "MBRCOVERS", description: "Tells whether, for the minimum bounding rectangles of two geometries, the first covers the second." }
+  - { name: "MBRDISJOINT", description: "Tells whether, for the minimum bounding rectangles of two geometries, they are disjoint." }
+  - { name: "MBREQUAL", description: "Tells whether, for the minimum bounding rectangles of two geometries, they are equal." }
+  - { name: "MBREQUALS", description: "Tells whether, for the minimum bounding rectangles of two geometries, they are equal." }
+  - { name: "MBRINTERSECTS", description: "Tells whether, for the minimum bounding rectangles of two geometries, they intersect." }
+  - { name: "MBROVERLAPS", description: "Tells whether, for the minimum bounding rectangles of two geometries, they overlap." }
+  - { name: "MBRTOUCHES", description: "Tells whether, for the minimum bounding rectangles of two geometries, they touch." }
+  - { name: "MBRWITHIN", description: "Tells whether, for the minimum bounding rectangles of two geometries, the first lies within the second." }
+  - { name: "MD5", description: "Returns the MD5 hash of a string as 32 hexadecimal digits." }
+  - { name: "MICROSECOND", description: "Returns the microseconds of a time or datetime." }
+  - { name: "MID", description: "Returns part of a string from a position and length (same as SUBSTRING)." }
+  - { name: "MIN", description: "Returns the smallest value of a group." }
+  - { name: "MINUTE", description: "Returns the minute of a time." }
+  - { name: "MLINEFROMTEXT", description: "Builds a multilinestring from well-known text." }
+  - { name: "MLINEFROMWKB", description: "Builds a multilinestring from well-known binary." }
+  - { name: "MOD", description: "Returns the remainder of dividing the first number by the second." }
+  - { name: "MONTH", description: "Returns the month of a date." }
+  - { name: "MONTHNAME", description: "Returns the month name of a date." }
+  - { name: "MPOINTFROMTEXT", description: "Builds a multipoint from well-known text." }
+  - { name: "MPOINTFROMWKB", description: "Builds a multipoint from well-known binary." }
+  - { name: "MPOLYFROMTEXT", description: "Builds a multipolygon from well-known text." }
+  - { name: "MPOLYFROMWKB", description: "Builds a multipolygon from well-known binary." }
+  - { name: "MULTILINESTRING", description: "Builds a multilinestring from linestrings." }
+  - { name: "MULTILINESTRINGFROMTEXT", description: "Builds a multilinestring from well-known text." }
+  - { name: "MULTILINESTRINGFROMWKB", description: "Builds a multilinestring from well-known binary." }
+  - { name: "MULTIPOINT", description: "Builds a multipoint from points." }
+  - { name: "MULTIPOINTFROMTEXT", description: "Builds a multipoint from well-known text." }
+  - { name: "MULTIPOINTFROMWKB", description: "Builds a multipoint from well-known binary." }
+  - { name: "MULTIPOLYGON", description: "Builds a multipolygon from polygons." }
+  - { name: "MULTIPOLYGONFROMTEXT", description: "Builds a multipolygon from well-known text." }
+  - { name: "MULTIPOLYGONFROMWKB", description: "Builds a multipolygon from well-known binary." }
+  - { name: "NAME_CONST", description: "Returns a value with the given column name (used in statements written to the binary log)." }
+  - { name: "NOW", description: "Returns the date and time the statement started, with optional fractional seconds." }
+  - { name: "NTH_VALUE", description: "Returns the value of the expression for the N-th row of the window frame." }
+  - { name: "NTILE", description: "Splits the partition into the given number of groups and returns the group number of the current row." }
+  - { name: "NULLIF", description: "Returns NULL when both arguments are equal, else the first argument." }
+  - { name: "NUMGEOMETRIES", description: "Returns the number of geometries in a geometry collection." }
+  - { name: "NUMINTERIORRINGS", description: "Returns the number of interior rings of a polygon." }
+  - { name: "NUMPOINTS", description: "Returns the number of points of a linestring." }
+  - { name: "OCT", description: "Returns a number as a string of octal digits." }
+  - { name: "OCTET_LENGTH", description: "Returns the length of a string in bytes." }
+  - { name: "OLD_PASSWORD", description: "Returns the pre-4.1 password hash of a string (removed in MySQL 5.7)." }
+  - { name: "ORD", description: "Returns the code of the first character of a string, combining the bytes of a multibyte character." }
+  - { name: "OVERLAPS", description: "Tells whether two geometries of the same dimension overlap." }
+  - { name: "PASSWORD", description: "Returns the password hash of a string (removed in MySQL 8.0)." }
+  - { name: "PERCENT_RANK", description: "Returns the relative rank of the current row in its partition, between 0 and 1." }
+  - { name: "PERIOD_ADD", description: "Adds a number of months to a period written as YYMM or YYYYMM." }
+  - { name: "PERIOD_DIFF", description: "Returns the number of months between two periods written as YYMM or YYYYMM." }
+  - { name: "PI", description: "Returns the number pi." }
+  - { name: "POINT", description: "Builds a point from X and Y coordinates." }
+  - { name: "POINTFROMTEXT", description: "Builds a point from well-known text." }
+  - { name: "POINTFROMWKB", description: "Builds a point from well-known binary." }
+  - { name: "POINTN", description: "Returns the N-th point of a linestring." }
+  - { name: "POLYFROMTEXT", description: "Builds a polygon from well-known text." }
+  - { name: "POLYFROMWKB", description: "Builds a polygon from well-known binary." }
+  - { name: "POLYGON", description: "Builds a polygon from linestring rings." }
+  - { name: "POLYGONFROMTEXT", description: "Builds a polygon from well-known text." }
+  - { name: "POLYGONFROMWKB", description: "Builds a polygon from well-known binary." }
+  - { name: "POW", description: "Returns a number raised to a power." }
+  - { name: "POWER", description: "Returns a number raised to a power." }
+  - { name: "PS_CURRENT_THREAD_ID", description: "Returns the Performance Schema thread identifier of the current connection." }
+  - { name: "PS_THREAD_ID", description: "Returns the Performance Schema thread identifier of a connection." }
+  - { name: "QUARTER", description: "Returns the quarter of the year of a date." }
+  - { name: "QUOTE", description: "Returns a string quoted as an SQL string literal, or the word NULL." }
+  - { name: "RADIANS", description: "Converts degrees to radians." }
+  - { name: "RAND", description: "Returns a pseudo-random float from 0 to 1, optionally from a seed." }
+  - { name: "RANDOM_BYTES", description: "Returns the given number of random bytes from the SSL library's generator." }
+  - { name: "RANK", description: "Returns the rank of the current row in its partition, with gaps after peer groups." }
+  - { name: "REGEXP_INSTR", description: "Returns the position of a regular expression match in a string." }
+  - { name: "REGEXP_LIKE", description: "Tells whether a string matches a regular expression." }
+  - { name: "REGEXP_REPLACE", description: "Replaces matches of a regular expression in a string." }
+  - { name: "REGEXP_SUBSTR", description: "Returns the text of a regular expression match in a string." }
+  - { name: "RELEASE_ALL_LOCKS", description: "Releases all named user locks of the session and returns their number." }
+  - { name: "RELEASE_LOCK", description: "Releases a named user lock." }
+  - { name: "REPEAT", description: "Repeats a string the given number of times." }
+  - { name: "REPLACE", description: "Replaces every occurrence of a substring with another string." }
+  - { name: "REVERSE", description: "Returns a string with its characters in reverse order." }
+  - { name: "RIGHT", description: "Returns the given number of characters from the end of a string." }
+  - { name: "ROLES_GRAPHML", description: "Returns the role grants of the server as a GraphML document." }
+  - { name: "ROUND", description: "Rounds a number to the given number of decimal places (0 by default)." }
+  - { name: "ROW_COUNT", description: "Returns the number of rows the previous statement changed, inserted or deleted." }
+  - { name: "ROW_NUMBER", description: "Returns the number of the current row in its partition, starting at 1." }
+  - { name: "RPAD", description: "Pads a string on the right to a length with the given characters." }
+  - { name: "RTRIM", description: "Removes trailing spaces from a string." }
+  - { name: "SCHEMA", description: "Returns the name of the default database (same as DATABASE)." }
+  - { name: "SECOND", description: "Returns the second of a time." }
+  - { name: "SEC_TO_TIME", description: "Converts a number of seconds to a time." }
+  - { name: "SESSION_USER", description: "Returns the user name and host the client connected as." }
+  - { name: "SHA", description: "Returns the SHA-1 hash of a string as 40 hexadecimal digits." }
+  - { name: "SHA1", description: "Returns the SHA-1 hash of a string as 40 hexadecimal digits." }
+  - { name: "SHA2", description: "Returns a SHA-2 hash of a string (224, 256, 384 or 512 bits) as hexadecimal digits." }
+  - { name: "SIGN", description: "Returns -1, 0 or 1 for a negative, zero or positive number." }
+  - { name: "SIN", description: "Returns the sine of an angle in radians." }
+  - { name: "SLEEP", description: "Pauses for the given number of seconds and returns 0." }
+  - { name: "SOUNDEX", description: "Returns the Soundex code of a string." }
+  - { name: "SOURCE_POS_WAIT", description: "Waits until a replica has applied events up to a binary log position of the source." }
+  - { name: "SPACE", description: "Returns a string of the given number of spaces." }
+  - { name: "SQRT", description: "Returns the square root of a number." }
+  - { name: "SRID", description: "Returns, or with a second argument sets, the spatial reference system of a geometry." }
+  - { name: "STARTPOINT", description: "Returns the first point of a linestring." }
+  - { name: "STATEMENT_DIGEST", description: "Returns the hash of the normalized form of a statement." }
+  - { name: "STATEMENT_DIGEST_TEXT", description: "Returns the normalized form of a statement, with literals replaced by placeholders." }
+  - { name: "STD", description: "Returns the population standard deviation of the values of a group." }
+  - { name: "STDDEV", description: "Returns the population standard deviation of the values of a group." }
+  - { name: "STDDEV_POP", description: "Returns the population standard deviation of the values of a group." }
+  - { name: "STDDEV_SAMP", description: "Returns the sample standard deviation of the values of a group." }
+  - { name: "STRCMP", description: "Compares two strings and returns -1, 0 or 1." }
+  - { name: "STRING_TO_VECTOR", description: "Converts a text list of numbers such as '[1, 2]' to a VECTOR value." }
+  - { name: "STR_TO_DATE", description: "Parses a string into a date or time with %-specifiers." }
+  - { name: "ST_AREA", description: "Returns the area of a polygon or multipolygon." }
+  - { name: "ST_ASBINARY", description: "Returns a geometry in well-known binary (WKB) form." }
+  - { name: "ST_ASGEOJSON", description: "Returns a geometry as a GeoJSON document." }
+  - { name: "ST_ASTEXT", description: "Returns a geometry in well-known text (WKT) form." }
+  - { name: "ST_ASWKB", description: "Returns a geometry in well-known binary (WKB) form." }
+  - { name: "ST_ASWKT", description: "Returns a geometry in well-known text (WKT) form." }
+  - { name: "ST_BUFFER", description: "Returns the area within a given distance of a geometry." }
+  - { name: "ST_BUFFER_STRATEGY", description: "Builds a strategy value (end, join or point style) for ST_BUFFER." }
+  - { name: "ST_CENTROID", description: "Returns the centroid of a geometry." }
+  - { name: "ST_COLLECT", description: "Aggregates the geometries of a group into a collection." }
+  - { name: "ST_CONTAINS", description: "Tells whether the first geometry contains the second." }
+  - { name: "ST_CONVEXHULL", description: "Returns the convex hull of a geometry." }
+  - { name: "ST_CROSSES", description: "Tells whether two geometries cross each other." }
+  - { name: "ST_DIFFERENCE", description: "Returns the part of the first geometry that is not in the second." }
+  - { name: "ST_DIMENSION", description: "Returns the dimension of a geometry (0 for points, 1 for lines, 2 for areas)." }
+  - { name: "ST_DISJOINT", description: "Tells whether two geometries have no point in common." }
+  - { name: "ST_DISTANCE", description: "Returns the distance between two geometries." }
+  - { name: "ST_DISTANCE_SPHERE", description: "Returns the shortest distance on a sphere between two points or multipoints, in meters." }
+  - { name: "ST_ENDPOINT", description: "Returns the last point of a linestring." }
+  - { name: "ST_ENVELOPE", description: "Returns the minimum bounding rectangle of a geometry." }
+  - { name: "ST_EQUALS", description: "Tells whether two geometries are spatially equal." }
+  - { name: "ST_EXTERIORRING", description: "Returns the exterior ring of a polygon as a linestring." }
+  - { name: "ST_FRECHETDISTANCE", description: "Returns the discrete Frechet distance between two geometries." }
+  - { name: "ST_GEOHASH", description: "Returns the geohash string of a point, with the given length." }
+  - { name: "ST_GEOMCOLLFROMTEXT", description: "Builds a geometry collection from well-known text." }
+  - { name: "ST_GEOMCOLLFROMTXT", description: "Builds a geometry collection from well-known text." }
+  - { name: "ST_GEOMCOLLFROMWKB", description: "Builds a geometry collection from well-known binary." }
+  - { name: "ST_GEOMETRYCOLLECTIONFROMTEXT", description: "Builds a geometry collection from well-known text." }
+  - { name: "ST_GEOMETRYCOLLECTIONFROMWKB", description: "Builds a geometry collection from well-known binary." }
+  - { name: "ST_GEOMETRYFROMTEXT", description: "Builds a geometry from well-known text, with an optional SRID." }
+  - { name: "ST_GEOMETRYFROMWKB", description: "Builds a geometry from well-known binary, with an optional SRID." }
+  - { name: "ST_GEOMETRYN", description: "Returns the N-th geometry of a geometry collection." }
+  - { name: "ST_GEOMETRYTYPE", description: "Returns the type name of a geometry." }
+  - { name: "ST_GEOMFROMGEOJSON", description: "Builds a geometry from a GeoJSON document." }
+  - { name: "ST_GEOMFROMTEXT", description: "Builds a geometry from well-known text, with an optional SRID." }
+  - { name: "ST_GEOMFROMWKB", description: "Builds a geometry from well-known binary, with an optional SRID." }
+  - { name: "ST_HAUSDORFFDISTANCE", description: "Returns the discrete Hausdorff distance between two geometries." }
+  - { name: "ST_INTERIORRINGN", description: "Returns the N-th interior ring of a polygon." }
+  - { name: "ST_INTERSECTION", description: "Returns the part two geometries have in common." }
+  - { name: "ST_INTERSECTS", description: "Tells whether two geometries have any point in common." }
+  - { name: "ST_ISCLOSED", description: "Tells whether the start and end points of a linestring are the same." }
+  - { name: "ST_ISEMPTY", description: "Tells whether a geometry is empty." }
+  - { name: "ST_ISSIMPLE", description: "Tells whether a geometry has no anomalous points such as self-intersections." }
+  - { name: "ST_ISVALID", description: "Tells whether a geometry is valid by the OGC rules." }
+  - { name: "ST_LATFROMGEOHASH", description: "Returns the latitude of a geohash." }
+  - { name: "ST_LATITUDE", description: "Returns, or with a second argument sets, the latitude of a point in a geographic SRS." }
+  - { name: "ST_LENGTH", description: "Returns the length of a linestring or multilinestring." }
+  - { name: "ST_LINEFROMTEXT", description: "Builds a linestring from well-known text." }
+  - { name: "ST_LINEFROMWKB", description: "Builds a linestring from well-known binary." }
+  - { name: "ST_LINEINTERPOLATEPOINT", description: "Returns the point at a fraction of a linestring's length." }
+  - { name: "ST_LINEINTERPOLATEPOINTS", description: "Returns the points at each multiple of a fraction of a linestring's length." }
+  - { name: "ST_LINESTRINGFROMTEXT", description: "Builds a linestring from well-known text." }
+  - { name: "ST_LINESTRINGFROMWKB", description: "Builds a linestring from well-known binary." }
+  - { name: "ST_LONGFROMGEOHASH", description: "Returns the longitude of a geohash." }
+  - { name: "ST_LONGITUDE", description: "Returns, or with a second argument sets, the longitude of a point in a geographic SRS." }
+  - { name: "ST_MAKEENVELOPE", description: "Returns the rectangle spanned by two points." }
+  - { name: "ST_MLINEFROMTEXT", description: "Builds a multilinestring from well-known text." }
+  - { name: "ST_MLINEFROMWKB", description: "Builds a multilinestring from well-known binary." }
+  - { name: "ST_MPOINTFROMTEXT", description: "Builds a multipoint from well-known text." }
+  - { name: "ST_MPOINTFROMWKB", description: "Builds a multipoint from well-known binary." }
+  - { name: "ST_MPOLYFROMTEXT", description: "Builds a multipolygon from well-known text." }
+  - { name: "ST_MPOLYFROMWKB", description: "Builds a multipolygon from well-known binary." }
+  - { name: "ST_MULTILINESTRINGFROMTEXT", description: "Builds a multilinestring from well-known text." }
+  - { name: "ST_MULTILINESTRINGFROMWKB", description: "Builds a multilinestring from well-known binary." }
+  - { name: "ST_MULTIPOINTFROMTEXT", description: "Builds a multipoint from well-known text." }
+  - { name: "ST_MULTIPOINTFROMWKB", description: "Builds a multipoint from well-known binary." }
+  - { name: "ST_MULTIPOLYGONFROMTEXT", description: "Builds a multipolygon from well-known text." }
+  - { name: "ST_MULTIPOLYGONFROMWKB", description: "Builds a multipolygon from well-known binary." }
+  - { name: "ST_NUMGEOMETRIES", description: "Returns the number of geometries in a geometry collection." }
+  - { name: "ST_NUMINTERIORRING", description: "Returns the number of interior rings of a polygon." }
+  - { name: "ST_NUMINTERIORRINGS", description: "Returns the number of interior rings of a polygon." }
+  - { name: "ST_NUMPOINTS", description: "Returns the number of points of a linestring." }
+  - { name: "ST_OVERLAPS", description: "Tells whether two geometries of the same dimension overlap." }
+  - { name: "ST_POINTATDISTANCE", description: "Returns the point at a given distance along a linestring." }
+  - { name: "ST_POINTFROMGEOHASH", description: "Builds a point from a geohash." }
+  - { name: "ST_POINTFROMTEXT", description: "Builds a point from well-known text." }
+  - { name: "ST_POINTFROMWKB", description: "Builds a point from well-known binary." }
+  - { name: "ST_POINTN", description: "Returns the N-th point of a linestring." }
+  - { name: "ST_POLYFROMTEXT", description: "Builds a polygon from well-known text." }
+  - { name: "ST_POLYFROMWKB", description: "Builds a polygon from well-known binary." }
+  - { name: "ST_POLYGONFROMTEXT", description: "Builds a polygon from well-known text." }
+  - { name: "ST_POLYGONFROMWKB", description: "Builds a polygon from well-known binary." }
+  - { name: "ST_SIMPLIFY", description: "Simplifies a geometry with the Douglas-Peucker algorithm and a tolerance." }
+  - { name: "ST_SRID", description: "Returns, or with a second argument sets, the spatial reference system of a geometry." }
+  - { name: "ST_STARTPOINT", description: "Returns the first point of a linestring." }
+  - { name: "ST_SWAPXY", description: "Returns a geometry with its X and Y coordinates swapped." }
+  - { name: "ST_SYMDIFFERENCE", description: "Returns the parts of two geometries that are in only one of them." }
+  - { name: "ST_TOUCHES", description: "Tells whether two geometries touch at their boundaries while their interiors do not meet." }
+  - { name: "ST_TRANSFORM", description: "Converts a geometry to another spatial reference system." }
+  - { name: "ST_UNION", description: "Returns the union of two geometries." }
+  - { name: "ST_VALIDATE", description: "Returns the geometry if it is valid, else NULL." }
+  - { name: "ST_WITHIN", description: "Tells whether the first geometry lies within the second." }
+  - { name: "ST_X", description: "Returns, or with a second argument sets, the X coordinate of a point." }
+  - { name: "ST_Y", description: "Returns, or with a second argument sets, the Y coordinate of a point." }
+  - { name: "SUBSTRING_INDEX", description: "Returns the part of a string before (or after, for a negative count) the N-th occurrence of a delimiter." }
+  - { name: "SUBTIME", description: "Subtracts a time from a time or datetime value." }
+  - { name: "SUM", description: "Returns the sum of the non-NULL values of a group." }
+  - { name: "SYSDATE", description: "Returns the date and time at the moment the function runs (unlike NOW, which is fixed per statement)." }
+  - { name: "SYSTEM_USER", description: "Returns the user name and host the client connected as." }
+  - { name: "TAN", description: "Returns the tangent of an angle in radians." }
+  - { name: "TIME", description: "Returns the time part of a time or datetime value." }
+  - { name: "TIMEDIFF", description: "Returns the difference between two time or datetime values as a time." }
+  - { name: "TIMESTAMP", description: "Returns a datetime from a date, optionally adding a time." }
+  - { name: "TIME_FORMAT", description: "Formats a time with %-specifiers." }
+  - { name: "TIME_TO_SEC", description: "Converts a time to a number of seconds." }
+  - { name: "TOUCHES", description: "Tells whether two geometries touch at their boundaries while their interiors do not meet." }
+  - { name: "TO_BASE64", description: "Encodes a string as Base64." }
+  - { name: "TO_DAYS", description: "Returns the day number of a date (days since year 0)." }
+  - { name: "TO_SECONDS", description: "Returns the number of seconds since year 0 of a date or datetime." }
+  - { name: "TO_VECTOR", description: "Converts a text list of numbers to a VECTOR value (same as STRING_TO_VECTOR)." }
+  - { name: "TRUNCATE", description: "Truncates a number to the given number of decimal places." }
+  - { name: "UCASE", description: "Converts a string to upper case." }
+  - { name: "UNCOMPRESS", description: "Decompresses a string compressed with COMPRESS." }
+  - { name: "UNCOMPRESSED_LENGTH", description: "Returns the length a string compressed with COMPRESS has uncompressed." }
+  - { name: "UNHEX", description: "Decodes a string of hexadecimal digits into bytes." }
+  - { name: "UNIX_TIMESTAMP", description: "Returns the current time, or a given date, as seconds since 1970-01-01 00:00:00 UTC." }
+  - { name: "UPDATEXML", description: "Replaces the XML fragment an XPath expression selects with new XML." }
+  - { name: "UPPER", description: "Converts a string to upper case." }
+  - { name: "USER", description: "Returns the user name and host the client connected as." }
+  - { name: "UUID", description: "Returns a new version 1 UUID as a string." }
+  - { name: "UUID_SHORT", description: "Returns a short unique identifier as a 64-bit unsigned integer." }
+  - { name: "UUID_TO_BIN", description: "Converts a UUID string to 16 bytes, optionally swapping the time parts for better index order." }
+  - { name: "VALIDATE_PASSWORD_STRENGTH", description: "Rates the strength of a password from 0 to 100 (validate_password component)." }
+  - { name: "VARIANCE", description: "Returns the population variance of the values of a group." }
+  - { name: "VAR_POP", description: "Returns the population variance of the values of a group." }
+  - { name: "VAR_SAMP", description: "Returns the sample variance of the values of a group." }
+  - { name: "VECTOR_DIM", description: "Returns the number of dimensions of a VECTOR value." }
+  - { name: "VECTOR_TO_STRING", description: "Returns a VECTOR value as its text form." }
+  - { name: "VERSION", description: "Returns the server version." }
+  - { name: "WAIT_FOR_EXECUTED_GTID_SET", description: "Waits until the server has applied all GTIDs of a set, with an optional timeout." }
+  - { name: "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS", description: "Waits until a replica's SQL thread has applied all GTIDs of a set (removed in MySQL 8.0)." }
+  - { name: "WEEK", description: "Returns the week number of a date, with an optional mode." }
+  - { name: "WEEKDAY", description: "Returns the weekday index of a date (0 = Monday)." }
+  - { name: "WEEKOFYEAR", description: "Returns the calendar week of a date (1 to 53)." }
+  - { name: "WITHIN", description: "Tells whether the first geometry lies within the second." }
+  - { name: "X", description: "Returns, or with a second argument sets, the X coordinate of a point." }
+  - { name: "Y", description: "Returns, or with a second argument sets, the Y coordinate of a point." }
+  - { name: "YEAR", description: "Returns the year of a date." }
+  - { name: "YEARWEEK", description: "Returns the year and week number of a date as a YYYYWW number." }

@@ -306,8 +306,18 @@ def resolve_functions(specs: Specs, engine: str, version: str, name: str | None)
     if found is None:
         raise ShowError(f"no function list for {engine} <= {version}")
     curated = {c["name"]: c for c in specs.docs["functions"].get(engine, {}).get("functions", [])}
-    funcs = [f | {k: v for k, v in curated.get(f["name"], {}).items() if k != "name"} for f in found["functions"]
+    from .functions import forms_for, constructs_for
+
+    funcs = [f | {k: v for k, v in curated.get(f["name"], {}).items() if k not in ("name", "forms")} for f in found["functions"]
              if not name or f["name"].lower() == name.lower()]
+    funcs += [{"name": c["name"], "construct": True, "kinds": c["kinds"], "signatures": [],
+               **{k: v for k, v in c.items() if k in ("docs", "description", "notes")}}
+              for c in constructs_for(specs, engine, version) if not name or c["name"].lower() == name.lower()]
+    forms = forms_for(specs, engine, version)
+    for f in funcs:  # the forms in force at this version
+        if f["name"].upper() in forms:
+            f["forms"] = [{k: v for k, v in x.items() if k in ("text", "values", "notes")} for x in forms[f["name"].upper()]]
+    funcs.sort(key=lambda f: f["name"].upper())
     return {"kind": "functions", "engine": engine, "version": version, "data_version": found["version"],
             "exact": found["version"] == version, "complete": found["complete"], "functions": funcs}
 
@@ -504,6 +514,10 @@ def render_text(res: dict) -> str:
                                    + p["type"] + (" = ..." if p.get("optional") else "") for p in s["params"])
                     out.append(f"  {f['name']}({ps})" + (f" -> {s['returns']}" if "returns" in s else "")
                                + f"  [{', '.join(f['kinds'])}]")
+            for form in f.get("forms", []):
+                out.append(f"  {form['text']}  [{', '.join(f['kinds'])}" + (", construct" if f.get("construct") else "") + "]")
+            if len(res["functions"]) == 1:
+                out += [f"    {f[k]}" for k in ("description", "docs") if f.get(k)]
         return "\n".join(out)
     if k == "types":
         approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"

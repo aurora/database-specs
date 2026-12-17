@@ -40,7 +40,7 @@ items:
     priority: medium
     notes:
       - "dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword). Known loose acceptances: SQL Server SELECT TOP 1 DISTINCT a, SQLite SELECT DISTINCT ALL a and main.t1.*, PostgreSQL SELECT 1 year (no bare keyword alias), GROUP BY DISTINCT in PostgreSQL 13; a non-reserved clause keyword is a name only as the first token of an expression."
-      - "libdbspec step 4: a statement whose grammar uses expression / tokens can only be 'partial' in syntax.grammar-coverage, so the syntax check and completion level 2 stay silent inside its clauses until this exists. Function calls in it should carry the function-reference role (syntax.identifier-roles) and take their names from lexical.functions."
+      - "libdbspec step 4: a statement whose grammar uses expression / tokens can only be 'partial' in syntax.grammar-coverage, so the syntax check and completion level 2 stay silent inside its clauses until this exists. Function calls in it should carry the function-reference role (syntax.identifier-roles) and take their names from the function catalogue (README 'Functions')."
   - id: dml.cursors
     kind: syntax
     title: Cursors for reading large results in portions (DECLARE ... CURSOR, FETCH, MOVE, CLOSE)
@@ -169,14 +169,6 @@ items:
     notes: ["libdbspec step 4.4, ADR-0004 level 2: today every name is the built-in identifier, so the grammar cannot say what fits at a position. Changes the EBNF dialect; docs/design/2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md."]
 
   # --- lexical / protocol ------------------------------------------------------------
-  - id: lexical.functions
-    kind: lexical
-    title: "Function catalogue, the rest: constructs with their own grammar (COALESCE, CAST, EXTRACT, TRIM ... FROM, CASE) and short descriptions (the lists per version exist: README 'Functions')"
-    priority: high
-    notes:
-      - "Done 2026-12-16 for PostgreSQL (pg_proc, docs from the book index), SQLite (pragma_function_list), MySQL and MariaDB (help tables, inventory, argument counts by probing), SQL Server (the reference's function pages, probing): README 'Functions', function-lists/. Manticore / Sphinx (g_dFuncs, probed) followed the same day. Constructs and forms followed 2026-12-17 (README 'Functions', 'Forms': functions/<engine>.yaml, examples run on every target; signature help names the parameter at the cursor); MIN / MAX (a, b) were already listed as scalar for Manticore / Sphinx; the scope items that pointed here are covered or moved (lexical.operators, lexical.system-objects, ddl.create-virtual-table). Left: descriptions in our own words."
-      - "Manticore: the func: inventory items (function table g_dFuncs in src/sphinxexpr.cpp) are the complete name list; the Functions pages miss some (DATABASE, CURRENT_USER, VERSION, RANKFACTORS). MADD / MUL3 work but are undocumented helpers."
-      - "libdbspec steps 2 and 2a (highlighting, completion, signature help; raised to high for it): beyond names, each function needs its signatures (parameters, optional and variadic ones, return type), its kind (scalar / aggregate / window), a documentation link and a short description in the project's own words, never copied from the manuals. Same catalogue approach as the data types (README, 'Data types', types/ + type-lists/): docs/design/2026-12-13-function-and-type-catalogue.md."
   - id: lexical.operators
     kind: lexical
     title: Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover

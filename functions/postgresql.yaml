@@ -6,36 +6,42 @@ engine: postgresql
 functions:
   # --- constructs: grammar, not in pg_proc -------------------------------------------------------------------------
   - name: CAST
+    description: "Converts a value to another data type."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/sql-expressions.html#SQL-SYNTAX-TYPE-CASTS
     forms:
       - { text: "CAST(<value> AS <type:type>)", example: "SELECT CAST('1' AS integer)" }
   - name: COALESCE
+    description: "Returns the first argument that is not NULL."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-COALESCE-NVL-IFNULL
     forms:
       - { text: "COALESCE(<value> [, <value>]...)", example: "SELECT COALESCE(NULL, 2, 3)" }
   - name: NULLIF
+    description: "Returns NULL when both arguments are equal, else the first argument."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-NULLIF
     forms:
       - { text: "NULLIF(<value1>, <value2>)", example: "SELECT NULLIF(1, 1)" }
   - name: GREATEST
+    description: "Returns the largest of its arguments, ignoring NULL values."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-GREATEST-LEAST
     forms:
       - { text: "GREATEST(<value> [, <value>]...)", example: "SELECT GREATEST(1, 3, 2)" }
   - name: LEAST
+    description: "Returns the smallest of its arguments, ignoring NULL values."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-conditional.html#FUNCTIONS-GREATEST-LEAST
     forms:
       - { text: "LEAST(<value> [, <value>]...)", example: "SELECT LEAST(1, 3, 2)" }
   - name: TRIM
+    description: "Removes the given characters (spaces by default) from both ends, or the start or end, of a string."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-string.html
@@ -43,60 +49,70 @@ functions:
       - { text: "TRIM([{BOTH|LEADING|TRAILING}] [<characters>] FROM <string>)", example: "SELECT TRIM(LEADING 'x' FROM 'xxa')" }
       - { text: "TRIM([{BOTH|LEADING|TRAILING}] [FROM] <string> [, <characters>]...)", example: "SELECT TRIM(BOTH 'xax', 'x')" }
   - name: CURRENT_DATE
+    description: "Returns the date the current transaction started."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
     forms:
       - { text: "CURRENT_DATE", example: "SELECT CURRENT_DATE" }
   - name: CURRENT_TIME
+    description: "Returns the time with time zone the current transaction started, with optional precision."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
     forms:
       - { text: "CURRENT_TIME[(<precision>)]", example: ["SELECT CURRENT_TIME", "SELECT CURRENT_TIME(2)"] }
   - name: CURRENT_TIMESTAMP
+    description: "Returns the timestamp with time zone the current transaction started, with optional precision."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
     forms:
       - { text: "CURRENT_TIMESTAMP[(<precision>)]", example: ["SELECT CURRENT_TIMESTAMP", "SELECT CURRENT_TIMESTAMP(2)"] }
   - name: LOCALTIME
+    description: "Returns the local time the current transaction started, with optional precision."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
     forms:
       - { text: "LOCALTIME[(<precision>)]", example: ["SELECT LOCALTIME", "SELECT LOCALTIME(2)"] }
   - name: LOCALTIMESTAMP
+    description: "Returns the local timestamp the current transaction started, with optional precision."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
     forms:
       - { text: "LOCALTIMESTAMP[(<precision>)]", example: ["SELECT LOCALTIMESTAMP", "SELECT LOCALTIMESTAMP(2)"] }
   - name: CURRENT_ROLE
+    description: "Returns the role the current permission checks use (same as CURRENT_USER)."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-info.html
     forms:
       - { text: "CURRENT_ROLE", example: "SELECT CURRENT_ROLE" }
   - name: USER
+    description: "Returns the role the current permission checks use (same as CURRENT_USER)."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-info.html
     forms:
       - { text: "USER", example: "SELECT USER" }
   - name: CURRENT_CATALOG
+    description: "Returns the name of the current database."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-info.html
     forms:
       - { text: "CURRENT_CATALOG", example: "SELECT CURRENT_CATALOG" }
   - name: XMLCONCAT
+    description: "Concatenates XML values into one XML fragment."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLCONCAT
     forms:
       - { text: "XMLCONCAT(<xml> [, <xml>]...)", example: "SELECT XMLCONCAT('<a/>'::xml, '<b/>'::xml)" }
   - name: XMLELEMENT
+    description: "Builds an XML element with a name, optional attributes and content."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLELEMENT
@@ -104,24 +120,28 @@ functions:
       - text: "XMLELEMENT(NAME <name:name> [, XMLATTRIBUTES (<attributes:list>)] [, <content>]...)"
         example: "SELECT XMLELEMENT(NAME a, XMLATTRIBUTES(1 AS x), 'text')"
   - name: XMLFOREST
+    description: "Builds a sequence of XML elements, one per argument, named after the argument or its alias."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLFOREST
     forms:
       - { text: "XMLFOREST(<content> [AS <name:name>] [, <content> [AS <name:name>]]...)", example: "SELECT XMLFOREST(1 AS a, 'x' AS b)" }
   - name: XMLPARSE
+    description: "Parses a string into an XML document or content fragment."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/datatype-xml.html#DATATYPE-XML-CREATING
     forms:
       - { text: "XMLPARSE({DOCUMENT|CONTENT} <value>)", example: "SELECT XMLPARSE(CONTENT '<a/>')" }
   - name: XMLPI
+    description: "Builds an XML processing instruction."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLPI
     forms:
       - { text: "XMLPI(NAME <target:name> [, <content>])", example: "SELECT XMLPI(NAME php, 'echo 1;')" }
   - name: XMLROOT
+    description: "Sets the version and standalone properties of an XML value's root node."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-PRODUCING-XML-XMLROOT
@@ -129,6 +149,7 @@ functions:
       - text: "XMLROOT(<xml>, VERSION {<version>|NO VALUE} [, STANDALONE {YES|NO|NO VALUE}])"
         example: "SELECT XMLROOT('<a/>'::xml, VERSION '1.0', STANDALONE YES)"
   - name: XMLSERIALIZE
+    description: "Converts an XML value to a character string, optionally indented."
     construct: true
     kinds: [scalar]
     docs: https://www.postgresql.org/docs/current/datatype-xml.html#DATATYPE-XML-SERIALIZING
@@ -138,6 +159,7 @@ functions:
         example: "SELECT XMLSERIALIZE(CONTENT '<a/>'::xml AS text INDENT)"
         since: "16"
   - name: XMLTABLE
+    description: "Table function that turns the nodes of an XML document an XPath selects into rows and typed columns."
     construct: true
     kinds: [table]
     docs: https://www.postgresql.org/docs/current/functions-xml.html#FUNCTIONS-XML-PROCESSING-XMLTABLE
@@ -150,6 +172,7 @@ functions:
         since: "12"
         notes: ["The row expression and the document after PASSING are restricted expressions: a cast with :: needs parentheses (observed)."]
   - name: JSON_ARRAY
+    description: "Builds a JSON array from values or from the rows of a query (SQL/JSON)."
     construct: true
     kinds: [scalar]
     since: "16"
@@ -158,6 +181,7 @@ functions:
       - text: "JSON_ARRAY([<value> [FORMAT JSON] [, <value> [FORMAT JSON]]...] [{NULL|ABSENT} ON NULL] [RETURNING <type:type>])"
         example: "SELECT JSON_ARRAY(1, 'a', NULL ABSENT ON NULL RETURNING jsonb)"
   - name: JSON_ARRAYAGG
+    description: "Aggregates the values of a group into a JSON array (SQL/JSON)."
     construct: true
     kinds: [aggregate]
     since: "16"
@@ -166,6 +190,7 @@ functions:
       - text: "JSON_ARRAYAGG(<value> [FORMAT JSON] [ORDER BY <order:list>] [{NULL|ABSENT} ON NULL] [RETURNING <type:type>])"
         example: "SELECT JSON_ARRAYAGG(x ORDER BY x DESC NULL ON NULL) FROM (VALUES (1), (2)) AS t(x)"
   - name: JSON_OBJECTAGG
+    description: "Aggregates key / value pairs of a group into a JSON object (SQL/JSON)."
     construct: true
     kinds: [aggregate]
     since: "16"
@@ -174,6 +199,7 @@ functions:
       - text: "JSON_OBJECTAGG(<key> {VALUE|:} <value> [{NULL|ABSENT} ON NULL] [{WITH|WITHOUT} UNIQUE [KEYS]] [RETURNING <type:type>])"
         example: "SELECT JSON_OBJECTAGG(k VALUE v ABSENT ON NULL WITH UNIQUE KEYS) FROM (VALUES ('a', 1), ('b', 2)) AS t(k, v)"
   - name: JSON
+    description: "Converts a text or bytea value to json, optionally checking for unique keys."
     construct: true
     kinds: [scalar]
     since: "17"
@@ -182,6 +208,7 @@ functions:
       - text: "JSON(<expression> [FORMAT JSON [ENCODING UTF8]] [{WITH|WITHOUT} UNIQUE [KEYS]])"
         example: "SELECT JSON('{\"a\": 1}' WITH UNIQUE KEYS)"
   - name: JSON_SCALAR
+    description: "Converts an SQL scalar value to a JSON scalar."
     construct: true
     kinds: [scalar]
     since: "17"
@@ -189,6 +216,7 @@ functions:
     forms:
       - { text: "JSON_SCALAR(<expression>)", example: "SELECT JSON_SCALAR(1.5)" }
   - name: JSON_SERIALIZE
+    description: "Converts a JSON value to text or bytea."
     construct: true
     kinds: [scalar]
     since: "17"
@@ -196,6 +224,7 @@ functions:
     forms:
       - { text: "JSON_SERIALIZE(<expression> [FORMAT JSON [ENCODING UTF8]] [RETURNING <type:type>])", example: "SELECT JSON_SERIALIZE('[1]' RETURNING text)" }
   - name: JSON_EXISTS
+    description: "Tells whether an SQL/JSON path expression finds any item in a JSON value."
     construct: true
     kinds: [scalar]
     since: "17"
@@ -204,6 +233,7 @@ functions:
       - text: "JSON_EXISTS(<context>, <path> [PASSING <variables:list>] [{TRUE|FALSE|UNKNOWN|ERROR} ON ERROR])"
         example: "SELECT JSON_EXISTS(jsonb '{\"a\": 1}', '$.a ? (@ > $x)' PASSING 0 AS x FALSE ON ERROR)"
   - name: JSON_QUERY
+    description: "Returns the result of an SQL/JSON path expression as JSON, with wrapper and error options."
     construct: true
     kinds: [scalar]
     since: "17"
@@ -212,6 +242,7 @@ functions:
       - text: "JSON_QUERY(<context>, <path> [PASSING <variables:list>] [RETURNING <type:type> [FORMAT JSON [ENCODING UTF8]]] [{WITHOUT|WITH} [{CONDITIONAL|UNCONDITIONAL}] [ARRAY] WRAPPER] [{KEEP|OMIT} QUOTES [ON SCALAR STRING]] [{ERROR|NULL|EMPTY ARRAY|EMPTY OBJECT|EMPTY|DEFAULT <default>} ON EMPTY] [{ERROR|NULL|EMPTY ARRAY|EMPTY OBJECT|EMPTY|DEFAULT <default>} ON ERROR])"
         example: "SELECT JSON_QUERY(jsonb '{\"a\": [1, 2]}', '$.a[*]' WITH WRAPPER EMPTY ARRAY ON EMPTY)"
   - name: JSON_VALUE
+    description: "Returns the scalar an SQL/JSON path expression finds, as a given type."
     construct: true
     kinds: [scalar]
     since: "17"
@@ -220,6 +251,7 @@ functions:
       - text: "JSON_VALUE(<context>, <path> [PASSING <variables:list>] [RETURNING <type:type>] [{ERROR|NULL|DEFAULT <default>} ON EMPTY] [{ERROR|NULL|DEFAULT <default>} ON ERROR])"
         example: "SELECT JSON_VALUE(jsonb '{\"a\": 1}', '$.b' RETURNING int DEFAULT 0 ON EMPTY)"
   - name: JSON_TABLE
+    description: "Table function that turns JSON data into rows and typed columns with SQL/JSON path expressions."
     construct: true
     kinds: [table]
     since: "17"
@@ -229,6 +261,7 @@ functions:
         example: "SELECT * FROM JSON_TABLE(jsonb '[{\"a\": 1}]', '$[*]' COLUMNS (a int PATH '$.a'))"
 
   - name: EXTRACT
+    description: "Returns a field (YEAR, EPOCH, ...) of a date, time, timestamp or interval."
     construct: true
     kinds: [scalar]
     until: "14"
@@ -243,6 +276,7 @@ functions:
 
   # --- forms of functions pg_proc lists ---------------------------------------------------------------------------
   - name: extract
+    description: "Returns a field of a date, time, timestamp or interval as numeric."
     forms:
       - text: "EXTRACT(<field:keyword> FROM <source>)"
         values:
@@ -250,33 +284,42 @@ functions:
                   MINUTE, MONTH, QUARTER, SECOND, TIMEZONE, TIMEZONE_HOUR, TIMEZONE_MINUTE, WEEK, YEAR]
         example: "SELECT EXTRACT(YEAR FROM DATE '2024-05-06')"
   - name: substring
+    description: "Returns part of a string from a position and length, or the part matching a regular expression."
     forms:
       - { text: "SUBSTRING(<string> [FROM <start>] [FOR <count>])", example: ["SELECT SUBSTRING('abc' FROM 2 FOR 1)", "SELECT SUBSTRING('abc' FOR 1)"] }
       - { text: "SUBSTRING(<string> SIMILAR <pattern> ESCAPE <escape>)", example: "SELECT SUBSTRING('abc' SIMILAR '%#\"b#\"%' ESCAPE '#')", since: "14" }
   - name: position
+    description: "Returns the 1-based position of a substring in a string, or 0."
     forms:
       - { text: "POSITION(<substring> IN <string>)", example: "SELECT POSITION('b' IN 'abc')" }
   - name: overlay
+    description: "Replaces part of a string, from a position for a length, with another string."
     forms:
       - { text: "OVERLAY(<string> PLACING <newsubstring> FROM <start> [FOR <count>])", example: "SELECT OVERLAY('abc' PLACING 'x' FROM 2 FOR 1)" }
   - name: normalize
+    description: "Converts a string to a Unicode normal form (NFC by default)."
     forms:
       - text: "NORMALIZE(<string> [, <form:keyword>])"
         values: { form: [NFC, NFD, NFKC, NFKD] }
         example: "SELECT NORMALIZE('a', NFKC)"
   - name: current_schema
+    description: "Returns the first existing schema of the search path."
     forms:
       - { text: "CURRENT_SCHEMA[()]", example: ["SELECT CURRENT_SCHEMA", "SELECT CURRENT_SCHEMA()"] }
   - name: current_user
+    description: "Returns the role the current permission checks use."
     forms:
       - { text: "CURRENT_USER", example: "SELECT CURRENT_USER" }
   - name: session_user
+    description: "Returns the role the session connected as."
     forms:
       - { text: "SESSION_USER", example: "SELECT SESSION_USER" }
   - name: system_user
+    description: "Returns the authentication method and identity the session connected with."
     forms:
       - { text: "SYSTEM_USER", example: "SELECT SYSTEM_USER" }
   - name: xmlexists
+    description: "Tells whether an XPath expression selects any node of an XML value."
     forms:
       - text: "XMLEXISTS(<xpath> PASSING [BY REF] <xml> [BY REF])"
         example: "SELECT XMLEXISTS('/a' PASSING BY REF ('<a/>'::xml))"
@@ -287,7 +330,724 @@ functions:
         since: "12"
         notes: ["The arguments are restricted expressions: a cast with :: needs parentheses (observed)."]
   - name: json_object
+    description: "Builds a json object from a text array of keys and values."
     forms:
       - text: "JSON_OBJECT([<key> {VALUE|:} <value> [FORMAT JSON] [, <key> {VALUE|:} <value> [FORMAT JSON]]...] [{NULL|ABSENT} ON NULL] [{WITH|WITHOUT} UNIQUE [KEYS]] [RETURNING <type:type>])"
         example: "SELECT JSON_OBJECT('a' VALUE 1, 'b': NULL ABSENT ON NULL RETURNING jsonb)"
         since: "16"
+  - { name: "abbrev", description: "Returns an inet or cidr value as text in abbreviated form." }
+  - { name: "abs", description: "Returns the absolute value of a number." }
+  - { name: "aclcontains", description: "Tells whether an ACL array contains a given privilege item." }
+  - { name: "acldefault", description: "Returns the built-in default ACL of an object type for a role." }
+  - { name: "aclexplode", description: "Returns the entries of an ACL array as rows (grantor, grantee, privilege, grantable)." }
+  - { name: "aclitemeq", description: "Tells whether two ACL items are equal." }
+  - { name: "acos", description: "Returns the arc cosine of a number, in radians." }
+  - { name: "acosd", description: "Returns the arc cosine of a number, in degrees." }
+  - { name: "acosh", description: "Returns the inverse hyperbolic cosine of a number." }
+  - { name: "age", description: "Returns the interval between two timestamps, or between a timestamp and midnight today; for xid, the age in transactions." }
+  - { name: "any_value", description: "Returns an arbitrary non-NULL value of a group." }
+  - { name: "area", description: "Returns the area of a geometric shape." }
+  - { name: "array_agg", description: "Aggregates the values of a group into an array, or arrays into an array of one more dimension." }
+  - { name: "array_append", description: "Appends an element to the end of an array." }
+  - { name: "array_cat", description: "Concatenates two arrays." }
+  - { name: "array_dims", description: "Returns the dimensions of an array as text." }
+  - { name: "array_fill", description: "Returns an array of the given dimensions filled with a value." }
+  - { name: "array_length", description: "Returns the length of a dimension of an array." }
+  - { name: "array_lower", description: "Returns the lower bound of a dimension of an array." }
+  - { name: "array_ndims", description: "Returns the number of dimensions of an array." }
+  - { name: "array_position", description: "Returns the index of the first occurrence of a value in an array, or NULL." }
+  - { name: "array_positions", description: "Returns the indexes of all occurrences of a value in an array." }
+  - { name: "array_prepend", description: "Prepends an element to the start of an array." }
+  - { name: "array_remove", description: "Removes all elements equal to a value from an array." }
+  - { name: "array_replace", description: "Replaces all elements equal to a value with another value." }
+  - { name: "array_reverse", description: "Reverses the first dimension of an array." }
+  - { name: "array_sample", description: "Returns a random sample of the given size from the first dimension of an array." }
+  - { name: "array_shuffle", description: "Shuffles the first dimension of an array randomly." }
+  - { name: "array_sort", description: "Sorts the first dimension of an array, optionally descending and with NULL values first." }
+  - { name: "array_to_json", description: "Converts an array to a JSON array, optionally pretty-printed." }
+  - { name: "array_to_string", description: "Joins the elements of an array with a separator, optionally replacing NULL values." }
+  - { name: "array_to_tsvector", description: "Converts an array of lexemes to a tsvector." }
+  - { name: "array_upper", description: "Returns the upper bound of a dimension of an array." }
+  - { name: "ascii", description: "Returns the code of the first character of a string." }
+  - { name: "asin", description: "Returns the arc sine of a number, in radians." }
+  - { name: "asind", description: "Returns the arc sine of a number, in degrees." }
+  - { name: "asinh", description: "Returns the inverse hyperbolic sine of a number." }
+  - { name: "atan", description: "Returns the arc tangent of a number, in radians." }
+  - { name: "atan2", description: "Returns the arc tangent of y / x, in radians." }
+  - { name: "atan2d", description: "Returns the arc tangent of y / x, in degrees." }
+  - { name: "atand", description: "Returns the arc tangent of a number, in degrees." }
+  - { name: "atanh", description: "Returns the inverse hyperbolic tangent of a number." }
+  - { name: "avg", description: "Returns the average of the non-NULL values of a group." }
+  - { name: "bit_and", description: "Returns the bitwise AND of the non-NULL values of a group." }
+  - { name: "bit_count", description: "Returns the number of bits set in a bit string or bytea value." }
+  - { name: "bit_length", description: "Returns the number of bits of a string." }
+  - { name: "bit_or", description: "Returns the bitwise OR of the non-NULL values of a group." }
+  - { name: "bit_xor", description: "Returns the bitwise XOR of the non-NULL values of a group." }
+  - { name: "bool_and", description: "Returns true when all non-NULL values of a group are true." }
+  - { name: "bool_or", description: "Returns true when at least one non-NULL value of a group is true." }
+  - { name: "bound_box", description: "Returns the bounding box of two boxes." }
+  - { name: "box", description: "Builds a box from points, corners, a circle or a polygon." }
+  - { name: "bpchar", description: "Converts a value to character (blank-padded char)." }
+  - { name: "brin_desummarize_range", description: "Removes the BRIN summary of the page range that holds a block." }
+  - { name: "brin_summarize_new_values", description: "Summarizes the not yet summarized page ranges of a BRIN index." }
+  - { name: "brin_summarize_range", description: "Summarizes the page range of a BRIN index that holds a block, if not summarized yet." }
+  - { name: "broadcast", description: "Returns the broadcast address of a network." }
+  - { name: "btrim", description: "Removes the given characters (spaces by default) from both ends of a string." }
+  - { name: "bytea", description: "Converts a value to bytea." }
+  - { name: "cardinality", description: "Returns the total number of elements of an array." }
+  - { name: "casefold", description: "Folds a string for case-insensitive comparison by the Unicode rules." }
+  - { name: "cbrt", description: "Returns the cube root of a number." }
+  - { name: "ceil", description: "Rounds a number up to the next integer." }
+  - { name: "ceiling", description: "Rounds a number up to the next integer." }
+  - { name: "center", description: "Returns the center point of a geometric shape." }
+  - { name: "char", description: "Converts a value to the single-byte internal \"char\" type." }
+  - { name: "character_length", description: "Returns the number of characters of a string." }
+  - { name: "char_length", description: "Returns the number of characters of a string." }
+  - { name: "chr", description: "Returns the character for a code." }
+  - { name: "cidr", description: "Converts an inet value to cidr, zeroing the host bits." }
+  - { name: "circle", description: "Builds a circle from a center and radius, a box or a polygon." }
+  - { name: "clock_timestamp", description: "Returns the current time, changing during a statement." }
+  - { name: "col_description", description: "Returns the comment of a table column." }
+  - { name: "concat", description: "Joins its arguments into one string, ignoring NULL values." }
+  - { name: "concat_ws", description: "Joins its arguments with a separator given as the first argument, ignoring NULL values." }
+  - { name: "convert", description: "Converts a bytea string from one encoding to another." }
+  - { name: "convert_from", description: "Converts a bytea string in a given encoding to text in the database encoding." }
+  - { name: "convert_to", description: "Converts text to a bytea string in a given encoding." }
+  - { name: "corr", description: "Returns the correlation coefficient of pairs of values of a group." }
+  - { name: "cos", description: "Returns the cosine of an angle in radians." }
+  - { name: "cosd", description: "Returns the cosine of an angle in degrees." }
+  - { name: "cosh", description: "Returns the hyperbolic cosine of a number." }
+  - { name: "cot", description: "Returns the cotangent of an angle in radians." }
+  - { name: "cotd", description: "Returns the cotangent of an angle in degrees." }
+  - { name: "count", description: "Counts the rows of a group, or the non-NULL values of an expression." }
+  - { name: "covar_pop", description: "Returns the population covariance of pairs of values of a group." }
+  - { name: "covar_samp", description: "Returns the sample covariance of pairs of values of a group." }
+  - { name: "crc32", description: "Returns the CRC-32 checksum of a bytea value." }
+  - { name: "crc32c", description: "Returns the CRC-32C checksum of a bytea value." }
+  - { name: "cume_dist", description: "Returns the cumulative distribution of the current row in its partition, or as a hypothetical-set aggregate." }
+  - { name: "current_database", description: "Returns the name of the current database." }
+  - { name: "current_query", description: "Returns the text of the query the client sent." }
+  - { name: "current_schemas", description: "Returns the schemas of the search path, optionally with the implicit ones." }
+  - { name: "current_setting", description: "Returns the value of a configuration parameter, optionally NULL when it is missing." }
+  - { name: "currval", description: "Returns the value nextval last returned for a sequence in this session." }
+  - { name: "cursor_to_xml", description: "Returns rows fetched from a cursor as XML." }
+  - { name: "cursor_to_xmlschema", description: "Returns the XML schema of the rows of a cursor." }
+  - { name: "database_to_xml", description: "Returns the content of the current database as XML." }
+  - { name: "database_to_xmlschema", description: "Returns the XML schema of the current database." }
+  - { name: "database_to_xml_and_xmlschema", description: "Returns the content of the current database as XML with its schema." }
+  - { name: "date", description: "Converts a value to date." }
+  - { name: "date_add", description: "Adds an interval to a timestamp with time zone, optionally in a named time zone." }
+  - { name: "date_bin", description: "Truncates a timestamp to the start of a bucket of a given interval, counted from an origin." }
+  - { name: "date_part", description: "Returns a field of a date, time, timestamp or interval as double precision." }
+  - { name: "date_subtract", description: "Subtracts an interval from a timestamp with time zone, optionally in a named time zone." }
+  - { name: "date_trunc", description: "Truncates a timestamp or interval to a precision, optionally in a time zone." }
+  - { name: "decode", description: "Decodes text in base64, base64url, escape or hex format into bytea." }
+  - { name: "degrees", description: "Converts radians to degrees." }
+  - { name: "dense_rank", description: "Returns the rank of the current row without gaps, or as a hypothetical-set aggregate." }
+  - { name: "diagonal", description: "Returns the diagonal of a box as a line segment." }
+  - { name: "diameter", description: "Returns the diameter of a circle." }
+  - { name: "div", description: "Returns the integer quotient of two numerics, truncated toward zero." }
+  - { name: "encode", description: "Encodes bytea as text in base64, base64url, escape or hex format." }
+  - { name: "enum_first", description: "Returns the first value of an enum type." }
+  - { name: "enum_last", description: "Returns the last value of an enum type." }
+  - { name: "enum_range", description: "Returns the values of an enum type, or of a range of it, as an array." }
+  - { name: "erf", description: "Returns the error function of a number." }
+  - { name: "erfc", description: "Returns the complementary error function of a number." }
+  - { name: "every", description: "Returns true when all non-NULL values of a group are true (same as bool_and)." }
+  - { name: "exp", description: "Returns e raised to the given power." }
+  - { name: "factorial", description: "Returns the factorial of an integer." }
+  - { name: "family", description: "Returns the address family of an inet value (4 or 6)." }
+  - { name: "first_value", description: "Returns the value of the expression for the first row of the window frame." }
+  - { name: "float8mi", description: "Subtracts two double precision values (the function behind the - operator)." }
+  - { name: "floor", description: "Rounds a number down to the next integer." }
+  - { name: "format", description: "Formats a string with %s, %I and %L placeholders, like sprintf." }
+  - { name: "format_type", description: "Returns the SQL name of a data type from its OID and type modifier." }
+  - { name: "gamma", description: "Returns the gamma function of a number." }
+  - { name: "gcd", description: "Returns the greatest common divisor of two numbers." }
+  - { name: "generate_series", description: "Table function that returns a series of numbers or timestamps from a start to a stop with a step." }
+  - { name: "generate_subscripts", description: "Table function that returns the valid subscripts of a dimension of an array." }
+  - { name: "gen_random_uuid", description: "Returns a new random version 4 UUID." }
+  - { name: "get_bit", description: "Returns a bit of a bit string or bytea value." }
+  - { name: "get_byte", description: "Returns a byte of a bytea value." }
+  - { name: "get_current_ts_config", description: "Returns the default text search configuration." }
+  - { name: "gin_clean_pending_list", description: "Moves the pending list entries of a GIN index into its main structure." }
+  - { name: "has_any_column_privilege", description: "Tells whether a role has a privilege on any column of a table." }
+  - { name: "has_column_privilege", description: "Tells whether a role has a privilege on a column." }
+  - { name: "has_database_privilege", description: "Tells whether a role has a privilege on a database." }
+  - { name: "has_foreign_data_wrapper_privilege", description: "Tells whether a role has a privilege on a foreign-data wrapper." }
+  - { name: "has_function_privilege", description: "Tells whether a role has a privilege on a function." }
+  - { name: "has_language_privilege", description: "Tells whether a role has a privilege on a procedural language." }
+  - { name: "has_largeobject_privilege", description: "Tells whether a role has a privilege on a large object." }
+  - { name: "has_parameter_privilege", description: "Tells whether a role has a privilege on a configuration parameter." }
+  - { name: "has_schema_privilege", description: "Tells whether a role has a privilege on a schema." }
+  - { name: "has_sequence_privilege", description: "Tells whether a role has a privilege on a sequence." }
+  - { name: "has_server_privilege", description: "Tells whether a role has a privilege on a foreign server." }
+  - { name: "has_tablespace_privilege", description: "Tells whether a role has a privilege on a tablespace." }
+  - { name: "has_table_privilege", description: "Tells whether a role has a privilege on a table." }
+  - { name: "has_type_privilege", description: "Tells whether a role has a privilege on a data type." }
+  - { name: "height", description: "Returns the vertical size of a box." }
+  - { name: "host", description: "Returns the IP address of an inet value as text." }
+  - { name: "hostmask", description: "Returns the host mask of a network." }
+  - { name: "icu_unicode_version", description: "Returns the Unicode version ICU uses, or NULL without ICU." }
+  - { name: "inet_client_addr", description: "Returns the address of the remote end of the connection." }
+  - { name: "inet_client_port", description: "Returns the port of the remote end of the connection." }
+  - { name: "inet_merge", description: "Returns the smallest network that includes two networks." }
+  - { name: "inet_same_family", description: "Tells whether two addresses are of the same family." }
+  - { name: "inet_server_addr", description: "Returns the address of the local end of the connection." }
+  - { name: "inet_server_port", description: "Returns the port of the local end of the connection." }
+  - { name: "initcap", description: "Converts the first letter of each word to upper case and the rest to lower case." }
+  - { name: "interval", description: "Converts a value to interval." }
+  - { name: "in_range", description: "Support function for RANGE window frames with an offset (whether a value lies within the offset)." }
+  - { name: "isclosed", description: "Tells whether a path is closed." }
+  - { name: "isempty", description: "Tells whether a range is empty." }
+  - { name: "isfinite", description: "Tells whether a date, timestamp or interval is finite (not infinity)." }
+  - { name: "isopen", description: "Tells whether a path is open." }
+  - { name: "jsonb_agg", description: "Aggregates the values of a group into a jsonb array." }
+  - { name: "jsonb_agg_strict", description: "Aggregates the non-NULL values of a group into a jsonb array." }
+  - { name: "jsonb_array_elements", description: "Table function with one jsonb row per element of a JSON array." }
+  - { name: "jsonb_array_elements_text", description: "Table function with one text row per element of a JSON array." }
+  - { name: "jsonb_array_length", description: "Returns the number of elements of a JSON array." }
+  - { name: "jsonb_build_array", description: "Builds a jsonb array from its arguments." }
+  - { name: "jsonb_build_object", description: "Builds a jsonb object from key / value arguments." }
+  - { name: "jsonb_each", description: "Table function with one key / jsonb value row per member of a JSON object." }
+  - { name: "jsonb_each_text", description: "Table function with one key / text value row per member of a JSON object." }
+  - { name: "jsonb_extract_path", description: "Returns the jsonb value at a path given as arguments." }
+  - { name: "jsonb_extract_path_text", description: "Returns the value at a path given as arguments as text." }
+  - { name: "jsonb_insert", description: "Inserts a value into jsonb at a path, before or after an array element." }
+  - { name: "jsonb_object", description: "Builds a jsonb object from a text array of keys and values." }
+  - { name: "jsonb_object_agg", description: "Aggregates key / value pairs of a group into a jsonb object." }
+  - { name: "jsonb_object_agg_strict", description: "Aggregates key / value pairs of a group into a jsonb object, skipping NULL values." }
+  - { name: "jsonb_object_agg_unique", description: "Aggregates key / value pairs into a jsonb object, failing on duplicate keys." }
+  - { name: "jsonb_object_agg_unique_strict", description: "Aggregates key / value pairs into a jsonb object, skipping NULL values and failing on duplicate keys." }
+  - { name: "jsonb_object_keys", description: "Table function with the keys of a JSON object." }
+  - { name: "jsonb_path_exists", description: "Tells whether a JSON path returns any item for a jsonb value." }
+  - { name: "jsonb_path_exists_tz", description: "Tells whether a JSON path returns any item, with time zone aware date and time comparisons." }
+  - { name: "jsonb_path_match", description: "Returns the result of a JSON path predicate for a jsonb value." }
+  - { name: "jsonb_path_match_tz", description: "Returns the result of a JSON path predicate, with time zone aware date and time comparisons." }
+  - { name: "jsonb_path_query", description: "Table function with the items a JSON path returns for a jsonb value." }
+  - { name: "jsonb_path_query_array", description: "Returns the items a JSON path returns as a JSON array." }
+  - { name: "jsonb_path_query_array_tz", description: "Returns the items a JSON path returns as a JSON array, time zone aware." }
+  - { name: "jsonb_path_query_first", description: "Returns the first item a JSON path returns." }
+  - { name: "jsonb_path_query_first_tz", description: "Returns the first item a JSON path returns, time zone aware." }
+  - { name: "jsonb_path_query_tz", description: "Table function with the items a JSON path returns, time zone aware." }
+  - { name: "jsonb_populate_record", description: "Fills a row of a composite type from a JSON object." }
+  - { name: "jsonb_populate_recordset", description: "Table function that fills rows of a composite type from a JSON array of objects." }
+  - { name: "jsonb_populate_record_valid", description: "Tells whether a JSON object could fill a row of a composite type without errors." }
+  - { name: "jsonb_pretty", description: "Returns a jsonb value as indented text." }
+  - { name: "jsonb_set", description: "Replaces or adds the value at a path of a jsonb value." }
+  - { name: "jsonb_set_lax", description: "Like jsonb_set, with a choice of what a NULL new value does." }
+  - { name: "jsonb_strip_nulls", description: "Removes object members with NULL values from a jsonb value, recursively." }
+  - { name: "jsonb_to_record", description: "Builds a record from a JSON object; the column list goes in the FROM clause." }
+  - { name: "jsonb_to_recordset", description: "Table function that builds records from a JSON array of objects; the column list goes in the FROM clause." }
+  - { name: "jsonb_to_tsvector", description: "Builds a tsvector from the strings, numbers, keys or booleans of a jsonb value." }
+  - { name: "jsonb_typeof", description: "Returns the type of a jsonb value as text." }
+  - { name: "json_agg", description: "Aggregates the values of a group into a json array." }
+  - { name: "json_agg_strict", description: "Aggregates the non-NULL values of a group into a json array." }
+  - { name: "json_array_elements", description: "Table function with one json row per element of a JSON array." }
+  - { name: "json_array_elements_text", description: "Table function with one text row per element of a JSON array." }
+  - { name: "json_array_length", description: "Returns the number of elements of a JSON array." }
+  - { name: "json_build_array", description: "Builds a json array from its arguments." }
+  - { name: "json_build_object", description: "Builds a json object from key / value arguments." }
+  - { name: "json_each", description: "Table function with one key / json value row per member of a JSON object." }
+  - { name: "json_each_text", description: "Table function with one key / text value row per member of a JSON object." }
+  - { name: "json_extract_path", description: "Returns the json value at a path given as arguments." }
+  - { name: "json_extract_path_text", description: "Returns the value at a path given as arguments as text." }
+  - { name: "json_object_agg", description: "Aggregates key / value pairs of a group into a json object." }
+  - { name: "json_object_agg_strict", description: "Aggregates key / value pairs of a group into a json object, skipping NULL values." }
+  - { name: "json_object_agg_unique", description: "Aggregates key / value pairs into a json object, failing on duplicate keys." }
+  - { name: "json_object_agg_unique_strict", description: "Aggregates key / value pairs into a json object, skipping NULL values and failing on duplicate keys." }
+  - { name: "json_object_keys", description: "Table function with the keys of a JSON object." }
+  - { name: "json_populate_record", description: "Fills a row of a composite type from a JSON object." }
+  - { name: "json_populate_recordset", description: "Table function that fills rows of a composite type from a JSON array of objects." }
+  - { name: "json_strip_nulls", description: "Removes object members with NULL values from a json value, recursively." }
+  - { name: "json_to_record", description: "Builds a record from a JSON object; the column list goes in the FROM clause." }
+  - { name: "json_to_recordset", description: "Table function that builds records from a JSON array of objects; the column list goes in the FROM clause." }
+  - { name: "json_to_tsvector", description: "Builds a tsvector from the strings, numbers, keys or booleans of a json value." }
+  - { name: "json_typeof", description: "Returns the type of a json value as text." }
+  - { name: "justify_days", description: "Converts each 30 days of an interval into a month." }
+  - { name: "justify_hours", description: "Converts each 24 hours of an interval into a day." }
+  - { name: "justify_interval", description: "Normalizes an interval with justify_days and justify_hours and fixes mixed signs." }
+  - { name: "lag", description: "Returns the value of the expression for a row a given offset before the current one in its partition." }
+  - { name: "lastval", description: "Returns the value nextval last returned in this session, for any sequence." }
+  - { name: "last_value", description: "Returns the value of the expression for the last row of the window frame." }
+  - { name: "lcm", description: "Returns the least common multiple of two numbers." }
+  - { name: "lead", description: "Returns the value of the expression for a row a given offset after the current one in its partition." }
+  - { name: "left", description: "Returns the first N characters of a string (all but the last -N for a negative N)." }
+  - { name: "length", description: "Returns the number of characters of a string, bytes of a bytea, or the length of a geometric object or tsvector." }
+  - { name: "lgamma", description: "Returns the natural logarithm of the absolute value of the gamma function." }
+  - { name: "like", description: "Matches a string against a LIKE pattern (the function behind the LIKE operator)." }
+  - { name: "line", description: "Builds a line from two points or converts a line segment." }
+  - { name: "ln", description: "Returns the natural logarithm of a number." }
+  - { name: "log", description: "Returns the base-10 logarithm of a number, or the logarithm to a given base." }
+  - { name: "log10", description: "Returns the base-10 logarithm of a number." }
+  - { name: "loread", description: "Reads bytes from an open large object descriptor." }
+  - { name: "lower", description: "Converts a string to lower case; for a range, returns its lower bound." }
+  - { name: "lower_inc", description: "Tells whether the lower bound of a range is inclusive." }
+  - { name: "lower_inf", description: "Tells whether the lower bound of a range is infinite." }
+  - { name: "lowrite", description: "Writes bytes to an open large object descriptor." }
+  - { name: "lo_close", description: "Closes a large object descriptor." }
+  - { name: "lo_creat", description: "Creates a large object and returns its OID (old interface)." }
+  - { name: "lo_create", description: "Creates a large object with a given OID, or a new one for 0, and returns its OID." }
+  - { name: "lo_export", description: "Writes a large object to a file on the server." }
+  - { name: "lo_from_bytea", description: "Creates a large object from bytea data and returns its OID." }
+  - { name: "lo_get", description: "Returns the content of a large object, or a part of it, as bytea." }
+  - { name: "lo_import", description: "Creates a large object from a file on the server and returns its OID." }
+  - { name: "lo_lseek", description: "Moves the position of a large object descriptor." }
+  - { name: "lo_lseek64", description: "Moves the position of a large object descriptor, with 64-bit offsets." }
+  - { name: "lo_open", description: "Opens a large object and returns a descriptor." }
+  - { name: "lo_put", description: "Writes bytea data into a large object at an offset." }
+  - { name: "lo_tell", description: "Returns the position of a large object descriptor." }
+  - { name: "lo_tell64", description: "Returns the position of a large object descriptor as a 64-bit number." }
+  - { name: "lo_truncate", description: "Truncates an open large object to a length." }
+  - { name: "lo_truncate64", description: "Truncates an open large object to a length given as a 64-bit number." }
+  - { name: "lo_unlink", description: "Deletes a large object." }
+  - { name: "lpad", description: "Pads a string on the left to a length with the given characters (spaces by default)." }
+  - { name: "lseg", description: "Builds a line segment from two points or the diagonal of a box." }
+  - { name: "ltrim", description: "Removes the given characters (spaces by default) from the start of a string." }
+  - { name: "macaddr8_set7bit", description: "Sets the 7th bit of a macaddr8 value (the modified EUI-64 form for IPv6)." }
+  - { name: "makeaclitem", description: "Builds an ACL item from grantee, grantor, privileges and the grant option." }
+  - { name: "make_date", description: "Builds a date from year, month and day." }
+  - { name: "make_interval", description: "Builds an interval from years, months, weeks, days, hours, minutes and seconds." }
+  - { name: "make_time", description: "Builds a time from hour, minute and seconds." }
+  - { name: "make_timestamp", description: "Builds a timestamp from its fields." }
+  - { name: "make_timestamptz", description: "Builds a timestamp with time zone from its fields and an optional time zone." }
+  - { name: "masklen", description: "Returns the netmask length of an inet or cidr value." }
+  - { name: "max", description: "Returns the largest non-NULL value of a group." }
+  - { name: "md5", description: "Returns the MD5 hash of a string or bytea as hexadecimal text." }
+  - { name: "min", description: "Returns the smallest non-NULL value of a group." }
+  - { name: "min_scale", description: "Returns the smallest scale that represents a numeric value exactly." }
+  - { name: "mod", description: "Returns the remainder of dividing the first number by the second." }
+  - { name: "mode", description: "Returns the most frequent value of a group (WITHIN GROUP (ORDER BY ...))." }
+  - { name: "multirange", description: "Builds a multirange from a range." }
+  - { name: "mxid_age", description: "Returns the age of a multixact ID in multixacts." }
+  - { name: "name", description: "Converts a value to the name type." }
+  - { name: "netmask", description: "Returns the netmask of a network." }
+  - { name: "network", description: "Returns the network part of an address." }
+  - { name: "nextval", description: "Advances a sequence and returns its new value." }
+  - { name: "now", description: "Returns the timestamp the current transaction started." }
+  - { name: "npoints", description: "Returns the number of points of a path or polygon." }
+  - { name: "nth_value", description: "Returns the value of the expression for the N-th row of the window frame." }
+  - { name: "ntile", description: "Splits the partition into the given number of groups and returns the group number of the current row." }
+  - { name: "numeric", description: "Converts a value to numeric." }
+  - { name: "numnode", description: "Returns the number of lexemes and operators of a tsquery." }
+  - { name: "num_nonnulls", description: "Returns the number of non-NULL arguments." }
+  - { name: "num_nulls", description: "Returns the number of NULL arguments." }
+  - { name: "obj_description", description: "Returns the comment of a database object." }
+  - { name: "octet_length", description: "Returns the number of bytes of a string." }
+  - { name: "oid", description: "Converts a value to oid." }
+  - { name: "overlaps", description: "Tells whether two time periods overlap (the function behind OVERLAPS)." }
+  - { name: "parse_ident", description: "Splits a qualified SQL identifier into its parts." }
+  - { name: "path", description: "Converts a polygon to a closed path." }
+  - { name: "pclose", description: "Converts a path to its closed form." }
+  - { name: "percentile_cont", description: "Returns an interpolated percentile of a group, or several for an array of fractions (WITHIN GROUP)." }
+  - { name: "percentile_disc", description: "Returns the first value of a group at or above a percentile, or several for an array (WITHIN GROUP)." }
+  - { name: "percent_rank", description: "Returns the relative rank of the current row, or as a hypothetical-set aggregate." }
+  - { name: "pi", description: "Returns the number pi." }
+  - { name: "point", description: "Builds a point from coordinates, or returns the center of a geometric shape." }
+  - { name: "polygon", description: "Builds a polygon from a box, a circle (with an optional number of points) or a path." }
+  - { name: "popen", description: "Converts a path to its open form." }
+  - { name: "power", description: "Returns a number raised to a power." }
+  - { name: "pg_advisory_lock", description: "Takes a session-level exclusive advisory lock, waiting if needed." }
+  - { name: "pg_advisory_lock_shared", description: "Takes a session-level shared advisory lock, waiting if needed." }
+  - { name: "pg_advisory_unlock", description: "Releases a session-level exclusive advisory lock." }
+  - { name: "pg_advisory_unlock_all", description: "Releases all session-level advisory locks of the session." }
+  - { name: "pg_advisory_unlock_shared", description: "Releases a session-level shared advisory lock." }
+  - { name: "pg_advisory_xact_lock", description: "Takes a transaction-level exclusive advisory lock, waiting if needed." }
+  - { name: "pg_advisory_xact_lock_shared", description: "Takes a transaction-level shared advisory lock, waiting if needed." }
+  - { name: "pg_available_extensions", description: "Returns the extensions available for installation." }
+  - { name: "pg_available_extension_versions", description: "Returns the versions of the extensions available for installation." }
+  - { name: "pg_available_wal_summaries", description: "Returns the WAL summary files available in the data directory." }
+  - { name: "pg_backend_pid", description: "Returns the process ID of the server process serving the session." }
+  - { name: "pg_backup_start", description: "Prepares the server for an online base backup." }
+  - { name: "pg_backup_start_time", description: "Returns the start time of a running exclusive base backup (removed in 15)." }
+  - { name: "pg_backup_stop", description: "Finishes an online base backup and returns the backup label." }
+  - { name: "pg_basetype", description: "Returns the base type of a domain, or the type itself." }
+  - { name: "pg_blocking_pids", description: "Returns the process IDs blocking a server process from getting a lock." }
+  - { name: "pg_cancel_backend", description: "Cancels the current query of a server process." }
+  - { name: "pg_char_to_encoding", description: "Returns the internal number of an encoding name." }
+  - { name: "pg_clear_attribute_stats", description: "Removes the planner statistics of a column." }
+  - { name: "pg_clear_relation_stats", description: "Resets the table-level planner statistics of a relation." }
+  - { name: "pg_client_encoding", description: "Returns the client encoding name." }
+  - { name: "pg_collation_actual_version", description: "Returns the version of a collation as the operating system or ICU reports it now." }
+  - { name: "pg_collation_is_visible", description: "Tells whether a collation is visible in the search path." }
+  - { name: "pg_column_compression", description: "Returns the compression method of a stored value." }
+  - { name: "pg_column_size", description: "Returns the number of bytes used to store a value." }
+  - { name: "pg_column_toast_chunk_id", description: "Returns the chunk ID of a TOASTed value, or NULL." }
+  - { name: "pg_config", description: "Returns the compile-time configuration of the installed server." }
+  - { name: "pg_conf_load_time", description: "Returns when the server configuration was last loaded." }
+  - { name: "pg_control_checkpoint", description: "Returns the checkpoint state from the control file." }
+  - { name: "pg_control_init", description: "Returns the cluster initialization state from the control file." }
+  - { name: "pg_control_recovery", description: "Returns the recovery state from the control file." }
+  - { name: "pg_control_system", description: "Returns the control file state (version, system identifier, ...)." }
+  - { name: "pg_conversion_is_visible", description: "Tells whether an encoding conversion is visible in the search path." }
+  - { name: "pg_copy_logical_replication_slot", description: "Copies a logical replication slot, optionally changing its plugin or temporary flag." }
+  - { name: "pg_copy_physical_replication_slot", description: "Copies a physical replication slot." }
+  - { name: "pg_create_logical_replication_slot", description: "Creates a logical replication slot with an output plugin." }
+  - { name: "pg_create_physical_replication_slot", description: "Creates a physical replication slot." }
+  - { name: "pg_create_restore_point", description: "Creates a named point in the WAL to recover to." }
+  - { name: "pg_current_logfile", description: "Returns the path of the log file the collector writes now." }
+  - { name: "pg_current_snapshot", description: "Returns the current snapshot." }
+  - { name: "pg_current_wal_flush_lsn", description: "Returns the current WAL flush location." }
+  - { name: "pg_current_wal_insert_lsn", description: "Returns the current WAL insert location." }
+  - { name: "pg_current_wal_lsn", description: "Returns the current WAL write location." }
+  - { name: "pg_current_xact_id", description: "Returns the ID of the current transaction, assigning one if needed." }
+  - { name: "pg_current_xact_id_if_assigned", description: "Returns the ID of the current transaction, or NULL when none is assigned yet." }
+  - { name: "pg_database_collation_actual_version", description: "Returns the actual version of a database's collation as the system reports it now." }
+  - { name: "pg_database_size", description: "Returns the disk space used by a database." }
+  - { name: "pg_describe_object", description: "Returns a description of a catalog object from its catalog, object and sub-object IDs." }
+  - { name: "pg_drop_replication_slot", description: "Drops a replication slot." }
+  - { name: "pg_encoding_to_char", description: "Returns the name of an encoding number." }
+  - { name: "pg_event_trigger_ddl_commands", description: "In an event trigger, returns the DDL commands the triggering statement ran." }
+  - { name: "pg_event_trigger_dropped_objects", description: "In an sql_drop event trigger, returns the objects the statement dropped." }
+  - { name: "pg_event_trigger_table_rewrite_oid", description: "In a table_rewrite event trigger, returns the OID of the table about to be rewritten." }
+  - { name: "pg_event_trigger_table_rewrite_reason", description: "In a table_rewrite event trigger, returns why the table is rewritten." }
+  - { name: "pg_export_snapshot", description: "Saves the current snapshot and returns an identifier other sessions can import." }
+  - { name: "pg_extension_config_dump", description: "Marks a table of an extension as configuration that pg_dump should include." }
+  - { name: "pg_filenode_relation", description: "Returns the relation that a tablespace and file node belong to." }
+  - { name: "pg_function_is_visible", description: "Tells whether a function is visible in the search path." }
+  - { name: "pg_get_acl", description: "Returns the ACL of a database object." }
+  - { name: "pg_get_catalog_foreign_keys", description: "Returns the foreign-key relationships of the system catalogs." }
+  - { name: "pg_get_constraintdef", description: "Returns the definition of a constraint." }
+  - { name: "pg_get_expr", description: "Returns the text of an expression stored in the catalogs (pg_node_tree)." }
+  - { name: "pg_get_functiondef", description: "Returns the CREATE OR REPLACE statement of a function or procedure." }
+  - { name: "pg_get_function_arguments", description: "Returns the argument list of a function as in CREATE FUNCTION." }
+  - { name: "pg_get_function_identity_arguments", description: "Returns the argument list that identifies a function, as in ALTER FUNCTION." }
+  - { name: "pg_get_function_result", description: "Returns the RETURNS clause of a function." }
+  - { name: "pg_get_indexdef", description: "Returns the CREATE INDEX statement of an index, or a column of it." }
+  - { name: "pg_get_keywords", description: "Returns the SQL keywords the server knows, with their categories." }
+  - { name: "pg_get_loaded_modules", description: "Returns the shared libraries loaded into the server process." }
+  - { name: "pg_get_multixact_members", description: "Returns the transaction IDs and lock modes of a multixact." }
+  - { name: "pg_get_object_address", description: "Returns the catalog address of an object from its type, name and arguments." }
+  - { name: "pg_get_partition_constraintdef", description: "Returns the implicit partition constraint of a partition." }
+  - { name: "pg_get_partkeydef", description: "Returns the PARTITION BY clause of a partitioned table." }
+  - { name: "pg_get_ruledef", description: "Returns the CREATE RULE statement of a rule." }
+  - { name: "pg_get_serial_sequence", description: "Returns the sequence that a serial or identity column uses." }
+  - { name: "pg_get_statisticsobjdef", description: "Returns the CREATE STATISTICS statement of an extended statistics object." }
+  - { name: "pg_get_triggerdef", description: "Returns the CREATE TRIGGER statement of a trigger." }
+  - { name: "pg_get_userbyid", description: "Returns the role name for an OID." }
+  - { name: "pg_get_viewdef", description: "Returns the SELECT behind a view or materialized view." }
+  - { name: "pg_get_wal_replay_pause_state", description: "Returns whether WAL replay is not paused, pause requested or paused." }
+  - { name: "pg_get_wal_resource_managers", description: "Returns the WAL resource managers of the server." }
+  - { name: "pg_get_wal_summarizer_state", description: "Returns the state of the WAL summarizer." }
+  - { name: "pg_has_role", description: "Tells whether a role is a member of, or can use the privileges of, another role." }
+  - { name: "pg_hba_file_rules", description: "Returns the rules of the pg_hba.conf file as rows." }
+  - { name: "pg_identify_object", description: "Returns the type, schema, name and identity of a catalog object." }
+  - { name: "pg_identify_object_as_address", description: "Returns a catalog object as type, name and arguments, the inverse of pg_get_object_address." }
+  - { name: "pg_ident_file_mappings", description: "Returns the mappings of the pg_ident.conf file as rows." }
+  - { name: "pg_import_system_collations", description: "Adds the collations the operating system provides to a schema." }
+  - { name: "pg_indexam_has_property", description: "Tells whether an index access method has a property." }
+  - { name: "pg_indexes_size", description: "Returns the disk space used by the indexes of a table." }
+  - { name: "pg_index_column_has_property", description: "Tells whether a column of an index has a property." }
+  - { name: "pg_index_has_property", description: "Tells whether an index has a property." }
+  - { name: "pg_input_error_info", description: "Returns the error a value would raise as input for a type, or NULLs when it is valid." }
+  - { name: "pg_input_is_valid", description: "Tells whether a string is valid input for a type." }
+  - { name: "pg_is_in_backup", description: "Tells whether an exclusive base backup is running (removed in 15)." }
+  - { name: "pg_is_in_recovery", description: "Tells whether the server is in recovery (a standby)." }
+  - { name: "pg_is_other_temp_schema", description: "Tells whether a schema is another session's temporary schema." }
+  - { name: "pg_is_wal_replay_paused", description: "Tells whether WAL replay is paused." }
+  - { name: "pg_jit_available", description: "Tells whether JIT compilation is available and enabled." }
+  - { name: "pg_last_committed_xact", description: "Returns the ID, commit time and origin of the last committed transaction." }
+  - { name: "pg_last_wal_receive_lsn", description: "Returns the last WAL location a standby received and flushed." }
+  - { name: "pg_last_wal_replay_lsn", description: "Returns the last WAL location a standby replayed." }
+  - { name: "pg_last_xact_replay_timestamp", description: "Returns the commit time of the last transaction a standby replayed." }
+  - { name: "pg_listening_channels", description: "Returns the notification channels the session listens on." }
+  - { name: "pg_logical_emit_message", description: "Writes a message to the WAL for logical decoding." }
+  - { name: "pg_logical_slot_get_binary_changes", description: "Consumes and returns the changes of a logical slot as bytea." }
+  - { name: "pg_logical_slot_get_changes", description: "Consumes and returns the changes of a logical slot as text." }
+  - { name: "pg_logical_slot_peek_binary_changes", description: "Returns the changes of a logical slot as bytea without consuming them." }
+  - { name: "pg_logical_slot_peek_changes", description: "Returns the changes of a logical slot as text without consuming them." }
+  - { name: "pg_log_backend_memory_contexts", description: "Writes the memory contexts of a server process to the server log." }
+  - { name: "pg_log_standby_snapshot", description: "Writes a snapshot of running transactions to the WAL, for logical decoding on standbys." }
+  - { name: "pg_lsn", description: "Converts a value to pg_lsn." }
+  - { name: "pg_ls_archive_statusdir", description: "Lists the files of the WAL archive status directory." }
+  - { name: "pg_ls_dir", description: "Lists the files of a directory on the server." }
+  - { name: "pg_ls_logdir", description: "Lists the files of the server log directory." }
+  - { name: "pg_ls_logicalmapdir", description: "Lists the files of the logical rewrite mapping directory." }
+  - { name: "pg_ls_logicalsnapdir", description: "Lists the files of the logical snapshot directory." }
+  - { name: "pg_ls_replslotdir", description: "Lists the files of a replication slot's directory." }
+  - { name: "pg_ls_summariesdir", description: "Lists the WAL summary files." }
+  - { name: "pg_ls_tmpdir", description: "Lists the temporary files of a tablespace." }
+  - { name: "pg_ls_waldir", description: "Lists the files of the WAL directory." }
+  - { name: "pg_mcv_list_items", description: "Returns the items of a most-common-values list of extended statistics." }
+  - { name: "pg_my_temp_schema", description: "Returns the OID of the session's temporary schema, or 0." }
+  - { name: "pg_notification_queue_usage", description: "Returns the fraction of the notification queue in use." }
+  - { name: "pg_notify", description: "Sends a notification with a payload on a channel." }
+  - { name: "pg_numa_available", description: "Tells whether the server was built with NUMA support and it is usable." }
+  - { name: "pg_opclass_is_visible", description: "Tells whether an operator class is visible in the search path." }
+  - { name: "pg_operator_is_visible", description: "Tells whether an operator is visible in the search path." }
+  - { name: "pg_opfamily_is_visible", description: "Tells whether an operator family is visible in the search path." }
+  - { name: "pg_options_to_table", description: "Returns a storage option array as name / value rows." }
+  - { name: "pg_partition_ancestors", description: "Returns a partition and its ancestors up to the root." }
+  - { name: "pg_partition_root", description: "Returns the top-most parent of a partition tree." }
+  - { name: "pg_partition_tree", description: "Returns the tables and indexes of a partition tree with their parents and levels." }
+  - { name: "pg_postmaster_start_time", description: "Returns when the server started." }
+  - { name: "pg_promote", description: "Promotes a standby to primary." }
+  - { name: "pg_read_binary_file", description: "Returns the content of a file on the server as bytea." }
+  - { name: "pg_read_file", description: "Returns the content of a text file on the server." }
+  - { name: "pg_relation_filenode", description: "Returns the file node number of a relation." }
+  - { name: "pg_relation_filepath", description: "Returns the file path of a relation, relative to the data directory." }
+  - { name: "pg_relation_size", description: "Returns the disk space used by one fork of a relation (main by default)." }
+  - { name: "pg_reload_conf", description: "Signals the server to reload its configuration files." }
+  - { name: "pg_replication_origin_advance", description: "Sets the replication progress of a replication origin." }
+  - { name: "pg_replication_origin_create", description: "Creates a replication origin." }
+  - { name: "pg_replication_origin_drop", description: "Drops a replication origin." }
+  - { name: "pg_replication_origin_oid", description: "Returns the OID of a replication origin by name." }
+  - { name: "pg_replication_origin_progress", description: "Returns the replay location of a replication origin." }
+  - { name: "pg_replication_origin_session_is_setup", description: "Tells whether the session has a replication origin set up." }
+  - { name: "pg_replication_origin_session_progress", description: "Returns the replay location of the session's replication origin." }
+  - { name: "pg_replication_origin_session_reset", description: "Removes the session's replication origin setup." }
+  - { name: "pg_replication_origin_session_setup", description: "Marks the session as replaying from a replication origin." }
+  - { name: "pg_replication_origin_xact_reset", description: "Clears the origin location and time of the current transaction." }
+  - { name: "pg_replication_origin_xact_setup", description: "Sets the origin location and commit time of the current transaction." }
+  - { name: "pg_replication_slot_advance", description: "Moves a replication slot forward to a location." }
+  - { name: "pg_restore_attribute_stats", description: "Sets the planner statistics of a column, as pg_dump writes them." }
+  - { name: "pg_restore_relation_stats", description: "Sets the table-level planner statistics of a relation, as pg_dump writes them." }
+  - { name: "pg_rotate_logfile", description: "Makes the log collector switch to a new log file." }
+  - { name: "pg_safe_snapshot_blocking_pids", description: "Returns the process IDs blocking a serializable transaction from getting a safe snapshot." }
+  - { name: "pg_settings_get_flags", description: "Returns the flags of a configuration parameter." }
+  - { name: "pg_size_bytes", description: "Converts a size with units such as 10 MB to bytes." }
+  - { name: "pg_size_pretty", description: "Formats a size in bytes with units such as kB, MB or GB." }
+  - { name: "pg_sleep", description: "Pauses the session for a number of seconds." }
+  - { name: "pg_sleep_for", description: "Pauses the session for an interval." }
+  - { name: "pg_sleep_until", description: "Pauses the session until a timestamp." }
+  - { name: "pg_snapshot_xip", description: "Returns the transaction IDs in progress in a snapshot." }
+  - { name: "pg_snapshot_xmax", description: "Returns the first transaction ID not yet assigned in a snapshot." }
+  - { name: "pg_snapshot_xmin", description: "Returns the oldest transaction ID still active in a snapshot." }
+  - { name: "pg_split_walfile_name", description: "Returns the sequence number and timeline of a WAL file name." }
+  - { name: "pg_start_backup", description: "Prepares the server for an online base backup (renamed pg_backup_start in 15)." }
+  - { name: "pg_statistics_obj_is_visible", description: "Tells whether an extended statistics object is visible in the search path." }
+  - { name: "pg_stat_clear_snapshot", description: "Discards the cumulative statistics snapshot of the current transaction." }
+  - { name: "pg_stat_file", description: "Returns the size, times and type of a file on the server." }
+  - { name: "pg_stat_get_activity", description: "Returns the activity of server processes (the source of pg_stat_activity)." }
+  - { name: "pg_stat_get_backend_activity", description: "Returns the current query of a backend by its index in the backend list." }
+  - { name: "pg_stat_get_backend_activity_start", description: "Returns when the current query of a backend started." }
+  - { name: "pg_stat_get_backend_client_addr", description: "Returns the client address of a backend." }
+  - { name: "pg_stat_get_backend_client_port", description: "Returns the client port of a backend." }
+  - { name: "pg_stat_get_backend_dbid", description: "Returns the database OID of a backend." }
+  - { name: "pg_stat_get_backend_idset", description: "Returns the indexes of the active backends, for the other pg_stat_get_backend functions." }
+  - { name: "pg_stat_get_backend_io", description: "Returns the I/O statistics of a backend process." }
+  - { name: "pg_stat_get_backend_pid", description: "Returns the process ID of a backend." }
+  - { name: "pg_stat_get_backend_start", description: "Returns when a backend process started." }
+  - { name: "pg_stat_get_backend_subxact", description: "Returns the number of subtransactions and the overflow flag of a backend." }
+  - { name: "pg_stat_get_backend_userid", description: "Returns the role OID of a backend." }
+  - { name: "pg_stat_get_backend_wait_event", description: "Returns the wait event of a backend." }
+  - { name: "pg_stat_get_backend_wait_event_type", description: "Returns the wait event type of a backend." }
+  - { name: "pg_stat_get_backend_wal", description: "Returns the WAL statistics of a backend process." }
+  - { name: "pg_stat_get_backend_xact_start", description: "Returns when the current transaction of a backend started." }
+  - { name: "pg_stat_get_snapshot_timestamp", description: "Returns when the current cumulative statistics snapshot was taken." }
+  - { name: "pg_stat_get_xact_blocks_fetched", description: "Returns the blocks of a table read in the current transaction." }
+  - { name: "pg_stat_get_xact_blocks_hit", description: "Returns the blocks of a table found in the buffer cache in the current transaction." }
+  - { name: "pg_stat_reset", description: "Resets the statistics counters of the current database." }
+  - { name: "pg_stat_reset_backend_stats", description: "Resets the statistics of a backend process." }
+  - { name: "pg_stat_reset_replication_slot", description: "Resets the statistics of a replication slot, or of all slots." }
+  - { name: "pg_stat_reset_shared", description: "Resets cluster-wide statistics counters of a kind (bgwriter, archiver, io, wal, ...)." }
+  - { name: "pg_stat_reset_single_function_counters", description: "Resets the statistics of one function." }
+  - { name: "pg_stat_reset_single_table_counters", description: "Resets the statistics of one table or index." }
+  - { name: "pg_stat_reset_slru", description: "Resets the statistics of an SLRU cache, or of all." }
+  - { name: "pg_stat_reset_subscription_stats", description: "Resets the statistics of a subscription, or of all." }
+  - { name: "pg_stop_backup", description: "Finishes an online base backup (renamed pg_backup_stop in 15)." }
+  - { name: "pg_switch_wal", description: "Forces a switch to a new WAL file." }
+  - { name: "pg_sync_replication_slots", description: "Synchronizes the failover logical slots from the primary to a standby." }
+  - { name: "pg_tablespace_databases", description: "Returns the OIDs of the databases with objects in a tablespace." }
+  - { name: "pg_tablespace_location", description: "Returns the file system path of a tablespace." }
+  - { name: "pg_tablespace_size", description: "Returns the disk space used by a tablespace." }
+  - { name: "pg_table_is_visible", description: "Tells whether a table is visible in the search path." }
+  - { name: "pg_table_size", description: "Returns the disk space used by a table without its indexes." }
+  - { name: "pg_terminate_backend", description: "Ends a server process, optionally waiting for it to exit." }
+  - { name: "pg_timezone_abbrevs", description: "Returns the time zone abbreviations the server knows." }
+  - { name: "pg_timezone_names", description: "Returns the time zone names the server knows." }
+  - { name: "pg_total_relation_size", description: "Returns the disk space used by a table with its indexes and TOAST data." }
+  - { name: "pg_trigger_depth", description: "Returns the nesting level of triggers." }
+  - { name: "pg_try_advisory_lock", description: "Takes a session-level exclusive advisory lock if it is free, without waiting." }
+  - { name: "pg_try_advisory_lock_shared", description: "Takes a session-level shared advisory lock if it is free, without waiting." }
+  - { name: "pg_try_advisory_xact_lock", description: "Takes a transaction-level exclusive advisory lock if it is free, without waiting." }
+  - { name: "pg_try_advisory_xact_lock_shared", description: "Takes a transaction-level shared advisory lock if it is free, without waiting." }
+  - { name: "pg_ts_config_is_visible", description: "Tells whether a text search configuration is visible in the search path." }
+  - { name: "pg_ts_dict_is_visible", description: "Tells whether a text search dictionary is visible in the search path." }
+  - { name: "pg_ts_parser_is_visible", description: "Tells whether a text search parser is visible in the search path." }
+  - { name: "pg_ts_template_is_visible", description: "Tells whether a text search template is visible in the search path." }
+  - { name: "pg_typeof", description: "Returns the data type of a value." }
+  - { name: "pg_type_is_visible", description: "Tells whether a data type is visible in the search path." }
+  - { name: "pg_visible_in_snapshot", description: "Tells whether a transaction is visible in a snapshot." }
+  - { name: "pg_walfile_name", description: "Returns the WAL file name of a WAL location." }
+  - { name: "pg_walfile_name_offset", description: "Returns the WAL file name and byte offset of a WAL location." }
+  - { name: "pg_wal_lsn_diff", description: "Returns the number of bytes between two WAL locations." }
+  - { name: "pg_wal_replay_pause", description: "Requests that WAL replay pause." }
+  - { name: "pg_wal_replay_resume", description: "Resumes WAL replay." }
+  - { name: "pg_wal_summary_contents", description: "Returns the blocks a WAL summary file lists as modified." }
+  - { name: "pg_xact_commit_timestamp", description: "Returns the commit time of a transaction (with track_commit_timestamp)." }
+  - { name: "pg_xact_commit_timestamp_origin", description: "Returns the commit time and replication origin of a transaction." }
+  - { name: "pg_xact_status", description: "Returns the status of a recent transaction (in progress, committed or aborted)." }
+  - { name: "phraseto_tsquery", description: "Converts text to a tsquery whose lexemes must follow one another as a phrase." }
+  - { name: "plainto_tsquery", description: "Converts plain text to a tsquery that ANDs its lexemes." }
+  - { name: "querytree", description: "Returns the part of a tsquery an index can use." }
+  - { name: "query_to_xml", description: "Returns the rows of a query as XML." }
+  - { name: "query_to_xmlschema", description: "Returns the XML schema of the rows of a query." }
+  - { name: "query_to_xml_and_xmlschema", description: "Returns the rows of a query as XML with its schema." }
+  - { name: "quote_ident", description: "Quotes a string as an SQL identifier where needed." }
+  - { name: "quote_literal", description: "Quotes a value as an SQL string literal (NULL for NULL)." }
+  - { name: "quote_nullable", description: "Quotes a value as an SQL string literal, or returns the word NULL." }
+  - { name: "radians", description: "Converts degrees to radians." }
+  - { name: "radius", description: "Returns the radius of a circle." }
+  - { name: "random", description: "Returns a random number from 0 to 1, or an integer or numeric in a given range." }
+  - { name: "random_normal", description: "Returns a random number from a normal distribution with a mean and standard deviation." }
+  - { name: "range_agg", description: "Aggregates ranges or multiranges into their union as a multirange." }
+  - { name: "range_intersect_agg", description: "Aggregates ranges or multiranges into their intersection." }
+  - { name: "range_merge", description: "Returns the smallest range that includes two ranges, or all ranges of a multirange." }
+  - { name: "rank", description: "Returns the rank of the current row with gaps, or as a hypothetical-set aggregate." }
+  - { name: "regclass", description: "Converts a table name to its OID (regclass)." }
+  - { name: "regexp_count", description: "Returns how many times a POSIX regular expression matches in a string." }
+  - { name: "regexp_instr", description: "Returns the position of a POSIX regular expression match in a string." }
+  - { name: "regexp_like", description: "Tells whether a string matches a POSIX regular expression." }
+  - { name: "regexp_match", description: "Returns the captured substrings of the first POSIX regular expression match as an array." }
+  - { name: "regexp_matches", description: "Table function with the captured substrings of the first or all ('g') matches of a regular expression." }
+  - { name: "regexp_replace", description: "Replaces the first or all matches of a POSIX regular expression in a string." }
+  - { name: "regexp_split_to_array", description: "Splits a string at the matches of a regular expression into an array." }
+  - { name: "regexp_split_to_table", description: "Table function that splits a string at the matches of a regular expression." }
+  - { name: "regexp_substr", description: "Returns the text of a POSIX regular expression match in a string." }
+  - { name: "regr_avgx", description: "Returns the average of the independent variable of the non-NULL pairs of a group." }
+  - { name: "regr_avgy", description: "Returns the average of the dependent variable of the non-NULL pairs of a group." }
+  - { name: "regr_count", description: "Returns the number of pairs of a group where both values are non-NULL." }
+  - { name: "regr_intercept", description: "Returns the y-intercept of the least-squares line through the pairs of a group." }
+  - { name: "regr_r2", description: "Returns the square of the correlation coefficient of the pairs of a group." }
+  - { name: "regr_slope", description: "Returns the slope of the least-squares line through the pairs of a group." }
+  - { name: "regr_sxx", description: "Returns the sum of squares of the independent variable of the pairs of a group." }
+  - { name: "regr_sxy", description: "Returns the sum of products of the two variables of the pairs of a group." }
+  - { name: "regr_syy", description: "Returns the sum of squares of the dependent variable of the pairs of a group." }
+  - { name: "repeat", description: "Repeats a string the given number of times." }
+  - { name: "replace", description: "Replaces every occurrence of a substring with another string." }
+  - { name: "reverse", description: "Returns a string with its characters in reverse order." }
+  - { name: "right", description: "Returns the last N characters of a string (all but the first -N for a negative N)." }
+  - { name: "round", description: "Rounds a number to the nearest integer or to the given number of decimal places." }
+  - { name: "row_number", description: "Returns the number of the current row in its partition, starting at 1." }
+  - { name: "row_security_active", description: "Tells whether row-level security is active for a table for the current user." }
+  - { name: "row_to_json", description: "Converts a row to a JSON object, optionally pretty-printed." }
+  - { name: "rpad", description: "Pads a string on the right to a length with the given characters (spaces by default)." }
+  - { name: "rtrim", description: "Removes the given characters (spaces by default) from the end of a string." }
+  - { name: "scale", description: "Returns the number of decimal digits in the fractional part of a numeric." }
+  - { name: "schema_to_xml", description: "Returns the content of the tables of a schema as XML." }
+  - { name: "schema_to_xmlschema", description: "Returns the XML schema of the tables of a schema." }
+  - { name: "schema_to_xml_and_xmlschema", description: "Returns the content of the tables of a schema as XML with its schema." }
+  - { name: "setseed", description: "Sets the seed of random() for the session." }
+  - { name: "setval", description: "Sets the current value of a sequence, and whether it was already used." }
+  - { name: "setweight", description: "Assigns a weight (A to D) to the lexemes of a tsvector, optionally only to some." }
+  - { name: "set_bit", description: "Sets a bit of a bit string or bytea value." }
+  - { name: "set_byte", description: "Sets a byte of a bytea value." }
+  - { name: "set_config", description: "Sets a configuration parameter for the session or the transaction and returns the new value." }
+  - { name: "set_masklen", description: "Sets the netmask length of an inet or cidr value." }
+  - { name: "sha224", description: "Returns the SHA-224 hash of a bytea value." }
+  - { name: "sha256", description: "Returns the SHA-256 hash of a bytea value." }
+  - { name: "sha384", description: "Returns the SHA-384 hash of a bytea value." }
+  - { name: "sha512", description: "Returns the SHA-512 hash of a bytea value." }
+  - { name: "shobj_description", description: "Returns the comment of a shared database object (database, role, tablespace)." }
+  - { name: "sign", description: "Returns -1, 0 or 1 for a negative, zero or positive number." }
+  - { name: "sin", description: "Returns the sine of an angle in radians." }
+  - { name: "sind", description: "Returns the sine of an angle in degrees." }
+  - { name: "sinh", description: "Returns the hyperbolic sine of a number." }
+  - { name: "slope", description: "Returns the slope of the line through two points." }
+  - { name: "split_part", description: "Splits a string at a delimiter and returns the N-th field (from the end for a negative N)." }
+  - { name: "sqrt", description: "Returns the square root of a number." }
+  - { name: "starts_with", description: "Tells whether a string starts with a prefix." }
+  - { name: "statement_timestamp", description: "Returns the time the current statement started." }
+  - { name: "stddev", description: "Returns the sample standard deviation of the values of a group." }
+  - { name: "stddev_pop", description: "Returns the population standard deviation of the values of a group." }
+  - { name: "stddev_samp", description: "Returns the sample standard deviation of the values of a group." }
+  - { name: "string_agg", description: "Joins the non-NULL values of a group into one string or bytea with a delimiter." }
+  - { name: "string_to_array", description: "Splits a string at a delimiter into an array, optionally turning a given string into NULL." }
+  - { name: "string_to_table", description: "Table function that splits a string at a delimiter into rows." }
+  - { name: "strip", description: "Removes positions and weights from a tsvector." }
+  - { name: "strpos", description: "Returns the 1-based position of a substring in a string, or 0." }
+  - { name: "substr", description: "Returns part of a string or bytea from a position, optionally limited to a length." }
+  - { name: "sum", description: "Returns the sum of the non-NULL values of a group." }
+  - { name: "suppress_redundant_updates_trigger", description: "Trigger function that skips UPDATEs that do not change the row." }
+  - { name: "table_to_xml", description: "Returns the content of a table as XML." }
+  - { name: "table_to_xmlschema", description: "Returns the XML schema of a table." }
+  - { name: "table_to_xml_and_xmlschema", description: "Returns the content of a table as XML with its schema." }
+  - { name: "tan", description: "Returns the tangent of an angle in radians." }
+  - { name: "tand", description: "Returns the tangent of an angle in degrees." }
+  - { name: "tanh", description: "Returns the hyperbolic tangent of a number." }
+  - { name: "text", description: "Converts a value to text." }
+  - { name: "time", description: "Converts a value to time." }
+  - { name: "timeofday", description: "Returns the current time as text, changing during a statement." }
+  - { name: "timestamp", description: "Converts a value to timestamp." }
+  - { name: "timestamptz", description: "Converts a value to timestamp with time zone." }
+  - { name: "timezone", description: "Converts a timestamp to or from a time zone (the function behind AT TIME ZONE)." }
+  - { name: "to_ascii", description: "Converts text from another encoding to ASCII, dropping accents." }
+  - { name: "to_bin", description: "Returns a number as a string of binary digits." }
+  - { name: "to_char", description: "Formats a timestamp, interval or number as text with a template." }
+  - { name: "to_date", description: "Parses a string into a date with a template." }
+  - { name: "to_hex", description: "Returns a number as a string of hexadecimal digits." }
+  - { name: "to_json", description: "Converts a value to json." }
+  - { name: "to_jsonb", description: "Converts a value to jsonb." }
+  - { name: "to_number", description: "Parses a string into a numeric with a template." }
+  - { name: "to_oct", description: "Returns a number as a string of octal digits." }
+  - { name: "to_regclass", description: "Returns the OID of a relation by name, or NULL when there is none." }
+  - { name: "to_regcollation", description: "Returns the OID of a collation by name, or NULL." }
+  - { name: "to_regnamespace", description: "Returns the OID of a schema by name, or NULL." }
+  - { name: "to_regoper", description: "Returns the OID of an operator by name, or NULL." }
+  - { name: "to_regoperator", description: "Returns the OID of an operator by name and argument types, or NULL." }
+  - { name: "to_regproc", description: "Returns the OID of a function by name, or NULL." }
+  - { name: "to_regprocedure", description: "Returns the OID of a function by name and argument types, or NULL." }
+  - { name: "to_regrole", description: "Returns the OID of a role by name, or NULL." }
+  - { name: "to_regtype", description: "Returns the OID of a data type by name, or NULL." }
+  - { name: "to_regtypemod", description: "Returns the type modifier of a type name such as varchar(20), or NULL." }
+  - { name: "to_timestamp", description: "Converts a Unix epoch to a timestamp, or parses a string with a template." }
+  - { name: "to_tsquery", description: "Converts text with operators to a tsquery." }
+  - { name: "to_tsvector", description: "Converts a document to a tsvector of normalized lexemes." }
+  - { name: "transaction_timestamp", description: "Returns the time the current transaction started." }
+  - { name: "translate", description: "Replaces each character of a string found in one set with the character at the same position in another." }
+  - { name: "trim_array", description: "Removes the last N elements of an array." }
+  - { name: "trim_scale", description: "Removes trailing zeros from the fractional part of a numeric." }
+  - { name: "trunc", description: "Truncates a number toward zero, optionally to decimal places; for macaddr, zeroes the last 3 bytes." }
+  - { name: "tsquery_phrase", description: "Builds a tsquery that matches one query followed by another, optionally at a distance." }
+  - { name: "tsvector_to_array", description: "Returns the lexemes of a tsvector as an array." }
+  - { name: "tsvector_update_trigger", description: "Trigger function that keeps a tsvector column in sync with text columns." }
+  - { name: "tsvector_update_trigger_column", description: "Trigger function that keeps a tsvector column in sync, with the configuration from a column." }
+  - { name: "ts_debug", description: "Returns how a text search configuration parses and normalizes a document, token by token." }
+  - { name: "ts_delete", description: "Removes lexemes from a tsvector." }
+  - { name: "ts_filter", description: "Keeps only the lexemes of a tsvector with the given weights." }
+  - { name: "ts_headline", description: "Returns a document fragment with the query matches highlighted." }
+  - { name: "ts_lexize", description: "Returns the lexemes a dictionary makes of a token." }
+  - { name: "ts_parse", description: "Returns the tokens a text search parser finds in a document." }
+  - { name: "ts_rank", description: "Ranks a document for a query by the frequency of matching lexemes." }
+  - { name: "ts_rank_cd", description: "Ranks a document for a query by cover density (proximity of matching lexemes)." }
+  - { name: "ts_rewrite", description: "Replaces parts of a tsquery with others." }
+  - { name: "ts_stat", description: "Returns statistics on the lexemes of a tsvector query result." }
+  - { name: "ts_token_type", description: "Returns the token types of a text search parser." }
+  - { name: "txid_current", description: "Returns the ID of the current transaction as bigint (older interface)." }
+  - { name: "txid_current_if_assigned", description: "Returns the ID of the current transaction as bigint, or NULL when none is assigned." }
+  - { name: "txid_current_snapshot", description: "Returns the current snapshot (older interface)." }
+  - { name: "txid_snapshot_xip", description: "Returns the transaction IDs in progress in a snapshot (older interface)." }
+  - { name: "txid_snapshot_xmax", description: "Returns the first unassigned transaction ID of a snapshot (older interface)." }
+  - { name: "txid_snapshot_xmin", description: "Returns the oldest active transaction ID of a snapshot (older interface)." }
+  - { name: "txid_status", description: "Returns the status of a recent transaction (older interface)." }
+  - { name: "txid_visible_in_snapshot", description: "Tells whether a transaction is visible in a snapshot (older interface)." }
+  - { name: "unicode_assigned", description: "Tells whether all characters of a string are assigned Unicode code points." }
+  - { name: "unicode_version", description: "Returns the Unicode version the server uses." }
+  - { name: "unistr", description: "Returns a string with its Unicode escapes replaced by the characters they name." }
+  - { name: "unnest", description: "Table function that expands one or more arrays (or a multirange) into rows." }
+  - { name: "upper", description: "Converts a string to upper case; for a range, returns its upper bound." }
+  - { name: "upper_inc", description: "Tells whether the upper bound of a range is inclusive." }
+  - { name: "upper_inf", description: "Tells whether the upper bound of a range is infinite." }
+  - { name: "uuidv4", description: "Returns a new random version 4 UUID." }
+  - { name: "uuidv7", description: "Returns a new time-ordered version 7 UUID, optionally shifted by an interval." }
+  - { name: "uuid_extract_timestamp", description: "Returns the timestamp of a version 1 or 7 UUID." }
+  - { name: "uuid_extract_version", description: "Returns the version of a UUID." }
+  - { name: "varchar", description: "Converts a value to character varying." }
+  - { name: "variance", description: "Returns the sample variance of the values of a group." }
+  - { name: "var_pop", description: "Returns the population variance of the values of a group." }
+  - { name: "var_samp", description: "Returns the sample variance of the values of a group." }
+  - { name: "version", description: "Returns the server version and build details." }
+  - { name: "websearch_to_tsquery", description: "Converts text in web search syntax (quotes, or, -) to a tsquery." }
+  - { name: "width", description: "Returns the horizontal size of a box." }
+  - { name: "width_bucket", description: "Returns the bucket number of a value in equal-width buckets, or in buckets given by an array of bounds." }
+  - { name: "xid", description: "Converts a value to xid." }
+  - { name: "xml", description: "Converts a string to xml." }
+  - { name: "xmlagg", description: "Concatenates the XML values of a group." }
+  - { name: "xmlcomment", description: "Builds an XML comment." }
+  - { name: "xmltext", description: "Builds an XML text node from a string, escaping special characters." }
+  - { name: "xml_is_well_formed", description: "Tells whether a string is well-formed XML (document or content by the xmloption setting)." }
+  - { name: "xml_is_well_formed_content", description: "Tells whether a string is a well-formed XML content fragment." }
+  - { name: "xml_is_well_formed_document", description: "Tells whether a string is a well-formed XML document." }
+  - { name: "xpath", description: "Returns the XML nodes an XPath expression selects as an array." }
+  - { name: "xpath_exists", description: "Tells whether an XPath expression selects any node." }

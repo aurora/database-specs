@@ -2149,7 +2149,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
-| high | lexical | `lexical.functions` | Function catalogue, the rest: constructs with their own grammar (COALESCE, CAST, EXTRACT, TRIM ... FROM, CASE) and short descriptions (the lists per version exist: README 'Functions') | all |
 | medium | capability | `query.json` | JSON type, functions and operators | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |

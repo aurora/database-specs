@@ -109,6 +109,9 @@ the argument syntax as text with typed parameters, parsed into parts for the bun
 servers; grammar that looks like a call but is no listed function is a curated `construct`. Signature help names the
 parameters that fit at the cursor and completion takes their slots (type, keyword with its values, new name).
 
+Descriptions 2026-12-17: one sentence in our own words for every documented function of every engine
+(`functions/<engine>.yaml`); names without documentation stay without one. `lexical.functions` is done.
+
 ## Open questions
 
 1. Overloads in PostgreSQL run into thousands of `pg_proc` rows (operators' support functions, internal ones). List

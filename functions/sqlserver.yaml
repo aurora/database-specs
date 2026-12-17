@@ -5,6 +5,7 @@ id: sqlserver
 engine: sqlserver
 functions:
   - name: COALESCE
+    description: "Returns the first argument that is not NULL."
     construct: true
     kinds: [scalar]
     docs: https://learn.microsoft.com/sql/t-sql/language-elements/coalesce-transact-sql
@@ -12,6 +13,7 @@ functions:
       - text: "COALESCE(<value> [, <value>]...)"
         example: "SELECT COALESCE(NULL, 2, 3)"
   - name: NULLIF
+    description: "Returns NULL when both arguments are equal, else the first argument."
     construct: true
     kinds: [scalar]
     docs: https://learn.microsoft.com/sql/t-sql/language-elements/nullif-transact-sql
@@ -19,6 +21,7 @@ functions:
       - text: "NULLIF(<value1>, <value2>)"
         example: "SELECT NULLIF(1, 1)"
   - name: USER
+    description: "Returns the database user name of the current context (same as USER_NAME())."
     construct: true
     kinds: [scalar]
     docs: https://learn.microsoft.com/sql/t-sql/functions/user-transact-sql
@@ -26,69 +29,84 @@ functions:
       - text: "USER"
         example: "SELECT USER"
   - name: CAST
+    description: "Converts a value to another data type."
     forms:
       - text: "CAST(<value> AS <type:type>)"
         example: "SELECT CAST('1' AS int)"
   - name: TRY_CAST
+    description: "Converts a value to another data type, or returns NULL when the conversion fails."
     forms:
       - text: "TRY_CAST(<value> AS <type:type>)"
         example: "SELECT TRY_CAST('x' AS int)"
   - name: CONVERT
+    description: "Converts a value to another data type, with an optional style for dates and numbers."
     forms:
       - text: "CONVERT(<type:type>, <value> [, <style>])"
         example: ["SELECT CONVERT(varchar(10), GETDATE(), 112)", "SELECT CONVERT(int, '1')"]
   - name: TRY_CONVERT
+    description: "Converts a value to another data type with an optional style, or returns NULL when it fails."
     forms:
       - text: "TRY_CONVERT(<type:type>, <value> [, <style>])"
         example: "SELECT TRY_CONVERT(date, '2024-05-06', 23)"
   - name: PARSE
+    description: "Converts a string to a date, time or number type using a culture."
     forms:
       - text: "PARSE(<string> AS <type:type> [USING <culture>])"
         example: "SELECT PARSE('06.05.2024' AS date USING 'de-DE')"
   - name: TRY_PARSE
+    description: "Converts a string to a date, time or number type using a culture, or returns NULL when it fails."
     forms:
       - text: "TRY_PARSE(<string> AS <type:type> [USING <culture>])"
         example: "SELECT TRY_PARSE('x' AS int USING 'en-US')"
   - name: IIF
+    description: "Returns the second argument when the condition is true, else the third."
     forms:
       - text: "IIF(<condition>, <true_value>, <false_value>)"
         example: "SELECT IIF(1 > 0, 'a', 'b')"
   - name: DATEADD
+    description: "Adds a number of date or time units to a date."
     forms:
       - text: "DATEADD(<datepart:keyword>, <number>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
         example: "SELECT DATEADD(month, 1, '2024-05-06')"
   - name: DATEDIFF
+    description: "Returns the number of unit boundaries crossed between two dates, as int."
     forms:
       - text: "DATEDIFF(<datepart:keyword>, <startdate>, <enddate>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
         example: "SELECT DATEDIFF(dd, '2024-05-01', '2024-05-06')"
   - name: DATEDIFF_BIG
+    description: "Returns the number of unit boundaries crossed between two dates, as bigint."
     forms:
       - text: "DATEDIFF_BIG(<datepart:keyword>, <startdate>, <enddate>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
         example: "SELECT DATEDIFF_BIG(ns, '2024-05-01', '2024-05-06')"
   - name: DATENAME
+    description: "Returns the name of a part of a date as a string (month or weekday names, numbers otherwise)."
     forms:
       - text: "DATENAME(<datepart:keyword>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS, TZOFFSET, TZ, ISO_WEEK, ISOWK, ISOWW]}
         example: "SELECT DATENAME(weekday, '2024-05-06')"
   - name: DATEPART
+    description: "Returns a part of a date as an integer."
     forms:
       - text: "DATEPART(<datepart:keyword>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS, TZOFFSET, TZ, ISO_WEEK, ISOWK, ISOWW]}
         example: "SELECT DATEPART(iso_week, '2024-05-06')"
   - name: DATETRUNC
+    description: "Truncates a date to the start of the given unit."
     forms:
       - text: "DATETRUNC(<datepart:keyword>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, ISO_WEEK, ISOWK, ISOWW]}
         example: "SELECT DATETRUNC(quarter, CAST('2024-05-06' AS date))"
   - name: DATE_BUCKET
+    description: "Returns the start of the fixed-width time bucket a date falls into, counted from an origin."
     forms:
       - text: "DATE_BUCKET(<datepart:keyword>, <number>, <date> [, <origin>])"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, WEEK, WK, WW, DAY, DD, D, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS]}
         example: "SELECT DATE_BUCKET(week, 1, CAST('2024-05-06' AS date))"
   - name: TRIM
+    description: "Removes spaces, or the given characters, from both ends of a string (or one end with LEADING / TRAILING)."
     forms:
       - text: "TRIM([<characters> FROM] <string>)"
         example: ["SELECT TRIM('x' FROM 'xax')", "SELECT TRIM(' a ')"]
@@ -97,30 +115,340 @@ functions:
         example: ["SELECT TRIM(LEADING 'x' FROM 'xax')", "SELECT TRIM('x' FROM 'xax')"]
         since: "16"
   - name: JSON_OBJECT
+    description: "Builds a JSON object from key / value pairs."
     forms:
       - text: "JSON_OBJECT([<key>: <value> [, <key>: <value>]...] [{NULL|ABSENT} ON NULL])"
         example: "SELECT JSON_OBJECT('a': 1, 'b': NULL ABSENT ON NULL)"
   - name: JSON_ARRAY
+    description: "Builds a JSON array from its arguments."
     forms:
       - text: "JSON_ARRAY([<value> [, <value>]...] [{NULL|ABSENT} ON NULL])"
         example: "SELECT JSON_ARRAY(1, NULL NULL ON NULL)"
   - name: CURRENT_TIMESTAMP
+    description: "Returns the current date and time of the server as datetime."
     forms:
       - text: "CURRENT_TIMESTAMP"
         example: "SELECT CURRENT_TIMESTAMP"
   - name: CURRENT_USER
+    description: "Returns the name of the current database user."
     forms:
       - text: "CURRENT_USER"
         example: "SELECT CURRENT_USER"
   - name: SESSION_USER
+    description: "Returns the name of the current database user."
     forms:
       - text: "SESSION_USER"
         example: "SELECT SESSION_USER"
   - name: SYSTEM_USER
+    description: "Returns the login name of the current session."
     forms:
       - text: "SYSTEM_USER"
         example: "SELECT SYSTEM_USER"
   - name: CURRENT_DATE
+    description: "Returns the current date of the server."
     forms:
       - text: "CURRENT_DATE"
         example: "SELECT CURRENT_DATE"
+  - { name: "@@CONNECTIONS", description: "Returns the number of connection attempts since the server started." }
+  - { name: "@@CPU_BUSY", description: "Returns the CPU time the server has spent working since it started, in ticks." }
+  - { name: "@@CURSOR_ROWS", description: "Returns the number of rows in the last cursor opened on the connection." }
+  - { name: "@@DATEFIRST", description: "Returns the first day of the week set for the session (1 = Monday ... 7 = Sunday)." }
+  - { name: "@@DBTS", description: "Returns the current rowversion value of the database." }
+  - { name: "@@ERROR", description: "Returns the error number of the last statement, or 0 when it succeeded." }
+  - { name: "@@FETCH_STATUS", description: "Returns the status of the last cursor FETCH on the connection (0 = success)." }
+  - { name: "@@IDENTITY", description: "Returns the last identity value inserted in the session, in any scope." }
+  - { name: "@@IDLE", description: "Returns the time the server has been idle since it started, in ticks." }
+  - { name: "@@IO_BUSY", description: "Returns the time the server has spent on input and output since it started, in ticks." }
+  - { name: "@@LANGID", description: "Returns the identifier of the session's language." }
+  - { name: "@@LANGUAGE", description: "Returns the name of the session's language." }
+  - { name: "@@LOCK_TIMEOUT", description: "Returns the session's lock timeout in milliseconds (-1 = wait forever)." }
+  - { name: "@@MAX_CONNECTIONS", description: "Returns the maximum number of simultaneous user connections the server allows." }
+  - { name: "@@MAX_PRECISION", description: "Returns the precision used by decimal and numeric types." }
+  - { name: "@@NESTLEVEL", description: "Returns the nesting level of the current stored procedure call." }
+  - { name: "@@OPTIONS", description: "Returns the session's SET options as a bit mask." }
+  - { name: "@@PACKET_ERRORS", description: "Returns the number of network packet errors since the server started." }
+  - { name: "@@PACK_RECEIVED", description: "Returns the number of network packets read since the server started." }
+  - { name: "@@PACK_SENT", description: "Returns the number of network packets written since the server started." }
+  - { name: "@@PROCID", description: "Returns the object identifier of the current module." }
+  - { name: "@@REMSERVER", description: "Returns the name of the remote server as it appears in the login record (deprecated)." }
+  - { name: "@@ROWCOUNT", description: "Returns the number of rows affected by the last statement." }
+  - { name: "@@SERVERNAME", description: "Returns the name of the local server." }
+  - { name: "@@SERVICENAME", description: "Returns the name of the registry key the instance runs under." }
+  - { name: "@@SPID", description: "Returns the session identifier of the current connection." }
+  - { name: "@@TEXTSIZE", description: "Returns the session's TEXTSIZE setting (maximum bytes of large values a SELECT returns)." }
+  - { name: "@@TIMETICKS", description: "Returns the number of microseconds per tick." }
+  - { name: "@@TOTAL_ERRORS", description: "Returns the number of disk write errors since the server started." }
+  - { name: "@@TOTAL_READ", description: "Returns the number of disk reads since the server started." }
+  - { name: "@@TOTAL_WRITE", description: "Returns the number of disk writes since the server started." }
+  - { name: "@@TRANCOUNT", description: "Returns the number of open BEGIN TRANSACTION statements in the session." }
+  - { name: "ABS", description: "Returns the absolute value of a number." }
+  - { name: "ACOS", description: "Returns the arc cosine of a number, in radians." }
+  - { name: "APPLOCK_MODE", description: "Returns the lock mode the caller holds on an application lock resource." }
+  - { name: "APPLOCK_TEST", description: "Tells whether an application lock could be granted to the caller without blocking." }
+  - { name: "APPROX_COUNT_DISTINCT", description: "Returns an approximate number of distinct non-NULL values of a group, using little memory." }
+  - { name: "APPROX_PERCENTILE_CONT", description: "Returns an approximate interpolated percentile of a group (WITHIN GROUP (ORDER BY ...))." }
+  - { name: "APPROX_PERCENTILE_DISC", description: "Returns an approximate percentile value that exists in the group (WITHIN GROUP (ORDER BY ...))." }
+  - { name: "APP_NAME", description: "Returns the application name the client set for the session." }
+  - { name: "ASCII", description: "Returns the code of the first character of a string." }
+  - { name: "ASIN", description: "Returns the arc sine of a number, in radians." }
+  - { name: "ASSEMBLYPROPERTY", description: "Returns a property of a CLR assembly." }
+  - { name: "ASYMKEYPROPERTY", description: "Returns a property of an asymmetric key." }
+  - { name: "ASYMKEY_ID", description: "Returns the identifier of an asymmetric key by name." }
+  - { name: "ATAN", description: "Returns the arc tangent of a number, in radians." }
+  - { name: "ATN2", description: "Returns the arc tangent of y / x, using the signs of both to pick the quadrant." }
+  - { name: "AVG", description: "Returns the average of the non-NULL values of a group." }
+  - { name: "BASE64_DECODE", description: "Decodes a Base64 string into varbinary." }
+  - { name: "BASE64_ENCODE", description: "Encodes varbinary as a Base64 string, optionally URL-safe." }
+  - { name: "BINARY_CHECKSUM", description: "Returns a checksum over the binary values of a row or a list of expressions." }
+  - { name: "BIT_COUNT", description: "Returns the number of bits set to 1 in an integer or binary value." }
+  - { name: "CEILING", description: "Rounds a number up to the next integer." }
+  - { name: "CERTENCODED", description: "Returns the public part of a certificate in binary form." }
+  - { name: "CERTPRIVATEKEY", description: "Returns the private key of a certificate in binary form, encrypted with a password." }
+  - { name: "CERTPROPERTY", description: "Returns a property of a certificate." }
+  - { name: "CERT_ID", description: "Returns the identifier of a certificate by name." }
+  - { name: "CHAR", description: "Returns the single-byte character for a code." }
+  - { name: "CHARINDEX", description: "Returns the 1-based position of a substring in a string, optionally from a start position, or 0." }
+  - { name: "CHECKSUM", description: "Returns a hash value over a row or a list of expressions, for building hash indexes." }
+  - { name: "CHECKSUM_AGG", description: "Returns a checksum over the values of a group, for detecting changes." }
+  - { name: "CHOOSE", description: "Returns the item at the given 1-based index of a list of values." }
+  - { name: "COLLATIONPROPERTY", description: "Returns a property of a collation." }
+  - { name: "COLUMNPROPERTY", description: "Returns a property of a column or a procedure parameter." }
+  - { name: "COLUMNS_UPDATED", description: "In a trigger, returns a bit mask of the columns the INSERT or UPDATE changed." }
+  - { name: "COL_LENGTH", description: "Returns the defined length of a column in bytes." }
+  - { name: "COL_NAME", description: "Returns the name of a column from a table identifier and a column identifier." }
+  - { name: "COMPRESS", description: "Compresses a value with GZIP into varbinary(max)." }
+  - { name: "CONCAT", description: "Joins its arguments into one string, treating NULL as an empty string." }
+  - { name: "CONCAT_WS", description: "Joins its arguments with a separator given as the first argument, skipping NULL values." }
+  - { name: "CONNECTIONPROPERTY", description: "Returns a property of the connection behind the current request." }
+  - { name: "CONTEXT_INFO", description: "Returns the session's context_info value set with SET CONTEXT_INFO." }
+  - { name: "COS", description: "Returns the cosine of an angle in radians." }
+  - { name: "COT", description: "Returns the cotangent of an angle in radians." }
+  - { name: "COUNT", description: "Counts the rows of a group, or the non-NULL values of an expression, as int." }
+  - { name: "COUNT_BIG", description: "Counts the rows of a group, or the non-NULL values of an expression, as bigint." }
+  - { name: "CRYPT_GEN_RANDOM", description: "Returns the given number of cryptographically random bytes." }
+  - { name: "CUME_DIST", description: "Returns the cumulative distribution of the current row in its partition." }
+  - { name: "CURRENT_REQUEST_ID", description: "Returns the identifier of the current request in the session." }
+  - { name: "CURRENT_TIMEZONE", description: "Returns the name of the server's time zone." }
+  - { name: "CURRENT_TIMEZONE_ID", description: "Returns the Windows time zone identifier of the server." }
+  - { name: "CURRENT_TRANSACTION_ID", description: "Returns the transaction identifier of the current session." }
+  - { name: "CURSOR_STATUS", description: "Tells whether a cursor or cursor variable is open and has rows." }
+  - { name: "DATABASEPROPERTYEX", description: "Returns a setting or property of a database." }
+  - { name: "DATABASE_PRINCIPAL_ID", description: "Returns the identifier of a database principal, by default the current user." }
+  - { name: "DATALENGTH", description: "Returns the number of bytes of a value." }
+  - { name: "DATEFROMPARTS", description: "Builds a date from year, month and day." }
+  - { name: "DATETIME2FROMPARTS", description: "Builds a datetime2 from its parts, fractions and precision." }
+  - { name: "DATETIMEFROMPARTS", description: "Builds a datetime from year, month, day, hour, minute, seconds and milliseconds." }
+  - { name: "DATETIMEOFFSETFROMPARTS", description: "Builds a datetimeoffset from its parts, the offset and precision." }
+  - { name: "DAY", description: "Returns the day of the month of a date." }
+  - { name: "DB_ID", description: "Returns the identifier of a database, by default the current one." }
+  - { name: "DB_NAME", description: "Returns the name of a database by identifier, by default the current one." }
+  - { name: "DECOMPRESS", description: "Decompresses a GZIP value made by COMPRESS." }
+  - { name: "DECRYPTBYASYMKEY", description: "Decrypts data with an asymmetric key." }
+  - { name: "DECRYPTBYCERT", description: "Decrypts data with the private key of a certificate." }
+  - { name: "DECRYPTBYKEY", description: "Decrypts data with an open symmetric key." }
+  - { name: "DECRYPTBYKEYAUTOASYMKEY", description: "Decrypts data with a symmetric key that an asymmetric key opens automatically." }
+  - { name: "DECRYPTBYKEYAUTOCERT", description: "Decrypts data with a symmetric key that a certificate opens automatically." }
+  - { name: "DECRYPTBYPASSPHRASE", description: "Decrypts data encrypted with a passphrase." }
+  - { name: "DEGREES", description: "Converts radians to degrees." }
+  - { name: "DENSE_RANK", description: "Returns the rank of the current row in its partition without gaps between peer groups." }
+  - { name: "DIFFERENCE", description: "Compares the SOUNDEX codes of two strings and returns 0 (different) to 4 (same)." }
+  - { name: "EDGE_ID_FROM_PARTS", description: "Builds a graph edge identifier from an object identifier and a graph identifier." }
+  - { name: "EDIT_DISTANCE", description: "Returns the Damerau-Levenshtein distance between two strings, optionally capped." }
+  - { name: "EDIT_DISTANCE_SIMILARITY", description: "Returns the similarity of two strings from 0 to 100, based on their edit distance." }
+  - { name: "ENCRYPTBYASYMKEY", description: "Encrypts data with an asymmetric key." }
+  - { name: "ENCRYPTBYCERT", description: "Encrypts data with the public key of a certificate." }
+  - { name: "ENCRYPTBYKEY", description: "Encrypts data with an open symmetric key." }
+  - { name: "ENCRYPTBYPASSPHRASE", description: "Encrypts data with a key derived from a passphrase." }
+  - { name: "EOMONTH", description: "Returns the last day of the month of a date, optionally months later." }
+  - { name: "ERROR_LINE", description: "In a CATCH block, returns the line number where the error occurred." }
+  - { name: "ERROR_MESSAGE", description: "In a CATCH block, returns the message of the error." }
+  - { name: "ERROR_NUMBER", description: "In a CATCH block, returns the number of the error." }
+  - { name: "ERROR_PROCEDURE", description: "In a CATCH block, returns the name of the module where the error occurred." }
+  - { name: "ERROR_SEVERITY", description: "In a CATCH block, returns the severity of the error." }
+  - { name: "ERROR_STATE", description: "In a CATCH block, returns the state number of the error." }
+  - { name: "EVENTDATA", description: "In a DDL or logon trigger, returns details of the firing event as XML." }
+  - { name: "EXP", description: "Returns e raised to the given power." }
+  - { name: "FILEGROUPPROPERTY", description: "Returns a property of a filegroup." }
+  - { name: "FILEGROUP_ID", description: "Returns the identifier of a filegroup by name." }
+  - { name: "FILEGROUP_NAME", description: "Returns the name of a filegroup by identifier." }
+  - { name: "FILEPROPERTY", description: "Returns a property of a database file by its logical name." }
+  - { name: "FILEPROPERTYEX", description: "Returns an extended property of a database file by its logical name." }
+  - { name: "FILE_ID", description: "Returns the identifier of a database file by logical name (deprecated; use FILE_IDEX)." }
+  - { name: "FILE_IDEX", description: "Returns the identifier of a database file by logical name." }
+  - { name: "FILE_NAME", description: "Returns the logical name of a database file by identifier." }
+  - { name: "FIRST_VALUE", description: "Returns the value of the expression for the first row of the window frame." }
+  - { name: "FLOOR", description: "Rounds a number down to the next integer." }
+  - { name: "FORMAT", description: "Formats a value with a .NET format string and an optional culture." }
+  - { name: "FORMATMESSAGE", description: "Builds a message from a message number or text and arguments." }
+  - { name: "FULLTEXTCATALOGPROPERTY", description: "Returns a property of a full-text catalog." }
+  - { name: "FULLTEXTSERVICEPROPERTY", description: "Returns a property of the full-text engine." }
+  - { name: "GENERATE_SERIES", description: "Table-valued function with one row per number from a start to a stop, with an optional step." }
+  - { name: "GETANSINULL", description: "Returns the database's default nullability for new columns." }
+  - { name: "GETDATE", description: "Returns the current date and time of the server as datetime." }
+  - { name: "GETUTCDATE", description: "Returns the current UTC date and time as datetime." }
+  - { name: "GET_BIT", description: "Returns the bit at the given offset of an integer or binary value." }
+  - { name: "GET_FILESTREAM_TRANSACTION_CONTEXT", description: "Returns the transaction context token for FILESTREAM access from a client." }
+  - { name: "GRAPH_ID_FROM_EDGE_ID", description: "Returns the graph identifier part of a graph edge identifier." }
+  - { name: "GRAPH_ID_FROM_NODE_ID", description: "Returns the graph identifier part of a graph node identifier." }
+  - { name: "GREATEST", description: "Returns the largest of its arguments." }
+  - { name: "GROUPING", description: "Tells whether a GROUP BY column is aggregated in a ROLLUP, CUBE or GROUPING SETS row (1) or not (0)." }
+  - { name: "GROUPING_ID", description: "Returns a bit mask of which GROUP BY columns are aggregated in the current row." }
+  - { name: "HASHBYTES", description: "Returns the hash of a value with the given algorithm (MD5, SHA1, SHA2_256, SHA2_512, ...)." }
+  - { name: "HAS_DBACCESS", description: "Tells whether the caller can access a database." }
+  - { name: "HAS_PERMS_BY_NAME", description: "Tells whether the caller has a permission on a securable." }
+  - { name: "HOST_ID", description: "Returns the process identifier of the client." }
+  - { name: "HOST_NAME", description: "Returns the workstation name the client sent." }
+  - { name: "IDENT_CURRENT", description: "Returns the last identity value generated for a table, in any session." }
+  - { name: "IDENT_INCR", description: "Returns the identity increment of a table." }
+  - { name: "IDENT_SEED", description: "Returns the identity seed of a table." }
+  - { name: "INDEXKEY_PROPERTY", description: "Returns a property of a column of an index key." }
+  - { name: "INDEXPROPERTY", description: "Returns a property of an index or statistics." }
+  - { name: "INDEX_COL", description: "Returns the name of the N-th key column of an index." }
+  - { name: "ISDATE", description: "Tells whether a value can be converted to a date or time." }
+  - { name: "ISJSON", description: "Tells whether a string is valid JSON, optionally of a given kind (value, array, object, scalar)." }
+  - { name: "ISNULL", description: "Returns the first argument if it is not NULL, else the second, converted to the first's type." }
+  - { name: "ISNUMERIC", description: "Tells whether a value can be converted to a numeric type." }
+  - { name: "IS_MEMBER", description: "Tells whether the current user is a member of a Windows group or database role." }
+  - { name: "IS_OBJECTSIGNED", description: "Tells whether an object is signed with a given certificate or asymmetric key." }
+  - { name: "IS_ROLEMEMBER", description: "Tells whether a database principal is a member of a database role." }
+  - { name: "IS_SRVROLEMEMBER", description: "Tells whether a login is a member of a server role." }
+  - { name: "JARO_WINKLER_DISTANCE", description: "Returns the Jaro-Winkler edit distance between two strings." }
+  - { name: "JARO_WINKLER_SIMILARITY", description: "Returns the Jaro-Winkler similarity of two strings from 0 to 100." }
+  - { name: "JSON_ARRAYAGG", description: "Aggregates the values of a group into a JSON array." }
+  - { name: "JSON_CONTAINS", description: "Tells whether a JSON document contains a value, optionally at a path." }
+  - { name: "JSON_MODIFY", description: "Returns a JSON text with the value at a path replaced, inserted or removed." }
+  - { name: "JSON_OBJECTAGG", description: "Aggregates key / value pairs of a group into a JSON object." }
+  - { name: "JSON_PATH_EXISTS", description: "Tells whether a JSON path exists in a JSON text." }
+  - { name: "JSON_QUERY", description: "Extracts an object or array from a JSON text." }
+  - { name: "JSON_VALUE", description: "Extracts a scalar value from a JSON text." }
+  - { name: "KEY_GUID", description: "Returns the GUID of a symmetric key by name." }
+  - { name: "KEY_ID", description: "Returns the identifier of a symmetric key by name." }
+  - { name: "KEY_NAME", description: "Returns the name of a symmetric key from its GUID or encrypted data." }
+  - { name: "LAG", description: "Returns the value of the expression for a row a given offset before the current one in its partition." }
+  - { name: "LAST_VALUE", description: "Returns the value of the expression for the last row of the window frame." }
+  - { name: "LEAD", description: "Returns the value of the expression for a row a given offset after the current one in its partition." }
+  - { name: "LEAST", description: "Returns the smallest of its arguments." }
+  - { name: "LEFT", description: "Returns the given number of characters from the start of a string." }
+  - { name: "LEFT_SHIFT", description: "Shifts the bits of an integer or binary value left by a number of positions." }
+  - { name: "LEN", description: "Returns the number of characters of a string, without trailing spaces." }
+  - { name: "LOG", description: "Returns the natural logarithm of a number, or the logarithm to a given base." }
+  - { name: "LOG10", description: "Returns the base-10 logarithm of a number." }
+  - { name: "LOGINPROPERTY", description: "Returns a property of a SQL Server login's password policy." }
+  - { name: "LOWER", description: "Converts a string to lower case." }
+  - { name: "LTRIM", description: "Removes spaces, or the given characters, from the start of a string." }
+  - { name: "MAX", description: "Returns the largest value of a group." }
+  - { name: "MIN", description: "Returns the smallest value of a group." }
+  - { name: "MIN_ACTIVE_ROWVERSION", description: "Returns the lowest rowversion value still active in the database." }
+  - { name: "MONTH", description: "Returns the month of a date." }
+  - { name: "NCHAR", description: "Returns the Unicode character for a code." }
+  - { name: "NEWID", description: "Returns a new random uniqueidentifier." }
+  - { name: "NEWSEQUENTIALID", description: "Returns a uniqueidentifier greater than those generated before on this machine (column defaults only)." }
+  - { name: "NODE_ID_FROM_PARTS", description: "Builds a graph node identifier from an object identifier and a graph identifier." }
+  - { name: "NTILE", description: "Splits the partition into the given number of groups and returns the group number of the current row." }
+  - { name: "OBJECTPROPERTY", description: "Returns a property of a schema-scoped object." }
+  - { name: "OBJECTPROPERTYEX", description: "Returns a property of a schema-scoped object, with more properties than OBJECTPROPERTY." }
+  - { name: "OBJECT_DEFINITION", description: "Returns the source text of a module (view, procedure, function, trigger)." }
+  - { name: "OBJECT_ID", description: "Returns the identifier of a schema-scoped object by name, optionally of a given type." }
+  - { name: "OBJECT_ID_FROM_EDGE_ID", description: "Returns the object identifier part of a graph edge identifier." }
+  - { name: "OBJECT_ID_FROM_NODE_ID", description: "Returns the object identifier part of a graph node identifier." }
+  - { name: "OBJECT_NAME", description: "Returns the name of an object by identifier, optionally in another database." }
+  - { name: "OBJECT_SCHEMA_NAME", description: "Returns the schema name of an object by identifier." }
+  - { name: "OPENDATASOURCE", description: "Gives ad-hoc access to a remote data source in a four-part name, without a linked server." }
+  - { name: "OPENJSON", description: "Table-valued function that turns a JSON text into rows, optionally with typed columns (WITH)." }
+  - { name: "OPENQUERY", description: "Runs a pass-through query on a linked server and returns its rows." }
+  - { name: "OPENROWSET", description: "Reads data from a remote source or a file (BULK) as a table." }
+  - { name: "ORIGINAL_DB_NAME", description: "Returns the database name the client named in its connection string." }
+  - { name: "ORIGINAL_LOGIN", description: "Returns the login that opened the session, before any impersonation." }
+  - { name: "PARSENAME", description: "Returns one part of a dotted object name (1 = object, 2 = schema, 3 = database, 4 = server)." }
+  - { name: "PATINDEX", description: "Returns the 1-based position of the first match of a LIKE pattern in a string, or 0." }
+  - { name: "PERCENTILE_CONT", description: "Returns an interpolated percentile of a partition (WITHIN GROUP (ORDER BY ...) OVER (...))." }
+  - { name: "PERCENTILE_DISC", description: "Returns the smallest value of a partition at or above a percentile (WITHIN GROUP (ORDER BY ...) OVER (...))." }
+  - { name: "PERCENT_RANK", description: "Returns the relative rank of the current row in its partition, between 0 and 1." }
+  - { name: "PERMISSIONS", description: "Returns a bit mask of the caller's permissions on a statement, object or column (deprecated)." }
+  - { name: "PI", description: "Returns the number pi." }
+  - { name: "POWER", description: "Returns a number raised to a power." }
+  - { name: "PRODUCT", description: "Returns the product of the values of a group." }
+  - { name: "PUBLISHINGSERVERNAME", description: "Returns the name of the publishing server in a replication setup with database mirroring." }
+  - { name: "PWDCOMPARE", description: "Tells whether a password matches a password hash." }
+  - { name: "PWDENCRYPT", description: "Returns the password hash of a string." }
+  - { name: "QUOTENAME", description: "Returns a string as a delimited identifier, in brackets or the given quote character." }
+  - { name: "RADIANS", description: "Converts degrees to radians." }
+  - { name: "RAND", description: "Returns a pseudo-random float from 0 to 1, optionally from a seed." }
+  - { name: "RANK", description: "Returns the rank of the current row in its partition, with gaps after peer groups." }
+  - { name: "REGEXP_COUNT", description: "Returns how many times a regular expression matches in a string." }
+  - { name: "REGEXP_INSTR", description: "Returns the position of a regular expression match in a string." }
+  - { name: "REGEXP_MATCHES", description: "Table-valued function with one row per regular expression match and its captured groups." }
+  - { name: "REGEXP_REPLACE", description: "Replaces matches of a regular expression in a string." }
+  - { name: "REGEXP_SPLIT_TO_TABLE", description: "Table-valued function that splits a string at the matches of a regular expression." }
+  - { name: "REGEXP_SUBSTR", description: "Returns the text of a regular expression match in a string." }
+  - { name: "REPLACE", description: "Replaces every occurrence of a substring with another string." }
+  - { name: "REPLICATE", description: "Repeats a string the given number of times." }
+  - { name: "REVERSE", description: "Returns a string with its characters in reverse order." }
+  - { name: "RIGHT", description: "Returns the given number of characters from the end of a string." }
+  - { name: "RIGHT_SHIFT", description: "Shifts the bits of an integer or binary value right by a number of positions." }
+  - { name: "ROUND", description: "Rounds a number to the given length, or truncates it when the third argument is not 0." }
+  - { name: "ROWCOUNT_BIG", description: "Returns the number of rows affected by the last statement, as bigint." }
+  - { name: "ROW_NUMBER", description: "Returns the number of the current row in its partition, starting at 1." }
+  - { name: "RTRIM", description: "Removes spaces, or the given characters, from the end of a string." }
+  - { name: "SCHEMA_ID", description: "Returns the identifier of a schema by name, by default the caller's default schema." }
+  - { name: "SCHEMA_NAME", description: "Returns the name of a schema by identifier, by default the caller's default schema." }
+  - { name: "SCOPE_IDENTITY", description: "Returns the last identity value inserted in the current scope." }
+  - { name: "SERVERPROPERTY", description: "Returns a property of the server instance (edition, version, collation, ...)." }
+  - { name: "SESSIONPROPERTY", description: "Returns the session's setting of a SET option." }
+  - { name: "SESSION_CONTEXT", description: "Returns the value stored for a key with sp_set_session_context." }
+  - { name: "SET_BIT", description: "Sets the bit at the given offset of an integer or binary value to 1 or a given value." }
+  - { name: "SIGN", description: "Returns -1, 0 or 1 for a negative, zero or positive number." }
+  - { name: "SIGNBYASYMKEY", description: "Signs data with an asymmetric key." }
+  - { name: "SIGNBYCERT", description: "Signs data with a certificate." }
+  - { name: "SIN", description: "Returns the sine of an angle in radians." }
+  - { name: "SMALLDATETIMEFROMPARTS", description: "Builds a smalldatetime from year, month, day, hour and minute." }
+  - { name: "SOUNDEX", description: "Returns the four-character Soundex code of a string." }
+  - { name: "SPACE", description: "Returns a string of the given number of spaces." }
+  - { name: "SQL_VARIANT_PROPERTY", description: "Returns the base type or another property of a sql_variant value." }
+  - { name: "SQRT", description: "Returns the square root of a number." }
+  - { name: "SQUARE", description: "Returns the square of a number." }
+  - { name: "STATS_DATE", description: "Returns the date statistics on a table or view were last updated." }
+  - { name: "STDEV", description: "Returns the sample standard deviation of the values of a group." }
+  - { name: "STDEVP", description: "Returns the population standard deviation of the values of a group." }
+  - { name: "STR", description: "Converts a number to a right-aligned string of a given length and number of decimals." }
+  - { name: "STRING_AGG", description: "Joins the values of a group into one string with a separator, optionally ordered (WITHIN GROUP)." }
+  - { name: "STRING_ESCAPE", description: "Escapes special characters of a string for the given format (json)." }
+  - { name: "STRING_SPLIT", description: "Table-valued function that splits a string at a separator character, optionally with ordinals." }
+  - { name: "STUFF", description: "Deletes a number of characters at a position of a string and inserts another string there." }
+  - { name: "SUBSTRING", description: "Returns part of a string, binary or image value from a 1-based start position and length." }
+  - { name: "SUM", description: "Returns the sum of the non-NULL values of a group." }
+  - { name: "SUSER_ID", description: "Returns the login identification number of a login (deprecated; use SUSER_SID)." }
+  - { name: "SUSER_NAME", description: "Returns the login name of a login identification number, by default the caller's." }
+  - { name: "SUSER_SID", description: "Returns the security identifier of a login, by default the caller's." }
+  - { name: "SUSER_SNAME", description: "Returns the login name for a security identifier, by default the caller's." }
+  - { name: "SWITCHOFFSET", description: "Returns a datetimeoffset converted to another time zone offset." }
+  - { name: "SYMKEYPROPERTY", description: "Returns a property of a symmetric key." }
+  - { name: "SYSDATETIME", description: "Returns the current date and time of the server as datetime2(7)." }
+  - { name: "SYSDATETIMEOFFSET", description: "Returns the current date and time of the server with its time zone offset." }
+  - { name: "SYSUTCDATETIME", description: "Returns the current UTC date and time as datetime2(7)." }
+  - { name: "TAN", description: "Returns the tangent of an angle in radians." }
+  - { name: "TERTIARY_WEIGHTS", description: "Returns the tertiary sort weights of a string under a SQL collation." }
+  - { name: "TEXTPTR", description: "Returns the text pointer of a text, ntext or image column (deprecated)." }
+  - { name: "TEXTVALID", description: "Tells whether a text pointer is valid (deprecated)." }
+  - { name: "TIMEFROMPARTS", description: "Builds a time from hour, minute, seconds, fractions and precision." }
+  - { name: "TODATETIMEOFFSET", description: "Attaches a time zone offset to a date and time value." }
+  - { name: "TRANSLATE", description: "Replaces each character of a string found in one list with the character at the same position in another." }
+  - { name: "TRIGGER_NESTLEVEL", description: "Returns how many triggers fired the current statement, optionally for a given trigger." }
+  - { name: "TYPEPROPERTY", description: "Returns a property of a data type." }
+  - { name: "TYPE_ID", description: "Returns the identifier of a data type by name." }
+  - { name: "TYPE_NAME", description: "Returns the name of a data type by identifier." }
+  - { name: "UNICODE", description: "Returns the Unicode code of the first character of a string." }
+  - { name: "UNISTR", description: "Returns a string with its Unicode escapes replaced by the characters they name." }
+  - { name: "UPPER", description: "Converts a string to upper case." }
+  - { name: "USER_ID", description: "Returns the identifier of a database user (deprecated; use DATABASE_PRINCIPAL_ID)." }
+  - { name: "USER_NAME", description: "Returns the database user name for an identifier, by default the current user." }
+  - { name: "VAR", description: "Returns the sample variance of the values of a group." }
+  - { name: "VARP", description: "Returns the population variance of the values of a group." }
+  - { name: "VECTORPROPERTY", description: "Returns a property of a vector value (dimensions, base type)." }
+  - { name: "VECTOR_DISTANCE", description: "Returns the distance between two vectors by the given metric (cosine, euclidean, dot)." }
+  - { name: "VECTOR_NORM", description: "Returns the norm of a vector by the given type (norm1, norm2, norminf)." }
+  - { name: "VECTOR_NORMALIZE", description: "Returns a vector scaled to length 1 by the given norm type." }
+  - { name: "VERIFYSIGNEDBYASYMKEY", description: "Tells whether data was signed with a given asymmetric key." }
+  - { name: "VERIFYSIGNEDBYCERT", description: "Tells whether data was signed with a given certificate." }
+  - { name: "XACT_STATE", description: "Returns the state of the session's transaction (1 committable, -1 uncommittable, 0 none)." }
+  - { name: "YEAR", description: "Returns the year of a date." }

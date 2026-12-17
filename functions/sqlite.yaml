@@ -5,12 +5,14 @@ id: sqlite
 engine: sqlite
 functions:
   - name: CAST
+    description: "Converts a value to the storage class of the given type name, following the type affinity rules."
     construct: true
     kinds: [scalar]
     docs: https://www.sqlite.org/lang_expr.html#castexpr
     forms:
       - { text: "CAST(<value> AS <type:type>)", example: "SELECT CAST('1' AS INTEGER)" }
   - name: RAISE
+    description: "Inside a trigger, ignores the current row or aborts, rolls back or fails the statement with a message."
     construct: true
     kinds: [scalar]
     docs: https://www.sqlite.org/lang_createtrigger.html#raise
@@ -23,11 +25,193 @@ functions:
           - "DROP TABLE fn_raise"
         notes: ["Only inside a trigger body; elsewhere the call is an error."]
   - name: current_date
+    description: "Returns the current UTC date as YYYY-MM-DD."
     forms:
       - { text: "CURRENT_DATE", example: "SELECT CURRENT_DATE" }
   - name: current_time
+    description: "Returns the current UTC time as HH:MM:SS."
     forms:
       - { text: "CURRENT_TIME", example: "SELECT CURRENT_TIME" }
   - name: current_timestamp
+    description: "Returns the current UTC date and time as YYYY-MM-DD HH:MM:SS."
     forms:
       - { text: "CURRENT_TIMESTAMP", example: "SELECT CURRENT_TIMESTAMP" }
+  - { name: "abs", description: "Returns the absolute value of a number." }
+  - { name: "acos", description: "Returns the arc cosine of a number, in radians." }
+  - { name: "acosh", description: "Returns the inverse hyperbolic cosine of a number." }
+  - { name: "asin", description: "Returns the arc sine of a number, in radians." }
+  - { name: "asinh", description: "Returns the inverse hyperbolic sine of a number." }
+  - { name: "atan", description: "Returns the arc tangent of a number, in radians." }
+  - { name: "atan2", description: "Returns the arc tangent of y / x, using the signs of both to pick the quadrant." }
+  - { name: "atanh", description: "Returns the inverse hyperbolic tangent of a number." }
+  - { name: "avg", description: "Returns the average of the non-NULL values of a group as a floating-point number." }
+  - { name: "bm25", description: "Returns the BM25 relevance of the current FTS5 match (lower is better), with optional per-column weights." }
+  - { name: "ceil", description: "Rounds a number up to the next integer." }
+  - { name: "ceiling", description: "Rounds a number up to the next integer (same as ceil)." }
+  - { name: "changes", description: "Returns the number of rows changed by the most recent INSERT, UPDATE or DELETE on this connection." }
+  - { name: "char", description: "Builds a string from Unicode code point numbers." }
+  - { name: "coalesce", description: "Returns the first argument that is not NULL." }
+  - { name: "concat", description: "Joins its arguments into one string, treating NULL as an empty string." }
+  - { name: "concat_ws", description: "Joins its arguments with a separator given as the first argument, skipping NULL values." }
+  - { name: "cos", description: "Returns the cosine of an angle in radians." }
+  - { name: "cosh", description: "Returns the hyperbolic cosine of a number." }
+  - { name: "count", description: "Counts the rows of a group, or the non-NULL values of an expression." }
+  - { name: "cume_dist", description: "Returns the cumulative distribution of the current row in its partition (rows up to its peers divided by all rows)." }
+  - { name: "date", description: "Returns a date as YYYY-MM-DD from a time value and optional modifiers." }
+  - { name: "datetime", description: "Returns a date and time as YYYY-MM-DD HH:MM:SS from a time value and optional modifiers." }
+  - { name: "degrees", description: "Converts radians to degrees." }
+  - { name: "dense_rank", description: "Returns the rank of the current row in its partition without gaps between peer groups." }
+  - { name: "exp", description: "Returns e raised to the given power." }
+  - { name: "first_value", description: "Returns the value of the expression for the first row of the window frame." }
+  - { name: "floor", description: "Rounds a number down to the next integer." }
+  - { name: "format", description: "Builds a string from a printf-style format and arguments." }
+  - { name: "fts3_tokenizer", description: "Registers or looks up an FTS3 tokenizer implementation by name (needs the fts3_tokenizer option)." }
+  - { name: "fts5", description: "Returns a pointer to the FTS5 API for extensions written in C." }
+  - { name: "fts5_decode", description: "Debugging helper that decodes an FTS5 index record into text." }
+  - { name: "fts5_decode_none", description: "Debugging helper that decodes an FTS5 index record written with detail=none." }
+  - { name: "fts5_expr", description: "Debugging helper that shows how FTS5 parses a full-text query." }
+  - { name: "fts5_expr_tcl", description: "Debugging helper that shows an FTS5 query as a Tcl expression." }
+  - { name: "fts5_fold", description: "Test helper that folds a character the way the FTS5 unicode61 tokenizer does." }
+  - { name: "fts5_get_locale", description: "Returns the locale stored for a column value of an FTS5 table that uses locales." }
+  - { name: "fts5_insttoken", description: "Marks a value as an instance token for the FTS5 instance-token option." }
+  - { name: "fts5_isalnum", description: "Test helper that tells whether a character counts as alphanumeric for FTS5." }
+  - { name: "fts5_locale", description: "Tags a text value with a locale for an FTS5 table created with locale=1." }
+  - { name: "fts5_rowid", description: "Debugging helper that computes the rowid of an FTS5 shadow-table record." }
+  - { name: "fts5_source_id", description: "Returns the source identifier of the compiled FTS5 module." }
+  - { name: "geopoly_area", description: "Returns the area of a Geopoly polygon." }
+  - { name: "geopoly_bbox", description: "Returns the bounding box of a Geopoly polygon as a polygon." }
+  - { name: "geopoly_blob", description: "Returns a Geopoly polygon in its binary form." }
+  - { name: "geopoly_ccw", description: "Returns the polygon with its vertices in counter-clockwise order." }
+  - { name: "geopoly_contains_point", description: "Tells whether a point lies inside a Geopoly polygon (2 inside, 1 on the boundary, 0 outside)." }
+  - { name: "geopoly_debug", description: "Debugging helper that prints a Geopoly polygon." }
+  - { name: "geopoly_group_bbox", description: "Returns the bounding box of all polygons of a group." }
+  - { name: "geopoly_json", description: "Returns a Geopoly polygon as a GeoJSON coordinate array." }
+  - { name: "geopoly_overlap", description: "Tells whether two Geopoly polygons overlap." }
+  - { name: "geopoly_regular", description: "Returns a regular polygon from a center, a radius and a number of sides." }
+  - { name: "geopoly_svg", description: "Returns a Geopoly polygon as an SVG path element, with optional attributes." }
+  - { name: "geopoly_within", description: "Tells whether the first Geopoly polygon lies inside the second." }
+  - { name: "geopoly_xform", description: "Applies an affine transformation to a Geopoly polygon." }
+  - { name: "glob", description: "Matches a string against a GLOB pattern, case-sensitive (the function form of GLOB)." }
+  - { name: "group_concat", description: "Joins the non-NULL values of a group into one string, with an optional separator (comma by default)." }
+  - { name: "hex", description: "Returns the bytes of a value as an upper-case hexadecimal string." }
+  - { name: "highlight", description: "Returns the text of an FTS5 column with the matched phrases wrapped in the given markers." }
+  - { name: "if", description: "Returns the value for the first true condition of condition / value pairs, or the last argument (same as iif)." }
+  - { name: "ifnull", description: "Returns the first argument if it is not NULL, else the second." }
+  - { name: "iif", description: "Returns the value for the first true condition of condition / value pairs, or the last argument." }
+  - { name: "instr", description: "Returns the 1-based position of the first occurrence of a substring, or 0." }
+  - { name: "json", description: "Checks a JSON text and returns it in minified form." }
+  - { name: "jsonb", description: "Converts JSON to SQLite's binary JSONB format." }
+  - { name: "jsonb_array", description: "Builds a JSON array from its arguments and returns it as JSONB." }
+  - { name: "jsonb_array_insert", description: "Inserts values into JSON arrays at the given paths and returns JSONB." }
+  - { name: "jsonb_each", description: "Table-valued function with one row per element of a JSON array or object, top level only (JSONB value column)." }
+  - { name: "jsonb_extract", description: "Extracts the values at the given JSON paths, returning JSONB for objects and arrays." }
+  - { name: "jsonb_group_array", description: "Aggregates the values of a group into a JSON array returned as JSONB." }
+  - { name: "jsonb_group_object", description: "Aggregates name / value pairs of a group into a JSON object returned as JSONB." }
+  - { name: "jsonb_insert", description: "Inserts values at JSON paths that do not exist yet and returns JSONB." }
+  - { name: "jsonb_object", description: "Builds a JSON object from name / value pairs and returns it as JSONB." }
+  - { name: "jsonb_patch", description: "Applies an RFC 7396 merge patch to a JSON value and returns JSONB." }
+  - { name: "jsonb_remove", description: "Removes the elements at the given JSON paths and returns JSONB." }
+  - { name: "jsonb_replace", description: "Replaces values at JSON paths that already exist and returns JSONB." }
+  - { name: "jsonb_set", description: "Sets values at JSON paths, creating or replacing them, and returns JSONB." }
+  - { name: "jsonb_tree", description: "Table-valued function with one row per element of a JSON value, recursively (JSONB value column)." }
+  - { name: "json_array", description: "Builds a JSON array from its arguments." }
+  - { name: "json_array_insert", description: "Inserts values into JSON arrays at the given paths." }
+  - { name: "json_array_length", description: "Returns the number of elements of a JSON array, optionally at a path." }
+  - { name: "json_each", description: "Table-valued function with one row per element of a JSON array or object, top level only." }
+  - { name: "json_error_position", description: "Returns the 1-based position of the first syntax error in a JSON text, or 0 when it is valid." }
+  - { name: "json_extract", description: "Extracts the values at the given JSON paths." }
+  - { name: "json_group_array", description: "Aggregates the values of a group into a JSON array." }
+  - { name: "json_group_object", description: "Aggregates name / value pairs of a group into a JSON object." }
+  - { name: "json_insert", description: "Inserts values at JSON paths that do not exist yet." }
+  - { name: "json_object", description: "Builds a JSON object from name / value pairs." }
+  - { name: "json_patch", description: "Applies an RFC 7396 merge patch to a JSON value." }
+  - { name: "json_pretty", description: "Returns JSON formatted with line breaks and indentation." }
+  - { name: "json_quote", description: "Turns an SQL value into its JSON representation." }
+  - { name: "json_remove", description: "Removes the elements at the given JSON paths." }
+  - { name: "json_replace", description: "Replaces values at JSON paths that already exist." }
+  - { name: "json_set", description: "Sets values at JSON paths, creating or replacing them." }
+  - { name: "json_tree", description: "Table-valued function with one row per element of a JSON value, recursively." }
+  - { name: "json_type", description: "Returns the JSON type of a value, optionally at a path." }
+  - { name: "json_valid", description: "Tells whether a text is well-formed JSON (or JSONB, by the flags argument)." }
+  - { name: "julianday", description: "Returns the Julian day number of a time value with optional modifiers." }
+  - { name: "lag", description: "Returns the value of the expression for a row a given offset before the current one in its partition." }
+  - { name: "last_insert_rowid", description: "Returns the rowid of the last row inserted on this connection." }
+  - { name: "last_value", description: "Returns the value of the expression for the last row of the window frame." }
+  - { name: "lead", description: "Returns the value of the expression for a row a given offset after the current one in its partition." }
+  - { name: "length", description: "Returns the number of characters of a string, or the number of bytes of a blob." }
+  - { name: "like", description: "Matches a string against a LIKE pattern, with an optional escape character (the function form of LIKE)." }
+  - { name: "likelihood", description: "Returns its first argument and tells the planner how likely the condition is to be true." }
+  - { name: "likely", description: "Returns its argument and tells the planner the condition is usually true." }
+  - { name: "ln", description: "Returns the natural logarithm of a number." }
+  - { name: "load_extension", description: "Loads an extension library into the connection, if extension loading is enabled." }
+  - { name: "log", description: "Returns the base-10 logarithm of a number, or the logarithm to a given base." }
+  - { name: "log10", description: "Returns the base-10 logarithm of a number." }
+  - { name: "log2", description: "Returns the base-2 logarithm of a number." }
+  - { name: "lower", description: "Converts ASCII letters of a string to lower case." }
+  - { name: "ltrim", description: "Removes the given characters (spaces by default) from the start of a string." }
+  - { name: "match", description: "Function behind the MATCH operator, provided by full-text virtual tables." }
+  - { name: "matchinfo", description: "Returns a blob of FTS3 / FTS4 match statistics for ranking." }
+  - { name: "max", description: "As an aggregate, returns the largest value of a group; with several arguments, the largest argument." }
+  - { name: "median", description: "Returns the median of the values of a group." }
+  - { name: "min", description: "As an aggregate, returns the smallest value of a group; with several arguments, the smallest argument." }
+  - { name: "mod", description: "Returns the remainder of dividing the first number by the second." }
+  - { name: "nth_value", description: "Returns the value of the expression for the N-th row of the window frame." }
+  - { name: "ntile", description: "Splits the partition into the given number of groups and returns the group number of the current row." }
+  - { name: "nullif", description: "Returns NULL when both arguments are equal, else the first argument." }
+  - { name: "octet_length", description: "Returns the number of bytes of a value's text or blob representation." }
+  - { name: "offsets", description: "Returns the positions of the matched terms in an FTS3 / FTS4 row." }
+  - { name: "optimize", description: "Merges the segments of an FTS3 / FTS4 index (used through a special SELECT)." }
+  - { name: "percentile", description: "Returns the given percentile (0 to 100) of the values of a group, interpolating between them." }
+  - { name: "percentile_cont", description: "Returns the given fraction (0 to 1) of the values of a group, interpolating between them." }
+  - { name: "percentile_disc", description: "Returns the value of a group at the given fraction (0 to 1), without interpolation." }
+  - { name: "percent_rank", description: "Returns the relative rank of the current row in its partition, between 0 and 1." }
+  - { name: "pi", description: "Returns the number pi." }
+  - { name: "pow", description: "Returns the first number raised to the power of the second." }
+  - { name: "power", description: "Returns the first number raised to the power of the second." }
+  - { name: "printf", description: "Builds a string from a printf-style format and arguments (same as format)." }
+  - { name: "quote", description: "Returns a value as an SQL literal that could be pasted into a statement." }
+  - { name: "radians", description: "Converts degrees to radians." }
+  - { name: "random", description: "Returns a pseudo-random 64-bit signed integer." }
+  - { name: "randomblob", description: "Returns a blob of the given number of pseudo-random bytes." }
+  - { name: "rank", description: "Returns the rank of the current row in its partition, with gaps after peer groups." }
+  - { name: "replace", description: "Replaces every occurrence of a substring with another string." }
+  - { name: "round", description: "Rounds a number to the given number of decimal places (0 by default)." }
+  - { name: "row_number", description: "Returns the number of the current row in its partition, starting at 1." }
+  - { name: "rtreecheck", description: "Checks the integrity of an R*Tree table and returns a report." }
+  - { name: "rtreedepth", description: "Debugging helper that returns the depth of an R*Tree node blob." }
+  - { name: "rtreenode", description: "Debugging helper that shows the content of an R*Tree node as text." }
+  - { name: "rtrim", description: "Removes the given characters (spaces by default) from the end of a string." }
+  - { name: "sign", description: "Returns -1, 0 or 1 for a negative, zero or positive number." }
+  - { name: "sin", description: "Returns the sine of an angle in radians." }
+  - { name: "sinh", description: "Returns the hyperbolic sine of a number." }
+  - { name: "snippet", description: "Returns a short fragment of an FTS5 column around the matches, with markers and an ellipsis." }
+  - { name: "soundex", description: "Returns the Soundex code of a string (needs the soundex compile option)." }
+  - { name: "sqlite_compileoption_get", description: "Returns the N-th compile-time option of the library." }
+  - { name: "sqlite_compileoption_used", description: "Tells whether the library was compiled with the given option." }
+  - { name: "sqlite_log", description: "Writes a message with an error code to the library's error log." }
+  - { name: "sqlite_source_id", description: "Returns the check-in identifier and date of the library's source." }
+  - { name: "sqlite_version", description: "Returns the version of the SQLite library." }
+  - { name: "sqrt", description: "Returns the square root of a number." }
+  - { name: "strftime", description: "Formats a time value with a strftime-style format and optional modifiers." }
+  - { name: "string_agg", description: "Joins the non-NULL values of a group into one string with the given separator." }
+  - { name: "substr", description: "Returns part of a string or blob from a 1-based start position, optionally limited to a length." }
+  - { name: "substring", description: "Returns part of a string or blob from a 1-based start position, optionally limited to a length (same as substr)." }
+  - { name: "subtype", description: "Returns the subtype of a value, which extensions use to mark values such as JSON." }
+  - { name: "sum", description: "Returns the sum of the non-NULL values of a group, NULL for a group with none." }
+  - { name: "tan", description: "Returns the tangent of an angle in radians." }
+  - { name: "tanh", description: "Returns the hyperbolic tangent of a number." }
+  - { name: "time", description: "Returns a time as HH:MM:SS from a time value and optional modifiers." }
+  - { name: "timediff", description: "Returns the difference between two time values as a +YYYY-MM-DD HH:MM:SS.SSS duration." }
+  - { name: "total", description: "Returns the sum of the non-NULL values of a group as a floating-point number, 0.0 for a group with none." }
+  - { name: "total_changes", description: "Returns the number of rows changed by INSERT, UPDATE and DELETE since the connection was opened." }
+  - { name: "trim", description: "Removes the given characters (spaces by default) from both ends of a string." }
+  - { name: "trunc", description: "Removes the fractional part of a number, rounding toward zero." }
+  - { name: "typeof", description: "Returns the storage class of a value (null, integer, real, text or blob)." }
+  - { name: "unhex", description: "Decodes a hexadecimal string into a blob, optionally ignoring the given separator characters." }
+  - { name: "unicode", description: "Returns the code point of the first character of a string." }
+  - { name: "unistr", description: "Returns a string with its \\XXXX style escapes replaced by the characters they name." }
+  - { name: "unistr_quote", description: "Returns a string as an SQL literal that uses unistr() escapes for control characters." }
+  - { name: "unixepoch", description: "Returns a time value as seconds since 1970-01-01 00:00:00 UTC." }
+  - { name: "unlikely", description: "Returns its argument and tells the planner the condition is usually false." }
+  - { name: "upper", description: "Converts ASCII letters of a string to upper case." }
+  - { name: "zeroblob", description: "Returns a blob of the given number of zero bytes." }

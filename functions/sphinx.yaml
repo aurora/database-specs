@@ -5,11 +5,112 @@ id: sphinx
 engine: sphinx
 functions:
   - name: ANY
+    description: "Tells whether a condition holds for at least one element of a JSON array or MVA (ANY(cond FOR x IN field))."
     forms:
       - { text: "ANY(<condition> FOR <variable:name> IN <field>)", example: "SELECT ANY(x > 0 FOR x IN j.a) FROM probe_rt" }
   - name: ALL
+    description: "Tells whether a condition holds for every element of a JSON array or MVA (ALL(cond FOR x IN field))."
     forms:
       - { text: "ALL(<condition> FOR <variable:name> IN <field>)", example: "SELECT ALL(x > 0 FOR x IN j.a) FROM probe_rt" }
   - name: INDEXOF
+    description: "Returns the index of the first element of a JSON array or MVA for which a condition holds, or -1."
     forms:
       - { text: "INDEXOF(<condition> FOR <variable:name> IN <field>)", example: "SELECT INDEXOF(x > 0 FOR x IN j.a) FROM probe_rt" }
+  - { name: "ABS", description: "Returns the absolute value of a number." }
+  - { name: "ANNOTS", description: "Returns the annotations of the current match, or of a JSON array of annotation fields." }
+  - { name: "ATAN2", description: "Returns the arc tangent of y / x, using the signs of both to pick the quadrant." }
+  - { name: "AVG", description: "Returns the average of the values of a group." }
+  - { name: "BIGINT", description: "Converts a value to a 64-bit signed integer." }
+  - { name: "BIGINT_SET", description: "Builds a constant set of 64-bit integers for use with IN and similar functions." }
+  - { name: "BITCOUNT", description: "Returns the number of bits set to 1 in an integer." }
+  - { name: "BITDOT", description: "Returns the sum of the weights whose bits are set in a mask (BITDOT(mask, w0, w1, ...))." }
+  - { name: "BITSCMPSEQ", description: "Tells whether a range of a JSON bitmask holds a continuous run of bits of a given length." }
+  - { name: "BITSCOUNTSEQ", description: "Returns the length of the longest continuous run of bits within a range of a JSON bitmask." }
+  - { name: "BITSGET", description: "Returns a range of bits of a bit set attribute as an integer." }
+  - { name: "BM25F", description: "Returns the BM25F relevance of the current match, with k1, b and optional per-field weights." }
+  - { name: "CEIL", description: "Rounds a number up to the next integer." }
+  - { name: "COALESCE", description: "Returns the first argument that is not NULL, for JSON values." }
+  - { name: "CONNECTION_ID", description: "Returns the identifier of the current connection." }
+  - { name: "CONTAINS", description: "Tells whether a point lies inside a polygon (CONTAINS(polygon, x, y))." }
+  - { name: "CONTAINSANY", description: "Tells whether any of several polygons contains a point." }
+  - { name: "COS", description: "Returns the cosine of an angle in radians." }
+  - { name: "COUNT", description: "Counts the rows of a group, or the distinct values of an attribute with COUNT(DISTINCT ...)." }
+  - { name: "CRC32", description: "Returns the CRC32 checksum of a string." }
+  - { name: "CURRENT_USER", description: "Returns the name of the current user." }
+  - { name: "CURTIME", description: "Returns the current local time." }
+  - { name: "DATABASE", description: "Returns the name of the current database." }
+  - { name: "DAY", description: "Returns the day of the month of a timestamp." }
+  - { name: "DOCUMENT", description: "Returns the stored fields of the current document as JSON." }
+  - { name: "DOT", description: "Returns the dot product of two vectors." }
+  - { name: "DOUBLE", description: "Converts a value to a double-precision floating-point number." }
+  - { name: "DUMP", description: "Returns a JSON value with details of its internal types, for debugging." }
+  - { name: "EXIST", description: "Returns an attribute's value, or the given default when the table has no such attribute." }
+  - { name: "EXP", description: "Returns e raised to the given power." }
+  - { name: "FACTORS", description: "Returns the ranking factors of the current match." }
+  - { name: "FIBONACCI", description: "Returns the N-th Fibonacci number." }
+  - { name: "FLOAT", description: "Converts a value to a single-precision floating-point number." }
+  - { name: "FLOOR", description: "Rounds a number down to the next integer." }
+  - { name: "FVEC", description: "Builds a float vector from numbers or from a JSON array." }
+  - { name: "GEODIST", description: "Returns the distance between two latitude / longitude points, with unit and method options." }
+  - { name: "GEOPOLY2D", description: "Builds a polygon from latitude / longitude pairs for CONTAINS, accounting for the earth's curvature." }
+  - { name: "GREATEST", description: "Returns the largest element of a JSON array." }
+  - { name: "GROUP_CONCAT", description: "Joins the values of a group into a comma-separated string." }
+  - { name: "HOUR", description: "Returns the hour of a timestamp." }
+  - { name: "IDIV", description: "Divides two integers and returns the integer result." }
+  - { name: "IF", description: "Returns the second argument when the condition is true, else the third." }
+  - { name: "IN", description: "Tells whether the first argument equals any of the others (also for MVA and JSON arrays)." }
+  - { name: "INTEGER", description: "Converts a value to a 64-bit signed integer (same as BIGINT)." }
+  - { name: "INTERSECT_LEN", description: "Returns the number of common elements of two MVA or integer sets." }
+  - { name: "INTERVAL", description: "Returns the index of the first boundary greater than the first argument (INTERVAL(x, b1, b2, ...))." }
+  - { name: "L1DIST", description: "Returns the L1 (Manhattan) distance between two vectors." }
+  - { name: "L2DIST", description: "Returns the L2 (Euclidean) distance between two vectors." }
+  - { name: "LEAST", description: "Returns the smallest element of a JSON array." }
+  - { name: "LENGTH", description: "Returns the number of elements of an MVA or JSON array, or the length of a string." }
+  - { name: "LN", description: "Returns the natural logarithm of a number." }
+  - { name: "LOG10", description: "Returns the base-10 logarithm of a number." }
+  - { name: "LOG2", description: "Returns the base-2 logarithm of a number." }
+  - { name: "MADD", description: "Multiplies the first two arguments and adds the third (undocumented helper)." }
+  - { name: "MAX", description: "As an aggregate, returns the largest value of a group; with two arguments, the larger one." }
+  - { name: "MIN", description: "As an aggregate, returns the smallest value of a group; with two arguments, the smaller one." }
+  - { name: "MINGEODIST", description: "Returns the smallest distance from a point to any point of a list of coordinates." }
+  - { name: "MINGEODISTEX", description: "Returns the smallest distance from a point to a list of coordinates, with the index of the nearest one." }
+  - { name: "MINUTE", description: "Returns the minute of a timestamp." }
+  - { name: "MIN_TOP_SORTVAL", description: "Returns the sort value of the worst match that is still in the current top-N." }
+  - { name: "MIN_TOP_WEIGHT", description: "Returns the weight of the worst match that is still in the current top-N." }
+  - { name: "MONTH", description: "Returns the month of a timestamp." }
+  - { name: "MUL3", description: "Multiplies its three arguments (undocumented helper)." }
+  - { name: "NOW", description: "Returns the current timestamp." }
+  - { name: "PACKEDFACTORS", description: "Returns the ranking factors of the current match in a packed binary form, for UDFs." }
+  - { name: "POLY2D", description: "Builds a planar polygon from x / y pairs for CONTAINS." }
+  - { name: "POW", description: "Returns the first number raised to the power of the second." }
+  - { name: "PP", description: "Returns a JSON value pretty-printed." }
+  - { name: "PQMATCHED", description: "Returns the identifiers of the stored percolate queries that matched the document." }
+  - { name: "QUERY", description: "Returns the full-text query of the current search." }
+  - { name: "RAND", description: "Returns a pseudo-random float from 0 to 1, optionally from a seed." }
+  - { name: "RANKFACTORS", description: "Returns the ranking factors of the current match as text." }
+  - { name: "SECOND", description: "Returns the second of a timestamp." }
+  - { name: "SIN", description: "Returns the sine of an angle in radians." }
+  - { name: "SINT", description: "Interprets a 32-bit unsigned integer as signed." }
+  - { name: "SQRT", description: "Returns the square root of a number." }
+  - { name: "STRPOS", description: "Returns the byte index of the first occurrence of a constant substring, or -1." }
+  - { name: "SUM", description: "Returns the sum of the values of a group." }
+  - { name: "TDIGEST", description: "Aggregates values into a t-digest for approximate percentiles." }
+  - { name: "TIMEDIFF", description: "Returns the difference between two timestamps as a time." }
+  - { name: "TO_STRING", description: "Converts a value to a string." }
+  - { name: "UINT", description: "Converts a value to a 32-bit unsigned integer." }
+  - { name: "USER", description: "Returns the name of the current user." }
+  - { name: "UTC_TIME", description: "Returns the current UTC time." }
+  - { name: "UTC_TIMESTAMP", description: "Returns the current UTC date and time." }
+  - { name: "VADD", description: "Adds two vectors, element by element." }
+  - { name: "VDIV", description: "Divides two vectors, element by element." }
+  - { name: "VERSION", description: "Returns the server version." }
+  - { name: "VMUL", description: "Multiplies two vectors, element by element." }
+  - { name: "VSLICE", description: "Returns a slice of a vector." }
+  - { name: "VSUB", description: "Subtracts two vectors, element by element." }
+  - { name: "VSUM", description: "Returns the sum of the elements of a vector." }
+  - { name: "WEIGHT", description: "Returns the relevance weight of the current match." }
+  - { name: "WORDPAIRCTR", description: "Returns the word-pair click-through rate of a field (indexed with token hashes) for a bag of keywords." }
+  - { name: "YEAR", description: "Returns the year of a timestamp." }
+  - { name: "YEARMONTH", description: "Returns a timestamp as a YYYYMM number." }
+  - { name: "YEARMONTHDAY", description: "Returns a timestamp as a YYYYMMDD number." }
+  - { name: "ZONESPANLIST", description: "Returns the zone spans in which the query matched, as pairs of zone and span numbers." }

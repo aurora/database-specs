@@ -5,28 +5,34 @@ id: manticore
 engine: manticore
 functions:
   - name: ANY
+    description: "Tells whether a condition holds for at least one element of a JSON array or MVA (ANY(cond FOR x IN field))."
     forms:
       - text: "ANY(<condition> FOR <variable:name> IN <field>)"
         example: ["CREATE TABLE fn_any (n int, j json)", "SELECT ANY(x > 0 FOR x IN j.a) FROM fn_any", "DROP TABLE fn_any"]
   - name: ALL
+    description: "Tells whether a condition holds for every element of a JSON array or MVA (ALL(cond FOR x IN field))."
     forms:
       - text: "ALL(<condition> FOR <variable:name> IN <field>)"
         example: ["CREATE TABLE fn_all (n int, j json)", "SELECT ALL(x > 0 FOR x IN j.a) FROM fn_all", "DROP TABLE fn_all"]
   - name: INDEXOF
+    description: "Returns the index of the first element of a JSON array or MVA for which a condition holds, or -1."
     forms:
       - text: "INDEXOF(<condition> FOR <variable:name> IN <field>)"
         example: ["CREATE TABLE fn_indexof (n int, j json)", "SELECT INDEXOF(x > 0 FOR x IN j.a) FROM fn_indexof", "DROP TABLE fn_indexof"]
   - name: DATE_ADD
+    description: "Adds an interval of a given unit to a timestamp."
     forms:
       - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
         values: { unit: [SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR] }
         example: ["SELECT DATE_ADD(NOW(), INTERVAL 1 DAY)", "SELECT DATE_ADD(NOW(), INTERVAL 2 QUARTER)"]
   - name: DATE_SUB
+    description: "Subtracts an interval of a given unit from a timestamp."
     forms:
       - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
         values: { unit: [SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR] }
         example: ["SELECT DATE_SUB(NOW(), INTERVAL 1 DAY)", "SELECT DATE_SUB(NOW(), INTERVAL 2 WEEK)"]
   - name: DATE_HISTOGRAM
+    description: "Puts a timestamp into a calendar or fixed-interval bucket, for grouping."
     forms:
       - text: "DATE_HISTOGRAM(<field>, <options:unknown>)"
         example:
@@ -34,6 +40,7 @@ functions:
           - "SELECT COUNT(*), DATE_HISTOGRAM(ts, {calendar_interval='month'}) AS m FROM fn_dh GROUP BY m"
           - "DROP TABLE fn_dh"
   - name: HISTOGRAM
+    description: "Puts a number into a bucket of a fixed interval and offset, for grouping."
     forms:
       - text: "HISTOGRAM(<expr>, <options:unknown>)"
         example:
@@ -41,6 +48,7 @@ functions:
           - "SELECT COUNT(*), HISTOGRAM(n, {hist_interval=10, hist_offset=0}) AS h FROM fn_h GROUP BY h"
           - "DROP TABLE fn_h"
   - name: RANGE
+    description: "Puts a number into one of the given ranges and returns the range number, for grouping."
     forms:
       - text: "RANGE(<expr>, <ranges:unknown>)"
         example:
@@ -48,6 +56,7 @@ functions:
           - "SELECT COUNT(*), RANGE(n, {range_to=10}, {range_from=10}) AS r FROM fn_r GROUP BY r"
           - "DROP TABLE fn_r"
   - name: DATE_RANGE
+    description: "Puts a timestamp into one of the given date ranges and returns the range number, for grouping."
     forms:
       - text: "DATE_RANGE(<field>, <ranges:unknown>)"
         example:
@@ -55,9 +64,102 @@ functions:
           - "SELECT COUNT(*), DATE_RANGE(ts, {range_to='now-1y'}, {range_from='now-1y'}) AS r FROM fn_dr GROUP BY r"
           - "DROP TABLE fn_dr"
   - name: HIGHLIGHT
+    description: "Returns document fields with the matched keywords marked, with options for markers and fragments."
     forms:
       - text: "HIGHLIGHT([<options:unknown>] [, <fields>] [, <query>])"
         example:
           - "CREATE TABLE fn_hl (title text)"
           - "SELECT HIGHLIGHT({limit=50, before_match='['}, 'title') FROM fn_hl WHERE MATCH('a')"
           - "DROP TABLE fn_hl"
+  - { name: "ABS", description: "Returns the absolute value of a number." }
+  - { name: "ATAN2", description: "Returns the arc tangent of y / x, using the signs of both to pick the quadrant." }
+  - { name: "AVG", description: "Returns the average of the values of a group." }
+  - { name: "BIGINT", description: "Converts a value to a 64-bit signed integer." }
+  - { name: "BITDOT", description: "Returns the sum of the weights whose bits are set in a mask (BITDOT(mask, w0, w1, ...))." }
+  - { name: "BM25F", description: "Returns the BM25F relevance of the current match, with k1, b and optional per-field weights." }
+  - { name: "CEIL", description: "Rounds a number up to the next integer." }
+  - { name: "CONCAT", description: "Joins its string arguments into one string." }
+  - { name: "CONNECTION_ID", description: "Returns the identifier of the current connection." }
+  - { name: "CONTAINS", description: "Tells whether a point lies inside a polygon (CONTAINS(polygon, x, y))." }
+  - { name: "COS", description: "Returns the cosine of an angle in radians." }
+  - { name: "COUNT", description: "Counts the rows of a group, or the distinct values of an attribute with COUNT(DISTINCT ...)." }
+  - { name: "CRC32", description: "Returns the CRC32 checksum of a string." }
+  - { name: "CURDATE", description: "Returns the current local date." }
+  - { name: "CURRENT_USER", description: "Returns the name of the current user." }
+  - { name: "CURTIME", description: "Returns the current local time." }
+  - { name: "DATABASE", description: "Returns the name of the current database." }
+  - { name: "DATE", description: "Returns the date part of a timestamp." }
+  - { name: "DATEDIFF", description: "Returns the number of days between two timestamps." }
+  - { name: "DATE_FORMAT", description: "Formats a timestamp with a strftime-style format." }
+  - { name: "DAY", description: "Returns the day of the month of a timestamp." }
+  - { name: "DAYNAME", description: "Returns the weekday name of a timestamp." }
+  - { name: "DAYOFWEEK", description: "Returns the weekday index of a timestamp (1 = Sunday)." }
+  - { name: "DAYOFYEAR", description: "Returns the day of the year of a timestamp." }
+  - { name: "DOUBLE", description: "Converts a value to a double-precision floating-point number." }
+  - { name: "EXIST", description: "Returns an attribute's value, or the given default when the table has no such attribute." }
+  - { name: "EXP", description: "Returns e raised to the given power." }
+  - { name: "FIBONACCI", description: "Returns the N-th Fibonacci number." }
+  - { name: "FLOOR", description: "Rounds a number down to the next integer." }
+  - { name: "GEODIST", description: "Returns the distance between two latitude / longitude points, with unit and method options." }
+  - { name: "GEOPOLY2D", description: "Builds a polygon from latitude / longitude pairs for CONTAINS, accounting for the earth's curvature." }
+  - { name: "GREATEST", description: "Returns the largest element of a JSON array." }
+  - { name: "GROUP_CONCAT", description: "Joins the values of a group into a comma-separated string." }
+  - { name: "HOUR", description: "Returns the hour of a timestamp." }
+  - { name: "HYBRID_SCORE", description: "Returns the combined score of a hybrid full-text and vector search." }
+  - { name: "IDIV", description: "Divides two integers and returns the integer result." }
+  - { name: "IF", description: "Returns the second argument when the condition is true, else the third." }
+  - { name: "IN", description: "Tells whether the first argument equals any of the others (also for MVA and JSON arrays)." }
+  - { name: "INTEGER", description: "Converts a value to a 64-bit signed integer (same as BIGINT)." }
+  - { name: "INTERVAL", description: "Returns the index of the first boundary greater than the first argument (INTERVAL(x, b1, b2, ...))." }
+  - { name: "KNN_DIST", description: "Returns the distance of the current row to the query vector of a KNN search." }
+  - { name: "LAST_INSERT_ID", description: "Returns the identifiers of the rows inserted or replaced last in the session." }
+  - { name: "LEAST", description: "Returns the smallest element of a JSON array." }
+  - { name: "LENGTH", description: "Returns the number of elements of an MVA or JSON array, or the length of a string." }
+  - { name: "LEVENSHTEIN", description: "Returns the Levenshtein distance between two strings, with options for normalizing and a length limit." }
+  - { name: "LN", description: "Returns the natural logarithm of a number." }
+  - { name: "LOG10", description: "Returns the base-10 logarithm of a number." }
+  - { name: "LOG2", description: "Returns the base-2 logarithm of a number." }
+  - { name: "LOWER", description: "Converts a string to lower case." }
+  - { name: "MADD", description: "Multiplies the first two arguments and adds the third (undocumented helper)." }
+  - { name: "MAX", description: "As an aggregate, returns the largest value of a group; with two arguments, the larger one." }
+  - { name: "MIN", description: "As an aggregate, returns the smallest value of a group; with two arguments, the smaller one." }
+  - { name: "MINUTE", description: "Returns the minute of a timestamp." }
+  - { name: "MIN_TOP_SORTVAL", description: "Returns the sort value of the worst match that is still in the current top-N." }
+  - { name: "MIN_TOP_WEIGHT", description: "Returns the weight of the worst match that is still in the current top-N." }
+  - { name: "MONTH", description: "Returns the month of a timestamp." }
+  - { name: "MONTHNAME", description: "Returns the month name of a timestamp." }
+  - { name: "MUL3", description: "Multiplies its three arguments (undocumented helper)." }
+  - { name: "NOW", description: "Returns the current timestamp." }
+  - { name: "PACKEDFACTORS", description: "Returns the ranking factors of the current match in a packed binary form, for UDFs." }
+  - { name: "POLY2D", description: "Builds a planar polygon from x / y pairs for CONTAINS." }
+  - { name: "POW", description: "Returns the first number raised to the power of the second." }
+  - { name: "QUARTER", description: "Returns the quarter of the year of a timestamp." }
+  - { name: "QUERY", description: "Returns the full-text query of the current search." }
+  - { name: "RAND", description: "Returns a pseudo-random float from 0 to 1, optionally from a seed." }
+  - { name: "RANKFACTORS", description: "Returns the ranking factors of the current match as text." }
+  - { name: "REGEX", description: "Tells whether a string attribute matches a regular expression." }
+  - { name: "SECOND", description: "Returns the second of a timestamp." }
+  - { name: "SIN", description: "Returns the sine of an angle in radians." }
+  - { name: "SINT", description: "Interprets a 32-bit unsigned integer as signed." }
+  - { name: "SNIPPET", description: "Returns a fragment of a text with the matched keywords marked, with options." }
+  - { name: "SQRT", description: "Returns the square root of a number." }
+  - { name: "SUBSTRING_INDEX", description: "Returns the part of a string before (or after, for a negative count) the N-th occurrence of a delimiter." }
+  - { name: "SUM", description: "Returns the sum of the values of a group." }
+  - { name: "TIME", description: "Returns the time part of a timestamp." }
+  - { name: "TIMEDIFF", description: "Returns the difference between two timestamps as a time." }
+  - { name: "TO_STRING", description: "Converts a value to a string." }
+  - { name: "UINT", description: "Converts a value to a 32-bit unsigned integer." }
+  - { name: "UINT64", description: "Converts a value to a 64-bit unsigned integer." }
+  - { name: "UPPER", description: "Converts a string to upper case." }
+  - { name: "USER", description: "Returns the name of the current user." }
+  - { name: "UTC_TIME", description: "Returns the current UTC time." }
+  - { name: "UTC_TIMESTAMP", description: "Returns the current UTC date and time." }
+  - { name: "UUID_SHORT", description: "Returns a short unique identifier (a 64-bit integer)." }
+  - { name: "VERSION", description: "Returns the server version." }
+  - { name: "WEEK", description: "Returns the week number of a timestamp, with an optional mode." }
+  - { name: "WEIGHT", description: "Returns the relevance weight of the current match." }
+  - { name: "YEAR", description: "Returns the year of a timestamp." }
+  - { name: "YEARMONTH", description: "Returns a timestamp as a YYYYMM number." }
+  - { name: "YEARMONTHDAY", description: "Returns a timestamp as a YYYYMMDD number." }
+  - { name: "YEARWEEK", description: "Returns the year and week number of a timestamp as a YYYYWW number." }
+  - { name: "ZONESPANLIST", description: "Returns the zone spans in which the query matched, as pairs of zone and span numbers." }

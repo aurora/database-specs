@@ -54,6 +54,7 @@ comments:
     notes:
       - "Content is executed by MySQL. '/*!80013 ... */' runs only on server version >= 8.0.13."
       - "Highlighters should render the content as SQL, not as a comment."
+      - "Clients and the reference splitter read the content as SQL: a delimiter inside ends the statement and -- starts a line comment (tests/split/mysql-executable-comments.yaml)."
   - kind: hint
     open: "/*+"
     close: "*/"

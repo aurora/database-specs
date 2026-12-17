@@ -135,16 +135,6 @@ items:
   # server errors, syntax check). Every item needs data here first (schema, BUNDLE-FORMAT.md,
   # Python reference, tests on the servers); libdbspec implements against that reference.
   # Shape and open questions: docs/design/. Listed in libdbspec's step order.
-  # Step 1: splitting for every engine
-  - id: lexical.split-corpus
-    kind: lexical
-    title: Split corpus for every engine (tests/split) covering bodies, executable comments, client commands, setting changes and the unfinished tail
-    priority: high
-    notes:
-      - "libdbspec step 1: an engine without split cases is not supported for splitting there. Today 9 files; SQLite has only triggers, Manticore / Sphinx one shared file, SQL Server one batch file."
-      - "The expected units should also state complete / unfinished tail and statement / client command, and the settings in force at a unit's start (a split.schema.json change, docs/design/2026-12-13-lexical-data-for-editors.md)."
-      - "Done 2026-12-14: the unfinished tail (complete: false, README 'Lexing and splitting'), quoting / block cases for SQLite and SQL Server, an unfinished tail for every engine, and dist/fixtures.json (the cases as consumer fixtures). Client-command units followed on 2026-12-15 (lexical client_commands). Setting-change units followed on 2026-12-15 (lexical setting_changes). Left: more executable-comment cases."
-  # Step 2: highlighting
   # Step 3: statements and server errors
   - id: errors.location-patterns
     kind: protocol

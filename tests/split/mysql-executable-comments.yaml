@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-executable-comments
+description: >
+  Executable comments as dumps write them: version-gated clauses inside a statement, a whole statement in one, a gate
+  above the server version, the MariaDB-only /*M! form, a trigger split over two executable comments with ';' inside
+  under DELIMITER ;;, a ';' in a string inside one, and an optimizer hint with ';' inside (no terminator for the clients).
+engines: [mysql, mariadb]
+cleanup:
+  mysql: ["DROP TABLE IF EXISTS split_ex"]
+  mariadb: ["DROP TABLE IF EXISTS split_ex"]
+script: |
+  CREATE TABLE /*!32312 IF NOT EXISTS*/ split_ex (a INT) /*!50100 ENGINE=InnoDB */;
+  /*!40101 SET @saved_cs = @@character_set_client */;
+  SELECT 1 /*!99999 , 2 */;
+  SELECT 1 /*M!100100 , 3 */;
+  DELIMITER ;;
+  /*!50003 CREATE*/ /*!50003 TRIGGER split_tr BEFORE INSERT ON split_ex FOR EACH ROW BEGIN SET NEW.a = NEW.a + 1; END */;;
+  DELIMITER ;
+  INSERT INTO split_ex VALUES (1);
+  SELECT a FROM split_ex /*!50000 WHERE a <> ';' */;
+  SELECT /*+ MAX_EXECUTION_TIME(1000); */ a FROM split_ex;
+  DROP TABLE split_ex;
+units:
+  - "CREATE TABLE /*!32312 IF NOT EXISTS*/ split_ex (a INT) /*!50100 ENGINE=InnoDB */"
+  - "/*!40101 SET @saved_cs = @@character_set_client */"
+  - "SELECT 1 /*!99999 , 2 */"
+  - "SELECT 1 /*M!100100 , 3 */"
+  - "/*!50003 CREATE*/ /*!50003 TRIGGER split_tr BEFORE INSERT ON split_ex FOR EACH ROW BEGIN SET NEW.a = NEW.a + 1; END */"
+  - "INSERT INTO split_ex VALUES (1)"
+  - "SELECT a FROM split_ex /*!50000 WHERE a <> ';' */"
+  - "SELECT /*+ MAX_EXECUTION_TIME(1000); */ a FROM split_ex"
+  - "DROP TABLE split_ex"
+notes:
+  - "Observed with the mysql 8.4 and mariadb 11.8 clients (2026-12-17): the content of an executable comment is SQL to them, so a ';' there ends the statement ('/*!50003 SELECT 4; SELECT 5 */;' sends '/*!50003 SELECT 4', which the server rejects) and '--' there starts a line comment that hides the closing '*/'. Dumps change DELIMITER around such content; the reference splitter does the same as the clients. Not cases here because every unit must run."
+  - "The hint comment /*+ ... */ is a comment to both clients: its ';' does not end the statement (MariaDB before 12 reads it as a plain comment)."

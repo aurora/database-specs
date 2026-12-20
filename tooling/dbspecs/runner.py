@@ -512,6 +512,49 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
                           "; ".join(problems)))
 
 
+def run_errors(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Error location tests (tests/errors): each statement fails on the server with the expected code, and the
+    location rules give the marked range from what the server sent (README, "Server errors"). The errors as sent are
+    kept in the result (`texts`), for consumers that replay the rules."""
+    from .errors import case_applies, locate, mark, parse_case
+
+    for test_id, test in sorted(specs.docs["errors-test"].items()):
+        if not selected(only, "errors", test_id) or server.engine not in test["engines"]:
+            continue
+        if not in_range(server.version, test.get("versions", {}).get(server.engine, {})):
+            report.add(Result(server.target["id"], server.version, "errors", test_id, "skip",
+                              "outside the test's version range"))
+            continue
+        problems, texts = [], []
+        try:
+            with server.connect() as conn:
+                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+                for case in test["cases"]:
+                    if not case_applies(case, server.engine, server.version):
+                        continue
+                    sql, want = parse_case(case["sql"])
+                    try:
+                        _exec_all(conn, [sql])
+                        problems.append(f"{sql!r} ran without an error")
+                        continue
+                    except Exception as exc:
+                        code, message, fields = server.error_info(exc)
+                    texts.append({"sql": sql, "code": code, "message": message, **({"fields": fields} if fields else {})})
+                    if "code" in case and code is not None and str(code) != str(case["code"]):
+                        problems.append(f"{sql!r}: code {code}, expected {case['code']} ({message!r})")
+                    got = locate(specs, server.engine, server.version, sql, code, message, fields)
+                    rng = (got["start"], got["end"]) if got and "start" in got else None
+                    if rng != want or (got or {}).get("rule") != case.get("rule"):
+                        problems.append(f"{case['sql']!r}: located {mark(sql, rng)!r} by {(got or {}).get('rule')}"
+                                        f" from {code} {message!r} {fields or ''}")
+        except Exception as exc:
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        finally:
+            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        report.add(Result(server.target["id"], server.version, "errors", test_id, "fail" if problems else "pass",
+                          "; ".join(problems), texts=texts or None))
+
+
 def _prepare(conn, engine: str, text: str, lexer):
     """Prepare a statement with placeholders without running it (highlight tests, run: prepare)."""
     with conn.cursor() as cur:

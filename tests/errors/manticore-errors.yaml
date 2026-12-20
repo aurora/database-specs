@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/errors-test.schema.json
+id: manticore-errors
+description: Errors Manticore reports for a statement, and the range of the statement the location rules of errors/manticore.yaml give (« » mark it; no marks - no location).
+engines: [manticore]
+cases:
+  - {"sql": "SELECT 1 FORM «t»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT a,\n  b\nFROM t «WHERE»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT x FROM t x «x»", "code": 1064, "rule": "parse-error", "engines": {"manticore": {"since": "28.4"}}}
+  - {"sql": "SELECT x FROM t «x» x", "code": 1064, "rule": "parse-error", "engines": {"manticore": {"until": "28.4"}}, "notes": ["Before 28.4 the parser stops at the first alias (observed on 25.0 and 27.1); 28.4 and later at the second."]}
+  - {"sql": "SELECT «'abc»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 FROM t WHERE a = 1 AND b = 2 AND c = 3 AND d = 4 AND e = 5 «ORDERR» BY a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, aa, bb, cc, dd, ee, ff, gg, hh, ii, jj, kk, ll, mm, nn", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT * FROM «no_such_table»", "code": 1064, "rule": "unknown-table"}
+  - {"sql": "SELECT 1 +", "code": 1064}
+  - {"sql": "-- c\nSELECT 1 FORM t", "code": 1064, "rule": "near-null"}

@@ -10,7 +10,7 @@ Requests:  {"op": "version"}
            {"op": "script", "conn": <id>, "sql": "..."}   (several statements, sqlite3.executescript)
            {"op": "keywords"}               -> {"ok": true, "words": [...] | null}  (C API, if reachable)
 Responses: {"ok": true, "columns": [...] | null, "rows": [[...], ...]}
-           {"ok": false, "error": "..."}
+           {"ok": false, "error": "...", "code": <SQLite result code> | null}
 """
 
 import json
@@ -81,7 +81,8 @@ def main():
             else:
                 resp = {"ok": False, "error": "unknown op " + str(req.get("op"))}
         except Exception as exc:  # report every SQLite error to the caller
-            resp = {"ok": False, "error": type(exc).__name__ + ": " + str(exc)}
+            resp = {"ok": False, "error": type(exc).__name__ + ": " + str(exc),
+                    "code": getattr(exc, "sqlite_errorcode", None)}  # Python 3.11+
         sys.stdout.write(json.dumps(resp) + "\n")
         sys.stdout.flush()
 

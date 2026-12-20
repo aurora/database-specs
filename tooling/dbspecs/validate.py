@@ -529,7 +529,63 @@ def validate(specs: Specs) -> list[str]:
             errors += [f"context/{dialect}.yaml: no completion case is decided by the opener {' '.join(map(str, seq))}"
                        for seq in cl["open"] if id(seq) not in used]
 
+    # server errors: location rules and the corpus that names each of them (README, "Server errors")
+    errors += _check_errors(specs, check_engine)
+
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)
 
+    return errors
+
+
+def _check_errors(specs: Specs, check_engine) -> list[str]:
+    from .errors import CLOSE, OPEN
+    from .patterns import check_pattern
+
+    errors: list[str] = []
+    rules: dict[str, dict[str, dict]] = {}  # engine -> rule id -> rule
+    for doc_id, doc in specs.docs["errors"].items():
+        path = specs.path("errors", doc_id)
+        rel = path.relative_to(specs.root)
+        check_engine(rel, doc["engine"])
+        if path.stem != doc["engine"] or doc_id != doc["engine"]:
+            errors.append(f"{rel}: must be errors/{doc['engine']}.yaml with id {doc['engine']}")
+        own = rules.setdefault(doc["engine"], {})
+        for r in doc["location"]:
+            if r["id"] in own:
+                errors.append(f"{rel}: rule {r['id']} listed twice")
+            own[r["id"]] = r
+            groups = {"near-text": 1, "near-token": 1}.get(r["kind"], 0) + (1 if r.get("line") == "group" else 0)
+            if r["kind"] in ("near-text", "near-token") and "pattern" not in r:
+                errors.append(f"{rel}: rule {r['id']}: a {r['kind']} rule needs a pattern (group 1: the text)")
+            if r.get("line") and r["kind"] not in ("near-text", "near-token"):
+                errors.append(f"{rel}: rule {r['id']}: `line` applies to near-text / near-token rules only")
+            if r.get("ellipsis") and r["kind"] != "near-text":
+                errors.append(f"{rel}: rule {r['id']}: `ellipsis` applies to near-text rules only")
+            if "pattern" in r:
+                errors += [f"{rel}: rule {r['id']}: regex {r['pattern']!r}: {p}" for p in check_pattern(r["pattern"], groups)]
+    named: dict[str, set[str]] = {}
+    for doc_id, test in specs.docs["errors-test"].items():
+        rel = specs.path("errors-test", doc_id).relative_to(specs.root)
+        for eid in test["engines"]:
+            check_engine(rel, eid)
+            if eid not in rules:
+                errors.append(f"{rel}: {eid} has no errors/{eid}.yaml")
+        for case in test["cases"]:
+            sql = case["sql"]
+            marks = (sql.count(OPEN), sql.count(CLOSE))
+            if marks not in ((0, 0), (1, 1)) or (marks == (1, 1) and sql.index(OPEN) > sql.index(CLOSE)):
+                errors.append(f"{rel}: {sql!r}: mark the range with one {OPEN} and one {CLOSE}")
+            if marks == (1, 1) and "rule" not in case:
+                errors.append(f"{rel}: {sql!r}: a located case names the rule that gives the range")
+            for eid in (case.get("engines") or {e: {} for e in test["engines"]}):
+                if "rule" in case:
+                    named.setdefault(eid, set()).add(case["rule"])
+                    if case["rule"] not in rules.get(eid, {}):
+                        errors.append(f"{rel}: {sql!r}: {eid} has no location rule {case['rule']}")
+                    elif marks == (1, 1) and rules[eid][case["rule"]]["kind"] == "none":
+                        errors.append(f"{rel}: {sql!r}: rule {case['rule']} gives no range")
+    for eid, own in sorted(rules.items()):
+        errors += [f"errors/{eid}.yaml: no case of tests/errors names the rule {rid}"
+                   for rid in own if rid not in named.get(eid, set())]
     return errors

@@ -69,7 +69,9 @@ WORKER_SOURCE = Path(__file__).with_name("sqlite_worker.py")
 
 
 class EmbeddedError(Exception):
-    pass
+    def __init__(self, message: str, code: int | None = None):
+        super().__init__(message)
+        self.code = code  # the SQLite result code (workers on Python 3.11+), else None
 
 
 class WorkerProcess:
@@ -109,7 +111,7 @@ class WorkerCursor:
     def execute(self, sql, params=None):
         resp = self.worker.request({"op": "execute", "conn": self.conn_id, "sql": sql, "params": params})
         if not resp["ok"]:
-            raise EmbeddedError(resp["error"])
+            raise EmbeddedError(resp["error"], resp.get("code"))
         cols = resp["columns"]
         self.description = [(c, None, None, None, None, None, None) for c in cols] if cols else None
         self._rows = [tuple(_decode(v) for v in r) for r in resp["rows"]]
@@ -191,6 +193,33 @@ class Server:
             for batch in batches:
                 if batch.strip():
                     cur.execute(batch)
+
+    def error_info(self, exc: Exception) -> tuple:
+        """(code, message, fields) of an error as the server sent it (README, "Server errors"): the message without
+        what the driver adds; fields: PostgreSQL `position` (the P field), SQL Server `line` (of the batch, only for a
+        message that names no procedure)."""
+        if self.engine == "sqlite":
+            text = str(exc.args[0]) if exc.args else str(exc)
+            code = getattr(exc, "code", None)
+            return code, text.split(": ", 1)[1] if ": " in text else text, {}
+        if self.engine == "postgresql":
+            diag = exc.diag
+            fields = {}
+            if diag.statement_position:
+                fields["position"] = int(diag.statement_position)
+            return diag.sqlstate, diag.message_primary, fields
+        if self.engine == "sqlserver":
+            inner = exc
+            while inner is not None and not hasattr(inner, "line"):
+                inner = inner.__cause__ or inner.__context__
+            if inner is None:
+                code, raw = exc.args[0], exc.args[1]
+                return code, (raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).split("DB-Lib error")[0], {}
+            text = inner.text.decode("utf-8", "replace") if isinstance(inner.text, bytes) else str(inner.text)
+            fields = {} if inner.procname else {"line": inner.line}
+            return inner.number, text.split("DB-Lib error message")[0], fields
+        code, raw = exc.args[0], exc.args[1] if len(exc.args) > 1 else ""
+        return code, raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw), {}
 
     def format_sql(self, sql: str, lexer) -> str:
         """Placeholders: the spec's :name style -> what the test driver expects."""

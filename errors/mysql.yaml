@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../schemas/errors.schema.json
+# Server errors of MySQL (README, "Server errors"); checked by tests/errors/mysql-errors.yaml on every target.
+id: mysql
+engine: mysql
+location:
+  - id: parse-error
+    codes: [1064]  # ER_PARSE_ERROR
+    pattern: "near '([^\\x00]*)' at line ([0-9]+)$"
+    kind: near-text
+    line: group
+    lines_from: first-non-space
+    notes:
+      - "The quoted text is the rest of the statement from the token the parser could not take, without trailing white space; empty when the input ended too early. MySQL cuts the text after 80 bytes, possibly inside a character."
+      - "The line counts from the first line that is not blank."
+    sources: [{ evidence: tested }]
+  - id: unknown-column
+    codes: [1054]  # ER_BAD_FIELD_ERROR
+    pattern: "^Unknown column '([^'.]*)' in "
+    kind: near-token
+    notes: ["A qualified name (t.c) is not located."]
+    sources: [{ evidence: tested }]
+  - id: unknown-table
+    codes: [1146]  # ER_NO_SUCH_TABLE
+    pattern: "^Table '[^']*\\.([^'.]*)' doesn't exist"
+    kind: near-token
+    notes: ["The message names the table with its schema; the rule looks for the table name alone."]
+    sources: [{ evidence: tested }]

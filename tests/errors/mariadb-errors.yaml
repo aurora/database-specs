@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/errors-test.schema.json
+id: mariadb-errors
+description: Errors MariaDB reports for a statement, and the range of the statement the location rules of errors/mariadb.yaml give (« » mark it; no marks - no location).
+engines: [mariadb]
+cases:
+  - {"sql": "SELECT 1 FORM «t»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT a,\n  b\nFROM t WHERE«»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 +«»   ", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 +«» -- c\n", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT x FROM t x «x»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT x FROM t x «x»   ", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 /* c */ FORM «t»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT `a b` FROMM «t»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT «'abc»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "\n\nSELECT `zz`, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30 FROM t\nWHERE 1 = 1 ORDER BY 1 «`zz`», a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 FROM t WHERE a = 1 AND b = 2 AND c = 3 AND d = 4 AND e = 5 «ORDERR» BY a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, aa, bb, cc, dd, ee, ff, gg, hh, ii, jj, kk, ll, mm, nn", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 FROM t WHERE a = 1 «ORDERR» BY 'äöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöü'", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT * FROM «no_such_table»", "code": 1146, "rule": "unknown-table"}
+  - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "code": 1054, "rule": "unknown-column"}
+  - {"sql": "SELECT x.no_such_col FROM (SELECT 1 AS a) x", "code": 1054}

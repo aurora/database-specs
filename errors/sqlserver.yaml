@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../schemas/errors.schema.json
+# Server errors of SQL Server (README, "Server errors"); checked by tests/errors/sqlserver-errors.yaml on every target.
+id: sqlserver
+engine: sqlserver
+notes:
+  - "The `line` field is the line number of the TDS ERROR token: the line of the batch, counted from its first line. A client passes it only when the token names no procedure (in a procedure the line is the procedure's)."
+location:
+  - id: syntax-near-keyword
+    codes: [156]
+    pattern: "^Incorrect syntax near the keyword '([^\\x00]*)'\\."
+    kind: near-token
+    line: field
+    sources: [{ evidence: tested }]
+  - id: syntax-near
+    codes: [102]
+    pattern: "^Incorrect syntax near '([^\\x00]*)'\\."
+    kind: near-token
+    line: field
+    notes: ["The token after which the parser stopped; at the end of the input the last token."]
+    sources: [{ evidence: tested }]
+  - id: unclosed-quote
+    codes: [105]
+    kind: unterminated
+    sources: [{ evidence: tested }]
+  - id: invalid-column
+    codes: [207]
+    pattern: "^Invalid column name '([^\\x00]*)'\\."
+    kind: near-token
+    line: field
+    sources: [{ evidence: tested }]
+  - id: invalid-object
+    codes: [208]
+    pattern: "^Invalid object name '(?:[^']*\\.)?([^'.]*)'\\."
+    kind: near-token
+    line: field
+    notes: ["A qualified name in the message (dbo.t) is looked for by its last part."]
+    sources: [{ evidence: tested }]

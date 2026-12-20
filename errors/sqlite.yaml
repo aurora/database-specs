@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../schemas/errors.schema.json
+# Server errors of SQLite (README, "Server errors"); checked by tests/errors/sqlite-errors.yaml on every target.
+id: sqlite
+engine: sqlite
+notes:
+  - "The message is sqlite3_errmsg(). SQLite 3.38 and later also has sqlite3_error_offset(), a byte offset a client with the C API can use directly; these rules read the message only."
+location:
+  - id: syntax-near
+    pattern: "^near \"([^\\x00]*)\": syntax error$"
+    kind: near-token
+    sources: [{ evidence: tested }]
+  - id: incomplete-input
+    pattern: "^incomplete input$"
+    kind: end
+    sources: [{ evidence: tested }]
+  - id: unrecognized-token
+    pattern: "^unrecognized token: \"([^\\x00]*)\"$"
+    kind: near-token
+    sources: [{ evidence: tested }]
+  - id: no-such-table
+    pattern: "^no such table: (?:[^.]*\\.)?([^\\x00]*)$"
+    kind: near-token
+    sources: [{ evidence: tested }]
+  - id: no-such-column
+    pattern: "^no such column: (?:[^.]*\\.)?([^\\x00]*)$"
+    kind: near-token
+    notes: ["A qualified name (t.c) is looked for by its last part."]
+    sources: [{ evidence: tested }]

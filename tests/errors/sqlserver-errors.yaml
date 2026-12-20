@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/errors-test.schema.json
+id: sqlserver-errors
+description: Errors SQL Server reports for a statement, and the range of the statement the location rules of errors/sqlserver.yaml give (« » mark it; no marks - no location).
+engines: [sqlserver]
+cases:
+  - {"sql": "SELECT 1 FORM «t»", "code": 102, "rule": "syntax-near"}
+  - {"sql": "SELECT a,\n  b\nFROM t «WHERE»", "code": 102, "rule": "syntax-near"}
+  - {"sql": "SELECT 1 «+»", "code": 102, "rule": "syntax-near"}
+  - {"sql": "SELECT 1 FROM\n«FROM» t", "code": 156, "rule": "syntax-near-keyword"}
+  - {"sql": "select 1 from\n«from» t", "code": 156, "rule": "syntax-near-keyword"}
+  - {"sql": "\n\nSELECT 1 FORM «t»", "code": 102, "rule": "syntax-near"}
+  - {"sql": "SELECT x FROM t x x", "code": 102}
+  - {"sql": "SELECT «'abc»", "code": 105, "rule": "unclosed-quote"}
+  - {"sql": "SELECT * FROM «no_such_table»", "code": 208, "rule": "invalid-object"}
+  - {"sql": "SELECT * FROM dbo.«no_such_table»", "code": 208, "rule": "invalid-object"}
+  - {"sql": "SELECT * FROM «[no_such_table]»", "code": 208, "rule": "invalid-object"}
+  - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "code": 207, "rule": "invalid-column"}

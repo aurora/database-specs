@@ -46,6 +46,7 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     bundle["context"] = specs.docs["context"]
     from .functions import bundle_section as functions_section
     bundle["functions"] = functions_section(specs)
+    bundle["errors"] = {doc["engine"]: doc for doc in specs.docs["errors"].values()}
     if verification and verification.is_file():
         bundle["verification"] = json.loads(verification.read_text(encoding="utf-8"))
 
@@ -53,14 +54,16 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     render_all(specs, out.parent / "syntax")
     out.write_text(json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), default=str) + "\n", encoding="utf-8")
     fixtures = out.parent / "fixtures.json"
-    fixtures.write_text(json.dumps(build_fixtures(specs), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    fixtures.write_text(json.dumps(build_fixtures(specs, bundle.get("verification")), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return out
 
 
-def build_fixtures(specs: Specs) -> dict:
+def build_fixtures(specs: Specs, verification: dict | None = None) -> dict:
     """Test corpora for consumers (dist/fixtures.json, next to the bundle and with its format_version): the split
     cases of tests/split with their expected units, each checked on the servers by `dbspecs test --only split`, and
-    the highlight cases of tests/highlight with their token classes (`dbspecs test --only highlight`)."""
+    the highlight cases of tests/highlight with their token classes (`dbspecs test --only highlight`), and the error
+    location cases of tests/errors with the errors each target sent (`dbspecs test --only errors`; from the
+    verification results, so only after a test run)."""
     split = []
     for test_id, t in sorted(specs.docs["split"].items()):
         units = []
@@ -91,4 +94,31 @@ def build_fixtures(specs: Specs) -> dict:
     completion = [{"id": test_id, "description": t.get("description"), "engines": t["engines"],
                    "versions": t.get("versions", {}), "cases": t["cases"]}
                   for test_id, t in sorted(specs.docs["completion"].items())]
-    return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight, "completion": completion}
+    return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight, "completion": completion,
+            "errors": _error_fixtures(specs, verification)}
+
+
+def _error_fixtures(specs: Specs, verification: dict | None) -> list[dict]:
+    """Per case: the statement, the expected range (UTF-8 bytes) and rule, and what each target sent for it."""
+    from .errors import parse_case, to_bytes
+
+    sent: dict[tuple[str, str], list[dict]] = {}  # (test id, sql) -> errors as sent, with target and version
+    for r in (verification or {}).get("results") or []:
+        if r.get("kind") == "errors":
+            for t in r.get("texts") or []:
+                sent.setdefault((r["id"], t["sql"]), []).append(
+                    {"target": r["target"], "version": r.get("version"), **{k: v for k, v in t.items() if k != "sql"}})
+    out = []
+    for test_id, t in sorted(specs.docs["errors-test"].items()):
+        cases = []
+        for case in t["cases"]:
+            sql, rng = parse_case(case["sql"])
+            cases.append({
+                "sql": sql,
+                "range": None if rng is None else {"start": to_bytes(sql, rng[0]), "end": to_bytes(sql, rng[1])},
+                **{k: case[k] for k in ("code", "rule", "engines") if k in case},
+                "sent": sent.get((test_id, sql), []),
+            })
+        out.append({"id": test_id, "description": t.get("description"), "engines": t["engines"],
+                    "versions": t.get("versions", {}), "cases": cases})
+    return out

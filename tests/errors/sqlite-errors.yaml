@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/errors-test.schema.json
+id: sqlite-errors
+description: Errors SQLite reports for a statement, and the range of the statement the location rules of errors/sqlite.yaml give (« » mark it; no marks - no location).
+engines: [sqlite]
+cases:
+  - {"sql": "SELECT 1 FORM «t»", "rule": "syntax-near"}
+  - {"sql": "SELECT a,\n  b\nFROM t WHERE«»", "rule": "incomplete-input"}
+  - {"sql": "SELECT 1 +«» -- c\n", "rule": "incomplete-input"}
+  - {"sql": "SELECT x FROM t x x"}
+  - {"sql": "SELECT «'abc»", "rule": "unrecognized-token"}
+  - {"sql": "\n\n«SELEC» 1", "rule": "syntax-near"}
+  - {"sql": "SELECT * FROM «no_such_table»", "rule": "no-such-table"}
+  - {"sql": "SELECT * FROM main.«no_such_table»", "rule": "no-such-table"}
+  - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "rule": "no-such-column"}

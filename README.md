@@ -20,7 +20,8 @@ or driver. Consumers read the bundled JSON (`dist/db-specs.json`).
 | `queries/<area>/<name>/` | Query contract (`query.yaml`: parameters + normalized result columns) and one `.sql` file per engine/version variant. |
 | `syntax/<area>/<statement>/` | Curated EBNF per engine (`<engine>.ebnf`) plus `syntax.yaml` with examples; rendered as railroad diagrams. |
 | `keywords/<engine>/` | Generated keyword lists per exact server / library version (`dbspecs keywords`): reserved = fails as an unquoted column name, probed on the real server. |
-| `tests/` | `targets.yaml` (container images; SQLite runs a small worker in `python:*-slim` images or locally) and `cases/` (integration tests). |
+| `errors/` | Per engine: rules that turn a server error into a range of the statement (README, "Server errors"). |
+| `tests/` | `targets.yaml` (container images; SQLite runs a small worker in `python:*-slim` images or locally) and `cases/` (integration tests); corpora `split/`, `highlight/`, `completion/`, `errors/`. |
 | `schemas/` | JSON Schemas for every file kind. |
 | `tooling/` | Python tooling (`dbspecs` CLI). |
 
@@ -462,6 +463,42 @@ bundle a construct has `construct: true` and `versions` from its `since` / `unti
 System procedures and schema-qualified system functions (SQL Server `sp_*`,
 `sys.fn_*`, the `sys` schema of MySQL / MariaDB) are not listed yet (roadmap `lexical.system-objects`).
 
+## Server errors
+
+Where in a statement the server says an error is (`errors/<engine>.yaml`, `location`; schema
+`schemas/errors.schema.json`). A client hands the statement it sent and the error it got: the code (error number, or the
+SQLSTATE for PostgreSQL), the message text as the server sent it (PostgreSQL: the primary message; SQL Server: the text of
+the ERROR token, without anything the driver appends), and the fields the protocol carries: `position` (PostgreSQL's P
+field) and `line` (SQL Server's line number of the ERROR token, passed only when the token names no procedure). The
+reference is `tooling/dbspecs/errors.py` (`locate`), reachable as
+`dbspecs show errors -e ENGINE -v VERSION --sql ... --param code=... --param message=... [--param position=N | line=N]`.
+
+The rules of the engine version are tried in order. A rule applies when its `codes` (absent: any) contain the code and its
+`pattern` (absent: any message; portable subset, written for the English messages) is found in the message; the first
+rule that applies and gives a range is the answer, and a `none` rule ends the search without one. The ranges are those of
+the reference lexer's tokens (white space and comments are never a range):
+
+| `kind` | Reads | Range |
+|---|---|---|
+| `near-text` | group 1: the statement's text from the error on (MySQL / MariaDB / Manticore / Sphinx `near '...'`) | the token where exactly the rest of the statement starts (trailing white space ignored); else, for a cut text, the token where the text starts, if exactly one does - retried without the rule's `ellipsis` and then without the last character (MySQL cuts after 80 bytes, possibly inside a character); an empty text is the end |
+| `near-token` | group 1: one token's text (SQLite `near "x"`, SQL Server `near 'x'`, names in "unknown table" messages) | the token with that text, else the quoted name with that value, else the token with that text ignoring case - only if exactly one fits |
+| `position` | the `position` field: 1-based, in characters | the token at that character, or the next token after it, or the end |
+| `end` | - (SQLite `incomplete input`) | the end |
+| `unterminated` | - (SQL Server's unclosed quotation mark) | the unterminated string, quoted name or comment |
+| `none` | - | no range |
+
+The end is an empty range right after the last token. `line` (near-text / near-token) keeps only tokens on that line:
+group 2 of the pattern (`group`) or the `line` field (`field`); lines count from the statement's first line, or with
+`lines_from: first-non-space` from its first line that is not blank (MySQL). Offsets in the answer are UTF-8 bytes. With
+messages in another language (MySQL / MariaDB `lc_messages`, SQL Server's session language) no pattern matches and the
+location is unknown; PostgreSQL's `position` needs no message.
+
+`tests/errors/<engine>-errors.yaml` (schema `errors-test.schema.json`) provokes the errors: each statement must fail on
+every target with `code`, and the rules applied to what the server sent must give the range marked with « » (none:
+unknown) by the rule `rule`. `validate` checks the rules (patterns and their groups) and that a case names every rule;
+`dbspecs test --only errors` runs the cases and keeps each error as sent in the results (`texts`), which `build` puts
+into `dist/fixtures.json` (`errors`) so a consumer can replay the rules without servers.
+
 ## Queries and templates
 
 How a consumer runs a query contract (`schemas/query.schema.json`) and renders an operation template
@@ -585,6 +622,7 @@ image, or the local Python). Against it, `test` runs:
 | `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
 | `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
 | `completion` | cursor positions in `tests/completion/`: the answer at the server's version, and every completed statement runs on the server (README, "Completion") | `<test>` |
+| `errors` | statements in `tests/errors/`: the server's error code, and the range the location rules give (README, "Server errors") | `<test>` |
 
 `test` runs `validate` first; it skips it when no source file changed since the last successful
 `validate` (fingerprint in `dist/.validated`). Exit code 1 means at least one result failed; the
@@ -634,6 +672,7 @@ Run `uv run dbspecs validate` after every change. Then:
 | `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
 | `tooling/dbspecs/highlight.py`, `context.py`, `context/<dialect>.yaml` | `test --extended -j 4 --only highlight --only completion` |
 | `tooling/dbspecs/completion.py`, `tests/completion/<test>.yaml` | `test --extended -j 4 --only completion` |
+| `errors/<engine>.yaml`, `tests/errors/<test>.yaml`, `tooling/dbspecs/errors.py`, `Server.error_info` in `servers.py` | `test --extended -j 4 --only errors` (the error rules read the lexer's tokens: also after lexer changes) |
 | `types/<engine>.yaml` | `dbspecs types --extended --target <engine>`, then `validate` (new spellings are probed only by regenerating) |
 | `tooling/dbspecs/types.py` | `test --extended -j 4 --only types` |
 | `tooling/dbspecs/functions.py` | `dbspecs functions --extended`, then `test --extended -j 4 --only functions --only highlight` |

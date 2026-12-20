@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../schemas/errors-test.schema.json
+id: postgresql-errors
+description: Errors PostgreSQL reports for a statement, and the range of the statement the location rules of errors/postgresql.yaml give (« » mark it; no marks - no location).
+engines: [postgresql]
+cases:
+  - {"sql": "SELECT 1 FORM «t»", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT a,\n  b\nFROM t WHERE«»", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT 1 +«»   ", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT 1 +«» -- c\n", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT x FROM t x «x»", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT 'äöü' FROMM «t»", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT «'abc»", "code": "42601", "rule": "position"}
+  - {"sql": "\n\n«SELEC» 1", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT 1 /* c */ FORM «t»", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT * FROM «no_such_table»", "code": "42P01", "rule": "position"}
+  - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "code": "42703", "rule": "position"}
+  - {"sql": "SELECT «no_such_fn»(1)", "code": "42883", "rule": "position"}
+  - {"sql": "SELECT 1 / 0", "code": "22012"}

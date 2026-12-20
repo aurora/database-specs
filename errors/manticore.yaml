@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../schemas/errors.schema.json
+# Server errors of Manticore (README, "Server errors"); checked by tests/errors/manticore-errors.yaml on every target.
+id: manticore
+engine: manticore
+location:
+  - id: near-null
+    codes: [1064]
+    pattern: "near '\\(null\\)'$"
+    kind: none
+    notes: ["The parser had no token text to quote."]
+    sources: [{ evidence: tested }]
+  - id: parse-error
+    codes: [1064]
+    pattern: "near '([^\\x00]*)'$"
+    kind: near-text
+    notes: ["The quoted text is the rest of the statement from the token the parser could not take (at the end of the input the last token), possibly cut."]
+    sources: [{ evidence: tested }]
+  - id: unknown-table
+    codes: [1064]
+    pattern: "^unknown local table\\(s\\) '([^',]*)' in search request"
+    kind: near-token
+    sources: [{ evidence: tested }]

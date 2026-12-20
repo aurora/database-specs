@@ -411,6 +411,8 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         return {"kind": "complete", "engine": engine, "version": version, "sql": plain,
                 "offsets": "UTF-8 bytes of the whole input without the cursor marker; end exclusive",
                 **public(complete_marked(specs, engine, version, sql, marker), plain)}
+    if kind in ("errors", "error"):
+        return resolve_errors(specs, engine, version, sql, params or {})
     if kind in ("tokens", "split", "highlight"):
         return resolve_lexing(specs, kind, engine, version, sql, settings or {})
     if kind == "profile":
@@ -472,6 +474,21 @@ def render_text(res: dict) -> str:
             out += [f"  {i.ljust(width)}  {t}" for i, t in items.items()]
         return "\n".join(out)
 
+    if k == "errors":
+        if "location" in res:
+            loc = res["location"]
+            out.append(f"error:      {res['code']} {res['message']!r}" + (f" {res['fields']}" if res["fields"] else ""))
+            if loc is None:
+                out.append("location:   unknown (no rule gives a range)")
+            elif "start" not in loc:
+                out.append(f"location:   none (rule {loc['rule']}: the message carries no location)")
+            else:
+                out.append(f"location:   {loc['start']}-{loc['end']} {loc['text']!r} (rule {loc['rule']})")
+            return "\n".join(out)
+        for r in res["rules"]:
+            what = ", ".join(f"{key}={r[key]}" for key in ("codes", "line", "lines_from", "ellipsis") if key in r)
+            out.append(f"{r['id']:<20} {r['kind']:<13} {r.get('pattern', '(any message)')}" + (f"  [{what}]" if what else ""))
+        return "\n".join(out)
     if k == "tokens":
         for t in res["tokens"]:
             extra = " ".join(f"{key}={t[key]}" for key in ("sub", "version", "terminator", "count", "unterminated")
@@ -700,3 +717,23 @@ def render_text(res: dict) -> str:
     else:  # engine / lexical / protocol: the document itself
         out = [yaml.safe_dump(res["document"], sort_keys=False, allow_unicode=True, width=110).rstrip()]
     return "\n".join(out)
+
+
+def resolve_errors(specs: Specs, engine: str | None, version: str | None, sql: str | None, params: dict) -> dict:
+    """The location rules of an engine version; with --sql and --param code= / message= (position=, line=): the range
+    of the statement the rules give (README, "Server errors")."""
+    from .errors import locate, rules_for, to_bytes
+
+    if not (engine and version):
+        raise ShowError("errors needs --engine and --version")
+    res = {"kind": "errors", "engine": engine, "version": version, "rules": rules_for(specs, engine, version)}
+    if sql is None:
+        return res
+    code = params.get("code")
+    fields = {k: int(params[k]) for k in ("position", "line") if k in params}
+    loc = locate(specs, engine, version, sql, code, params.get("message", ""), fields)
+    if loc and "start" in loc:
+        loc = {"start": to_bytes(sql, loc["start"]), "end": to_bytes(sql, loc["end"]),
+               "text": sql[loc["start"]:loc["end"]], "rule": loc["rule"]}
+    return {**res, "sql": sql, "code": code, "message": params.get("message", ""), "fields": fields,
+            "offsets": "UTF-8 bytes; end exclusive", "location": loc}

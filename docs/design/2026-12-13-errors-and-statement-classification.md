@@ -93,3 +93,23 @@ client needs and that can be checked on the servers, so they fit the project's r
 - **Error classes from SQLSTATE alone**: PostgreSQL and SQL Server send SQLSTATE everywhere; MySQL often sends
   `HY000` for very different errors, so the number is needed.
 - **Location in libdbspec code** per engine: engine knowledge in code (libdbspec ADR-0001).
+
+## Implementation notes
+
+**Location (2026-12-20, `errors.location-patterns`):** `errors/<engine>.yaml` with the section `location`
+(README, "Server errors"); reference `tooling/dbspecs/errors.py`.
+
+- Differences from the proposed shape:
+  - The corpus is `tests/errors/` (as for split, highlight and completion), not a step kind in `tests/cases`.
+  - The rule kinds are `near-text`, `near-token`, `position`, `end` (SQLite's "incomplete input"), `unterminated`
+    (SQL Server's unclosed quotation mark) and `none` (a message without a location, Manticore's `near '(null)'`).
+    There is no `line` kind: SQL Server's line is a filter for `near-token`. Marking a whole line was wrong for errors
+    whose line is not the statement's, such as 2812.
+  - The position is passed as the field `position`, the line as `line`; `source: field` is implied by the kind.
+- Observations behind the rules (every target):
+  - MySQL counts the line from the first line that is not blank (`lines_from`) and cuts the text after 80 bytes,
+    even inside a character. MariaDB appends `...` to a cut text (`ellipsis`).
+  - Manticore and Sphinx quote the rest from the last token they read. Sphinx sends a NUL at the end of the message.
+  - SQL Server names the last token at the end of the input.
+  - PostgreSQL's P field counts characters, and is one past the end for "at end of input".
+- The roadmap got the kind `errors` (decision 4); `errors.catalogue` uses it.

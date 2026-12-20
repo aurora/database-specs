@@ -2157,10 +2157,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
 | medium | capability | `query.json` | JSON type, functions and operators | all |
+| medium | errors | `errors.catalogue` | Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory) | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
-| medium | protocol | `errors.catalogue` | Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory) | all |
-| medium | protocol | `errors.location-patterns` | Server error location - patterns that turn an error number and message into a range of the statement (MySQL / MariaDB near '...' at line N, PostgreSQL position, SQL Server line, SQLite near ...) | all |
 | medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |
 | medium | syntax | `ddl.create-routine` | CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors) | all |

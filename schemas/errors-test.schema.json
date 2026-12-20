@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/errors-test.schema.json",
+  "title": "Error location test",
+  "description": "Statements that fail on the server, with the range the location rules give (README, 'Server errors'). On every target each statement runs; it must fail with `code`, and the rules applied to the error the server sent must give the marked range by the rule `rule`.",
+  "type": "object",
+  "required": ["id", "engines", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "description": { "type": "string" },
+    "engines": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/engineId" } },
+    "versions": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" } },
+    "setup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["sql"],
+        "additionalProperties": false,
+        "properties": {
+          "sql": { "type": "string", "description": "The statement; « and » around the expected range (adjacent: an empty range), none when the location is unknown." },
+          "code": { "type": ["integer", "string"], "description": "The error number or SQLSTATE the server must send (not compared where the driver gives none: SQLite before Python 3.11)." },
+          "rule": { "type": "string", "description": "The location rule that must answer; absent: no rule may give a range." },
+          "engines": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" }, "description": "Only these engines / ranges (default: all of the file)." },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" }
+        }
+      }
+    },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" }
+  }
+}

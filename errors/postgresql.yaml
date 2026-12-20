@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schemas/errors.schema.json
+# Server errors of PostgreSQL (README, "Server errors"); checked by tests/errors/postgresql-errors.yaml on every target.
+id: postgresql
+engine: postgresql
+location:
+  - id: position
+    kind: position
+    notes:
+      - "The ErrorResponse's P field (statement position): a 1-based offset in characters into the statement as sent; one past the last character for an error at the end of the input. The message (\"at or near ...\") is not needed."
+      - "Errors inside a function body carry the internal position (p field) with the internal query instead; they are not located."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/protocol-error-fields.html" }]

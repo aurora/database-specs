@@ -25,6 +25,15 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-20 - format_version 4 (additive): server error locations
+
+- New top-level section `errors.<engine>` (`schemas/errors.schema.json`): `location` rules that turn an error the server
+  sent (code, message, PostgreSQL `position`, SQL Server `line`) into a range of the statement (README, "Server errors").
+  Rule `kind`s: `near-text`, `near-token`, `position`, `end`, `unterminated`, `none`; a new kind later is breaking.
+  Consumers that ignore the section answer "location unknown", as before.
+- `dist/fixtures.json` has `errors`: per case the statement, the expected range (UTF-8 bytes) and rule, and in `sent` the
+  error each tested target sent (code, message, fields), to replay the rules offline.
+
 ### 2026-12-20 - format_version 4 (breaking): function constructs
 
 - Entries with `construct: true` in `functions.<engine>.functions[]` (added in format 3 as additive) are grammar, not

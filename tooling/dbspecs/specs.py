@@ -30,6 +30,8 @@ KINDS = {
     "tests/split": "split",
     "tests/highlight": "highlight",
     "tests/completion": "completion",
+    "errors": "errors",
+    "tests/errors": "errors-test",
     "context": "context",
 }
 

@@ -27,3 +27,33 @@ location:
     kind: near-token
     name: exact
     sources: [{ evidence: tested }]
+classes:
+  - id: syntax
+    class: syntax
+    codes: [1064]  # PARSE_ERROR: sent for nearly every error, the message tells them apart
+    pattern: "(?:^|: )P[0-9]+: syntax error"
+    notes: ["Manticore sends 1064 for nearly every error, so the classes come from the message (English only). P01 / P02 / ... name the parser."]
+  - id: duplicate-id
+    class: duplicate-key
+    codes: [1064]
+    pattern: "^duplicate id '"
+  - id: unknown-object
+    class: unknown-object
+    codes: [1064]
+    pattern: "^unknown local table|unknown column: |^DROP TABLE failed: unknown table "
+  - id: unknown-table
+    class: unknown-object
+    codes: [1146]  # NO_SUCH_TABLE
+    sources: [{ evidence: docs, url: "https://github.com/manticoresoftware/manticoresearch/blob/master/src/searchdaemon.h", notes: "searchd sends it for a few table commands; not provoked here" }]
+  - id: already-exists
+    class: already-exists
+    codes: [1064]
+    pattern: "already exists$"
+  - id: server-shutdown
+    class: connection-lost
+    codes: [1053]  # SERVER_SHUTDOWN
+    sources: [{ evidence: docs, url: "https://github.com/manticoresoftware/manticoresearch/blob/master/src/searchdaemon.h" }]
+  - id: too-many-connections
+    class: out-of-resources
+    codes: [1203]  # TOO_MANY_USER_CONNECTIONS
+    sources: [{ evidence: docs, url: "https://github.com/manticoresoftware/manticoresearch/blob/master/src/searchdaemon.h" }]

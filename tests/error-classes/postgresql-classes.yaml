@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=../../schemas/error-classes-test.schema.json
+id: postgresql-classes
+description: Errors provoked on PostgreSQL (with a second session where it takes two), and the class errors/postgresql.yaml gives them.
+engines: [postgresql]
+setup:
+  postgresql:
+    - CREATE TABLE ec_p (id INT PRIMARY KEY, v INT NOT NULL CHECK (v >= 0), u INT UNIQUE)
+    - CREATE TABLE ec_c (id INT PRIMARY KEY, p INT REFERENCES ec_p (id))
+    - INSERT INTO ec_p VALUES (1, 1, 1), (2, 2, 2)
+    - INSERT INTO ec_c VALUES (1, 1)
+    - CREATE ROLE ec_user LOGIN PASSWORD 'ec_Pw_123'
+cleanup:
+  postgresql: [DROP TABLE ec_c, DROP TABLE ec_p, DROP ROLE ec_user]
+scenarios:
+  - id: duplicate-primary-key
+    class: duplicate-key
+    code: "23505"
+    steps: [{sql: "INSERT INTO ec_p VALUES (1, 5, 5)"}]
+  - id: foreign-key-insert
+    class: foreign-key
+    code: "23503"
+    steps: [{sql: "INSERT INTO ec_c VALUES (2, 9)"}]
+  - id: foreign-key-delete
+    class: foreign-key
+    code: "23503"
+    steps: [{sql: "DELETE FROM ec_p WHERE id = 1"}]
+  - id: not-null
+    class: not-null
+    code: "23502"
+    steps: [{sql: "INSERT INTO ec_p VALUES (3, NULL, 3)"}]
+  - id: check
+    class: check
+    code: "23514"
+    steps: [{sql: "INSERT INTO ec_p VALUES (3, -1, 3)"}]
+  - id: out-of-range
+    class: invalid-data
+    code: "22003"
+    steps: [{sql: "INSERT INTO ec_p VALUES (99999999999, 1, 9)"}]
+  - id: division-by-zero
+    class: invalid-data
+    code: "22012"
+    steps: [{sql: "SELECT 1 / 0"}]
+  - id: syntax
+    class: syntax
+    code: "42601"
+    steps: [{sql: "SELEC 1"}]
+  - id: unknown-table
+    class: unknown-object
+    code: 42P01
+    steps: [{sql: "SELECT * FROM ec_none"}]
+  - id: unknown-column
+    class: unknown-object
+    code: "42703"
+    steps: [{sql: "SELECT nope FROM ec_p"}]
+  - id: already-exists
+    class: already-exists
+    code: 42P07
+    steps: [{sql: "CREATE TABLE ec_p (a INT)"}]
+  - id: read-only-transaction
+    class: read-only
+    code: "25006"
+    steps: [{sql: "BEGIN READ ONLY"}, {sql: "INSERT INTO ec_p VALUES (7, 7, 7)"}]
+  - id: permission
+    class: permission
+    code: "42501"
+    users: {b: {user: ec_user, password: ec_Pw_123}}
+    steps: [{session: b, sql: "SELECT * FROM ec_p"}]
+  - id: authentication
+    class: authentication
+    code: 28P01
+    users: {b: {user: ec_user, password: wrong}}
+    steps: [{session: b}]
+  - id: statement-timeout
+    class: timeout
+    code: "57014"
+    steps: [{sql: "SET statement_timeout = 100"}, {sql: "SELECT pg_sleep(2)"}]
+  - id: canceled
+    class: canceled
+    code: "57014"
+    steps:
+      - {session: b, sql: "SELECT pg_sleep(20)", background: true}
+      - {sql: "SELECT pg_cancel_backend({{session.b}})"}
+  - id: lock-timeout
+    class: lock-timeout
+    code: 55P03
+    retry: transaction
+    steps:
+      - {session: b, sql: "SET lock_timeout = '1s'"}
+      - {sql: BEGIN}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: lock-nowait
+    class: lock-timeout
+    code: 55P03
+    retry: transaction
+    steps:
+      - {sql: BEGIN}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT * FROM ec_p WHERE id = 1 FOR UPDATE NOWAIT"}
+  - id: deadlock
+    class: deadlock
+    code: 40P01
+    retry: transaction
+    steps:
+      - {sql: BEGIN}
+      - {session: b, sql: BEGIN}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2", background: true}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: serialization
+    class: serialization
+    code: "40001"
+    retry: transaction
+    steps:
+      - {sql: BEGIN ISOLATION LEVEL SERIALIZABLE}
+      - {session: b, sql: BEGIN ISOLATION LEVEL SERIALIZABLE}
+      - {sql: "SELECT sum(v) FROM ec_p"}
+      - {session: b, sql: "SELECT sum(v) FROM ec_p"}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
+      - {sql: COMMIT}
+      - {session: b, sql: COMMIT}
+  - id: connection-terminated
+    class: connection-lost
+    code: 57P01
+    steps:
+      - {session: b, sql: "SELECT pg_sleep(20)", background: true}
+      - {sql: "SELECT pg_terminate_backend({{session.b}})"}
+  - id: idle-session-timeout
+    class: connection-lost
+    code: 57P05
+    engines: {postgresql: {since: "14"}}
+    steps:
+      - {session: b, sql: "SET idle_session_timeout = 500"}
+      - {sql: "SELECT pg_sleep(1.5)"}
+      - {session: b, sql: "SELECT 1"}
+  - id: idle-in-transaction-timeout
+    class: connection-lost
+    code: 25P03
+    steps:
+      - {session: b, sql: "SET idle_in_transaction_session_timeout = 500"}
+      - {session: b, sql: BEGIN}
+      - {sql: "SELECT pg_sleep(1.5)"}
+      - {session: b, sql: "SELECT 1"}

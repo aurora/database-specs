@@ -25,6 +25,23 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-20 - format_version 4 (additive): error catalogue and classes
+
+- New top-level section `error_codes.<engine>` (`schemas/errorlist.schema.json`, generated): every error code of the
+  listed versions with `name`, `sqlstate` (MySQL / MariaDB), `severity` (SQL Server), `kind` (`client`: a code of the
+  client library, not sent by the server; `warning` / `success`: not an error) and `versions` (ranges as in
+  `functions`); `sqlstate_classes` (PostgreSQL class titles), `method`, `complete`, `notes`. Look a version up by the
+  rule of the keyword lists.
+- `errors.<engine>.classes` (`schemas/errors.schema.json`): rules that give an error a `class` (`connection-lost`,
+  `deadlock`, `serialization`, `lock-timeout`, `timeout`, `canceled`, `duplicate-key`, `foreign-key`, `not-null`,
+  `check`, `invalid-data`, `permission`, `authentication`, `syntax`, `unknown-object`, `already-exists`, `read-only`,
+  `out-of-resources`; no rule: `other`) and `retry` (`statement` / `transaction`). A rule matches by `codes`,
+  `code_prefixes` (SQLSTATE classes), `extended` (SQLite: code & 255 in `codes`) and an optional message `pattern`;
+  the first matching rule in range wins. A new class or a new match field later is breaking. Consumers that ignore
+  the section classify every error as `other`, as before.
+- `dist/fixtures.json` has `error_classes`: per scenario the class, codes and retry, and in `sent` the error each tested
+  target sent (code, message).
+
 ### 2026-12-20 - format_version 4 (additive): server error locations
 
 - New top-level section `errors.<engine>` (`schemas/errors.schema.json`): `location` rules that turn an error the server

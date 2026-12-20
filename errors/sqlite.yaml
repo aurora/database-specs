@@ -42,3 +42,68 @@ location:
     name: exact
     hint: true
     sources: [{ evidence: tested }]
+classes:
+  - id: busy-snapshot
+    class: serialization
+    codes: [517]  # SQLITE_BUSY_SNAPSHOT
+    retry: transaction
+    sources: [{ evidence: docs, url: "https://www.sqlite.org/rescode.html#busy_snapshot" }]
+    notes: ["WAL mode: the read transaction's snapshot is too old to start writing; only a new transaction can succeed."]
+  - id: busy
+    class: lock-timeout
+    codes: [5, 6]  # SQLITE_BUSY, SQLITE_LOCKED
+    extended: true
+    retry: statement
+    notes: ["Another connection holds the lock longer than the busy timeout (\"database is locked\"); SQLITE_LOCKED is a conflict within the same connection or shared cache."]
+  - id: duplicate-key
+    class: duplicate-key
+    codes: [2067, 1555]  # SQLITE_CONSTRAINT_UNIQUE, SQLITE_CONSTRAINT_PRIMARYKEY
+  - id: foreign-key
+    class: foreign-key
+    codes: [787]  # SQLITE_CONSTRAINT_FOREIGNKEY
+  - id: not-null
+    class: not-null
+    codes: [1299]  # SQLITE_CONSTRAINT_NOTNULL
+  - id: check
+    class: check
+    codes: [275]  # SQLITE_CONSTRAINT_CHECK
+  - id: datatype
+    class: invalid-data
+    codes: [3091]  # SQLITE_CONSTRAINT_DATATYPE
+    since: 3.37.0
+    notes: ["STRICT tables (since 3.37.0, the first version with them; the lists hold it from 3.40)."]
+  - id: mismatch
+    class: invalid-data
+    codes: [20]  # SQLITE_MISMATCH
+  - id: syntax
+    class: syntax
+    codes: [1]  # SQLITE_ERROR
+    pattern: "syntax error$|^incomplete input$|^unrecognized token:"
+    notes: ["SQLITE_ERROR is sent for every error of the statement itself; only the message tells them apart (English messages are the only ones)."]
+  - id: unknown-object
+    class: unknown-object
+    codes: [1]
+    pattern: "^no such (?:table|column|function|index|view|trigger|collation sequence|savepoint): "
+  - id: already-exists
+    class: already-exists
+    codes: [1]
+    pattern: "^(?:table|index|view|trigger) [^ ]+ already exists$|^duplicate column name: "
+  - id: read-only
+    class: read-only
+    codes: [8]  # SQLITE_READONLY
+    extended: true
+  - id: permission
+    class: permission
+    codes: [3, 23]  # SQLITE_PERM, SQLITE_AUTH
+    extended: true
+    notes: ["SQLITE_AUTH comes from an authorizer callback the application installs."]
+    sources: [{ evidence: docs, url: "https://www.sqlite.org/rescode.html#auth" }]
+  - id: interrupted
+    class: canceled
+    codes: [9]  # SQLITE_INTERRUPT
+    notes: ["sqlite3_interrupt() from another thread of the application."]
+    sources: [{ evidence: docs, url: "https://www.sqlite.org/rescode.html#interrupt" }]
+  - id: out-of-resources
+    class: out-of-resources
+    codes: [7, 13, 18]  # SQLITE_NOMEM, SQLITE_FULL, SQLITE_TOOBIG
+    extended: true

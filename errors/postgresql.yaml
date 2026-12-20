@@ -9,3 +9,71 @@ location:
       - "The ErrorResponse's P field (statement position): a 1-based offset in characters into the statement as sent; one past the last character for an error at the end of the input. The message (\"at or near ...\") is not needed."
       - "Errors inside a function body carry the internal position (p field) with the internal query instead; they are not located."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/protocol-error-fields.html" }]
+classes:
+  - id: connection-lost
+    class: connection-lost
+    codes: [57P01, 57P02, 57P03, 25P03]  # admin_shutdown, crash_shutdown, cannot_connect_now, idle_in_transaction_session_timeout
+    code_prefixes: ["08"]  # connection_exception
+    notes: ["57P01 comes with pg_terminate_backend and a server shutdown, 25P03 when idle_in_transaction_session_timeout ends the session: the server closes the connection after the error (severity FATAL). A driver that finds the connection closed reports its own error (libpq: no SQLSTATE)."]
+  - id: idle-session-timeout
+    class: connection-lost
+    codes: [57P05]  # idle_session_timeout
+    since: "14"
+  - id: deadlock
+    class: deadlock
+    codes: [40P01]  # deadlock_detected
+    retry: transaction
+  - id: serialization
+    class: serialization
+    codes: ["40001"]  # serialization_failure
+    retry: transaction
+  - id: lock-timeout
+    class: lock-timeout
+    codes: [55P03]  # lock_not_available
+    retry: transaction
+    notes: ["lock_timeout and NOWAIT. Like every error inside a transaction block it aborts the transaction (25P02 until ROLLBACK), so only the whole transaction can be retried."]
+  - id: statement-timeout
+    class: timeout
+    codes: ["57014"]  # query_canceled
+    pattern: "statement timeout"
+    notes: ["statement_timeout and a cancel request send the same SQLSTATE; only the message tells them apart (English messages)."]
+  - id: canceled
+    class: canceled
+    codes: ["57014"]  # query_canceled
+  - id: duplicate-key
+    class: duplicate-key
+    codes: ["23505"]  # unique_violation
+  - id: foreign-key
+    class: foreign-key
+    codes: ["23503"]  # foreign_key_violation
+  - id: not-null
+    class: not-null
+    codes: ["23502"]  # not_null_violation
+  - id: check
+    class: check
+    codes: ["23514"]  # check_violation
+  - id: invalid-data
+    class: invalid-data
+    code_prefixes: ["22"]  # data_exception
+  - id: permission
+    class: permission
+    codes: ["42501"]  # insufficient_privilege
+  - id: authentication
+    class: authentication
+    code_prefixes: ["28"]  # invalid_authorization_specification, invalid_password
+  - id: syntax
+    class: syntax
+    codes: ["42601"]  # syntax_error
+  - id: unknown-object
+    class: unknown-object
+    codes: [42P01, "42703", "42883", 3D000, 3F000, "42704"]  # undefined_table, undefined_column, undefined_function, invalid_catalog_name, invalid_schema_name, undefined_object
+  - id: already-exists
+    class: already-exists
+    codes: [42P07, "42701", 42P06, 42P04, "42710", "42723"]  # duplicate_table, duplicate_column, duplicate_schema, duplicate_database, duplicate_object, duplicate_function
+  - id: read-only
+    class: read-only
+    codes: ["25006"]  # read_only_sql_transaction
+  - id: out-of-resources
+    class: out-of-resources
+    code_prefixes: ["53"]  # insufficient_resources, disk_full, out_of_memory, too_many_connections, configuration_limit_exceeded
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/errcodes-appendix.html" }]

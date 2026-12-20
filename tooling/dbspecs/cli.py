@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 from .build import build
-from .runner import (Report, report_json, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_completion, run_errors, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
+from .runner import (Report, report_json, run_error_codes, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
+                     run_completion, run_error_classes, run_errors, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -113,8 +113,9 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
             run_highlight(specs, server, report, only)
             run_completion(specs, server, report, only)
             run_errors(specs, server, report, only)
+            run_error_classes(specs, server, report, only)
             for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions),
-                              ("inventory", run_inventory),
+                              ("inventory", run_inventory), ("error-codes", run_error_codes),
                               ("protocol", run_protocol), ("ident", run_identification)):
                 if selected(only, kind):
                     run(specs, server, report, only) if kind == "functions" else run(specs, server, report)
@@ -280,6 +281,34 @@ def cmd_functions(args) -> int:
                 specs = Specs.load()
                 print(f"{target['id']:16} {server.version:10} {doc['method']:10} functions {len(doc['functions']):5}  "
                       f"-> {path.relative_to(ROOT)}", flush=True)
+    return 0
+
+
+def cmd_error_codes(args) -> int:
+    from .errorcodes import SERVER_ENGINES, SOURCE_ENGINES, generate_from_server, generate_from_sources, write
+
+    wanted = args.target or []
+    engines = {t["engine"] for t in select_targets(wanted or None, True)}
+    for engine in [e for e in SOURCE_ENGINES if e in engines]:
+        for path in sorted((ROOT / "inventory" / engine).glob("*.yaml")):
+            if path.stem == "scope":
+                continue
+            if wanted and engine not in wanted and not any(t["engine"] == engine for t in select_targets(wanted, True)):
+                continue
+            try:
+                doc = generate_from_sources(engine, path.stem)
+            except StopIteration:  # an inventory without a source commit (Sphinx 3)
+                print(f"{engine:10} {path.stem:10} no sources", flush=True)
+                continue
+            out = write(doc)
+            print(f"{engine:10} {path.stem:10} codes {len(doc['codes']):5}  -> {out.relative_to(ROOT)}", flush=True)
+    for target in select_targets(wanted or None, args.extended):
+        if target["engine"] not in SERVER_ENGINES:
+            continue
+        with running(target) as server:
+            doc = generate_from_server(server)
+            out = write(doc)
+            print(f"{target['id']:16} {server.version:10} codes {len(doc['codes']):5}  -> {out.relative_to(ROOT)}", flush=True)
     return 0
 
 
@@ -490,7 +519,8 @@ kinds:
   split                       the statements (or T-SQL batches) of --sql / --file a client sends
   highlight                   the token class of every token of --sql / --file (README, "Highlighting")
   complete                    completion at the | in --sql: slots, qualifier, relations, replace range, signature
-  errors                      location rules for server errors; with --sql and --param code=/message= (position=,
+  errors                      location and class rules for server errors; --param code= (message=): name and class;
+                              with --sql and --param code=/message= (position=,
                               line=; --setting for the session's settings): the range of the statement the server's
                               error points at (README, "Server errors")
   engine ID | lexical ID | protocol ID   the raw document (or --engine for engine/lexical)
@@ -508,6 +538,7 @@ examples:
   dbspecs show split -e postgresql -v 16 --file script.sql
   dbspecs show highlight -e mysql -v 8.4 --sql 'SELECT `a` FROM t -- c'
   dbspecs show errors -e postgresql -v 17 --sql 'SELECT 1 FORM t' --param code=42601 --param position=15
+  dbspecs show errors -e mysql -v 8.4 --param code=1213
 """
 
 
@@ -524,7 +555,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
@@ -540,6 +571,10 @@ def main(argv=None) -> int:
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")
     p.set_defaults(func=cmd_functions)
+    p = sub.add_parser("error-codes", help="generate error-lists/<engine>/<version>.yaml (sources at the inventoried versions; SQL Server: the targets)")
+    p.add_argument("--target", action="append", help="target id or engine (repeatable)")
+    p.add_argument("--extended", action="store_true", help="include tier: extended targets (SQL Server)")
+    p.set_defaults(func=cmd_error_codes)
     p = sub.add_parser("inventory", help="generate inventory/<engine>/<version>.yaml from the engine's sources")
     p.add_argument("--target", action="append", required=True, help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")

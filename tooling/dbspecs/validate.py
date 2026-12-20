@@ -531,6 +531,7 @@ def validate(specs: Specs) -> list[str]:
 
     # server errors: location rules and the corpus that names each of them (README, "Server errors")
     errors += _check_errors(specs, check_engine)
+    errors += _check_error_classes(specs, check_engine)
 
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)
@@ -551,7 +552,7 @@ def _check_errors(specs: Specs, check_engine) -> list[str]:
         if path.stem != doc["engine"] or doc_id != doc["engine"]:
             errors.append(f"{rel}: must be errors/{doc['engine']}.yaml with id {doc['engine']}")
         own = rules.setdefault(doc["engine"], {})
-        for r in doc["location"]:
+        for r in doc.get("location", []):
             if r["id"] in own:
                 errors.append(f"{rel}: rule {r['id']} listed twice")
             own[r["id"]] = r
@@ -600,6 +601,81 @@ def _check_errors(specs: Specs, check_engine) -> list[str]:
         errors += [f"errors/{eid}.yaml: no case of tests/errors names the rule {rid}"
                    for rid in own if rid not in named.get(eid, set())]
     errors += _replay_errors(specs)
+    return errors
+
+
+def _check_error_classes(specs: Specs, check_engine) -> list[str]:
+    """The error lists (file names), the class rules (codes in every list of their range, patterns, ids) and the
+    scenarios of tests/error-classes (every rule is provoked by one, or names its sources)."""
+    from .errorcodes import CLASSES, _norm, stored_lists
+    from .patterns import check_pattern
+
+    errors: list[str] = []
+    for doc_id, d in specs.docs.get("errorlist", {}).items():
+        path = specs.path("errorlist", doc_id)
+        rel = path.relative_to(specs.root)
+        check_engine(rel, d["engine"])
+        if path.parent.name != d["engine"] or path.stem != d["version"]:
+            errors.append(f"{rel}: must be error-lists/{d['engine']}/{d['version']}.yaml")
+        seen = set()
+        for c in d["codes"]:
+            if _norm(c["code"]) in seen:
+                errors.append(f"{rel}: code {c['code']} listed twice")
+            seen.add(_norm(c["code"]))
+    lists = stored_lists(specs)
+    rules: dict[str, dict[str, dict]] = {}
+    for doc_id, doc in specs.docs["errors"].items():
+        rel = specs.path("errors", doc_id).relative_to(specs.root)
+        own = rules.setdefault(doc["engine"], {})
+        versions = lists.get(doc["engine"], {})
+        for r in doc.get("classes", []):
+            where = f"{rel}: class rule {r['id']}"
+            if r["id"] in own:
+                errors.append(f"{where} listed twice")
+            own[r["id"]] = r
+            if r["class"] == "other":
+                errors.append(f"{where}: `other` is the default, not a rule")
+            if "codes" not in r and "code_prefixes" not in r:
+                errors.append(f"{where}: needs codes or code_prefixes")
+            if r.get("extended") and not all(isinstance(c, int) for c in r.get("codes", [])):
+                errors.append(f"{where}: `extended` applies to numeric codes (SQLite)")
+            if "pattern" in r:
+                errors += [f"{where}: regex {r['pattern']!r}: {p}" for p in check_pattern(r["pattern"])]
+            for v, lst in sorted(versions.items()):
+                if not in_range(v, r):
+                    continue
+                have = {_norm(c["code"]) for c in lst["codes"]}
+                missing = [c for c in r.get("codes", []) if _norm(c) not in have]
+                if missing:
+                    errors.append(f"{where}: {missing} not in error-lists/{doc['engine']}/{v}.yaml (narrow the range)")
+                for pre in r.get("code_prefixes", []):
+                    if not any(h.startswith(_norm(pre)) for h in have):
+                        errors.append(f"{where}: no code of error-lists/{doc['engine']}/{v}.yaml starts with {pre}")
+    provoked: dict[str, set[str]] = {}
+    for doc_id, test in specs.docs.get("error-classes-test", {}).items():
+        rel = specs.path("error-classes-test", doc_id).relative_to(specs.root)
+        ids = set()
+        for eid in test["engines"]:
+            check_engine(rel, eid)
+        for sc in test["scenarios"]:
+            if sc["id"] in ids:
+                errors.append(f"{rel}: scenario {sc['id']} listed twice")
+            ids.add(sc["id"])
+            if sc["class"] not in CLASSES or sc["class"] == "other":
+                errors.append(f"{rel}: {sc['id']}: class {sc['class']!r} is not a class of a rule")
+            codes = sc["code"] if isinstance(sc["code"], list) else [sc["code"]]
+            for eid in (sc.get("engines") or {e: {} for e in test["engines"]}):
+                hits = [r for r in rules.get(eid, {}).values() if r["class"] == sc["class"] and any(
+                    _norm(c) in {_norm(x) for x in r.get("codes", [])} or
+                    any(_norm(c).startswith(_norm(p)) for p in r.get("code_prefixes", [])) or
+                    (r.get("extended") and isinstance(c, int) and _norm(c & 0xFF) in {_norm(x) for x in r.get("codes", [])})
+                    for c in codes)]
+                if not hits:
+                    errors.append(f"{rel}: {sc['id']}: no class rule of errors/{eid}.yaml gives {codes} the class {sc['class']}")
+                provoked.setdefault(eid, set()).update(r["id"] for r in hits)
+    for eid, own in sorted(rules.items()):
+        errors += [f"errors/{eid}.yaml: class rule {rid} is provoked by no scenario of tests/error-classes and names no sources"
+                   for rid, r in own.items() if rid not in provoked.get(eid, set()) and not r.get("sources")]
     return errors
 
 

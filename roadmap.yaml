@@ -136,11 +136,6 @@ items:
   # Python reference, tests on the servers); libdbspec implements against that reference.
   # Shape and open questions: docs/design/. Listed in libdbspec's step order.
   # Step 3: statements and server errors
-  - id: errors.catalogue
-    kind: errors
-    title: Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory)
-    priority: medium
-    notes: ["libdbspec step 3.2. Names and numbers from the servers' own sources (MySQL / MariaDB errmsg, PostgreSQL errcodes.txt, sys.messages, SQLite result codes); classes in the project's own words; the classes that matter to a client (connection lost, deadlock) provoked on the servers."]
   - id: syntax.statement-classification
     kind: syntax
     title: Statement classification from the first tokens (dml.select, ddl.create-table, ...) and statement facts (returns rows, reads / writes, implicit commit, allowed in a transaction, changes the session)

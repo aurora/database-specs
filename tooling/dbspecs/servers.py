@@ -225,20 +225,24 @@ class Server:
         """Placeholders: the spec's :name style -> what the test driver expects."""
         return sql if self.engine == "sqlite" else to_pyformat(sql, lexer)
 
-    def connect(self, database: str = DATABASE):
+    def connect(self, database: str = DATABASE, user: str | None = None, password: str | None = None):
+        """A new session; `user` / `password` instead of the administrator (error-class tests)."""
         if self.engine == "sqlite":
             return WorkerConnection(self.worker)
         if self.engine in ("mysql", "mariadb"):  # mysql wire protocol
-            return pymysql.connect(host=self.host, port=self.port, user="root", password=PASSWORD,
+            return pymysql.connect(host=self.host, port=self.port, user=user or "root",
+                                   password=PASSWORD if password is None else password,
                                    database=DATABASE, autocommit=True, connect_timeout=3)
         if self.engine in ("manticore", "sphinx"):  # mysql wire protocol, no authentication, no databases
             return pymysql.connect(host=self.host, port=self.port, user="root", autocommit=True,
                                    connect_timeout=3)
         if self.engine == "sqlserver":
-            return pymssql.connect(server=self.host, port=self.port, user="sa", password=MSSQL_PASSWORD,
+            return pymssql.connect(server=self.host, port=self.port, user=user or "sa",
+                                   password=MSSQL_PASSWORD if password is None else password,
                                    database=database, autocommit=True, login_timeout=3)
         if self.engine == "postgresql":
-            return psycopg.connect(host=self.host, port=self.port, user="postgres", password=PASSWORD,
+            return psycopg.connect(host=self.host, port=self.port, user=user or "postgres",
+                                   password=PASSWORD if password is None else password,
                                    dbname=DATABASE, autocommit=True, connect_timeout=3)
         raise ValueError(self.engine)
 

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../schemas/error-classes-test.schema.json
+id: sphinx-classes
+description: Errors provoked on Sphinx (on the fixture index probe_rt), and the class errors/sphinx.yaml gives them from the message (every one is sent as 1064).
+engines: [sphinx]
+setup:
+  sphinx: ["REPLACE INTO probe_rt (id, title) VALUES (91, 'a')"]
+cleanup:
+  sphinx: [DELETE FROM probe_rt WHERE id = 91]
+scenarios:
+  - id: duplicate-id
+    class: duplicate-key
+    code: 1064
+    steps: [{sql: "INSERT INTO probe_rt (id, title) VALUES (91, 'b')"}]
+  - id: syntax
+    class: syntax
+    code: 1064
+    steps: [{sql: "SELEC 1"}]
+  - id: unknown-index
+    class: unknown-object
+    code: 1064
+    steps: [{sql: "SELECT * FROM ec_none"}]
+  - id: insert-unknown-index
+    class: unknown-object
+    code: 1064
+    steps: [{sql: "INSERT INTO ec_none (id) VALUES (1)"}]

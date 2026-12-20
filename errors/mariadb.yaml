@@ -45,3 +45,66 @@ location:
     kind: near-token
     name: exact
     sources: [{ evidence: tested }]
+classes:
+  - id: connection-lost
+    class: connection-lost
+    codes: [2006, 2013, 2055, 1053, 1158, 1159, 1160, 1161, 1184, 1927]  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED, ER_SERVER_SHUTDOWN, ER_NET_*, ER_NEW_ABORTING_CONNECTION, ER_CONNECTION_KILLED
+    notes: ["2006, 2013 and 2055 are the client library's: the client found the connection closed (KILL, wait_timeout, a server restart). The session and its transaction are gone; a client reconnects."]
+  - id: deadlock
+    class: deadlock
+    codes: [1213]  # ER_LOCK_DEADLOCK
+    retry: transaction
+    notes: ["InnoDB rolls the whole transaction back."]
+  - id: lock-wait-timeout
+    class: lock-timeout
+    codes: [1205]  # ER_LOCK_WAIT_TIMEOUT
+    retry: statement
+    notes: ["Only the statement is rolled back unless innodb_rollback_on_timeout is on (then the transaction). Also sent for SELECT ... NOWAIT / WAIT n."]
+  - id: statement-timeout
+    class: timeout
+    codes: [1969]  # ER_STATEMENT_TIMEOUT
+  - id: interrupted
+    class: canceled
+    codes: [1317]  # ER_QUERY_INTERRUPTED
+  - id: duplicate-key
+    class: duplicate-key
+    codes: [1062, 1022, 1586]  # ER_DUP_ENTRY, ER_DUP_KEY, ER_DUP_ENTRY_WITH_KEY_NAME
+  - id: foreign-key
+    class: foreign-key
+    codes: [1451, 1452, 1216, 1217]  # ER_ROW_IS_REFERENCED_2, ER_NO_REFERENCED_ROW_2, ER_NO_REFERENCED_ROW, ER_ROW_IS_REFERENCED
+  - id: not-null
+    class: not-null
+    codes: [1048, 1364]  # ER_BAD_NULL_ERROR, ER_NO_DEFAULT_FOR_FIELD
+  - id: check
+    class: check
+    codes: [4025]  # ER_CONSTRAINT_FAILED
+  - id: invalid-data
+    class: invalid-data
+    codes: [1264, 1406, 1366, 1292, 1365, 1690]  # ER_WARN_DATA_OUT_OF_RANGE, ER_DATA_TOO_LONG, ER_TRUNCATED_WRONG_VALUE_FOR_FIELD, ER_TRUNCATED_WRONG_VALUE, ER_DIVISION_BY_ZERO, ER_DATA_OUT_OF_RANGE
+  - id: permission
+    class: permission
+    codes: [1142, 1143, 1044, 1227, 1370]  # ER_TABLEACCESS_DENIED_ERROR, ER_COLUMNACCESS_DENIED_ERROR, ER_DBACCESS_DENIED_ERROR, ER_SPECIFIC_ACCESS_DENIED_ERROR, ER_PROCACCESS_DENIED_ERROR
+  - id: authentication
+    class: authentication
+    codes: [1045, 1698]  # ER_ACCESS_DENIED_ERROR, ER_ACCESS_DENIED_NO_PASSWORD_ERROR
+  - id: syntax
+    class: syntax
+    codes: [1064, 1149]  # ER_PARSE_ERROR, ER_SYNTAX_ERROR
+  - id: unknown-object
+    class: unknown-object
+    codes: [1146, 1054, 1049, 1305, 1051, 1091]  # ER_NO_SUCH_TABLE, ER_BAD_FIELD_ERROR, ER_BAD_DB_ERROR, ER_SP_DOES_NOT_EXIST, ER_BAD_TABLE_ERROR, ER_CANT_DROP_FIELD_OR_KEY
+  - id: already-exists
+    class: already-exists
+    codes: [1050, 1007, 1060, 1061]  # ER_TABLE_EXISTS_ERROR, ER_DB_CREATE_EXISTS, ER_DUP_FIELDNAME, ER_DUP_KEYNAME
+  - id: read-only-transaction
+    class: read-only
+    codes: [1792, 1836]  # ER_CANT_EXECUTE_IN_READ_ONLY_TRANSACTION, ER_READ_ONLY_MODE
+  - id: read-only-server
+    class: read-only
+    codes: [1290]  # ER_OPTION_PREVENTS_STATEMENT
+    pattern: "--read-only(?:=[A-Z_]+)? option"
+    notes: ["1290 names the server option that prevents the statement; only read_only makes it read-only (secure_file_priv and others are `other`). Since 12.2 the message names the value (`--read-only=ON`)."]
+  - id: out-of-resources
+    class: out-of-resources
+    codes: [1040, 1203, 1037, 1038, 1041, 1114]  # ER_CON_COUNT_ERROR, ER_TOO_MANY_USER_CONNECTIONS, ER_OUTOFMEMORY, ER_OUT_OF_SORTMEMORY, ER_OUT_OF_RESOURCES, ER_RECORD_FILE_FULL
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]

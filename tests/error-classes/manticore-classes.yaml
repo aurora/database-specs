@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schemas/error-classes-test.schema.json
+id: manticore-classes
+description: Errors provoked on Manticore, and the class errors/manticore.yaml gives them from the message (every one is sent as 1064).
+engines: [manticore]
+setup:
+  manticore:
+    - CREATE TABLE ec_t (title text, n int)
+    - INSERT INTO ec_t (id, title, n) VALUES (1, 'a', 1)
+cleanup:
+  manticore: [DROP TABLE ec_t]
+scenarios:
+  - id: duplicate-id
+    class: duplicate-key
+    code: 1064
+    steps: [{sql: "INSERT INTO ec_t (id, title, n) VALUES (1, 'b', 2)"}]
+  - id: syntax
+    class: syntax
+    code: 1064
+    steps: [{sql: "SELEC 1"}]
+  - id: syntax-in-expression
+    class: syntax
+    code: 1064
+    steps: [{sql: "SELECT nofunc( FROM ec_t"}]
+  - id: unknown-table
+    class: unknown-object
+    code: 1064
+    steps: [{sql: "SELECT * FROM ec_none"}]
+  - id: unknown-column
+    class: unknown-object
+    code: 1064
+    steps: [{sql: "SELECT nope FROM ec_t"}]
+  - id: drop-unknown-table
+    class: unknown-object
+    code: 1064
+    steps: [{sql: "DROP TABLE ec_none"}]
+  - id: already-exists
+    class: already-exists
+    code: 1064
+    steps: [{sql: "CREATE TABLE ec_t (a text)"}]

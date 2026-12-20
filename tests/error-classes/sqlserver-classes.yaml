@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=../../schemas/error-classes-test.schema.json
+id: sqlserver-classes
+description: Errors provoked on SQL Server (with a second session where it takes two), and the class errors/sqlserver.yaml gives them.
+engines: [sqlserver]
+setup:
+  sqlserver:
+    - CREATE TABLE ec_p (id INT PRIMARY KEY, v INT NOT NULL CHECK (v >= 0), u INT UNIQUE)
+    - CREATE TABLE ec_c (id INT PRIMARY KEY, p INT REFERENCES ec_p (id))
+    - INSERT INTO ec_p VALUES (1, 1, 1), (2, 2, 2)
+    - INSERT INTO ec_c VALUES (1, 1)
+    - CREATE TABLE ec_i (a INT)
+    - CREATE UNIQUE INDEX ec_i_a ON ec_i (a)
+    - INSERT INTO ec_i VALUES (1)
+    - CREATE DATABASE ec_ro
+    - CREATE TABLE ec_ro.dbo.t (a INT)
+    - ALTER DATABASE ec_ro SET READ_ONLY
+    - CREATE LOGIN ec_user WITH PASSWORD = 'Ec_user_Pw_123!', CHECK_POLICY = OFF
+    - CREATE USER ec_user FOR LOGIN ec_user
+cleanup:
+  sqlserver: [DROP TABLE ec_c, DROP TABLE ec_p, DROP TABLE ec_i, DROP USER ec_user, DROP LOGIN ec_user, DROP DATABASE ec_ro]
+scenarios:
+  - id: duplicate-primary-key
+    class: duplicate-key
+    code: 2627
+    steps: [{sql: "INSERT INTO ec_p VALUES (1, 5, 5)"}]
+  - id: duplicate-unique-index
+    class: duplicate-key
+    code: 2601
+    steps: [{sql: "INSERT INTO ec_i VALUES (1)"}]
+  - id: foreign-key-insert
+    class: foreign-key
+    code: 547
+    steps: [{sql: "INSERT INTO ec_c VALUES (2, 9)"}]
+  - id: foreign-key-delete
+    class: foreign-key
+    code: 547
+    steps: [{sql: "DELETE FROM ec_p WHERE id = 1"}]
+  - id: not-null
+    class: not-null
+    code: 515
+    steps: [{sql: "INSERT INTO ec_p VALUES (3, NULL, 3)"}]
+  - id: check
+    class: check
+    code: 547
+    steps: [{sql: "INSERT INTO ec_p VALUES (4, -1, 4)"}]
+  - id: overflow
+    class: invalid-data
+    code: 8115
+    steps: [{sql: "SELECT CAST(99999999999 AS INT)"}]
+  - id: conversion
+    class: invalid-data
+    code: 245
+    steps: [{sql: "SELECT CAST('x' AS INT)"}]
+  - id: syntax
+    class: syntax
+    code: 102
+    steps: [{sql: "SELECT 1 +"}]
+  - id: unknown-table
+    class: unknown-object
+    code: 208
+    steps: [{sql: "SELECT * FROM ec_none"}]
+  - id: unknown-database
+    class: unknown-object
+    code: 911
+    steps: [{sql: "USE ec_none"}]
+  - id: already-exists
+    class: already-exists
+    code: 2714
+    steps: [{sql: "CREATE TABLE ec_p (a INT)"}]
+  - id: read-only-database
+    class: read-only
+    code: 3906
+    steps: [{sql: "INSERT INTO ec_ro.dbo.t VALUES (1)"}]
+  - id: permission
+    class: permission
+    code: 229
+    users: {b: {user: ec_user, password: Ec_user_Pw_123!}}
+    steps: [{session: b, sql: "SELECT * FROM ec_p"}]
+  - id: authentication
+    class: authentication
+    code: 18456
+    users: {b: {user: ec_user, password: wrong}}
+    steps: [{session: b}]
+  - id: lock-timeout
+    class: lock-timeout
+    code: 1222
+    retry: statement
+    steps:
+      - {session: b, sql: "SET LOCK_TIMEOUT 1000"}
+      - {sql: BEGIN TRANSACTION}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: deadlock
+    class: deadlock
+    code: 1205
+    retry: transaction
+    steps:
+      - {sql: BEGIN TRANSACTION}
+      - {session: b, sql: BEGIN TRANSACTION}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2", background: true}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: snapshot-conflict
+    class: serialization
+    code: 3960
+    retry: transaction
+    setup: ["ALTER DATABASE dbspecs SET ALLOW_SNAPSHOT_ISOLATION ON"]
+    steps:
+      - {sql: SET TRANSACTION ISOLATION LEVEL SNAPSHOT}
+      - {sql: BEGIN TRANSACTION}
+      - {sql: "SELECT v FROM ec_p WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: connection-killed
+    class: connection-lost
+    code: 596
+    steps:
+      - {session: b, sql: "WAITFOR DELAY '00:00:20'", background: true}
+      - {sql: "KILL {{session.b}}"}

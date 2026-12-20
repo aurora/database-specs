@@ -5,6 +5,8 @@ Every resolver returns plain data (used for --json); render_text() turns it into
 
 from __future__ import annotations
 
+import re
+
 from .ebnf import grammar_to_ebnf, matches
 from .specs import Specs, apply_transform, in_range, parse_version, statement_for, variant_for
 from .syntax import examples_for, lexical_for, load_grammar
@@ -475,6 +477,14 @@ def render_text(res: dict) -> str:
         return "\n".join(out)
 
     if k == "errors":
+        if "error" in res:
+            e = res["error"]
+            facts = ", ".join(f"{key} {e[key]}" for key in ("name", "sqlstate", "severity", "kind") if key in e)
+            out.append(f"code:       {e['code']}" + (f" ({facts})" if facts else " (not in the error list)"))
+            out.append(f"class:      {e['class']}" + (f" (rule {e['rule']})" if "rule" in e else "")
+                       + (f", retry the {e['retry']}" if "retry" in e else ""))
+            if "location" not in res:
+                return "\n".join(out)
         if "location" in res:
             loc = res["location"]
             out.append(f"error:      {res['code']} {res['message']!r}" + (f" {res['fields']}" if res["fields"] else ""))
@@ -490,6 +500,12 @@ def render_text(res: dict) -> str:
             what = ", ".join(f"{key}={r[key]}" for key in ("codes", "line", "lines_from", "trailing", "cut_after_bytes",
                                                             "ellipsis", "name", "hint") if key in r)
             out.append(f"{r['id']:<20} {r['kind']:<13} {r.get('pattern', '(any message)')}" + (f"  [{what}]" if what else ""))
+        if res.get("classes"):
+            out.append("classes:")
+            for r in res["classes"]:
+                what = " ".join(str(c) for c in r.get("codes", [])) + "".join(f" {p}*" for p in r.get("code_prefixes", []))
+                out.append(f"  {r['class']:<17} {what}" + (f"  /{r['pattern']}/" if "pattern" in r else "")
+                           + (f"  retry: {r['retry']}" if "retry" in r else ""))
         return "\n".join(out)
     if k == "tokens":
         for t in res["tokens"]:
@@ -723,13 +739,20 @@ def render_text(res: dict) -> str:
 
 def resolve_errors(specs: Specs, engine: str | None, version: str | None, sql: str | None, params: dict,
                    settings: dict[str, str]) -> dict:
-    """The location rules of an engine version; with --sql and --param code= / message= (position=, line=): the range
-    of the statement the rules give (README, "Server errors")."""
+    """The location and class rules of an engine version; with --param code= (message=): the error's name and class;
+    with --sql as well (position=, line=): the range of the statement the location rules give (README, "Server
+    errors")."""
+    from .errorcodes import class_rules, classify
     from .errors import locate, rules_for, to_bytes
 
     if not (engine and version):
         raise ShowError("errors needs --engine and --version")
-    res = {"kind": "errors", "engine": engine, "version": version, "rules": rules_for(specs, engine, version)}
+    res = {"kind": "errors", "engine": engine, "version": version, "rules": rules_for(specs, engine, version),
+           "classes": class_rules(specs, engine, version)}
+    if "code" in params:
+        code = params["code"]
+        code = int(code) if re.fullmatch(r"-?[0-9]+", code) and engine != "postgresql" else code
+        res["error"] = classify(specs, engine, version, code, params.get("message"))
     if sql is None:
         return res
     code = params.get("code")

@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=../../schemas/error-classes-test.schema.json
+id: mariadb-classes
+description: Errors provoked on MariaDB (with a second session where it takes two), and the class errors/mariadb.yaml gives them.
+engines: [mariadb]
+setup:
+  mariadb:
+    - CREATE TABLE ec_p (id INT PRIMARY KEY, v INT NOT NULL, u INT UNIQUE, CHECK (v >= 0)) ENGINE=InnoDB
+    - CREATE TABLE ec_c (id INT PRIMARY KEY, p INT, FOREIGN KEY (p) REFERENCES ec_p (id)) ENGINE=InnoDB
+    - INSERT INTO ec_p VALUES (1, 1, 1), (2, 2, 2)
+    - INSERT INTO ec_c VALUES (1, 1)
+    - CREATE USER 'ec_user'@'%' IDENTIFIED BY 'ec_Pw_123'
+    - GRANT SELECT, INSERT ON dbspecs.ec_c TO 'ec_user'@'%'
+cleanup:
+  mariadb: [DROP TABLE ec_c, DROP TABLE ec_p, "DROP USER 'ec_user'@'%'"]
+scenarios:
+  - id: duplicate-primary-key
+    class: duplicate-key
+    code: 1062
+    steps: [{sql: "INSERT INTO ec_p VALUES (1, 5, 5)"}]
+  - id: duplicate-unique
+    class: duplicate-key
+    code: 1062
+    steps: [{sql: "INSERT INTO ec_p VALUES (3, 5, 1)"}]
+  - id: foreign-key-insert
+    class: foreign-key
+    code: 1452
+    steps: [{sql: "INSERT INTO ec_c VALUES (2, 9)"}]
+  - id: foreign-key-delete
+    class: foreign-key
+    code: 1451
+    steps: [{sql: "DELETE FROM ec_p WHERE id = 1"}]
+  - id: not-null
+    class: not-null
+    code: 1048
+    steps: [{sql: "INSERT INTO ec_p VALUES (3, NULL, 3)"}]
+  - id: no-default
+    class: not-null
+    code: 1364
+    steps: [{sql: "SET SESSION sql_mode = 'STRICT_ALL_TABLES'"}, {sql: "INSERT INTO ec_p (id) VALUES (3)"}]
+  - id: check
+    class: check
+    code: 4025
+    steps: [{sql: "INSERT INTO ec_p VALUES (3, -1, 3)"}]
+  - id: out-of-range
+    class: invalid-data
+    code: 1264
+    steps: [{sql: "SET SESSION sql_mode = 'STRICT_ALL_TABLES'"}, {sql: "INSERT INTO ec_p VALUES (99999999999, 1, 9)"}]
+  - id: syntax
+    class: syntax
+    code: 1064
+    steps: [{sql: "SELEC 1"}]
+  - id: unknown-table
+    class: unknown-object
+    code: 1146
+    steps: [{sql: "SELECT * FROM ec_none"}]
+  - id: already-exists
+    class: already-exists
+    code: 1050
+    steps: [{sql: "CREATE TABLE ec_p (a INT)"}]
+  - id: read-only-transaction
+    class: read-only
+    code: 1792
+    steps: [{sql: "START TRANSACTION READ ONLY"}, {sql: "INSERT INTO ec_p VALUES (7, 7, 7)"}]
+  - id: read-only-server
+    class: read-only
+    code: 1290
+    users: {b: {user: ec_user, password: ec_Pw_123}}
+    steps:
+      - {sql: "SET GLOBAL read_only = ON"}
+      - {session: b, sql: "INSERT INTO ec_c VALUES (5, 1)"}
+      - {sql: "SET GLOBAL read_only = OFF"}
+  - id: permission
+    class: permission
+    code: 1142
+    users: {b: {user: ec_user, password: ec_Pw_123}}
+    steps: [{session: b, sql: "SELECT * FROM ec_p"}]
+  - id: authentication
+    class: authentication
+    code: 1045
+    users: {b: {user: ec_user, password: wrong}}
+    steps: [{session: b}]
+  - id: statement-timeout
+    class: timeout
+    code: 1969
+    steps: [{sql: "SET STATEMENT max_statement_time = 0.1 FOR SELECT SLEEP(2) FROM ec_p"}]
+  - id: lock-wait-timeout
+    class: lock-timeout
+    code: 1205
+    retry: statement
+    steps:
+      - {session: b, sql: "SET SESSION innodb_lock_wait_timeout = 1"}
+      - {sql: START TRANSACTION}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: lock-nowait
+    class: lock-timeout
+    code: 1205
+    retry: statement
+    steps:
+      - {sql: START TRANSACTION}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT * FROM ec_p WHERE id = 1 FOR UPDATE NOWAIT"}
+  - id: deadlock
+    class: deadlock
+    code: 1213
+    retry: transaction
+    steps:
+      - {sql: START TRANSACTION}
+      - {session: b, sql: START TRANSACTION}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2", background: true}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+  - id: query-killed
+    class: canceled
+    code: 1317
+    steps:
+      - {sql: START TRANSACTION}
+      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1", background: true}
+      - {session: c, sql: "KILL QUERY {{session.b}}"}
+  - id: connection-killed
+    class: connection-lost
+    code: [2013, 1927]
+    steps:
+      - {session: b, sql: "SELECT SLEEP(20)", background: true}
+      - {sql: "KILL {{session.b}}"}

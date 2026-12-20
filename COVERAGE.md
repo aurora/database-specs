@@ -2157,7 +2157,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
 | medium | capability | `query.json` | JSON type, functions and operators | all |
-| medium | errors | `errors.catalogue` | Error catalogue - error number / SQLSTATE to a symbolic name and a class (connection lost, deadlock / retry, duplicate key, permission, syntax, timeout, out of memory) | all |
 | medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
 | medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |

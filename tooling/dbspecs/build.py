@@ -47,6 +47,8 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     from .functions import bundle_section as functions_section
     bundle["functions"] = functions_section(specs)
     bundle["errors"] = {doc["engine"]: doc for doc in specs.docs["errors"].values()}
+    from .errorcodes import bundle_section as error_codes_section
+    bundle["error_codes"] = error_codes_section(specs)
     if verification and verification.is_file():
         bundle["verification"] = json.loads(verification.read_text(encoding="utf-8"))
 
@@ -95,7 +97,25 @@ def build_fixtures(specs: Specs, verification: dict | None = None) -> dict:
                    "versions": t.get("versions", {}), "cases": t["cases"]}
                   for test_id, t in sorted(specs.docs["completion"].items())]
     return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight, "completion": completion,
-            "errors": _error_fixtures(specs, verification)}
+            "errors": _error_fixtures(specs, verification),
+            "error_classes": _error_class_fixtures(specs, verification)}
+
+
+def _error_class_fixtures(specs: Specs, verification: dict | None) -> list[dict]:
+    """Per scenario: the expected class, codes and retry, and the errors each target sent for it (code, message)."""
+    sent: dict[tuple[str, str], list[dict]] = {}  # (test id, scenario id) -> errors as sent
+    for r in (verification or {}).get("results") or []:
+        if r.get("kind") == "error-classes":
+            for t in r.get("texts") or []:
+                sent.setdefault((r["id"], t["scenario"]), []).append(
+                    {"target": r["target"], "version": r.get("version"), "code": t["code"], "message": t["message"]})
+    out = []
+    for test_id, t in sorted(specs.docs.get("error-classes-test", {}).items()):
+        out.append({"id": test_id, "engines": t["engines"], "scenarios": [
+            {"id": sc["id"], "class": sc["class"], "codes": sc["code"] if isinstance(sc["code"], list) else [sc["code"]],
+             **{k: sc[k] for k in ("retry", "engines") if k in sc}, "sent": sent.get((test_id, sc["id"]), [])}
+            for sc in t["scenarios"]]})
+    return out
 
 
 def _error_fixtures(specs: Specs, verification: dict | None) -> list[dict]:

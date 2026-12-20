@@ -24,6 +24,7 @@ KINDS = {
     "type-lists": "typelist",
     "functions": "functions",
     "function-lists": "functionlist",
+    "error-lists": "errorlist",
     "inventory": "inventory",
     "scope": "scope",
     "tests/cases": "test",
@@ -32,6 +33,7 @@ KINDS = {
     "tests/completion": "completion",
     "errors": "errors",
     "tests/errors": "errors-test",
+    "tests/error-classes": "error-classes-test",
     "context": "context",
 }
 

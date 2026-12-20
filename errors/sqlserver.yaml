@@ -67,3 +67,62 @@ location:
     line: field
     name: exact
     sources: [{ evidence: tested }]
+classes:
+  - id: connection-lost
+    class: connection-lost
+    codes: [596, 6005]  # session in the kill state, shutdown in progress
+    notes: ["Errors of severity 20 and above end the connection whatever their number; the ERROR token carries the severity. A client that finds the connection closed (KILL, a server restart) reports its own error: the TDS library's, not a server message."]
+  - id: deadlock
+    class: deadlock
+    codes: [1205]  # chosen as deadlock victim
+    retry: transaction
+    notes: ["The victim's transaction is rolled back."]
+  - id: snapshot-conflict
+    class: serialization
+    codes: [3960]  # snapshot isolation update conflict
+    retry: transaction
+  - id: lock-timeout
+    class: lock-timeout
+    codes: [1222]  # lock request time out period exceeded
+    retry: statement
+    notes: ["SET LOCK_TIMEOUT. Only the statement is ended; the transaction stays open unless XACT_ABORT is on."]
+  - id: duplicate-key
+    class: duplicate-key
+    codes: [2627, 2601]  # PRIMARY KEY / UNIQUE constraint, unique index
+  - id: foreign-key
+    class: foreign-key
+    codes: [547]  # constraint conflict
+    pattern: "(?:FOREIGN KEY|REFERENCE) constraint"
+    notes: ["547 is sent for foreign key and check constraints; the message names the kind of constraint."]
+  - id: check
+    class: check
+    codes: [547]
+    pattern: "CHECK constraint"
+  - id: not-null
+    class: not-null
+    codes: [515]  # cannot insert NULL
+  - id: invalid-data
+    class: invalid-data
+    codes: [8115, 8134, 245, 8152, 2628]  # arithmetic overflow, divide by zero, conversion failed, string or binary data would be truncated (2628 since 2019)
+  - id: permission
+    class: permission
+    codes: [229, 230, 262]  # permission denied on an object, a column, in the database
+  - id: authentication
+    class: authentication
+    codes: [18456, 18452]  # login failed
+  - id: syntax
+    class: syntax
+    codes: [102, 156, 105]  # incorrect syntax near, near a keyword, unclosed quotation mark
+  - id: unknown-object
+    class: unknown-object
+    codes: [208, 207, 2812, 911, 4104, 195, 3701]  # invalid object name, invalid column name, procedure not found, database does not exist, multi-part identifier, not a recognized built-in function, cannot drop
+  - id: already-exists
+    class: already-exists
+    codes: [2714, 1801, 2705]  # object, database, column name already exists
+  - id: read-only
+    class: read-only
+    codes: [3906]  # database is read-only
+  - id: out-of-resources
+    class: out-of-resources
+    codes: [701, 1105, 9002, 8645, 1204]  # insufficient memory, filegroup full, log full, memory grant timeout, lock resources
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]

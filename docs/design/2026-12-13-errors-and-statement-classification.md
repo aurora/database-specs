@@ -132,3 +132,34 @@ client needs and that can be checked on the servers, so they fit the project's r
   the lexer, and its answer carries `hint`.
 - Not done: a column for `errors/` in COVERAGE.md. The matrix is spec x engine, and the corpus result per target
   already shows in the verification results.
+
+**Catalogue (2026-12-20, `errors.catalogue`):** generated `error-lists/<engine>/<version>.yaml` and the curated section
+`classes` of `errors/<engine>.yaml` (README, "Error catalogue and classes"); reference `tooling/dbspecs/errorcodes.py`.
+
+- Differences from the proposed shape:
+  - The codes are not a `codes` section of `errors/<engine>.yaml` but generated lists per version, like the function
+    lists, from the sources at the inventoried build commit (no server needed) and for SQL Server from sys.messages.
+    The bundle merges them into `error_codes.<engine>` with version ranges.
+  - The class list grew: `serialization` (PostgreSQL 40001, SQL Server 3960, SQLite SQLITE_BUSY_SNAPSHOT), `timeout`
+    and `canceled` apart, `not-null`, `check`, `invalid-data`, `authentication`, `already-exists`,
+    `out-of-resources` (memory, disk, connections). `retry` says what was rolled back: `statement` or `transaction`.
+  - Rules match by codes, SQLSTATE prefixes, SQLite's extended codes and a message pattern, for codes that stand for
+    different errors (PostgreSQL 57014, SQL Server 547, MySQL 1290, SQLite 1, Manticore / Sphinx 1064).
+  - The MySQL / MariaDB lists include the client library's codes (`kind: client`): a lost connection is reported as
+    2013 / 2006 by libmysqlclient and drivers modelled on it, not by the server.
+- Observations (every target):
+  - MySQL KILL QUERY does not fail `SLEEP()` (it returns 1); a statement waiting for a lock fails with 1317.
+  - MariaDB answers NOWAIT with 1205, MySQL with 3572. MariaDB 12.2 and later name the value in 1290
+    (`--read-only=ON`).
+  - SQL Server answers KILL with 596 to the killed session; `SELEC 1` is a procedure call there (2812), not a syntax
+    error.
+  - PostgreSQL's lock timeout aborts the transaction like every error in a transaction block, so its `retry` is the
+    transaction; MySQL / MariaDB 1205 and SQL Server 1222 end only the statement.
+  - Manticore creates a missing table on INSERT (auto schema), so an unknown table there is only found by SELECT / DROP.
+  - SQL Server errors of severity 20 and up end the connection whatever their number; the classes do not read the
+    severity, the list carries each message's default.
+- Rules without a scenario name their sources: out of resources everywhere, MySQL 3169 and 4031 (PyMySQL reports
+  4031 as 2013), SQLite SQLITE_BUSY_SNAPSHOT, SQLITE_AUTH and SQLITE_INTERRUPT, the Manticore codes other than 1064.
+- Sphinx 3 publishes no sources, so it has classes but no error list.
+- For libdbspec: `classify(profile, code, message)` needs the message only for the pattern rules; the answer is the
+  class, retry, and from the list name, SQLSTATE, severity and whether the code is the client library's.

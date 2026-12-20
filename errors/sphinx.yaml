@@ -21,3 +21,17 @@ location:
     kind: near-token
     name: exact
     sources: [{ evidence: tested }]
+classes:
+  - id: syntax
+    class: syntax
+    codes: [1064]  # PARSE_ERROR: sent for nearly every error, the message tells them apart
+    pattern: "^(?:sphinxql|Sphinx expr): syntax error"
+    notes: ["Sphinx sends 1064 for nearly every error, so the classes come from the message (English only); the message ends with a NUL byte."]
+  - id: duplicate-id
+    class: duplicate-key
+    codes: [1064]
+    pattern: "^duplicate id '"
+  - id: unknown-object
+    class: unknown-object
+    codes: [1064]
+    pattern: "^unknown local index '|parse error: unknown column: |^no such index '|^index '[^']*' does not exist"

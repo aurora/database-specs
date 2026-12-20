@@ -555,6 +555,116 @@ def run_errors(specs: Specs, server: Server, report: Report, only: list[str] | N
                           "; ".join(problems), texts=texts or None))
 
 
+def _scenario(specs: Specs, server: Server, scenario: dict) -> tuple[list[dict], list[str]]:
+    """Run one error-class scenario: sessions are opened on first use (`a` by default), `{{session.<name>}}` is that
+    session's id, a `background` step runs in a thread while the next steps go on. Returns the errors raised by any
+    step (code, message, step) and problems of the scenario itself."""
+    import threading
+    import time
+
+    sessions, ids, errors, threads, problems = {}, {}, [], [], []
+    id_query = specs.get("engine", server.engine).get("identification", {}).get("session_id_query")
+
+    users = scenario.get("users", {})
+
+    def session(name):
+        if name not in sessions:
+            login = users.get(name, {})
+            sessions[name] = server.connect(user=login.get("user"), password=login.get("password"))
+            if id_query:
+                with sessions[name].cursor() as cur:
+                    cur.execute(id_query)
+                    ids[name] = cur.fetchone()[0]
+        return sessions[name]
+
+    def run(name, sql):
+        try:
+            with session(name).cursor() as cur:
+                cur.execute(sql)
+                try:
+                    cur.fetchall()
+                except Exception:  # noqa: BLE001 - no result set
+                    pass
+        except Exception as exc:  # noqa: BLE001 - the errors are what the scenario is about
+            code, message, _fields = server.error_info(exc)
+            errors.append({"session": name, "sql": sql, "code": code, "message": message})
+
+    try:
+        for step in scenario["steps"]:
+            name = step.get("session", "a")
+            try:
+                session(name)
+            except Exception as exc:  # noqa: BLE001 - a login that fails is an error of the scenario
+                code, message, _fields = server.error_info(exc)
+                errors.append({"session": name, "sql": "(connect)", "code": code, "message": message})
+                continue
+            if "sql" not in step:
+                continue
+            sql = re.sub(r"\{\{session\.([a-z])\}\}", lambda m: str(session(m.group(1)) and ids[m.group(1)]), step["sql"])
+            if step.get("background"):
+                th = threading.Thread(target=run, args=(name, sql), daemon=True)
+                th.start()
+                threads.append(th)
+                time.sleep(step.get("wait_seconds", 1.5))  # let the statement start (and block) first
+            else:
+                run(name, sql)
+        for th in threads:
+            th.join(60)
+            if th.is_alive():
+                problems.append("a background step did not finish within 60 s")
+    finally:
+        for conn in sessions.values():
+            try:
+                conn.close()
+            except Exception:  # noqa: BLE001 - a killed session
+                pass
+    return errors, problems
+
+
+def run_error_classes(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Error class tests (tests/error-classes): each scenario provokes an error on the server, which must come with one
+    of the expected codes and be classified as the scenario's class by errors/<engine>.yaml (README, "Server errors")."""
+    from .errorcodes import classify
+    from .errors import case_applies
+
+    for test_id, test in sorted(specs.docs["error-classes-test"].items()):
+        if not selected(only, "error-classes", test_id) or server.engine not in test["engines"]:
+            continue
+        problems, texts = [], []
+        _cleanup(server, test.get("cleanup", {}).get(server.engine))  # leftovers of an interrupted run
+        try:
+            with server.connect() as conn:
+                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+            for sc in test["scenarios"]:
+                if not case_applies(sc, server.engine, server.version):
+                    continue
+                if sc.get("setup"):
+                    with server.connect() as conn:
+                        _exec_all(conn, sc["setup"])
+                errors, own = _scenario(specs, server, sc)
+                problems += [f"{sc['id']}: {p}" for p in own]
+                if not errors:
+                    problems.append(f"{sc['id']}: no step failed")
+                want = sc["code"] if isinstance(sc["code"], list) else [sc["code"]]
+                for e in errors:
+                    texts.append({"scenario": sc["id"], "code": e["code"], "message": e["message"]})
+                    if e["code"] is None:
+                        continue  # the driver gives no code (SQLite before Python 3.11)
+                    if str(e["code"]) not in {str(w) for w in want}:
+                        problems.append(f"{sc['id']}: {e['sql']!r} failed with {e['code']} {e['message']!r}, expected {want}")
+                        continue
+                    got = classify(specs, server.engine, server.version, e["code"], e["message"])
+                    if got["class"] != sc["class"] or got.get("retry") != sc.get("retry"):
+                        problems.append(f"{sc['id']}: {e['code']} classified {got['class']} retry {got.get('retry')}, "
+                                        f"expected {sc['class']} retry {sc.get('retry')}")
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        finally:
+            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        report.add(Result(server.target["id"], server.version, "error-classes", test_id, "fail" if problems else "pass",
+                          "; ".join(problems), texts=texts or None))
+
+
 def _prepare(conn, engine: str, text: str, lexer):
     """Prepare a statement with placeholders without running it (highlight tests, run: prepare)."""
     with conn.cursor() as cur:
@@ -847,6 +957,31 @@ def run_inventory(specs: Specs, server: Server, report: Report):
         report.add(Result(server.target["id"], server.version, "inventory", server.engine, "observed",
                           f"no inventory/{server.engine}/{server.version}.yaml (have {', '.join(versions)}) - run "
                           f"`dbspecs inventory --target {server.target['id']}` and classify new items in scope/"))
+
+
+def run_error_codes(specs: Specs, server: Server, report: Report):
+    """An error list for every tested version (README, "Server errors"); SQL Server's is compared with sys.messages."""
+    from .errorcodes import SERVER_ENGINES, _inventory_commit, compare, generate_from_server, stored_lists
+
+    versions = stored_lists(specs).get(server.engine)
+    if versions is None:
+        return
+    stored = versions.get(server.version)
+    if stored is None and server.engine not in SERVER_ENGINES:
+        try:
+            _inventory_commit(server.engine, server.version)
+        except (OSError, StopIteration):
+            report.add(Result(server.target["id"], server.version, "error-codes", server.engine, "skip",
+                              "no sources for this version (no inventory with a build commit)"))
+            return
+    if stored is None:
+        report.add(Result(server.target["id"], server.version, "error-codes", server.engine, "observed",
+                          f"no error-lists/{server.engine}/{server.version}.yaml - run `dbspecs error-codes --target "
+                          f"{server.target['id']}`"))
+        return
+    problems = compare(stored, generate_from_server(server)) if server.engine in SERVER_ENGINES else []
+    report.add(Result(server.target["id"], server.version, "error-codes", server.engine, "fail" if problems else "pass",
+                      "; ".join(problems)))
 
 
 TYPE_FLAGS = {"mysql": {"UNSIGNED": 32, "ZEROFILL": 64, "BINARY": 128, "BLOB": 16, "ENUM": 256, "SET": 2048}}

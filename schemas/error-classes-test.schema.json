@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/error-classes-test.schema.json",
+  "title": "Error class test",
+  "description": "Scenarios that provoke an error on the server (README, 'Server errors'). On every target each scenario runs in its sessions; at least one step must fail, every error must carry one of `code`, and the class rules of errors/<engine>.yaml must give it `class` (and `retry`).",
+  "type": "object",
+  "required": ["id", "engines", "scenarios"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "description": { "type": "string" },
+    "engines": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/engineId" } },
+    "setup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } }, "description": "Also run before the setup (leftovers of an interrupted run); errors are ignored." },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "class", "code", "steps"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "class": { "type": "string" },
+          "code": { "oneOf": [{ "type": ["integer", "string"] }, { "type": "array", "minItems": 1, "items": { "type": ["integer", "string"] } }], "description": "The code (or one of the codes) every error of the scenario must carry; not compared where the driver gives none (SQLite before Python 3.11)." },
+          "retry": { "enum": ["statement", "transaction"] },
+          "engines": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" } },
+          "setup": { "type": "array", "items": { "type": "string" }, "description": "Run in a session of its own before the scenario." },
+          "users": {
+            "type": "object",
+            "description": "Sessions that log in as another user (default: the administrator).",
+            "additionalProperties": { "type": "object", "required": ["user", "password"], "additionalProperties": false, "properties": { "user": { "type": "string" }, "password": { "type": "string" } } }
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "session": { "type": "string", "pattern": "^[a-z]$", "description": "Default a; opened on first use. {{session.<name>}} in a statement is that session's id." },
+                "sql": { "type": "string", "description": "Absent: only open the session (a login that fails)." },
+                "background": { "type": "boolean", "description": "Run in a thread while the next steps go on (a statement that blocks); joined at the end." },
+                "wait_seconds": { "type": "number", "description": "background: how long to wait before the next step (default 1.5)." }
+              }
+            }
+          },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" }
+        }
+      }
+    },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" }
+  }
+}

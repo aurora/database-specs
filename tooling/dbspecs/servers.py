@@ -197,7 +197,7 @@ class Server:
     def error_info(self, exc: Exception) -> tuple:
         """(code, message, fields) of an error as the server sent it (README, "Server errors"): the message without
         what the driver adds; fields: PostgreSQL `position` (the P field), SQL Server `line` (of the batch, only for a
-        message that names no procedure)."""
+        message that names no procedure), SQL Server `severity` (of the ERROR token)."""
         if self.engine == "sqlite":
             text = str(exc.args[0]) if exc.args else str(exc)
             code = getattr(exc, "code", None)
@@ -216,7 +216,7 @@ class Server:
                 code, raw = exc.args[0], exc.args[1]
                 return code, (raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).split("DB-Lib error message")[0], {}
             text = inner.text.decode("utf-8", "replace") if isinstance(inner.text, bytes) else str(inner.text)
-            fields = {} if inner.procname else {"line": inner.line}
+            fields = ({} if inner.procname else {"line": inner.line}) | {"severity": inner.severity}
             return inner.number, text.split("DB-Lib error message")[0], fields
         code, raw = exc.args[0], exc.args[1] if len(exc.args) > 1 else ""
         return code, raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw), {}

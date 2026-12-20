@@ -288,12 +288,10 @@ def cmd_error_codes(args) -> int:
     from .errorcodes import SERVER_ENGINES, SOURCE_ENGINES, generate_from_server, generate_from_sources, write
 
     wanted = args.target or []
-    engines = {t["engine"] for t in select_targets(wanted or None, True)}
+    engines = {t["engine"] for t in select_targets(wanted or None, True)}  # a target id selects its engine
     for engine in [e for e in SOURCE_ENGINES if e in engines]:
-        for path in sorted((ROOT / "inventory" / engine).glob("*.yaml")):
+        for path in sorted((ROOT / "inventory" / engine).glob("*.yaml")):  # every inventoried version
             if path.stem == "scope":
-                continue
-            if wanted and engine not in wanted and not any(t["engine"] == engine for t in select_targets(wanted, True)):
                 continue
             try:
                 doc = generate_from_sources(engine, path.stem)

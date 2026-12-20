@@ -158,8 +158,9 @@ client needs and that can be checked on the servers, so they fit the project's r
   - Manticore creates a missing table on INSERT (auto schema), so an unknown table there is only found by SELECT / DROP.
   - SQL Server errors of severity 20 and up end the connection whatever their number; the classes do not read the
     severity, the list carries each message's default.
-- Rules without a scenario name their sources: out of resources everywhere, MySQL 3169 and 4031 (PyMySQL reports
-  4031 as 2013), SQLite SQLITE_BUSY_SNAPSHOT, SQLITE_AUTH and SQLITE_INTERRUPT, the Manticore codes other than 1064.
+- Rules without a scenario name their sources: out of resources everywhere, MySQL 3169 and 4031 (a client that reads
+  4031 only with its next statement sees a closed connection), SQLite SQLITE_BUSY_SNAPSHOT, SQLITE_AUTH and
+  SQLITE_INTERRUPT, the Manticore codes other than 1064.
 - Sphinx 3 publishes no sources, so it has classes but no error list.
 - For libdbspec: `classify(profile, code, message)` needs the message only for the pattern rules; the answer is the
   class, retry, and from the list name, SQLSTATE, severity and whether the code is the client library's.

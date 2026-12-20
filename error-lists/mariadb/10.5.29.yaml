@@ -12,7 +12,7 @@ sources:
   commit: 867f0d18253f48eb5bead9e6636ec06824017aeb
   files: [include/errmsg.h]
 notes: ['Server errors from sql/share/errmsg-utf8.txt with the SQLSTATE given there; ER_UNUSED_* entries are left out. kind client: the codes of MariaDB Connector/C
-    (include/errmsg.h of the libmariadb submodule at the build commit: CR_* 2000-2999, CER_* 5000-5999) that the client library reports for errors it detects.']
+    (include/errmsg.h of the libmariadb submodule at the build commit: CR_* 2000-2999 and 5000-5999) that the client library reports for errors it detects.']
 codes:
 - {code: 1000, name: ER_HASHCHK}
 - {code: 1001, name: ER_NISAMCHK}

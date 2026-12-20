@@ -635,8 +635,8 @@ def _check_error_classes(specs: Specs, check_engine) -> list[str]:
             own[r["id"]] = r
             if r["class"] == "other":
                 errors.append(f"{where}: `other` is the default, not a rule")
-            if "codes" not in r and "code_prefixes" not in r:
-                errors.append(f"{where}: needs codes or code_prefixes")
+            if "codes" not in r and "code_prefixes" not in r and "min_severity" not in r:
+                errors.append(f"{where}: needs codes, code_prefixes or min_severity")
             if r.get("extended") and not all(isinstance(c, int) for c in r.get("codes", [])):
                 errors.append(f"{where}: `extended` applies to numeric codes (SQLite)")
             if "pattern" in r:
@@ -665,17 +665,26 @@ def _check_error_classes(specs: Specs, check_engine) -> list[str]:
                 errors.append(f"{rel}: {sc['id']}: class {sc['class']!r} is not a class of a rule")
             codes = sc["code"] if isinstance(sc["code"], list) else [sc["code"]]
             for eid in (sc.get("engines") or {e: {} for e in test["engines"]}):
-                hits = [r for r in rules.get(eid, {}).values() if r["class"] == sc["class"] and any(
+                hits = [r for r in rules.get(eid, {}).values() if r["class"] == sc["class"] and ("min_severity" in r or any(
                     _norm(c) in {_norm(x) for x in r.get("codes", [])} or
                     any(_norm(c).startswith(_norm(p)) for p in r.get("code_prefixes", [])) or
                     (r.get("extended") and isinstance(c, int) and _norm(c & 0xFF) in {_norm(x) for x in r.get("codes", [])})
-                    for c in codes)]
+                    for c in codes))]
                 if not hits:
                     errors.append(f"{rel}: {sc['id']}: no class rule of errors/{eid}.yaml gives {codes} the class {sc['class']}")
-                provoked.setdefault(eid, set()).update(r["id"] for r in hits)
+                for r in hits:
+                    provoked.setdefault(eid, set()).update((r["id"], _norm(c)) for c in codes)
+                if sc.get("retry") and not any("expect" in st for st in sc["steps"]):
+                    errors.append(f"{rel}: {sc['id']}: a scenario with retry needs a step with `expect` that shows it")
     for eid, own in sorted(rules.items()):
-        errors += [f"errors/{eid}.yaml: class rule {rid} is provoked by no scenario of tests/error-classes and names no sources"
-                   for rid, r in own.items() if rid not in provoked.get(eid, set()) and not r.get("sources")]
+        for rid, r in own.items():
+            if r.get("sources"):
+                continue
+            done = {c for (i, c) in provoked.get(eid, set()) if i == rid}
+            missing = [c for c in r.get("codes", []) if _norm(c) not in done]
+            if missing or (("code_prefixes" in r or "min_severity" in r) and not done):
+                errors.append(f"errors/{eid}.yaml: class rule {rid}: {missing or 'its codes'} provoked by no scenario of "
+                              "tests/error-classes, and the rule names no sources")
     return errors
 
 

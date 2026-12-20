@@ -9,7 +9,7 @@ setup:
     - INSERT INTO ec_p VALUES (1, 1, 1), (2, 2, 2)
     - INSERT INTO ec_c VALUES (1, 1)
 cleanup:
-  sqlite: [DROP TABLE ec_c, DROP TABLE ec_p, DROP TABLE ec_s, DROP TABLE ec_r]
+  sqlite: [DROP TABLE ec_c, DROP TABLE ec_p, DROP TABLE ec_s, DROP TABLE ec_r, DROP TABLE ec_w]
 scenarios:
   - id: duplicate-primary-key
     class: duplicate-key
@@ -19,6 +19,11 @@ scenarios:
     class: duplicate-key
     code: 2067
     steps: [{sql: "INSERT INTO ec_p VALUES (3, 5, 1)"}]
+  - id: duplicate-rowid
+    class: duplicate-key
+    code: 2579
+    setup: ["CREATE TABLE IF NOT EXISTS ec_w (a INT)", "DELETE FROM ec_w", "INSERT INTO ec_w (rowid, a) VALUES (1, 1)"]
+    steps: [{sql: "INSERT INTO ec_w (rowid, a) VALUES (1, 2)"}]
   - id: foreign-key
     class: foreign-key
     code: 787
@@ -78,3 +83,6 @@ scenarios:
       - {sql: BEGIN IMMEDIATE}
       - {session: b, sql: "PRAGMA busy_timeout = 100"}
       - {session: b, sql: BEGIN IMMEDIATE}
+      - {sql: COMMIT}
+      - {session: b, sql: BEGIN IMMEDIATE, expect: {ok: true}}
+      - {session: b, sql: ROLLBACK}

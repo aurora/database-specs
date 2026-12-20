@@ -2,6 +2,8 @@
 # Server errors of PostgreSQL (README, "Server errors"); checked by tests/errors/postgresql-errors.yaml on every target.
 id: postgresql
 engine: postgresql
+notes:
+  - "Every error inside a transaction block aborts the transaction: until ROLLBACK the session answers 25P02 (in_failed_sql_transaction, class `other`), so `retry: transaction` applies to every retryable class."
 location:
   - id: position
     kind: position
@@ -12,13 +14,19 @@ location:
 classes:
   - id: connection-lost
     class: connection-lost
-    codes: [57P01, 57P02, 57P03, 25P03]  # admin_shutdown, crash_shutdown, cannot_connect_now, idle_in_transaction_session_timeout
+    codes: [57P01, 57P02, 57P03, 57P04, 25P03]  # admin_shutdown, crash_shutdown, cannot_connect_now, database_dropped, idle_in_transaction_session_timeout
     code_prefixes: ["08"]  # connection_exception
-    notes: ["57P01 comes with pg_terminate_backend and a server shutdown, 25P03 when idle_in_transaction_session_timeout ends the session: the server closes the connection after the error (severity FATAL). A driver that finds the connection closed reports its own error (libpq: no SQLSTATE)."]
+    notes: ["57P01 comes with pg_terminate_backend and a server shutdown, 25P03 when idle_in_transaction_session_timeout ends the session: the server closes the connection after the error (severity FATAL). 57P04 when DROP DATABASE ... WITH (FORCE) ends the sessions. A client that finds the connection closed reports an error of its own, without a SQLSTATE. 57P01 and 25P03 are provoked; the others are from the SQLSTATE appendix."]
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/errcodes-appendix.html" }]
   - id: idle-session-timeout
     class: connection-lost
     codes: [57P05]  # idle_session_timeout
     since: "14"
+  - id: transaction-timeout
+    class: connection-lost
+    codes: [25P04]  # transaction_timeout
+    since: "17"
+    notes: ["transaction_timeout ends the session, not only the transaction."]
   - id: deadlock
     class: deadlock
     codes: [40P01]  # deadlock_detected
@@ -36,7 +44,7 @@ classes:
     class: timeout
     codes: ["57014"]  # query_canceled
     pattern: "statement timeout"
-    notes: ["statement_timeout and a cancel request send the same SQLSTATE; only the message tells them apart (English messages)."]
+    notes: ["statement_timeout and a cancel request send the same SQLSTATE; only the message tells them apart (English messages). Without the message the rule does not match and the error is `canceled`."]
   - id: canceled
     class: canceled
     codes: ["57014"]  # query_canceled
@@ -55,21 +63,26 @@ classes:
   - id: invalid-data
     class: invalid-data
     code_prefixes: ["22"]  # data_exception
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/errcodes-appendix.html" }]
   - id: permission
     class: permission
     codes: ["42501"]  # insufficient_privilege
   - id: authentication
     class: authentication
     code_prefixes: ["28"]  # invalid_authorization_specification, invalid_password
+    notes: ["A login that fails is reported by the client library while it connects; whether the SQLSTATE reaches the client depends on it (libpq does not expose it)."]
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/errcodes-appendix.html" }]
   - id: syntax
     class: syntax
     codes: ["42601"]  # syntax_error
   - id: unknown-object
     class: unknown-object
     codes: [42P01, "42703", "42883", 3D000, 3F000, "42704"]  # undefined_table, undefined_column, undefined_function, invalid_catalog_name, invalid_schema_name, undefined_object
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/errcodes-appendix.html" }]
   - id: already-exists
     class: already-exists
     codes: [42P07, "42701", 42P06, 42P04, "42710", "42723"]  # duplicate_table, duplicate_column, duplicate_schema, duplicate_database, duplicate_object, duplicate_function
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/errcodes-appendix.html" }]
   - id: read-only
     class: read-only
     codes: ["25006"]  # read_only_sql_transaction

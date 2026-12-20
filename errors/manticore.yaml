@@ -49,6 +49,12 @@ classes:
     class: already-exists
     codes: [1064]
     pattern: "already exists$"
+  - id: access-denied
+    class: authentication
+    codes: [1045]  # ACCESS_DENIED_ERROR
+    since: 27.1.5
+    notes: ["In the sources from 27.1.5 (the first inventoried version after 25.0, which lacks it)."]
+    sources: [{ evidence: docs, url: "https://github.com/manticoresoftware/manticoresearch/blob/master/src/searchdaemon.h" }]
   - id: server-shutdown
     class: connection-lost
     codes: [1053]  # SERVER_SHUTDOWN

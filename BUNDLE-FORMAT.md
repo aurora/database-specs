@@ -25,6 +25,18 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-20 - format_version 5 (breaking): error codes per meaning, severity in classes
+
+- `error_codes.<engine>.codes[]` has one entry per code and set of fields: a code the engine renamed or reassigned
+  between versions (MySQL 4168, the MASTER / SLAVE renames, MariaDB 11.7's 4196-4203) appears once per meaning, each
+  with its own `versions`. A consumer that takes the first entry of a code gives the wrong name; look a code up
+  together with the version. Version rule: resolve the server version to a listed version (`versions`, the rule of
+  the keyword lists), then pick the entry whose ranges contain that listed version.
+- Class rules may have `min_severity` (SQL Server) instead of codes: the rule matches an error whose severity (the
+  ERROR token's, else the list's default) is at least that. A rule with a `pattern` does not match without a message.
+- `class: other` is no longer allowed in a rule (it is the answer when no rule matches).
+- `dist/fixtures.json` `error_classes[].scenarios[].sent[]` carries `fields` (SQL Server `severity`).
+
 ### 2026-12-20 - format_version 4 (additive): error catalogue and classes
 
 - New top-level section `error_codes.<engine>` (`schemas/errorlist.schema.json`, generated): every error code of the

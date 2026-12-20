@@ -3,6 +3,7 @@
 id: sqlserver
 engine: sqlserver
 notes:
+  - "There are no `timeout` / `canceled` classes: a query timeout and a cancel are the client's attention signal, which the server acknowledges without an error message."
   - "The `line` field is the line number of the TDS ERROR token: the line of the batch, counted from its first line, lines ending at LF only. A client passes it only when the token names no procedure; in a function or procedure the line is the module's, and the rules with `line: field` do not apply. SQL Server 2017 sends an error from a function with no procedure name and line 1 (observed; 2019 and later name the function), so there a hint rule can take a same-named token on line 1."
   - "Dynamic SQL (EXEC of a string, sp_executesql) reports the line of the dynamic text without a procedure name: a token of the same text on that line of the batch can be taken for the error."
 location:
@@ -68,10 +69,14 @@ location:
     name: exact
     sources: [{ evidence: tested }]
 classes:
+  - id: fatal
+    class: connection-lost
+    min_severity: 20
+    notes: ["An error of severity 20 and above ends the connection whatever its number; the severity is the one of the ERROR token (`fields.severity`), else the message's default in the error list."]
   - id: connection-lost
     class: connection-lost
-    codes: [596, 6005]  # session in the kill state, shutdown in progress
-    notes: ["Errors of severity 20 and above end the connection whatever their number; the ERROR token carries the severity. A client that finds the connection closed (KILL, a server restart) reports its own error: the TDS library's, not a server message."]
+    codes: [596]  # session in the kill state
+    notes: ["A client that finds the connection closed (a server restart) reports an error of its own, not a server message."]
   - id: deadlock
     class: deadlock
     codes: [1205]  # chosen as deadlock victim
@@ -103,22 +108,29 @@ classes:
     codes: [515]  # cannot insert NULL
   - id: invalid-data
     class: invalid-data
-    codes: [8115, 8134, 245, 8152, 2628]  # arithmetic overflow, divide by zero, conversion failed, string or binary data would be truncated (2628 since 2019)
+    codes: [8115, 8134, 245, 8152, 2628, 220, 232, 241, 242, 248, 8114]  # arithmetic overflow, divide by zero, conversion failed, string or binary data would be truncated (2628 since 2019), overflow for a type, date / time conversion, out-of-range datetime, int overflow, converting to numeric
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: permission
     class: permission
     codes: [229, 230, 262]  # permission denied on an object, a column, in the database
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: authentication
     class: authentication
     codes: [18456, 18452]  # login failed
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: syntax
     class: syntax
     codes: [102, 156, 105]  # incorrect syntax near, near a keyword, unclosed quotation mark
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: unknown-object
     class: unknown-object
     codes: [208, 207, 2812, 911, 4104, 195, 3701]  # invalid object name, invalid column name, procedure not found, database does not exist, multi-part identifier, not a recognized built-in function, cannot drop
+    notes: ["3701 says the object does not exist or the user lacks permission on it; the server does not tell which."]
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: already-exists
     class: already-exists
     codes: [2714, 1801, 2705]  # object, database, column name already exists
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: read-only
     class: read-only
     codes: [3906]  # database is read-only

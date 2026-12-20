@@ -557,14 +557,16 @@ def run_errors(specs: Specs, server: Server, report: Report, only: list[str] | N
 
 def _scenario(specs: Specs, server: Server, scenario: dict) -> tuple[list[dict], list[str]]:
     """Run one error-class scenario: sessions are opened on first use (`a` by default), `{{session.<name>}}` is that
-    session's id, a `background` step runs in a thread while the next steps go on. Returns the errors raised by any
-    step (code, message, step) and problems of the scenario itself."""
+    session's id, a `background` step runs in a thread while the next steps go on (a later step of the same session
+    waits for it). A step with `expect` checks the session's state afterwards (`error`: it fails with that code;
+    `value`: its first value; `ok`: it succeeds); its outcome is not one of the scenario's errors. Returns the errors
+    raised by the other steps (session, sql, code, message, fields) and problems of the scenario itself."""
     import threading
     import time
 
-    sessions, ids, errors, threads, problems = {}, {}, [], [], []
+    sessions, ids, errors, problems = {}, {}, [], []
+    running: dict[str, threading.Thread] = {}
     id_query = specs.get("engine", server.engine).get("identification", {}).get("session_id_query")
-
     users = scenario.get("users", {})
 
     def session(name):
@@ -577,26 +579,47 @@ def _scenario(specs: Specs, server: Server, scenario: dict) -> tuple[list[dict],
                     ids[name] = cur.fetchone()[0]
         return sessions[name]
 
-    def run(name, sql):
+    def execute(name, sql):
+        """(first value or None, error dict or None)"""
         try:
             with session(name).cursor() as cur:
                 cur.execute(sql)
                 try:
-                    cur.fetchall()
+                    rows = cur.fetchall()
                 except Exception:  # noqa: BLE001 - no result set
-                    pass
+                    rows = None
+            return (rows[0][0] if rows else None), None
         except Exception as exc:  # noqa: BLE001 - the errors are what the scenario is about
-            code, message, _fields = server.error_info(exc)
-            errors.append({"session": name, "sql": sql, "code": code, "message": message})
+            code, message, fields = server.error_info(exc)
+            return None, {"session": name, "sql": sql, "code": code, "message": message, "fields": fields}
+
+    def run(name, sql):
+        _value, err = execute(name, sql)
+        if err:
+            errors.append(err)
+
+    def check(name, sql, expect):
+        value, err = execute(name, sql)
+        if "error" in expect:
+            if err is None:
+                problems.append(f"{sql!r} ran, expected error {expect['error']}")
+            elif err["code"] is not None and str(err["code"]) != str(expect["error"]):
+                problems.append(f"{sql!r} failed with {err['code']} {err['message']!r}, expected {expect['error']}")
+        elif err is not None:
+            problems.append(f"{sql!r} failed with {err['code']} {err['message']!r}, expected it to succeed")
+        elif "value" in expect and str(value) != str(expect["value"]):
+            problems.append(f"{sql!r} gave {value!r}, expected {expect['value']!r}")
 
     try:
         for step in scenario["steps"]:
             name = step.get("session", "a")
+            if name in running:  # one statement at a time per session
+                running.pop(name).join(60)
             try:
                 session(name)
             except Exception as exc:  # noqa: BLE001 - a login that fails is an error of the scenario
-                code, message, _fields = server.error_info(exc)
-                errors.append({"session": name, "sql": "(connect)", "code": code, "message": message})
+                code, message, fields = server.error_info(exc)
+                errors.append({"session": name, "sql": "(connect)", "code": code, "message": message, "fields": fields})
                 continue
             if "sql" not in step:
                 continue
@@ -604,11 +627,13 @@ def _scenario(specs: Specs, server: Server, scenario: dict) -> tuple[list[dict],
             if step.get("background"):
                 th = threading.Thread(target=run, args=(name, sql), daemon=True)
                 th.start()
-                threads.append(th)
+                running[name] = th
                 time.sleep(step.get("wait_seconds", 1.5))  # let the statement start (and block) first
+            elif "expect" in step:
+                check(name, sql, step["expect"])
             else:
                 run(name, sql)
-        for th in threads:
+        for th in running.values():
             th.join(60)
             if th.is_alive():
                 problems.append("a background step did not finish within 60 s")
@@ -623,14 +648,16 @@ def _scenario(specs: Specs, server: Server, scenario: dict) -> tuple[list[dict],
 
 def run_error_classes(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     """Error class tests (tests/error-classes): each scenario provokes an error on the server, which must come with one
-    of the expected codes and be classified as the scenario's class by errors/<engine>.yaml (README, "Server errors")."""
+    of the expected codes and be classified as the scenario's class by errors/<engine>.yaml (README, "Server errors").
+    A scenario whose errors carry no code checked nothing: the result is a skip when the driver gives no codes at all
+    (SQLite before Python 3.11), else a failure."""
     from .errorcodes import classify
     from .errors import case_applies
 
     for test_id, test in sorted(specs.docs["error-classes-test"].items()):
         if not selected(only, "error-classes", test_id) or server.engine not in test["engines"]:
             continue
-        problems, texts = [], []
+        problems, texts, unchecked, checked = [], [], [], 0
         _cleanup(server, test.get("cleanup", {}).get(server.engine))  # leftovers of an interrupted run
         try:
             with server.connect() as conn:
@@ -646,14 +673,18 @@ def run_error_classes(specs: Specs, server: Server, report: Report, only: list[s
                 if not errors:
                     problems.append(f"{sc['id']}: no step failed")
                 want = sc["code"] if isinstance(sc["code"], list) else [sc["code"]]
+                if errors and all(e["code"] is None for e in errors):
+                    unchecked.append(sc["id"])
                 for e in errors:
-                    texts.append({"scenario": sc["id"], "code": e["code"], "message": e["message"]})
+                    texts.append({"scenario": sc["id"], "code": e["code"], "message": e["message"],
+                                  **({"fields": e["fields"]} if e.get("fields") else {})})
                     if e["code"] is None:
-                        continue  # the driver gives no code (SQLite before Python 3.11)
+                        continue
+                    checked += 1
                     if str(e["code"]) not in {str(w) for w in want}:
                         problems.append(f"{sc['id']}: {e['sql']!r} failed with {e['code']} {e['message']!r}, expected {want}")
                         continue
-                    got = classify(specs, server.engine, server.version, e["code"], e["message"])
+                    got = classify(specs, server.engine, server.version, e["code"], e["message"], e.get("fields"))
                     if got["class"] != sc["class"] or got.get("retry") != sc.get("retry"):
                         problems.append(f"{sc['id']}: {e['code']} classified {got['class']} retry {got.get('retry')}, "
                                         f"expected {sc['class']} retry {sc.get('retry')}")
@@ -661,6 +692,11 @@ def run_error_classes(specs: Specs, server: Server, report: Report, only: list[s
             problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
         finally:
             _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        if unchecked and not checked and not problems:
+            report.add(Result(server.target["id"], server.version, "error-classes", test_id, "skip",
+                              "the driver gives no error codes: nothing classified", texts=texts or None))
+            continue
+        problems += [f"{sid}: no error carried a code, nothing was checked" for sid in unchecked]
         report.add(Result(server.target["id"], server.version, "error-classes", test_id, "fail" if problems else "pass",
                           "; ".join(problems), texts=texts or None))
 

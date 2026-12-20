@@ -47,13 +47,14 @@
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
           "class": {
-            "enum": ["connection-lost", "deadlock", "serialization", "lock-timeout", "timeout", "canceled", "duplicate-key", "foreign-key", "not-null", "check", "invalid-data", "permission", "authentication", "syntax", "unknown-object", "already-exists", "read-only", "out-of-resources", "other"],
-            "description": "connection-lost: the session is gone (reconnect); deadlock / serialization: the transaction was rolled back to resolve a conflict; lock-timeout: a lock was not granted in time; timeout: the statement ran longer than a server limit; canceled: the statement was ended on request; duplicate-key, foreign-key, not-null, check: a constraint; invalid-data: a value the column or operation cannot take; permission: missing privilege; authentication: login refused; syntax; unknown-object: a name that does not exist; already-exists: a name that does; read-only: the server, database or transaction does not allow writes; out-of-resources: memory, disk, connections; other: everything else (never listed, the default)."
+            "enum": ["connection-lost", "deadlock", "serialization", "lock-timeout", "timeout", "canceled", "duplicate-key", "foreign-key", "not-null", "check", "invalid-data", "permission", "authentication", "syntax", "unknown-object", "already-exists", "read-only", "out-of-resources"],
+            "description": "connection-lost: the session is gone (reconnect); deadlock / serialization: the transaction was rolled back to resolve a conflict; lock-timeout: a lock was not granted in time; timeout: the statement ran longer than a server limit; canceled: the statement was ended on request; duplicate-key, foreign-key, not-null, check: a constraint; invalid-data: a value the column or operation cannot take; permission: missing privilege; authentication: login refused; syntax; unknown-object: a name that does not exist; already-exists: a name that does; read-only: the server, database or transaction does not allow writes; out-of-resources: memory, disk, connections. An error no rule matches is `other`."
           },
           "codes": { "type": "array", "minItems": 1, "items": { "type": ["integer", "string"] }, "description": "Error numbers or SQLSTATEs." },
           "code_prefixes": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "SQLSTATE classes: codes that start with one of these (PostgreSQL)." },
+          "min_severity": { "type": "integer", "description": "SQL Server: only errors of at least this severity (the ERROR token's, else the error list's default); a rule may have it instead of codes." },
           "extended": { "type": "boolean", "description": "SQLite: also the extended codes of a primary code in `codes` (code & 255)." },
-          "pattern": { "type": "string", "description": "Only when the message matches (English messages; for codes the engine sends for errors of different kinds)." },
+          "pattern": { "type": "string", "description": "Only when the message matches (English messages; for codes the engine sends for errors of different kinds). Without a message the rule does not match." },
           "retry": { "enum": ["statement", "transaction"], "description": "Running the statement again, or the whole transaction from its start, can succeed: what was rolled back." },
           "since": { "$ref": "common.schema.json#/$defs/version" },
           "until": { "$ref": "common.schema.json#/$defs/version" },

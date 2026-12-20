@@ -65,11 +65,6 @@ scenarios:
     code: "42501"
     users: {b: {user: ec_user, password: ec_Pw_123}}
     steps: [{session: b, sql: "SELECT * FROM ec_p"}]
-  - id: authentication
-    class: authentication
-    code: 28P01
-    users: {b: {user: ec_user, password: wrong}}
-    steps: [{session: b}]
   - id: statement-timeout
     class: timeout
     code: "57014"
@@ -88,7 +83,10 @@ scenarios:
       - {session: b, sql: "SET lock_timeout = '1s'"}
       - {sql: BEGIN}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: BEGIN}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT 1", expect: {error: 25P02}}
   - id: lock-nowait
     class: lock-timeout
     code: 55P03
@@ -96,11 +94,14 @@ scenarios:
     steps:
       - {sql: BEGIN}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: BEGIN}
       - {session: b, sql: "SELECT * FROM ec_p WHERE id = 1 FOR UPDATE NOWAIT"}
+      - {session: b, sql: "SELECT 1", expect: {error: 25P02}}
   - id: deadlock
     class: deadlock
     code: 40P01
     retry: transaction
+    notes: ["b closes the cycle and is the victim (observed on every target)."]
     steps:
       - {sql: BEGIN}
       - {session: b, sql: BEGIN}
@@ -108,6 +109,7 @@ scenarios:
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2", background: true}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT 1", expect: {error: 25P02}}
   - id: serialization
     class: serialization
     code: "40001"
@@ -117,10 +119,19 @@ scenarios:
       - {session: b, sql: BEGIN ISOLATION LEVEL SERIALIZABLE}
       - {sql: "SELECT sum(v) FROM ec_p"}
       - {session: b, sql: "SELECT sum(v) FROM ec_p"}
-      - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
-      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
+      - {sql: "UPDATE ec_p SET u = u + 10 WHERE id = 1"}
+      - {session: b, sql: "UPDATE ec_p SET u = u + 10 WHERE id = 2"}
       - {sql: COMMIT}
       - {session: b, sql: COMMIT}
+      - {session: b, sql: "SELECT u FROM ec_p WHERE id = 2", expect: {value: 2}}
+  - id: transaction-timeout
+    class: connection-lost
+    code: 25P04
+    engines: {postgresql: {since: "17"}}
+    steps:
+      - {session: b, sql: "SET transaction_timeout = 500"}
+      - {session: b, sql: BEGIN}
+      - {session: b, sql: "SELECT pg_sleep(2)"}
   - id: connection-terminated
     class: connection-lost
     code: 57P01

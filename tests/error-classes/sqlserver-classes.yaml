@@ -17,7 +17,7 @@ setup:
     - CREATE LOGIN ec_user WITH PASSWORD = 'Ec_user_Pw_123!', CHECK_POLICY = OFF
     - CREATE USER ec_user FOR LOGIN ec_user
 cleanup:
-  sqlserver: [DROP TABLE ec_c, DROP TABLE ec_p, DROP TABLE ec_i, DROP USER ec_user, DROP LOGIN ec_user, DROP DATABASE ec_ro]
+  sqlserver: [DROP TABLE ec_c, DROP TABLE ec_p, DROP TABLE ec_i, DROP USER ec_user, DROP LOGIN ec_user, DROP DATABASE ec_ro, ALTER DATABASE dbspecs SET ALLOW_SNAPSHOT_ISOLATION OFF]
 scenarios:
   - id: duplicate-primary-key
     class: duplicate-key
@@ -89,11 +89,17 @@ scenarios:
       - {session: b, sql: "SET LOCK_TIMEOUT 1000"}
       - {sql: BEGIN TRANSACTION}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: BEGIN TRANSACTION}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT @@TRANCOUNT", expect: {value: 1}}
+      - {sql: ROLLBACK}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1", expect: {ok: true}}
   - id: deadlock
     class: deadlock
     code: 1205
     retry: transaction
+    notes: ["b closes the cycle and is the victim (observed on every target)."]
     steps:
       - {sql: BEGIN TRANSACTION}
       - {session: b, sql: BEGIN TRANSACTION}
@@ -101,6 +107,7 @@ scenarios:
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2", background: true}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT @@TRANCOUNT", expect: {value: 0}}
   - id: snapshot-conflict
     class: serialization
     code: 3960
@@ -112,6 +119,12 @@ scenarios:
       - {sql: "SELECT v FROM ec_p WHERE id = 1"}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {sql: "SELECT @@TRANCOUNT", expect: {value: 0}}
+  - id: fatal-severity
+    class: connection-lost
+    code: [50000, 596]
+    notes: ["A user error of severity 20 (RAISERROR ... WITH LOG, sysadmin only): the server sends it (50000, severity 20), then 596, and ends the connection."]
+    steps: [{sql: "RAISERROR('ec fatal', 20, 1) WITH LOG"}]
   - id: connection-killed
     class: connection-lost
     code: 596

@@ -11,7 +11,7 @@ setup:
     - CREATE USER 'ec_user'@'%' IDENTIFIED BY 'ec_Pw_123'
     - GRANT SELECT, INSERT ON dbspecs.ec_c TO 'ec_user'@'%'
 cleanup:
-  mysql: [DROP TABLE ec_c, DROP TABLE ec_p, "DROP USER 'ec_user'@'%'"]
+  mysql: [DROP TABLE ec_c, DROP TABLE ec_p, DROP TABLE ec_e, "DROP USER 'ec_user'@'%'"]
 scenarios:
   - id: duplicate-primary-key
     class: duplicate-key
@@ -42,6 +42,11 @@ scenarios:
     code: 3819
     engines: {mysql: {since: 8.0.16}}
     steps: [{sql: "INSERT INTO ec_p VALUES (3, -1, 3)"}]
+  - id: invalid-enum
+    class: invalid-data
+    code: 1265
+    setup: ["CREATE TABLE IF NOT EXISTS ec_e (a ENUM('x'))"]
+    steps: [{sql: "SET SESSION sql_mode = 'STRICT_ALL_TABLES'"}, {sql: "INSERT INTO ec_e VALUES ('y')"}]
   - id: out-of-range
     class: invalid-data
     code: 1264
@@ -93,7 +98,12 @@ scenarios:
       - {session: b, sql: "SET SESSION innodb_lock_wait_timeout = 1"}
       - {sql: START TRANSACTION}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: START TRANSACTION}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT v FROM ec_p WHERE id = 2", expect: {value: 3}}
+      - {sql: ROLLBACK}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1", expect: {ok: true}}
   - id: lock-nowait
     class: lock-timeout
     code: 3572
@@ -102,11 +112,17 @@ scenarios:
     steps:
       - {sql: START TRANSACTION}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: START TRANSACTION}
+      - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {session: b, sql: "SELECT * FROM ec_p WHERE id = 1 FOR UPDATE NOWAIT"}
+      - {session: b, sql: "SELECT v FROM ec_p WHERE id = 2", expect: {value: 3}}
+      - {sql: ROLLBACK}
+      - {session: b, sql: "SELECT v FROM ec_p WHERE id = 1 FOR UPDATE NOWAIT", expect: {value: 1}}
   - id: deadlock
     class: deadlock
     code: 1213
     retry: transaction
+    notes: ["b closes the cycle and is the victim (observed on every target); its update of row 2 is rolled back."]
     steps:
       - {sql: START TRANSACTION}
       - {session: b, sql: START TRANSACTION}
@@ -114,6 +130,7 @@ scenarios:
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2"}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 2", background: true}
       - {session: b, sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}
+      - {session: b, sql: "SELECT v FROM ec_p WHERE id = 2", expect: {value: 2}}
   - id: query-killed
     class: canceled
     code: 1317

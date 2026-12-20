@@ -23,7 +23,7 @@
           "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
           "class": { "type": "string" },
           "code": { "oneOf": [{ "type": ["integer", "string"] }, { "type": "array", "minItems": 1, "items": { "type": ["integer", "string"] } }], "description": "The code (or one of the codes) every error of the scenario must carry; not compared where the driver gives none (SQLite before Python 3.11)." },
-          "retry": { "enum": ["statement", "transaction"] },
+          "retry": { "enum": ["statement", "transaction"], "description": "The rule's retry; a step with `expect` must show what it claims." },
           "engines": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" } },
           "setup": { "type": "array", "items": { "type": "string" }, "description": "Run in a session of its own before the scenario." },
           "users": {
@@ -41,7 +41,15 @@
                 "session": { "type": "string", "pattern": "^[a-z]$", "description": "Default a; opened on first use. {{session.<name>}} in a statement is that session's id." },
                 "sql": { "type": "string", "description": "Absent: only open the session (a login that fails)." },
                 "background": { "type": "boolean", "description": "Run in a thread while the next steps go on (a statement that blocks); joined at the end." },
-                "wait_seconds": { "type": "number", "description": "background: how long to wait before the next step (default 1.5)." }
+                "wait_seconds": { "type": "number", "description": "background: how long to wait before the next step (default 1.5)." },
+                "expect": {
+                  "type": "object",
+                  "description": "Checks the session's state after the error (what `retry` claims was rolled back); the step's own outcome is not one of the scenario's errors. error: it must fail with this code; value: its first value; ok: it must succeed.",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "maxProperties": 1,
+                  "properties": { "error": { "type": ["integer", "string"] }, "value": {}, "ok": { "const": true } }
+                }
               }
             }
           },

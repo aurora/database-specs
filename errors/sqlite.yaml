@@ -51,13 +51,19 @@ classes:
     notes: ["WAL mode: the read transaction's snapshot is too old to start writing; only a new transaction can succeed."]
   - id: busy
     class: lock-timeout
-    codes: [5, 6]  # SQLITE_BUSY, SQLITE_LOCKED
+    codes: [5]  # SQLITE_BUSY
     extended: true
     retry: statement
-    notes: ["Another connection holds the lock longer than the busy timeout (\"database is locked\"); SQLITE_LOCKED is a conflict within the same connection or shared cache."]
+    notes: ["Another connection holds the lock longer than the busy timeout (\"database is locked\"); nothing is rolled back. In rollback-journal mode a transaction that has read and then wants to write gets SQLITE_BUSY at once (the busy handler is skipped to avoid a deadlock): running the statement again cannot succeed until that transaction is rolled back."]
+  - id: locked
+    class: lock-timeout
+    codes: [6]  # SQLITE_LOCKED
+    extended: true
+    notes: ["A conflict within the same connection or a shared cache (a table still read by a pending statement); running the statement again does not help until the other statement is finished."]
+    sources: [{ evidence: docs, url: "https://www.sqlite.org/rescode.html#locked" }]
   - id: duplicate-key
     class: duplicate-key
-    codes: [2067, 1555]  # SQLITE_CONSTRAINT_UNIQUE, SQLITE_CONSTRAINT_PRIMARYKEY
+    codes: [2067, 1555, 2579]  # SQLITE_CONSTRAINT_UNIQUE, SQLITE_CONSTRAINT_PRIMARYKEY, SQLITE_CONSTRAINT_ROWID
   - id: foreign-key
     class: foreign-key
     codes: [787]  # SQLITE_CONSTRAINT_FOREIGNKEY
@@ -87,7 +93,7 @@ classes:
   - id: already-exists
     class: already-exists
     codes: [1]
-    pattern: "^(?:table|index|view|trigger) [^ ]+ already exists$|^duplicate column name: "
+    pattern: "^(?:table|index|view|trigger) .+ already exists$|^there is already another table or index with this name: |^duplicate column name: "
   - id: read-only
     class: read-only
     codes: [8]  # SQLITE_READONLY
@@ -105,5 +111,6 @@ classes:
     sources: [{ evidence: docs, url: "https://www.sqlite.org/rescode.html#interrupt" }]
   - id: out-of-resources
     class: out-of-resources
-    codes: [7, 13, 18]  # SQLITE_NOMEM, SQLITE_FULL, SQLITE_TOOBIG
+    codes: [7, 13, 18, 3082]  # SQLITE_NOMEM, SQLITE_FULL, SQLITE_TOOBIG, SQLITE_IOERR_NOMEM
     extended: true
+    sources: [{ evidence: docs, url: "https://www.sqlite.org/rescode.html" }]

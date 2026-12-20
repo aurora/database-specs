@@ -48,13 +48,26 @@ location:
 classes:
   - id: connection-lost
     class: connection-lost
-    codes: [2006, 2013, 2055, 1053, 1158, 1159, 1160, 1161, 1184, 1927]  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED, ER_SERVER_SHUTDOWN, ER_NET_*, ER_NEW_ABORTING_CONNECTION, ER_CONNECTION_KILLED
-    notes: ["2006, 2013 and 2055 are the client library's: the client found the connection closed (KILL, wait_timeout, a server restart). The session and its transaction are gone; a client reconnects."]
+    codes: [2006, 2013, 2055, 1053, 1158, 1159, 1160, 1161, 1184, 1927, 5013, 5014]  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED, ER_SERVER_SHUTDOWN, ER_NET_*, ER_NEW_ABORTING_CONNECTION, ER_CONNECTION_KILLED, CR_ERR_NET_READ, CR_ERR_NET_WRITE
+    notes: ["2006, 2013 and 2055 are the client library's: the client found the connection closed (KILL, wait_timeout, a server restart). The session and its transaction are gone; a client reconnects. KILL is provoked; the other codes are from the error references."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: deadlock
     class: deadlock
     codes: [1213]  # ER_LOCK_DEADLOCK
     retry: transaction
     notes: ["InnoDB rolls the whole transaction back."]
+  - id: xa-rollback
+    class: deadlock
+    codes: [1614]  # ER_XA_RBDEADLOCK
+    retry: transaction
+    notes: ["The XA branch was rolled back to resolve a deadlock."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
+  - id: xa-timeout
+    class: lock-timeout
+    codes: [1613]  # ER_XA_RBTIMEOUT
+    retry: transaction
+    notes: ["The XA branch was rolled back because it took too long."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: lock-wait-timeout
     class: lock-timeout
     codes: [1205]  # ER_LOCK_WAIT_TIMEOUT
@@ -69,9 +82,11 @@ classes:
   - id: duplicate-key
     class: duplicate-key
     codes: [1062, 1022, 1586]  # ER_DUP_ENTRY, ER_DUP_KEY, ER_DUP_ENTRY_WITH_KEY_NAME
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: foreign-key
     class: foreign-key
     codes: [1451, 1452, 1216, 1217]  # ER_ROW_IS_REFERENCED_2, ER_NO_REFERENCED_ROW_2, ER_NO_REFERENCED_ROW, ER_ROW_IS_REFERENCED
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: not-null
     class: not-null
     codes: [1048, 1364]  # ER_BAD_NULL_ERROR, ER_NO_DEFAULT_FOR_FIELD
@@ -80,25 +95,37 @@ classes:
     codes: [4025]  # ER_CONSTRAINT_FAILED
   - id: invalid-data
     class: invalid-data
-    codes: [1264, 1406, 1366, 1292, 1365, 1690]  # ER_WARN_DATA_OUT_OF_RANGE, ER_DATA_TOO_LONG, ER_TRUNCATED_WRONG_VALUE_FOR_FIELD, ER_TRUNCATED_WRONG_VALUE, ER_DIVISION_BY_ZERO, ER_DATA_OUT_OF_RANGE
+    codes: [1264, 1265, 1406, 1366, 1292, 1365, 1690, 1367, 1411]  # ER_WARN_DATA_OUT_OF_RANGE, WARN_DATA_TRUNCATED, ER_DATA_TOO_LONG, ER_TRUNCATED_WRONG_VALUE_FOR_FIELD, ER_TRUNCATED_WRONG_VALUE, ER_DIVISION_BY_ZERO, ER_DATA_OUT_OF_RANGE, ER_ILLEGAL_VALUE_FOR_TYPE, ER_WRONG_VALUE_FOR_TYPE
+    notes: ["In strict mode (STRICT_TRANS_TABLES / STRICT_ALL_TABLES); without it most of these are warnings."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
+  - id: invalid-json
+    class: invalid-data
+    codes: [4038]  # ER_JSON_SYNTAX
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: permission
     class: permission
     codes: [1142, 1143, 1044, 1227, 1370]  # ER_TABLEACCESS_DENIED_ERROR, ER_COLUMNACCESS_DENIED_ERROR, ER_DBACCESS_DENIED_ERROR, ER_SPECIFIC_ACCESS_DENIED_ERROR, ER_PROCACCESS_DENIED_ERROR
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: authentication
     class: authentication
     codes: [1045, 1698]  # ER_ACCESS_DENIED_ERROR, ER_ACCESS_DENIED_NO_PASSWORD_ERROR
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: syntax
     class: syntax
     codes: [1064, 1149]  # ER_PARSE_ERROR, ER_SYNTAX_ERROR
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: unknown-object
     class: unknown-object
     codes: [1146, 1054, 1049, 1305, 1051, 1091]  # ER_NO_SUCH_TABLE, ER_BAD_FIELD_ERROR, ER_BAD_DB_ERROR, ER_SP_DOES_NOT_EXIST, ER_BAD_TABLE_ERROR, ER_CANT_DROP_FIELD_OR_KEY
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: already-exists
     class: already-exists
     codes: [1050, 1007, 1060, 1061]  # ER_TABLE_EXISTS_ERROR, ER_DB_CREATE_EXISTS, ER_DUP_FIELDNAME, ER_DUP_KEYNAME
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: read-only-transaction
     class: read-only
     codes: [1792, 1836]  # ER_CANT_EXECUTE_IN_READ_ONLY_TRANSACTION, ER_READ_ONLY_MODE
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: read-only-server
     class: read-only
     codes: [1290]  # ER_OPTION_PREVENTS_STATEMENT

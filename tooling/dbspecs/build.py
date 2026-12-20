@@ -9,7 +9,7 @@ from .diagrams import render_all
 from .specs import Specs
 from .syntax import grammar_path
 
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
 
 
 def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
@@ -108,7 +108,8 @@ def _error_class_fixtures(specs: Specs, verification: dict | None) -> list[dict]
         if r.get("kind") == "error-classes":
             for t in r.get("texts") or []:
                 sent.setdefault((r["id"], t["scenario"]), []).append(
-                    {"target": r["target"], "version": r.get("version"), "code": t["code"], "message": t["message"]})
+                    {"target": r["target"], "version": r.get("version"), "code": t["code"], "message": t["message"],
+                     **({"fields": t["fields"]} if t.get("fields") else {})})
     out = []
     for test_id, t in sorted(specs.docs.get("error-classes-test", {}).items()):
         out.append({"id": test_id, "engines": t["engines"], "scenarios": [

@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=../../schemas/statements-test.schema.json
+id: postgresql-statements
+description: Statements and the class statements/postgresql.yaml gives them; where they run, the server shows the rule's facts.
+engines: [postgresql]
+begin: { postgresql: BEGIN }
+marker:
+  postgresql: { clear: DELETE FROM ecs_m, write: INSERT INTO ecs_m VALUES (1), count: SELECT COUNT(*) FROM ecs_m }
+setup:
+  postgresql:
+    - CREATE TABLE ecs_m (a INT)
+    - CREATE TABLE ecs_d (id INT PRIMARY KEY, v INT)
+    - INSERT INTO ecs_d VALUES (1, 1), (2, 2)
+    - CREATE PROCEDURE ecs_p() LANGUAGE sql AS 'SELECT 1'
+cleanup:
+  postgresql: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t, DROP TABLE ecs_t2, DROP VIEW ecs_v, DROP PROCEDURE ecs_p, DROP SCHEMA ecs_s, DROP ROLE ecs_u, DROP DATABASE ecs_db]
+cases:
+  # queries
+  - { sql: "SELECT * FROM ecs_d", class: dml.select, rule: select }
+  - { sql: "(SELECT 1) UNION (SELECT 2)", class: dml.select, rule: select }
+  - { sql: "WITH RECURSIVE c (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3) SELECT * FROM c", class: dml.select, rule: select }
+  - { sql: "WITH c AS MATERIALIZED (SELECT 1 AS x), d AS NOT MATERIALIZED (SELECT 2) SELECT * FROM c, d", class: dml.select, rule: select, engines: { postgresql: { since: "12" } } }
+  - { sql: "WITH RECURSIVE t (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT n FROM t", class: dml.select, rule: select, engines: { postgresql: { since: "14" } } }
+  - { sql: "VALUES (1, 2)", class: dml.select, rule: select }
+  - { sql: "TABLE ecs_d", class: dml.select, rule: select }
+  - { sql: "SELECT 1 AS a INTO ecs_t", class: dml.select, rule: select-into, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_t'" }
+  - { sql: "EXPLAIN SELECT 1", class: admin.explain, rule: explain }
+  - { sql: "SHOW search_path", class: admin.show, rule: show }
+  # data
+  - { sql: "INSERT INTO ecs_d VALUES (3, 3)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 3" }
+  - { sql: "INSERT INTO ecs_d VALUES (4, 4) RETURNING id", class: dml.insert, rule: insert-returning, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 4" }
+  - { sql: "WITH c AS (SELECT 5 AS x) INSERT INTO ecs_d SELECT x, x FROM c", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 5" }
+  - { sql: "UPDATE ecs_d SET v = 8 WHERE id = 1", class: dml.update, rule: update, effect: "SELECT COUNT(*) FROM ecs_d WHERE v = 8" }
+  - { sql: "UPDATE ecs_d SET v = 7 WHERE id = 1 RETURNING v", class: dml.update, rule: update-returning }
+  - { sql: "DELETE FROM ecs_d WHERE id = 2", class: dml.delete, rule: delete, effect: "SELECT 1 - COUNT(*) FROM ecs_d WHERE id = 2" }
+  - { sql: "DELETE FROM ecs_d WHERE id = 2 RETURNING *", class: dml.delete, rule: delete-returning }
+  - { sql: "MERGE INTO ecs_d d USING (SELECT 6 AS id) s ON d.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (6, 6)", class: dml.merge, rule: merge, engines: { postgresql: { since: "15" } }, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 6" }
+  - { sql: "MERGE INTO ecs_d d USING (SELECT 6 AS id) s ON d.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (6, 6) RETURNING *", class: dml.merge, rule: merge-returning, engines: { postgresql: { since: "17" } } }
+  - { sql: "COPY ecs_d TO STDOUT", class: dml.copy, rule: copy, run: false }
+  - { sql: "CALL ecs_p()", class: dml.call, rule: call }
+  - { sql: "DO $$BEGIN PERFORM 1; END$$", class: dml.do, rule: do }
+  - { sql: "EXECUTE ecs_st", class: session.execute, rule: execute, setup: ["PREPARE ecs_st AS SELECT 1"] }
+  # session
+  - { sql: "PREPARE ecs_st AS SELECT 1", class: session.prepare, rule: prepare }
+  - { sql: "DEALLOCATE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st AS SELECT 1"] }
+  - { sql: "DECLARE ecs_c CURSOR FOR SELECT 1", class: session.cursor, rule: cursor }
+  - { sql: "LISTEN ecs_ch", class: session.notify, rule: notify }
+  - { sql: "NOTIFY ecs_ch, 'x'", class: session.notify, rule: notify }
+  - { sql: "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-transaction, setup: [BEGIN], cleanup: [ROLLBACK] }
+  - { sql: "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-characteristics }
+  - { sql: "SET search_path TO public", class: session.set-variable, rule: set-schema }
+  - { sql: "SET SCHEMA 'public'", class: session.set-variable, rule: set-schema }
+  - { sql: "SET work_mem = '8MB'", class: session.set-variable, rule: set }
+  - { sql: "RESET work_mem", class: session.set-variable, rule: set }
+  - { sql: "DISCARD ALL", class: session.discard, rule: discard-all }
+  - { sql: "DISCARD PLANS", class: session.discard, rule: discard }
+  - { sql: "LOAD 'auto_explain'", class: admin.load, rule: load, run: false }
+  # transactions
+  - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
+  - { sql: "START TRANSACTION READ ONLY", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
+  - { sql: "COMMIT", class: transactions.control, rule: transaction-control }
+  - { sql: "END", class: transactions.control, rule: transaction-control }
+  - { sql: "ABORT", class: transactions.control, rule: transaction-control }
+  - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, run: false }
+  - { sql: "RELEASE s1", class: transactions.savepoints, rule: savepoint, run: false }
+  - { sql: "ROLLBACK TO SAVEPOINT s1", class: transactions.savepoints, rule: rollback-to, run: false }
+  - { sql: "PREPARE TRANSACTION 'x'", class: transactions.two-phase, rule: prepare-transaction, run: false }
+  - { sql: "COMMIT PREPARED 'x'", class: transactions.two-phase, rule: two-phase, run: false }
+  - { sql: "LOCK TABLE ecs_d IN SHARE MODE", class: session.lock-tables, rule: lock }
+  # schema
+  - { sql: "CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_t'" }
+  - { sql: "CREATE TEMP TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
+  - { sql: "CREATE UNIQUE INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_i'" }
+  - { sql: "CREATE INDEX CONCURRENTLY ecs_i ON ecs_d (v)", class: ddl.create-index, rule: concurrently, cleanup: [DROP INDEX ecs_i] }
+  - { sql: "CREATE OR REPLACE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
+  - { sql: "CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP MATERIALIZED VIEW ecs_v] }
+  - { sql: "CREATE SCHEMA ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s], effect: "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'ecs_s'" }
+  - { sql: "CREATE OR REPLACE FUNCTION ecs_f() RETURNS int LANGUAGE sql AS 'SELECT 1'", class: ddl.create-routine, rule: create-routine, cleanup: [DROP FUNCTION ecs_f] }
+  - { sql: "CREATE ROLE ecs_u", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_u], effect: "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'ecs_u'" }
+  - { sql: "CREATE SEQUENCE ecs_q", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q] }
+  - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
+  - { sql: "ALTER SYSTEM SET work_mem = '4MB'", class: admin.alter-system, rule: alter-system, cleanup: [ALTER SYSTEM RESET work_mem] }
+  - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
+  - { sql: "ALTER SEQUENCE ecs_q RESTART", class: ddl.alter, rule: alter, setup: [CREATE SEQUENCE ecs_q], cleanup: [DROP SEQUENCE ecs_q] }
+  - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM pg_class WHERE relname = 'ecs_t'" }
+  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v] }
+  - { sql: "TRUNCATE ecs_d", class: ddl.truncate, rule: truncate, effect: "SELECT 2 - COUNT(*) FROM ecs_d WHERE id IN (1, 2)" }
+  - { sql: "COMMENT ON TABLE ecs_d IS 'x'", class: ddl.comment-on, rule: comment }
+  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC] }
+  - { sql: "REFRESH MATERIALIZED VIEW ecs_v", class: ddl.refresh, rule: refresh, setup: [CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP MATERIALIZED VIEW ecs_v] }
+  # administration
+  - { sql: "VACUUM ecs_d", class: admin.maintenance, rule: vacuum }
+  - { sql: "REINDEX DATABASE dbspecs", class: admin.maintenance, rule: reindex-all, run: false }
+  - { sql: "ANALYZE ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "REINDEX TABLE ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "CHECKPOINT", class: admin.checkpoint, rule: checkpoint }
+  # unknown
+  - { sql: "FROBNICATE" }

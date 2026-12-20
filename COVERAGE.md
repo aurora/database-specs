@@ -2166,7 +2166,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | all |
 | medium | syntax | `query.search-extensions` | Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments) | manticore, sphinx |
 | medium | syntax | `syntax.grammar-coverage` | Grammar coverage per statement, engine and version (complete / partial - uses expression or tokens / absent) | all |
-| medium | syntax | `syntax.statement-classification` | Statement classification from the first tokens (dml.select, ddl.create-table, ...) and statement facts (returns rows, reads / writes, implicit commit, allowed in a transaction, changes the session) | all |
 | low | capability | `query.full-outer-join` | FULL / RIGHT OUTER JOIN | all |
 | low | capability | `query.lateral` | LATERAL / CROSS APPLY | all |
 | low | engine | `azure-sql` | Azure SQL Database / Managed Instance | - |

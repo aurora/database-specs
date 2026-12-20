@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .build import build
 from .runner import (Report, report_json, run_error_codes, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_completion, run_error_classes, run_errors, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
+                     run_completion, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -114,6 +114,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
             run_completion(specs, server, report, only)
             run_errors(specs, server, report, only)
             run_error_classes(specs, server, report, only)
+            run_statements(specs, server, report, only)
             for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions),
                               ("inventory", run_inventory), ("error-codes", run_error_codes),
                               ("protocol", run_protocol), ("ident", run_identification)):
@@ -517,6 +518,8 @@ kinds:
   split                       the statements (or T-SQL batches) of --sql / --file a client sends
   highlight                   the token class of every token of --sql / --file (README, "Highlighting")
   complete                    completion at the | in --sql: slots, qualifier, relations, replace range, signature
+  statement                   class and facts of each statement of --sql / --file (rows, writes, transaction,
+                              changes); without --sql the rules (README, "Statement classification")
   errors                      location and class rules for server errors; --param code= (message=): name and class;
                               with --sql and --param code=/message= (position=,
                               line=; --setting for the session's settings): the range of the statement the server's
@@ -537,6 +540,7 @@ examples:
   dbspecs show highlight -e mysql -v 8.4 --sql 'SELECT `a` FROM t -- c'
   dbspecs show errors -e postgresql -v 17 --sql 'SELECT 1 FORM t' --param code=42601 --param position=15
   dbspecs show errors -e mysql -v 8.4 --param code=1213
+  dbspecs show statement -e mysql -v 8.4 --sql 'CREATE TABLE t (a INT); SELECT 1'
 """
 
 
@@ -553,7 +557,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes; results are merged into the stored ones (README, Testing)")
+                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)

@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schemas/statements-test.schema.json
+id: manticore-statements
+description: Statements and the class statements/manticore.yaml gives them; where they run, the server shows the rule's facts.
+engines: [manticore]
+begin: { manticore: BEGIN }
+marker:
+  manticore: { clear: DELETE FROM ecs_m WHERE id = 1, write: "INSERT INTO ecs_m (id, a) VALUES (1, 1)", count: SELECT COUNT(*) FROM ecs_m WHERE id = 1 }
+setup:
+  manticore:
+    - CREATE TABLE ecs_m (a int)
+    - CREATE TABLE ecs_d (title text, v int)
+    - INSERT INTO ecs_d (id, title, v) VALUES (1, 'a', 1), (2, 'b', 2)
+cleanup:
+  manticore: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t]
+cases:
+  - { sql: "SELECT * FROM ecs_d WHERE MATCH('a')", class: dml.select, rule: select }
+  - { sql: "SHOW TABLES", class: admin.show, rule: show }
+  - { sql: "DESCRIBE ecs_d", class: admin.show, rule: show }
+  - { sql: "CALL KEYWORDS('a b', 'ecs_d')", class: dml.call, rule: call }
+  - { sql: "INSERT INTO ecs_m (id, a) VALUES (3, 3)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_m WHERE id = 3", cleanup: [DELETE FROM ecs_m WHERE id = 3] }
+  - { sql: "REPLACE INTO ecs_m (id, a) VALUES (4, 4)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_m WHERE id = 4", cleanup: [DELETE FROM ecs_m WHERE id = 4] }
+  - { sql: "INSERT INTO ecs_d (id, title, v) VALUES (3, 'c', 3)", class: dml.insert, rule: insert, transaction: false, notes: ["Inside the marker's transaction it fails: one table per transaction."] }
+  - { sql: "UPDATE ecs_d SET v = 9 WHERE id = 1", class: dml.update, rule: update, effect: "SELECT COUNT(*) FROM ecs_d WHERE v = 9", cleanup: ["UPDATE ecs_d SET v = 1 WHERE id = 1"] }
+  - { sql: "DELETE FROM ecs_m WHERE id = 7", class: dml.delete, rule: delete, setup: ["REPLACE INTO ecs_m (id, a) VALUES (7, 7)"], effect_gone: "SELECT COUNT(*) FROM ecs_m WHERE id = 7", cleanup: [DELETE FROM ecs_m WHERE id = 7] }
+  - { sql: "DELETE CLUSTER c1", class: admin.replication, rule: cluster, run: false }
+  - { sql: "SET autocommit = 1", class: session.set-variable, rule: set-autocommit }
+  - { sql: "SET profiling = 0", class: session.set-variable, rule: set }
+  - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
+  - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, run: false }
+  - { sql: "CREATE USER ecs_u IDENTIFIED BY 'x'", class: ddl.other, rule: ddl, run: false }
+  - { sql: "GRANT READ ON * TO ecs_u", class: dcl.grant, rule: grant, run: false }
+  - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
+  - { sql: "COMMIT", class: transactions.control, rule: transaction-control }
+  - { sql: "CREATE TABLE ecs_t (title text)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
+  - { sql: "ALTER TABLE ecs_d ADD COLUMN w int", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
+  - { sql: "TRUNCATE TABLE ecs_t", class: ddl.truncate, rule: truncate, setup: [CREATE TABLE ecs_t (title text)], cleanup: [DROP TABLE ecs_t] }
+  - { sql: "DROP TABLE ecs_t", class: ddl.other, rule: ddl, setup: [CREATE TABLE ecs_t (title text)], cleanup: [DROP TABLE ecs_t] }
+  - { sql: "FLUSH RAMCHUNK ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "OPTIMIZE TABLE ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "KILL 99999", class: admin.kill, rule: kill, run: false }
+  - { sql: "FROBNICATE" }

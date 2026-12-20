@@ -415,6 +415,22 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
                 **public(complete_marked(specs, engine, version, sql, marker), plain)}
     if kind in ("errors", "error"):
         return resolve_errors(specs, engine, version, sql, params or {}, settings or {})
+    if kind in ("statement", "statements"):
+        from .lexer import split, lexer_for
+        from .statements import classify, rules_for
+
+        if not (engine and version):
+            raise ShowError("statement needs --engine and --version")
+        if sql is None:
+            return {"kind": "statement", "engine": engine, "version": version, "rules": rules_for(specs, engine, version)}
+        out = []
+        for unit in split(lexer_for(specs, engine, version, settings or {}), sql):
+            text = sql[unit.start:unit.end]
+            got = classify(specs, engine, version, text, settings or {})
+            if got:
+                got = {**got, "start": len(sql[:unit.start + got["start"]].encode())}
+            out.append({"sql": text, "statement": got})
+        return {"kind": "statement", "engine": engine, "version": version, "offsets": "UTF-8 bytes", "units": out}
     if kind in ("tokens", "split", "highlight"):
         return resolve_lexing(specs, kind, engine, version, sql, settings or {})
     if kind == "profile":
@@ -476,6 +492,21 @@ def render_text(res: dict) -> str:
             out += [f"  {i.ljust(width)}  {t}" for i, t in items.items()]
         return "\n".join(out)
 
+    if k == "statement":
+        if "units" not in res:
+            for r in res["rules"]:
+                words = " | ".join(" ".join(e if isinstance(e, str) else "(" + "|".join(e) + ")" for e in m) for m in r["match"])
+                out.append(f"{r['id']:<24} {r['class']:<30} {words}")
+            return "\n".join(out)
+        for u in res["units"]:
+            st = u["statement"]
+            out.append(repr(u["sql"][:60]))
+            if not st:
+                out.append("  unknown statement")
+                continue
+            out.append(f"  class {st['class']} (rule {st['rule']}), rows {st['rows']}, writes {st['writes']}, "
+                       f"transaction {st['transaction']}" + (f", changes {', '.join(st['changes'])}" if st.get("changes") else ""))
+        return "\n".join(out)
     if k == "errors":
         if "error" in res:
             e = res["error"]

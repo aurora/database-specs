@@ -532,6 +532,7 @@ def validate(specs: Specs) -> list[str]:
     # server errors: location rules and the corpus that names each of them (README, "Server errors")
     errors += _check_errors(specs, check_engine)
     errors += _check_error_classes(specs, check_engine)
+    errors += _check_statements(specs, check_engine)
 
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)
@@ -685,6 +686,92 @@ def _check_error_classes(specs: Specs, check_engine) -> list[str]:
             if missing or (("code_prefixes" in r or "min_severity" in r) and not done):
                 errors.append(f"errors/{eid}.yaml: class rule {rid}: {missing or 'its codes'} provoked by no scenario of "
                               "tests/error-classes, and the rule names no sources")
+    return errors
+
+
+# leading keywords of the statement productions of an inventory: (item id regex, group 1 = the first keyword)
+STATEMENT_PRODUCTIONS = {
+    "mysql": r"^sql:[a-z_]*_stmt: ([A-Z][A-Z_]*)\b",
+    "mariadb": r"^sql:(?:[a-z_]*_stmt|keyword_verb_clause|verb_clause): ([A-Z][A-Z_]*)\b",
+    "postgresql": r"^[a-z_]+:[A-Za-z]*Stmt: ([A-Z][A-Z_]*)\b",
+    "sqlite": r"^[a-z_]+:cmd: ([A-Z][A-Z_]*)\b",
+}
+
+
+def _check_statements(specs: Specs, check_engine) -> list[str]:
+    """statements/<engine>.yaml: ids, match sequences, that every syntax spec with a grammar for the engine is a class,
+    that the inventory's statement keywords start some rule (or are listed in not_statements); tests/statements: the
+    cases classify as they say at every tested version, and every rule is named by a case."""
+    import re as _re
+
+    from . import inventory as inv_mod
+    from .statements import GAP, classify
+
+    errors: list[str] = []
+    docs = {}
+    for doc_id, doc in specs.docs.get("statements", {}).items():
+        path = specs.path("statements", doc_id)
+        rel = path.relative_to(specs.root)
+        check_engine(rel, doc["engine"])
+        if path.stem != doc["engine"] or doc_id != doc["engine"]:
+            errors.append(f"{rel}: must be statements/{doc['engine']}.yaml with id {doc['engine']}")
+        docs[doc["engine"]] = doc
+        seen = set()
+        for r in doc["rules"]:
+            if r["id"] in seen:
+                errors.append(f"{rel}: rule {r['id']} listed twice")
+            seen.add(r["id"])
+            for seq in r["match"]:
+                flat = [w for el in seq for w in (el if isinstance(el, list) else [el])]
+                if seq[0] == GAP or seq[-1] == GAP or any(seq[k] == GAP == seq[k + 1] for k in range(len(seq) - 1)):
+                    errors.append(f"{rel}: rule {r['id']}: {seq}: a gap stands between two words")
+                if any(w != GAP and w.isalpha() and w != w.upper() for w in flat):
+                    errors.append(f"{rel}: rule {r['id']}: {seq}: words are upper case")
+        classes = {r["class"] for r in doc["rules"]} | {p["id"] for p in doc.get("syntax_parts", [])}
+        for sid, syn in specs.docs["syntax"].items():
+            if doc["engine"] in syn.get("grammars", {}) and syn["id"] not in classes:
+                errors.append(f"{rel}: the syntax spec {syn['id']} has a {doc['engine']} grammar but is no class")
+        pattern = STATEMENT_PRODUCTIONS.get(doc["engine"])
+        if pattern:
+            firsts = {seq[0] if isinstance(seq[0], str) else w for r in doc["rules"] for seq in r["match"]
+                      for w in (seq[0] if isinstance(seq[0], list) else [seq[0]])}
+            firsts |= {n["word"] for n in doc.get("not_statements", [])}
+            words = set()
+            for inv in inv_mod.stored().get(doc["engine"], {}).values():
+                for it in inv.get("items", []):
+                    m = _re.match(pattern, it["id"])
+                    if m:
+                        words.add(m.group(1))
+            errors += [f"{rel}: the inventory has statements that start with {w}, but no rule does (or list it in not_statements)"
+                       for w in sorted(words - firsts)]
+    versions: dict[str, list[str]] = {}
+    for kw in specs.docs["keywords"].values():
+        versions.setdefault(kw["engine"], []).append(kw["version"])
+    named: dict[str, set[str]] = {}
+    for doc_id, test in specs.docs.get("statements-test", {}).items():
+        rel = specs.path("statements-test", doc_id).relative_to(specs.root)
+        for eid in test["engines"]:
+            check_engine(rel, eid)
+            if eid not in docs:
+                errors.append(f"{rel}: {eid} has no statements/{eid}.yaml")
+                continue
+            for case in test["cases"]:
+                rng = (case.get("engines") or {}).get(eid, {})
+                if case.get("engines") and eid not in case["engines"]:
+                    continue
+                if case.get("rule"):
+                    named.setdefault(eid, set()).add(case["rule"])
+                for v in versions.get(eid, []):
+                    if not in_range(v, rng):
+                        continue
+                    got = classify(specs, eid, v, case["sql"])
+                    if (got or {}).get("class") != case.get("class") or (got or {}).get("rule") != case.get("rule"):
+                        errors.append(f"{rel}: {case['sql']!r} at {eid} {v}: {(got or {}).get('class')} by "
+                                      f"{(got or {}).get('rule')}, expected {case.get('class')} by {case.get('rule')}")
+                        break
+    for eid, doc in sorted(docs.items()):
+        errors += [f"statements/{eid}.yaml: no case of tests/statements names the rule {r['id']}"
+                   for r in doc["rules"] if r["id"] not in named.get(eid, set())]
     return errors
 
 

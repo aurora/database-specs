@@ -25,6 +25,19 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-20 - format_version 5 (additive): statement classification
+
+- New top-level section `statements.<engine>` (`schemas/statements.schema.json`): `prefix` (what is skipped before the
+  main statement: `parenthesis`, `with`, `after_with`) and `rules`, each with `class` (the syntax spec id where one
+  exists), `match` (word sequences at the main statement's start; an element is a word, a list of alternatives or
+  `"*"`: up to 12 tokens, no opening parenthesis), `contains` / `not_contains` (words at parenthesis depth 0),
+  version range and the facts `rows` (yes / no / depends), `writes` (no / data / schema / depends), `transaction`
+  (transactional / non-transactional / implicit-commit / not-allowed / control / depends) and `changes`
+  (current-schema / settings / transaction). The first rule in range that matches wins; no rule: unknown statement.
+  Words are unquoted word tokens of the reference lexer compared in upper case (a system variable counts by its name).
+  New match features or fact values later are breaking.
+- `dist/fixtures.json` has `statements`: per case the statement, the expected class and rule, and the version range.
+
 ### 2026-12-20 - format_version 5 (breaking): error codes per meaning, severity in classes
 
 - `error_codes.<engine>.codes[]` has one entry per code and set of fields: a code the engine renamed or reassigned

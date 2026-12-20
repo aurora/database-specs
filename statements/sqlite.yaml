@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=../schemas/statements.schema.json
+# Statement classification of SQLite (README, "Statement classification"); checked by tests/statements/sqlite-statements.yaml.
+id: sqlite
+engine: sqlite
+prefix: { parenthesis: false, with: true }
+notes:
+  - "DDL is transactional. VACUUM refuses to run inside a transaction."
+rules:
+  - id: select
+    class: dml.select
+    match: [[SELECT], [VALUES]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  - id: explain
+    class: admin.explain
+    match: [[EXPLAIN]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  - id: insert-returning
+    class: dml.insert
+    match: [[INSERT], [REPLACE]]
+    contains: [RETURNING]
+    since: 3.35.0
+    rows: "yes"
+    writes: data
+    transaction: transactional
+  - id: insert
+    class: dml.insert
+    match: [[INSERT], [REPLACE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: update-returning
+    class: dml.update
+    match: [[UPDATE]]
+    contains: [RETURNING]
+    since: 3.35.0
+    rows: "yes"
+    writes: data
+    transaction: transactional
+  - id: update
+    class: dml.update
+    match: [[UPDATE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: delete-returning
+    class: dml.delete
+    match: [[DELETE]]
+    contains: [RETURNING]
+    since: 3.35.0
+    rows: "yes"
+    writes: data
+    transaction: transactional
+  - id: delete
+    class: dml.delete
+    match: [[DELETE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: read-uncommitted
+    class: transactions.isolation-levels
+    match: [[PRAGMA, READ_UNCOMMITTED], [PRAGMA, "*", ".", READ_UNCOMMITTED]]
+    rows: depends
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+  - id: pragma
+    class: session.set-variable
+    match: [[PRAGMA]]
+    rows: depends
+    writes: depends
+    transaction: depends
+    changes: [settings]
+    notes: ["A query pragma returns rows; some settings cannot change inside a transaction (journal_mode)."]
+  - id: rollback-to
+    class: transactions.savepoints
+    match: [[ROLLBACK, TO], [ROLLBACK, TRANSACTION, TO]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: savepoint
+    class: transactions.savepoints
+    match: [[SAVEPOINT], [RELEASE]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: transaction-control
+    class: transactions.control
+    match: [[BEGIN], [COMMIT], [END], [ROLLBACK]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: attach
+    class: ddl.create-schema
+    match: [[ATTACH], [DETACH]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [current-schema]
+    notes: ["Allowed inside a transaction (observed); ROLLBACK keeps the attachment."]
+  - id: create-table
+    class: ddl.create-table
+    match: [[CREATE, TABLE], [CREATE, [TEMP, TEMPORARY], TABLE], [CREATE, VIRTUAL, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-index
+    class: ddl.create-index
+    match: [[CREATE, INDEX], [CREATE, UNIQUE, INDEX]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-view
+    class: ddl.create-view
+    match: [[CREATE, VIEW], [CREATE, [TEMP, TEMPORARY], VIEW]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-trigger
+    class: ddl.create-routine
+    match: [[CREATE, TRIGGER], [CREATE, [TEMP, TEMPORARY], TRIGGER]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: alter-table
+    class: ddl.alter-table
+    match: [[ALTER, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop-table
+    class: ddl.drop-table
+    match: [[DROP, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop
+    class: ddl.drop
+    match: [[DROP]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: vacuum
+    class: admin.maintenance
+    match: [[VACUUM]]
+    rows: "no"
+    writes: "no"
+    transaction: not-allowed
+  - id: maintenance
+    class: admin.maintenance
+    match: [[ANALYZE], [REINDEX]]
+    rows: "no"
+    writes: "no"
+    transaction: transactional

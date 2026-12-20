@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/statements-test.schema.json
+id: sphinx-statements
+description: Statements and the class statements/sphinx.yaml gives them, on the fixture index probe_rt; where they run, the server shows the rule's facts.
+engines: [sphinx]
+begin: { sphinx: BEGIN }
+marker:
+  sphinx: { clear: DELETE FROM probe_rt WHERE id = 990, write: "INSERT INTO probe_rt (id, title) VALUES (990, 'm')", count: SELECT COUNT(*) FROM probe_rt WHERE id = 990 }
+cleanup:
+  sphinx: [DELETE FROM probe_rt WHERE id = 990, DELETE FROM probe_rt WHERE id = 991, DELETE FROM probe_rt WHERE id = 992]
+cases:
+  - { sql: "SELECT * FROM probe_rt", class: dml.select, rule: select }
+  - { sql: "SHOW TABLES", class: admin.show, rule: show }
+  - { sql: "DESCRIBE probe_rt", class: admin.show, rule: show }
+  - { sql: "CALL KEYWORDS('a b', 'probe_rt')", class: dml.call, rule: call }
+  - { sql: "INSERT INTO probe_rt (id, title) VALUES (991, 'x')", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM probe_rt WHERE id = 991", cleanup: [DELETE FROM probe_rt WHERE id = 991] }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE id = 992", class: dml.update, rule: update, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], cleanup: [DELETE FROM probe_rt WHERE id = 992], transaction: false }
+  - { sql: "DELETE FROM probe_rt WHERE id = 992", class: dml.delete, rule: delete, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], effect_gone: "SELECT COUNT(*) FROM probe_rt WHERE id = 992", cleanup: [DELETE FROM probe_rt WHERE id = 992] }
+  - { sql: "SET profiling = 0", class: session.set-variable, rule: set, run: false }
+  - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
+  - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
+  - { sql: "COMMIT", class: transactions.control, rule: transaction-control }
+  - { sql: "TRUNCATE RTINDEX probe_rt", class: ddl.other, rule: ddl, run: false }
+  - { sql: "CREATE TABLE ecs_t (id bigint, title field)", class: ddl.create-table, rule: create-table, run: false, engines: { sphinx: { since: "3" } } }
+  - { sql: "ALTER TABLE probe_rt ADD COLUMN w uint", class: ddl.alter-table, rule: alter-table, run: false }
+  - { sql: "FLUSH RTINDEX probe_rt", class: admin.maintenance, rule: maintenance }
+  - { sql: "FROBNICATE" }

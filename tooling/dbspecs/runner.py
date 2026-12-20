@@ -701,6 +701,110 @@ def run_error_classes(specs: Specs, server: Server, report: Report, only: list[s
                           "; ".join(problems), texts=texts or None))
 
 
+def run_statements(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Statement classification tests (tests/statements): each statement gets the expected class and rule, and where it
+    runs, the server shows the rule's facts: a result set or none (`rows`), and inside a transaction (the file's
+    `begin`) with a marker row written before it, after ROLLBACK the marker is gone (transactional,
+    non-transactional) or kept (implicit-commit), or the statement fails (not-allowed); `effect` counts what the
+    statement made, which a transactional statement's ROLLBACK undoes (README, "Statement classification")."""
+    from .errors import case_applies
+    from .statements import classify
+
+    for test_id, test in sorted(specs.docs.get("statements-test", {}).items()):
+        if not selected(only, "statements", test_id) or server.engine not in test["engines"]:
+            continue
+        problems = []
+        begin = test.get("begin", {}).get(server.engine)
+        marker = test.get("marker", {}).get(server.engine)
+        _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        try:
+            with server.connect() as conn:
+                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+            for case in test["cases"]:
+                if not case_applies(case, server.engine, server.version):
+                    continue
+                sql = case["sql"]
+                got = classify(specs, server.engine, server.version, sql)
+                if (got or {}).get("class") != case.get("class") or (got or {}).get("rule") != case.get("rule"):
+                    problems.append(f"{sql!r}: classified {(got or {}).get('class')} by {(got or {}).get('rule')}, "
+                                    f"expected {case.get('class')} by {case.get('rule')}")
+                    continue
+                if not got or not case.get("run", True):
+                    continue
+                try:
+                    problems += [f"{sql!r}: {p}" for p in _statement_facts(server, case, got, begin, marker)]
+                except Exception as exc:  # noqa: BLE001 - setup, marker or effect query
+                    problems.append(f"{sql!r}: {type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        finally:
+            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+        report.add(Result(server.target["id"], server.version, "statements", test_id, "fail" if problems else "pass",
+                          "; ".join(problems)))
+
+
+def _statement_facts(server: Server, case: dict, got: dict, begin: str | None, marker: dict | None) -> list[str]:
+    problems = []
+    tx = got.get("transaction")
+    wrap = begin and marker and tx in ("transactional", "non-transactional", "implicit-commit", "not-allowed") \
+        and case.get("transaction", True)
+    with server.connect() as conn:
+        try:
+            if case.get("setup"):
+                _exec_all(conn, case["setup"])
+            if wrap:
+                _exec_all(conn, [marker["clear"], begin, marker["write"]])
+            error = None
+            sets = None
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(case["sql"])
+                    sets = cur.description is not None
+                    if sets:
+                        cur.fetchall()
+            except Exception as exc:  # noqa: BLE001 - compared with the facts below
+                error = f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"
+            if tx == "not-allowed" and wrap:
+                if error is None:
+                    problems.append("ran inside a transaction, expected an error (not-allowed)")
+            elif error:
+                problems.append(f"failed: {error}")
+            elif got.get("rows") in ("yes", "no") and sets != (got["rows"] == "yes"):
+                problems.append(f"result set {sets}, expected rows: {got['rows']}")
+            if wrap:
+                try:
+                    _exec_all(conn, ["ROLLBACK"])
+                except Exception:  # noqa: BLE001 - no transaction open any more
+                    pass
+                with server.connect() as other, other.cursor() as cur:  # the session may hold table locks
+                    cur.execute(marker["count"])
+                    kept = int(cur.fetchone()[0])
+                    n = None
+                    if case.get("effect") and error is None:
+                        cur.execute(case["effect"])
+                        n = int(cur.fetchone()[0])
+                    elif case.get("effect_gone") and error is None:  # what it removed: back after ROLLBACK
+                        cur.execute(case["effect_gone"])
+                        n = 0 if int(cur.fetchone()[0]) else 1
+                if tx == "implicit-commit" and kept != 1:
+                    problems.append("the marker written before it was rolled back: no implicit commit")
+                if tx in ("transactional", "non-transactional") and kept != 0 and error is None:
+                    problems.append("the marker written before it survived ROLLBACK: an implicit commit")
+                if n is not None:
+                    if tx == "transactional" and n != 0:
+                        problems.append("its effect survived ROLLBACK, expected transactional")
+                    if tx in ("non-transactional", "implicit-commit") and n == 0:
+                        problems.append(f"its effect was rolled back, expected {tx}")
+        finally:
+            if case.get("cleanup"):
+                for stmt in case["cleanup"]:
+                    try:
+                        _exec_all(conn, [stmt])
+                    except Exception:  # noqa: BLE001
+                        pass
+    return problems
+
+
 def _prepare(conn, engine: str, text: str, lexer):
     """Prepare a statement with placeholders without running it (highlight tests, run: prepare)."""
     with conn.cursor() as cur:

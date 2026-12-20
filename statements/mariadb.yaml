@@ -1,0 +1,380 @@
+# yaml-language-server: $schema=../schemas/statements.schema.json
+# Statement classification of MariaDB (README, "Statement classification"); checked by tests/statements/mariadb-statements.yaml.
+id: mariadb
+engine: mariadb
+prefix: { parenthesis: true, with: true }
+notes:
+  - "Statements that cause an implicit commit also commit before they run, so a failing one still ends the open transaction."
+syntax_parts:
+  - { id: ddl.comment-on, reason: "No COMMENT ON: the grammar describes the comment clauses of ALTER statements (class ddl.alter-table / ddl.alter)." }
+  - { id: query.fulltext-select, reason: "MATCH ... AGAINST inside SELECT (class dml.select)." }
+not_statements:
+  - { word: CASE, reason: "CASE statement: stored programs only (CASE at the start of a query is no statement)." }
+  - { word: OPEN, reason: "OPEN cursor: stored programs only." }
+  - { word: CLOSE, reason: "CLOSE cursor: stored programs only." }
+rules:
+  # --- queries -------------------------------------------------------------------------------------------------------
+  - id: select-into
+    class: dml.select
+    match: [[SELECT]]
+    contains: [INTO]
+    rows: "no"
+    writes: "no"
+    transaction: transactional
+    notes: ["SELECT ... INTO @var / OUTFILE / DUMPFILE returns no result set."]
+  - id: select
+    class: dml.select
+    match: [[SELECT], [VALUES]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  - id: analyze-statement
+    class: admin.explain
+    match: [[ANALYZE, [SELECT, INSERT, REPLACE, UPDATE, DELETE, FORMAT]]]
+    rows: "yes"
+    writes: depends
+    transaction: transactional
+    notes: ["ANALYZE runs the statement and returns its plan with the execution counts; ANALYZE UPDATE / DELETE write."]
+  - id: explain
+    class: admin.explain
+    match: [[EXPLAIN], [DESCRIBE], [DESC]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+    notes: ["DESCRIBE / DESC t describes a table; EXPLAIN ANALYZE runs the statement."]
+  - id: show
+    class: admin.show
+    match: [[SHOW]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  - id: help
+    class: admin.help
+    match: [[HELP]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  # --- data ----------------------------------------------------------------------------------------------------------
+  - id: insert-returning
+    class: dml.insert
+    match: [[INSERT], [REPLACE]]
+    contains: [RETURNING]
+    since: "10.5"
+    rows: "yes"
+    writes: data
+    transaction: transactional
+  - id: insert
+    class: dml.insert
+    match: [[INSERT], [REPLACE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: update
+    class: dml.update
+    match: [[UPDATE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: delete-returning
+    class: dml.delete
+    match: [[DELETE]]
+    contains: [RETURNING]
+    rows: "yes"
+    writes: data
+    transaction: transactional
+  - id: delete
+    class: dml.delete
+    match: [[DELETE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: load-data
+    class: dml.load-data
+    match: [[LOAD, DATA], [LOAD, XML]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: call
+    class: dml.call
+    match: [[CALL]]
+    rows: depends
+    writes: depends
+    transaction: depends
+    notes: ["What the procedure does: its result sets, writes and transaction statements."]
+  - id: do
+    class: dml.do
+    match: [[DO]]
+    rows: "no"
+    writes: "no"
+    transaction: transactional
+  - id: handler
+    class: dml.handler
+    match: [[HANDLER]]
+    rows: depends
+    writes: "no"
+    transaction: non-transactional
+    notes: ["HANDLER ... READ returns rows; OPEN / CLOSE do not."]
+  - id: execute
+    class: session.execute
+    match: [[EXECUTE]]
+    notes: ["Also EXECUTE IMMEDIATE."]
+    rows: depends
+    writes: depends
+    transaction: depends
+  # --- session -------------------------------------------------------------------------------------------------------
+  - id: use
+    class: session.use
+    match: [[USE]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [current-schema]
+  - id: set-transaction
+    class: transactions.isolation-levels
+    match: [[SET, TRANSACTION], [SET, [SESSION, LOCAL, GLOBAL], TRANSACTION]]
+    rows: "no"
+    writes: "no"
+    transaction: not-allowed
+    changes: [settings]
+    notes: ["Without SESSION / GLOBAL it sets the characteristics of the next transaction, which fails while one is open (1568)."]
+  - id: set-password
+    class: dcl.user
+    match: [[SET, PASSWORD]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: set-default-role
+    class: dcl.user
+    match: [[SET, DEFAULT, ROLE]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: set-autocommit
+    class: session.set-variable
+    match: [[SET, "*", AUTOCOMMIT]]
+    rows: "no"
+    writes: "no"
+    transaction: depends
+    changes: [settings]
+    notes: ["SET autocommit = 1 commits the open transaction; = 0 does not."]
+  - id: set
+    class: session.set-variable
+    match: [[SET]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["Also SET NAMES, SET CHARACTER SET, SET ROLE, SET RESOURCE GROUP and user variables."]
+  - id: prepare
+    class: session.prepare
+    match: [[PREPARE], [DEALLOCATE], [DROP, PREPARE]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+  - id: get-diagnostics
+    class: session.diagnostics
+    match: [[GET, DIAGNOSTICS], [GET, "*", DIAGNOSTICS]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+  - id: signal
+    class: session.signal
+    match: [[SIGNAL], [RESIGNAL]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Raises an error (RESIGNAL only inside a handler)."]
+  # --- transactions --------------------------------------------------------------------------------------------------
+  - id: rollback-to
+    class: transactions.savepoints
+    match: [[ROLLBACK, TO], [ROLLBACK, WORK, TO]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: savepoint
+    class: transactions.savepoints
+    match: [[SAVEPOINT], [RELEASE, SAVEPOINT]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: transaction-control
+    class: transactions.control
+    match: [[BEGIN], [START, TRANSACTION], [COMMIT], [ROLLBACK]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+    notes: ["BEGIN / START TRANSACTION inside an open transaction commit it first."]
+  - id: xa
+    class: transactions.xa
+    match: [[XA]]
+    rows: depends
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+    notes: ["XA RECOVER returns rows."]
+  - id: lock-tables
+    class: session.lock-tables
+    match: [[LOCK, [TABLES, TABLE]]]
+    rows: "no"
+    writes: "no"
+    transaction: implicit-commit
+  - id: unlock-tables
+    class: session.lock-tables
+    match: [[UNLOCK, [TABLES, TABLE]]]
+    rows: "no"
+    writes: "no"
+    transaction: depends
+    notes: ["Commits the open transaction only when tables were locked with LOCK TABLES."]
+  - id: backup
+    class: admin.backup
+    match: [[BACKUP, [STAGE, LOCK]], [BACKUP, UNLOCK]]
+    rows: "no"
+    writes: "no"
+    transaction: implicit-commit
+    notes: ["BACKUP STAGE / BACKUP LOCK (10.4)."]
+  # --- schema --------------------------------------------------------------------------------------------------------
+  - id: create-temporary-table
+    class: ddl.create-table
+    match: [[CREATE, TEMPORARY, TABLE], [CREATE, OR, REPLACE, TEMPORARY, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+    notes: ["No implicit commit; ROLLBACK does not drop it."]
+  - id: create-table
+    class: ddl.create-table
+    match: [[CREATE, TABLE], [CREATE, OR, REPLACE, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-index
+    class: ddl.create-index
+    match: [[CREATE, "*", INDEX]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-view
+    class: ddl.create-view
+    match: [[CREATE, "*", VIEW]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-schema
+    class: ddl.create-schema
+    match: [[CREATE, [DATABASE, SCHEMA]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-routine
+    class: ddl.create-routine
+    match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER, EVENT]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: account
+    class: dcl.user
+    match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [RENAME, USER]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create
+    class: ddl.create
+    match: [[CREATE]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["Other objects: tablespaces, servers, spatial reference systems, resource groups, ..."]
+  - id: alter-table
+    class: ddl.alter-table
+    match: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, OFFLINE, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: alter
+    class: ddl.alter
+    match: [[ALTER]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: drop-temporary-table
+    class: ddl.drop-table
+    match: [[DROP, TEMPORARY, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+  - id: drop-table
+    class: ddl.drop-table
+    match: [[DROP, [TABLE, TABLES]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: drop
+    class: ddl.drop
+    match: [[DROP]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: rename-table
+    class: ddl.rename-table
+    match: [[RENAME, [TABLE, TABLES]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: truncate
+    class: ddl.truncate
+    match: [[TRUNCATE]]
+    rows: "no"
+    writes: data
+    transaction: implicit-commit
+  - id: grant
+    class: dcl.grant
+    match: [[GRANT], [REVOKE]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  # --- administration ------------------------------------------------------------------------------------------------
+  - id: maintenance
+    class: admin.maintenance
+    match: [[ANALYZE], [OPTIMIZE], [REPAIR], [CHECK, [TABLE, TABLES]]]
+    rows: "yes"
+    writes: "no"
+    transaction: implicit-commit
+  - id: checksum
+    class: admin.maintenance
+    match: [[CHECKSUM]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  - id: cache
+    class: admin.cache
+    match: [[FLUSH], [RESET], [CACHE, INDEX], [LOAD, INDEX]]
+    rows: depends
+    writes: "no"
+    transaction: implicit-commit
+    notes: ["CACHE INDEX and LOAD INDEX return rows."]
+  - id: kill
+    class: admin.kill
+    match: [[KILL]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+  - id: plugin
+    class: admin.plugin
+    match: [[INSTALL], [UNINSTALL]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: replication
+    class: admin.replication
+    match: [[[START, STOP], "*", [REPLICA, SLAVE]], [[START, STOP], ALL, [REPLICAS, SLAVES]], [CHANGE, "*", MASTER], [PURGE], [BINLOG]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: server
+    class: admin.server
+    match: [[SHUTDOWN]]
+    rows: "no"
+    writes: schema
+    transaction: depends

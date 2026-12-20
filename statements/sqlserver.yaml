@@ -1,0 +1,282 @@
+# yaml-language-server: $schema=../schemas/statements.schema.json
+# Statement classification of SQL Server (README, "Statement classification"); checked by tests/statements/sqlserver-statements.yaml.
+id: sqlserver
+engine: sqlserver
+prefix: { parenthesis: true, with: true }
+notes:
+  - "A unit is one statement of a batch. DDL is transactional: ROLLBACK undoes CREATE / ALTER / DROP, TRUNCATE, GRANT. Statements on databases, backups and server configuration refuse to run inside a user transaction (226, 574) - those are not-allowed."
+  - "There is no inventory grammar for SQL Server, so the rules come from the T-SQL statement reference."
+syntax_parts:
+  - { id: ddl.comment-on, reason: "Comments are extended properties set by EXEC sp_addextendedproperty (class dml.call)." }
+rules:
+  # --- queries -------------------------------------------------------------------------------------------------------
+  - id: select-into
+    class: dml.select
+    match: [[SELECT]]
+    contains: [INTO]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["SELECT ... INTO creates a table."]
+  - id: select
+    class: dml.select
+    match: [[SELECT]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+  # --- data ----------------------------------------------------------------------------------------------------------
+  - id: insert-output
+    class: dml.insert
+    match: [[INSERT]]
+    contains: [OUTPUT]
+    rows: depends
+    writes: data
+    transaction: transactional
+    notes: ["OUTPUT returns rows unless it has INTO."]
+  - id: insert
+    class: dml.insert
+    match: [[INSERT]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: update-statistics
+    class: admin.maintenance
+    match: [[UPDATE, STATISTICS]]
+    rows: "no"
+    writes: "no"
+    transaction: transactional
+  - id: update-output
+    class: dml.update
+    match: [[UPDATE]]
+    contains: [OUTPUT]
+    rows: depends
+    writes: data
+    transaction: transactional
+  - id: update
+    class: dml.update
+    match: [[UPDATE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: delete-output
+    class: dml.delete
+    match: [[DELETE]]
+    contains: [OUTPUT]
+    rows: depends
+    writes: data
+    transaction: transactional
+  - id: delete
+    class: dml.delete
+    match: [[DELETE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: merge-output
+    class: dml.merge
+    match: [[MERGE]]
+    contains: [OUTPUT]
+    rows: depends
+    writes: data
+    transaction: transactional
+  - id: merge
+    class: dml.merge
+    match: [[MERGE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: bulk-insert
+    class: dml.load-data
+    match: [[BULK, INSERT]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: execute
+    class: dml.call
+    match: [[[EXEC, EXECUTE]]]
+    rows: depends
+    writes: depends
+    transaction: depends
+    notes: ["A procedure or a dynamic string: its result sets, writes and transaction statements."]
+  # --- session -------------------------------------------------------------------------------------------------------
+  - id: use
+    class: session.use
+    match: [[USE]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [current-schema]
+    notes: ["Changes the current database."]
+  - id: set-transaction
+    class: transactions.isolation-levels
+    match: [[SET, TRANSACTION, ISOLATION]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+  - id: set
+    class: session.set-variable
+    match: [[SET]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["SET options (NOCOUNT, XACT_ABORT, IMPLICIT_TRANSACTIONS, ...) and SET @variable."]
+  - id: declare
+    class: session.declare
+    match: [[DECLARE]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Variables and cursors of the batch."]
+  - id: cursor
+    class: session.cursor
+    match: [[OPEN], [CLOSE], [FETCH], [DEALLOCATE]]
+    rows: depends
+    writes: "no"
+    transaction: non-transactional
+  - id: message
+    class: session.signal
+    match: [[PRINT], [RAISERROR], [THROW]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["PRINT sends an informational message; RAISERROR / THROW raise an error."]
+  - id: waitfor
+    class: session.waitfor
+    match: [[WAITFOR]]
+    rows: depends
+    writes: "no"
+    transaction: non-transactional
+  # --- transactions --------------------------------------------------------------------------------------------------
+  - id: save
+    class: transactions.savepoints
+    match: [[SAVE, [TRAN, TRANSACTION]]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: transaction-control
+    class: transactions.control
+    match: [[BEGIN, [TRAN, TRANSACTION, DISTRIBUTED]], [COMMIT], [ROLLBACK]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+    notes: ["ROLLBACK TRAN name rolls back to a savepoint when name is one (SAVE TRAN), else the outermost transaction; the words alone do not tell."]
+  - id: control-flow
+    class: procedural.control-flow
+    match: [[IF], [WHILE], [BEGIN, [TRY, CATCH]], [BEGIN], [GOTO], [RETURN], [BREAK], [CONTINUE]]
+    rows: depends
+    writes: depends
+    transaction: depends
+    notes: ["A block or control-of-flow statement: what its statements do."]
+  # --- schema --------------------------------------------------------------------------------------------------------
+  - id: database
+    class: ddl.database
+    match: [[[CREATE, ALTER, DROP], DATABASE], [BACKUP], [RESTORE], [RECONFIGURE], [CREATE, FULLTEXT, CATALOG], [ALTER, FULLTEXT, CATALOG], [DROP, FULLTEXT, CATALOG]]
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+  - id: create-table
+    class: ddl.create-table
+    match: [[CREATE, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-index
+    class: ddl.create-index
+    match: [[CREATE, "*", INDEX]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-view
+    class: ddl.create-view
+    match: [[[CREATE, ALTER], VIEW], [CREATE, OR, ALTER, VIEW]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-schema
+    class: ddl.create-schema
+    match: [[CREATE, SCHEMA]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-routine
+    class: ddl.create-routine
+    match: [[[CREATE, ALTER], [PROCEDURE, PROC, FUNCTION, TRIGGER]], [CREATE, OR, ALTER, [PROCEDURE, PROC, FUNCTION, TRIGGER]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: account
+    class: dcl.user
+    match: [[[CREATE, ALTER, DROP], [USER, ROLE, LOGIN]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create
+    class: ddl.create
+    match: [[CREATE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: alter-table
+    class: ddl.alter-table
+    match: [[ALTER, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: alter
+    class: ddl.alter
+    match: [[ALTER]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop-table
+    class: ddl.drop-table
+    match: [[DROP, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop
+    class: ddl.drop
+    match: [[DROP]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: truncate
+    class: ddl.truncate
+    match: [[TRUNCATE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: grant
+    class: dcl.grant
+    match: [[GRANT], [REVOKE], [DENY]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  # --- administration ------------------------------------------------------------------------------------------------
+  - id: dbcc
+    class: admin.maintenance
+    match: [[DBCC]]
+    rows: depends
+    writes: "no"
+    transaction: depends
+  - id: checkpoint
+    class: admin.checkpoint
+    match: [[CHECKPOINT]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+  - id: kill
+    class: admin.kill
+    match: [[KILL]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+  - id: shutdown
+    class: admin.server
+    match: [[SHUTDOWN]]
+    rows: "no"
+    writes: "no"
+    transaction: depends

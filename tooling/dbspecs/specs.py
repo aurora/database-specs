@@ -34,6 +34,8 @@ KINDS = {
     "errors": "errors",
     "tests/errors": "errors-test",
     "tests/error-classes": "error-classes-test",
+    "statements": "statements",
+    "tests/statements": "statements-test",
     "context": "context",
 }
 

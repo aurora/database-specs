@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://db-specs.invalid/schemas/statements.schema.json",
+  "title": "Statement classification of an engine",
+  "description": "Rules that give a statement a class from its first words, with the facts a client needs (README, 'Statement classification'). The prefix is skipped to the main statement; the first rule in range whose `match` fits there and whose `contains` / `not_contains` hold gives the answer; no rule: an unknown statement.",
+  "type": "object",
+  "required": ["id", "engine", "rules"],
+  "additionalProperties": false,
+  "$defs": {
+    "element": {
+      "oneOf": [
+        { "type": "string", "description": "An unquoted word (upper case), a punctuation character, or \"*\": up to 12 tokens (no opening parenthesis) up to the next element." },
+        { "type": "array", "minItems": 2, "items": { "type": "string" }, "description": "Alternative words." }
+      ]
+    }
+  },
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/engineId" },
+    "engine": { "$ref": "common.schema.json#/$defs/engineId" },
+    "notes": { "$ref": "common.schema.json#/$defs/notes" },
+    "prefix": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What comes before the main statement's first word.",
+      "properties": {
+        "parenthesis": { "type": "boolean", "description": "Opening parentheses (a parenthesized query)." },
+        "with": { "type": "boolean", "description": "A WITH clause: WITH [RECURSIVE] name [(columns)] AS [[NOT] MATERIALIZED] (...) [, ...]." },
+        "after_with": { "type": "array", "items": { "type": "string" }, "description": "PostgreSQL: words that end a SEARCH / CYCLE clause of a CTE (the main statement's first words)." }
+      }
+    },
+    "syntax_parts": {
+      "type": "array",
+      "description": "Syntax specs with a grammar for the engine that are no statement class: they describe part of another statement or an embedded language.",
+      "items": { "type": "object", "required": ["id", "reason"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "reason": { "type": "string" } } }
+    },
+    "not_statements": {
+      "type": "array",
+      "description": "Leading words of statement productions in the inventory that are no statement a client sends on its own (inside stored programs only), with the reason.",
+      "items": { "type": "object", "required": ["word", "reason"], "additionalProperties": false, "properties": { "word": { "type": "string" }, "reason": { "type": "string" } } }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "class", "match", "rows", "writes", "transaction"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "class": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9-]+$", "description": "The syntax spec id where one exists (dml.select), else an id of the same form (ddl.drop-table)." },
+          "match": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/element" } }, "description": "Word sequences at the main statement's start; any one fits." },
+          "contains": { "type": "array", "items": { "type": "string" }, "description": "One of these words must occur at parenthesis depth 0 of the statement." },
+          "not_contains": { "type": "array", "items": { "type": "string" }, "description": "None of these words may occur at parenthesis depth 0." },
+          "rows": { "enum": ["yes", "no", "depends"], "description": "Whether it returns a result set (depends: on its arguments or the called routine)." },
+          "writes": { "enum": ["no", "data", "schema", "depends"], "description": "What it changes in the database: nothing, data (rows, sequences), the schema (objects, privileges, settings stored by the server)." },
+          "transaction": {
+            "enum": ["transactional", "non-transactional", "implicit-commit", "not-allowed", "control", "depends"],
+            "description": "Inside an open transaction: transactional - runs in it, ROLLBACK undoes it; non-transactional - runs, ROLLBACK does not undo it, the transaction stays open; implicit-commit - commits the open transaction first (and is not undone); not-allowed - fails inside a transaction block; control - begins, ends or marks a transaction."
+          },
+          "changes": { "type": "array", "items": { "enum": ["current-schema", "settings", "transaction"] }, "description": "Session state it changes besides data: the current schema / database, session settings, the transaction state (control statements)." },
+          "since": { "$ref": "common.schema.json#/$defs/version" },
+          "until": { "$ref": "common.schema.json#/$defs/version" },
+          "notes": { "$ref": "common.schema.json#/$defs/notes" },
+          "sources": { "$ref": "common.schema.json#/$defs/sources" }
+        }
+      }
+    }
+  }
+}

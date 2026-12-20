@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../schemas/statements-test.schema.json
+id: sqlite-statements
+description: Statements and the class statements/sqlite.yaml gives them; where they run, the library shows the rule's facts.
+engines: [sqlite]
+begin: { sqlite: BEGIN }
+marker:
+  sqlite: { clear: DELETE FROM ecs_m, write: INSERT INTO ecs_m VALUES (1), count: SELECT COUNT(*) FROM ecs_m }
+setup:
+  sqlite:
+    - CREATE TABLE ecs_m (a INT)
+    - CREATE TABLE ecs_d (id INT PRIMARY KEY, v INT)
+    - INSERT INTO ecs_d VALUES (1, 1), (2, 2)
+cleanup:
+  sqlite: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t, DROP VIEW ecs_v]
+cases:
+  - { sql: "SELECT * FROM ecs_d", class: dml.select, rule: select }
+  - { sql: "WITH RECURSIVE c (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3) SELECT * FROM c", class: dml.select, rule: select }
+  - { sql: "WITH c AS MATERIALIZED (SELECT 1 AS x) SELECT x FROM c", class: dml.select, rule: select, engines: { sqlite: { since: 3.35.0 } } }
+  - { sql: "VALUES (1, 2)", class: dml.select, rule: select }
+  - { sql: "EXPLAIN QUERY PLAN SELECT 1", class: admin.explain, rule: explain }
+  - { sql: "INSERT INTO ecs_d VALUES (3, 3)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 3" }
+  - { sql: "INSERT INTO ecs_d VALUES (4, 4) RETURNING id", class: dml.insert, rule: insert-returning, engines: { sqlite: { since: 3.35.0 } } }
+  - { sql: "WITH c AS (SELECT 5 AS x) INSERT INTO ecs_d SELECT x, x FROM c", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 5" }
+  - { sql: "REPLACE INTO ecs_d VALUES (1, 1)", class: dml.insert, rule: insert }
+  - { sql: "UPDATE ecs_d SET v = 8 WHERE id = 1", class: dml.update, rule: update, effect: "SELECT COUNT(*) FROM ecs_d WHERE v = 8" }
+  - { sql: "UPDATE ecs_d SET v = 7 WHERE id = 1 RETURNING v", class: dml.update, rule: update-returning, engines: { sqlite: { since: 3.35.0 } } }
+  - { sql: "DELETE FROM ecs_d WHERE id = 2", class: dml.delete, rule: delete, effect: "SELECT 1 - COUNT(*) FROM ecs_d WHERE id = 2" }
+  - { sql: "DELETE FROM ecs_d WHERE id = 2 RETURNING *", class: dml.delete, rule: delete-returning, engines: { sqlite: { since: 3.35.0 } } }
+  - { sql: "PRAGMA table_info(ecs_d)", class: session.set-variable, rule: pragma }
+  - { sql: "PRAGMA read_uncommitted = 1", class: transactions.isolation-levels, rule: read-uncommitted }
+  - { sql: "BEGIN IMMEDIATE", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
+  - { sql: "COMMIT", class: transactions.control, rule: transaction-control, run: false }
+  - { sql: "END TRANSACTION", class: transactions.control, rule: transaction-control, run: false }
+  - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, cleanup: [RELEASE s1] }
+  - { sql: "RELEASE SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, run: false }
+  - { sql: "ROLLBACK TO s1", class: transactions.savepoints, rule: rollback-to, run: false }
+  - { sql: "ATTACH DATABASE ':memory:' AS ecs_a", class: ddl.create-schema, rule: attach, cleanup: [DETACH DATABASE ecs_a] }
+  - { sql: "DETACH DATABASE ecs_a", class: ddl.create-schema, rule: attach, setup: ["ATTACH DATABASE ':memory:' AS ecs_a"], cleanup: [DETACH DATABASE ecs_a] }
+  - { sql: "CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_t'" }
+  - { sql: "CREATE TEMP TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
+  - { sql: "CREATE UNIQUE INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_i'" }
+  - { sql: "CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
+  - { sql: "CREATE TRIGGER ecs_tr AFTER INSERT ON ecs_d BEGIN SELECT 1; END", class: ddl.create-routine, rule: create-trigger, cleanup: [DROP TRIGGER ecs_tr] }
+  - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, effect: "SELECT COUNT(*) FROM pragma_table_info('ecs_d') WHERE name = 'w'", cleanup: [ALTER TABLE ecs_d DROP COLUMN w], engines: { sqlite: { since: 3.35.0 } } }
+  - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM sqlite_master WHERE name = 'ecs_t'" }
+  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v] }
+  - { sql: "VACUUM", class: admin.maintenance, rule: vacuum }
+  - { sql: "ANALYZE", class: admin.maintenance, rule: maintenance }
+  - { sql: "REINDEX ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "FROBNICATE" }

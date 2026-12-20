@@ -164,3 +164,29 @@ client needs and that can be checked on the servers, so they fit the project's r
 - Sphinx 3 publishes no sources, so it has classes but no error list.
 - For libdbspec: `classify(profile, code, message)` needs the message only for the pattern rules; the answer is the
   class, retry, and from the list name, SQLSTATE, severity and whether the code is the client library's.
+
+**Classification (2026-12-20, `syntax.statement-classification`):** `statements/<engine>.yaml` (README, "Statement
+classification"); reference `tooling/dbspecs/statements.py`.
+
+- Differences from the proposed shape:
+  - One file per engine, not per dialect: the facts (implicit commit, what fails in a transaction) belong to the
+    engine.
+  - Rules carry the facts, not classes: one class can have rules with different facts (MySQL `CREATE TEMPORARY TABLE`
+    vs `CREATE TABLE`, `SELECT ... INTO`, `... RETURNING`). The match is word sequences with alternatives and a bounded
+    gap, plus `contains` / `not_contains` words at depth 0.
+  - `transaction` is one fact with six values instead of `implicit_commit` and `transactional`; `writes` says data or
+    schema. No `when` conditions were needed: the settings that matter (MySQL `autocommit`) are `depends` with a note.
+- Observations (every target):
+  - MySQL / MariaDB: `SET TRANSACTION` fails while a transaction is open (not-allowed); `CHECK TABLE` commits,
+    `CHECKSUM TABLE` does not; `LOCK TABLES` commits.
+  - PostgreSQL: `SET TRANSACTION` works only before the transaction's first query (control); `SET` is rolled back;
+    `DISCARD ALL`, `VACUUM`, `CREATE INDEX CONCURRENTLY`, `CREATE DATABASE` and `ALTER SYSTEM` refuse a transaction block.
+  - SQL Server: DDL is rolled back; `CREATE DATABASE` refuses a transaction.
+  - SQLite: `ATTACH` / `DETACH` work inside a transaction and survive ROLLBACK; `VACUUM` refuses one.
+  - Manticore: a transaction holds one table, a statement on another table fails inside it; `TRUNCATE TABLE` and
+    `SET autocommit = 1` commit it.
+- Completeness: the inventory's statement productions (MySQL / MariaDB `*_stmt`, PostgreSQL `*Stmt`, SQLite `cmd`)
+  must start with a word some rule starts with; SQL Server, Manticore and Sphinx have no such productions.
+- For libdbspec: `classify(profile, statement)` returns class, rule and the facts, and the offset of the main
+  statement (after the WITH clause); a client decides result tab vs. affected rows from `rows`, whether it may wrap
+  a statement from `transaction`.

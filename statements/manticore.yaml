@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=../schemas/statements.schema.json
+# Statement classification of Manticore (README, "Statement classification"); checked by tests/statements/manticore-statements.yaml.
+id: manticore
+engine: manticore
+prefix: { parenthesis: false, with: false }
+notes:
+  - "Transactions cover INSERT, REPLACE and DELETE on one real-time table: a statement on another table inside the transaction fails; other statements run outside them."
+syntax_parts:
+  - { id: query.fulltext-select, reason: "The grammar of SELECT (dml.select uses the same file)." }
+  - { id: fulltext.manticore-query, reason: "The query language inside MATCH()." }
+rules:
+  - id: select
+    class: dml.select
+    match: [[SELECT]]
+    rows: "yes"
+    writes: "no"
+    transaction: non-transactional
+  - id: show
+    class: admin.show
+    match: [[SHOW], [DESCRIBE], [DESC], [EXPLAIN]]
+    rows: "yes"
+    writes: "no"
+    transaction: non-transactional
+  - id: call
+    class: dml.call
+    match: [[CALL]]
+    rows: "yes"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["CALL SNIPPETS / KEYWORDS / SUGGEST / QSUGGEST / PQ / AUTOCOMPLETE: built-in functions that return rows."]
+  - id: insert
+    class: dml.insert
+    match: [[INSERT], [REPLACE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: update
+    class: dml.update
+    match: [[UPDATE]]
+    rows: "no"
+    writes: data
+    transaction: non-transactional
+  - id: cluster
+    class: admin.replication
+    match: [[[JOIN, DELETE], CLUSTER], [ALTER, CLUSTER], [CREATE, CLUSTER]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+  - id: delete
+    class: dml.delete
+    match: [[DELETE]]
+    rows: "no"
+    writes: data
+    transaction: transactional
+  - id: set-autocommit
+    class: session.set-variable
+    match: [[SET, "*", AUTOCOMMIT]]
+    rows: "no"
+    writes: "no"
+    transaction: depends
+    changes: [settings]
+    notes: ["SET autocommit = 1 commits the open transaction (observed)."]
+  - id: set-transaction
+    class: transactions.isolation-levels
+    match: [[SET, TRANSACTION], [SET, [GLOBAL, SESSION], TRANSACTION]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Accepted without effect."]
+  - id: set
+    class: session.set-variable
+    match: [[SET]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+  - id: savepoint
+    class: transactions.savepoints
+    match: [[SAVEPOINT]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    notes: ["Accepted without effect."]
+  - id: transaction-control
+    class: transactions.control
+    match: [[BEGIN], [START, TRANSACTION], [COMMIT], [ROLLBACK]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+  - id: create-table
+    class: ddl.create-table
+    match: [[CREATE, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+  - id: truncate
+    class: ddl.truncate
+    match: [[TRUNCATE]]
+    rows: "no"
+    writes: data
+    transaction: implicit-commit
+    notes: ["Commits the open transaction (observed)."]
+  - id: alter-table
+    class: ddl.alter-table
+    match: [[ALTER, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+  - id: ddl
+    class: ddl.other
+    match: [[CREATE], [ALTER], [DROP], [ATTACH], [IMPORT]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+    notes: ["Tables, functions, plugins, users; ATTACH / IMPORT TABLE bring in tables."]
+  - id: grant
+    class: dcl.grant
+    match: [[GRANT], [REVOKE]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+  - id: maintenance
+    class: admin.maintenance
+    match: [[OPTIMIZE], [FLUSH], [RELOAD], [FREEZE], [UNFREEZE], [BACKUP]]
+    rows: depends
+    writes: "no"
+    transaction: non-transactional
+  - id: kill
+    class: admin.kill
+    match: [[KILL]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional

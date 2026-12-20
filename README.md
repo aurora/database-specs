@@ -21,8 +21,9 @@ or driver. Consumers read the bundled JSON (`dist/db-specs.json`).
 | `syntax/<area>/<statement>/` | Curated EBNF per engine (`<engine>.ebnf`) plus `syntax.yaml` with examples; rendered as railroad diagrams. |
 | `keywords/<engine>/` | Generated keyword lists per exact server / library version (`dbspecs keywords`): reserved = fails as an unquoted column name, probed on the real server. |
 | `errors/` | Per engine: rules that turn a server error into a range of the statement, and rules that give it a class (README, "Server errors"). |
+| `statements/` | Per engine: rules that classify a statement from its first words, with its facts (README, "Statement classification"). |
 | `error-lists/<engine>/` | Generated error codes per version with their symbolic names (`dbspecs error-codes`: the engine's sources at the build commit, SQL Server's sys.messages; never edited). |
-| `tests/` | `targets.yaml` (container images; SQLite runs a small worker in `python:*-slim` images or locally) and `cases/` (integration tests); corpora `split/`, `highlight/`, `completion/`, `errors/`, `error-classes/`. |
+| `tests/` | `targets.yaml` (container images; SQLite runs a small worker in `python:*-slim` images or locally) and `cases/` (integration tests); corpora `split/`, `highlight/`, `completion/`, `errors/`, `error-classes/`, `statements/`. |
 | `schemas/` | JSON Schemas for every file kind. |
 | `tooling/` | Python tooling (`dbspecs` CLI). |
 
@@ -609,6 +610,62 @@ failure. `validate` checks:
 
 `build` puts the errors the targets sent into `dist/fixtures.json` (`error_classes`).
 
+## Statement classification
+
+What kind of statement a unit is, and what a client needs to know about it before it sends it
+(`statements/<engine>.yaml`; schema `schemas/statements.schema.json`): whether to open a result tab or say "n rows
+affected", whether the statement may be wrapped in a transaction, whether it ends the open one, whether it changes
+the current schema. The reference is `tooling/dbspecs/statements.py` (`classify`); try it with
+`dbspecs show statement -e ENGINE -v VERSION --sql ...` (each unit of the script).
+
+The input is one unit as a client sends it (after splitting), lexed with the session's settings. Comments,
+executable-comment markers and terminators around it are skipped, then the `prefix`: opening parentheses (a
+parenthesized query) and a WITH clause, `WITH [RECURSIVE] name [(columns)] AS [[NOT] MATERIALIZED] (...)` repeated
+after commas (PostgreSQL also `SEARCH ...` / `CYCLE ...` up to the next CTE or one of `after_with`). The main statement
+starts there. A rule matches when:
+
+- one of its `match` sequences fits the words at that start. A word compares with an unquoted word token in upper
+  case (a system variable such as `@@session.autocommit` by its name; quoted names and literals never match). An
+  element may be a list of alternatives, or `"*"`: up to 12 tokens, no opening parenthesis among them, up to the next
+  element (`CREATE OR REPLACE ALGORITHM = MERGE VIEW` fits `[CREATE, "*", VIEW]`);
+- one of its `contains` words occurs at parenthesis depth 0 of the statement (`SELECT ... INTO`, `... RETURNING`), and
+  none of its `not_contains` words does;
+- the version is in its range.
+
+The first rule that matches gives the class and the facts; no rule: an unknown statement. The class is the syntax
+spec id where one exists (`dml.select`, `ddl.create-table`); other statements get an id of the same form
+(`ddl.drop-table`, `admin.show`). The facts:
+
+| Fact | Values |
+|---|---|
+| `rows` | `yes` - a result set; `no`; `depends` - on the arguments or the called routine (CALL, EXECUTE, PRAGMA) |
+| `writes` | `no`; `data` - rows; `schema` - objects, privileges, persisted settings; `depends` |
+| `transaction` | `transactional` - runs inside an open transaction, ROLLBACK undoes it; `non-transactional` - runs, ROLLBACK does not undo it, the transaction stays open; `implicit-commit` - commits the open transaction (MySQL / MariaDB DDL); `not-allowed` - fails inside a transaction block (PostgreSQL VACUUM, SQL Server CREATE DATABASE); `control` - begins, ends or marks a transaction; `depends` |
+| `changes` | session state besides data: `current-schema` (USE, SET search_path, ATTACH), `settings`, `transaction` |
+
+Where a fact depends on the words, rules split (MySQL `CREATE TEMPORARY TABLE` does not commit, `CREATE TABLE`
+does). A WITH clause with data-modifying statements (PostgreSQL) gives the main statement's class, whose facts then
+understate the writes.
+
+`validate` checks, per engine:
+
+- every syntax spec with a grammar for the engine is a class, or is listed in `syntax_parts` (a grammar of a clause
+  or an embedded language);
+- the inventory's statement productions (MySQL / MariaDB `*_stmt`, PostgreSQL `*Stmt`, SQLite `cmd`) start with a word
+  some rule starts with, or the word is in `not_statements` (statements of stored programs only);
+- every case of `tests/statements/` classifies as it says at every tested version, and every rule is named by a case.
+
+`tests/statements/<engine>-statements.yaml` runs each case on every target. The class and rule must match. A case
+that runs must show the rule's facts on the server:
+
+- `rows` yes / no: whether a result set came back;
+- `transaction`: the case runs after `begin` and a marker row; then ROLLBACK. Afterwards the marker is gone
+  (`transactional`, `non-transactional`), still there (`implicit-commit`), or the statement failed (`not-allowed`).
+  `effect` counts what the statement made (0 after ROLLBACK for `transactional`), `effect_gone` what it removed.
+
+`run: false` cases are classified only (statements that stop the server or need replication). `build` puts the cases
+into `dist/fixtures.json` (`statements`).
+
 ## Queries and templates
 
 How a consumer runs a query contract (`schemas/query.schema.json`) and renders an operation template
@@ -734,6 +791,7 @@ image, or the local Python). Against it, `test` runs:
 | `completion` | cursor positions in `tests/completion/`: the answer at the server's version, and every completed statement runs on the server (README, "Completion") | `<test>` |
 | `errors` | statements in `tests/errors/`: the server's error code, and the range the location rules give (README, "Server errors") | `<test>` |
 | `error-classes` | scenarios in `tests/error-classes/`: the errors provoked, their codes and the class the rules give (README, "Error catalogue and classes") | `<test>` |
+| `statements` | statements in `tests/statements/`: the class and rule, and the rule's facts on the server (README, "Statement classification") | `<test>` |
 | `error-codes` | an error list exists for the server version; SQL Server's still matches sys.messages | `<engine>` |
 
 `test` runs `validate` first; it skips it when no source file changed since the last successful
@@ -786,6 +844,7 @@ Run `uv run dbspecs validate` after every change. Then:
 | `tooling/dbspecs/completion.py`, `tests/completion/<test>.yaml` | `test --extended -j 4 --only completion` |
 | `errors/<engine>.yaml`, `tests/errors/<test>.yaml`, `tooling/dbspecs/errors.py`, `Server.error_info` in `servers.py` | `test --extended -j 4 --only errors` (the error rules read the lexer's tokens: also after lexer changes) |
 | `errors/<engine>.yaml` `classes`, `tests/error-classes/<test>.yaml`, `tooling/dbspecs/errorcodes.py` (`classify`) | `test --extended -j 4 --only error-classes` |
+| `statements/<engine>.yaml`, `tests/statements/<test>.yaml`, `tooling/dbspecs/statements.py` | `test --extended -j 4 --only statements` (the rules read the lexer's tokens: also after lexer changes) |
 | a new engine version, `tooling/dbspecs/errorcodes.py` (the generators) | `error-codes --target <engine>` (sources at the inventoried versions; SQL Server: `--extended` starts the targets), then `test --extended -j 4 --only error-codes --only error-classes` |
 | `types/<engine>.yaml` | `dbspecs types --extended --target <engine>`, then `validate` (new spellings are probed only by regenerating) |
 | `tooling/dbspecs/types.py` | `test --extended -j 4 --only types` |

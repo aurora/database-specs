@@ -49,6 +49,7 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     bundle["errors"] = {doc["engine"]: doc for doc in specs.docs["errors"].values()}
     from .errorcodes import bundle_section as error_codes_section
     bundle["error_codes"] = error_codes_section(specs)
+    bundle["statements"] = {doc["engine"]: doc for doc in specs.docs.get("statements", {}).values()}
     if verification and verification.is_file():
         bundle["verification"] = json.loads(verification.read_text(encoding="utf-8"))
 
@@ -98,7 +99,10 @@ def build_fixtures(specs: Specs, verification: dict | None = None) -> dict:
                   for test_id, t in sorted(specs.docs["completion"].items())]
     return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight, "completion": completion,
             "errors": _error_fixtures(specs, verification),
-            "error_classes": _error_class_fixtures(specs, verification)}
+            "error_classes": _error_class_fixtures(specs, verification),
+            "statements": [{"id": tid, "engines": t["engines"], "cases": [
+                {k: c[k] for k in ("sql", "class", "rule", "engines") if k in c} for c in t["cases"]]}
+                for tid, t in sorted(specs.docs.get("statements-test", {}).items())]}
 
 
 def _error_class_fixtures(specs: Specs, verification: dict | None) -> list[dict]:

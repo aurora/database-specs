@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-20 - format_version 4 (breaking): function constructs
+
+- Entries with `construct: true` in `functions.<engine>.functions[]` (added in format 3 as additive) are grammar, not
+  functions: a consumer that treats them as ordinary functions offers `CURRENT_DATE(` or `AGAINST(` where the engine
+  takes no parentheses or only a fixed syntax. Consumers must read `construct` and the forms' `parens` (`none`: no
+  parentheses; `optional`) before offering a call; hence the bump.
+- A name may appear twice in one engine's list, as a construct and as a listed function, with disjoint `versions`
+  (PostgreSQL `EXTRACT` until 14, `extract` since 14): look a name up together with the version.
+- Forms carry their `notes`; the curated `example` and `probes` (statements the tests run) stay in the specs.
+
 ### 2026-12-17 - format_version 3 (additive): function forms and constructs
 
 - `functions.<engine>.functions[]`: `forms` (README "Functions", "Forms"): `{text, parens: required | none | optional,

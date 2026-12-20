@@ -273,6 +273,8 @@ functions:
           field: [CENTURY, DAY, DECADE, DOW, DOY, EPOCH, HOUR, ISODOW, ISOYEAR, JULIAN, MICROSECONDS, MILLENNIUM, MILLISECONDS,
                   MINUTE, MONTH, QUARTER, SECOND, TIMEZONE, TIMEZONE_HOUR, TIMEZONE_MINUTE, WEEK, YEAR]
         example: "SELECT EXTRACT(YEAR FROM DATE '2024-05-06')"
+        probes: {field: "SELECT EXTRACT({} FROM TIMESTAMPTZ '2024-05-06 10:11:12+02')"}
+        notes: ["The server also takes the field as a string literal and the other spellings date_part knows (years, mon, ...); the keyword values here are the documented ones."]
 
   # --- forms of functions pg_proc lists ---------------------------------------------------------------------------
   - name: extract
@@ -283,10 +285,13 @@ functions:
           field: [CENTURY, DAY, DECADE, DOW, DOY, EPOCH, HOUR, ISODOW, ISOYEAR, JULIAN, MICROSECONDS, MILLENNIUM, MILLISECONDS,
                   MINUTE, MONTH, QUARTER, SECOND, TIMEZONE, TIMEZONE_HOUR, TIMEZONE_MINUTE, WEEK, YEAR]
         example: "SELECT EXTRACT(YEAR FROM DATE '2024-05-06')"
+        probes: {field: "SELECT EXTRACT({} FROM TIMESTAMPTZ '2024-05-06 10:11:12+02')"}
+        notes: ["The server also takes the field as a string literal and the other spellings date_part knows (years, mon, ...); the keyword values here are the documented ones."]
   - name: substring
     description: "Returns part of a string from a position and length, or the part matching a regular expression."
     forms:
-      - { text: "SUBSTRING(<string> [FROM <start>] [FOR <count>])", example: ["SELECT SUBSTRING('abc' FROM 2 FOR 1)", "SELECT SUBSTRING('abc' FOR 1)"] }
+      - text: "SUBSTRING(<string> {[FROM <start>] [FOR <count>]|FOR <count> FROM <start>})"
+        example: ["SELECT SUBSTRING('abc' FROM 2 FOR 1)", "SELECT SUBSTRING('abc' FOR 1)", "SELECT SUBSTRING('abcdef' FOR 2 FROM 3)"]
       - { text: "SUBSTRING(<string> SIMILAR <pattern> ESCAPE <escape>)", example: "SELECT SUBSTRING('abc' SIMILAR '%#\"b#\"%' ESCAPE '#')", since: "14" }
   - name: position
     description: "Returns the 1-based position of a substring in a string, or 0."
@@ -302,6 +307,7 @@ functions:
       - text: "NORMALIZE(<string> [, <form:keyword>])"
         values: { form: [NFC, NFD, NFKC, NFKD] }
         example: "SELECT NORMALIZE('a', NFKC)"
+        probes: {form: "SELECT NORMALIZE('a', {})"}
   - name: current_schema
     description: "Returns the first existing schema of the search path."
     forms:

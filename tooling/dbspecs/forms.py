@@ -130,12 +130,62 @@ def keywords(form: dict) -> set[str]:
     return {p["keyword"] for p in walk(form["parts"]) if "keyword" in p}
 
 
-def candidates(form: dict, units: list[tuple[str, str]], values: dict | None = None) -> list[tuple]:
+def _first(parts) -> tuple[set[str], bool]:
+    """Keywords a sequence of parts can start with, and whether it can be empty."""
+    out: set[str] = set()
+    for p in parts:
+        f, empty = _first_of(p)
+        out |= f
+        if not empty:
+            return out, False
+    return out, True
+
+
+def _first_of(p) -> tuple[set[str], bool]:
+    if "keyword" in p:
+        return {p["keyword"]}, False
+    if "optional" in p:
+        return _first(p["optional"])[0], True
+    if "choice" in p:
+        firsts = [_first(alt) for alt in p["choice"]]
+        return set().union(*(f for f, _ in firsts)), any(e for _, e in firsts)
+    if "repeat" in p:
+        return _first_of(p["repeat"])
+    return set(), False
+
+
+def follow_sets(form: dict) -> dict[int, set[str]]:
+    """id(parameter part) -> the keywords that may come right after it: a parameter ends only at one of them."""
+    out: dict[int, set[str]] = {}
+
+    def walk_seq(parts, follow):
+        for i, p in enumerate(parts):
+            rest, empty = _first(parts[i + 1:])
+            f = rest | (follow if empty else set())
+            if "param" in p:
+                out[id(p)] = f
+            elif "optional" in p:
+                walk_seq(p["optional"], f)
+            elif "choice" in p:
+                for alt in p["choice"]:
+                    walk_seq(alt, f)
+            elif "repeat" in p:
+                walk_seq([p["repeat"]], f | _first_of(p["repeat"])[0])
+    walk_seq(form["parts"], set())
+    return out
+
+
+def candidates(form: dict, units: list[tuple[str, str]], values: dict | None = None,
+               also_stop: set[str] | None = None) -> list[tuple]:
     """What may come at the cursor after `units` (the call's arguments before it, one unit per token at the call's
     level, a parenthesised group as one ("group", "")): ("param", part, "start" | "continue"), ("keyword", word),
-    ("punct", text). Empty when the units do not fit the form."""
+    ("punct", text). Empty when the units do not fit the form. A parameter ends at a keyword that may follow it in
+    the form (an expression at any keyword of the form, a list or opaque text only at one that may follow it) and at
+    `also_stop` (keywords of the function's other forms); NULL, TRUE, ... are values."""
     values = values or {}
-    stop = keywords(form) - EXPRESSION_WORDS
+    follows = follow_sets(form)
+    every = keywords(form)
+    extra = set(also_stop or ())
     n = len(units)
     out: list[tuple] = []
 
@@ -175,6 +225,10 @@ def candidates(form: dict, units: list[tuple[str, str]], values: dict | None = N
                 if units[k][0] == "word" and (not allowed or units[k][1] in allowed):
                     yield k + 1
                 return
+            # an expression ends at any keyword of the form; a list or opaque text only at one that may follow it
+            # (PASSING 1 AS x: AS belongs to the list)
+            own = follows.get(id(p), set()) if p["slot"] in ("list", "unknown") else every
+            stop = (own | extra) - EXPRESSION_WORDS
             for m in range(k + 1, n + 1):
                 u = units[m - 1]
                 if u[0] == "word" and u[1] in stop:

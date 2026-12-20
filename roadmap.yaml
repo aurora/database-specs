@@ -174,6 +174,16 @@ items:
     title: Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover
     priority: low
     notes: ["PostgreSQL: pg_operator (op: inventory items); MySQL / MariaDB: the Operators topics of the help tables. lexical/<dialect>.yaml lists only what the tokenizer must know."]
+  - id: lexical.type-methods
+    kind: lexical
+    title: Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot
+    priority: low
+    notes: ["SQL Server: the docs:xml / docs:spatial-* items of inventory/sqlserver; their calls look like col.method(...), not like functions."]
+  - id: lexical.function-options
+    kind: lexical
+    title: Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion
+    priority: low
+    notes: ["The forms of functions/manticore.yaml keep an option map ({name=value, ...}) as one opaque parameter."]
   - id: lexical.system-objects
     kind: lexical
     title: Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete)

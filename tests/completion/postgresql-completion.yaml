@@ -84,3 +84,6 @@ cases:
   - { "sql": "SELECT NORMALIZE(name, |) FROM c_orders", "expect": {"slots": ["keyword"], "signature": "NORMALIZE#1:form", "relations": ["c_orders"]}, "complete": "NFKC", "engines": {"postgresql": {"since": "13"}}}
   - { "sql": "SELECT COALESCE(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "COALESCE#1:value", "relations": ["c_orders"]}, "complete": "'x'"}
   - { "sql": "SELECT OVERLAY(name PLACING 'x' |) FROM c_orders", "expect": {"slots": ["keyword"], "signature": "OVERLAY#?:newsubstring", "relations": ["c_orders"]}, "complete": "FROM 1"}
+  - { "sql": "SELECT * FROM JSON_TABLE(jsonb '[1]', '$[*] ? (@ > $x)' PASSING 0 AS x |) AS t", "expect": {"slots": ["keyword"], "signature": "JSON_TABLE#?:variables", "relations": ["JSON_TABLE AS t [function]"]}, "complete": "COLUMNS (v int PATH '$')", "engines": {"postgresql": {"since": "17"}}}
+  - { "sql": "SELECT JSON_OBJECTAGG(o.name VALUE o.total |) FROM c_orders o", "expect": {"slots": ["keyword"], "signature": "JSON_OBJECTAGG#0:value", "relations": ["c_orders AS o"]}, "complete": "ABSENT ON NULL", "engines": {"postgresql": {"since": "16"}}}
+  - { "sql": "SELECT SUBSTRING(name FOR 2 FROM |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "SUBSTRING#?:start", "relations": ["c_orders"]}, "complete": "1"}

@@ -69,42 +69,49 @@ functions:
       - text: "DATEADD(<datepart:keyword>, <number>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
         example: "SELECT DATEADD(month, 1, '2024-05-06')"
+        probes: {datepart: "SELECT DATEADD({}, 1, CAST('2024-05-06' AS datetime2))"}
   - name: DATEDIFF
     description: "Returns the number of unit boundaries crossed between two dates, as int."
     forms:
       - text: "DATEDIFF(<datepart:keyword>, <startdate>, <enddate>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
         example: "SELECT DATEDIFF(dd, '2024-05-01', '2024-05-06')"
+        probes: {datepart: "SELECT DATEDIFF({}, CAST('2024-05-06 00:00:00' AS datetime2), CAST('2024-05-06 00:00:01' AS datetime2))"}
   - name: DATEDIFF_BIG
     description: "Returns the number of unit boundaries crossed between two dates, as bigint."
     forms:
       - text: "DATEDIFF_BIG(<datepart:keyword>, <startdate>, <enddate>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS]}
         example: "SELECT DATEDIFF_BIG(ns, '2024-05-01', '2024-05-06')"
+        probes: {datepart: "SELECT DATEDIFF_BIG({}, CAST('2024-05-01' AS datetime2), CAST('2024-05-06' AS datetime2))"}
   - name: DATENAME
     description: "Returns the name of a part of a date as a string (month or weekday names, numbers otherwise)."
     forms:
       - text: "DATENAME(<datepart:keyword>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS, TZOFFSET, TZ, ISO_WEEK, ISOWK, ISOWW]}
         example: "SELECT DATENAME(weekday, '2024-05-06')"
+        probes: {datepart: "SELECT DATENAME({}, CAST('2024-05-06' AS datetimeoffset))"}
   - name: DATEPART
     description: "Returns a part of a date as an integer."
     forms:
       - text: "DATEPART(<datepart:keyword>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, WEEKDAY, DW, W, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, NANOSECOND, NS, TZOFFSET, TZ, ISO_WEEK, ISOWK, ISOWW]}
         example: "SELECT DATEPART(iso_week, '2024-05-06')"
+        probes: {datepart: "SELECT DATEPART({}, CAST('2024-05-06' AS datetimeoffset))"}
   - name: DATETRUNC
     description: "Truncates a date to the start of the given unit."
     forms:
       - text: "DATETRUNC(<datepart:keyword>, <date>)"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, DAYOFYEAR, DY, Y, DAY, DD, D, WEEK, WK, WW, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS, MICROSECOND, MCS, ISO_WEEK, ISOWK, ISOWW]}
         example: "SELECT DATETRUNC(quarter, CAST('2024-05-06' AS date))"
+        probes: {datepart: "SELECT DATETRUNC({}, CAST('2024-05-06' AS datetime2))"}
   - name: DATE_BUCKET
     description: "Returns the start of the fixed-width time bucket a date falls into, counted from an origin."
     forms:
       - text: "DATE_BUCKET(<datepart:keyword>, <number>, <date> [, <origin>])"
         values: {datepart: [YEAR, YY, YYYY, QUARTER, QQ, Q, MONTH, MM, M, WEEK, WK, WW, DAY, DD, D, HOUR, HH, MINUTE, MI, N, SECOND, SS, S, MILLISECOND, MS]}
         example: "SELECT DATE_BUCKET(week, 1, CAST('2024-05-06' AS date))"
+        probes: {datepart: "SELECT DATE_BUCKET({}, 1, CAST('2024-05-06' AS datetime2))"}
   - name: TRIM
     description: "Removes spaces, or the given characters, from both ends of a string (or one end with LEADING / TRAILING)."
     forms:
@@ -114,6 +121,7 @@ functions:
       - text: "TRIM([{LEADING|TRAILING|BOTH}] [<characters> FROM] <string>)"
         example: ["SELECT TRIM(LEADING 'x' FROM 'xax')", "SELECT TRIM('x' FROM 'xax')"]
         since: "16"
+        notes: ["LEADING / TRAILING / BOTH need database compatibility level 160 (a database at level 150 on 2022 rejects them)."]
   - name: JSON_OBJECT
     description: "Builds a JSON object from key / value pairs."
     forms:
@@ -452,3 +460,12 @@ functions:
   - { name: "VERIFYSIGNEDBYCERT", description: "Tells whether data was signed with a given certificate." }
   - { name: "XACT_STATE", description: "Returns the state of the session's transaction (1 committable, -1 uncommittable, 0 none)." }
   - { name: "YEAR", description: "Returns the year of a date." }
+  - name: IDENTITY
+    construct: true
+    kinds: [scalar]
+    docs: https://learn.microsoft.com/sql/t-sql/functions/identity-function-transact-sql
+    description: "In SELECT ... INTO, adds an identity column of the given type, seed and increment to the new table."
+    forms:
+      - text: "IDENTITY(<type:type> [, <seed>, <increment>])"
+        example: ["SELECT IDENTITY(int, 1, 1) AS id, name INTO #fn_identity FROM sys.objects", "DROP TABLE #fn_identity"]
+

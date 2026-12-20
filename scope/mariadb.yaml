@@ -330,8 +330,9 @@ rules:
   - match: ["sql:numeric_dyncol_type: *", "sql:temporal_dyncol_type: *", "sql:string_dyncol_type: *", "sql:opt_dyncol_type: *",
             "help:Data Definition: Dynamic Columns*", "help:Contents: Dynamic Column*",
             "help:Contents: COLUMN_*"]
-    status: open
-    reason: "Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): MariaDB-specific, no spec."
+    status: covered
+    specs: ["functions:mariadb"]
+    reason: "Dynamic columns (COLUMN_CREATE / COLUMN_GET ... on BLOBs): the COLUMN_* functions with forms in functions/mariadb.yaml (the dynamic-column types after AS)."
   - match: ["sql:simple_window_func: *", "sql:percentile_function: *", "sql:inverse_distribution_function*", "kw:CUME_DIST",
             "kw:DENSE_RANK", "kw:FIRST_VALUE", "kw:LAG", "kw:LEAD", "kw:MEDIAN", "kw:NTH_VALUE", "kw:NTILE", "kw:PERCENTILE_CONT",
             "kw:PERCENTILE_DISC", "kw:PERCENT_RANK", "kw:RANK", "kw:ROW_NUMBER", "help:Contents: CUME_DIST", "help:Contents: DENSE_RANK",

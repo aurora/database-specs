@@ -20,8 +20,9 @@ functions:
     description: "Returns a part of a date (YEAR, MONTH, DAY_MINUTE, ...)."
     forms:
       - text: "EXTRACT(<unit:keyword> FROM <date>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT EXTRACT(YEAR_MONTH FROM '2024-05-06')"
+        probes: {unit: "SELECT EXTRACT({} FROM '2024-05-06 10:11:12')"}
   - name: TRIM
     description: "Removes spaces, or the given string, from both ends (or one end) of a string."
     forms:
@@ -45,50 +46,57 @@ functions:
   - name: GROUP_CONCAT
     description: "Joins the values of a group into one string, optionally distinct, ordered and with a separator."
     forms:
-      - text: "GROUP_CONCAT([DISTINCT] <expr> [, <expr>]... [ORDER BY <order:list>] [SEPARATOR <separator>])"
-        example: "SELECT GROUP_CONCAT(DISTINCT x, 'y' ORDER BY x DESC, 2 SEPARATOR ';') FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"
+      - text: "GROUP_CONCAT([DISTINCT] <expr> [, <expr>]... [ORDER BY <order:list>] [SEPARATOR <separator>] [LIMIT [<offset>,] <count>])"
+        example: ["SELECT GROUP_CONCAT(DISTINCT x, 'y' ORDER BY x DESC, 2 SEPARATOR ';') FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t", "SELECT GROUP_CONCAT(x ORDER BY x SEPARATOR ',' LIMIT 1) FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t", "SELECT GROUP_CONCAT(x LIMIT 1, 1) FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"]
   - name: DATE_ADD
     description: "Adds an interval to a date."
     forms:
       - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT DATE_ADD('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT DATE_ADD('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: DATE_SUB
     description: "Subtracts an interval from a date."
     forms:
       - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT DATE_SUB('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT DATE_SUB('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: ADDDATE
     description: "Adds an interval, or a number of days, to a date."
     forms:
       - text: "ADDDATE(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT ADDDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT ADDDATE('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: SUBDATE
     description: "Subtracts an interval, or a number of days, from a date."
     forms:
       - text: "SUBDATE(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT SUBDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT SUBDATE('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: TIMESTAMPADD
     description: "Adds a number of units to a date or datetime."
     forms:
       - text: "TIMESTAMPADD(<unit:keyword>, <interval>, <datetime>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: ["SELECT TIMESTAMPADD(MINUTE, 1, '2024-05-06')", "SELECT TIMESTAMPADD(SQL_TSI_DAY, 1, '2024-05-06')"]
+        probes: {unit: "SELECT TIMESTAMPADD({}, 1, '2024-05-06')"}
   - name: TIMESTAMPDIFF
     description: "Returns the difference between two date or datetime values in the given unit."
     forms:
       - text: "TIMESTAMPDIFF(<unit:keyword>, <datetime1>, <datetime2>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT TIMESTAMPDIFF(MONTH, '2024-01-01', '2024-05-06')"
+        probes: {unit: "SELECT TIMESTAMPDIFF({}, '2024-01-01', '2024-05-06')"}
   - name: GET_FORMAT
     description: "Returns the format string of a date or time type for a standard (EUR, USA, JIS, ISO, INTERNAL)."
     forms:
       - text: "GET_FORMAT(<type:keyword>, <format>)"
         values: {type: [DATE, TIME, DATETIME, TIMESTAMP]}
         example: "SELECT GET_FORMAT(DATETIME, 'ISO')"
+        probes: {type: "SELECT GET_FORMAT({}, 'ISO')"}
   - name: CHAR
     description: "Builds a string from character codes, optionally in a given character set."
     forms:
@@ -97,8 +105,8 @@ functions:
   - name: WEIGHT_STRING
     description: "Returns the sort weights of a string under its collation, as a binary string."
     forms:
-      - text: "WEIGHT_STRING(<str> [AS {CHAR|BINARY} (<length>)])"
-        example: "SELECT WEIGHT_STRING('ab' AS CHAR(4))"
+      - text: "WEIGHT_STRING(<str> [AS {CHAR|BINARY} (<length>)] [LEVEL <levels:unknown>])"
+        example: ["SELECT WEIGHT_STRING('ab' AS CHAR(4))", "SELECT WEIGHT_STRING('ab' LEVEL 1)"]
   - name: JSON_VALUE
     description: "Returns the scalar value at a path of a JSON document."
     forms:
@@ -122,32 +130,32 @@ functions:
   - name: CURRENT_TIME
     description: "Returns the current time, with optional fractional seconds."
     forms:
-      - text: "CURRENT_TIME[(<fsp>)]"
+      - text: "CURRENT_TIME[([<fsp>])]"
         example: ["SELECT CURRENT_TIME", "SELECT CURRENT_TIME()", "SELECT CURRENT_TIME(3)"]
   - name: CURRENT_TIMESTAMP
     description: "Returns the current date and time, with optional fractional seconds."
     forms:
-      - text: "CURRENT_TIMESTAMP[(<fsp>)]"
+      - text: "CURRENT_TIMESTAMP[([<fsp>])]"
         example: ["SELECT CURRENT_TIMESTAMP", "SELECT CURRENT_TIMESTAMP()", "SELECT CURRENT_TIMESTAMP(3)"]
   - name: LOCALTIME
     description: "Returns the current date and time, with optional fractional seconds."
     forms:
-      - text: "LOCALTIME[(<fsp>)]"
+      - text: "LOCALTIME[([<fsp>])]"
         example: ["SELECT LOCALTIME", "SELECT LOCALTIME()", "SELECT LOCALTIME(3)"]
   - name: LOCALTIMESTAMP
     description: "Returns the current date and time, with optional fractional seconds."
     forms:
-      - text: "LOCALTIMESTAMP[(<fsp>)]"
+      - text: "LOCALTIMESTAMP[([<fsp>])]"
         example: ["SELECT LOCALTIMESTAMP", "SELECT LOCALTIMESTAMP()", "SELECT LOCALTIMESTAMP(3)"]
   - name: UTC_TIME
     description: "Returns the current UTC time, with optional fractional seconds."
     forms:
-      - text: "UTC_TIME[(<fsp>)]"
+      - text: "UTC_TIME[([<fsp>])]"
         example: ["SELECT UTC_TIME", "SELECT UTC_TIME()", "SELECT UTC_TIME(3)"]
   - name: UTC_TIMESTAMP
     description: "Returns the current UTC date and time, with optional fractional seconds."
     forms:
-      - text: "UTC_TIMESTAMP[(<fsp>)]"
+      - text: "UTC_TIMESTAMP[([<fsp>])]"
         example: ["SELECT UTC_TIMESTAMP", "SELECT UTC_TIMESTAMP()", "SELECT UTC_TIMESTAMP(3)"]
   - name: CURRENT_USER
     description: "Returns the account the server authenticated the session as (user@host)."
@@ -186,7 +194,7 @@ functions:
   - { name: "CHARACTER_LENGTH", description: "Returns the number of characters of a string." }
   - { name: "CHARSET", description: "Returns the character set of a string value." }
   - { name: "CHAR_LENGTH", description: "Returns the number of characters of a string." }
-  - { name: "CHR", description: "Returns the character for a code in the connection's character set." }
+  - { name: "CHR", description: "Returns the character for a code (Oracle compatibility)." }
   - { name: "COALESCE", description: "Returns the first argument that is not NULL." }
   - { name: "COERCIBILITY", description: "Returns the collation coercibility of a string value (lower wins in comparisons)." }
   - { name: "COLLATION", description: "Returns the collation of a string value." }
@@ -472,7 +480,7 @@ functions:
   - { name: "SOUNDEX", description: "Returns the Soundex code of a string." }
   - { name: "SPACE", description: "Returns a string of the given number of spaces." }
   - { name: "SQRT", description: "Returns the square root of a number." }
-  - { name: "SRID", description: "Returns, or with a second argument sets, the spatial reference system of a geometry." }
+  - { name: "SRID", description: "Returns the spatial reference system identifier of a geometry." }
   - { name: "STARTPOINT", description: "Returns the first point of a linestring." }
   - { name: "STD", description: "Returns the population standard deviation of the values of a group." }
   - { name: "STDDEV", description: "Returns the population standard deviation of the values of a group." }
@@ -557,15 +565,15 @@ functions:
   - { name: "ST_POLYGONFROMWKB", description: "Builds a polygon from well-known binary." }
   - { name: "ST_RELATE", description: "Tells whether two geometries are related as a DE-9IM pattern describes." }
   - { name: "ST_SIMPLIFY", description: "Simplifies a geometry with the Douglas-Peucker algorithm and a tolerance." }
-  - { name: "ST_SRID", description: "Returns, or with a second argument sets, the spatial reference system of a geometry." }
+  - { name: "ST_SRID", description: "Returns the spatial reference system identifier of a geometry." }
   - { name: "ST_STARTPOINT", description: "Returns the first point of a linestring." }
   - { name: "ST_SYMDIFFERENCE", description: "Returns the parts of two geometries that are in only one of them." }
   - { name: "ST_TOUCHES", description: "Tells whether two geometries touch at their boundaries while their interiors do not meet." }
   - { name: "ST_UNION", description: "Returns the union of two geometries." }
   - { name: "ST_VALIDATE", description: "Returns the geometry if it is valid, else NULL." }
   - { name: "ST_WITHIN", description: "Tells whether the first geometry lies within the second." }
-  - { name: "ST_X", description: "Returns, or with a second argument sets, the X coordinate of a point." }
-  - { name: "ST_Y", description: "Returns, or with a second argument sets, the Y coordinate of a point." }
+  - { name: "ST_X", description: "Returns the X coordinate of a point." }
+  - { name: "ST_Y", description: "Returns the Y coordinate of a point." }
   - { name: "SUBSTRING_INDEX", description: "Returns the part of a string before (or after, for a negative count) the N-th occurrence of a delimiter." }
   - { name: "SUBTIME", description: "Subtracts a time from a time or datetime value." }
   - { name: "SUM", description: "Returns the sum of the non-NULL values of a group." }
@@ -585,7 +593,7 @@ functions:
   - { name: "TO_DAYS", description: "Returns the day number of a date (days since year 0)." }
   - { name: "TO_NUMBER", description: "Converts a string to a number (Oracle compatibility)." }
   - { name: "TO_SECONDS", description: "Returns the number of seconds since year 0 of a date or datetime." }
-  - { name: "TRUNC", description: "Truncates a date to a unit, or a number to decimal places (Oracle compatibility)." }
+  - { name: "TRUNC", description: "Truncates a date or datetime to the start of a unit given by an Oracle-style format (Oracle compatibility)." }
   - { name: "TRUNCATE", description: "Truncates a number to the given number of decimal places." }
   - { name: "UCASE", description: "Converts a string to upper case." }
   - { name: "UNCOMPRESS", description: "Decompresses a string compressed with COMPRESS." }
@@ -616,9 +624,75 @@ functions:
   - { name: "WSREP_LAST_SEEN_GTID", description: "Returns the GTID of the last write transaction the Galera node has seen." }
   - { name: "WSREP_LAST_WRITTEN_GTID", description: "Returns the GTID of the last write transaction the session wrote in the Galera cluster." }
   - { name: "WSREP_SYNC_WAIT_UPTO_GTID", description: "Waits until the Galera node has applied up to a GTID, with an optional timeout." }
-  - { name: "X", description: "Returns, or with a second argument sets, the X coordinate of a point." }
+  - { name: "X", description: "Returns the X coordinate of a point." }
   - { name: "XXH3", description: "Returns the 64-bit XXH3 hash of a string." }
   - { name: "XXH32", description: "Returns the 32-bit xxHash of a string." }
-  - { name: "Y", description: "Returns, or with a second argument sets, the Y coordinate of a point." }
+  - { name: "Y", description: "Returns the Y coordinate of a point." }
   - { name: "YEAR", description: "Returns the year of a date." }
   - { name: "YEARWEEK", description: "Returns the year and week number of a date as a YYYYWW number." }
+  - name: JSON_ARRAYAGG
+    forms:
+      - text: "JSON_ARRAYAGG([DISTINCT] <expr> [ORDER BY <order:list>] [LIMIT [<offset>,] <count>])"
+        example: "SELECT JSON_ARRAYAGG(DISTINCT x ORDER BY x LIMIT 1) FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"
+  - name: COLUMN_CREATE
+    forms:
+      - text: "COLUMN_CREATE(<name>, <value> [AS <type:type>] [, <name>, <value> [AS <type:type>]]...)"
+        example: "SELECT COLUMN_JSON(COLUMN_CREATE('a', 1 AS INT, 'b', 'x'))"
+  - name: COLUMN_ADD
+    forms:
+      - text: "COLUMN_ADD(<dyncol>, <name>, <value> [AS <type:type>] [, <name>, <value> [AS <type:type>]]...)"
+        example: "SELECT COLUMN_JSON(COLUMN_ADD(COLUMN_CREATE('a', 1), 'b', 2.5 AS DOUBLE))"
+  - name: COLUMN_GET
+    construct: true
+    kinds: [scalar]
+    docs: https://mariadb.com/kb/en/column_get/
+    description: "Returns the value of a column of a dynamic-columns blob, converted to the given type."
+    forms:
+      - text: "COLUMN_GET(<dyncol>, <name> AS <type:type>)"
+        example: "SELECT COLUMN_GET(COLUMN_CREATE('a', 1 AS INT), 'a' AS CHAR)"
+  - name: MATCH
+    construct: true
+    kinds: [scalar]
+    docs: https://mariadb.com/kb/en/match-against/
+    description: "Full-text search over the columns of a FULLTEXT index; followed by AGAINST (...), returns the relevance."
+    forms:
+      - text: "MATCH(<columns:list>)"
+        example: ["CREATE TABLE fn_ft (t VARCHAR(100), FULLTEXT (t)) ENGINE=InnoDB", "SELECT MATCH(t) AGAINST('a') FROM fn_ft", "DROP TABLE fn_ft"]
+  - name: AGAINST
+    construct: true
+    kinds: [scalar]
+    docs: https://mariadb.com/kb/en/match-against/
+    description: "The search string and mode of a full-text search after MATCH (...)."
+    forms:
+      - text: "AGAINST(<query> [{IN NATURAL LANGUAGE MODE [WITH QUERY EXPANSION]|IN BOOLEAN MODE|WITH QUERY EXPANSION}])"
+        example:
+          - "CREATE TABLE fn_ag (t VARCHAR(100), FULLTEXT (t)) ENGINE=InnoDB"
+          - "SELECT MATCH(t) AGAINST('a' IN NATURAL LANGUAGE MODE WITH QUERY EXPANSION) FROM fn_ag"
+          - "SELECT MATCH(t) AGAINST('+a -b' IN BOOLEAN MODE) FROM fn_ag"
+          - "SELECT MATCH(t) AGAINST('a' WITH QUERY EXPANSION) FROM fn_ag"
+          - "DROP TABLE fn_ag"
+  - name: NEXTVAL
+    construct: true
+    kinds: [scalar]
+    docs: https://mariadb.com/kb/en/next-value-for-sequence_name/
+    description: "Advances a sequence and returns its new value (same as NEXT VALUE FOR)."
+    forms:
+      - text: "NEXTVAL(<sequence:unknown>)"
+        example: ["CREATE SEQUENCE fn_seq1", "SELECT NEXTVAL(fn_seq1)", "DROP SEQUENCE fn_seq1"]
+  - name: LASTVAL
+    construct: true
+    kinds: [scalar]
+    docs: https://mariadb.com/kb/en/previous-value-for-sequence_name/
+    description: "Returns the value the session last got from a sequence (same as PREVIOUS VALUE FOR)."
+    forms:
+      - text: "LASTVAL(<sequence:unknown>)"
+        example: ["CREATE SEQUENCE fn_seq2", "SELECT LASTVAL(fn_seq2)", "DROP SEQUENCE fn_seq2"]
+  - name: SETVAL
+    construct: true
+    kinds: [scalar]
+    docs: https://mariadb.com/kb/en/setval/
+    description: "Sets the next value of a sequence, optionally as already used and for a given cycle round."
+    forms:
+      - text: "SETVAL(<sequence:unknown>, <value> [, <is_used> [, <round>]])"
+        example: ["CREATE SEQUENCE fn_seq3", "SELECT SETVAL(fn_seq3, 10)", "SELECT SETVAL(fn_seq3, 20, 1, 0)", "DROP SEQUENCE fn_seq3"]
+

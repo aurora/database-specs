@@ -164,10 +164,21 @@ rules:
   - match: ["docs:Functions / *", "func:*", "sphinxexpr:function: *", "docs-page:Functions/*"]
     status: covered
     specs: ["functions:manticore"]
-  - match: ["sphinxql:accepted_funcs: *", "sphinxql:time_unit: *", "docs-page:Searching/Highlighting: *"]
+  - match: ["sphinxql:accepted_funcs: *", "sphinxql:time_unit: *", "docs-page:Searching/Highlighting: Highlighting",
+            "docs-page:Searching/Highlighting: Highlighting via SQL"]
     status: covered
     specs: ["functions:manticore"]
-    reason: "Function arguments with their own grammar: forms in functions/manticore.yaml; option lists in braces are one opaque parameter."
+    reason: "Function arguments with their own grammar: forms in functions/manticore.yaml (time units as keyword values of DATE_ADD / DATE_SUB)."
+  - match: ["docs-page:Searching/Highlighting: Highlighting via HTTP", "docs-page:Searching/Highlighting: pre_tags and post_tags",
+            "docs-page:Searching/Highlighting: encoder", "docs-page:Searching/Highlighting: fragment_size",
+            "docs-page:Searching/Highlighting: number_of_fragments", "docs-page:Searching/Highlighting: no_match_size",
+            "docs-page:Searching/Highlighting: highlight_query"]
+    status: out-of-scope
+    reason: "Highlighting keys of the HTTP JSON API, not SQL."
+  - match: ["docs-page:Searching/Highlighting: *"]
+    status: planned
+    roadmap: lexical.function-options
+    reason: "Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter."
 
   # --- data and schema editing --------------------------------------------------------------------------
   - match: ["sphinxql:insert_into: *", "sphinxql:insert_or_replace: *", "sphinxql:insert_row: *", "sphinxql:opt_column_list: *",

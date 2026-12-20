@@ -165,6 +165,13 @@ def _is_call(toks, k) -> bool:
         return False
     if k >= 2 and (toks[k - 2].up or "") in ("FUNCTION", "PROCEDURE"):
         return False  # a parameter list
+    if toks[k - 1].cls == "type":
+        return False  # a type's length or precision: CAST(a AS CHAR(10))
+    j = k - 1
+    while j >= 2 and toks[j - 1].text == ".":
+        j -= 2
+    if j >= 1 and (toks[j - 1].up or "") in ("INTO", "REFERENCES", "TABLE"):
+        return False  # a column list after a table name: INSERT INTO t(a), REFERENCES t(id)
     return True
 
 
@@ -407,24 +414,12 @@ def _signature(specs, engine, version, toks, depths, cursor_index) -> tuple[dict
              if x["parsed"]["parens"] != "none"]
     if not forms:
         return inner, None
-    units, k, opened = [], stack[-1][3] + 1, stack[-1][3]
-    while k < cursor_index:
-        t = toks[k]
-        if t.punct("("):
-            units.append(("group", ""))
-            k = _close(toks, depths, k) + 1
-            continue
-        if t.kind == "word" or (t.kind == "identifier" and t.text[:1].isalpha()):
-            units.append(("word", t.up or t.text.upper()))
-        elif t.kind in ("punctuation", "operator") or t.cls == "operator":
-            units.append(("punct", t.text))
-        else:
-            units.append(("other", t.text))
-        k += 1
+    units = call_units(toks, depths, stack[-1][3] + 1, cursor_index)
     params, info = [], {"start": [], "continue": False, "keywords": []}
     for form in forms:
         parts = fm.param_parts(form["parsed"])
-        for c in fm.candidates(form["parsed"], units, form.get("values")):
+        others = set().union(*(fm.keywords(x["parsed"]) for x in forms if x is not form)) - fm.keywords(form["parsed"])
+        for c in fm.candidates(form["parsed"], units, form.get("values"), others):
             if c[0] == "param":
                 part = parts[c[1]]
                 p = {"name": c[1], "slot": part["slot"]}
@@ -441,6 +436,48 @@ def _signature(specs, engine, version, toks, depths, cursor_index) -> tuple[dict
     if params:
         inner["params"] = params
     return inner, (info if params or info["keywords"] else None)
+
+
+def call_units(toks, depths, start, end) -> list[tuple[str, str]]:
+    """The units forms match (README, "Functions", "Forms"): one per token from start to end at the call's level, a
+    parenthesised group as one; words of a qualified name are no keywords."""
+    units, k = [], start
+    while k < end:
+        t = toks[k]
+        if t.punct("("):
+            units.append(("group", ""))
+            k = _close(toks, depths, k) + 1
+            continue
+        qualified = (k > 0 and toks[k - 1].text == ".") or (k + 1 < len(toks) and toks[k + 1].text == ".")
+        if (t.kind == "word" or (t.kind == "identifier" and t.text[:1].isalpha())) and not qualified:
+            units.append(("word", t.up or t.text.upper()))
+        elif t.kind in ("punctuation", "operator") or t.cls == "operator":
+            units.append(("punct", t.text))
+        else:
+            units.append(("other", t.text))
+        k += 1
+    return units
+
+
+def example_mismatches(specs, engine: str, version: str, name: str, form: dict, statements: list[str]) -> list[str]:
+    """Calls of `name` in the statements whose arguments do not fit the form (every call must reach its ')')."""
+    from . import forms as fm
+
+    out = []
+    parsed = fm.parse(form["text"])
+    if parsed["parens"] == "none":
+        return out
+    for sql in statements:
+        toks = _tokens(specs, engine, version, sql)
+        depths = _depths(toks)
+        for k in range(len(toks) - 1):
+            if (toks[k].up or toks[k].text.upper()) == name.upper() and toks[k + 1].punct("(") \
+                    and toks[k + 1].start == toks[k].end:
+                close = _close(toks, depths, k + 1)
+                units = call_units(toks, depths, k + 2, close)
+                if ("punct", ")") not in fm.candidates(parsed, units, form.get("values")):
+                    out.append(sql)
+    return out
 
 
 SLOT_OF_PARAM = {"expression": EXPRESSION, "list": EXPRESSION, "type": ["type"], "keyword": ["keyword"],

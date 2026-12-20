@@ -34,6 +34,7 @@
               "properties": {
                 "text": { "type": "string", "description": "NAME(...) with <param[:slot]>, WORDS, [optional], {a|b}, (group), item..." },
                 "values": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "description": "The words a keyword-slot parameter takes." },
+                "probes": { "type": "object", "additionalProperties": { "type": "string", "pattern": "\\{\\}" }, "description": "Per keyword parameter a statement with {} that the test runs once for every value in `values`; each must succeed." },
                 "example": { "oneOf": [{ "type": "string" }, { "type": "array", "minItems": 1, "items": { "type": "string" } }], "description": "Statements that use the form; run in order on every target in range and must succeed." },
                 "since": { "$ref": "common.schema.json#/$defs/version" },
                 "until": { "$ref": "common.schema.json#/$defs/version" },

@@ -415,7 +415,15 @@ def validate(specs: Specs) -> list[str]:
                            for k in values if k not in names]
                 errors += [f"{rel}: {f['name']}: keyword parameter '{p['param']}' of {form['text']!r} needs values"
                            for p in fm.params(parsed) if p["slot"] == "keyword" and p["param"] not in values]
+                errors += [f"{rel}: {f['name']}: probe for '{k}', which has no values in {form['text']!r}"
+                           for k in form.get("probes", {}) if k not in values]
                 example = form["example"] if isinstance(form["example"], list) else [form["example"]]
+                if cat["engine"] in engines and flists.get(cat["engine"]):
+                    from .completion import example_mismatches
+
+                    newest = max(flists[cat["engine"]], key=parse_version)
+                    errors += [f"{rel}: {f['name']}: the call in {sql!r} does not fit {form['text']!r}"
+                               for sql in example_mismatches(specs, cat["engine"], newest, f["name"], form, example)]
                 if not any(re.search(rf"\b{re.escape(f['name'])}\b", e, re.I) for e in example):
                     errors.append(f"{rel}: {f['name']}: the example of {form['text']!r} does not use it")
     for doc_id, d in specs.docs["functionlist"].items():

@@ -84,5 +84,8 @@ cases:
   - { "sql": "SELECT DATE_ADD('2024-05-06', INTERVAL 1 |)", "expect": {"slots": ["keyword"], "signature": "DATE_ADD#1:interval|unit"}, "complete": "DAY"}
   - { "sql": "SELECT TIMESTAMPDIFF(|, '2024-01-01', '2024-05-06')", "expect": {"slots": ["keyword"], "signature": "TIMESTAMPDIFF#0:unit"}, "complete": "MONTH"}
   - { "sql": "SELECT GROUP_CONCAT(name ORDER BY name |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "GROUP_CONCAT#0:order", "relations": ["c_orders"]}, "complete": "SEPARATOR ';'"}
-  - { "sql": "SELECT CONVERT(name USING |) FROM c_orders", "expect": {"slots": ["unknown"], "signature": "CONVERT#?:value|charset", "relations": ["c_orders"]}, "complete": "utf8mb4"}
+  - { "sql": "SELECT CONVERT(name USING |) FROM c_orders", "expect": {"slots": ["unknown"], "signature": "CONVERT#?:charset", "relations": ["c_orders"]}, "complete": "utf8mb4"}
   - { "sql": "SELECT TRIM(|) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "TRIM#0:remstr", "relations": ["c_orders"]}, "complete": "LEADING 'x' FROM name"}
+  - { "sql": "SELECT CAST(name AS CHAR(|)) FROM c_orders", "expect": {"slots": ["unknown"], "relations": ["c_orders"]}, "complete": "5"}
+  - { "sql": "SELECT MATCH(name) AGAINST('a' |) FROM c_orders", "expect": {"slots": ["keyword"], "signature": "AGAINST#0:query", "relations": ["c_orders"]}}
+  - { "sql": "SELECT EXTRACT(SQL_TSI_YEAR FROM |)", "expect": {"slots": ["column", "function", "keyword"], "signature": "EXTRACT#?:date"}, "complete": "'2024-05-06'"}

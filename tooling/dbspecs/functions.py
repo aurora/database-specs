@@ -783,7 +783,7 @@ def resolve_list(specs: Specs, engine: str, version: str) -> dict | None:
 
 def _bundle_form(form: dict) -> dict:
     """A curated form as the bundle carries it: text, the parsed parts (keyword-slot parameters with their values),
-    its own version range where it has one; the example stays in the specs."""
+    its own version range where it has one, its notes; examples and probes stay in the specs."""
     from . import forms as fm
 
     parsed = fm.parse(form["text"])
@@ -795,6 +795,8 @@ def _bundle_form(form: dict) -> dict:
     rng = {k: form[k] for k in ("since", "until") if k in form}
     if rng:
         out["versions"] = [rng]
+    if form.get("notes"):
+        out["notes"] = form["notes"]
     return out
 
 
@@ -899,4 +901,14 @@ def form_examples(specs: Specs, engine: str, version: str) -> list[tuple[str, li
         for f in forms:
             ex = f["example"]
             out.append((f["text"], [ex] if isinstance(ex, str) else list(ex)))
+    return out
+
+
+def form_probes(specs: Specs, engine: str, version: str) -> list[tuple[str, str, str]]:
+    """(form text, value, statement) for every value of every probed keyword parameter in force at a version."""
+    out = []
+    for forms in forms_for(specs, engine, version).values():
+        for f in forms:
+            for param, template in f.get("probes", {}).items():
+                out += [(f["text"], v, template.replace("{}", v)) for v in f["values"][param]]
     return out

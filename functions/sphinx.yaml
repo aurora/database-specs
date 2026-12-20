@@ -26,13 +26,13 @@ functions:
   - { name: "BITDOT", description: "Returns the sum of the weights whose bits are set in a mask (BITDOT(mask, w0, w1, ...))." }
   - { name: "BITSCMPSEQ", description: "Tells whether a range of a JSON bitmask holds a continuous run of bits of a given length." }
   - { name: "BITSCOUNTSEQ", description: "Returns the length of the longest continuous run of bits within a range of a JSON bitmask." }
-  - { name: "BITSGET", description: "Returns a range of bits of a bit set attribute as an integer." }
+  - { name: "BITSGET", description: "Returns a range of bits of a JSON integer-array bitmask as an integer." }
   - { name: "BM25F", description: "Returns the BM25F relevance of the current match, with k1, b and optional per-field weights." }
   - { name: "CEIL", description: "Rounds a number up to the next integer." }
   - { name: "COALESCE", description: "Returns the first argument that is not NULL, for JSON values." }
   - { name: "CONNECTION_ID", description: "Returns the identifier of the current connection." }
   - { name: "CONTAINS", description: "Tells whether a point lies inside a polygon (CONTAINS(polygon, x, y))." }
-  - { name: "CONTAINSANY", description: "Tells whether any of several polygons contains a point." }
+  - { name: "CONTAINSANY", description: "Tells whether a polygon contains any of the points of a JSON array of coordinates." }
   - { name: "COS", description: "Returns the cosine of an angle in radians." }
   - { name: "COUNT", description: "Counts the rows of a group, or the distinct values of an attribute with COUNT(DISTINCT ...)." }
   - { name: "CRC32", description: "Returns the CRC32 checksum of a string." }
@@ -69,7 +69,6 @@ functions:
   - { name: "LN", description: "Returns the natural logarithm of a number." }
   - { name: "LOG10", description: "Returns the base-10 logarithm of a number." }
   - { name: "LOG2", description: "Returns the base-2 logarithm of a number." }
-  - { name: "MADD", description: "Multiplies the first two arguments and adds the third (undocumented helper)." }
   - { name: "MAX", description: "As an aggregate, returns the largest value of a group; with two arguments, the larger one." }
   - { name: "MIN", description: "As an aggregate, returns the smallest value of a group; with two arguments, the smaller one." }
   - { name: "MINGEODIST", description: "Returns the smallest distance from a point to any point of a list of coordinates." }
@@ -78,7 +77,6 @@ functions:
   - { name: "MIN_TOP_SORTVAL", description: "Returns the sort value of the worst match that is still in the current top-N." }
   - { name: "MIN_TOP_WEIGHT", description: "Returns the weight of the worst match that is still in the current top-N." }
   - { name: "MONTH", description: "Returns the month of a timestamp." }
-  - { name: "MUL3", description: "Multiplies its three arguments (undocumented helper)." }
   - { name: "NOW", description: "Returns the current timestamp." }
   - { name: "PACKEDFACTORS", description: "Returns the ranking factors of the current match in a packed binary form, for UDFs." }
   - { name: "POLY2D", description: "Builds a planar polygon from x / y pairs for CONTAINS." }

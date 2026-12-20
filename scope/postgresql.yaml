@@ -373,11 +373,15 @@ rules:
     status: out-of-scope
     reason: "Server administration: the shared libraries loaded into the backend (18+), not a client feature."
   - match: ["sql:func_application: *", "sql:func_expr_common_subexpr: *", "sql:extract_list: *", "sql:overlay_*", "sql:position_list: *",
-            "sql:substr_*", "sql:trim_list: *", "sql:unicode_normal_form: *", "sql:within_group_clause: *", "sql:xml*", "sql:document_or_content: *",
-            "sql:opt_xml_root_standalone: *", "sql:func_table: *", "sql:func_alias_clause: *", "sql:opt_ordinality: *", "sql:opt_col_def_list: *"]
+            "sql:substr_*", "sql:trim_list: *", "sql:unicode_normal_form: *", "sql:xml*", "sql:document_or_content: *",
+            "sql:opt_xml_root_standalone: *"]
     status: covered
     specs: ["functions:postgresql"]
     reason: "Calls with their own grammar: constructs and forms in functions/postgresql.yaml (README, 'Functions', 'Forms')."
+  - match: ["sql:within_group_clause: *", "sql:func_table: *", "sql:func_alias_clause: *", "sql:opt_ordinality: *", "sql:opt_col_def_list: *"]
+    status: planned
+    roadmap: query.expressions
+    reason: "Syntax around a call, not inside it: WITHIN GROUP after an ordered-set aggregate, and a function in FROM with WITH ORDINALITY, ROWS FROM and a column definition list."
   - match: ["func:*"]
     status: covered
     specs: ["functions:postgresql"]

@@ -491,7 +491,7 @@ def render_text(res: dict) -> str:
         out.append(f"replace:    {res['replace']['start']}-{res['replace']['end']} {res['replace']['text']!r}")
         if res["signature"]:
             s = res["signature"]
-            outer = " in " + ", ".join(f"{o['function']}#{o['argument']}" for o in s["outer"]) if s["outer"] else ""
+            outer = " in " + ", ".join(f"{o['function']}#{'?' if o['argument'] is None else o['argument']}" for o in s["outer"]) if s["outer"] else ""
             out.append(f"signature:  {s['function']} argument {'?' if s['argument'] is None else s['argument']}{outer}")
             for p in s.get("params", []):
                 out.append(f"parameter:  {p['name']} ({p['slot']}" + (": " + ", ".join(p["values"]) if p.get("values") else "") + ")")

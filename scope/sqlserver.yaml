@@ -330,9 +330,17 @@ rules:
   - match: ["docs:statements: BULK INSERT"]
     status: planned
     roadmap: dml.load-data
-  - match: ["docs:functions: *", "docs:spatial-geography: *", "docs:spatial-geometry: *", "docs:xml: *"]
+  - match: ["docs:functions: *"]
     status: covered
     specs: ["functions:sqlserver"]
+  - match: ["docs:xml: XML SCHEMA NAMESPACE"]
+    status: planned
+    roadmap: lexical.system-objects
+    reason: "xml_schema_namespace is a function of the sys schema."
+  - match: ["docs:spatial-geography: *", "docs:spatial-geometry: *", "docs:xml: *"]
+    status: planned
+    roadmap: lexical.type-methods
+    reason: "Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them."
   - match: ["docs:statements: SET TRANSACTION ISOLATION LEVEL", "docs:language-elements: TRANSACTION ISOLATION LEVELS"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]

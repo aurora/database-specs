@@ -25,12 +25,14 @@ functions:
       - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
         values: { unit: [SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR] }
         example: ["SELECT DATE_ADD(NOW(), INTERVAL 1 DAY)", "SELECT DATE_ADD(NOW(), INTERVAL 2 QUARTER)"]
+        probes: {unit: "SELECT DATE_ADD(NOW(), INTERVAL 1 {})"}
   - name: DATE_SUB
     description: "Subtracts an interval of a given unit from a timestamp."
     forms:
       - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
         values: { unit: [SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR] }
         example: ["SELECT DATE_SUB(NOW(), INTERVAL 1 DAY)", "SELECT DATE_SUB(NOW(), INTERVAL 2 WEEK)"]
+        probes: {unit: "SELECT DATE_SUB(NOW(), INTERVAL 1 {})"}
   - name: DATE_HISTOGRAM
     description: "Puts a timestamp into a calendar or fixed-interval bucket, for grouping."
     forms:
@@ -66,7 +68,7 @@ functions:
   - name: HIGHLIGHT
     description: "Returns document fields with the matched keywords marked, with options for markers and fragments."
     forms:
-      - text: "HIGHLIGHT([<options:unknown>] [, <fields>] [, <query>])"
+      - text: "HIGHLIGHT([<options:unknown> [, <fields> [, <query>]]])"
         example:
           - "CREATE TABLE fn_hl (title text)"
           - "SELECT HIGHLIGHT({limit=50, before_match='['}, 'title') FROM fn_hl WHERE MATCH('a')"
@@ -120,7 +122,6 @@ functions:
   - { name: "LOG10", description: "Returns the base-10 logarithm of a number." }
   - { name: "LOG2", description: "Returns the base-2 logarithm of a number." }
   - { name: "LOWER", description: "Converts a string to lower case." }
-  - { name: "MADD", description: "Multiplies the first two arguments and adds the third (undocumented helper)." }
   - { name: "MAX", description: "As an aggregate, returns the largest value of a group; with two arguments, the larger one." }
   - { name: "MIN", description: "As an aggregate, returns the smallest value of a group; with two arguments, the smaller one." }
   - { name: "MINUTE", description: "Returns the minute of a timestamp." }
@@ -128,7 +129,6 @@ functions:
   - { name: "MIN_TOP_WEIGHT", description: "Returns the weight of the worst match that is still in the current top-N." }
   - { name: "MONTH", description: "Returns the month of a timestamp." }
   - { name: "MONTHNAME", description: "Returns the month name of a timestamp." }
-  - { name: "MUL3", description: "Multiplies its three arguments (undocumented helper)." }
   - { name: "NOW", description: "Returns the current timestamp." }
   - { name: "PACKEDFACTORS", description: "Returns the ranking factors of the current match in a packed binary form, for UDFs." }
   - { name: "POLY2D", description: "Builds a planar polygon from x / y pairs for CONTAINS." }

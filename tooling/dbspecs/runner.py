@@ -758,7 +758,8 @@ def _run_function_list(specs: Specs, server: Server, report: Report):
 
 
 def _run_function_forms(specs: Specs, server: Server, report: Report):
-    """The curated forms (README, "Functions", "Forms"): every example in force runs."""
+    """The curated forms (README, "Functions", "Forms"): every example in force runs, and every value of a keyword
+    parameter with a probe."""
     from . import functions as fn
 
     examples = fn.form_examples(specs, server.engine, server.version)
@@ -767,12 +768,19 @@ def _run_function_forms(specs: Specs, server: Server, report: Report):
     problems = []
     with server.connect() as conn:
         for text, statements in examples:
-            for sql in statements:
+            failed = False
+            for sql in statements:  # after a failure the rest still runs (cleanup), its errors are not reported
                 try:
                     _exec_all(conn, [sql])
                 except Exception as exc:
-                    problems.append(f"{text}: {sql!r} failed: {str(exc).splitlines()[0]}")
-                    break
+                    if not failed:
+                        problems.append(f"{text}: {sql!r} failed: {str(exc).splitlines()[0]}")
+                    failed = True
+        for text, value, sql in fn.form_probes(specs, server.engine, server.version):
+            try:
+                _exec_all(conn, [sql])
+            except Exception as exc:
+                problems.append(f"{text}: value {value} ({sql!r}) failed: {str(exc).splitlines()[0]}")
     report.add(Result(server.target["id"], server.version, "functions", f"{server.engine}.forms",
                       "fail" if problems else "pass", "; ".join(problems)))
 

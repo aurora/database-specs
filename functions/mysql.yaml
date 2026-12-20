@@ -9,8 +9,8 @@ functions:
     forms:
       - text: "CAST(<value> AS <type:type>)"
         example: "SELECT CAST('1' AS UNSIGNED)"
-      - text: "CAST(<value> AT TIME ZONE <timezone> AS <type:type>)"
-        example: ["CREATE TABLE fn_tz (t TIMESTAMP)", "SELECT CAST(t AT TIME ZONE '+00:00' AS DATETIME) FROM fn_tz", "DROP TABLE fn_tz"]
+      - text: "CAST(<value> AT TIME ZONE [INTERVAL] <timezone> AS <type:type>)"
+        example: ["CREATE TABLE fn_tz (t TIMESTAMP)", "SELECT CAST(t AT TIME ZONE '+00:00' AS DATETIME) FROM fn_tz", "SELECT CAST(t AT TIME ZONE INTERVAL '+00:00' AS DATETIME(3)) FROM fn_tz", "DROP TABLE fn_tz"]
         since: "8.0.22"
   - name: CONVERT
     description: "Converts a value to another data type or a string to another character set."
@@ -23,8 +23,9 @@ functions:
     description: "Returns a part of a date (YEAR, MONTH, DAY_MINUTE, ...)."
     forms:
       - text: "EXTRACT(<unit:keyword> FROM <date>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT EXTRACT(YEAR_MONTH FROM '2024-05-06')"
+        probes: {unit: "SELECT EXTRACT({} FROM '2024-05-06 10:11:12')"}
   - name: TRIM
     description: "Removes spaces, or the given string, from both ends (or one end) of a string."
     forms:
@@ -54,44 +55,51 @@ functions:
     description: "Adds an interval to a date."
     forms:
       - text: "DATE_ADD(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT DATE_ADD('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT DATE_ADD('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: DATE_SUB
     description: "Subtracts an interval from a date."
     forms:
       - text: "DATE_SUB(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT DATE_SUB('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT DATE_SUB('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: ADDDATE
     description: "Adds an interval, or a number of days, to a date."
     forms:
       - text: "ADDDATE(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT ADDDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT ADDDATE('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: SUBDATE
     description: "Subtracts an interval, or a number of days, from a date."
     forms:
       - text: "SUBDATE(<date>, INTERVAL <interval> <unit:keyword>)"
-        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH]}
+        values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SECOND_MICROSECOND, MINUTE_MICROSECOND, MINUTE_SECOND, HOUR_MICROSECOND, HOUR_SECOND, HOUR_MINUTE, DAY_MICROSECOND, DAY_SECOND, DAY_MINUTE, DAY_HOUR, YEAR_MONTH, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT SUBDATE('2024-05-06', INTERVAL '1-2' YEAR_MONTH)"
+        probes: {unit: "SELECT SUBDATE('2024-05-06 10:11:12', INTERVAL 1 {})"}
   - name: TIMESTAMPADD
     description: "Adds a number of units to a date or datetime."
     forms:
       - text: "TIMESTAMPADD(<unit:keyword>, <interval>, <datetime>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: ["SELECT TIMESTAMPADD(MINUTE, 1, '2024-05-06')", "SELECT TIMESTAMPADD(SQL_TSI_DAY, 1, '2024-05-06')"]
+        probes: {unit: "SELECT TIMESTAMPADD({}, 1, '2024-05-06')"}
   - name: TIMESTAMPDIFF
     description: "Returns the difference between two date or datetime values in the given unit."
     forms:
       - text: "TIMESTAMPDIFF(<unit:keyword>, <datetime1>, <datetime2>)"
         values: {unit: [MICROSECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER, YEAR, SQL_TSI_SECOND, SQL_TSI_MINUTE, SQL_TSI_HOUR, SQL_TSI_DAY, SQL_TSI_WEEK, SQL_TSI_MONTH, SQL_TSI_QUARTER, SQL_TSI_YEAR]}
         example: "SELECT TIMESTAMPDIFF(MONTH, '2024-01-01', '2024-05-06')"
+        probes: {unit: "SELECT TIMESTAMPDIFF({}, '2024-01-01', '2024-05-06')"}
   - name: GET_FORMAT
     description: "Returns the format string of a date or time type for a standard (EUR, USA, JIS, ISO, INTERNAL)."
     forms:
       - text: "GET_FORMAT(<type:keyword>, <format>)"
         values: {type: [DATE, TIME, DATETIME, TIMESTAMP]}
         example: "SELECT GET_FORMAT(DATETIME, 'ISO')"
+        probes: {type: "SELECT GET_FORMAT({}, 'ISO')"}
   - name: CHAR
     description: "Builds a string from character codes, optionally in a given character set."
     forms:
@@ -102,6 +110,11 @@ functions:
     forms:
       - text: "WEIGHT_STRING(<str> [AS {CHAR|BINARY} (<length>)])"
         example: "SELECT WEIGHT_STRING('ab' AS CHAR(4))"
+        since: "8.0"
+      - text: "WEIGHT_STRING(<str> [AS {CHAR|BINARY} (<length>)] [LEVEL <levels:unknown>])"
+        example: ["SELECT WEIGHT_STRING('ab' AS CHAR(4))", "SELECT WEIGHT_STRING('ab' LEVEL 1)"]
+        until: "8.0"
+        notes: ["LEVEL is gone in 8.0 (the 5.7 grammar has opt_ws_levels)."]
   - name: JSON_VALUE
     description: "Extracts a scalar value at a path of a JSON document, optionally as a given type."
     forms:
@@ -125,32 +138,32 @@ functions:
   - name: CURRENT_TIME
     description: "Returns the current time, with optional fractional seconds."
     forms:
-      - text: "CURRENT_TIME[(<fsp>)]"
+      - text: "CURRENT_TIME[([<fsp>])]"
         example: ["SELECT CURRENT_TIME", "SELECT CURRENT_TIME()", "SELECT CURRENT_TIME(3)"]
   - name: CURRENT_TIMESTAMP
     description: "Returns the current date and time, with optional fractional seconds."
     forms:
-      - text: "CURRENT_TIMESTAMP[(<fsp>)]"
+      - text: "CURRENT_TIMESTAMP[([<fsp>])]"
         example: ["SELECT CURRENT_TIMESTAMP", "SELECT CURRENT_TIMESTAMP()", "SELECT CURRENT_TIMESTAMP(3)"]
   - name: LOCALTIME
     description: "Returns the current date and time, with optional fractional seconds."
     forms:
-      - text: "LOCALTIME[(<fsp>)]"
+      - text: "LOCALTIME[([<fsp>])]"
         example: ["SELECT LOCALTIME", "SELECT LOCALTIME()", "SELECT LOCALTIME(3)"]
   - name: LOCALTIMESTAMP
     description: "Returns the current date and time, with optional fractional seconds."
     forms:
-      - text: "LOCALTIMESTAMP[(<fsp>)]"
+      - text: "LOCALTIMESTAMP[([<fsp>])]"
         example: ["SELECT LOCALTIMESTAMP", "SELECT LOCALTIMESTAMP()", "SELECT LOCALTIMESTAMP(3)"]
   - name: UTC_TIME
     description: "Returns the current UTC time, with optional fractional seconds."
     forms:
-      - text: "UTC_TIME[(<fsp>)]"
+      - text: "UTC_TIME[([<fsp>])]"
         example: ["SELECT UTC_TIME", "SELECT UTC_TIME()", "SELECT UTC_TIME(3)"]
   - name: UTC_TIMESTAMP
     description: "Returns the current UTC date and time, with optional fractional seconds."
     forms:
-      - text: "UTC_TIMESTAMP[(<fsp>)]"
+      - text: "UTC_TIMESTAMP[([<fsp>])]"
         example: ["SELECT UTC_TIMESTAMP", "SELECT UTC_TIMESTAMP()", "SELECT UTC_TIMESTAMP(3)"]
   - name: CURRENT_USER
     description: "Returns the account the server authenticated the session as (user@host)."
@@ -448,7 +461,7 @@ functions:
   - { name: "SOURCE_POS_WAIT", description: "Waits until a replica has applied events up to a binary log position of the source." }
   - { name: "SPACE", description: "Returns a string of the given number of spaces." }
   - { name: "SQRT", description: "Returns the square root of a number." }
-  - { name: "SRID", description: "Returns, or with a second argument sets, the spatial reference system of a geometry." }
+  - { name: "SRID", description: "Returns the spatial reference system identifier of a geometry." }
   - { name: "STARTPOINT", description: "Returns the first point of a linestring." }
   - { name: "STATEMENT_DIGEST", description: "Returns the hash of the normalized form of a statement." }
   - { name: "STATEMENT_DIGEST_TEXT", description: "Returns the normalized form of a statement, with literals replaced by placeholders." }
@@ -589,12 +602,34 @@ functions:
   - { name: "VECTOR_TO_STRING", description: "Returns a VECTOR value as its text form." }
   - { name: "VERSION", description: "Returns the server version." }
   - { name: "WAIT_FOR_EXECUTED_GTID_SET", description: "Waits until the server has applied all GTIDs of a set, with an optional timeout." }
-  - { name: "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS", description: "Waits until a replica's SQL thread has applied all GTIDs of a set (removed in MySQL 8.0)." }
+  - { name: "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS", description: "Waits until a replica's SQL thread has applied all GTIDs of a set (gone after the 8.0 series)." }
   - { name: "WEEK", description: "Returns the week number of a date, with an optional mode." }
   - { name: "WEEKDAY", description: "Returns the weekday index of a date (0 = Monday)." }
   - { name: "WEEKOFYEAR", description: "Returns the calendar week of a date (1 to 53)." }
   - { name: "WITHIN", description: "Tells whether the first geometry lies within the second." }
-  - { name: "X", description: "Returns, or with a second argument sets, the X coordinate of a point." }
-  - { name: "Y", description: "Returns, or with a second argument sets, the Y coordinate of a point." }
+  - { name: "X", description: "Returns the X coordinate of a point." }
+  - { name: "Y", description: "Returns the Y coordinate of a point." }
   - { name: "YEAR", description: "Returns the year of a date." }
   - { name: "YEARWEEK", description: "Returns the year and week number of a date as a YYYYWW number." }
+  - name: MATCH
+    construct: true
+    kinds: [scalar]
+    docs: https://dev.mysql.com/doc/refman/8.4/en/fulltext-search.html
+    description: "Full-text search over the columns of a FULLTEXT index; followed by AGAINST (...), returns the relevance."
+    forms:
+      - text: "MATCH(<columns:list>)"
+        example: ["CREATE TABLE fn_ft (t VARCHAR(100), FULLTEXT (t)) ENGINE=InnoDB", "SELECT MATCH(t) AGAINST('a') FROM fn_ft", "DROP TABLE fn_ft"]
+  - name: AGAINST
+    construct: true
+    kinds: [scalar]
+    docs: https://dev.mysql.com/doc/refman/8.4/en/fulltext-search.html
+    description: "The search string and mode of a full-text search after MATCH (...)."
+    forms:
+      - text: "AGAINST(<query> [{IN NATURAL LANGUAGE MODE [WITH QUERY EXPANSION]|IN BOOLEAN MODE|WITH QUERY EXPANSION}])"
+        example:
+          - "CREATE TABLE fn_ag (t VARCHAR(100), FULLTEXT (t)) ENGINE=InnoDB"
+          - "SELECT MATCH(t) AGAINST('a' IN NATURAL LANGUAGE MODE WITH QUERY EXPANSION) FROM fn_ag"
+          - "SELECT MATCH(t) AGAINST('+a -b' IN BOOLEAN MODE) FROM fn_ag"
+          - "SELECT MATCH(t) AGAINST('a' WITH QUERY EXPANSION) FROM fn_ag"
+          - "DROP TABLE fn_ag"
+

@@ -83,3 +83,4 @@ cases:
   - { "sql": "SELECT CONVERT(|, name) FROM c_orders", "expect": {"slots": ["type"], "signature": "CONVERT#0:type", "relations": ["c_orders"]}, "complete": "varchar(20)"}
   - { "sql": "SELECT TRY_PARSE(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "TRY_PARSE#?:type", "relations": ["c_orders"]}, "complete": "int"}
   - { "sql": "SELECT COALESCE(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "COALESCE#1:value", "relations": ["c_orders"]}, "complete": "'x'"}
+  - { "sql": "SELECT IDENTITY(|, 1, 1) AS id INTO #c_id FROM c_orders", "expect": {"slots": ["type"], "signature": "IDENTITY#0:type", "relations": ["c_orders"]}, "complete": "int"}

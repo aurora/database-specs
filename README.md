@@ -429,19 +429,27 @@ inside the call. A form is text such as `TRIM([{BOTH|LEADING|TRAILING}] [<remstr
 describe: character set names, Manticore's `{option=value}` lists), `[...]` optional, `{a|b}` a choice, `(...)` a
 parenthesised group, `item...` one or more (after an optional item: zero or more), punctuation `,` `:` `*` `=`. The
 whole form is `NAME(...)`, `NAME` (no parentheses: `CURRENT_DATE`) or `NAME[(...)]` (optional). A form may have its own
-`since` / `until` within the function's range, and an `example` (one statement or a list run in order) that
-`dbspecs test --only functions:<engine>.forms` runs on every target in range. The bundle carries the parsed form
+`since` / `until` within the function's range, an `example` (one statement or a list run in order) that
+`dbspecs test --only functions:<engine>.forms` runs on every target in range (after a failure the rest still runs, so
+cleanup statements are not skipped), and `probes`: per keyword parameter a statement with `{}` that the test runs once
+for every value. `validate` checks that every call of the function in the example fits the form (the matcher reaches
+its closing parenthesis). The bundle carries the parsed form
 (`parens`, `parts`: `{keyword}`, `{punct}`, `{param, slot, values?}`, `{optional: [...]}`, `{choice: [[...], ...]}`,
 `{group: [...]}`, `{repeat: part}`), not the example. Matching (the reference: `forms.candidates`): the call's
 arguments before the cursor, one unit per token at the call's level and one per parenthesised group, are matched
-against the parts; a parameter takes one or more units up to a keyword of the form (NULL, TRUE, FALSE, UNKNOWN and NOT
-are values, not ends) and no comma (except `list` and `unknown`), a `keyword` parameter one word. What may follow is
+against the parts; a parameter takes one or more units: an expression up to any keyword of the form, a `list` or
+`unknown` parameter up to a keyword that may follow it in the form (`PASSING 1 AS x`), each also up to the keywords of
+the function's other forms (NULL, TRUE, FALSE, UNKNOWN and NOT are values, not ends), and no comma except `list` and
+`unknown`; a `keyword` parameter takes one word. Words of a qualified name (`t.value`) are no keywords. What may follow is
 the answer: parameters that may begin or go on at the cursor, keywords and punctuation that may come next. Forms
 cover CAST / CONVERT / TRY_* / PARSE, EXTRACT and the interval units of DATE_ADD and its relatives, TRIM ... FROM,
 SUBSTRING ... FROM ... FOR, POSITION ... IN, OVERLAY, GROUP_CONCAT ... SEPARATOR, the SQL/JSON and XML constructors
 and queries, the date parts of SQL Server's DATEADD family, the niladic date / user functions, and Manticore's
-ANY / ALL / INDEXOF (... FOR x IN ...) and the option lists of its grouping functions; aggregate modifiers that every
-aggregate takes (DISTINCT, ORDER BY inside the call, WITHIN GROUP and FILTER after it) are not forms.
+ANY / ALL / INDEXOF (... FOR x IN ...) and the option lists of its grouping functions, MySQL / MariaDB MATCH ... AGAINST
+(two constructs), MariaDB's dynamic-column and sequence functions and SQL Server's IDENTITY(type, ...). Not forms: the
+aggregate modifiers PostgreSQL and SQL Server allow on every aggregate (DISTINCT, ORDER BY inside the call, WITHIN GROUP
+and FILTER after it); MySQL / MariaDB allow ORDER BY inside a call only for GROUP_CONCAT (and MariaDB JSON_ARRAYAGG),
+which have forms. Option names inside Manticore's option maps are roadmap `lexical.function-options`.
 
 `dbspecs test --only functions` regenerates the list on each target and compares. `validate` checks names and
 signatures and that every inventory function item the scope covers by `functions:<engine>` is in some list. The

@@ -491,7 +491,8 @@ kinds:
   highlight                   the token class of every token of --sql / --file (README, "Highlighting")
   complete                    completion at the | in --sql: slots, qualifier, relations, replace range, signature
   errors                      location rules for server errors; with --sql and --param code=/message= (position=,
-                              line=): the range of the statement the server's error points at (README, "Server errors")
+                              line=; --setting for the session's settings): the range of the statement the server's
+                              error points at (README, "Server errors")
   engine ID | lexical ID | protocol ID   the raw document (or --engine for engine/lexical)
 
 IDs can be shortened to their last segment if unique (e.g. 'returning').

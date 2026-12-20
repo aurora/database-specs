@@ -2,6 +2,16 @@
 id: sqlserver-errors
 description: Errors SQL Server reports for a statement, and the range of the statement the location rules of errors/sqlserver.yaml give (« » mark it; no marks - no location).
 engines: [sqlserver]
+setup:
+  sqlserver:
+  - "CREATE TABLE e1 (a int)"
+  - "CREATE TABLE e2 (a int)"
+  - "CREATE FUNCTION dbo.e_f() RETURNS int AS BEGIN RETURN (SELECT COUNT(*) FROM uu) END"
+cleanup:
+  sqlserver:
+  - "DROP FUNCTION IF EXISTS dbo.e_f"
+  - "DROP TABLE IF EXISTS e1"
+  - "DROP TABLE IF EXISTS e2"
 cases:
   - {"sql": "SELECT 1 FORM «t»", "code": 102, "rule": "syntax-near"}
   - {"sql": "SELECT a,\n  b\nFROM t «WHERE»", "code": 102, "rule": "syntax-near"}
@@ -12,6 +22,14 @@ cases:
   - {"sql": "SELECT x FROM t x x", "code": 102}
   - {"sql": "SELECT «'abc»", "code": 105, "rule": "unclosed-quote"}
   - {"sql": "SELECT * FROM «no_such_table»", "code": 208, "rule": "invalid-object"}
-  - {"sql": "SELECT * FROM dbo.«no_such_table»", "code": 208, "rule": "invalid-object"}
+  - {"sql": "SELECT * FROM «dbo.no_such_table»", "code": 208, "rule": "invalid-object"}
   - {"sql": "SELECT * FROM «[no_such_table]»", "code": 208, "rule": "invalid-object"}
   - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "code": 207, "rule": "invalid-column"}
+  - {"sql": "SELECT * FROM «[x.q]», (SELECT 1 a) q", "code": 208, "rule": "invalid-object"}
+  - {"sql": "SELECT 1 FROM\rFROM t", "code": 156, "notes": ["A lone CR is no line break for SQL Server: both FROM are on line 1."]}
+  - {"sql": "SELECT dbo.e_f() AS uu", "code": 208, "engines": {"sqlserver": {"since": "15"}}, "notes": ["The error comes from the function (the ERROR token names it): no line, no location. SQL Server 2017 sends no procedure name and line 1 (observed): there the hint rule takes the alias."]}
+  - {"sql": "SELECT\n\n\n\ndbo.e_f() AS uu", "code": 208, "notes": ["The alias is on line 5; SQL Server 2017 says line 1, 2019 and later name the function: no location on either."]}
+  - {"sql": "SELECT «x.y» FROM (SELECT 1 AS a) t", "code": 4104, "rule": "multi-part-identifier"}
+  - {"sql": "SELECT «a» FROM e1, e2", "code": 209, "rule": "ambiguous-column"}
+  - {"sql": "SELECT «no_such_fn»(1)", "code": 195, "rule": "unknown-builtin"}
+  - {"sql": "SELECT 1 «/* x»", "code": 113, "rule": "unclosed-comment"}

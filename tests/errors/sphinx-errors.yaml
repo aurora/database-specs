@@ -4,7 +4,7 @@ description: Errors Sphinx reports for a statement, and the range of the stateme
 engines: [sphinx]
 cases:
   - {"sql": "SELECT 1 FORM «t»", "code": 1064, "rule": "parse-error"}
-  - {"sql": "SELECT 1 «+»", "code": 1064, "rule": "parse-error"}
-  - {"sql": "SELECT («1»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 +«»", "code": 1064, "rule": "end-of-input"}
+  - {"sql": "SELECT (1«»", "code": 1064, "rule": "end-of-input"}
   - {"sql": "SELECT x FROM t «x» x", "code": 1064, "rule": "parse-error"}
   - {"sql": "SELECT * FROM «no_such_table»", "code": 1064, "rule": "unknown-table"}

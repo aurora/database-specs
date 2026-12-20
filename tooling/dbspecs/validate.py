@@ -560,8 +560,14 @@ def _check_errors(specs: Specs, check_engine) -> list[str]:
                 errors.append(f"{rel}: rule {r['id']}: a {r['kind']} rule needs a pattern (group 1: the text)")
             if r.get("line") and r["kind"] not in ("near-text", "near-token"):
                 errors.append(f"{rel}: rule {r['id']}: `line` applies to near-text / near-token rules only")
-            if r.get("ellipsis") and r["kind"] != "near-text":
-                errors.append(f"{rel}: rule {r['id']}: `ellipsis` applies to near-text rules only")
+            for key, kind in (("ellipsis", "near-text"), ("cut_after_bytes", "near-text"), ("trailing", "near-text"),
+                              ("name", "near-token")):
+                if key in r and r["kind"] != kind:
+                    errors.append(f"{rel}: rule {r['id']}: `{key}` applies to {kind} rules only")
+            if r.get("hint") and not r.get("name"):
+                errors.append(f"{rel}: rule {r['id']}: `hint` marks a rule that looks for a name (`name`)")
+            if "lines_from" in r and "line" not in r:
+                errors.append(f"{rel}: rule {r['id']}: `lines_from` needs `line`")
             if "pattern" in r:
                 errors += [f"{rel}: rule {r['id']}: regex {r['pattern']!r}: {p}" for p in check_pattern(r["pattern"], groups)]
     named: dict[str, set[str]] = {}
@@ -585,7 +591,46 @@ def _check_errors(specs: Specs, check_engine) -> list[str]:
                         errors.append(f"{rel}: {sql!r}: {eid} has no location rule {case['rule']}")
                     elif marks == (1, 1) and rules[eid][case["rule"]]["kind"] == "none":
                         errors.append(f"{rel}: {sql!r}: rule {case['rule']} gives no range")
+                    elif marks == (0, 0) and rules[eid][case["rule"]]["kind"] != "none":
+                        errors.append(f"{rel}: {sql!r}: rule {case['rule']} gives a range; mark it")
+                    elif "code" in case and rules[eid][case["rule"]].get("codes") and \
+                            str(case["code"]) not in {str(c) for c in rules[eid][case["rule"]]["codes"]}:
+                        errors.append(f"{rel}: {sql!r}: code {case['code']} is not one of rule {case['rule']}'s codes")
     for eid, own in sorted(rules.items()):
         errors += [f"errors/{eid}.yaml: no case of tests/errors names the rule {rid}"
                    for rid in own if rid not in named.get(eid, set())]
+    errors += _replay_errors(specs)
+    return errors
+
+
+def _replay_errors(specs: Specs) -> list[str]:
+    """The errors the servers sent in the last test run (dist/verification.json, when present), replayed offline: rule
+    edits are checked without servers. Cases whose statement changed since are skipped."""
+    import json
+
+    from .errors import case_applies, locate, mark, parse_case
+
+    path = specs.root / "dist" / "verification.json"
+    if not path.is_file():
+        return []
+    errors = []
+    cases = {}
+    for doc_id, test in specs.docs["errors-test"].items():
+        for case in test["cases"]:
+            cases.setdefault((doc_id, parse_case(case["sql"])[0]), []).append(case)
+    engines = {t["id"]: t["engine"] for t in load_yaml(specs.root / "tests" / "targets.yaml")["targets"]}
+    for r in json.loads(path.read_text(encoding="utf-8")).get("results", []):
+        if r.get("kind") != "errors" or r.get("target") not in engines:
+            continue
+        for t in r.get("texts") or []:
+            case = next((c for c in cases.get((r["id"], t["sql"]), [])
+                         if case_applies(c, engines[r["target"]], r["version"])), None)
+            if case is None:
+                continue
+            sql, want = parse_case(case["sql"])
+            got = locate(specs, engines[r["target"]], r["version"], sql, t["code"], t["message"], t.get("fields"))
+            rng = (got["start"], got["end"]) if got and "start" in got else None
+            if rng != want or (got or {}).get("rule") != case.get("rule"):
+                errors.append(f"tests/errors/{r['id']}.yaml: {case['sql']!r}: the error {r['target']} sent last "
+                              f"({t['code']} {t['message']!r}) now gives {mark(sql, rng)!r} by {(got or {}).get('rule')}")
     return errors

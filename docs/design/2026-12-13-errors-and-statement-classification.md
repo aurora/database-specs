@@ -113,3 +113,22 @@ client needs and that can be checked on the servers, so they fit the project's r
   - SQL Server names the last token at the end of the input.
   - PostgreSQL's P field counts characters, and is one past the end for "at end of input".
 - The roadmap got the kind `errors` (decision 4); `errors.catalogue` uses it.
+- Audit (dist/audit/errors-location.md), worked in:
+  - A cut text is searched by prefix only when the server can have cut it (`cut_after_bytes`, `ellipsis`); a
+    PREPARE text otherwise matched the statement name. Up to three characters of a cut character are dropped.
+  - Names are matched as whole qualified names (`name`), never by their last part, so `[a.b]` cannot hit `b`.
+  - Lines end at LF only. A rule with `line: field` does not apply without a line (an error from a module).
+  - MySQL strips a trailing `;` (`trailing`).
+  - A PostgreSQL position inside a string (a function body) gives the token there.
+  - Unterminated comments are ranges. Manticore and Sphinx "unexpected end of file" is the end.
+  - New rules: SQL Server 113, 195, 209 and 4104; MySQL / MariaDB 1049 and 1305; SQLite "no such function" and
+    "ambiguous column name".
+  - Rules that match a name the message gives are marked `hint`, and `locate` says so. An error from a function,
+    trigger, view or dynamic SQL can point at a same-named token, and nothing in the error tells the cases apart.
+    SQL Server 2017 even sends errors from functions without a procedure name and with line 1.
+  - `validate` replays the errors of the last test run against the current rules.
+- For libdbspec: `locate_error` needs the fields, not only code and text: PostgreSQL's position, SQL Server's line,
+  and whether the ERROR token named a procedure (then no line is passed). It also needs the session settings for
+  the lexer, and its answer carries `hint`.
+- Not done: a column for `errors/` in COVERAGE.md. The matrix is spec x engine, and the corpus result per target
+  already shows in the verification results.

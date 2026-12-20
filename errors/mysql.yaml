@@ -2,6 +2,8 @@
 # Server errors of MySQL (README, "Server errors"); checked by tests/errors/mysql-errors.yaml on every target.
 id: mysql
 engine: mysql
+notes:
+  - "Rules with `hint` find the one name in the statement that the message names: an error that came from a stored function, a trigger, a view or a prepared statement the statement uses can point at a same-named token of the statement."
 location:
   - id: parse-error
     codes: [1064]  # ER_PARSE_ERROR
@@ -9,19 +11,37 @@ location:
     kind: near-text
     line: group
     lines_from: first-non-space
+    trailing: ";"
+    cut_after_bytes: 80
     notes:
-      - "The quoted text is the rest of the statement from the token the parser could not take, without trailing white space; empty when the input ended too early. MySQL cuts the text after 80 bytes, possibly inside a character."
-      - "The line counts from the first line that is not blank."
+      - "The quoted text is the rest of the statement from the token the parser could not take, without trailing white space and semicolons (the server strips them before parsing); empty when the input ended too early. MySQL cuts the text after 80 bytes, possibly inside a character (MySQL 8 sends each byte of the cut character as a character of its own; 5.7 drops them). Four-byte characters arrive as question marks, so a text with them is not located."
+      - "The line counts from the first line that is not blank, lines end at LF only."
     sources: [{ evidence: tested }]
   - id: unknown-column
     codes: [1054]  # ER_BAD_FIELD_ERROR
-    pattern: "^Unknown column '([^'.]*)' in "
+    pattern: "^Unknown column '([^\\x00]*)' in '"
     kind: near-token
-    notes: ["A qualified name (t.c) is not located."]
+    name: exact
+    hint: true
     sources: [{ evidence: tested }]
   - id: unknown-table
     codes: [1146]  # ER_NO_SUCH_TABLE
-    pattern: "^Table '[^']*\\.([^'.]*)' doesn't exist"
+    pattern: "^Table '([^\\x00]*)' doesn't exist$"
     kind: near-token
-    notes: ["The message names the table with its schema; the rule looks for the table name alone."]
+    name: suffix
+    hint: true
+    notes: ["The message names the table with its schema; a name in the statement written without it is taken too."]
+    sources: [{ evidence: tested }]
+  - id: unknown-function
+    codes: [1305]  # ER_SP_DOES_NOT_EXIST
+    pattern: "^FUNCTION ([^\\x00]*) does not exist$"
+    kind: near-token
+    name: suffix
+    hint: true
+    sources: [{ evidence: tested }]
+  - id: unknown-database
+    codes: [1049]  # ER_BAD_DB_ERROR
+    pattern: "^Unknown database '([^\\x00]*)'$"
+    kind: near-token
+    name: exact
     sources: [{ evidence: tested }]

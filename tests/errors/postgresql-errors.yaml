@@ -16,3 +16,5 @@ cases:
   - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "code": "42703", "rule": "position"}
   - {"sql": "SELECT «no_such_fn»(1)", "code": "42883", "rule": "position"}
   - {"sql": "SELECT 1 / 0", "code": "22012"}
+  - {"sql": "CREATE FUNCTION e_body() RETURNS int LANGUAGE sql AS $$ SELECT 1 FORM «t» $$", "code": "42601", "rule": "position"}
+  - {"sql": "SELECT 1 «/* unterminated»", "code": "42601", "rule": "position"}

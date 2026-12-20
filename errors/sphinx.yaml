@@ -3,14 +3,21 @@
 id: sphinx
 engine: sphinx
 location:
+  - id: end-of-input
+    codes: [1064]
+    pattern: "unexpected (?:\\$end|end of file)"
+    kind: end
+    notes: ["The parser ran out of input; the quoted text is then the last token, the range is the end as for the other engines."]
+    sources: [{ evidence: tested }]
   - id: parse-error
     codes: [1064]
     pattern: "near '([^\\x00]*)'\\x00?$"
     kind: near-text
-    notes: ["The quoted text is the rest of the statement from the token the parser could not take (at the end of the input the last token), possibly cut."]
+    notes: ["The quoted text is the rest of the statement from the token the parser could not take, not cut."]
     sources: [{ evidence: tested }]
   - id: unknown-table
     codes: [1064]
     pattern: "^unknown local index '([^',]*)' in search request"
     kind: near-token
+    name: exact
     sources: [{ evidence: tested }]

@@ -214,7 +214,7 @@ class Server:
                 inner = inner.__cause__ or inner.__context__
             if inner is None:
                 code, raw = exc.args[0], exc.args[1]
-                return code, (raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).split("DB-Lib error")[0], {}
+                return code, (raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)).split("DB-Lib error message")[0], {}
             text = inner.text.decode("utf-8", "replace") if isinstance(inner.text, bytes) else str(inner.text)
             fields = {} if inner.procname else {"line": inner.line}
             return inner.number, text.split("DB-Lib error message")[0], fields

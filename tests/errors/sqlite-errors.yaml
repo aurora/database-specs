@@ -2,6 +2,14 @@
 id: sqlite-errors
 description: Errors SQLite reports for a statement, and the range of the statement the location rules of errors/sqlite.yaml give (« » mark it; no marks - no location).
 engines: [sqlite]
+setup:
+  sqlite:
+  - "CREATE TABLE e1 (a INT)"
+  - "CREATE TABLE e2 (a INT, b INT)"
+cleanup:
+  sqlite:
+  - "DROP TABLE IF EXISTS e1"
+  - "DROP TABLE IF EXISTS e2"
 cases:
   - {"sql": "SELECT 1 FORM «t»", "rule": "syntax-near"}
   - {"sql": "SELECT a,\n  b\nFROM t WHERE«»", "rule": "incomplete-input"}
@@ -10,5 +18,9 @@ cases:
   - {"sql": "SELECT «'abc»", "rule": "unrecognized-token"}
   - {"sql": "\n\n«SELEC» 1", "rule": "syntax-near"}
   - {"sql": "SELECT * FROM «no_such_table»", "rule": "no-such-table"}
-  - {"sql": "SELECT * FROM main.«no_such_table»", "rule": "no-such-table"}
+  - {"sql": "SELECT * FROM «main.no_such_table»", "rule": "no-such-table"}
   - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "rule": "no-such-column"}
+  - {"sql": "SELECT «[a.b]», b FROM e2", "rule": "no-such-column"}
+  - {"sql": "SELECT «x.no_such_col» FROM (SELECT 1 AS a) x", "rule": "no-such-column"}
+  - {"sql": "SELECT «no_such_fn»(1)", "rule": "no-such-function"}
+  - {"sql": "SELECT «a» FROM e1, e2", "rule": "ambiguous-column"}

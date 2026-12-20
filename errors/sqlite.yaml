@@ -4,6 +4,7 @@ id: sqlite
 engine: sqlite
 notes:
   - "The message is sqlite3_errmsg(). SQLite 3.38 and later also has sqlite3_error_offset(), a byte offset a client with the C API can use directly; these rules read the message only."
+  - "Rules with `hint` find the one name in the statement that the message names: an error from a view or a trigger the statement uses can point at a same-named token of the statement."
 location:
   - id: syntax-near
     pattern: "^near \"([^\\x00]*)\": syntax error$"
@@ -18,11 +19,26 @@ location:
     kind: near-token
     sources: [{ evidence: tested }]
   - id: no-such-table
-    pattern: "^no such table: (?:[^.]*\\.)?([^\\x00]*)$"
+    pattern: "^no such table: ([^\\x00]*)$"
     kind: near-token
+    name: exact
+    hint: true
+    notes: ["The message spells the name as the statement wrote it, qualified or not."]
     sources: [{ evidence: tested }]
   - id: no-such-column
-    pattern: "^no such column: (?:[^.]*\\.)?([^\\x00]*)$"
+    pattern: "^no such column: ([^\\x00]*)$"
     kind: near-token
-    notes: ["A qualified name (t.c) is looked for by its last part."]
+    name: exact
+    hint: true
+    sources: [{ evidence: tested }]
+  - id: no-such-function
+    pattern: "^no such function: ([^\\x00]*)$"
+    kind: near-token
+    name: exact
+    sources: [{ evidence: tested }]
+  - id: ambiguous-column
+    pattern: "^ambiguous column name: ([^\\x00]*)$"
+    kind: near-token
+    name: exact
+    hint: true
     sources: [{ evidence: tested }]

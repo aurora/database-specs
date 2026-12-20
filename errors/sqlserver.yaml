@@ -3,17 +3,18 @@
 id: sqlserver
 engine: sqlserver
 notes:
-  - "The `line` field is the line number of the TDS ERROR token: the line of the batch, counted from its first line. A client passes it only when the token names no procedure (in a procedure the line is the procedure's)."
+  - "The `line` field is the line number of the TDS ERROR token: the line of the batch, counted from its first line, lines ending at LF only. A client passes it only when the token names no procedure; in a function or procedure the line is the module's, and the rules with `line: field` do not apply. SQL Server 2017 sends an error from a function with no procedure name and line 1 (observed; 2019 and later name the function), so there a hint rule can take a same-named token on line 1."
+  - "Dynamic SQL (EXEC of a string, sp_executesql) reports the line of the dynamic text without a procedure name: a token of the same text on that line of the batch can be taken for the error."
 location:
   - id: syntax-near-keyword
     codes: [156]
-    pattern: "^Incorrect syntax near the keyword '([^\\x00]*)'\\."
+    pattern: "^Incorrect syntax near the keyword '([^\\x00]*)'\\.$"
     kind: near-token
     line: field
     sources: [{ evidence: tested }]
   - id: syntax-near
     codes: [102]
-    pattern: "^Incorrect syntax near '([^\\x00]*)'\\."
+    pattern: "^Incorrect syntax near '([^\\x00]*)'\\.$"
     kind: near-token
     line: field
     notes: ["The token after which the parser stopped; at the end of the input the last token."]
@@ -22,16 +23,47 @@ location:
     codes: [105]
     kind: unterminated
     sources: [{ evidence: tested }]
+  - id: unclosed-comment
+    codes: [113]
+    kind: unterminated
+    sources: [{ evidence: tested }]
   - id: invalid-column
     codes: [207]
-    pattern: "^Invalid column name '([^\\x00]*)'\\."
+    pattern: "^Invalid column name '([^\\x00]*)'\\.$"
     kind: near-token
     line: field
+    name: exact
+    hint: true
     sources: [{ evidence: tested }]
   - id: invalid-object
     codes: [208]
-    pattern: "^Invalid object name '(?:[^']*\\.)?([^'.]*)'\\."
+    pattern: "^Invalid object name '([^\\x00]*)'\\.$"
     kind: near-token
     line: field
-    notes: ["A qualified name in the message (dbo.t) is looked for by its last part."]
+    name: exact
+    hint: true
+    notes: ["The message spells the name as the statement wrote it, qualified or not."]
+    sources: [{ evidence: tested }]
+  - id: multi-part-identifier
+    codes: [4104]
+    pattern: "^The multi-part identifier \"([^\\x00]*)\" could not be bound\\.$"
+    kind: near-token
+    line: field
+    name: exact
+    hint: true
+    sources: [{ evidence: tested }]
+  - id: ambiguous-column
+    codes: [209]
+    pattern: "^Ambiguous column name '([^\\x00]*)'\\.$"
+    kind: near-token
+    line: field
+    name: exact
+    hint: true
+    sources: [{ evidence: tested }]
+  - id: unknown-builtin
+    codes: [195]
+    pattern: "^'([^\\x00]*)' is not a recognized built-in function name\\.$"
+    kind: near-token
+    line: field
+    name: exact
     sources: [{ evidence: tested }]

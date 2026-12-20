@@ -466,38 +466,69 @@ System procedures and schema-qualified system functions (SQL Server `sp_*`,
 ## Server errors
 
 Where in a statement the server says an error is (`errors/<engine>.yaml`, `location`; schema
-`schemas/errors.schema.json`). A client hands the statement it sent and the error it got: the code (error number, or the
-SQLSTATE for PostgreSQL), the message text as the server sent it (PostgreSQL: the primary message; SQL Server: the text of
-the ERROR token, without anything the driver appends), and the fields the protocol carries: `position` (PostgreSQL's P
-field) and `line` (SQL Server's line number of the ERROR token, passed only when the token names no procedure). The
-reference is `tooling/dbspecs/errors.py` (`locate`), reachable as
-`dbspecs show errors -e ENGINE -v VERSION --sql ... --param code=... --param message=... [--param position=N | line=N]`.
+`schemas/errors.schema.json`). A client hands the statement it sent and the error it got. The statement is the exact
+text sent: one unit after client-side splitting (`GO`, `DELIMITER`), lexed with the session's settings. The error has:
 
-The rules of the engine version are tried in order. A rule applies when its `codes` (absent: any) contain the code and its
-`pattern` (absent: any message; portable subset, written for the English messages) is found in the message; the first
-rule that applies and gives a range is the answer, and a `none` rule ends the search without one. The ranges are those of
-the reference lexer's tokens (white space and comments are never a range):
+- the code: the error number, or the SQLSTATE for PostgreSQL;
+- the message text as the server sent it: PostgreSQL's primary message, the text of SQL Server's ERROR token, nothing
+  a driver appends. Patterns apply to the message decoded as UTF-8, with invalid sequences replaced;
+- the protocol's fields: `position` (PostgreSQL's P field) and `line` (the line number of SQL Server's ERROR token).
+  Pass `line` only when the token names no procedure; an error from a function or procedure has no line for the
+  statement.
+
+The reference is `tooling/dbspecs/errors.py` (`locate`). Try it with
+`dbspecs show errors -e ENGINE -v VERSION --sql ... --param code=... --param message=... [--param position=N | line=N] [--setting ...]`.
+
+The rules of the engine version are tried in order. A rule applies when all of these hold:
+
+- its `codes` contain the code (absent: any code);
+- its `pattern` is found in the message (absent: any message; portable subset; written for the English messages);
+- the line it reads is there (`line`, below).
+
+The first rule that applies and gives a range is the answer; a `none` rule ends the search without one. Ranges are
+those of the reference lexer's tokens:
 
 | `kind` | Reads | Range |
 |---|---|---|
-| `near-text` | group 1: the statement's text from the error on (MySQL / MariaDB / Manticore / Sphinx `near '...'`) | the token where exactly the rest of the statement starts (trailing white space ignored); else, for a cut text, the token where the text starts, if exactly one does - retried without the rule's `ellipsis` and then without the last character (MySQL cuts after 80 bytes, possibly inside a character); an empty text is the end |
-| `near-token` | group 1: one token's text (SQLite `near "x"`, SQL Server `near 'x'`, names in "unknown table" messages) | the token with that text, else the quoted name with that value, else the token with that text ignoring case - only if exactly one fits |
-| `position` | the `position` field: 1-based, in characters | the token at that character, or the next token after it, or the end |
-| `end` | - (SQLite `incomplete input`) | the end |
-| `unterminated` | - (SQL Server's unclosed quotation mark) | the unterminated string, quoted name or comment |
+| `near-text` | group 1: the statement's text from the error on (MySQL / MariaDB / Manticore / Sphinx `near '...'`) | the token where exactly that rest of the statement starts, ignoring trailing white space and the rule's `trailing` characters (MySQL / MariaDB strip `;`) on both sides. Only for a text the server may have cut (UTF-8 length at least `cut_after_bytes` minus 3, or ending with `ellipsis`, which is removed): the one token where the text starts, retried without up to three last characters (a cut inside a character). An empty text is the end. |
+| `near-token` | group 1: one token's text (SQLite `near "x"`, SQL Server `near 'x'`) | the token with exactly that text, else the quoted name with that value, else the token with that text ignoring case. The first of these steps that finds any token decides, and only if it finds exactly one. |
+| `near-token` with `name` | group 1: a name, possibly qualified, as the message spells it | the qualified name of the statement (its parts joined with dots, quoted parts by their value; never a part of a longer name) that equals it, else that equals it ignoring case, only if exactly one does. With `name: suffix`, a name the message qualified further counts too: MySQL's `dbspecs.t` takes `t`. |
+| `position` | the `position` field: 1-based, in characters | the token at that character; inside a string token (a function body) the token of the string's text there; an unterminated comment there; else the next token, or the end |
+| `end` | - (SQLite `incomplete input`, Manticore / Sphinx `unexpected end of file`) | the end |
+| `unterminated` | - (SQL Server's unclosed quotation mark or comment) | the last unterminated string, quoted name or comment |
 | `none` | - | no range |
 
-The end is an empty range right after the last token. `line` (near-text / near-token) keeps only tokens on that line:
-group 2 of the pattern (`group`) or the `line` field (`field`); lines count from the statement's first line, or with
-`lines_from: first-non-space` from its first line that is not blank (MySQL). Offsets in the answer are UTF-8 bytes. With
-messages in another language (MySQL / MariaDB `lc_messages`, SQL Server's session language) no pattern matches and the
-location is unknown; PostgreSQL's `position` needs no message.
+- **Tokens.** White space and comments are never a range (except an unterminated comment, as above). The end is an
+  empty range right after the last token.
+- **`line`** (near-text / near-token) keeps only tokens on that line. It is group 2 of the pattern (`group`) or the
+  `line` field (`field`); without that line the rule does not apply. Lines end at LF only: SQL Server and MySQL do
+  not count a lone CR. They count from the statement's first line, or with `lines_from: first-non-space` from its
+  first line that is not blank (MySQL).
+- **White space** is ASCII only: space, tab, LF, VT, FF, CR.
+- **Offsets** in the answer are UTF-8 bytes.
 
-`tests/errors/<engine>-errors.yaml` (schema `errors-test.schema.json`) provokes the errors: each statement must fail on
-every target with `code`, and the rules applied to what the server sent must give the range marked with « » (none:
-unknown) by the rule `rule`. `validate` checks the rules (patterns and their groups) and that a case names every rule;
-`dbspecs test --only errors` runs the cases and keeps each error as sent in the results (`texts`), which `build` puts
-into `dist/fixtures.json` (`errors`) so a consumer can replay the rules without servers.
+**`hint`.** Rules marked `hint` locate an object the message names, not a position the server sent, and the answer
+says so (`hint: true`). The error can come from a body the statement ran: a stored function, a trigger, a view,
+dynamic SQL, a prepared statement, or on SQL Server 2017 a function, which it reports without a procedure name. The
+range is then a same-named token of the statement, which is not where the error is. A client may show such a range
+as a weaker hint.
+
+**Unknown location.** In these cases the location is unknown:
+
+- the messages are in another language (MySQL / MariaDB `lc_messages`, SQL Server's session language): no pattern
+  matches. PostgreSQL's `position` needs no message.
+- MySQL / MariaDB send a four-byte character as `?`, so a near text containing one is not located.
+
+`tests/errors/<engine>-errors.yaml` (schema `errors-test.schema.json`) provokes the errors. Each statement must fail on
+every target with `code`, and the rules applied to what the server sent must give the range marked with « » (no
+marks: unknown) by the rule `rule`. `validate` checks:
+
+- the rules: patterns and their groups, which fields go with which kind;
+- that some case names every rule, and that the cases fit their rules;
+- the errors the servers sent in the last test run (`dist/verification.json`), replayed against the current rules.
+
+`dbspecs test --only errors` runs the cases and keeps each error as sent in the results (`texts`). `build` puts those
+into `dist/fixtures.json` (`errors`), so a consumer can replay the rules without servers.
 
 ## Queries and templates
 

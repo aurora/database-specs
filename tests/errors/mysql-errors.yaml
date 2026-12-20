@@ -17,4 +17,13 @@ cases:
   - {"sql": "SELECT 1 FROM t WHERE a = 1 «ORDERR» BY 'äöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöüäöü'", "code": 1064, "rule": "parse-error"}
   - {"sql": "SELECT * FROM «no_such_table»", "code": 1146, "rule": "unknown-table"}
   - {"sql": "SELECT «no_such_col» FROM (SELECT 1 AS a) x", "code": 1054, "rule": "unknown-column"}
-  - {"sql": "SELECT x.no_such_col FROM (SELECT 1 AS a) x", "code": 1054}
+  - {"sql": "SELECT «x.no_such_col» FROM (SELECT 1 AS a) x", "code": 1054, "rule": "unknown-column"}
+  - {"sql": "SELECT t FORM «t»;", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT t FROM x\rWHERE y «FORM» t;", "code": 1064, "rule": "parse-error"}
+  - {"sql": "PREPARE t FROM 'SELECT 1 FORM t'", "code": 1064, "notes": ["The error is inside the prepared text: its near text matches no rest of the statement and is not cut."]}
+  - {"sql": "SELECT 1 FROM t WHERE a = 1 «ORDERR» BY 'x漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢'", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT 1 FROM t WHERE a = 1 «ORDERR» BY 'xy漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢'", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT c FROM «`x.b`»", "code": 1146, "rule": "unknown-table"}
+  - {"sql": "SELECT * FROM «dbspecs.no_such_table»", "code": 1146, "rule": "unknown-table"}
+  - {"sql": "SELECT «no_such_fn»(1)", "code": 1305, "rule": "unknown-function"}
+  - {"sql": "USE «no_such_db»", "code": 1049, "rule": "unknown-database"}

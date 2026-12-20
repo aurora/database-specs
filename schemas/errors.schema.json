@@ -20,13 +20,17 @@
           "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
           "kind": {
             "enum": ["near-text", "near-token", "position", "end", "unterminated", "none"],
-            "description": "near-text: group 1 is the statement's text from the error on (empty: the end), possibly cut; near-token: group 1 is the text of one token (identifier value for a quoted name, else compared ignoring case), the range only if exactly one token fits; position: the `position` field, a 1-based character offset; end: the end of the last token; unterminated: the unterminated string, quoted name or comment; none: the message carries no location."
+            "description": "near-text: group 1 is the statement's text from the error on (empty: the end), possibly cut; near-token: group 1 is the text of one token (exact, then the value of a quoted name, then ignoring case), or with `name` a possibly qualified name; the range only if exactly one fits; position: the `position` field, a 1-based character offset; end: the end of the last token; unterminated: the unterminated string, quoted name or comment; none: the message carries no location."
           },
           "codes": { "type": "array", "minItems": 1, "items": { "type": ["integer", "string"] }, "description": "Error numbers or SQLSTATEs the rule applies to; absent: any." },
           "pattern": { "type": "string", "description": "Searched in the message; absent: any message." },
-          "line": { "enum": ["group", "field"], "description": "near-text / near-token: only tokens on this line; group 2 of the pattern (when it matched) or the error's `line` field." },
-          "lines_from": { "enum": ["start", "first-non-space"], "description": "Line 1 is the statement's first line (default) or the line of its first character that is not white space (MySQL skips leading blank lines)." },
-          "ellipsis": { "type": "string", "description": "near-text: what the server appends to a text it cut." },
+          "line": { "enum": ["group", "field"], "description": "near-text / near-token: only tokens on this line; group 2 of the pattern or the error's `line` field. Without that line the rule does not apply (SQL Server: an error from a module). Lines end at LF only." },
+          "lines_from": { "enum": ["start", "first-non-space"], "description": "Line 1 is the statement's first line (default) or the line of its first character that is not white space (ASCII space, tab, LF, VT, FF, CR; MySQL skips leading blank lines)." },
+          "trailing": { "type": "string", "description": "near-text: characters the server strips from the end of the statement besides white space (MySQL / MariaDB: `;`)." },
+          "cut_after_bytes": { "type": "integer", "minimum": 4, "description": "near-text: the server cuts the text after this many UTF-8 bytes, possibly inside a character; only a text that long (allowing for up to three characters left by a cut character) is searched as a cut text." },
+          "ellipsis": { "type": "string", "description": "near-text: what the server appends to a text it cut; only a text ending with it is searched as a cut text." },
+          "name": { "enum": ["exact", "suffix"], "description": "near-token: group 1 is a name, qualified or not, matched against whole qualified names of the statement (parts joined with dots, quoted parts by their value); suffix: the message may qualify it further than the statement (MySQL adds the schema)." },
+          "hint": { "type": "boolean", "description": "The range is the one name in the statement that the message names, not a position the server sent: an error from a function, trigger, view or dynamic SQL the statement used can point at a same-named token. `locate` answers `hint: true` with the range." },
           "since": { "$ref": "common.schema.json#/$defs/version" },
           "until": { "$ref": "common.schema.json#/$defs/version" },
           "notes": { "$ref": "common.schema.json#/$defs/notes" },

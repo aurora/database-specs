@@ -4,7 +4,7 @@ description: Errors Manticore reports for a statement, and the range of the stat
 engines: [manticore]
 cases:
   - {"sql": "SELECT 1 FORM «t»", "code": 1064, "rule": "parse-error"}
-  - {"sql": "SELECT a,\n  b\nFROM t «WHERE»", "code": 1064, "rule": "parse-error"}
+  - {"sql": "SELECT a,\n  b\nFROM t WHERE«»", "code": 1064, "rule": "end-of-input"}
   - {"sql": "SELECT x FROM t x «x»", "code": 1064, "rule": "parse-error", "engines": {"manticore": {"since": "28.4"}}}
   - {"sql": "SELECT x FROM t «x» x", "code": 1064, "rule": "parse-error", "engines": {"manticore": {"until": "28.4"}}, "notes": ["Before 28.4 the parser stops at the first alias (observed on 25.0 and 27.1); 28.4 and later at the second."]}
   - {"sql": "SELECT «'abc»", "code": 1064, "rule": "parse-error"}

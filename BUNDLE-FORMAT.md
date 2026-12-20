@@ -29,8 +29,11 @@ files and fields involved), and what a consumer has to do.
 
 - New top-level section `errors.<engine>` (`schemas/errors.schema.json`): `location` rules that turn an error the server
   sent (code, message, PostgreSQL `position`, SQL Server `line`) into a range of the statement (README, "Server errors").
-  Rule `kind`s: `near-text`, `near-token`, `position`, `end`, `unterminated`, `none`; a new kind later is breaking.
-  Consumers that ignore the section answer "location unknown", as before.
+  Rule `kind`s: `near-text`, `near-token`, `position`, `end`, `unterminated`, `none`; rule fields `codes`, `pattern`,
+  `line` (`group` / `field`), `lines_from`, `trailing`, `cut_after_bytes`, `ellipsis` (near-text), `name` (`exact` /
+  `suffix`, near-token) and `hint`. A new kind or a new field that changes a match later is breaking.
+  Consumers that ignore the section answer "location unknown", as before. A range from a `hint` rule is a name match,
+  not a position the server sent; report it as such.
 - `dist/fixtures.json` has `errors`: per case the statement, the expected range (UTF-8 bytes) and rule, and in `sent` the
   error each tested target sent (code, message, fields), to replay the rules offline.
 

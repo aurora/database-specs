@@ -412,7 +412,7 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
                 "offsets": "UTF-8 bytes of the whole input without the cursor marker; end exclusive",
                 **public(complete_marked(specs, engine, version, sql, marker), plain)}
     if kind in ("errors", "error"):
-        return resolve_errors(specs, engine, version, sql, params or {})
+        return resolve_errors(specs, engine, version, sql, params or {}, settings or {})
     if kind in ("tokens", "split", "highlight"):
         return resolve_lexing(specs, kind, engine, version, sql, settings or {})
     if kind == "profile":
@@ -483,10 +483,12 @@ def render_text(res: dict) -> str:
             elif "start" not in loc:
                 out.append(f"location:   none (rule {loc['rule']}: the message carries no location)")
             else:
-                out.append(f"location:   {loc['start']}-{loc['end']} {loc['text']!r} (rule {loc['rule']})")
+                out.append(f"location:   {loc['start']}-{loc['end']} {loc['text']!r} (rule {loc['rule']}"
+                           + (", hint: the only token with the name the message gives" if loc.get("hint") else "") + ")")
             return "\n".join(out)
         for r in res["rules"]:
-            what = ", ".join(f"{key}={r[key]}" for key in ("codes", "line", "lines_from", "ellipsis") if key in r)
+            what = ", ".join(f"{key}={r[key]}" for key in ("codes", "line", "lines_from", "trailing", "cut_after_bytes",
+                                                            "ellipsis", "name", "hint") if key in r)
             out.append(f"{r['id']:<20} {r['kind']:<13} {r.get('pattern', '(any message)')}" + (f"  [{what}]" if what else ""))
         return "\n".join(out)
     if k == "tokens":
@@ -719,7 +721,8 @@ def render_text(res: dict) -> str:
     return "\n".join(out)
 
 
-def resolve_errors(specs: Specs, engine: str | None, version: str | None, sql: str | None, params: dict) -> dict:
+def resolve_errors(specs: Specs, engine: str | None, version: str | None, sql: str | None, params: dict,
+                   settings: dict[str, str]) -> dict:
     """The location rules of an engine version; with --sql and --param code= / message= (position=, line=): the range
     of the statement the rules give (README, "Server errors")."""
     from .errors import locate, rules_for, to_bytes
@@ -731,9 +734,9 @@ def resolve_errors(specs: Specs, engine: str | None, version: str | None, sql: s
         return res
     code = params.get("code")
     fields = {k: int(params[k]) for k in ("position", "line") if k in params}
-    loc = locate(specs, engine, version, sql, code, params.get("message", ""), fields)
+    loc = locate(specs, engine, version, sql, code, params.get("message", ""), fields, settings)
     if loc and "start" in loc:
         loc = {"start": to_bytes(sql, loc["start"]), "end": to_bytes(sql, loc["end"]),
-               "text": sql[loc["start"]:loc["end"]], "rule": loc["rule"]}
+               "text": sql[loc["start"]:loc["end"]], "rule": loc["rule"], **({"hint": True} if loc.get("hint") else {})}
     return {**res, "sql": sql, "code": code, "message": params.get("message", ""), "fields": fields,
             "offsets": "UTF-8 bytes; end exclusive", "location": loc}

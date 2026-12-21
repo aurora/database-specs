@@ -315,6 +315,8 @@ def apply_transform(var: dict, raw_rows: list[dict], params: dict, columns: list
                 if rule["column"] not in raw:
                     raise KeyError(f"{name}: raw row has no column {rule['column']!r}")
                 v = _as_text(raw[rule["column"]])
+                if "null_if" in rule and v == rule["null_if"]:
+                    v = None
                 if "map" in rule:
                     if v not in rule["map"]:
                         raise ValueError(f"{name}: raw value {v!r} of {rule['column']} not in map")
@@ -343,7 +345,8 @@ def apply_transform(var: dict, raw_rows: list[dict], params: dict, columns: list
 
 def _pivot(raw_rows: list[dict], pivot: dict) -> list[dict]:
     """Name / value rows (SHOW ... STATUS) folded into one raw row: the `name` column's value of each row becomes a
-    column holding its `value` column's value. No raw rows: no row. A name twice is an error."""
+    column holding its `value` column's value (names compared exactly, values as they are). No raw rows: no row. A name
+    twice or a NULL name is an error."""
     if not raw_rows:
         return []
     row = {}
@@ -352,6 +355,8 @@ def _pivot(raw_rows: list[dict], pivot: dict) -> list[dict]:
             if col not in raw:
                 raise KeyError(f"pivot: raw row has no column {col!r}")
         key = _as_text(raw[pivot["name"]])
+        if key is None:
+            raise ValueError(f"pivot: NULL in the name column {pivot['name']!r}")
         if key in row:
             raise ValueError(f"pivot: name {key!r} twice")
         row[key] = raw[pivot["value"]]

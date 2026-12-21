@@ -12,5 +12,6 @@ RUN apt-get update \
  && mkdir -p /var/lib/sphinx/data
 ENV PATH=/opt/sphinx/bin:$PATH
 COPY sphinx.conf /etc/sphinx/sphinx.conf
+RUN indexer --config /etc/sphinx/sphinx.conf ts_plain
 EXPOSE 9306
 CMD ["searchd", "--nodetach", "--config", "/etc/sphinx/sphinx.conf"]

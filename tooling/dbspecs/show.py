@@ -102,6 +102,8 @@ def resolve_capability(specs: Specs, cap_id: str, engine: str | None, version: s
 def _rule_text(rule: dict) -> str:
     if "column" in rule:
         text = f"column {rule['column']!r}"
+        if "null_if" in rule:
+            text += f" ({rule['null_if']!r} -> NULL)"
         if "map" in rule:
             text += " mapped " + ", ".join(f"{k!r}->{v!r}" for k, v in rule["map"].items())
         if "equals" in rule:

@@ -12,6 +12,13 @@ steps:
           values: { table_type: table, storage_engine: rt }
         - match: { table_name: t_ed }
           values: { table_type: table }
+        - match: { table_name: ts_plain }
+          values: { table_type: table, storage_engine: local }
+        - match: { table_name: ts_dist }
+          values: { table_type: distributed-table, storage_engine: distributed }
+        - match: { table_name: ts_pq }
+          values: { table_type: percolate-table, storage_engine: pq }
+          since: "3"
   - query: introspection.list-columns
     params: { schema: "{{schema}}", table: probe_rt }
     expect:

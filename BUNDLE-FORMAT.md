@@ -29,10 +29,13 @@ files and fields involved), and what a consumer has to do.
 
 - Query variants (`schemas/query.schema.json`, `variants[].pivot: {name, value}`, only with `transform`): the SQL
   returns name / value rows. Fold them into one raw row (the `name` column's value is the column name, the `value`
-  column's value its value) before running the transform; a name the engine does not report reads as NULL for the
-  rules and `extra_columns`; no raw rows give no row; a name twice is an error. First used by
+  column's value its value) before running the transform; names are compared exactly (case included) and values are
+  not interpreted; a name the engine does not report reads as NULL for the rules and `extra_columns` (a `map` rule on
+  it is an error); no raw rows give no row; a name twice or a NULL name is an error. First used by
   `introspection.table-statistics` (Manticore SHOW TABLE ... STATUS, Sphinx SHOW INDEX ... STATUS).
-- Consumer: implement the fold (README, "Queries and templates", "Pivot"). A consumer that ignores `pivot` would map
+- Transform `column` rules (`transformRule`): new option `null_if` (text): a raw value equal to it is NULL, applied
+  before `map` / `equals` / `contains` / `empty_as_null` (Sphinx 3 reports `disk_bytes = -1` for pq indexes).
+- Consumer: implement the fold (README, "Queries and templates", "Pivot") and `null_if`. A consumer that ignores `pivot` would map
   every name / value row to its own result row and fail on the missing columns, hence the bump.
 
 ### 2026-12-20 - format_version 5 (additive): statement classification

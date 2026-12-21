@@ -257,14 +257,17 @@ rules:
   - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> INDEXES *", "docs:SQL commands / Schema management: SHOW TABLE INDEXES"]
     status: covered
     specs: ["query:introspection.list-indexes"]
-  - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> STATUS *", "sphinxql:index_or_table: *", "sphinxql:chunk: *",
+  - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> STATUS *", "sphinxql:index_or_table: *",
             "docs:SQL commands / Schema management: SHOW TABLE STATUS"]
     status: covered
     specs: ["query:introspection.table-statistics"]
+  - match: ["sphinxql:chunk: *"]
+    status: out-of-scope
+    reason: "SHOW TABLE <name>.<n> / CHUNK <n> STATUS / SETTINGS: diagnostics of one disk chunk; the table's statistics are introspection.table-statistics."
   - match: ["sphinxql:show_what: TABLE STATUS *"]
     status: out-of-scope
-    reason: "SHOW TABLE STATUS without a name is a MySQL-compatible emulation for MySQL tools (Name, Engine, Rows, ...) that lists real-time tables only; introspection.list-tables and table-statistics cover it."
-  - match: ["sphinxql:show_what: <index_or_table> *", "docs:SQL commands / Schema management: SHOW TABLE *"]
+    reason: "SHOW TABLE STATUS without a name is a MySQL-compatible emulation for MySQL tools (Name, Engine, Rows, ...): every table, Rows real for real-time tables only (1000 for distributed, stored queries for percolate); introspection.list-tables and table-statistics cover it."
+  - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> SETTINGS", "docs:SQL commands / Schema management: SHOW TABLE SETTINGS"]
     status: out-of-scope
     reason: "SHOW TABLE <name> SETTINGS shows the table's settings as one text value; introspection.table-ddl (SHOW CREATE TABLE) gives them as DDL."
   - match: ["docs-page:Listing_tables: SELECT FROM name.@table"]

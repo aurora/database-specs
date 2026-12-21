@@ -744,15 +744,17 @@ NULL, as a client reads them from the wire (numbers in decimal). A rule computes
 
 - `column`: the raw value, with at most one of these: `map`: the mapped value (a value not in the map, NULL included,
   is an error); `equals`: true if the value is not NULL and equals the text, else false; `contains`: true if the value,
-  split at whitespace, holds the word (NULL: false); `empty_as_null`: an empty value is NULL. A raw column the row does
-  not have is an error.
+  split at whitespace, holds the word (NULL: false); `empty_as_null`: an empty value is NULL. Before any of them,
+  `null_if`: a value equal to the text is NULL (a "not reported" sentinel such as `-1`). A raw column the row does not
+  have is an error.
 - `param`: the query parameter's value. `const`: the value, possibly null. `row_number`: 1 for the first raw row.
 
 **Pivot.** A variant with `pivot: {name, value}` returns name / value rows (SHOW TABLE ... STATUS). Before the
 transform they are folded into one raw row: each row's `name` column value is a column name, its `value` column value
-that column's value. A name the engine does not report reads as NULL (for the rules and `extra_columns`); no raw rows
-give no row; a name twice, or a raw row without the `name` / `value` column, is an error. A pivot variant has no
-`row_number` rule.
+that column's value. Names are compared exactly, case included; values are taken as they are (sentinels such as `-1`
+or `N/A` need `null_if`). A name the engine does not report reads as NULL (for the rules and `extra_columns`), so a
+`map` rule on it is an error, as for any NULL not in the map; no raw rows give no row; a name twice, a NULL name, or a
+raw row without the `name` / `value` column, is an error. A pivot variant has no `row_number` rule.
 
 The result has the contract column's type: the text for an `integer` column is a decimal integer (anything else is an
 error). `validate` checks that rules fit their column: `equals` / `contains` only for `boolean` columns, a plain

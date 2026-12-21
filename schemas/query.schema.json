@@ -72,7 +72,7 @@
             "additionalProperties": { "$ref": "#/$defs/transformRule" }
           },
           "pivot": {
-            "description": "Only with transform: the raw rows are name / value pairs (SHOW ... STATUS) folded into one raw row before the transform - each row's name column value becomes a column holding its value column value. A name the engine does not report reads as NULL; no raw rows give no row; a name twice is an error.",
+            "description": "Only with transform: the raw rows are name / value pairs (SHOW ... STATUS) folded into one raw row before the transform - each row's name column value becomes a column holding its value column value. A name the engine does not report reads as NULL (read by a map rule, an error unless null_if / the map covers it - it does not); names are compared exactly, case included; values are not interpreted; no raw rows give no row; a name twice or a NULL name is an error.",
             "type": "object",
             "required": ["name", "value"],
             "additionalProperties": false,
@@ -124,7 +124,8 @@
             "map": { "type": "object", "additionalProperties": { "type": ["string", "null"] } },
             "equals": { "type": "string" },
             "contains": { "type": "string" },
-            "empty_as_null": { "type": "boolean" }
+            "empty_as_null": { "type": "boolean" },
+            "null_if": { "type": "string", "description": "A raw value equal to this text is NULL (a 'not reported' sentinel such as -1); applied before map / equals / contains." }
           }
         },
         {

@@ -3,7 +3,9 @@ id: introspection-table-statistics
 description: >
   introspection.table-statistics on Manticore / Sphinx: the name / value rows of SHOW TABLE (INDEX) ... STATUS folded
   into one row (pivot). Three documents inserted and one deleted: two documents; the deleted one counts until the RAM
-  chunk is flushed (Manticore). Distributed and percolate tables report no document count.
+  chunk is flushed, then a deletion in the disk chunk until OPTIMIZE (Manticore). Distributed and percolate tables report
+  no document count. Sphinx: the rt index probe_rt and the fixture indexes ts_plain (plain, 3 documents), ts_dist
+  (distributed: no statistics, see gaps) and ts_pq (3.x).
 engines: [manticore, sphinx]
 
 setup:
@@ -40,14 +42,33 @@ steps:
       rows:
         - match: { table_name: ts_t }
           values: { document_count: 2, deleted_count: 0, disk_chunks: "1", stored_queries: null }
+  # a deletion in the disk chunk counts until OPTIMIZE merges it with a second chunk (one chunk alone keeps the count)
+  - sql: { manticore: DELETE FROM ts_t WHERE id = 2 }
+  - query: introspection.table-statistics
+    engines: { manticore: {} }
+    params: { schema: "{{schema}}", table: ts_t }
+    expect:
+      rows:
+        - match: { table_name: ts_t }
+          values: { document_count: 1, deleted_count: 1 }
+  - sql: { manticore: "INSERT INTO ts_t (id, title, n) VALUES (4, 'e', 4)" }
+  - sql: { manticore: FLUSH RAMCHUNK ts_t }
+  - sql: { manticore: "OPTIMIZE TABLE ts_t OPTION cutoff=1, sync=1" }
+  - query: introspection.table-statistics
+    engines: { manticore: {} }
+    params: { schema: "{{schema}}", table: ts_t }
+    expect:
+      rows:
+        - match: { table_name: ts_t }
+          values: { document_count: 2, deleted_count: 0, disk_chunks: "1" }
   - query: introspection.table-statistics
     engines: { manticore: {} }
     params: { schema: "{{schema}}", table: ts_p }
     expect:
       rows:
         - match: { table_name: ts_p }
-          values: { table_type: percolate-table, document_count: null, stored_queries: "1" }
-          matches: { ram_bytes: "^[1-9][0-9]*$" }
+          values: { table_type: percolate-table, document_count: null, deleted_count: null, stored_queries: "1" }
+          matches: { ram_bytes: "^[1-9][0-9]*$", disk_bytes: "^[1-9][0-9]*$" }
   - query: introspection.table-statistics
     engines: { manticore: {} }
     params: { schema: "{{schema}}", table: ts_d }
@@ -79,8 +100,43 @@ steps:
       rows:
         - match: { table_name: probe_rt }
           values: { document_count: 2, alive_rows: "2" }
+  # plain index (2.2 reports index_type disk, 3.x local)
+  - query: introspection.table-statistics
+    engines: { sphinx: {} }
+    params: { schema: "{{schema}}", table: ts_plain }
+    expect:
+      rows:
+        - match: { table_name: ts_plain }
+          values: { table_type: table, document_count: 3, deleted_count: null }
+          matches: { ram_bytes: "^[1-9][0-9]*$", disk_bytes: "^[1-9][0-9]*$" }
+  - query: introspection.table-statistics
+    engines: { sphinx: { since: "3" } }
+    params: { schema: "{{schema}}", table: ts_plain }
+    expect:
+      rows:
+        - match: { table_name: ts_plain }
+          values: { total_rows: "3", alive_rows: "3" }
+  # percolate index (3.x): document count 0, disk_bytes -1 read as NULL
+  - query: introspection.table-statistics
+    engines: { sphinx: { since: "3" } }
+    params: { schema: "{{schema}}", table: ts_pq }
+    expect:
+      rows:
+        - match: { table_name: ts_pq }
+          values: { table_type: percolate-table, document_count: 0, disk_bytes: null }
+          matches: { ram_bytes: "^[1-9][0-9]*$" }
+  # distributed index on 2.2: an error, as for an unknown index (gaps)
+  - query: introspection.table-statistics
+    engines: { sphinx: { until: "3" } }
+    params: { schema: "{{schema}}", table: ts_dist }
+    expect: { error: true, error_matches: "requires an existing index" }
 
   # an unknown table is an error
   - query: introspection.table-statistics
+    engines: { manticore: {} }
     params: { schema: "{{schema}}", table: ts_none }
-    expect: { error: true }
+    expect: { error: true, error_matches: "requires an existing table" }
+  - query: introspection.table-statistics
+    engines: { sphinx: {} }
+    params: { schema: "{{schema}}", table: ts_none }
+    expect: { error: true, error_matches: "requires an existing index" }

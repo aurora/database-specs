@@ -13,8 +13,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | ✅ tested against real servers | 67 | 66 | 68 | 74 | 57 | 50 | 41 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 7 | 6 | 4 | 7 | 23 | 30 | 39 |
-| ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
+| ➖ not applicable: the engine has no such feature | 7 | 6 | 4 | 7 | 22 | 30 | 39 |
+| ⬜ missing | 1 | 1 | 3 | 3 | 4 | 7 | 4 |
 
 ## Capabilities
 
@@ -64,7 +64,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `introspection.list-users` | List users, roles and logins | ◐ | ◐ | ✅ | ✅ | ➖ | ⬜ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3; manticore: no variant |
 | `introspection.list-views` | List views of a schema with their definition | ◐ | ◐ | ◐ | ✅ | ✅ | ⬜ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3, 10.4; postgresql: no variant for: 11; manticore: no variant |
 | `introspection.server-variables` | List server, database and session settings with their current values | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
-| `introspection.table-statistics` | Statistics of one table (document count, sizes) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
+| `introspection.table-statistics` | Statistics of one table (document count, sizes) | ➖ | ➖ | ➖ | ➖ | ⬜ | ✅ | ✅ | sqlite: no variant |
 | `lexical.keywords` | Keyword list as known by the server | ◐ | ◐ | ✅ | ➖ | ➖ | ➖ | ➖ | mysql: no variant for: 5.6, 5.7, 8.0; mariadb: no variant for: 10.3, 10.4, 10.5 |
 | `session.list-processes` | Running sessions and their current queries (process list) | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ⬜ | sphinx: no variant |
 
@@ -146,12 +146,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1187 | 199 | 9 | 373 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1210 | 205 | 43 | 386 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1214 | 206 | 55 | 387 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1216 | 212 | 55 | 387 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1242 | 214 | 56 | 403 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1245 | 219 | 57 | 407 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1186 | 199 | 9 | 374 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1209 | 205 | 43 | 387 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1213 | 206 | 55 | 388 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1215 | 212 | 55 | 388 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1241 | 214 | 56 | 404 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1244 | 219 | 57 | 408 |  |
 | mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2464 | 719 | 8 | 216 |  |
 | mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2455 | 728 | 11 | 223 |  |
 | mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2466 | 760 | 12 | 224 |  |

@@ -972,16 +972,22 @@ def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | No
                         label = step.get("operation") or step.get("query") or "sql"
                         if "sql" in step and server.engine not in step["sql"]:
                             continue
+                        if "query" in step and not variant_for(specs.get("query", step["query"]), server.engine,
+                                                               server.version):
+                            continue  # a documented gap, as for other query steps
+                        pattern = step["expect"].get("error_matches")
                         try:
                             if "operation" in step:
                                 _run_operation(specs, server, conn, step["operation"], params)
                             elif "query" in step:
-                                _run_query(specs, server, conn, step["query"], params)  # no variant: no error
+                                _run_query(specs, server, conn, step["query"], params)
                             else:
                                 with conn.cursor() as cur:
                                     cur.execute(step["sql"][server.engine])
-                        except Exception:  # noqa: BLE001 - the expected error
+                        except Exception as exc:  # noqa: BLE001 - the expected error
                             _rollback(conn)
+                            if pattern and not re.search(pattern, str(exc), re.S):
+                                problems.append(f"{label}: error {str(exc).splitlines()[0]!r} does not match /{pattern}/")
                         else:
                             problems.append(f"{label}: succeeded, expected an error (expect.error)")
                         continue

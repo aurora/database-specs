@@ -5,5 +5,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /var/lib/sphinx /var/run/sphinx /var/log/sphinx
 COPY sphinx.conf /etc/sphinx/sphinx.conf
+RUN indexer --config /etc/sphinx/sphinx.conf ts_plain
 EXPOSE 9306
 CMD ["searchd", "--nodetach", "--config", "/etc/sphinx/sphinx.conf"]

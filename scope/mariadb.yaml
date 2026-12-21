@@ -185,8 +185,8 @@ rules:
     roadmap: admin.user-management
     reason: "Authentication plugin and password-check names used in CREATE USER ... IDENTIFIED VIA / password policies."
   - match: ["help:Functions / JSON Functions: *"]
-    status: planned
-    roadmap: query.json
+    status: covered
+    specs: ["capability:query.json", "capability:query.json-table", "functions:mariadb"]
   - match: ["help:Contents: VEC_*"]
     status: covered
     specs: ["functions:mariadb"]
@@ -568,8 +568,8 @@ rules:
     status: covered
     specs: ["functions:mariadb"]
   - match: ["sql:table_function: JSON_TABLE *"]
-    status: planned
-    roadmap: query.json
+    status: covered
+    specs: ["capability:query.json-table"]
   - match: ["sql:optional_braces: *"]
     status: planned
     roadmap: query.expressions

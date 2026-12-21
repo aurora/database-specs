@@ -21,8 +21,8 @@ rules:
     specs: ["syntax:dml.insert"]
     reason: "INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype."
   - match: ["sql:expr: <expr> -> <expr>"]
-    status: planned
-    roadmap: query.json
+    status: covered
+    specs: ["capability:query.json-operators"]
   - match: ["sql:joinop: *"]
     status: planned
     roadmap: query.full-outer-join
@@ -152,8 +152,8 @@ rules:
     status: covered
     specs: ["syntax:dml.select"]
   - match: ["func:JSON*", "func:->", "func:->>", "docs:SQL language: JSON functions"]
-    status: planned
-    roadmap: query.json
+    status: covered
+    specs: ["capability:query.json", "capability:query.json-operators", "capability:query.json-table", "functions:sqlite"]
   - match: ["func:*", "docs:SQL language: core functions", "docs:SQL language: aggregate functions",
             "docs:SQL language: date and time functions", "docs:SQL language: math functions"]
     status: covered

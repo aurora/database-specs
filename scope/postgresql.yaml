@@ -89,7 +89,8 @@ rules:
     reason: "Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know."
   - match: ["sql:JsonType: *"]
     status: planned
-    roadmap: query.json
+    roadmap: query.expressions
+    reason: "SQL/JSON type name in expressions (JSON(...) / IS JSON); the JSON capabilities are query.json, query.json-operators, query.json-table."
   - match: ["sql:AlterCollationStmt: *", "sql:DefineStmt: CREATE COLLATION *", "docs:SQL Commands: *COLLATION",
             "sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION"]
     status: planned
@@ -348,9 +349,16 @@ rules:
   - match: ["sql:CopyStmt: *", "sql:copy_*", "sql:opt_program: *", "sql:opt_binary: *", "sql:opt_oids: *", "docs:SQL Commands: COPY"]
     status: planned
     roadmap: dml.load-data
-  - match: ["sql:json_*", "func:JSON*", "func:TO_JSON*", "func:ROW_TO_JSON", "func:ARRAY_TO_JSON"]
+  - match: ["sql:json_table*"]
+    status: covered
+    specs: ["capability:query.json-table"]
+  - match: ["func:JSON*", "func:TO_JSON*", "func:ROW_TO_JSON", "func:ARRAY_TO_JSON"]
+    status: covered
+    specs: ["capability:query.json", "capability:query.json-table", "functions:postgresql"]
+  - match: ["sql:json_*"]
     status: planned
-    roadmap: query.json
+    roadmap: query.expressions
+    reason: "SQL/JSON expression grammar (constructors, JSON_VALUE / JSON_QUERY clauses, ON ERROR / ON EMPTY); the capability query.json names the forms and their versions."
   - match: ["func:PG_GET_PARTKEYDEF"]
     status: covered
     specs: ["query:introspection.list-partitions"]

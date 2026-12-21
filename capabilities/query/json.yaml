@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: query.json
+title: JSON values (type, validation, path extraction)
+description: >
+  Storing JSON and reading a value out of it by path - what a client needs to generate a filter or a column on a JSON
+  document. Whether there is a JSON type differs: some engines store JSON as text with functions over it. The operators
+  -> / ->> and the expansion of a JSON array into rows are separate capabilities.
+related: [query.json-operators, query.json-table]
+support:
+  mysql:
+    - until: "5.7"
+      status: unsupported
+    - since: "5.7"
+      status: supported
+      notes:
+        - "JSON type (binary storage; an invalid document is rejected, 3140). JSON_EXTRACT(doc, '$.a.b[1]') returns JSON, JSON_UNQUOTE() the text; path syntax $.key, $[n], $[*], $**."
+        - "JSON_VALUE (RETURNING type) and JSON_SCHEMA_VALID since 8.0 (observed 8.0.46; not in 5.7). JSON_OBJECT / JSON_ARRAY / JSON_ARRAYAGG / JSON_OBJECTAGG build documents."
+  mariadb:
+    - status: supported
+      notes:
+        - "JSON is an alias of LONGTEXT (utf8mb4_bin): the server reports longtext. Since 10.4 a CHECK (json_valid(col)) is added to a JSON column (observed: 10.3 accepts 'not json', 10.4 rejects it, 4025)."
+        - "JSON_EXTRACT, JSON_VALUE (scalar), JSON_QUERY (object / array) with MySQL's path syntax. JSON_ARRAYAGG / JSON_OBJECTAGG since 10.5 (observed: missing on 10.4)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions" }]
+  postgresql:
+    - status: supported
+      notes:
+        - "Types json (text, kept as written) and jsonb (binary, keys deduplicated and ordered, indexable with GIN). An invalid document is an error (22P02)."
+        - "Operators -> ->> #> #>> @> ? (query.json-operators); jsonpath (jsonb_path_query, @?, @@) since 12; SQL/JSON constructors and IS JSON since 16; JSON_VALUE / JSON_QUERY / JSON_EXISTS since 17 (observed: not in 16)."
+  sqlserver:
+    - status: supported
+      notes:
+        - "Until 2022 (16) no JSON type: JSON is nvarchar text, ISJSON() checks it (CHECK (ISJSON(col) = 1)). JSON_VALUE(doc, '$.a.b[1]') returns a scalar as nvarchar(4000), JSON_QUERY an object / array; lax mode by default, 'strict $.a' raises errors."
+        - "JSON_OBJECT / JSON_ARRAY since 2022 (16); the json type and JSON_ARRAYAGG / JSON_OBJECTAGG since 2025 (17) (observed: missing on 2022)."
+        - "OPENJSON needs database compatibility level 130 or higher; JSON_VALUE / JSON_QUERY / ISJSON work at any level."
+  sqlite:
+    - since: "3.9"
+      status: supported
+      notes:
+        - "No JSON type: JSON is text (or the binary JSONB blob since 3.45, jsonb(); observed: missing on 3.40). json_extract(doc, '$.a.b[1]') returns an SQL value, json_valid() checks."
+        - "Built in by default since 3.38; before that only when compiled with JSON1 (the Debian builds of the 3.27 / 3.34 targets have it)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://sqlite.org/json1.html" }]
+  manticore:
+    - status: supported
+      notes:
+        - "json attribute type; values read with dot / index notation (j.a, j.arr[1]), also in WHERE / ORDER BY; a missing key reads as NULL. No JSON_EXTRACT and no path strings. INTEGER() / DOUBLE() / TO_STRING() convert; ANY / ALL (x = 2 FOR x IN j.arr) test arrays."
+      sources: [{ evidence: tested }]
+  sphinx:
+    - status: supported
+      notes:
+        - "json attribute type (rt_attr_json / attr_json), dot / index notation as in Manticore (j.a, j.arr[1])."
+      sources: [{ evidence: tested }]
+probes:
+  - engines: [mysql, mariadb]
+    statements: ["SELECT JSON_EXTRACT('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]')"]
+    check: "SELECT JSON_EXTRACT('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]') = 2"
+  - engines: [postgresql]
+    statements: ["SELECT '{\"a\":{\"b\":[1,2]}}'::jsonb #>> '{a,b,1}'"]
+    check: "SELECT ('{\"a\":{\"b\":[1,2]}}'::jsonb #>> '{a,b,1}') = '2'"
+  - engines: [sqlserver]
+    statements: ["SELECT JSON_VALUE(N'{\"a\":{\"b\":[1,2]}}', '$.a.b[1]')"]
+    check: "SELECT CASE WHEN JSON_VALUE(N'{\"a\":{\"b\":[1,2]}}', '$.a.b[1]') = N'2' THEN 1 ELSE 0 END"
+  - engines: [sqlite]
+    statements: ["SELECT json_extract('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]')"]
+    check: "SELECT json_extract('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]') = 2"
+  - engines: [manticore]
+    setup:
+      - "CREATE TABLE probe_mj (title TEXT, j JSON)"
+      - "INSERT INTO probe_mj (id, title, j) VALUES (1, 'x', '{\"a\":1,\"arr\":[1,2]}')"
+    statements: ["SELECT id FROM probe_mj WHERE j.arr[1] = 2"]
+    rows: 1
+    cleanup: ["DROP TABLE IF EXISTS probe_mj"]
+  - engines: [sphinx]
+    setup: ["REPLACE INTO probe_rt (id, title, j) VALUES (970, 'x', '{\"a\":1,\"arr\":[1,2]}')"]
+    statements: ["SELECT id FROM probe_rt WHERE id = 970 AND j.arr[1] = 2"]
+    rows: 1
+    cleanup: ["DELETE FROM probe_rt WHERE id = 970"]

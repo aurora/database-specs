@@ -10,7 +10,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 67 | 66 | 68 | 74 | 57 | 50 | 41 |
+| ✅ tested against real servers | 70 | 69 | 71 | 77 | 60 | 53 | 44 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 7 | 6 | 4 | 7 | 22 | 30 | 39 |
@@ -28,6 +28,9 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `query.cte-recursive` | Recursive common table expressions | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `query.fetch-first` | SQL-standard OFFSET ... ROWS FETCH FIRST ... ROWS ONLY | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `query.fulltext-search` | Full-text search in SQL | ✅ | ✅ | ✅ | 📄 | ✅ | ✅ | ✅ |  |
+| `query.json` | JSON values (type, validation, path extraction) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `query.json-operators` | JSON operators -> and ->> | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `query.json-table` | JSON as rows (JSON_TABLE, OPENJSON, json_each) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `query.limit-offset` | LIMIT n OFFSET m | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `query.multi-result-select` | One SELECT statement returns several result sets | 📄 | 📄 | 📄 | 📄 | 📄 | ✅ | ✅ |  |
 | `query.top-n-per-group` | The first N rows of every group (top-N per group) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
@@ -152,68 +155,68 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1215 | 212 | 55 | 388 |  |
 | manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1241 | 214 | 56 | 404 |  |
 | manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1244 | 219 | 57 | 408 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2464 | 719 | 8 | 216 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2455 | 728 | 11 | 223 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2466 | 760 | 12 | 224 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 2509 | 767 | 12 | 224 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 2525 | 768 | 12 | 192 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 2721 | 724 | 23 | 228 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 2550 | 791 | 15 | 195 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2554 | 792 | 15 | 197 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2554 | 792 | 15 | 197 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 2571 | 797 | 15 | 199 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 2573 | 797 | 15 | 197 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 2592 | 842 | 15 | 204 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2615 | 846 | 16 | 204 |  |
-| mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2615 | 847 | 16 | 203 |  |
-| mariadb | 13.1.2 | 4034 (743 / 1665 / 413 / 42 / 1171) | 2861 | 812 | 32 | 329 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2493 | 690 | 8 | 216 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2484 | 699 | 11 | 223 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2497 | 729 | 12 | 224 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 2542 | 734 | 12 | 224 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 2560 | 733 | 12 | 192 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 2722 | 723 | 23 | 228 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 2591 | 750 | 15 | 195 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2595 | 751 | 15 | 197 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2595 | 751 | 15 | 197 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 2612 | 756 | 15 | 199 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 2614 | 756 | 15 | 197 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 2633 | 801 | 15 | 204 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2656 | 805 | 16 | 204 |  |
+| mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2656 | 806 | 16 | 203 |  |
+| mariadb | 13.1.2 | 4034 (743 / 1665 / 413 / 42 / 1171) | 2862 | 811 | 32 | 329 |  |
 | mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1974 | 531 |  | 196 |  |
 | mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 2144 | 592 | 1 | 228 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 2200 | 654 | 1 | 262 |  |
-| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 2224 | 664 | 1 | 264 |  |
-| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 2228 | 676 | 1 | 272 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 2228 | 676 | 1 | 272 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 2261 | 684 | 1 | 277 |  |
-| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 2285 | 697 | 1 | 279 |  |
-| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 2294 | 707 | 1 | 283 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 2316 | 710 | 1 | 286 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 2343 | 738 | 1 | 299 |  |
-| mysql | 8.0.24 | 3501 (782 / 1613 / 346 / 62 / 698) | 2393 | 734 | 1 | 373 |  |
-| mysql | 8.0.28 | 3524 (791 / 1621 / 347 / 66 / 699) | 2404 | 745 | 1 | 374 |  |
-| mysql | 8.0.29 | 3526 (791 / 1622 / 347 / 67 / 699) | 2407 | 745 | 1 | 373 |  |
-| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 2407 | 747 | 1 | 373 |  |
-| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 2406 | 747 | 1 | 374 |  |
-| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 2413 | 754 | 1 | 379 |  |
-| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 2415 | 754 | 1 | 379 |  |
-| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 2413 | 764 | 3 | 382 |  |
-| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 2416 | 765 | 3 | 383 |  |
-| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 2404 | 765 | 3 | 311 |  |
-| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 2408 | 765 | 3 | 311 |  |
-| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 2415 | 765 | 3 | 311 |  |
-| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 2420 | 788 | 3 | 311 |  |
-| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 2468 | 791 | 3 | 311 |  |
-| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 2474 | 791 | 3 | 311 |  |
-| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 2483 | 791 | 3 | 311 |  |
-| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 2491 | 793 | 3 | 313 |  |
-| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 3044 | 885 | 61 | 286 |  |
-| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 3040 | 890 | 61 | 287 |  |
-| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 3119 | 906 | 61 | 289 |  |
-| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 3205 | 896 | 61 | 282 |  |
-| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 3248 | 901 | 61 | 291 |  |
-| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 3292 | 940 | 61 | 291 |  |
-| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 3342 | 988 | 61 | 294 |  |
-| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 3414 | 991 | 61 | 294 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 2209 | 645 | 1 | 262 |  |
+| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 2233 | 655 | 1 | 264 |  |
+| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 2237 | 667 | 1 | 272 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 2237 | 667 | 1 | 272 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 2270 | 675 | 1 | 277 |  |
+| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 2294 | 688 | 1 | 279 |  |
+| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 2303 | 698 | 1 | 283 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 2325 | 701 | 1 | 286 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 2349 | 732 | 1 | 299 |  |
+| mysql | 8.0.24 | 3501 (782 / 1613 / 346 / 62 / 698) | 2399 | 728 | 1 | 373 |  |
+| mysql | 8.0.28 | 3524 (791 / 1621 / 347 / 66 / 699) | 2410 | 739 | 1 | 374 |  |
+| mysql | 8.0.29 | 3526 (791 / 1622 / 347 / 67 / 699) | 2413 | 739 | 1 | 373 |  |
+| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 2413 | 741 | 1 | 373 |  |
+| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 2412 | 741 | 1 | 374 |  |
+| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 2419 | 748 | 1 | 379 |  |
+| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 2421 | 748 | 1 | 379 |  |
+| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 2419 | 758 | 3 | 382 |  |
+| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 2422 | 759 | 3 | 383 |  |
+| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 2410 | 759 | 3 | 311 |  |
+| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 2414 | 759 | 3 | 311 |  |
+| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 2421 | 759 | 3 | 311 |  |
+| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 2426 | 782 | 3 | 311 |  |
+| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 2474 | 785 | 3 | 311 |  |
+| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 2480 | 785 | 3 | 311 |  |
+| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 2489 | 785 | 3 | 311 |  |
+| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 2497 | 787 | 3 | 313 |  |
+| postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 3118 | 811 | 61 | 286 |  |
+| postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 3122 | 808 | 61 | 287 |  |
+| postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 3207 | 818 | 61 | 289 |  |
+| postgresql | 14.25 | 4444 (505 / 1558 / 2038 / 159 / 184) | 3293 | 808 | 61 | 282 |  |
+| postgresql | 15.20 | 4501 (508 / 1588 / 2055 / 165 / 185) | 3336 | 813 | 61 | 291 |  |
+| postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 3388 | 844 | 61 | 291 |  |
+| postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 3446 | 884 | 61 | 294 |  |
+| postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 3518 | 887 | 61 | 294 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 429 | 50 | 256 | 126 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 115 | 19 | 296 | 21 |  |
-| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 338 | 87 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 488 | 123 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 534 | 128 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 540 | 143 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 567 | 143 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1115 | 2735 | 45 | 157 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1146 | 2831 | 45 | 167 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1195 | 3040 | 46 | 169 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1258 | 3174 | 51 | 169 |  |
+| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 339 | 86 |  |  |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 504 | 107 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 553 | 109 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 572 | 111 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 601 | 109 |  | 4 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1119 | 2731 | 45 | 157 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1150 | 2827 | 45 | 167 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1202 | 3033 | 46 | 169 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1268 | 3164 | 51 | 169 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -397,7 +400,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 33 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | roadmap `query.json` | 29 | `help:Functions / JSON Functions: JSONPath Expressions`; `help:Functions / JSON Functions: JSON_ARRAY`; `help:Functions / JSON Functions: JSON_ARRAY_APPEND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -431,7 +433,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 33 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
-| planned | roadmap `query.json` | 29 | `help:Functions / JSON Functions: JSONPath Expressions`; `help:Functions / JSON Functions: JSON_ARRAY`; `help:Functions / JSON Functions: JSON_ARRAY_APPEND` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <opt_if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
@@ -464,7 +465,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | roadmap `query.json` | 31 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -498,7 +498,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | roadmap `query.json` | 32 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `dml.load-data` | 25 | `sql:data_or_xml: DATA`; `sql:data_or_xml: XML`; `sql:field_or_var: @ <ident_or_text>` |
 | planned | roadmap `ddl.create-event` | 17 | `sql:drop: DROP EVENT <opt_if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time> <ev_on_completion>` |
@@ -515,7 +514,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.7.8: open and planned
@@ -531,7 +529,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `ddl.create-routine` | 44 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_routine: <create_or_replace> <definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <sp_name> <sp_parenthesized_fdparam_list> RETURNS <sf_return_type> <sf_c_chistics_and_body_standalone>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 42 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 34 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `query.expressions` | 29 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:choice: DEFAULT` |
@@ -550,7 +547,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.19: open and planned
@@ -587,7 +583,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 11.4.13: open and planned
@@ -603,7 +598,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 55 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -622,7 +616,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.5.2: open and planned
@@ -638,7 +631,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 55 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -657,7 +649,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.6.2: open and planned
@@ -673,7 +664,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 55 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -692,7 +682,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.7.2: open and planned
@@ -708,7 +697,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 60 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -727,7 +715,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.9: open and planned
@@ -743,7 +730,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 60 | `sql:RETURN_ALLMODES_SYM: RETURN`; `sql:case_stmt_specification: CASE <case_stmt_body> <else_clause_opt> END CASE`; `sql:create_package_chistic: COMMENT <TEXT_STRING_sys>` |
 | planned | roadmap `admin.user-management` | 47 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | roadmap `query.expressions` | 39 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -762,7 +748,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.2.2: open and planned
@@ -779,7 +764,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 48 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
 | planned | roadmap `query.expressions` | 42 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -798,7 +782,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.3: open and planned
@@ -816,7 +799,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 48 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `query.expressions` | 44 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -835,7 +817,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 13.0.2: open and planned
@@ -853,7 +834,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 48 | `sql:account_locking_option: LOCK`; `sql:account_locking_option: UNLOCK`; `sql:admin_option_for_role: ADMIN OPTION FOR <grant_role>` |
 | planned | roadmap `query.expressions` | 44 | `sql:bool: FALSE`; `sql:bool: TRUE`; `sql:boolean_test: <boolean_test> <=> <predicate>` |
 | planned | FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords). | 43 | `sql:flush_option: PRIVILEGES`; `priv:ALTER`; `priv:ALTER_ROUTINE` |
-| planned | roadmap `query.json` | 40 | `help:Functions / JSON Functions: JSON_ARRAYAGG`; `help:Functions / JSON Functions: JSON_OBJECTAGG`; `help:Functions / JSON Functions: JSONPath Expressions` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 39 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -872,7 +852,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 13.1.2: open and planned
@@ -911,7 +890,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mysql 5.6.51: open and planned
@@ -972,7 +950,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -995,7 +972,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1018,7 +994,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
@@ -1042,7 +1017,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
@@ -1066,7 +1040,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 11 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
@@ -1090,7 +1063,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-event` | 19 | `sql:alter_event_stmt: ALTER <definer_opt> EVENT <sp_name> <ev_alter_on_schedule_completion> <opt_ev_rename_to> <opt_ev_status> <opt_ev_comment> <opt_ev_sql_stmt>`; `sql:drop_event_stmt: DROP EVENT <if_exists> <sp_name>`; `sql:ev_alter_on_schedule_completion: ON SCHEDULE <ev_schedule_time>` |
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
@@ -1115,7 +1087,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1139,7 +1110,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1163,7 +1133,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1187,7 +1156,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1211,7 +1179,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1236,7 +1203,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1261,7 +1227,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1286,7 +1251,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1311,7 +1275,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1336,7 +1299,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1361,7 +1323,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1386,7 +1347,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1411,7 +1371,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1436,7 +1395,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1461,7 +1419,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1486,7 +1443,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1511,7 +1467,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1536,7 +1491,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1561,7 +1515,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1586,7 +1539,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE). | 12 | `sql:deallocate: <deallocate_or_drop> PREPARE <ident>`; `sql:deallocate_or_drop: DEALLOCATE`; `sql:deallocate_or_drop: DROP` |
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop_trigger_stmt: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
-| planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
@@ -1606,7 +1558,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 80 | `op:!`; `op:!!`; `op:!~` |
-| planned | roadmap `query.json` | 74 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 47 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
 | planned | roadmap `ddl.extension` | 42 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <opt_procedural> LANGUAGE <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> ACCESS METHOD <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
@@ -1637,7 +1588,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | roadmap `query.json` | 82 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 45 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1670,7 +1620,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:assign_var: <assign_var> [ <expr_until_rightbracket>`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 142 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 127 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 74 | `op:!`; `op:!!`; `op:!~` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1703,7 +1652,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 148 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 143 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1736,7 +1684,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 145 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 123 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | roadmap `query.json` | 88 | `func:ARRAY_TO_JSON`; `func:JSON_AGG`; `func:JSON_ARRAY_ELEMENT` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 49 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1769,7 +1716,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 148 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 125 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
-| planned | roadmap `query.json` | 117 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_output_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_output_clause_opt> )`; `sql:json_array_aggregate_order_by_clause_opt: ORDER BY <sortby_list>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
@@ -1779,6 +1725,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 26 | `sql:CreateTrigStmt: CREATE <opt_or_replace> CONSTRAINT TRIGGER <name> AFTER <TriggerEvents> ON <qualified_name> <OptConstrFromTable> <ConstraintAttributeSpec> FOR EACH ROW <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:CreateTrigStmt: CREATE <opt_or_replace> TRIGGER <name> <TriggerActionTime> <TriggerEvents> ON <qualified_name> <TriggerReferencing> <TriggerForSpec> <TriggerWhen> EXECUTE <FUNCTION_or_PROCEDURE> <func_name> ( <TriggerFuncArgs> )`; `sql:RenameStmt: ALTER TRIGGER <name> ON <qualified_name> RENAME TO <name>` |
 | planned | roadmap `admin.table-maintenance` | 23 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
 | planned | Pseudo-types: argument / result types of functions, not column types. | 23 | `type:ANY`; `type:ANYARRAY`; `type:ANYCOMPATIBLE` |
+| planned | SQL/JSON expression grammar (constructors, JSON_VALUE / JSON_QUERY clauses, ON ERROR / ON EMPTY); the capability query.json names the forms and their versions. | 21 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_output_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_output_clause_opt> )`; `sql:json_array_aggregate_order_by_clause_opt: ORDER BY <sortby_list>` |
 | planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `dml.load-data` | 13 | `opt:COPY: CONVERT_SELECTIVELY`; `opt:COPY: DEFAULT`; `opt:COPY: DELIMITER` |
 | planned | roadmap `ddl.create-routine` | 11 | `sql:AlterObjectDependsStmt: ALTER FUNCTION <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER PROCEDURE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>`; `sql:AlterObjectDependsStmt: ALTER ROUTINE <function_with_argtypes> <opt_no> DEPENDS ON EXTENSION <name>` |
@@ -1799,13 +1746,13 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `query.json` | 152 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_returning_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_returning_clause_opt> )`; `sql:json_argument: <json_value_expr> AS <ColLabel>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 148 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 127 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
+| planned | SQL/JSON expression grammar (constructors, JSON_VALUE / JSON_QUERY clauses, ON ERROR / ON EMPTY); the capability query.json names the forms and their versions. | 48 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_returning_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_returning_clause_opt> )`; `sql:json_argument: <json_value_expr> AS <ColLabel>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 29 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
@@ -1821,7 +1768,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
-| planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
+| planned | SQL/JSON type name in expressions (JSON(...) / IS JSON); the JSON capabilities are query.json, query.json-operators, query.json-table. | 1 | `sql:JsonType: JSON` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
 ### postgresql 18.7: open and planned
@@ -1833,13 +1780,13 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SQL-level PREPARE / EXECUTE / DEALLOCATE (also EXPLAIN EXECUTE): typed in query editors, no syntax spec; generated SQL uses the extended query protocol instead. | 13 | `sql:DeallocateStmt: DEALLOCATE <name>`; `sql:DeallocateStmt: DEALLOCATE ALL`; `sql:DeallocateStmt: DEALLOCATE PREPARE <name>` |
 | open | Asynchronous notifications: a client that shows them needs the protocol's NotificationResponse described (protocols/postgresql) and LISTEN / NOTIFY syntax. | 7 | `sql:ListenStmt: LISTEN <ColId>`; `sql:NotifyStmt: NOTIFY <ColId> <notify_payload>`; `sql:UnlistenStmt: UNLISTEN *` |
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
-| planned | roadmap `query.json` | 152 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_returning_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_returning_clause_opt> )`; `sql:json_argument: <json_value_expr> AS <ColLabel>` |
 | planned | Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl. | 150 | `plpgsql:assign_operator: =`; `plpgsql:case_when: WHEN <expr_until_then> <proc_sect>`; `plpgsql:comp_option: # OPTION DUMP` |
 | planned | Syntax planned; query:introspection.list-users / list-privileges already list roles and grants. | 149 | `sql:AlterDefaultPrivilegesStmt: ALTER DEFAULT PRIVILEGES <DefACLOptionList> <DefACLAction>`; `sql:AlterGroupStmt: ALTER GROUP <RoleSpec> <add_drop> USER <role_list>`; `sql:AlterOptRoleElem: BYPASSRLS (name)` |
 | planned | roadmap `query.expressions` | 128 | `sql:AexprConst: <ConstInterval> ( <Iconst> ) <Sconst>`; `sql:AexprConst: <ConstInterval> <Sconst> <opt_interval>`; `sql:AexprConst: <func_name> ( <func_arg_list> <opt_sort_clause> ) <Sconst>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 73 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords. | 50 | `kw:ALIAS`; `kw:ASSERT`; `kw:COLUMN_NAME` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
+| planned | SQL/JSON expression grammar (constructors, JSON_VALUE / JSON_QUERY clauses, ON ERROR / ON EMPTY); the capability query.json names the forms and their versions. | 48 | `sql:json_aggregate_func: JSON_ARRAYAGG ( <json_value_expr> <json_array_aggregate_order_by_clause_opt> <json_array_constructor_null_clause_opt> <json_returning_clause_opt> )`; `sql:json_aggregate_func: JSON_OBJECTAGG ( <json_name_and_value> <json_object_constructor_null_clause_opt> <json_key_uniqueness_constraint_opt> <json_returning_clause_opt> )`; `sql:json_argument: <json_value_expr> AS <ColLabel>` |
 | planned | SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction). | 32 | `sql:ClosePortalStmt: CLOSE <cursor_name>`; `sql:ClosePortalStmt: CLOSE ALL`; `sql:DeclareCursorStmt: DECLARE <cursor_name> <cursor_options> CURSOR <opt_hold> FOR <SelectStmt>` |
 | planned | roadmap `dml.load-data` | 29 | `sql:CopyStmt: COPY ( <PreparableStmt> ) TO <opt_program> <copy_file_name> <opt_with> <copy_options>`; `sql:CopyStmt: COPY <opt_binary> <qualified_name> <opt_column_list> <copy_from> <opt_program> <copy_file_name> <copy_delimiter> <opt_with> <copy_options> <where_clause>`; `sql:copy_delimiter: <opt_using> DELIMITERS <Sconst>` |
 | planned | roadmap `ddl.extension` | 27 | `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_any_name> <any_name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> <object_type_name> <name>`; `sql:AlterExtensionContentsStmt: ALTER EXTENSION <name> <add_drop> AGGREGATE <aggregate_with_argtypes>` |
@@ -1855,7 +1802,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 | planned | x = ANY / ALL / SOME (subquery) in expressions. | 3 | `sql:sub_type: ALL`; `sql:sub_type: ANY`; `sql:sub_type: SOME` |
 | planned | roadmap `ddl.extension` | 1 | `sql:AlterObjectSchemaStmt: ALTER EXTENSION <name> SET SCHEMA <name>` |
-| planned | roadmap `query.json` | 1 | `sql:JsonType: JSON` |
+| planned | SQL/JSON type name in expressions (JSON(...) / IS JSON); the JSON capabilities are query.json, query.json-operators, query.json-table. | 1 | `sql:JsonType: JSON` |
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:object_type_name_on_any_name: TRIGGER` |
 
 ### sphinx 2.2.11: open and planned
@@ -1890,7 +1837,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `query.json` | 1 | `docs:SQL language: JSON functions` |
 
 ### sqlite 3.34.1: open and planned
 
@@ -1899,7 +1845,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 41 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `query.json` | 16 | `func:JSON`; `func:JSON_ARRAY`; `func:JSON_ARRAY_LENGTH` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
@@ -1914,12 +1859,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.expressions` | 43 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 18 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | roadmap `query.json` | 18 | `func:->`; `func:->>`; `func:JSON` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
@@ -1928,14 +1871,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
-| planned | roadmap `query.json` | 31 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 23 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <nm> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 19 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
@@ -1944,7 +1885,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
-| planned | roadmap `query.json` | 33 | `func:->`; `func:->>`; `func:JSON` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 22 | `sql:cmd: <createkw> <trigger_decl> BEGIN <trigger_cmd_list> END`; `sql:cmd: DROP TRIGGER <ifexists> <fullname>`; `sql:expr: RAISE ( <raisetype> , <expr> )` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
@@ -1952,7 +1892,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select. | 4 | `sql:joinop: ,\|JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> <nm> JOIN`; `sql:joinop: CROSS\|FULL\|INNER\|LEFT\|NATURAL\|OUTER\|RIGHT <nm> JOIN` |
 | planned | Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested). | 2 | `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> )`; `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> ) <filter_over>` |
 | planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | roadmap `query.json` | 1 | `sql:expr: <expr> -> <expr>` |
 | planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
@@ -1981,7 +1920,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
-| planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
@@ -2012,7 +1950,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
-| planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
@@ -2041,7 +1978,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `query.optimizer-hints` | 31 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | roadmap `query.json` | 7 | `func:ISJSON`; `func:JSON_ARRAY`; `func:JSON_MODIFY` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
@@ -2072,7 +2008,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.optimizer-hints` | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects. | 35 | `docs:statements: ALTER FUNCTION`; `docs:statements: ALTER PROCEDURE`; `docs:statements: CREATE AGGREGATE` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | roadmap `query.json` | 10 | `func:ISJSON`; `func:JSON_ARRAY`; `func:JSON_ARRAYAGG` |
 | planned | Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects. | 5 | `docs:statements: ALTER TRIGGER`; `docs:statements: CREATE TRIGGER`; `docs:statements: DISABLE TRIGGER` |
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
@@ -2084,7 +2019,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
-| medium | capability | `query.json` | JSON type, functions and operators | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |
 | medium | syntax | `ddl.create-routine` | CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors) | all |

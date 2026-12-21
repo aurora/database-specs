@@ -249,8 +249,8 @@ rules:
     status: planned
     roadmap: query.lateral
   - match: ["sql:table_function: JSON_TABLE *", "sql:jt_*", "sql:columns_clause: *"]
-    status: planned
-    roadmap: query.json
+    status: covered
+    specs: ["capability:query.json-table"]
   - match: ["sql:opt_procedure_analyse_clause: *", "sql:procedure_analyse_clause: *", "help:Procedures: *"]
     status: out-of-scope
     reason: "PROCEDURE ANALYSE (column type suggestions; 5.6 / 5.7 only, removed in 8.0): a diagnostic, not part of a query a client builds."

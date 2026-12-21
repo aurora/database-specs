@@ -8,10 +8,6 @@ items:
 
   # --- session / admin operations -----------------------------------------------
   # --- capabilities ------------------------------------------------------------------
-  - id: query.json
-    kind: capability
-    title: JSON type, functions and operators
-    priority: medium
   - id: query.full-outer-join
     kind: capability
     title: FULL / RIGHT OUTER JOIN

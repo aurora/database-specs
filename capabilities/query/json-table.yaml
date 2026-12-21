@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: query.json-table
+title: JSON as rows (JSON_TABLE, OPENJSON, json_each)
+description: >
+  A table function that turns a JSON array (or object) into rows, usable in FROM and joined laterally with the table
+  holding the documents. The SQL-standard form is JSON_TABLE(doc, path COLUMNS (...)); engines without it have their
+  own function.
+related: [query.json]
+support:
+  mysql:
+    - until: "8.0"
+      status: unsupported
+    - since: "8.0"
+      status: supported
+      notes: ["JSON_TABLE(doc, '$[*]' COLUMNS (n INT PATH '$', ..., NESTED PATH ...)) AS alias - the alias is required (documented since 8.0.4; observed: syntax error on 5.7)."]
+  mariadb:
+    - until: "10.6"
+      status: unsupported
+    - since: "10.6"
+      status: supported
+      notes: ["JSON_TABLE as in MySQL (observed: syntax error on 10.5)."]
+  postgresql:
+    - status: supported
+      notes:
+        - "json(b)_array_elements / json(b)_each / json(b)_to_recordset (set-returning functions, LATERAL implicit in FROM) on all versions; SQL-standard JSON_TABLE since 17 (observed: syntax error on 16)."
+  sqlserver:
+    - status: supported
+      notes:
+        - "OPENJSON(doc [, path]) returns key / value / type; OPENJSON(...) WITH (n INT '$.path', ...) typed columns; CROSS APPLY joins it with a table. Needs database compatibility level 130 or higher."
+        - "No JSON_TABLE."
+  sqlite:
+    - since: "3.9"
+      status: supported
+      notes:
+        - "json_each(doc [, path]) and json_tree() (recursive) return key, value, type, atom, id, parent, fullkey, path; join with the table in FROM. No JSON_TABLE. Before 3.38 only with JSON1 compiled in (query.json)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://sqlite.org/json1.html#jeach" }]
+  manticore:
+    - status: unsupported
+      notes: ["No table functions over JSON; ANY / ALL (... FOR x IN j.arr) test array elements in a filter (query.json)."]
+  sphinx:
+    - status: unsupported
+probes:
+  - engines: [mysql, mariadb]
+    statements: ["SELECT t.n FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"]
+    check: "SELECT COUNT(*) = 3 FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"
+  - engines: [postgresql]
+    statements: ["SELECT value FROM json_array_elements('[1,2,3]')"]
+    check: "SELECT COUNT(*) = 3 FROM json_array_elements('[1,2,3]')"
+  - name: sql-json-table
+    engines: [postgresql]
+    since: "17"
+    statements: ["SELECT t.n FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"]
+    check: "SELECT COUNT(*) = 3 FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"
+  - engines: [sqlserver]
+    statements: ["SELECT n FROM OPENJSON(N'[1,2,3]') WITH (n INT '$')"]
+    check: "SELECT CASE WHEN COUNT(*) = 3 THEN 1 ELSE 0 END FROM OPENJSON(N'[1,2,3]')"
+  - engines: [sqlite]
+    statements: ["SELECT value FROM json_each('[1,2,3]')"]
+    check: "SELECT COUNT(*) = 3 FROM json_each('[1,2,3]')"
+  - engines: [manticore]
+    statements: ["SELECT * FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"]
+  - engines: [sphinx]
+    statements: ["SELECT * FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"]

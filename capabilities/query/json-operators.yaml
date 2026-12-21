@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: query.json-operators
+title: JSON operators -> and ->>
+description: >
+  doc -> path (a JSON value) and doc ->> path (its text / SQL value), the short form of the extraction functions of
+  query.json. The right operand differs: a JSON path string on MySQL, a key or array index on PostgreSQL, either on
+  SQLite.
+related: [query.json]
+support:
+  mysql:
+    - until: "5.7"
+      status: unsupported
+    - since: "5.7"
+      status: supported
+      notes:
+        - "col -> '$.path' is JSON_EXTRACT, col ->> '$.path' is JSON_UNQUOTE(JSON_EXTRACT()) (documented since 5.7.9 / 5.7.13). The left operand must be a column (JSON or text), not an expression, a literal or a subquery (syntax error, observed 5.7.44, 8.4.13)."
+  mariadb:
+    - until: "13.1"
+      status: unsupported
+      notes: ["No -> / ->> (syntax error, observed 10.3 - 13.0.2): use JSON_EXTRACT / JSON_VALUE (query.json)."]
+    - since: "13.1"
+      status: supported
+      notes: ["-> / ->> with a JSON path as in MySQL, but the left operand may be any expression, also a literal or a subquery (observed 13.1.2; not in 13.0.2)."]
+  postgresql:
+    - status: supported
+      notes:
+        - "json / jsonb -> 'key' or -> n (array index) gives json(b), ->> gives text; #> / #>> take a path array ('{a,b,1}'). jsonb also has @>, <@, ?, ?|, ?& and - / #- / || to change documents."
+        - "The left operand must be json / jsonb: a string literal needs a cast ('...'::jsonb)."
+  sqlserver:
+    - status: unsupported
+      notes: ["No JSON operators: JSON_VALUE / JSON_QUERY (query.json)."]
+  sqlite:
+    - until: "3.38"
+      status: unsupported
+    - since: "3.38"
+      status: supported
+      notes:
+        - "-> returns JSON text, ->> an SQL value; the right operand is a path ('$.a') or a key / array index ('a', 2) (documented since 3.38.0; observed: syntax error on 3.34, supported on 3.40)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://sqlite.org/json1.html#jptr" }]
+  manticore:
+    - status: unsupported
+      notes: ["Dot / index notation on json attributes instead (j.a, j.arr[1]; query.json)."]
+  sphinx:
+    - status: unsupported
+      notes: ["Dot / index notation on json attributes instead (query.json)."]
+probes:
+  - engines: [mysql, mariadb]
+    setup:
+      - "CREATE TABLE probe_jo (j LONGTEXT)"
+      - "INSERT INTO probe_jo (j) VALUES ('{\"a\":1,\"s\":\"x\"}')"
+    statements: ["SELECT j->'$.a', j->>'$.s' FROM probe_jo"]
+    check: "SELECT j->>'$.s' = 'x' FROM probe_jo"
+    cleanup: ["DROP TABLE IF EXISTS probe_jo"]
+  - engines: [postgresql]
+    statements: ["SELECT '{\"a\":1,\"s\":\"x\"}'::json -> 'a', '{\"a\":1,\"s\":\"x\"}'::json ->> 's'"]
+    check: "SELECT ('{\"s\":\"x\"}'::json ->> 's') = 'x'"
+  - engines: [sqlite]
+    statements: ["SELECT '{\"a\":1,\"s\":\"x\"}' -> '$.a', '{\"a\":1,\"s\":\"x\"}' ->> 's'"]
+    check: "SELECT ('{\"s\":\"x\"}' ->> '$.s') = 'x'"
+  - engines: [sqlserver]
+    statements: ["SELECT N'{\"a\":1}' -> '$.a'"]
+  - engines: [manticore]
+    setup: ["CREATE TABLE probe_mj (title TEXT, j JSON)"]
+    statements: ["SELECT j->'a' FROM probe_mj"]
+    cleanup: ["DROP TABLE IF EXISTS probe_mj"]
+  - engines: [sphinx]
+    statements: ["SELECT j->'a' FROM probe_rt"]

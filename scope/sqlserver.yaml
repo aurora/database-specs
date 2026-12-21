@@ -110,8 +110,8 @@ rules:
     specs: ["engine:sqlserver"]
     reason: "Session id query of the engine (identification)."
   - match: ["func:JSON*", "func:ISJSON"]
-    status: planned
-    roadmap: query.json
+    status: covered
+    specs: ["capability:query.json", "functions:sqlserver"]
   - match: ["func:*"]
     status: covered
     specs: ["functions:sqlserver"]

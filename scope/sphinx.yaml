@@ -108,6 +108,9 @@ rules:
   - match: ["docs-page:sphinxql-show-status: *", "sphinxql:show_what: STATUS *", "docs-page:sphinx3: SHOW STATUS syntax"]
     status: out-of-scope
     reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."
+  - match: ["sphinxql:show_what: <index_or_table> <ident> STATUS", "docs-page:sphinxql-show-index-status: *", "docs-page:sphinx3: SHOW INDEX STATUS syntax"]
+    status: covered
+    specs: ["query:introspection.table-statistics"]
   - match: ["sphinxql:show_stmt: *", "sphinxql:show_what: *", "docs-page:sphinxql-show-index-*", "docs-page:sphinx3: SHOW *"]
     status: planned
     roadmap: syntax.show-statements

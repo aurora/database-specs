@@ -71,6 +71,16 @@
             "propertyNames": { "pattern": "^[a-z_][a-z0-9_]*$" },
             "additionalProperties": { "$ref": "#/$defs/transformRule" }
           },
+          "pivot": {
+            "description": "Only with transform: the raw rows are name / value pairs (SHOW ... STATUS) folded into one raw row before the transform - each row's name column value becomes a column holding its value column value. A name the engine does not report reads as NULL; no raw rows give no row; a name twice is an error.",
+            "type": "object",
+            "required": ["name", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          },
           "extra_columns": {
             "description": "Engine-specific columns returned after the contract columns (only with transform: copied from a raw column).",
             "type": "array",

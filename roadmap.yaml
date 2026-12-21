@@ -5,12 +5,6 @@
 
 items:
   # --- object tree / client features ------------------------------------------
-  - id: introspection.table-statistics
-    kind: query
-    title: Per-table statistics (row count, sizes) where list-tables cannot include them
-    priority: medium
-    engines: [manticore]
-    notes: ["Manticore: SHOW TABLE <name> STATUS (one statement per table); SHOW TABLE <name> INDEXES lists secondary indexes."]
 
   # --- session / admin operations -----------------------------------------------
   # --- capabilities ------------------------------------------------------------------

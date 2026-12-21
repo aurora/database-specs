@@ -301,12 +301,17 @@ def apply_transform(var: dict, raw_rows: list[dict], params: dict, columns: list
     rules = var.get("transform")
     if not rules:
         return raw_rows
+    pivot = var.get("pivot")
+    if pivot:
+        raw_rows = _pivot(raw_rows, pivot)
     types = {c["name"]: c["type"] for c in columns or []}
     out = []
     for n, raw in enumerate(raw_rows, 1):
         row = {}
         for name, rule in rules.items():
             if "column" in rule:
+                if rule["column"] not in raw and pivot:
+                    raw = {**raw, rule["column"]: None}  # pivot: a name the engine does not report reads as NULL
                 if rule["column"] not in raw:
                     raise KeyError(f"{name}: raw row has no column {rule['column']!r}")
                 v = _as_text(raw[rule["column"]])
@@ -329,9 +334,28 @@ def apply_transform(var: dict, raw_rows: list[dict], params: dict, columns: list
                 v = n
             row[name] = v
         for extra in var.get("extra_columns", []):
-            row[extra["name"]] = _as_text(raw[extra["column"]])
+            if extra["column"] not in raw and not pivot:
+                raise KeyError(f"{extra['name']}: raw row has no column {extra['column']!r}")
+            row[extra["name"]] = _as_text(raw.get(extra["column"]))
         out.append(row)
     return out
+
+
+def _pivot(raw_rows: list[dict], pivot: dict) -> list[dict]:
+    """Name / value rows (SHOW ... STATUS) folded into one raw row: the `name` column's value of each row becomes a
+    column holding its `value` column's value. No raw rows: no row. A name twice is an error."""
+    if not raw_rows:
+        return []
+    row = {}
+    for raw in raw_rows:
+        for col in (pivot["name"], pivot["value"]):
+            if col not in raw:
+                raise KeyError(f"pivot: raw row has no column {col!r}")
+        key = _as_text(raw[pivot["name"]])
+        if key in row:
+            raise ValueError(f"pivot: name {key!r} twice")
+        row[key] = raw[pivot["value"]]
+    return [row]
 
 
 def split_words(text: str) -> list[str]:

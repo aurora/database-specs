@@ -343,6 +343,8 @@ def _check(expect: dict, rows: list[dict], server: Server) -> list[str]:
         row = matches[0]
         for k, pattern in exp.get("matches", {}).items():
             got = row.get(k)
+            if isinstance(got, int) and not isinstance(got, bool):
+                got = str(got)  # an integer column matches by its decimal text
             if not isinstance(got, str) or not re.search(pattern, got, re.S):
                 problems.append(f"{exp['match']} {k}: {got!r} does not match /{pattern}/")
         for k, v in exp.get("values", {}).items():
@@ -966,13 +968,15 @@ def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | No
                         label = f"roundtrip {step['roundtrip']['operation']}"
                         problems += [f"{label}: {p}" for p in _roundtrip(specs, server, conn, step["roundtrip"])]
                         continue
-                    if ("operation" in step or "sql" in step) and step.get("expect", {}).get("error"):
-                        label = step.get("operation", "sql")
+                    if step.get("expect", {}).get("error"):
+                        label = step.get("operation") or step.get("query") or "sql"
                         if "sql" in step and server.engine not in step["sql"]:
                             continue
                         try:
                             if "operation" in step:
                                 _run_operation(specs, server, conn, step["operation"], params)
+                            elif "query" in step:
+                                _run_query(specs, server, conn, step["query"], params)  # no variant: no error
                             else:
                                 with conn.cursor() as cur:
                                     cur.execute(step["sql"][server.engine])

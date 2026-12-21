@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../../schemas/query.schema.json
+id: introspection.table-statistics
+title: Statistics of one table (document count, sizes)
+description: >
+  Row count and sizes of one table, for engines whose list-tables cannot include them because the engine reports
+  them per table only (one statement per table). A client runs it when a table is selected, not for the whole tree.
+parameters:
+  - { name: schema, type: string, description: "The schema (echoed; Manticore / Sphinx have one database)." }
+  - { name: table, type: string, description: "The table." }
+
+result:
+  columns:
+    - { name: schema_name, type: string, nullable: false }
+    - { name: table_name, type: string, nullable: false }
+    - { name: table_type, type: string, nullable: false, enum: [table, percolate-table, distributed-table] }
+    - { name: document_count, type: integer, nullable: true, description: "Documents (rows) in the table, deleted ones excluded. NULL = not reported (distributed, percolate tables)." }
+    - { name: deleted_count, type: integer, nullable: true, description: "Deleted documents whose space is not reclaimed yet. NULL = not reported." }
+    - { name: ram_bytes, type: integer, nullable: true, description: "Memory the table uses. NULL = not reported." }
+    - { name: disk_bytes, type: integer, nullable: true, description: "Size of the table's files. NULL = not reported." }
+
+not_applicable:
+  mysql: "No per-table statistics statement needed: introspection.list-tables has row_estimate, data_bytes and index_bytes."
+  mariadb: "No per-table statistics statement needed: introspection.list-tables has row_estimate, data_bytes and index_bytes."
+  postgresql: "No per-table statistics statement needed: introspection.list-tables has row_estimate, data_bytes and index_bytes."
+  sqlserver: "No per-table statistics statement needed: introspection.list-tables has row_estimate, data_bytes and index_bytes."
+  sqlite: "No statistics without ANALYZE and no sizes without the dbstat virtual table (see introspection.list-tables)."
+
+variants:
+  - engine: manticore
+    file: manticore.sql
+    inline_parameters: { table: identifier }
+    pivot: { name: Variable_name, value: Value }
+    transform:
+      schema_name: { param: schema }
+      table_name: { param: table }
+      table_type:
+        column: table_type
+        map: { rt: table, local: table, percolate: percolate-table, distributed: distributed-table }
+      document_count: { column: indexed_documents }
+      deleted_count: { column: killed_documents }
+      ram_bytes: { column: ram_bytes }
+      disk_bytes: { column: disk_bytes }
+    extra_columns:
+      - { name: indexed_bytes, column: indexed_bytes, description: "Bytes of full-text field data indexed." }
+      - { name: stored_queries, column: stored_queries, description: "Percolate tables: the number of stored queries (else NULL)." }
+      - { name: disk_chunks, column: disk_chunks, description: "Real-time tables: disk chunks (the RAM chunk is flushed into them)." }
+    notes:
+      - "SHOW TABLE <name> STATUS returns name / value rows (Variable_name, Value), about 60 of them: the transform folds them into one row (pivot). Which names come depends on the table type: distributed tables report only counters (document_count, sizes NULL), percolate tables stored_queries and sizes."
+      - "indexed_documents excludes deleted documents (3 inserted, 1 deleted: 2); killed_documents counts the deleted ones until their chunk is rewritten (FLUSH RAMCHUNK, OPTIMIZE), then 0 (observed)."
+      - "An unknown table is an error (1064, 'requires an existing table')."
+      - "SHOW TABLE <name>.<chunk> STATUS reports one disk chunk. SHOW TABLE STATUS without a name is a MySQL-compatible emulation (Name, Engine, Rows, ...) for MySQL tools that lists real-time tables only (observed 32.1.3)."
+    sources: [{ evidence: tested }]
+  - engine: sphinx
+    file: sphinx.sql
+    inline_parameters: { table: identifier }
+    pivot: { name: Variable_name, value: Value }
+    transform:
+      schema_name: { param: schema }
+      table_name: { param: table }
+      table_type:
+        column: index_type
+        map: { rt: table, local: table, plain: table, percolate: percolate-table, pq: percolate-table, distributed: distributed-table }
+      document_count: { column: indexed_documents }
+      deleted_count: { const: null }
+      ram_bytes: { column: ram_bytes }
+      disk_bytes: { column: disk_bytes }
+    extra_columns:
+      - { name: indexed_bytes, column: indexed_bytes, description: "Bytes of full-text field data indexed." }
+      - { name: alive_rows, column: alive_rows, description: "Sphinx 3: rows not deleted (with total_rows the deleted ones); NULL on 2.x." }
+      - { name: total_rows, column: total_rows, description: "Sphinx 3: rows including deleted ones; NULL on 2.x." }
+    notes:
+      - "SHOW INDEX <name> STATUS (also SHOW TABLE ... STATUS) returns name / value rows; the type is index_type. Only rt indexes were observed; the other map values follow SHOW TABLES."
+      - "No deleted-document count: Sphinx 3 reports total_rows and alive_rows (extra columns), 2.x neither."
+      - "An unknown index is an error (1064)."
+    sources: [{ evidence: tested }]

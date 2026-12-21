@@ -233,7 +233,7 @@ rules:
     reason: "Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet."
   - match: ["docs:statements: CREATE STATISTICS", "docs:statements: DROP STATISTICS"]
     status: open
-    reason: "Manual statistics objects (sys.stats); introspection.table-statistics reads them, the DDL has no spec yet."
+    reason: "Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet."
   - match: ["docs:statements: *JSON INDEX", "docs:statements: *VECTOR INDEX", "docs:statements: *SELECTIVE XML INDEX*",
             "docs:statements: *XML SCHEMA COLLECTION"]
     status: open
@@ -376,8 +376,8 @@ rules:
     status: planned
     roadmap: admin.table-maintenance
   - match: ["docs:database-console-commands: DBCC SHOW STATISTICS", "docs:database-console-commands: DBCC SHOWCONTIG"]
-    status: planned
-    roadmap: introspection.table-statistics
+    status: open
+    reason: "Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server)."
   - match: ["docs:statements: *FULLTEXT*"]
     status: open
     reason: "Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet."

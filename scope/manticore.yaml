@@ -257,10 +257,16 @@ rules:
   - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> INDEXES *", "docs:SQL commands / Schema management: SHOW TABLE INDEXES"]
     status: covered
     specs: ["query:introspection.list-indexes"]
-  - match: ["sphinxql:show_what: <index_or_table> *", "sphinxql:show_what: TABLE STATUS *", "sphinxql:index_or_table: *", "sphinxql:chunk: *",
-            "docs:SQL commands / Schema management: SHOW TABLE *"]
-    status: planned
-    roadmap: introspection.table-statistics
+  - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> STATUS *", "sphinxql:index_or_table: *", "sphinxql:chunk: *",
+            "docs:SQL commands / Schema management: SHOW TABLE STATUS"]
+    status: covered
+    specs: ["query:introspection.table-statistics"]
+  - match: ["sphinxql:show_what: TABLE STATUS *"]
+    status: out-of-scope
+    reason: "SHOW TABLE STATUS without a name is a MySQL-compatible emulation for MySQL tools (Name, Engine, Rows, ...) that lists real-time tables only; introspection.list-tables and table-statistics cover it."
+  - match: ["sphinxql:show_what: <index_or_table> *", "docs:SQL commands / Schema management: SHOW TABLE *"]
+    status: out-of-scope
+    reason: "SHOW TABLE <name> SETTINGS shows the table's settings as one text value; introspection.table-ddl (SHOW CREATE TABLE) gives them as DDL."
   - match: ["docs-page:Listing_tables: SELECT FROM name.@table"]
     status: open
     reason: "SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE."

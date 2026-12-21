@@ -179,7 +179,7 @@ def resolve_query(specs: Specs, q_id: str, engine: str | None, version: str | No
                               "file": str((base / var["file"]).relative_to(specs.root)),
                               "notes": var.get("notes", []),
                               "sql": (base / var["file"]).read_text(encoding="utf-8")}
-            for key in ("inline_parameters", "transform", "extra_columns"):
+            for key in ("inline_parameters", "pivot", "transform", "extra_columns"):
                 if key in var:
                     res["variant"][key] = var[key]
             typed = _query_params(q, params) if params is not None else None
@@ -713,6 +713,9 @@ def render_text(res: dict) -> str:
                 if v.get("inline_parameters"):
                     out.append("inline parameters (quote, then replace {{name}} in the SQL): "
                                + ", ".join(f"{n} ({k})" for n, k in v["inline_parameters"].items()))
+                if v.get("pivot"):
+                    out.append(f"pivot: fold the name/value rows into one raw row (column {v['pivot']['name']!r} = name, "
+                               f"{v['pivot']['value']!r} = value; a name not reported is NULL)")
                 if v.get("transform"):
                     out.append("transform (the SQL returns engine-native columns; build each contract column per raw row):")
                     for name, rule in v["transform"].items():

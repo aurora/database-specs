@@ -748,6 +748,12 @@ NULL, as a client reads them from the wire (numbers in decimal). A rule computes
   not have is an error.
 - `param`: the query parameter's value. `const`: the value, possibly null. `row_number`: 1 for the first raw row.
 
+**Pivot.** A variant with `pivot: {name, value}` returns name / value rows (SHOW TABLE ... STATUS). Before the
+transform they are folded into one raw row: each row's `name` column value is a column name, its `value` column value
+that column's value. A name the engine does not report reads as NULL (for the rules and `extra_columns`); no raw rows
+give no row; a name twice, or a raw row without the `name` / `value` column, is an error. A pivot variant has no
+`row_number` rule.
+
 The result has the contract column's type: the text for an `integer` column is a decimal integer (anything else is an
 error). `validate` checks that rules fit their column: `equals` / `contains` only for `boolean` columns, a plain
 `column` or `map` only for `string` / `integer` ones.

@@ -30,7 +30,7 @@
       "additionalProperties": false,
       "properties": {
         "row_count": { "type": "integer" },
-        "error": { "type": "boolean", "description": "The step (sql or operation) must fail; nothing else is checked. A transaction left open is rolled back." },
+        "error": { "type": "boolean", "description": "The step (sql, operation or query) must fail; nothing else is checked. A transaction left open is rolled back." },
         "rows": {
           "type": "array",
           "items": {
@@ -41,7 +41,7 @@
               "match": { "type": "object" },
               "count": { "type": "integer", "description": "Number of rows matching 'match' (default 1); 0 asserts absence." },
               "values": { "type": "object" },
-              "matches": { "type": "object", "description": "Column -> regular expression the value must contain (re.search, dot matches newline)." },
+              "matches": { "type": "object", "description": "Column -> regular expression the value must contain (re.search, dot matches newline); an integer value matches by its decimal text." },
               "engine": { "$ref": "common.schema.json#/$defs/engineId" },
               "since": { "$ref": "common.schema.json#/$defs/version" },
               "until": { "$ref": "common.schema.json#/$defs/version" }

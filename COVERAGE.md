@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 67 | 66 | 68 | 74 | 57 | 49 | 40 |
+| ✅ tested against real servers | 67 | 66 | 68 | 74 | 57 | 50 | 41 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 6 | 5 | 3 | 6 | 22 | 30 | 39 |
+| ➖ not applicable: the engine has no such feature | 7 | 6 | 4 | 7 | 23 | 30 | 39 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
 ## Capabilities
@@ -64,6 +64,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `introspection.list-users` | List users, roles and logins | ◐ | ◐ | ✅ | ✅ | ➖ | ⬜ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3; manticore: no variant |
 | `introspection.list-views` | List views of a schema with their definition | ◐ | ◐ | ◐ | ✅ | ✅ | ⬜ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.3, 10.4; postgresql: no variant for: 11; manticore: no variant |
 | `introspection.server-variables` | List server, database and session settings with their current values | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `introspection.table-statistics` | Statistics of one table (document count, sizes) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `lexical.keywords` | Keyword list as known by the server | ◐ | ◐ | ✅ | ➖ | ➖ | ➖ | ➖ | mysql: no variant for: 5.6, 5.7, 8.0; mariadb: no variant for: 10.3, 10.4, 10.5 |
 | `session.list-processes` | Running sessions and their current queries (process list) | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | ⬜ | sphinx: no variant |
 
@@ -145,12 +146,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1182 | 207 | 9 | 370 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1205 | 213 | 43 | 383 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1209 | 214 | 55 | 384 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1211 | 220 | 55 | 384 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1237 | 222 | 56 | 400 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1240 | 227 | 57 | 404 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1187 | 199 | 9 | 373 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1210 | 205 | 43 | 386 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1214 | 206 | 55 | 387 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1216 | 212 | 55 | 387 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1242 | 214 | 56 | 403 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1245 | 219 | 57 | 407 |  |
 | mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2464 | 719 | 8 | 216 |  |
 | mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2455 | 728 | 11 | 223 |  |
 | mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2466 | 760 | 12 | 224 |  |
@@ -202,17 +203,17 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 16.16 | 4584 (520 / 1624 / 2083 / 172 / 185) | 3292 | 940 | 61 | 291 |  |
 | postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 3342 | 988 | 61 | 294 |  |
 | postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 3414 | 991 | 61 | 294 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 427 | 52 | 256 | 126 |  |
-| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 114 | 20 | 296 | 21 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 429 | 50 | 256 | 126 |  |
+| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 115 | 19 | 296 | 21 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 338 | 87 |  |  |  |
 | sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 488 | 123 |  | 10 |  |
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 534 | 128 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 540 | 143 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 567 | 143 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1115 | 2737 | 43 | 157 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1146 | 2833 | 43 | 167 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1195 | 3042 | 44 | 169 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1258 | 3176 | 49 | 169 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1115 | 2735 | 45 | 157 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1146 | 2831 | 45 | 167 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1195 | 3040 | 46 | 169 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1258 | 3174 | 51 | 169 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -228,7 +229,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
-| planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
@@ -257,7 +257,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 60 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
-| planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
@@ -286,7 +285,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
-| planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
@@ -315,7 +313,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 27 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
-| planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
@@ -344,7 +341,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 29 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
-| planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Autocomplete: Alternative autocomplete methods`; `docs-page:Searching/Spell_correction: Fuzzy Search` |
@@ -373,7 +369,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 61 | `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> )`; `sphinxql:hybrid_match_item: HYBRID_MATCH ( <quoted_string> , <ident> , { <named_const_list> } )` |
 | planned | roadmap `query.search-extensions` | 31 | `docs-page:Searching/Joining: Search options and match weights`; `docs-page:Searching/Joining: Join batching`; `docs-page:Searching/Joining: Join caching` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 23 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: knn_chunk`; `docs-page:Searching/Highlighting: before_match` |
-| planned | roadmap `introspection.table-statistics` | 8 | `sphinxql:chunk: CHUNK <const_int>`; `sphinxql:index_or_table: INDEX`; `sphinxql:index_or_table: TABLE` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
 | planned | roadmap `dml.load-data` | 2 | `docs:SQL commands / Data management: Bulk import`; `docs:SQL commands / Node management: PURGE BULK_IMPORT` |
@@ -1871,7 +1866,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 60 | `docs-page:searching-overview: Overview`; `docs-page:expression-ranker: Expression based ranker (SPH_RANK_EXPR)`; `docs-page:document-factors: Document-level ranking factors` |
 | open | session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x). | 1 | `docs-page:sphinxql-threads: SHOW THREADS syntax` |
 | planned | roadmap `query.expressions` | 30 | `sphinxexpr:arg: { <maparg> }`; `sphinxexpr:constlist_or_uservar: @<uservar>`; `sphinxexpr:for_loop: <for> <ident> <func_in> <json_field>` |
-| planned | roadmap `syntax.show-statements` | 12 | `sphinxql:show_stmt: SHOW <show_what>`; `sphinxql:show_what: <index_or_table> <ident> <dot_number> SETTINGS`; `sphinxql:show_what: <index_or_table> <ident> <opt_chunk> SETTINGS` |
+| planned | roadmap `syntax.show-statements` | 10 | `sphinxql:show_stmt: SHOW <show_what>`; `sphinxql:show_what: <index_or_table> <ident> <dot_number> SETTINGS`; `sphinxql:show_what: <index_or_table> <ident> <opt_chunk> SETTINGS` |
 | planned | roadmap `query.search-extensions` | 9 | `sphinxql:opt_outer_limit: LIMIT <const_int>`; `sphinxql:opt_outer_limit: LIMIT <const_int> , <const_int>`; `sphinxql:opt_outer_order: ORDER BY <order_items_list>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs-page:sphinxql-show-warnings: SHOW WARNINGS syntax` |
 
@@ -1881,8 +1876,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 166 | `docs-page:sphinx3: Getting started on Linux (and MacOS)`; `docs-page:sphinx3: Getting started on Windows`; `docs-page:sphinx3: Running queries via MySQL shell` |
 | open | Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec. | 130 | `docs-page:sphinx3: Schemas`; `docs-page:sphinx3: Schemas: index config`; `docs-page:sphinx3: Schemas: query order` |
-| planned | roadmap `syntax.show-statements` | 10 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
 | planned | roadmap `query.search-extensions` | 9 | `docs-page:sphinx3: Nested SELECTs (aka subselects)`; `docs-page:sphinx3: Annotation-specific ranking factors`; `docs-page:sphinx3: REMOVE_REPEATS table function` |
+| planned | roadmap `syntax.show-statements` | 9 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:sphinx3: JSON syntax extensions` |
 
 ### sqlite 3.27.2: open and planned
@@ -1971,9 +1966,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 6 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE SELECTIVE XML INDEX`; `docs:statements: CREATE XML INDEX SELECTIVE XML INDEXES` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
 | open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
-| open | Manual statistics objects (sys.stats); introspection.table-statistics reads them, the DDL has no spec yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
+| open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2186 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
@@ -1988,7 +1984,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -2002,9 +1997,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 6 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE SELECTIVE XML INDEX`; `docs:statements: CREATE XML INDEX SELECTIVE XML INDEXES` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
 | open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
-| open | Manual statistics objects (sys.stats); introspection.table-statistics reads them, the DDL has no spec yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
+| open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2274 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
@@ -2019,7 +2015,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 4 | `func:ISJSON`; `func:JSON_MODIFY`; `func:JSON_QUERY` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -2033,9 +2028,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 6 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE SELECTIVE XML INDEX`; `docs:statements: CREATE XML INDEX SELECTIVE XML INDEXES` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
 | open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
-| open | Manual statistics objects (sys.stats); introspection.table-statistics reads them, the DDL has no spec yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
+| open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2471 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
@@ -2050,7 +2046,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -2064,9 +2059,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet. | 6 | `docs:statements: ALTER PARTITION FUNCTION`; `docs:statements: ALTER PARTITION SCHEME`; `docs:statements: CREATE PARTITION FUNCTION` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
 | open | Needed to read encrypted columns (DECRYPTBYKEY); the other key / certificate DDL stays out of scope. | 2 | `docs:statements: CLOSE SYMMETRIC KEY`; `docs:statements: OPEN SYMMETRIC KEY` |
-| open | Manual statistics objects (sys.stats); introspection.table-statistics reads them, the DDL has no spec yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
+| open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
+| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2595 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
@@ -2081,7 +2077,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
-| planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -2091,7 +2086,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|---|
 | medium | capability | `query.json` | JSON type, functions and operators | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
-| medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |
 | medium | syntax | `ddl.create-routine` | CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors) | all |
 | medium | syntax | `fulltext.mysql-boolean-query` | Operator language inside AGAINST ('...' IN BOOLEAN MODE) for MySQL / MariaDB | mysql, mariadb |

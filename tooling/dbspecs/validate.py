@@ -160,8 +160,10 @@ def validate(specs: Specs) -> list[str]:
                         if ctype not in fits:
                             errors.append(f"{rel}: {var['file']}: transform {name}: this rule gives "
                                           f"{' or '.join(fits)}, the column is {ctype}")
-            elif "extra_columns" in var:
-                errors.append(f"{rel}: {var['file']}: extra_columns need a transform")
+                if var.get("pivot") and any("row_number" in r for r in var["transform"].values()):
+                    errors.append(f"{rel}: {var['file']}: transform with pivot gives one row: no row_number")
+            elif "extra_columns" in var or "pivot" in var:
+                errors.append(f"{rel}: {var['file']}: extra_columns / pivot need a transform")
 
     for doc_id, op in specs.docs["operation"].items():
         rel = specs.path("operation", doc_id).relative_to(specs.root)

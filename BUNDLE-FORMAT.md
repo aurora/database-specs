@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-21 - format_version 6 (breaking): pivot transform
+
+- Query variants (`schemas/query.schema.json`, `variants[].pivot: {name, value}`, only with `transform`): the SQL
+  returns name / value rows. Fold them into one raw row (the `name` column's value is the column name, the `value`
+  column's value its value) before running the transform; a name the engine does not report reads as NULL for the
+  rules and `extra_columns`; no raw rows give no row; a name twice is an error. First used by
+  `introspection.table-statistics` (Manticore SHOW TABLE ... STATUS, Sphinx SHOW INDEX ... STATUS).
+- Consumer: implement the fold (README, "Queries and templates", "Pivot"). A consumer that ignores `pivot` would map
+  every name / value row to its own result row and fail on the missing columns, hence the bump.
+
 ### 2026-12-20 - format_version 5 (additive): statement classification
 
 - New top-level section `statements.<engine>` (`schemas/statements.schema.json`): `prefix` (what is skipped before the

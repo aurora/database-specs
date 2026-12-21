@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: introspection-table-statistics
+description: >
+  introspection.table-statistics on Manticore / Sphinx: the name / value rows of SHOW TABLE (INDEX) ... STATUS folded
+  into one row (pivot). Three documents inserted and one deleted: two documents; the deleted one counts until the RAM
+  chunk is flushed (Manticore). Distributed and percolate tables report no document count.
+engines: [manticore, sphinx]
+
+setup:
+  manticore:
+    - "CREATE TABLE ts_t (title TEXT, n INT)"
+    - "INSERT INTO ts_t (id, title, n) VALUES (1, 'a b', 1), (2, 'c', 2), (3, 'd', 3)"
+    - "DELETE FROM ts_t WHERE id = 3"
+    - "CREATE TABLE ts_p (title TEXT) type='percolate'"
+    - "INSERT INTO ts_p (query) VALUES ('a')"
+    - "CREATE TABLE ts_d type='distributed' local='ts_t'"
+  sphinx:
+    - "DELETE FROM probe_rt WHERE id IN (981, 982, 983)"
+    - "INSERT INTO probe_rt (id, title) VALUES (981, 'a b'), (982, 'c'), (983, 'd')"
+    - "DELETE FROM probe_rt WHERE id = 983"
+cleanup:
+  manticore: [DROP TABLE IF EXISTS ts_d, DROP TABLE IF EXISTS ts_t, DROP TABLE IF EXISTS ts_p]
+  sphinx: ["DELETE FROM probe_rt WHERE id IN (981, 982, 983)"]
+
+steps:
+  - query: introspection.table-statistics
+    engines: { manticore: {} }
+    params: { schema: "{{schema}}", table: ts_t }
+    expect:
+      row_count: 1
+      rows:
+        - match: { table_name: ts_t }
+          values: { schema_name: Manticore, table_type: table, document_count: 2, deleted_count: 1, disk_chunks: "0" }
+          matches: { ram_bytes: "^[1-9][0-9]*$", disk_bytes: "^[0-9]+$", indexed_bytes: "^[1-9][0-9]*$" }
+  - sql: { manticore: FLUSH RAMCHUNK ts_t }
+  - query: introspection.table-statistics
+    engines: { manticore: {} }
+    params: { schema: "{{schema}}", table: ts_t }
+    expect:
+      rows:
+        - match: { table_name: ts_t }
+          values: { document_count: 2, deleted_count: 0, disk_chunks: "1", stored_queries: null }
+  - query: introspection.table-statistics
+    engines: { manticore: {} }
+    params: { schema: "{{schema}}", table: ts_p }
+    expect:
+      rows:
+        - match: { table_name: ts_p }
+          values: { table_type: percolate-table, document_count: null, stored_queries: "1" }
+          matches: { ram_bytes: "^[1-9][0-9]*$" }
+  - query: introspection.table-statistics
+    engines: { manticore: {} }
+    params: { schema: "{{schema}}", table: ts_d }
+    expect:
+      rows:
+        - match: { table_name: ts_d }
+          values: { table_type: distributed-table, document_count: null, deleted_count: null, ram_bytes: null, disk_bytes: null }
+
+  - query: introspection.table-statistics
+    engines: { sphinx: {} }
+    params: { schema: "{{schema}}", table: probe_rt }
+    expect:
+      row_count: 1
+      rows:
+        - match: { table_name: probe_rt }
+          values: { table_type: table, deleted_count: null }
+          matches: { ram_bytes: "^[1-9][0-9]*$", disk_bytes: "^[0-9]+$" }
+  - query: introspection.table-statistics
+    engines: { sphinx: { until: "3" } }
+    params: { schema: "{{schema}}", table: probe_rt }
+    expect:
+      rows:
+        - match: { table_name: probe_rt }
+          values: { document_count: 2, alive_rows: null }
+  - query: introspection.table-statistics
+    engines: { sphinx: { since: "3" } }
+    params: { schema: "{{schema}}", table: probe_rt }
+    expect:
+      rows:
+        - match: { table_name: probe_rt }
+          values: { document_count: 2, alive_rows: "2" }
+
+  # an unknown table is an error
+  - query: introspection.table-statistics
+    params: { schema: "{{schema}}", table: ts_none }
+    expect: { error: true }

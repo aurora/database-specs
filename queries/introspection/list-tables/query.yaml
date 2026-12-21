@@ -94,7 +94,8 @@ variants:
     notes:
       - "SHOW TABLES ignores the schema (there is only the Manticore database); schema_name echoes the parameter. SHOW TABLES FROM system returns nothing (observed 32.1.3); the real system tables are @@system.sessions / @@system.threads (not listed anywhere; @@system.tables crashes 32.1.3, see engine notes)."
       - "storage_engine is the Manticore table type: rt (real-time), local (plain, built by the indexer tool), percolate (stored queries), distributed (agents / local tables, no own data), template (plain mode only: settings without documents; observed by the table-statistics audit on 25.0 / 32.1.3, not on the RT-mode test targets)."
-      - "Sizes and document counts are in SHOW TABLE <name> STATUS (indexed_documents, ram_bytes, disk_bytes) - one statement per table."
+      - "Sizes and document counts are in SHOW TABLE <name> STATUS (indexed_documents, ram_bytes, disk_bytes) - one statement per table: introspection.table-statistics."
+      - "row_estimate stays NULL: no single statement has both the table type and a row count. SHOW TABLE STATUS (all tables) reports the live document count as Rows for real-time tables, but no type (Engine is always InnoDB) and a fixed 1000 for distributed tables, so the rows cannot be told apart; information_schema.TABLES and SHOW TABLE STATUS FROM Manticore report 0 for every table (observed 32.1.3; on 25.0 the latter two break the connection)."
     sources: [{ evidence: observed, notes: "manticore 32.1.3" }]
   - engine: sphinx
     file: sphinx.sql

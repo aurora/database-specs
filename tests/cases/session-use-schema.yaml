@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: session-use-schema
+description: >
+  session.use-schema switches the current schema / database: the engine's current-schema function names it and an
+  unqualified name resolves in it. Manticore and Sphinx 3 accept USE with any name and change nothing (one database).
+engines: [mysql, mariadb, postgresql, sqlserver, manticore, sphinx]
+
+setup:
+  mysql: &my
+    - CREATE DATABASE IF NOT EXISTS us_s
+    - CREATE TABLE IF NOT EXISTS us_s.us_t (a INT)
+  mariadb: *my
+  postgresql:
+    - CREATE SCHEMA IF NOT EXISTS us_s
+    - CREATE TABLE IF NOT EXISTS us_s.us_t (a INT)
+  sqlserver:
+    - "IF DB_ID('us_db') IS NULL CREATE DATABASE us_db"
+    - "IF OBJECT_ID('us_db.dbo.us_t') IS NULL EXEC us_db.sys.sp_executesql N'CREATE TABLE dbo.us_t (a INT)'"
+cleanup:
+  mysql: &myc ["DROP DATABASE IF EXISTS us_s"]
+  mariadb: *myc
+  postgresql: ["DROP SCHEMA IF EXISTS us_s CASCADE"]
+  sqlserver: ["DROP DATABASE IF EXISTS us_db"]
+
+steps:
+  - operation: session.use-schema
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+    params_by_engine:
+      mysql: { schema: us_s }
+      mariadb: { schema: us_s }
+      postgresql: { schema: us_s }
+      sqlserver: { database: us_db }
+  - sql:
+      mysql: SELECT DATABASE() AS s
+      mariadb: SELECT DATABASE() AS s
+      postgresql: SELECT current_schema() AS s
+      sqlserver: SELECT DB_NAME() AS s
+    expect: { rows: [{ match: { s: us_s }, count: 1 }] }
+    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+  - sql: { sqlserver: SELECT DB_NAME() AS s }
+    expect: { rows: [{ match: { s: us_db }, count: 1 }] }
+  - sql: { mysql: &n SELECT COUNT(*) AS n FROM us_t, mariadb: *n, postgresql: *n, sqlserver: *n }
+    expect: { rows: [{ match: { n: 0 }, count: 1 }] }
+  # PostgreSQL: a schema that does not exist is accepted, current_schema() is then NULL
+  - operation: session.use-schema
+    engines: { postgresql: {} }
+    params: { schema: us_none }
+  - sql: { postgresql: SELECT current_schema() AS s }
+    expect: { rows: [{ match: { s: null }, count: 1 }] }
+  # back, so that the cleanup can drop the database
+  - operation: session.use-schema
+    engines: { sqlserver: {} }
+    params: { database: dbspecs }
+  - sql: { sqlserver: SELECT DB_NAME() AS s }
+    expect: { rows: [{ match: { s: dbspecs }, count: 1 }] }
+
+  # Manticore / Sphinx 3: USE is accepted and changes nothing
+  - sql: { manticore: USE us_s, sphinx: USE us_s }
+    engines: { manticore: {}, sphinx: { since: "3" } }
+  - sql: { manticore: SELECT DATABASE() AS d }
+    expect: { rows: [{ match: { d: Manticore }, count: 1 }] }
+  - sql: { sphinx: SELECT DATABASE() }
+    engines: { sphinx: { since: "3" } }
+    expect: { rows: [{ match: { "DATABASE()": main }, count: 1 }] }

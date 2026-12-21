@@ -13,11 +13,6 @@ items:
     notes: ["Manticore: SHOW TABLE <name> STATUS (one statement per table); SHOW TABLE <name> INDEXES lists secondary indexes."]
 
   # --- session / admin operations -----------------------------------------------
-  - id: session.use-schema
-    kind: operation
-    title: Switch the current schema / database
-    priority: medium
-
   # --- capabilities ------------------------------------------------------------------
   - id: query.json
     kind: capability

@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 66 | 65 | 67 | 73 | 57 | 49 | 40 |
+| ✅ tested against real servers | 67 | 66 | 68 | 74 | 57 | 49 | 40 |
 | ◐ partly: some versions missing or unsupported | 11 | 13 | 11 | 1 | 2 |  | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 6 | 5 | 3 | 6 | 21 | 29 | 38 |
+| ➖ not applicable: the engine has no such feature | 6 | 5 | 3 | 6 | 22 | 30 | 39 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 3 | 7 | 4 |
 
 ## Capabilities
@@ -95,6 +95,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `query.browse-table` | Fetch one page of table rows for the data grid | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `query.explain` | Show the execution plan of a statement | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `session.cancel-query` | Cancel a running statement or end a session | ✅ | ✅ | ✅ | ✅ | 📄 | ⬜ | ⬜ | manticore: no implementation; sphinx: no implementation |
+| `session.use-schema` | Switch the current schema / database | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `session.validate-syntax` | Check a statement without executing it | 📄 | 📄 | 📄 | 📄 | 📄 | ⬜ | ⬜ | manticore: no implementation; sphinx: no implementation |
 
 ## Syntax
@@ -144,55 +145,55 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1181 | 208 | 9 | 370 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1204 | 214 | 43 | 383 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1208 | 215 | 55 | 384 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1210 | 221 | 55 | 384 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1236 | 223 | 56 | 400 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1239 | 228 | 57 | 404 |  |
-| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2462 | 721 | 8 | 216 |  |
-| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2453 | 730 | 11 | 223 |  |
-| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2464 | 762 | 12 | 224 |  |
-| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 2507 | 769 | 12 | 224 |  |
-| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 2523 | 770 | 12 | 192 |  |
-| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 2719 | 726 | 23 | 228 |  |
-| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 2548 | 793 | 15 | 195 |  |
-| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2552 | 794 | 15 | 197 |  |
-| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2552 | 794 | 15 | 197 |  |
-| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 2569 | 799 | 15 | 199 |  |
-| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 2571 | 799 | 15 | 197 |  |
-| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 2590 | 844 | 15 | 204 |  |
-| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2613 | 848 | 16 | 204 |  |
-| mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2613 | 849 | 16 | 203 |  |
-| mariadb | 13.1.2 | 4034 (743 / 1665 / 413 / 42 / 1171) | 2859 | 814 | 32 | 329 |  |
-| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1972 | 533 |  | 196 |  |
-| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 2142 | 594 | 1 | 228 |  |
-| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 2198 | 656 | 1 | 262 |  |
-| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 2222 | 666 | 1 | 264 |  |
-| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 2226 | 678 | 1 | 272 |  |
-| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 2226 | 678 | 1 | 272 |  |
-| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 2259 | 686 | 1 | 277 |  |
-| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 2283 | 699 | 1 | 279 |  |
-| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 2292 | 709 | 1 | 283 |  |
-| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 2314 | 712 | 1 | 286 |  |
-| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 2341 | 740 | 1 | 299 |  |
-| mysql | 8.0.24 | 3501 (782 / 1613 / 346 / 62 / 698) | 2391 | 736 | 1 | 373 |  |
-| mysql | 8.0.28 | 3524 (791 / 1621 / 347 / 66 / 699) | 2402 | 747 | 1 | 374 |  |
-| mysql | 8.0.29 | 3526 (791 / 1622 / 347 / 67 / 699) | 2405 | 747 | 1 | 373 |  |
-| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 2405 | 749 | 1 | 373 |  |
-| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 2404 | 749 | 1 | 374 |  |
-| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 2411 | 756 | 1 | 379 |  |
-| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 2413 | 756 | 1 | 379 |  |
-| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 2411 | 766 | 3 | 382 |  |
-| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 2414 | 767 | 3 | 383 |  |
-| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 2402 | 767 | 3 | 311 |  |
-| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 2406 | 767 | 3 | 311 |  |
-| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 2413 | 767 | 3 | 311 |  |
-| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 2418 | 790 | 3 | 311 |  |
-| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 2466 | 793 | 3 | 311 |  |
-| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 2472 | 793 | 3 | 311 |  |
-| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 2481 | 793 | 3 | 311 |  |
-| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 2489 | 795 | 3 | 313 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1182 | 207 | 9 | 370 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1205 | 213 | 43 | 383 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1209 | 214 | 55 | 384 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1211 | 220 | 55 | 384 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1237 | 222 | 56 | 400 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1240 | 227 | 57 | 404 |  |
+| mariadb | 10.3.39 | 3407 (684 / 1549 / 341 / 32 / 801) | 2464 | 719 | 8 | 216 |  |
+| mariadb | 10.4.34 | 3417 (688 / 1542 / 346 / 32 / 809) | 2455 | 728 | 11 | 223 |  |
+| mariadb | 10.5.29 | 3462 (688 / 1569 / 349 / 41 / 815) | 2466 | 760 | 12 | 224 |  |
+| mariadb | 10.6.28 | 3512 (694 / 1592 / 365 / 41 / 820) | 2509 | 767 | 12 | 224 |  |
+| mariadb | 10.7.8 | 3497 (701 / 1575 / 355 / 41 / 825) | 2525 | 768 | 12 | 192 |  |
+| mariadb | 10.11.19 | 3696 (697 / 1574 / 374 / 41 / 1010) | 2721 | 724 | 23 | 228 |  |
+| mariadb | 11.4.13 | 3551 (700 / 1591 / 381 / 42 / 837) | 2550 | 791 | 15 | 195 |  |
+| mariadb | 11.5.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2554 | 792 | 15 | 197 |  |
+| mariadb | 11.6.2 | 3558 (700 / 1598 / 381 / 42 / 837) | 2554 | 792 | 15 | 197 |  |
+| mariadb | 11.7.2 | 3582 (704 / 1611 / 388 / 42 / 837) | 2571 | 797 | 15 | 199 |  |
+| mariadb | 11.8.9 | 3582 (703 / 1610 / 390 / 42 / 837) | 2573 | 797 | 15 | 197 |  |
+| mariadb | 12.2.2 | 3653 (735 / 1627 / 412 / 42 / 837) | 2592 | 842 | 15 | 204 |  |
+| mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2615 | 846 | 16 | 204 |  |
+| mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2615 | 847 | 16 | 203 |  |
+| mariadb | 13.1.2 | 4034 (743 / 1665 / 413 / 42 / 1171) | 2861 | 812 | 32 | 329 |  |
+| mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 1974 | 531 |  | 196 |  |
+| mysql | 5.7.44 | 2965 (642 / 1304 / 330 / 31 / 658) | 2144 | 592 | 1 | 228 |  |
+| mysql | 8.0.12 | 3117 (705 / 1404 / 320 / 46 / 642) | 2200 | 654 | 1 | 262 |  |
+| mysql | 8.0.13 | 3153 (711 / 1421 / 321 / 46 / 654) | 2224 | 664 | 1 | 264 |  |
+| mysql | 8.0.14 | 3177 (715 / 1437 / 321 / 50 / 654) | 2228 | 676 | 1 | 272 |  |
+| mysql | 8.0.15 | 3177 (715 / 1437 / 321 / 50 / 654) | 2228 | 676 | 1 | 272 |  |
+| mysql | 8.0.16 | 3223 (719 / 1467 / 329 / 52 / 656) | 2261 | 684 | 1 | 277 |  |
+| mysql | 8.0.17 | 3262 (721 / 1473 / 333 / 55 / 680) | 2285 | 697 | 1 | 279 |  |
+| mysql | 8.0.18 | 3285 (727 / 1486 / 333 / 56 / 683) | 2294 | 707 | 1 | 283 |  |
+| mysql | 8.0.19 | 3313 (731 / 1499 / 339 / 56 / 688) | 2316 | 710 | 1 | 286 |  |
+| mysql | 8.0.22 | 3381 (753 / 1543 / 341 / 58 / 686) | 2343 | 738 | 1 | 299 |  |
+| mysql | 8.0.24 | 3501 (782 / 1613 / 346 / 62 / 698) | 2393 | 734 | 1 | 373 |  |
+| mysql | 8.0.28 | 3524 (791 / 1621 / 347 / 66 / 699) | 2404 | 745 | 1 | 374 |  |
+| mysql | 8.0.29 | 3526 (791 / 1622 / 347 / 67 / 699) | 2407 | 745 | 1 | 373 |  |
+| mysql | 8.0.30 | 3528 (791 / 1623 / 347 / 68 / 699) | 2407 | 747 | 1 | 373 |  |
+| mysql | 8.0.31 | 3528 (792 / 1622 / 347 / 68 / 699) | 2406 | 747 | 1 | 374 |  |
+| mysql | 8.0.34 | 3547 (795 / 1635 / 347 / 69 / 701) | 2413 | 754 | 1 | 379 |  |
+| mysql | 8.0.46 | 3549 (795 / 1635 / 347 / 69 / 703) | 2415 | 754 | 1 | 379 |  |
+| mysql | 8.2.0 | 3562 (800 / 1649 / 347 / 71 / 695) | 2413 | 764 | 3 | 382 |  |
+| mysql | 8.3.0 | 3567 (801 / 1651 / 347 / 72 / 696) | 2416 | 765 | 3 | 383 |  |
+| mysql | 8.4.13 | 3483 (778 / 1591 / 348 / 73 / 693) | 2404 | 765 | 3 | 311 |  |
+| mysql | 9.0.1 | 3487 (779 / 1592 / 352 / 73 / 691) | 2408 | 765 | 3 | 311 |  |
+| mysql | 9.1.0 | 3494 (779 / 1592 / 352 / 73 / 698) | 2415 | 765 | 3 | 311 |  |
+| mysql | 9.3.0 | 3522 (782 / 1616 / 352 / 74 / 698) | 2420 | 788 | 3 | 311 |  |
+| mysql | 9.4.0 | 3573 (799 / 1648 / 354 / 74 / 698) | 2468 | 791 | 3 | 311 |  |
+| mysql | 9.5.0 | 3579 (801 / 1652 / 354 / 74 / 698) | 2474 | 791 | 3 | 311 |  |
+| mysql | 9.6.0 | 3588 (803 / 1662 / 351 / 74 / 698) | 2483 | 791 | 3 | 311 |  |
+| mysql | 9.7.4 | 3600 (805 / 1668 / 354 / 75 / 698) | 2491 | 793 | 3 | 313 |  |
 | postgresql | 11.16 | 4276 (490 / 1571 / 1888 / 143 / 184) | 3044 | 885 | 61 | 286 |  |
 | postgresql | 12.22 | 4278 (491 / 1570 / 1887 / 146 / 184) | 3040 | 890 | 61 | 287 |  |
 | postgresql | 13.23 | 4375 (499 / 1593 / 1944 / 155 / 184) | 3119 | 906 | 61 | 289 |  |
@@ -208,10 +209,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 534 | 128 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 540 | 143 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 567 | 143 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1114 | 2738 | 43 | 157 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1145 | 2834 | 43 | 167 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1194 | 3043 | 44 | 169 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1257 | 3177 | 49 | 169 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1115 | 2737 | 43 | 157 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1146 | 2833 | 43 | 167 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1195 | 3042 | 44 | 169 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1258 | 3176 | 49 | 169 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -234,7 +235,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
 | planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `session.use-schema` | 1 | `sphinxql_extra:use_database: USE <database_ident>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:Searching/Grouping: Aggregation functions` |
@@ -264,7 +264,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
 | planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `session.use-schema` | 1 | `sphinxql_extra:use_database: USE <database_ident>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:Searching/Grouping: Aggregation functions` |
@@ -294,7 +293,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
 | planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `session.use-schema` | 1 | `sphinxql_extra:use_database: USE <database_ident>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:Searching/Grouping: Aggregation functions` |
@@ -324,7 +322,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
 | planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `session.use-schema` | 1 | `sphinxql_extra:use_database: USE <database_ident>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:Searching/Grouping: Aggregation functions` |
@@ -354,7 +351,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
 | planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `session.use-schema` | 1 | `sphinxql_extra:use_database: USE <database_ident>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:Searching/Grouping: Aggregation functions` |
@@ -385,7 +381,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.search-extensions` | 2 | `docs-page:Searching/Pagination: Scroll Search Option`; `docs-page:Searching/Pagination: Scrolling via SQL` |
 | planned | roadmap `query.search-extensions` | 1 | `sphinxql:show_what: SCROLL` |
 | planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `session.use-schema` | 1 | `sphinxql_extra:use_database: USE <database_ident>` |
 | planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 | planned | roadmap `query.expressions` | 1 | `docs-page:Searching/Grouping: Aggregation functions` |
@@ -423,8 +418,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `admin.user-management` | 1 | `sql:option_value_no_option_type: PASSWORD <opt_for_user> <text_or_password>` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.4.34: open and planned
@@ -459,8 +452,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `admin.user-management` | 1 | `sql:option_value_no_option_type: PASSWORD <opt_for_user> <text_or_password>` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.5.29: open and planned
@@ -495,8 +486,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 1 | `sql:create: <create_or_replace> <definer_opt> TRIGGER <trigger_tail>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.28: open and planned
@@ -532,8 +521,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.7.8: open and planned
@@ -569,8 +556,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.19: open and planned
@@ -608,8 +593,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 11.4.13: open and planned
@@ -645,8 +628,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.5.2: open and planned
@@ -682,8 +663,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.6.2: open and planned
@@ -719,8 +698,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.7.2: open and planned
@@ -756,8 +733,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.9: open and planned
@@ -793,8 +768,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.2.2: open and planned
@@ -831,8 +804,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.3: open and planned
@@ -870,8 +841,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 13.0.2: open and planned
@@ -909,8 +878,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 13.1.2: open and planned
@@ -950,8 +917,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 | planned | roadmap `query.json` | 1 | `sql:table_function: JSON_TABLE ( <expr> , <json_text_literal> <json_table_columns_clause> ) <opt_table_alias_clause>` |
-| planned | roadmap `session.use-schema` | 1 | `sql:use: USE <ident>` |
-| planned | roadmap `session.use-schema` | 1 | `help:Administration: USE [DATABASE]` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mysql 5.6.51: open and planned
@@ -970,7 +935,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 9 | `sql:drop: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
 | planned | roadmap `admin.user-management` | 2 | `sql:option_value_no_option_type: PASSWORD <equal> <text_or_password>`; `sql:option_value_no_option_type: PASSWORD FOR <user> <equal> <text_or_password>` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -993,7 +957,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-trigger` | 12 | `sql:drop: DROP TRIGGER <if_exists> <sp_name>`; `sql:trg_action_time: AFTER`; `sql:trg_action_time: BEFORE` |
 | planned | roadmap `admin.user-management` | 4 | `sql:start_option_value_list: PASSWORD <equal> <password>`; `sql:start_option_value_list: PASSWORD <equal> PASSWORD ( <password> )`; `sql:start_option_value_list: PASSWORD FOR <user> <equal> <password>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1017,7 +980,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1041,7 +1003,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
 
@@ -1065,7 +1026,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1090,7 +1050,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1115,7 +1074,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1140,7 +1098,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | roadmap `admin.user-management` | 9 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1165,7 +1122,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <TEXT_STRING_sys> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1190,7 +1146,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 9 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1215,7 +1170,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1240,7 +1194,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
 | planned | roadmap `query.expressions` | 1 | `sql:optional_braces: ( )` |
@@ -1265,7 +1218,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1291,7 +1243,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1317,7 +1268,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1343,7 +1293,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1369,7 +1318,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1395,7 +1343,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1421,7 +1368,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1447,7 +1393,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1473,7 +1418,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1499,7 +1443,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1525,7 +1468,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1551,7 +1493,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1577,7 +1518,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1603,7 +1543,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1629,7 +1568,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -1655,7 +1593,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `admin.user-management` | 11 | `sql:set_role_stmt: SET DEFAULT ROLE <role_list> TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE ALL TO <role_list>`; `sql:set_role_stmt: SET DEFAULT ROLE NONE TO <role_list>` |
 | planned | roadmap `query.json` | 6 | `sql:columns_clause: COLUMNS ( <columns_list> )`; `sql:jt_column: <ident> <type> <opt_collate> <jt_column_type> PATH <text_literal> <opt_on_empty_or_error_json_table>`; `sql:jt_column: <ident> FOR ORDINALITY` |
 | planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `session.use-schema` | 2 | `sql:use: USE <ident>`; `help:Utility: USE` |
 | planned | roadmap `query.lateral` | 1 | `sql:derived_table: LATERAL <table_subquery> <opt_table_alias> <opt_derived_column_list>` |
 | planned | roadmap `admin.user-management` | 1 | `sql:factor: <NUM> FACTOR` |
 | planned | roadmap `ddl.create-routine` | 1 | `sql:opt_value: VALUE` |
@@ -2053,7 +1990,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ### sqlserver 15.0.4510: open and planned
@@ -2085,7 +2021,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ### sqlserver 16.0.4325: open and planned
@@ -2117,7 +2052,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ### sqlserver 17.0.5065: open and planned
@@ -2149,7 +2083,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | roadmap `introspection.table-statistics` | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | planned | roadmap `dml.load-data` | 1 | `docs:statements: BULK INSERT` |
-| planned | roadmap `session.use-schema` | 1 | `docs:language-elements: USE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ## Planned
@@ -2157,7 +2090,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | priority | kind | id | title | engines |
 |---|---|---|---|---|
 | medium | capability | `query.json` | JSON type, functions and operators | all |
-| medium | operation | `session.use-schema` | Switch the current schema / database | all |
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
 | medium | query | `introspection.table-statistics` | Per-table statistics (row count, sizes) where list-tables cannot include them | manticore |
 | medium | syntax | `admin.user-management` | CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD | all |

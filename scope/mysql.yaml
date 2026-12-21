@@ -305,8 +305,8 @@ rules:
 
   # --- planned: session, variables, transactions -----------------------------------------------------------
   - match: ["sql:use: *", "help:Utility: USE"]
-    status: planned
-    roadmap: session.use-schema
+    status: covered
+    specs: ["operation:session.use-schema"]
   - match: ["sql:option_value_no_option_type: NAMES *", "help:Administration: SET NAMES", "help:Administration: SET CHARACTER SET", "help:Administration: SET CHARSET"]
     status: covered
     specs: ["syntax:session.set-variable"]

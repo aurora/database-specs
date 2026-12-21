@@ -353,8 +353,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.control", "syntax:transactions.savepoints"]
   - match: ["docs:language-elements: USE"]
-    status: planned
-    roadmap: session.use-schema
+    status: covered
+    specs: ["operation:session.use-schema"]
   - match: ["opt:sp_configure: *", "docs:database-console-commands: DBCC USEROPTIONS"]
     status: covered
     specs: ["query:introspection.server-variables"]

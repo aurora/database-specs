@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: session.use-schema
+title: Switch the current schema / database
+description: >
+  Makes a schema (MySQL / MariaDB: a database) or, on SQL Server, a database the current one of the session, so that
+  unqualified names resolve in it - what a client does when the user picks a schema in the object tree. Where a
+  connection belongs to one database (PostgreSQL), changing the database means a new connection.
+parameters:
+  - { name: schema, kind: identifier, description: "The schema to make current (MySQL / MariaDB: the database)." }
+  - { name: database, kind: identifier, description: "SQL Server: the database to make current." }
+
+implementations:
+  mysql:
+    - status: supported
+      template: "USE {{schema}}"
+      requires: [schema]
+      transactional: false
+      caveats:
+        - "The database must exist and be accessible, else an error. The client library has the same as a protocol command: mysql_select_db (COM_INIT_DB), which also updates the library's own idea of the current database."
+        - "USE does not commit and is not undone by ROLLBACK."
+      sources: [{ evidence: tested }]
+  mariadb:
+    - status: supported
+      template: "USE {{schema}}"
+      requires: [schema]
+      transactional: false
+      caveats: ["As MySQL: mysql_select_db (COM_INIT_DB) is the protocol command."]
+      sources: [{ evidence: tested }]
+  postgresql:
+    - status: supported
+      template: "SET search_path TO {{schema}}"
+      requires: [schema]
+      transactional: true
+      caveats:
+        - "Replaces the whole search path: names of public (and \"$user\") no longer resolve unqualified. pg_catalog stays searched first anyway; a client that wants the old path behind the schema reads it first (SHOW search_path) and appends it."
+        - "A schema that does not exist is accepted: current_schema() is then the first existing schema of the path, or NULL."
+        - "Inside a transaction block ROLLBACK undoes it; SET LOCAL would last only until the end of the transaction."
+        - "The database cannot be changed in a session: connect again (database parameter not supported)."
+      sources: [{ evidence: tested }]
+  sqlserver:
+    - status: partial
+      template: "USE {{database}}"
+      requires: [database]
+      transactional: false
+      caveats:
+        - "Switches the database only. The default schema for unqualified names is the user's (ALTER USER ... WITH DEFAULT_SCHEMA, a persistent change that needs ALTER permission on the user) - there is no session setting for it, so a client qualifies names with the schema instead."
+        - "Inside a stored procedure or dynamic SQL USE lasts only until it ends."
+      sources: [{ evidence: tested }]
+  sqlite:
+    - status: unsupported
+      caveats: ["There is no current schema: an unqualified name is looked up in temp, main and then the attached databases in the order they were attached. Qualify names with the schema (main, temp, the ATTACH name)."]
+      sources: [{ evidence: docs, url: "https://sqlite.org/lang_attach.html" }]
+  manticore:
+    - status: unsupported
+      caveats: ["One database (Manticore). USE is accepted with any name, also an unknown one, and changes nothing; DATABASE() stays Manticore."]
+      sources: [{ evidence: tested }]
+  sphinx:
+    - status: unsupported
+      until: "3"
+      caveats: ["Sphinx 2.x has no USE (syntax error) and no databases."]
+      sources: [{ evidence: observed, notes: "sphinx 2.2.11" }]
+    - status: unsupported
+      since: "3"
+      caveats: ["One database: USE is accepted with any name and changes nothing; DATABASE() returns main."]
+      sources: [{ evidence: tested }]

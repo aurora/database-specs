@@ -490,8 +490,8 @@ rules:
     status: planned
     roadmap: syntax.show-statements
   - match: ["help:Administration: USE*"]
-    status: planned
-    roadmap: session.use-schema
+    status: covered
+    specs: ["operation:session.use-schema"]
 
   # --- planned: CREATE / ALTER TABLE ----------------------------------------------------------------
   - match: ["sql:opt_part_interval*", "sql:opt_auto: *", "sql:part_column_list: * <opt_part_interval>", "kw:NUMTODSINTERVAL",
@@ -600,8 +600,8 @@ rules:
     specs: ["syntax:dml.select"]
   # --- planned: session, variables, transactions -----------------------------------------------------------
   - match: ["sql:use: *"]
-    status: planned
-    roadmap: session.use-schema
+    status: covered
+    specs: ["operation:session.use-schema"]
   - match: ["sql:option_value_no_option_type: NAMES *"]
     status: covered
     specs: ["syntax:session.set-variable"]

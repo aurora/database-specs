@@ -329,8 +329,8 @@ rules:
     status: open
     reason: "session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect)."
   - match: ["sphinxql_extra:use_database: *"]
-    status: planned
-    roadmap: session.use-schema
+    status: covered
+    specs: ["operation:session.use-schema"]
 
   # --- users and permissions -------------------------------------------------------------------------------------
   - match: ["sphinxql:create_user_stmt: *", "sphinxql:drop_user_stmt: *", "sphinxql:grant_stmt: *", "sphinxql:revoke_stmt: *",

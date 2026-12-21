@@ -121,7 +121,7 @@ rules:
     notes: ["A procedure or a dynamic string: its result sets, writes and transaction statements."]
   # --- session -------------------------------------------------------------------------------------------------------
   - id: use
-    class: session.use
+    class: session.use-schema
     match: [[USE]]
     rows: "no"
     writes: "no"

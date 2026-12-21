@@ -122,7 +122,7 @@ rules:
     transaction: depends
   # --- session -------------------------------------------------------------------------------------------------------
   - id: use
-    class: session.use
+    class: session.use-schema
     match: [[USE]]
     rows: "no"
     writes: "no"

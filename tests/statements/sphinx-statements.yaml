@@ -17,6 +17,7 @@ cases:
   - { sql: "INSERT INTO probe_rt (id, title) VALUES (991, 'x')", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM probe_rt WHERE id = 991", cleanup: [DELETE FROM probe_rt WHERE id = 991] }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE id = 992", class: dml.update, rule: update, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], cleanup: [DELETE FROM probe_rt WHERE id = 992], transaction: false }
   - { sql: "DELETE FROM probe_rt WHERE id = 992", class: dml.delete, rule: delete, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], effect_gone: "SELECT COUNT(*) FROM probe_rt WHERE id = 992", cleanup: [DELETE FROM probe_rt WHERE id = 992] }
+  - { sql: "USE us_none", class: session.use-schema, rule: use, engines: { sphinx: { since: "3" } } }
   - { sql: "SET profiling = 0", class: session.set-variable, rule: set }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
   - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }

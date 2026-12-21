@@ -24,7 +24,7 @@ variants:
     since: "14"
     file: sqlserver.sql
     notes:
-      - "Switch with USE <db> (session.use-schema is about schemas). size_bytes from sys.master_files (data + log)."
+      - "Switch with session.use-schema (database parameter). size_bytes from sys.master_files (data + log)."
       - "No database-level comments (extended properties live inside each database)."
 not_applicable:
   sphinx: "No databases."

@@ -16,15 +16,18 @@ implementations:
       requires: [schema]
       transactional: false
       caveats:
-        - "The database must exist and be accessible, else an error. The client library has the same as a protocol command: mysql_select_db (COM_INIT_DB), which also updates the library's own idea of the current database."
+        - "The database must exist (else 1049) and be accessible (else 1044). The client library has the same as a protocol command: mysql_select_db (COM_INIT_DB), which also updates the library's own idea of the current database."
         - "USE does not commit and is not undone by ROLLBACK."
+        - "Not allowed in stored programs (1314)."
       sources: [{ evidence: tested }]
   mariadb:
     - status: supported
       template: "USE {{schema}}"
       requires: [schema]
       transactional: false
-      caveats: ["As MySQL: mysql_select_db (COM_INIT_DB) is the protocol command."]
+      caveats:
+        - "As MySQL: an unknown database gives 1049, an inaccessible one 1044; mysql_select_db (COM_INIT_DB) is the protocol command."
+        - "Not allowed in stored programs (1314)."
       sources: [{ evidence: tested }]
   postgresql:
     - status: supported
@@ -32,8 +35,8 @@ implementations:
       requires: [schema]
       transactional: true
       caveats:
-        - "Replaces the whole search path: names of public (and \"$user\") no longer resolve unqualified. pg_catalog stays searched first anyway; a client that wants the old path behind the schema reads it first (SHOW search_path) and appends it."
-        - "A schema that does not exist is accepted: current_schema() is then the first existing schema of the path, or NULL."
+        - "Replaces the whole search path: names of public (and \"$user\") no longer resolve unqualified. pg_temp (the session's temporary tables, not functions) and pg_catalog stay searched first anyway, so a temporary table shadows a table of the same name in the schema. A client that wants the old path behind the schema reads it first (SHOW search_path) and appends it."
+        - "A schema that does not exist, or on which the user lacks USAGE, is accepted but skipped: current_schema() is then the first schema of the path that exists and may be used, or NULL."
         - "Inside a transaction block ROLLBACK undoes it; SET LOCAL would last only until the end of the transaction."
         - "The database cannot be changed in a session: connect again (database parameter not supported)."
       sources: [{ evidence: tested }]
@@ -43,8 +46,10 @@ implementations:
       requires: [database]
       transactional: false
       caveats:
-        - "Switches the database only. The default schema for unqualified names is the user's (ALTER USER ... WITH DEFAULT_SCHEMA, a persistent change that needs ALTER permission on the user) - there is no session setting for it, so a client qualifies names with the schema instead."
-        - "Inside a stored procedure or dynamic SQL USE lasts only until it ends."
+        - "Switches the database only. The default schema for unqualified names is the user's (ALTER USER ... WITH DEFAULT_SCHEMA, a persistent change that needs ALTER permission on the user; members of sysadmin always get dbo) - there is no session setting for it, so a client qualifies names with the schema instead."
+        - "An unknown database gives an error (911) and keeps the current one. USE does not commit and is not undone by ROLLBACK."
+        - "Not allowed in a procedure, function or trigger (154). In dynamic SQL (EXEC, sp_executesql) it lasts only until that batch ends."
+        - "ODBC has the same as a connection attribute (SQL_ATTR_CURRENT_CATALOG)."
       sources: [{ evidence: tested }]
   sqlite:
     - status: unsupported
@@ -52,14 +57,18 @@ implementations:
       sources: [{ evidence: docs, url: "https://sqlite.org/lang_attach.html" }]
   manticore:
     - status: unsupported
-      caveats: ["One database (Manticore). USE is accepted with any name, also an unknown one, and changes nothing; DATABASE() stays Manticore."]
+      caveats:
+        - "One database (Manticore). USE with a plain name is accepted with any name, also an unknown one, and changes nothing; DATABASE() stays Manticore. A quoted name that needs the quotes (a space) is a syntax error; `us_s` is accepted."
+        - "The protocol command COM_INIT_DB (mysql_select_db, a database in the handshake) fails with 1046 unless the name is Manticore (observed on 32.1.3 only)."
       sources: [{ evidence: tested }]
   sphinx:
     - status: unsupported
       until: "3"
-      caveats: ["Sphinx 2.x has no USE (syntax error) and no databases."]
-      sources: [{ evidence: observed, notes: "sphinx 2.2.11" }]
+      caveats: ["Sphinx 2.x has no USE (syntax error) and no databases; the protocol command COM_INIT_DB is accepted with any name (observed on 2.2.11)."]
+      sources: [{ evidence: tested }]
     - status: unsupported
       since: "3"
-      caveats: ["One database: USE is accepted with any name and changes nothing; DATABASE() returns main."]
+      caveats:
+        - "One database: USE with a plain name is accepted with any name and changes nothing; DATABASE() returns main. A quoted name that needs the quotes (a space) is a syntax error; `us_s` is accepted. COM_INIT_DB is accepted with any name (observed)."
+      notes: ["Observed on 3.9.1 only; 3.0 - 3.8 have no image and are untested."]
       sources: [{ evidence: tested }]

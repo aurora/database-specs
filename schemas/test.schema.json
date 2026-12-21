@@ -30,6 +30,7 @@
       "additionalProperties": false,
       "properties": {
         "row_count": { "type": "integer" },
+        "error": { "type": "boolean", "description": "The step (sql or operation) must fail; nothing else is checked. A transaction left open is rolled back." },
         "rows": {
           "type": "array",
           "items": {

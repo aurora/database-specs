@@ -966,6 +966,21 @@ def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | No
                         label = f"roundtrip {step['roundtrip']['operation']}"
                         problems += [f"{label}: {p}" for p in _roundtrip(specs, server, conn, step["roundtrip"])]
                         continue
+                    if ("operation" in step or "sql" in step) and step.get("expect", {}).get("error"):
+                        label = step.get("operation", "sql")
+                        if "sql" in step and server.engine not in step["sql"]:
+                            continue
+                        try:
+                            if "operation" in step:
+                                _run_operation(specs, server, conn, step["operation"], params)
+                            else:
+                                with conn.cursor() as cur:
+                                    cur.execute(step["sql"][server.engine])
+                        except Exception:  # noqa: BLE001 - the expected error
+                            _rollback(conn)
+                        else:
+                            problems.append(f"{label}: succeeded, expected an error (expect.error)")
+                        continue
                     if "operation" in step:
                         label = step["operation"]
                         rows = _run_operation(specs, server, conn, step["operation"], params)

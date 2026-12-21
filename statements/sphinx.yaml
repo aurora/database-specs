@@ -46,6 +46,14 @@ rules:
     rows: "no"
     writes: data
     transaction: transactional
+  - id: use
+    class: session.use-schema
+    match: [[USE]]
+    since: "3"
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Accepted with any plain name and changes nothing (one database)."]
   - id: set-transaction
     class: transactions.isolation-levels
     match: [[SET, TRANSACTION], [SET, [GLOBAL, SESSION], TRANSACTION]]

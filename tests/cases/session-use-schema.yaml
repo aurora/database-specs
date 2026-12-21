@@ -2,59 +2,87 @@
 id: session-use-schema
 description: >
   session.use-schema switches the current schema / database: the engine's current-schema function names it and an
-  unqualified name resolves in it. Manticore and Sphinx 3 accept USE with any name and change nothing (one database).
+  unqualified name resolves in it. The names need quoting (us-S, us-db). ROLLBACK undoes the switch on PostgreSQL
+  only. Manticore and Sphinx 3 accept USE with any plain name and change nothing (one database); Sphinx 2 has no USE.
 engines: [mysql, mariadb, postgresql, sqlserver, manticore, sphinx]
 
 setup:
   mysql: &my
-    - CREATE DATABASE IF NOT EXISTS us_s
-    - CREATE TABLE IF NOT EXISTS us_s.us_t (a INT)
+    - CREATE DATABASE IF NOT EXISTS `us-S`
+    - CREATE TABLE IF NOT EXISTS `us-S`.us_t (a INT)
   mariadb: *my
   postgresql:
-    - CREATE SCHEMA IF NOT EXISTS us_s
-    - CREATE TABLE IF NOT EXISTS us_s.us_t (a INT)
+    - CREATE SCHEMA IF NOT EXISTS "us-S"
+    - CREATE TABLE IF NOT EXISTS "us-S".us_t (a INT)
+    - "DO $$BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'us_r') THEN CREATE ROLE us_r; END IF; END$$"
   sqlserver:
-    - "IF DB_ID('us_db') IS NULL CREATE DATABASE us_db"
-    - "IF OBJECT_ID('us_db.dbo.us_t') IS NULL EXEC us_db.sys.sp_executesql N'CREATE TABLE dbo.us_t (a INT)'"
+    - "IF DB_ID('us-db') IS NULL CREATE DATABASE [us-db]"
+    - "IF OBJECT_ID('[us-db].dbo.us_t') IS NULL EXEC [us-db].sys.sp_executesql N'CREATE TABLE dbo.us_t (a INT)'"
 cleanup:
-  mysql: &myc ["DROP DATABASE IF EXISTS us_s"]
+  mysql: &myc ["DROP DATABASE IF EXISTS `us-S`"]
   mariadb: *myc
-  postgresql: ["DROP SCHEMA IF EXISTS us_s CASCADE"]
-  sqlserver: ["DROP DATABASE IF EXISTS us_db"]
+  postgresql: [RESET ROLE, "DROP SCHEMA IF EXISTS \"us-S\" CASCADE", DROP ROLE IF EXISTS us_r]
+  sqlserver: [USE dbspecs, "DROP DATABASE IF EXISTS [us-db]"]
 
 steps:
   - operation: session.use-schema
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
     params_by_engine:
-      mysql: { schema: us_s }
-      mariadb: { schema: us_s }
-      postgresql: { schema: us_s }
-      sqlserver: { database: us_db }
+      mysql: { schema: us-S }
+      mariadb: { schema: us-S }
+      postgresql: { schema: us-S }
+      sqlserver: { database: us-db }
   - sql:
       mysql: SELECT DATABASE() AS s
       mariadb: SELECT DATABASE() AS s
       postgresql: SELECT current_schema() AS s
-      sqlserver: SELECT DB_NAME() AS s
-    expect: { rows: [{ match: { s: us_s }, count: 1 }] }
-    engines: { mysql: {}, mariadb: {}, postgresql: {} }
+    expect: { rows: [{ match: { s: us-S }, count: 1 }] }
   - sql: { sqlserver: SELECT DB_NAME() AS s }
-    expect: { rows: [{ match: { s: us_db }, count: 1 }] }
+    expect: { rows: [{ match: { s: us-db }, count: 1 }] }
   - sql: { mysql: &n SELECT COUNT(*) AS n FROM us_t, mariadb: *n, postgresql: *n, sqlserver: *n }
     expect: { rows: [{ match: { n: 0 }, count: 1 }] }
-  # PostgreSQL: a schema that does not exist is accepted, current_schema() is then NULL
+
+  # inside a transaction: ROLLBACK undoes the switch on PostgreSQL only
+  - sql: { mysql: BEGIN, mariadb: BEGIN, postgresql: BEGIN, sqlserver: BEGIN TRANSACTION }
+  - operation: session.use-schema
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+    params_by_engine:
+      mysql: { schema: information_schema }
+      mariadb: { schema: information_schema }
+      postgresql: { schema: public }
+      sqlserver: { database: dbspecs }
+  - sql: { mysql: ROLLBACK, mariadb: ROLLBACK, postgresql: ROLLBACK, sqlserver: ROLLBACK }
+  - sql: { mysql: SELECT DATABASE() AS s, mariadb: SELECT DATABASE() AS s }
+    expect: { rows: [{ match: { s: information_schema }, count: 1 }] }
+  - sql: { postgresql: SELECT current_schema() AS s }
+    expect: { rows: [{ match: { s: us-S }, count: 1 }] }
+  - sql: { sqlserver: SELECT DB_NAME() AS s }
+    expect: { rows: [{ match: { s: dbspecs }, count: 1 }] }
+
+  # MySQL / MariaDB / SQL Server: an unknown database is an error
+  - operation: session.use-schema
+    engines: { mysql: {}, mariadb: {}, sqlserver: {} }
+    params_by_engine:
+      mysql: { schema: us_none }
+      mariadb: { schema: us_none }
+      sqlserver: { database: us_none }
+    expect: { error: true }
+
+  # PostgreSQL: a schema that does not exist, or without USAGE, is accepted and skipped: current_schema() is NULL
   - operation: session.use-schema
     engines: { postgresql: {} }
     params: { schema: us_none }
   - sql: { postgresql: SELECT current_schema() AS s }
     expect: { rows: [{ match: { s: null }, count: 1 }] }
-  # back, so that the cleanup can drop the database
+  - sql: { postgresql: SET ROLE us_r }
   - operation: session.use-schema
-    engines: { sqlserver: {} }
-    params: { database: dbspecs }
-  - sql: { sqlserver: SELECT DB_NAME() AS s }
-    expect: { rows: [{ match: { s: dbspecs }, count: 1 }] }
+    engines: { postgresql: {} }
+    params: { schema: us-S }
+  - sql: { postgresql: SELECT current_schema() AS s }
+    expect: { rows: [{ match: { s: null }, count: 1 }] }
+  - sql: { postgresql: RESET ROLE }
 
-  # Manticore / Sphinx 3: USE is accepted and changes nothing
+  # Manticore / Sphinx 3: USE is accepted with a plain name and changes nothing; a quoted name that needs the quotes is a syntax error
   - sql: { manticore: USE us_s, sphinx: USE us_s }
     engines: { manticore: {}, sphinx: { since: "3" } }
   - sql: { manticore: SELECT DATABASE() AS d }
@@ -62,3 +90,12 @@ steps:
   - sql: { sphinx: SELECT DATABASE() }
     engines: { sphinx: { since: "3" } }
     expect: { rows: [{ match: { "DATABASE()": main }, count: 1 }] }
+  - sql: { manticore: "USE `us_s`", sphinx: "USE `us_s`" }
+    engines: { manticore: {}, sphinx: { since: "3" } }
+  - sql: { manticore: "USE `us s`", sphinx: "USE `us s`" }
+    engines: { manticore: {}, sphinx: { since: "3" } }
+    expect: { error: true }
+  # Sphinx 2: no USE
+  - sql: { sphinx: USE us_s }
+    engines: { sphinx: { until: "3" } }
+    expect: { error: true }

@@ -48,7 +48,7 @@ cases:
   - { sql: "EXECUTE AS USER = 'ecs_u'", class: session.execute-as, rule: execute-as, setup: [CREATE USER ecs_u WITHOUT LOGIN], cleanup: [REVERT, DROP USER ecs_u], effect: "SELECT CASE WHEN USER_NAME() = 'ecs_u' THEN 1 ELSE 0 END", effect_session: true }
   - { sql: "REVERT", class: session.execute-as, rule: execute-as }
   # session
-  - { sql: "USE dbspecs", class: session.use, rule: use }
+  - { sql: "USE master", class: session.use-schema, rule: use, effect: "SELECT COUNT(*) WHERE DB_NAME() = 'master'", effect_session: true }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
   - { sql: "SET NOCOUNT ON", class: session.set-variable, rule: set, effect: "SELECT CASE WHEN @@OPTIONS & 512 = 512 THEN 1 ELSE 0 END", effect_session: true }
   - { sql: "DECLARE @x int = 1", class: session.declare, rule: declare }

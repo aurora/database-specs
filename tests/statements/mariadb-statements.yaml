@@ -53,7 +53,7 @@ cases:
   - { sql: "HANDLER ecs_d OPEN", class: dml.handler, rule: handler, cleanup: [HANDLER ecs_d CLOSE] }
   - { sql: "EXECUTE ecs_st", class: session.execute, rule: execute, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
   # session
-  - { sql: "USE information_schema", class: session.use, rule: use, effect: "SELECT DATABASE() = 'information_schema'", effect_session: true }
+  - { sql: "USE information_schema", class: session.use-schema, rule: use, effect: "SELECT DATABASE() = 'information_schema'", effect_session: true }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
   - { sql: "SET SESSION TRANSACTION READ ONLY", class: transactions.isolation-levels, rule: set-session-transaction, effect: "SELECT @@session.tx_read_only", effect_session: true }
   - { sql: "SET autocommit = 1", class: session.set-variable, rule: set-autocommit }

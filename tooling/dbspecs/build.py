@@ -101,7 +101,7 @@ def build_fixtures(specs: Specs, verification: dict | None = None) -> dict:
             "errors": _error_fixtures(specs, verification),
             "error_classes": _error_class_fixtures(specs, verification),
             "statements": [{"id": tid, "engines": t["engines"], "cases": [
-                {k: c[k] for k in ("sql", "class", "rule", "engines") if k in c} for c in t["cases"]]}
+                {k: c[k] for k in ("sql", "class", "rule", "statements", "engines") if k in c} for c in t["cases"]]}
                 for tid, t in sorted(specs.docs.get("statements-test", {}).items())]}
 
 

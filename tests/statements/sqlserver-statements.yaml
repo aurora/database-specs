@@ -12,7 +12,7 @@ setup:
     - INSERT INTO ecs_d VALUES (1, 1), (2, 2)
     - CREATE PROCEDURE ecs_p AS SELECT 1 AS a
 cleanup:
-  sqlserver: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t, DROP VIEW ecs_v, DROP PROCEDURE ecs_p, DROP PROCEDURE ecs_q, DROP SCHEMA ecs_s, DROP ROLE ecs_r, DROP DATABASE ecs_db]
+  sqlserver: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t, DROP VIEW ecs_v, DROP PROCEDURE ecs_p, DROP PROCEDURE ecs_q, DROP SCHEMA ecs_s, DROP ROLE ecs_r, DROP DATABASE ecs_db, DROP TRIGGER ecs_tr, DROP USER ecs_u, DROP SEQUENCE ecs_q2, "ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 0"]
 cases:
   # queries
   - { sql: "SELECT * FROM ecs_d", class: dml.select, rule: select }
@@ -20,6 +20,18 @@ cases:
   - { sql: "WITH c (x) AS (SELECT 1), d AS (SELECT 2 AS y) SELECT * FROM c, d", class: dml.select, rule: select }
   - { sql: "SELECT 1 AS a INTO ecs_t", class: dml.select, rule: select-into, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM sys.tables WHERE name = 'ecs_t'" }
   - { sql: "SELECT * FROM ecs_d WHERE id IN (SELECT 1)", class: dml.select, rule: select }
+  - { sql: "SELECT @x = 1", class: dml.select, rule: select-assign, run: false, notes: ["Needs a DECLARE in the same batch (the batch case below)."] }
+  - { sql: "SELECT @n = COUNT(*) FROM ecs_d", class: dml.select, rule: select-assign, run: false }
+  # batches
+  - { sql: "CREATE TABLE ecs_t (a INT); SELECT * FROM ecs_t", class: ddl.create-table, rule: create-table, statements: [{ class: ddl.create-table, rule: create-table }, { class: dml.select, rule: select }], cleanup: [DROP TABLE ecs_t] }
+  - { sql: "SELECT * FROM ecs_d; SELECT 1 AS a INTO ecs_t", class: dml.select, rule: select, statements: [{ class: dml.select, rule: select }, { class: dml.select, rule: select-into }], cleanup: [DROP TABLE ecs_t] }
+  - { sql: "DECLARE @x int; SELECT @x = 1", class: session.declare, rule: declare, statements: [{ class: session.declare, rule: declare }, { class: dml.select, rule: select-assign }] }
+  - { sql: "IF 1 = 1 BEGIN SELECT 1 AS a; SELECT 2 AS b; END; PRINT 'x'", class: procedural.control-flow, rule: control-flow, statements: [{ class: procedural.control-flow, rule: control-flow }, { class: session.signal, rule: message }] }
+  - { sql: "IF 1 = 0 PRINT 'a'; ELSE PRINT 'b'", class: procedural.control-flow, rule: control-flow, statements: [{ class: procedural.control-flow, rule: control-flow }] }
+  - { sql: "BEGIN TRY SELECT 1 AS a; END TRY BEGIN CATCH PRINT 'x'; END CATCH; PRINT 'y'", class: procedural.control-flow, rule: control-flow, statements: [{ class: procedural.control-flow, rule: control-flow }, { class: session.signal, rule: message }] }
+  - { sql: "BEGIN TRANSACTION; ROLLBACK", class: transactions.control, rule: transaction-control, statements: [{ class: transactions.control, rule: transaction-control }, { class: transactions.control, rule: transaction-control }] }
+  - { sql: "CREATE PROCEDURE ecs_q AS SELECT 1 AS a; SELECT 2 AS b", class: ddl.create-routine, rule: create-routine, statements: [{ class: ddl.create-routine, rule: create-routine }], cleanup: [DROP PROCEDURE ecs_q] }
+  - { sql: "PRINT 'x'; N'x'", class: session.signal, rule: message, statements: [{ class: session.signal, rule: message }, null], run: false }
   # data
   - { sql: "INSERT INTO ecs_d VALUES (3, 3)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 3" }
   - { sql: "INSERT INTO ecs_d OUTPUT inserted.id VALUES (4, 4)", class: dml.insert, rule: insert-output }
@@ -32,18 +44,25 @@ cases:
   - { sql: "BULK INSERT ecs_d FROM 'x.csv'", class: dml.load-data, rule: bulk-insert, run: false }
   - { sql: "EXEC ecs_p", class: dml.call, rule: execute }
   - { sql: "EXECUTE sp_executesql N'SELECT 1'", class: dml.call, rule: execute }
+  - { sql: "sp_who", class: dml.call, rule: call-bare }
+  - { sql: "EXECUTE AS USER = 'ecs_u'", class: session.execute-as, rule: execute-as, setup: [CREATE USER ecs_u WITHOUT LOGIN], cleanup: [REVERT, DROP USER ecs_u], effect: "SELECT CASE WHEN USER_NAME() = 'ecs_u' THEN 1 ELSE 0 END", effect_session: true }
+  - { sql: "REVERT", class: session.execute-as, rule: execute-as }
   # session
   - { sql: "USE dbspecs", class: session.use, rule: use }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
-  - { sql: "SET NOCOUNT ON", class: session.set-variable, rule: set }
+  - { sql: "SET NOCOUNT ON", class: session.set-variable, rule: set, effect: "SELECT CASE WHEN @@OPTIONS & 512 = 512 THEN 1 ELSE 0 END", effect_session: true }
   - { sql: "DECLARE @x int = 1", class: session.declare, rule: declare }
   - { sql: "DEALLOCATE ecs_cur", class: session.cursor, rule: cursor, run: false }
+  - { sql: "OPEN SYMMETRIC KEY ecs_k DECRYPTION BY PASSWORD = 'x'", class: session.encryption-key, rule: encryption-key, run: false }
+  - { sql: "BEGIN DIALOG CONVERSATION @h FROM SERVICE ecs_a TO SERVICE 'ecs_b'", class: session.service-broker, rule: service-broker, run: false }
+  - { sql: "END CONVERSATION @h", class: session.service-broker, rule: service-broker, run: false }
   - { sql: "PRINT 'x'", class: session.signal, rule: message }
   - { sql: "RAISERROR('x', 16, 1)", class: session.signal, rule: message, run: false }
   - { sql: "WAITFOR DELAY '00:00:00.1'", class: session.waitfor, rule: waitfor }
   - { sql: "IF 1 = 1 SELECT 1", class: procedural.control-flow, rule: control-flow }
   - { sql: "BEGIN SELECT 1; END", class: procedural.control-flow, rule: control-flow }
   - { sql: "BEGIN TRY SELECT 1 END TRY BEGIN CATCH END CATCH", class: procedural.control-flow, rule: control-flow, run: false }
+  - { sql: "ecs_l: PRINT 'x'", class: procedural.control-flow, rule: control-flow }
   # transactions
   - { sql: "BEGIN TRANSACTION", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
   - { sql: "BEGIN TRAN t1", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
@@ -52,25 +71,36 @@ cases:
   - { sql: "SAVE TRANSACTION s1", class: transactions.savepoints, rule: save, run: false }
   # schema
   - { sql: "CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM sys.tables WHERE name = 'ecs_t'" }
-  - { sql: "CREATE UNIQUE NONCLUSTERED INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i ON ecs_d] }
+  - { sql: "CREATE UNIQUE NONCLUSTERED INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i ON ecs_d], effect: "SELECT COUNT(*) FROM sys.indexes WHERE name = 'ecs_i'" }
   - { sql: "CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v], effect: "SELECT COUNT(*) FROM sys.views WHERE name = 'ecs_v'" }
   - { sql: "CREATE OR ALTER VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
-  - { sql: "CREATE SCHEMA ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s] }
-  - { sql: "CREATE PROCEDURE ecs_q AS SELECT 1 AS a", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
+  - { sql: "CREATE SCHEMA ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s], effect: "SELECT COUNT(*) FROM sys.schemas WHERE name = 'ecs_s'" }
+  - { sql: "CREATE PROCEDURE ecs_q AS SELECT 1 AS a", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q], effect: "SELECT COUNT(*) FROM sys.procedures WHERE name = 'ecs_q'" }
   - { sql: "CREATE ROLE ecs_r", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_r], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_r'" }
   - { sql: "CREATE SEQUENCE ecs_q2", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q2] }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
   - { sql: "BACKUP DATABASE dbspecs TO DISK = 'x.bak'", class: ddl.database, rule: database, run: false }
+  - { sql: "CREATE FULLTEXT CATALOG ecs_ft", class: ddl.fulltext, rule: fulltext, run: false }
+  - { sql: "CREATE FULLTEXT INDEX ON ecs_d (v) KEY INDEX ecs_pk", class: ddl.fulltext, rule: fulltext, run: false }
+  - { sql: "DROP FULLTEXT INDEX ON ecs_d", class: ddl.fulltext, rule: fulltext, run: false }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 2", class: ddl.alter, rule: alter-database-scoped-configuration, cleanup: ["ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 0"], effect: "SELECT COUNT(*) FROM sys.database_scoped_configurations WHERE name = 'MAXDOP' AND CAST(value AS int) = 2" }
+  - { sql: "CREATE DATABASE SCOPED CREDENTIAL ecs_c WITH IDENTITY = 'x'", class: ddl.create, rule: create-database-object, run: false, notes: ["Needs a database master key."] }
+  - { sql: "DROP DATABASE AUDIT SPECIFICATION ecs_a", class: ddl.drop, rule: drop-database-object, run: false }
+  - { sql: "ALTER DATABASE ENCRYPTION KEY REGENERATE WITH ALGORITHM = AES_256", class: ddl.alter, rule: alter-database-object, run: false }
+  - { sql: "DISABLE TRIGGER ecs_tr ON ecs_d", class: ddl.alter, rule: enable-trigger, setup: [CREATE TRIGGER ecs_tr ON ecs_d AFTER INSERT AS SET NOCOUNT ON], cleanup: [DROP TRIGGER ecs_tr], effect: "SELECT COUNT(*) FROM sys.triggers WHERE name = 'ecs_tr' AND is_disabled = 1" }
+  - { sql: "ADD SIGNATURE TO ecs_p BY CERTIFICATE ecs_cert", class: ddl.alter, rule: add-signature, run: false }
   - { sql: "ALTER TABLE ecs_d ADD w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
-  - { sql: "ALTER SEQUENCE ecs_q2 RESTART", class: ddl.alter, rule: alter, setup: [CREATE SEQUENCE ecs_q2], cleanup: [DROP SEQUENCE ecs_q2] }
+  - { sql: "ALTER SEQUENCE ecs_q2 INCREMENT BY 5", class: ddl.alter, rule: alter, setup: [CREATE SEQUENCE ecs_q2], cleanup: [DROP SEQUENCE ecs_q2], effect: "SELECT COUNT(*) FROM sys.sequences WHERE name = 'ecs_q2' AND CAST(increment AS int) = 5" }
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM sys.tables WHERE name = 'ecs_t'" }
-  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v] }
+  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM sys.views WHERE name = 'ecs_v'" }
   - { sql: "TRUNCATE TABLE ecs_d", class: ddl.truncate, rule: truncate, effect: "SELECT 2 - COUNT(*) FROM ecs_d WHERE id IN (1, 2)" }
-  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC] }
+  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM sys.database_permissions WHERE major_id = OBJECT_ID('ecs_d') AND grantee_principal_id = 0" }
   # administration
   - { sql: "UPDATE STATISTICS ecs_d", class: admin.maintenance, rule: update-statistics }
   - { sql: "DBCC CHECKIDENT ('ecs_d', NORESEED)", class: admin.maintenance, rule: dbcc, run: false }
   - { sql: "CHECKPOINT", class: admin.checkpoint, rule: checkpoint }
   - { sql: "KILL 9999", class: admin.kill, rule: kill, run: false }
   - { sql: "SHUTDOWN", class: admin.server, rule: shutdown, run: false }
-  - { sql: "FROBNICATE" }
+  - { sql: "READTEXT ecs_d.v @p 0 0", class: dml.text, rule: text, run: false }
+  - { sql: "FROBNICATE", class: dml.call, rule: call-bare, run: false, notes: ["Any word: a procedure name."] }
+  - { sql: "N'x'" }

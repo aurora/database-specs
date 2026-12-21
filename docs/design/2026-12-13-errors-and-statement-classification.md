@@ -185,8 +185,34 @@ classification"); reference `tooling/dbspecs/statements.py`.
   - SQLite: `ATTACH` / `DETACH` work inside a transaction and survive ROLLBACK; `VACUUM` refuses one.
   - Manticore: a transaction holds one table, a statement on another table fails inside it; `TRUNCATE TABLE` and
     `SET autocommit = 1` commit it.
-- Completeness: the inventory's statement productions (MySQL / MariaDB `*_stmt`, PostgreSQL `*Stmt`, SQLite `cmd`)
-  must start with a word some rule starts with; SQL Server, Manticore and Sphinx have no such productions.
+- Completeness: the alternatives of the inventory's statement productions (named per engine) must start with a word
+  some rule starts with, and their leading words must classify; SQL Server, Manticore and Sphinx have no such
+  productions.
+- Audit (dist/audit/statements.md), worked in:
+  - SQL Server units are batches: `batch` splits them at terminators outside BEGIN / CASE ... END blocks
+    (`classify_unit`); CREATE PROCEDURE / VIEW / ... take the rest of the batch. Statements without a terminator
+    between them stay one statement - T-SQL does not require one, and the words alone cannot split them reliably.
+  - New match elements `<name>` and `<variable>` (SQL Server `SELECT @x = ...` returns no rows; a bare procedure name
+    at the start of a batch is a call). A gap crosses `()` but not AS / CREATE, so `CREATE SCHEMA s CREATE VIEW ...`
+    stays create-schema. `contains` follows a parenthesized query to its level (`(SELECT 1) UNION (SELECT 1) INTO @x`).
+  - MariaDB `SET STATEMENT ... FOR` is a prefix; compound statements (`BEGIN NOT ATOMIC`, IF, CASE, loops) are their
+    own rule.
+  - The test proves more: a not-allowed statement must also succeed outside the transaction; an effect must count
+    more than 0 right after the statement; `effect_session` counts session state (variables, temporary tables,
+    cursors, settings) in the statement's own session after ROLLBACK.
+- Observations of the audit work-in (every target):
+  - MySQL / MariaDB `SET SESSION TRANSACTION` works inside a transaction (non-transactional); PURGE BINARY LOGS
+    leaves the transaction open. An InnoDB temporary table survives ROLLBACK, its rows do not (MariaDB before 10.6
+    too). START SLAVE without a master (MariaDB), START GROUP_REPLICATION without the plugin and an invalid BINLOG event
+    fail before committing, so their implicit commit is not checked. `EXPLAIN ... INTO` needs 8.2 (8.0 rejects it).
+    MariaDB rejects a label before a compound statement outside stored programs.
+  - PostgreSQL: SET, SET search_path, SET SESSION CHARACTERISTICS, DECLARE CURSOR and DISCARD TEMP are rolled back;
+    PREPARE is not. REINDEX SCHEMA, DROP INDEX / REINDEX CONCURRENTLY, ALTER DATABASE SET TABLESPACE and (before 12)
+    ALTER TYPE ... ADD VALUE refuse a transaction block.
+  - SQL Server: ALTER DATABASE SCOPED CONFIGURATION refuses a transaction (226); SET NOCOUNT and EXECUTE AS survive
+    ROLLBACK; DISABLE TRIGGER is rolled back.
+  - SQLite: ATTACH survives ROLLBACK, a view, trigger or DROP does not.
+  - Manticore / Sphinx: a SELECT inside a transaction does not see the transaction's own changes.
 - For libdbspec: `classify(profile, statement)` returns class, rule and the facts, and the offset of the main
   statement (after the WITH clause); a client decides result tab vs. affected rows from `rows`, whether it may wrap
   a statement from `transaction`.

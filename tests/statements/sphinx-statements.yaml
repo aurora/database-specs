@@ -3,6 +3,8 @@ id: sphinx-statements
 description: Statements and the class statements/sphinx.yaml gives them, on the fixture index probe_rt; where they run, the server shows the rule's facts.
 engines: [sphinx]
 begin: { sphinx: BEGIN }
+reads_own_writes: false
+notes: ["A SELECT inside a transaction does not see the transaction's own INSERT / DELETE (observed): effects are counted after ROLLBACK only."]
 marker:
   sphinx: { clear: DELETE FROM probe_rt WHERE id = 990, write: "INSERT INTO probe_rt (id, title) VALUES (990, 'm')", count: SELECT COUNT(*) FROM probe_rt WHERE id = 990 }
 cleanup:
@@ -15,7 +17,7 @@ cases:
   - { sql: "INSERT INTO probe_rt (id, title) VALUES (991, 'x')", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM probe_rt WHERE id = 991", cleanup: [DELETE FROM probe_rt WHERE id = 991] }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE id = 992", class: dml.update, rule: update, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], cleanup: [DELETE FROM probe_rt WHERE id = 992], transaction: false }
   - { sql: "DELETE FROM probe_rt WHERE id = 992", class: dml.delete, rule: delete, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], effect_gone: "SELECT COUNT(*) FROM probe_rt WHERE id = 992", cleanup: [DELETE FROM probe_rt WHERE id = 992] }
-  - { sql: "SET profiling = 0", class: session.set-variable, rule: set, run: false }
+  - { sql: "SET profiling = 0", class: session.set-variable, rule: set }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
   - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
   - { sql: "COMMIT", class: transactions.control, rule: transaction-control }

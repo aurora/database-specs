@@ -417,7 +417,7 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         return resolve_errors(specs, engine, version, sql, params or {}, settings or {})
     if kind in ("statement", "statements"):
         from .lexer import split, lexer_for
-        from .statements import classify, rules_for
+        from .statements import classify_unit, rules_for
 
         if not (engine and version):
             raise ShowError("statement needs --engine and --version")
@@ -426,10 +426,21 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         out = []
         for unit in split(lexer_for(specs, engine, version, settings or {}), sql):
             text = sql[unit.start:unit.end]
-            got = classify(specs, engine, version, text, settings or {})
-            if got:
-                got = {**got, "start": len(sql[:unit.start + got["start"]].encode())}
-            out.append({"sql": text, "statement": got})
+            entry = {"sql": text, "kind": unit.kind}
+            if unit.kind != "client-command":  # a command of the client program (\\c, DELIMITER): no statement
+                parts = []
+                for part in classify_unit(specs, engine, version, text, settings or {}):
+                    got = part["statement"]
+                    if got:
+                        got = {**got, "start": len(sql[:unit.start + got["start"]].encode())}
+                    parts.append({"start": len(sql[:unit.start + part["start"]].encode()),
+                                  "end": len(sql[:unit.start + part["end"]].encode()), "statement": got})
+                entry["statement"] = parts[0]["statement"] if parts else None
+                if len(parts) > 1:
+                    entry["statements"] = parts
+            if unit.changes_setting:  # later units lex with the new value: read it back from the server
+                entry["changes_setting"] = unit.changes_setting
+            out.append(entry)
         return {"kind": "statement", "engine": engine, "version": version, "offsets": "UTF-8 bytes", "units": out}
     if kind in ("tokens", "split", "highlight"):
         return resolve_lexing(specs, kind, engine, version, sql, settings or {})
@@ -498,14 +509,23 @@ def render_text(res: dict) -> str:
                 words = " | ".join(" ".join(e if isinstance(e, str) else "(" + "|".join(e) + ")" for e in m) for m in r["match"])
                 out.append(f"{r['id']:<24} {r['class']:<30} {words}")
             return "\n".join(out)
-        for u in res["units"]:
-            st = u["statement"]
-            out.append(repr(u["sql"][:60]))
+        def line(st):
             if not st:
-                out.append("  unknown statement")
-                continue
-            out.append(f"  class {st['class']} (rule {st['rule']}), rows {st['rows']}, writes {st['writes']}, "
-                       f"transaction {st['transaction']}" + (f", changes {', '.join(st['changes'])}" if st.get("changes") else ""))
+                return "unknown statement"
+            return (f"class {st['class']} (rule {st['rule']}), rows {st['rows']}, writes {st['writes']}, "
+                    f"transaction {st['transaction']}" + (f", changes {', '.join(st['changes'])}" if st.get("changes") else ""))
+
+        for u in res["units"]:
+            out.append(repr(u["sql"][:60]))
+            if u["kind"] == "client-command":
+                out.append("  client command (not sent to the server)")
+            elif "statements" in u:
+                for part in u["statements"]:
+                    out.append(f"  bytes {part['start']}-{part['end']}: {line(part['statement'])}")
+            else:
+                out.append(f"  {line(u['statement'])}")
+            if u.get("changes_setting"):
+                out.append(f"  changes {', '.join(u['changes_setting'])}: later units need the new value (--setting)")
         return "\n".join(out)
     if k == "errors":
         if "error" in res:

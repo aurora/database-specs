@@ -3,13 +3,24 @@
 id: sqlserver
 engine: sqlserver
 prefix: { parenthesis: true, with: true }
+batch:
+  blocks: { open: [BEGIN, CASE], close: [END], not_open_before: [TRAN, TRANSACTION, DISTRIBUTED, DIALOG, CONVERSATION], not_close_before: [CONVERSATION] }
+  rest_of_batch: [create-view, create-routine]
+  continues: [ELSE]
 notes:
-  - "A unit is one statement of a batch. DDL is transactional: ROLLBACK undoes CREATE / ALTER / DROP, TRUNCATE, GRANT. Statements on databases, backups and server configuration refuse to run inside a user transaction (226, 574) - those are not-allowed."
+  - "A unit is a batch (up to GO). It is split into statements at terminators outside BEGIN ... END / CASE ... END blocks; CREATE / ALTER VIEW, PROCEDURE, FUNCTION and TRIGGER take the rest of the batch (their body). T-SQL does not require terminators: statements not separated by one stay one statement, classified as the first. DDL is transactional: ROLLBACK undoes CREATE / ALTER / DROP, TRUNCATE, GRANT. Statements on databases, backups and server configuration refuse to run inside a user transaction (226, 574) - those are not-allowed."
   - "There is no inventory grammar for SQL Server, so the rules come from the T-SQL statement reference."
 syntax_parts:
   - { id: ddl.comment-on, reason: "Comments are extended properties set by EXEC sp_addextendedproperty (class dml.call)." }
 rules:
   # --- queries -------------------------------------------------------------------------------------------------------
+  - id: select-assign
+    class: dml.select
+    match: [[SELECT, <variable>, "="], [SELECT, [DISTINCT, ALL], <variable>, "="]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["SELECT @var = expr assigns variables and returns no result set. Not recognized after TOP (n)."]
   - id: select-into
     class: dml.select
     match: [[SELECT]]
@@ -44,7 +55,9 @@ rules:
     match: [[UPDATE, STATISTICS]]
     rows: "no"
     writes: "no"
-    transaction: transactional
+    transaction: non-transactional
+    notes: ["Allowed inside a transaction, but it commits on its own: ROLLBACK does not undo it."]
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql" }]
   - id: update-output
     class: dml.update
     match: [[UPDATE]]
@@ -52,6 +65,7 @@ rules:
     rows: depends
     writes: data
     transaction: transactional
+    notes: ["OUTPUT is not reserved: a column named output (UPDATE t SET output = 1) also fits this rule."]
   - id: update
     class: dml.update
     match: [[UPDATE]]
@@ -90,6 +104,14 @@ rules:
     rows: "no"
     writes: data
     transaction: transactional
+  - id: execute-as
+    class: session.execute-as
+    match: [[[EXEC, EXECUTE], AS], [REVERT], [SETUSER]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["Switches the security context of the session (REVERT switches back)."]
   - id: execute
     class: dml.call
     match: [[[EXEC, EXECUTE]]]
@@ -128,6 +150,14 @@ rules:
     writes: "no"
     transaction: non-transactional
     notes: ["Variables and cursors of the batch."]
+  - id: encryption-key
+    class: session.encryption-key
+    match: [[[OPEN, CLOSE], [SYMMETRIC, MASTER], KEY], [CLOSE, ALL, SYMMETRIC, KEYS]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Opens / closes a key for the session."]
+    sources: [{ evidence: unverified }]
   - id: cursor
     class: session.cursor
     match: [[OPEN], [CLOSE], [FETCH], [DEALLOCATE]]
@@ -147,6 +177,14 @@ rules:
     rows: depends
     writes: "no"
     transaction: non-transactional
+  - id: service-broker
+    class: session.service-broker
+    match: [[BEGIN, DIALOG], [BEGIN, CONVERSATION, TIMER], [END, CONVERSATION], [SEND, "ON"], [RECEIVE], [GET, CONVERSATION, GROUP], [MOVE, CONVERSATION]]
+    rows: depends
+    writes: data
+    transaction: transactional
+    notes: ["Service Broker conversations and messages (RECEIVE returns rows)."]
+    sources: [{ evidence: unverified }]
   # --- transactions --------------------------------------------------------------------------------------------------
   - id: save
     class: transactions.savepoints
@@ -165,18 +203,57 @@ rules:
     notes: ["ROLLBACK TRAN name rolls back to a savepoint when name is one (SAVE TRAN), else the outermost transaction; the words alone do not tell."]
   - id: control-flow
     class: procedural.control-flow
-    match: [[IF], [WHILE], [BEGIN, [TRY, CATCH]], [BEGIN], [GOTO], [RETURN], [BREAK], [CONTINUE]]
+    match: [[IF], [WHILE], [BEGIN, [TRY, CATCH]], [BEGIN], [GOTO], [RETURN], [BREAK], [CONTINUE], [<name>, ":"]]
     rows: depends
     writes: depends
     transaction: depends
     notes: ["A block or control-of-flow statement: what its statements do."]
   # --- schema --------------------------------------------------------------------------------------------------------
-  - id: database
-    class: ddl.database
-    match: [[[CREATE, ALTER, DROP], DATABASE], [BACKUP], [RESTORE], [RECONFIGURE], [CREATE, FULLTEXT, CATALOG], [ALTER, FULLTEXT, CATALOG], [DROP, FULLTEXT, CATALOG]]
+  - id: create-database-object
+    class: ddl.create
+    match: [[CREATE, DATABASE, [SCOPED, AUDIT, ENCRYPTION]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["Objects of the current database (scoped credentials, audit specifications, the encryption key), not a database."]
+    sources: [{ evidence: unverified }]
+  - id: alter-database-scoped-configuration
+    class: ddl.alter
+    match: [[ALTER, DATABASE, SCOPED, CONFIGURATION]]
     rows: "no"
     writes: schema
     transaction: not-allowed
+    notes: ["Refused inside a transaction (226, observed)."]
+  - id: alter-database-object
+    class: ddl.alter
+    match: [[ALTER, DATABASE, [AUDIT, ENCRYPTION]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    sources: [{ evidence: unverified }]
+  - id: drop-database-object
+    class: ddl.drop
+    match: [[DROP, DATABASE, [SCOPED, AUDIT, ENCRYPTION]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    sources: [{ evidence: unverified }]
+  - id: database
+    class: ddl.database
+    match: [[[CREATE, ALTER, DROP], DATABASE], [BACKUP], [RESTORE], [RECONFIGURE]]
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+    notes: ["Microsoft's list names BACKUP and RESTORE without a form; BACKUP CERTIFICATE / MASTER KEY are not checked."]
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/previous-versions/sql/sql-server-2008-r2/ms191544(v=sql.105)" }]
+  - id: fulltext
+    class: ddl.fulltext
+    match: [[[CREATE, ALTER, DROP], FULLTEXT, [INDEX, CATALOG]]]
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+    notes: ["Full-text indexes and catalogs. The test servers have no full-text search installed."]
+    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/previous-versions/sql/sql-server-2008-r2/ms191544(v=sql.105)" }]
   - id: create-table
     class: ddl.create-table
     match: [[CREATE, TABLE]]
@@ -219,6 +296,19 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: enable-trigger
+    class: ddl.alter
+    match: [[[ENABLE, DISABLE], TRIGGER]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: add-signature
+    class: ddl.alter
+    match: [[ADD, SIGNATURE], [ADD, COUNTER, SIGNATURE], [ADD, SENSITIVITY, CLASSIFICATION]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    sources: [{ evidence: unverified }]
   - id: alter-table
     class: ddl.alter-table
     match: [[ALTER, TABLE]]
@@ -280,3 +370,18 @@ rules:
     rows: "no"
     writes: "no"
     transaction: depends
+  - id: text
+    class: dml.text
+    match: [[READTEXT], [WRITETEXT], [UPDATETEXT]]
+    rows: depends
+    writes: depends
+    transaction: transactional
+    notes: ["Deprecated text / image column access (READTEXT returns rows)."]
+    sources: [{ evidence: unverified }]
+  - id: call-bare
+    class: dml.call
+    match: [[<name>]]
+    rows: depends
+    writes: depends
+    transaction: depends
+    notes: ["A procedure name at the start of a batch executes it without EXEC. Any word no other rule names is taken as one (elsewhere in a batch the server rejects it)."]

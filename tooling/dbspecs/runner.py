@@ -702,13 +702,14 @@ def run_error_classes(specs: Specs, server: Server, report: Report, only: list[s
 
 
 def run_statements(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
-    """Statement classification tests (tests/statements): each statement gets the expected class and rule, and where it
-    runs, the server shows the rule's facts: a result set or none (`rows`), and inside a transaction (the file's
-    `begin`) with a marker row written before it, after ROLLBACK the marker is gone (transactional,
-    non-transactional) or kept (implicit-commit), or the statement fails (not-allowed); `effect` counts what the
-    statement made, which a transactional statement's ROLLBACK undoes (README, "Statement classification")."""
+    """Statement classification tests (tests/statements): each statement gets the expected class and rule (each
+    statement of a batch: `statements`), and where it runs, the server shows the rule's facts: a result set or none
+    (`rows`), and inside a transaction (the file's `begin`) with a marker row written before it, after ROLLBACK the
+    marker is gone (transactional, non-transactional) or kept (implicit-commit), or the statement fails inside and
+    succeeds outside the transaction (not-allowed); `effect` counts what the statement made: more than 0 before
+    ROLLBACK, 0 after it for a transactional statement (README, "Statement classification")."""
     from .errors import case_applies
-    from .statements import classify
+    from .statements import classify, classify_unit
 
     for test_id, test in sorted(specs.docs.get("statements-test", {}).items()):
         if not selected(only, "statements", test_id) or server.engine not in test["engines"]:
@@ -729,10 +730,19 @@ def run_statements(specs: Specs, server: Server, report: Report, only: list[str]
                     problems.append(f"{sql!r}: classified {(got or {}).get('class')} by {(got or {}).get('rule')}, "
                                     f"expected {case.get('class')} by {case.get('rule')}")
                     continue
+                parts = None
+                if "statements" in case:
+                    parts = [u["statement"] for u in classify_unit(specs, server.engine, server.version, sql)]
+                    want = [s and (s["class"], s["rule"]) for s in case["statements"]]
+                    if [p and (p["class"], p["rule"]) for p in parts] != want:
+                        problems.append(f"{sql!r}: statements {[p and p['rule'] for p in parts]}, expected "
+                                        f"{[w and w[1] for w in want]}")
+                        continue
                 if not got or not case.get("run", True):
                     continue
                 try:
-                    problems += [f"{sql!r}: {p}" for p in _statement_facts(server, case, got, begin, marker)]
+                    problems += [f"{sql!r}: {p}" for p in _statement_facts(server, case, got, parts, begin, marker,
+                                                                         test.get("reads_own_writes", True))]
                 except Exception as exc:  # noqa: BLE001 - setup, marker or effect query
                     problems.append(f"{sql!r}: {type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
         except Exception as exc:  # noqa: BLE001
@@ -743,52 +753,82 @@ def run_statements(specs: Specs, server: Server, report: Report, only: list[str]
                           "; ".join(problems)))
 
 
-def _statement_facts(server: Server, case: dict, got: dict, begin: str | None, marker: dict | None) -> list[str]:
+def _run_statement(conn, sql: str) -> tuple[str | None, bool]:
+    """(error text or None, whether any result set came back)."""
+    sets = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql)
+            while True:
+                if cur.description is not None:
+                    sets = True
+                    cur.fetchall()
+                nextset = getattr(cur, "nextset", None)
+                if not nextset or not nextset():
+                    break
+    except Exception as exc:  # noqa: BLE001 - compared with the facts
+        return f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}", sets
+    return None, sets
+
+
+def _count(conn, query: str) -> int:
+    """An effect query's count; a query that fails (its object does not exist) counts 0."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute(query)
+            return int(cur.fetchone()[0])
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _statement_facts(server: Server, case: dict, got: dict, parts: list | None, begin: str | None,
+                     marker: dict | None, reads_own_writes: bool = True) -> list[str]:
     problems = []
     tx = got.get("transaction")
     wrap = begin and marker and tx in ("transactional", "non-transactional", "implicit-commit", "not-allowed") \
-        and case.get("transaction", True)
+        and case.get("transaction", True) and parts is None
+    rows = got.get("rows")
+    if parts is not None:  # a batch: a result set if any statement returns one
+        facts = [p.get("rows") if p else None for p in parts]
+        rows = "yes" if "yes" in facts else "no" if facts and all(f == "no" for f in facts) else None
+    effect, gone = case.get("effect"), case.get("effect_gone")
     with server.connect() as conn:
         try:
             if case.get("setup"):
                 _exec_all(conn, case["setup"])
             if wrap:
                 _exec_all(conn, [marker["clear"], begin, marker["write"]])
-            error = None
-            sets = None
-            try:
-                with conn.cursor() as cur:
-                    cur.execute(case["sql"])
-                    sets = cur.description is not None
-                    if sets:
-                        cur.fetchall()
-            except Exception as exc:  # noqa: BLE001 - compared with the facts below
-                error = f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"
+            error, sets = _run_statement(conn, case["sql"])
             if tx == "not-allowed" and wrap:
                 if error is None:
                     problems.append("ran inside a transaction, expected an error (not-allowed)")
-            elif error:
+                _rollback(conn)
+                outside, _ = _run_statement(conn, case["sql"])
+                if outside:
+                    problems.append(f"failed outside a transaction as well: {outside}")
+                return problems
+            if error and not case.get("error"):
                 problems.append(f"failed: {error}")
-            elif got.get("rows") in ("yes", "no") and sets != (got["rows"] == "yes"):
-                problems.append(f"result set {sets}, expected rows: {got['rows']}")
+            elif case.get("error") and not error:
+                problems.append("succeeded, expected an error (error: true)")
+            elif not error and rows in ("yes", "no") and sets != (rows == "yes"):
+                problems.append(f"result set {sets}, expected rows: {rows}")
+            if wrap and error is None and (effect or gone) and reads_own_writes:  # it did something: seen by its session
+                if effect and _count(conn, effect) == 0:
+                    problems.append("its effect query counts 0 right after it: the statement changed nothing")
+                if gone and _count(conn, gone) != 0:
+                    problems.append("its effect_gone query counts more than 0 right after it: nothing was removed")
             if wrap:
-                try:
-                    _exec_all(conn, ["ROLLBACK"])
-                except Exception:  # noqa: BLE001 - no transaction open any more
-                    pass
-                with server.connect() as other, other.cursor() as cur:  # the session may hold table locks
-                    cur.execute(marker["count"])
-                    kept = int(cur.fetchone()[0])
+                _rollback(conn)
+                with server.connect() as other:  # the session may hold table locks
+                    kept = _count(other, marker["count"])
                     n = None
-                    if case.get("effect") and error is None:
-                        cur.execute(case["effect"])
-                        n = int(cur.fetchone()[0])
-                    elif case.get("effect_gone") and error is None:  # what it removed: back after ROLLBACK
-                        cur.execute(case["effect_gone"])
-                        n = 0 if int(cur.fetchone()[0]) else 1
+                    if error is None and (effect or gone):
+                        on = conn if case.get("effect_session") else other
+                        n = _count(on, effect) if effect else 0 if _count(on, gone) else 1
                 if tx == "implicit-commit" and kept != 1:
                     problems.append("the marker written before it was rolled back: no implicit commit")
-                if tx in ("transactional", "non-transactional") and kept != 0 and error is None:
+                if tx in ("transactional", "non-transactional") and kept != 0:
                     problems.append("the marker written before it survived ROLLBACK: an implicit commit")
                 if n is not None:
                     if tx == "transactional" and n != 0:
@@ -803,6 +843,13 @@ def _statement_facts(server: Server, case: dict, got: dict, begin: str | None, m
                     except Exception:  # noqa: BLE001
                         pass
     return problems
+
+
+def _rollback(conn):
+    try:
+        _exec_all(conn, ["ROLLBACK"])
+    except Exception:  # noqa: BLE001 - no transaction open any more
+        pass
 
 
 def _prepare(conn, engine: str, text: str, lexer):

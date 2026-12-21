@@ -9,7 +9,7 @@
   "$defs": {
     "element": {
       "oneOf": [
-        { "type": "string", "description": "An unquoted word (upper case), a punctuation character, or \"*\": up to 12 tokens (no opening parenthesis) up to the next element." },
+        { "type": "string", "description": "An unquoted word (upper case); punctuation or an operator (its text); \"<name>\": any word or quoted identifier; \"<variable>\": a user / local variable (@x); \"*\": a gap of up to 12 tokens up to the first fit of the next element (no backtracking; it crosses an empty pair of parentheses, but no other opening parenthesis, no terminator and not the words AS / CREATE)." },
         { "type": "array", "minItems": 2, "items": { "type": "string" }, "description": "Alternative words." }
       ]
     }
@@ -25,7 +25,28 @@
       "properties": {
         "parenthesis": { "type": "boolean", "description": "Opening parentheses (a parenthesized query)." },
         "with": { "type": "boolean", "description": "A WITH clause: WITH [RECURSIVE] name [(columns)] AS [[NOT] MATERIALIZED] (...) [, ...]." },
-        "after_with": { "type": "array", "items": { "type": "string" }, "description": "PostgreSQL: words that end a SEARCH / CYCLE clause of a CTE (the main statement's first words)." }
+        "after_with": { "type": "array", "items": { "type": "string" }, "description": "PostgreSQL: words that end a SEARCH / CYCLE clause of a CTE (the main statement's first words)." },
+        "set_statement": { "type": "boolean", "description": "MariaDB: SET STATEMENT var = value [, ...] FOR, up to the first FOR outside parentheses; the statement after it is the main statement." }
+      }
+    },
+    "batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The engine's unit is a batch of statements (T-SQL): it is split into statements at terminators outside parentheses and blocks, and each is classified. Statements not separated by a terminator stay one statement (the first one's class).",
+      "properties": {
+        "blocks": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Block nesting: a terminator inside a block does not end the statement.",
+          "properties": {
+            "open": { "type": "array", "items": { "type": "string" }, "description": "Words that open a block (BEGIN, CASE)." },
+            "close": { "type": "array", "items": { "type": "string" }, "description": "Words that close one (END)." },
+            "not_open_before": { "type": "array", "items": { "type": "string" }, "description": "An open word followed by one of these opens nothing (BEGIN TRANSACTION)." },
+            "not_close_before": { "type": "array", "items": { "type": "string" }, "description": "A close word followed by one of these closes nothing (END CONVERSATION)." }
+          }
+        },
+        "rest_of_batch": { "type": "array", "items": { "type": "string" }, "description": "Rules whose statement takes the rest of the batch (CREATE PROCEDURE: its body)." },
+        "continues": { "type": "array", "items": { "type": "string" }, "description": "A statement starting with one of these words belongs to the one before (IF ... ; ELSE ...)." }
       }
     },
     "syntax_parts": {

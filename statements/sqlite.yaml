@@ -102,8 +102,7 @@ rules:
     rows: "no"
     writes: "no"
     transaction: non-transactional
-    changes: [current-schema]
-    notes: ["Allowed inside a transaction (observed); ROLLBACK keeps the attachment."]
+    notes: ["Adds / removes a schema of the connection; the current schema (main) stays. Allowed inside a transaction; ROLLBACK keeps the attachment (observed)."]
   - id: create-table
     class: ddl.create-table
     match: [[CREATE, TABLE], [CREATE, [TEMP, TEMPORARY], TABLE], [CREATE, VIRTUAL, TABLE]]

@@ -3,6 +3,8 @@ id: manticore-statements
 description: Statements and the class statements/manticore.yaml gives them; where they run, the server shows the rule's facts.
 engines: [manticore]
 begin: { manticore: BEGIN }
+reads_own_writes: false
+notes: ["A SELECT inside a transaction does not see the transaction's own INSERT / DELETE (observed): effects are counted after ROLLBACK only."]
 marker:
   manticore: { clear: DELETE FROM ecs_m WHERE id = 1, write: "INSERT INTO ecs_m (id, a) VALUES (1, 1)", count: SELECT COUNT(*) FROM ecs_m WHERE id = 1 }
 setup:
@@ -26,9 +28,9 @@ cases:
   - { sql: "SET autocommit = 1", class: session.set-variable, rule: set-autocommit }
   - { sql: "SET profiling = 0", class: session.set-variable, rule: set }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
-  - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, run: false }
+  - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, setup: [BEGIN], cleanup: [ROLLBACK] }
   - { sql: "CREATE USER ecs_u IDENTIFIED BY 'x'", class: ddl.other, rule: ddl, run: false }
-  - { sql: "GRANT READ ON * TO ecs_u", class: dcl.grant, rule: grant, run: false }
+  - { sql: "GRANT READ ON * TO ecs_u", class: dcl.grant, rule: grant, run: false, notes: ["Needs authentication enabled on the server."] }
   - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
   - { sql: "COMMIT", class: transactions.control, rule: transaction-control }
   - { sql: "CREATE TABLE ecs_t (title text)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }

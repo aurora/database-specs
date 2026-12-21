@@ -18,6 +18,10 @@ cases:
   - { sql: "SELECT * FROM ecs_d", class: dml.select, rule: select }
   - { sql: "  /* c */ select 1;", class: dml.select, rule: select }
   - { sql: "(SELECT 1) UNION (SELECT 2)", class: dml.select, rule: select }
+  - { sql: "(SELECT 1) UNION (SELECT 1) INTO @x", class: dml.select, rule: select-into, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "VALUES (1, 2) INTO @x, @y", class: dml.select, rule: select-into, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SET STATEMENT max_statement_time = 10 FOR SELECT * FROM ecs_d", class: dml.select, rule: select }
+  - { sql: "SET STATEMENT sql_mode = '' FOR CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "WITH c AS (SELECT 1 AS x) SELECT x FROM c", class: dml.select, rule: select }
   - { sql: "WITH RECURSIVE c (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3), d AS (SELECT 2) SELECT * FROM c", class: dml.select, rule: select }
   - { sql: "SELECT v INTO @x FROM ecs_d WHERE id = 1", class: dml.select, rule: select-into }
@@ -37,7 +41,9 @@ cases:
   - { sql: "VALUES (1, 2)", class: dml.select, rule: select }
   - { sql: "CREATE OR REPLACE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "BACKUP STAGE START", class: admin.backup, rule: backup, cleanup: [BACKUP STAGE END], engines: { mariadb: { since: "10.4" } } }
-  - { sql: "START SLAVE", class: admin.replication, rule: replication, run: false }
+  - { sql: "START SLAVE", class: admin.replication, rule: replication, run: false, notes: ["No master is configured: it fails before committing, nothing to check."] }
+  - { sql: "PURGE BINARY LOGS BEFORE '2000-01-01 00:00:00'", class: admin.replication, rule: purge }
+  - { sql: "BINLOG 'AAAA'", class: admin.replication, rule: binlog, run: false, notes: ["An invalid event fails before committing: nothing to check."] }
   - { sql: "SET DEFAULT ROLE NONE FOR 'ecs_u'@'%'", class: dcl.user, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "REPLACE INTO ecs_d VALUES (4, 4)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 4" }
   - { sql: "UPDATE ecs_d SET v = 8 WHERE id = 1", class: dml.update, rule: update, effect: "SELECT COUNT(*) FROM ecs_d WHERE v = 8" }
@@ -47,20 +53,28 @@ cases:
   - { sql: "HANDLER ecs_d OPEN", class: dml.handler, rule: handler, cleanup: [HANDLER ecs_d CLOSE] }
   - { sql: "EXECUTE ecs_st", class: session.execute, rule: execute, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
   # session
-  - { sql: "USE dbspecs", class: session.use, rule: use }
+  - { sql: "USE information_schema", class: session.use, rule: use, effect: "SELECT DATABASE() = 'information_schema'", effect_session: true }
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
-  - { sql: "SET SESSION TRANSACTION READ ONLY", class: transactions.isolation-levels, rule: set-transaction, run: false }
+  - { sql: "SET SESSION TRANSACTION READ ONLY", class: transactions.isolation-levels, rule: set-session-transaction, effect: "SELECT @@session.tx_read_only", effect_session: true }
   - { sql: "SET autocommit = 1", class: session.set-variable, rule: set-autocommit }
   - { sql: "SET @@session.autocommit = 0", class: session.set-variable, rule: set-autocommit, run: false }
-  - { sql: "SET @a = 1", class: session.set-variable, rule: set }
+  - { sql: "SET @a = 1", class: session.set-variable, rule: set, effect: "SELECT IFNULL(@a, 0)", effect_session: true }
   - { sql: "SET NAMES utf8mb4", class: session.set-variable, rule: set }
   - { sql: "SET SESSION sql_mode = DEFAULT", class: session.set-variable, rule: set }
   - { sql: "SET PASSWORD FOR 'ecs_u'@'%' = PASSWORD('x')", class: dcl.user, rule: set-password, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "PREPARE ecs_st FROM 'SELECT 1'", class: session.prepare, rule: prepare }
   - { sql: "DEALLOCATE PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
   - { sql: "DROP PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
-  - { sql: "GET DIAGNOSTICS @n = NUMBER", class: session.diagnostics, rule: get-diagnostics }
+  - { sql: "GET DIAGNOSTICS @n = NUMBER", class: session.diagnostics, rule: get-diagnostics, effect: "SELECT @n IS NOT NULL", effect_session: true }
   - { sql: "SIGNAL SQLSTATE '45000'", class: session.signal, rule: signal, run: false }
+  # compound statements
+  - { sql: "BEGIN NOT ATOMIC SELECT 1; END", class: procedural.control-flow, rule: compound }
+  - { sql: "IF 1 = 1 THEN SELECT 1; END IF", class: procedural.control-flow, rule: compound }
+  - { sql: "CASE WHEN 1 = 1 THEN SELECT 1; END CASE", class: procedural.control-flow, rule: compound }
+  - { sql: "WHILE 0 DO SELECT 1; END WHILE", class: procedural.control-flow, rule: compound }
+  - { sql: "REPEAT SELECT 1; UNTIL 1 END REPEAT", class: procedural.control-flow, rule: compound }
+  - { sql: "FOR i IN 1..2 DO SELECT i; END FOR", class: procedural.control-flow, rule: compound }
+  - { sql: "LOOP SELECT 1; LEAVE; END LOOP", class: procedural.control-flow, rule: compound, run: false, notes: ["Without a label LEAVE has nothing to leave, and a label is rejected outside stored programs."] }
   # transactions
   - { sql: "START TRANSACTION", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
   - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
@@ -74,18 +88,23 @@ cases:
   - { sql: "LOCK TABLES ecs_d READ", class: session.lock-tables, rule: lock-tables, cleanup: [UNLOCK TABLES] }
   - { sql: "UNLOCK TABLES", class: session.lock-tables, rule: unlock-tables }
   # schema
-  - { sql: "CREATE TEMPORARY TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-temporary-table, cleanup: [DROP TEMPORARY TABLE ecs_t] }
+  - { sql: "CREATE TEMPORARY TABLE ecs_t AS SELECT 1 AS a", class: ddl.create-table, rule: create-temporary-table, cleanup: [DROP TEMPORARY TABLE ecs_t], effect: "SELECT COUNT(*) + 1 FROM ecs_t", effect_session: true, notes: ["The table survives ROLLBACK; its row does not before 10.6 (observed): the effect counts the table."] }
   - { sql: "CREATE TABLE ecs_t (a INT, INDEX (a))", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'ecs_t'" }
   - { sql: "CREATE TABLE ecs_t AS SELECT 1 AS a", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "CREATE UNIQUE INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i ON ecs_d] }
   - { sql: "CREATE OR REPLACE ALGORITHM = MERGE SQL SECURITY INVOKER VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
   - { sql: "CREATE DATABASE ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP DATABASE ecs_s] }
+  - { sql: "CREATE OR REPLACE DATABASE ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP DATABASE ecs_s] }
   - { sql: "CREATE DEFINER = CURRENT_USER PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
+  - { sql: "CREATE DEFINER = CURRENT_USER() PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
   - { sql: "CREATE USER 'ecs_u'@'%'", class: dcl.user, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "CREATE OR REPLACE USER 'ecs_u'@'%'", class: dcl.user, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "CREATE SERVER ecs_srv FOREIGN DATA WRAPPER mysql OPTIONS (HOST 'x')", class: ddl.create, rule: create, cleanup: [DROP SERVER ecs_srv] }
   - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
+  - { sql: "ALTER IGNORE TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
+  - { sql: "ALTER ONLINE IGNORE TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
   - { sql: "ALTER DATABASE dbspecs CHARACTER SET utf8mb4", class: ddl.alter, rule: alter }
-  - { sql: "DROP TEMPORARY TABLE ecs_t", class: ddl.drop-table, rule: drop-temporary-table, setup: [CREATE TEMPORARY TABLE ecs_t (a INT)] }
+  - { sql: "DROP TEMPORARY TABLE ecs_t", class: ddl.drop-table, rule: drop-temporary-table, setup: [CREATE TEMPORARY TABLE ecs_t AS SELECT 1 AS a], effect_gone: "SELECT COUNT(*) + 1 FROM ecs_t", effect_session: true }
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)] }
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a] }
   - { sql: "RENAME TABLE ecs_t TO ecs_t2", class: ddl.rename-table, rule: rename-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t2] }
@@ -94,6 +113,7 @@ cases:
   - { sql: "FLUSH TABLES", class: admin.cache, rule: cache }
   - { sql: "ANALYZE TABLE ecs_d", class: admin.maintenance, rule: maintenance }
   - { sql: "CHECK TABLE ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "CHECK VIEW ecs_v", class: admin.maintenance, rule: maintenance, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v] }
   - { sql: "CHECKSUM TABLE ecs_d", class: admin.maintenance, rule: checksum }
   - { sql: "TRUNCATE TABLE ecs_d", class: ddl.truncate, rule: truncate, cleanup: ["INSERT IGNORE INTO ecs_d VALUES (1, 1), (2, 2)"] }
   - { sql: "LOAD DATA LOCAL INFILE 'x.csv' INTO TABLE ecs_d", class: dml.load-data, rule: load-data, run: false }

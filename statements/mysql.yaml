@@ -15,18 +15,26 @@ rules:
   # --- queries -------------------------------------------------------------------------------------------------------
   - id: select-into
     class: dml.select
-    match: [[SELECT]]
+    match: [[SELECT], [TABLE], [VALUES]]
     contains: [INTO]
     rows: "no"
     writes: "no"
     transaction: transactional
-    notes: ["SELECT ... INTO @var / OUTFILE / DUMPFILE returns no result set."]
+    notes: ["SELECT / TABLE / VALUES ... INTO @var / OUTFILE / DUMPFILE returns no result set."]
   - id: select
     class: dml.select
     match: [[SELECT], [TABLE], [VALUES]]
     rows: "yes"
     writes: "no"
     transaction: transactional
+  - id: explain-into
+    class: admin.explain
+    match: [[EXPLAIN, FORMAT, "=", JSON, INTO]]
+    since: "8.2"
+    rows: "no"
+    writes: "no"
+    transaction: transactional
+    notes: ["EXPLAIN FORMAT=JSON INTO @var stores the plan in a user variable. 8.0 (8.0.34 and the latest 8.0) rejects it; 8.1 has no test image."]
   - id: explain
     class: admin.explain
     match: [[EXPLAIN], [DESCRIBE], [DESC]]
@@ -107,12 +115,20 @@ rules:
     changes: [current-schema]
   - id: set-transaction
     class: transactions.isolation-levels
-    match: [[SET, TRANSACTION], [SET, [SESSION, LOCAL, GLOBAL], TRANSACTION]]
+    match: [[SET, TRANSACTION]]
     rows: "no"
     writes: "no"
     transaction: not-allowed
     changes: [settings]
-    notes: ["Without SESSION / GLOBAL it sets the characteristics of the next transaction, which fails while one is open (1568)."]
+    notes: ["Sets the characteristics of the next transaction, which fails while one is open (1568)."]
+  - id: set-session-transaction
+    class: transactions.isolation-levels
+    match: [[SET, [SESSION, LOCAL, GLOBAL], TRANSACTION]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["The session's (or the server's) default for later transactions; allowed while a transaction is open, which keeps its characteristics."]
   - id: set-password
     class: dcl.user
     match: [[SET, PASSWORD]]
@@ -125,14 +141,7 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
-  - id: set-autocommit
-    class: session.set-variable
-    match: [[SET, "*", AUTOCOMMIT]]
-    rows: "no"
-    writes: "no"
-    transaction: depends
-    changes: [settings]
-    notes: ["SET autocommit = 1 commits the open transaction; = 0 does not."]
+    notes: ["Not in the manual's list of statements that commit implicitly, but observed on every target (8.0+)."]
   - id: set-persist
     class: session.set-variable
     match: [[SET]]
@@ -141,6 +150,14 @@ rules:
     writes: schema
     transaction: non-transactional
     changes: [settings]
+  - id: set-autocommit
+    class: session.set-variable
+    match: [[SET, "*", AUTOCOMMIT]]
+    rows: "no"
+    writes: "no"
+    transaction: depends
+    changes: [settings]
+    notes: ["SET autocommit = 1 commits the open transaction; = 0 does not."]
   - id: set
     class: session.set-variable
     match: [[SET]]
@@ -272,7 +289,7 @@ rules:
     notes: ["Other objects: tablespaces, servers, spatial reference systems, resource groups, ..."]
   - id: alter-table
     class: ddl.alter-table
-    match: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, OFFLINE, TABLE]]
+    match: [[ALTER, TABLE], [ALTER, ONLINE, TABLE], [ALTER, OFFLINE, TABLE], [ALTER, IGNORE, TABLE]]
     rows: "no"
     writes: schema
     transaction: implicit-commit
@@ -282,6 +299,7 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
+    notes: ["ALTER DATABASE is not in the manual's list of statements that commit implicitly (CREATE / DROP DATABASE are), but it commits on every target (observed)."]
   - id: drop-temporary-table
     class: ddl.drop-table
     match: [[DROP, TEMPORARY, TABLE]]
@@ -319,6 +337,14 @@ rules:
     writes: schema
     transaction: implicit-commit
   # --- administration ------------------------------------------------------------------------------------------------
+  - id: analyze-histogram
+    class: admin.maintenance
+    match: [[ANALYZE, "*", HISTOGRAM]]
+    since: "8.0"
+    rows: "yes"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["ANALYZE TABLE ... UPDATE / DROP HISTOGRAM stores histogram statistics in the data dictionary."]
   - id: maintenance
     class: admin.maintenance
     match: [[ANALYZE], [OPTIMIZE], [REPAIR], [CHECK, [TABLE, TABLES]]]
@@ -357,12 +383,42 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
-  - id: replication
+  - id: replication-filter
     class: admin.replication
-    match: [[[START, STOP], [REPLICA, SLAVE, GROUP_REPLICATION]], [CHANGE, [REPLICATION, MASTER]], [PURGE], [BINLOG]]
+    match: [[CHANGE, REPLICATION, FILTER]]
     rows: "no"
     writes: schema
     transaction: implicit-commit
+    notes: ["Observed on 8.0 and later; 5.7 refuses it without --server-id."]
+  - id: replication
+    class: admin.replication
+    match: [[[START, STOP], [REPLICA, SLAVE]], [CHANGE, [REPLICATION, MASTER]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: group-replication
+    class: admin.replication
+    match: [[[START, STOP], GROUP_REPLICATION]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["Not in the manual's list. Without the group replication plugin it fails without committing (observed), so the fact for a working group is not checked."]
+    sources: [{ evidence: unverified }]
+  - id: purge
+    class: admin.replication
+    match: [[PURGE]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+    notes: ["PURGE BINARY LOGS deletes binary log files; the open transaction stays open (observed)."]
+  - id: binlog
+    class: admin.replication
+    match: [[BINLOG]]
+    rows: "no"
+    writes: depends
+    transaction: implicit-commit
+    notes: ["Replays a binary log event (mysqlbinlog output). Not in the manual's list; an invalid event fails without committing (observed), a valid one is not checked."]
+    sources: [{ evidence: unverified }]
   - id: server
     class: admin.server
     match: [[SHUTDOWN], [RESTART], [CLONE], [IMPORT, TABLE]]

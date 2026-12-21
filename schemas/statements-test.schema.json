@@ -16,6 +16,7 @@
       "additionalProperties": { "type": "object", "required": ["clear", "write", "count"], "additionalProperties": false, "properties": { "clear": { "type": "string" }, "write": { "type": "string" }, "count": { "type": "string" } } },
       "description": "Statements on a marker table: empty it, write one row, count the rows."
     },
+    "reads_own_writes": { "type": "boolean", "description": "false: a query inside a transaction does not see the transaction's own changes (Manticore, Sphinx), so effects are not counted before ROLLBACK." },
     "setup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
     "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } }, "description": "Also run before the setup; errors are ignored." },
     "cases": {
@@ -34,8 +35,11 @@
           "transaction": { "type": "boolean", "description": "false: run it without the transaction check." },
           "setup": { "type": "array", "items": { "type": "string" } },
           "cleanup": { "type": "array", "items": { "type": "string" } },
-          "effect": { "type": "string", "description": "A query counting what the statement made (rows, objects): 0 after ROLLBACK for transactional, more for non-transactional / implicit-commit." },
-          "effect_gone": { "type": "string", "description": "A query counting what the statement removes: back (more than 0) after ROLLBACK for transactional, 0 for non-transactional / implicit-commit." },
+          "effect": { "type": "string", "description": "A query counting what the statement made (rows, objects): more than 0 right after it (in its session), 0 after ROLLBACK for transactional, more for non-transactional / implicit-commit. A query that fails counts 0." },
+          "effect_gone": { "type": "string", "description": "A query counting what the statement removes: 0 right after it, back (more than 0) after ROLLBACK for transactional, 0 for non-transactional / implicit-commit." },
+          "effect_session": { "type": "boolean", "description": "Run the effect query after ROLLBACK in the statement's own session (session state: variables, temporary tables, cursors), not in a new one." },
+          "error": { "type": "boolean", "description": "The statement fails on the test servers (no replication, no binary log); the transaction facts are still checked (MySQL commits before a statement that commits implicitly fails)." },
+          "statements": { "type": "array", "items": { "oneOf": [{ "type": "null" }, { "type": "object", "required": ["class", "rule"], "additionalProperties": false, "properties": { "class": { "type": "string" }, "rule": { "type": "string" } } }] }, "description": "A batch (engines with `batch`): the class and rule of each of its statements (null: unknown). Rows: a result set if any statement returns one; no transaction check." },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         }
       }

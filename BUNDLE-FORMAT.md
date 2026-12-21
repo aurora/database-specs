@@ -34,9 +34,17 @@ files and fields involved), and what a consumer has to do.
   version range and the facts `rows` (yes / no / depends), `writes` (no / data / schema / depends), `transaction`
   (transactional / non-transactional / implicit-commit / not-allowed / control / depends) and `changes`
   (current-schema / settings / transaction). The first rule in range that matches wins; no rule: unknown statement.
-  Words are unquoted word tokens of the reference lexer compared in upper case (a system variable counts by its name).
-  New match features or fact values later are breaking.
-- `dist/fixtures.json` has `statements`: per case the statement, the expected class and rule, and the version range.
+  Words are unquoted word tokens of the reference lexer compared in upper case (a system variable counts by its name);
+  punctuation and operators compare by their text; `"<name>"` fits any word or quoted identifier, `"<variable>"` a
+  user / local variable. The gap takes the first fit of the next element (no backtracking), crosses an empty `()`,
+  and stops at any other `(`, a terminator and the words AS / CREATE. `contains` looks at the statement's parenthesis
+  level (for a leading parenthesized query, the level after its closing parenthesis), up to the first terminator
+  outside parentheses. `prefix.set_statement` (MariaDB) skips `SET STATEMENT ... FOR`. `batch` (SQL Server) splits a
+  unit into statements at terminators outside blocks (`blocks`, `continues`, `rest_of_batch`; README, "Statement
+  classification"). New match features or fact values later are breaking.
+- `dist/fixtures.json` has `statements`: per case the statement, the expected class and rule (and for a batch the
+  class and rule of each statement, `statements`), and the version range. The facts are the rule's: look the rule up
+  in the bundle.
 
 ### 2026-12-20 - format_version 5 (breaking): error codes per meaning, severity in classes
 

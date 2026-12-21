@@ -12,7 +12,7 @@ setup:
     - INSERT INTO ecs_d VALUES (1, 1), (2, 2)
     - CREATE PROCEDURE ecs_p() LANGUAGE sql AS 'SELECT 1'
 cleanup:
-  postgresql: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t, DROP TABLE ecs_t2, DROP VIEW ecs_v, DROP PROCEDURE ecs_p, DROP SCHEMA ecs_s, DROP ROLE ecs_u, DROP DATABASE ecs_db]
+  postgresql: [DROP TABLE ecs_m, DROP TABLE ecs_d, DROP TABLE ecs_t, DROP TABLE ecs_t2, DROP VIEW ecs_v, DROP MATERIALIZED VIEW ecs_v, DROP PROCEDURE ecs_p, DROP FUNCTION ecs_f, DROP SCHEMA ecs_s CASCADE, DROP ROLE ecs_u, DROP DATABASE ecs_db, DROP TYPE ecs_e, DROP ACCESS METHOD ecs_am, DROP SEQUENCE ecs_q, DROP SEQUENCE ecs_q2]
 cases:
   # queries
   - { sql: "SELECT * FROM ecs_d", class: dml.select, rule: select }
@@ -40,19 +40,22 @@ cases:
   - { sql: "DO $$BEGIN PERFORM 1; END$$", class: dml.do, rule: do }
   - { sql: "EXECUTE ecs_st", class: session.execute, rule: execute, setup: ["PREPARE ecs_st AS SELECT 1"] }
   # session
-  - { sql: "PREPARE ecs_st AS SELECT 1", class: session.prepare, rule: prepare }
+  - { sql: "PREPARE ecs_st AS SELECT 1", class: session.prepare, rule: prepare, effect: "SELECT COUNT(*) FROM pg_prepared_statements WHERE name = 'ecs_st'", effect_session: true }
   - { sql: "DEALLOCATE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st AS SELECT 1"] }
-  - { sql: "DECLARE ecs_c CURSOR FOR SELECT 1", class: session.cursor, rule: cursor }
+  - { sql: "DECLARE ecs_c CURSOR FOR SELECT 1", class: session.cursor, rule: cursor, effect: "SELECT COUNT(*) FROM pg_cursors WHERE name = 'ecs_c'", effect_session: true }
   - { sql: "LISTEN ecs_ch", class: session.notify, rule: notify }
   - { sql: "NOTIFY ecs_ch, 'x'", class: session.notify, rule: notify }
   - { sql: "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-transaction, setup: [BEGIN], cleanup: [ROLLBACK] }
-  - { sql: "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-characteristics }
-  - { sql: "SET search_path TO public", class: session.set-variable, rule: set-schema }
+  - { sql: "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-characteristics, effect: "SELECT COUNT(*) WHERE current_setting('default_transaction_isolation') = 'serializable'", effect_session: true }
+  - { sql: "SET search_path TO pg_catalog, public", class: session.set-variable, rule: set-schema, effect: "SELECT COUNT(*) WHERE current_setting('search_path') = 'pg_catalog, public'", effect_session: true }
+  - { sql: "RESET search_path", class: session.set-variable, rule: set-schema }
+  - { sql: "RESET ALL", class: session.set-variable, rule: set-schema }
   - { sql: "SET SCHEMA 'public'", class: session.set-variable, rule: set-schema }
-  - { sql: "SET work_mem = '8MB'", class: session.set-variable, rule: set }
+  - { sql: "SET work_mem = '8MB'", class: session.set-variable, rule: set, effect: "SELECT COUNT(*) WHERE current_setting('work_mem') = '8MB'", effect_session: true }
   - { sql: "RESET work_mem", class: session.set-variable, rule: set }
   - { sql: "DISCARD ALL", class: session.discard, rule: discard-all }
   - { sql: "DISCARD PLANS", class: session.discard, rule: discard }
+  - { sql: "DISCARD TEMP", class: session.discard, rule: discard-temp, setup: [CREATE TEMP TABLE ecs_t2 AS SELECT 1 AS a], effect_gone: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_t2' AND relpersistence = 't'", effect_session: true }
   - { sql: "LOAD 'auto_explain'", class: admin.load, rule: load, run: false }
   # transactions
   - { sql: "BEGIN", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }
@@ -70,26 +73,39 @@ cases:
   - { sql: "CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_t'" }
   - { sql: "CREATE TEMP TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "CREATE UNIQUE INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_i'" }
-  - { sql: "CREATE INDEX CONCURRENTLY ecs_i ON ecs_d (v)", class: ddl.create-index, rule: concurrently, cleanup: [DROP INDEX ecs_i] }
-  - { sql: "CREATE OR REPLACE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
+  - { sql: "CREATE INDEX CONCURRENTLY ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index-concurrently, cleanup: [DROP INDEX ecs_i] }
+  - { sql: "DROP INDEX CONCURRENTLY ecs_i", class: ddl.drop, rule: drop-index-concurrently, setup: [CREATE INDEX ecs_i ON ecs_d (v)], cleanup: [DROP INDEX ecs_i] }
+  - { sql: "CREATE ACCESS METHOD ecs_am TYPE INDEX HANDLER bthandler", class: ddl.create, rule: create-access-method, cleanup: [DROP ACCESS METHOD ecs_am], effect: "SELECT COUNT(*) FROM pg_am WHERE amname = 'ecs_am'" }
+  - { sql: "CREATE OR REPLACE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_v'" }
   - { sql: "CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP MATERIALIZED VIEW ecs_v] }
   - { sql: "CREATE SCHEMA ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s], effect: "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'ecs_s'" }
-  - { sql: "CREATE OR REPLACE FUNCTION ecs_f() RETURNS int LANGUAGE sql AS 'SELECT 1'", class: ddl.create-routine, rule: create-routine, cleanup: [DROP FUNCTION ecs_f] }
+  - { sql: "CREATE SCHEMA ecs_s CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s CASCADE], effect: "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'ecs_s'" }
+  - { sql: "CREATE OR REPLACE FUNCTION ecs_f() RETURNS int LANGUAGE sql AS 'SELECT 1'", class: ddl.create-routine, rule: create-routine, cleanup: [DROP FUNCTION ecs_f], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_f'" }
   - { sql: "CREATE ROLE ecs_u", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_u], effect: "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'ecs_u'" }
-  - { sql: "CREATE SEQUENCE ecs_q", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q] }
+  - { sql: "CREATE SEQUENCE ecs_q", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_q'" }
+  - { sql: "CREATE SUBSCRIPTION ecs_sub CONNECTION 'dbname=x' PUBLICATION p", class: admin.replication, rule: subscription, run: false }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
   - { sql: "ALTER SYSTEM SET work_mem = '4MB'", class: admin.alter-system, rule: alter-system, cleanup: [ALTER SYSTEM RESET work_mem] }
-  - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
-  - { sql: "ALTER SEQUENCE ecs_q RESTART", class: ddl.alter, rule: alter, setup: [CREATE SEQUENCE ecs_q], cleanup: [DROP SEQUENCE ecs_q] }
+  - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w], effect: "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'ecs_d' AND column_name = 'w'" }
+  - { sql: "ALTER SEQUENCE ecs_q RENAME TO ecs_q2", class: ddl.alter, rule: alter, setup: [CREATE SEQUENCE ecs_q], cleanup: [DROP SEQUENCE ecs_q, DROP SEQUENCE ecs_q2], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_q2'" }
+  - { sql: "ALTER TYPE ecs_e ADD VALUE 'b'", class: ddl.alter, rule: alter-type-add-value, setup: ["CREATE TYPE ecs_e AS ENUM ('a')"], cleanup: [DROP TYPE ecs_e], engines: { postgresql: { until: "12" } } }
+  - { sql: "ALTER TYPE ecs_e ADD VALUE 'b'", class: ddl.alter, rule: alter, setup: ["CREATE TYPE ecs_e AS ENUM ('a')"], cleanup: [DROP TYPE ecs_e], effect: "SELECT COUNT(*) FROM pg_enum WHERE enumlabel = 'b'", engines: { postgresql: { since: "12" } } }
+  - { sql: "ALTER DATABASE ecs_db SET TABLESPACE pg_default", class: ddl.alter, rule: alter-database-tablespace, setup: [CREATE DATABASE ecs_db], cleanup: [DROP DATABASE ecs_db] }
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM pg_class WHERE relname = 'ecs_t'" }
-  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v] }
+  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_v'" }
   - { sql: "TRUNCATE ecs_d", class: ddl.truncate, rule: truncate, effect: "SELECT 2 - COUNT(*) FROM ecs_d WHERE id IN (1, 2)" }
-  - { sql: "COMMENT ON TABLE ecs_d IS 'x'", class: ddl.comment-on, rule: comment }
-  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC] }
-  - { sql: "REFRESH MATERIALIZED VIEW ecs_v", class: ddl.refresh, rule: refresh, setup: [CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP MATERIALIZED VIEW ecs_v] }
+  - { sql: "COMMENT ON TABLE ecs_d IS 'x'", class: ddl.comment-on, rule: comment, effect: "SELECT COUNT(*) FROM pg_description d JOIN pg_class c ON c.oid = d.objoid WHERE c.relname = 'ecs_d' AND d.description = 'x'" }
+  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'PUBLIC'" }
+  - { sql: "REFRESH MATERIALIZED VIEW ecs_v", class: ddl.refresh, rule: refresh, setup: [CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a WITH NO DATA], cleanup: [DROP MATERIALIZED VIEW ecs_v], effect: "SELECT COUNT(*) FROM pg_matviews WHERE matviewname = 'ecs_v' AND ispopulated" }
   # administration
   - { sql: "VACUUM ecs_d", class: admin.maintenance, rule: vacuum }
   - { sql: "REINDEX DATABASE dbspecs", class: admin.maintenance, rule: reindex-all, run: false }
+  - { sql: "REINDEX SCHEMA public", class: admin.maintenance, rule: reindex-all }
+  - { sql: "REINDEX (VERBOSE) SCHEMA public", class: admin.maintenance, rule: reindex-all }
+  - { sql: "REINDEX TABLE CONCURRENTLY ecs_d", class: admin.maintenance, rule: reindex-concurrently, engines: { postgresql: { since: "12" } } }
+  - { sql: "REINDEX (CONCURRENTLY) TABLE ecs_d", class: admin.maintenance, rule: reindex-concurrently-option, engines: { postgresql: { since: "14" } } }
+  - { sql: "ANALYSE ecs_d", class: admin.maintenance, rule: maintenance }
+  - { sql: "CLUSTER", class: admin.maintenance, rule: cluster }
   - { sql: "ANALYZE ecs_d", class: admin.maintenance, rule: maintenance }
   - { sql: "REINDEX TABLE ecs_d", class: admin.maintenance, rule: maintenance }
   - { sql: "CHECKPOINT", class: admin.checkpoint, rule: checkpoint }

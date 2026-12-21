@@ -615,22 +615,41 @@ failure. `validate` checks:
 What kind of statement a unit is, and what a client needs to know about it before it sends it
 (`statements/<engine>.yaml`; schema `schemas/statements.schema.json`): whether to open a result tab or say "n rows
 affected", whether the statement may be wrapped in a transaction, whether it ends the open one, whether it changes
-the current schema. The reference is `tooling/dbspecs/statements.py` (`classify`); try it with
-`dbspecs show statement -e ENGINE -v VERSION --sql ...` (each unit of the script).
+the current schema. The reference is `tooling/dbspecs/statements.py` (`classify`, `classify_unit`); try it with
+`dbspecs show statement -e ENGINE -v VERSION --sql ...` (each unit of the script, each statement of a batch).
 
-The input is one unit as a client sends it (after splitting), lexed with the session's settings. Comments,
-executable-comment markers and terminators around it are skipped, then the `prefix`: opening parentheses (a
-parenthesized query) and a WITH clause, `WITH [RECURSIVE] name [(columns)] AS [[NOT] MATERIALIZED] (...)` repeated
-after commas (PostgreSQL also `SEARCH ...` / `CYCLE ...` up to the next CTE or one of `after_with`). The main statement
-starts there. A rule matches when:
+The input is one unit as a client sends it (after splitting), lexed with the session's settings (after a unit that
+changes a lexing setting, `changes_setting` in the split, read the new value back before classifying the next one).
+Client commands (`\c`, `DELIMITER`) are no statements. Comments, executable-comment markers and terminators around
+it are skipped, then the `prefix`: MariaDB `SET STATEMENT var = value [, ...] FOR` (`set_statement`; the facts are the
+inner statement's), opening parentheses (a parenthesized query) and a WITH clause, `WITH [RECURSIVE] name [(columns)]
+AS [[NOT] MATERIALIZED] (...)` repeated after commas (PostgreSQL also `SEARCH ...` / `CYCLE ...` up to the next CTE or
+one of `after_with`). The main statement starts there and ends at the first terminator outside parentheses (a unit
+can be a compound statement whose body holds terminators; only the words before the first one count). A rule matches
+when:
 
 - one of its `match` sequences fits the words at that start. A word compares with an unquoted word token in upper
-  case (a system variable such as `@@session.autocommit` by its name; quoted names and literals never match). An
-  element may be a list of alternatives, or `"*"`: up to 12 tokens, no opening parenthesis among them, up to the next
-  element (`CREATE OR REPLACE ALGORITHM = MERGE VIEW` fits `[CREATE, "*", VIEW]`);
-- one of its `contains` words occurs at parenthesis depth 0 of the statement (`SELECT ... INTO`, `... RETURNING`), and
-  none of its `not_contains` words does;
+  case (a system variable such as `@@session.autocommit` by its name; quoted names and literals never match);
+  punctuation and operators compare by their text (`"="`, `":"`). An element may be a list of alternatives,
+  `"<name>"` (any unquoted word or quoted identifier), `"<variable>"` (a user or local variable, `@x`; not a system
+  variable) or `"*"`: a gap of up to 12 tokens up to the first token that fits the next element (no backtracking). A
+  gap crosses an empty pair of parentheses (`CURRENT_USER()`), but no other opening parenthesis, no terminator and
+  not the words `AS` and `CREATE`, which start a body or an embedded statement (`CREATE OR REPLACE ALGORITHM = MERGE
+  VIEW` fits `[CREATE, "*", VIEW]`, `CREATE SCHEMA s CREATE VIEW v ...` does not);
+- one of its `contains` words occurs on the statement's parenthesis level (`SELECT ... INTO`, `... RETURNING`), and
+  none of its `not_contains` words does. The level is depth 0, or for a parenthesized query the level its closing
+  parenthesis leads to: `(SELECT 1) UNION (SELECT 2) INTO @x` contains INTO, the words of `(SELECT 2)` do not count;
 - the version is in its range.
+
+**Batches.** Where the unit is a batch of statements (`batch`, SQL Server: everything up to `GO`), `classify_unit`
+splits it into statements and classifies each; `classify` answers for the first. A statement ends at a terminator
+outside parentheses and outside blocks: `batch.blocks.open` words open one (BEGIN, CASE) unless followed by a
+`not_open_before` word (BEGIN TRANSACTION), `close` words close one unless followed by a `not_close_before` word (END
+CONVERSATION). A statement that starts with a `continues` word belongs to the one before (`IF ... ; ELSE ...`), and
+a statement of a `rest_of_batch` rule takes the rest of the batch (CREATE PROCEDURE: the body). T-SQL does not need
+terminators, so statements not separated by one stay one statement, classified as the first; a client that needs
+the facts of every statement must not rely on more than the terminators. For the batch, rows is yes if any statement
+returns rows.
 
 The first rule that matches gives the class and the facts; no rule: an unknown statement. The class is the syntax
 spec id where one exists (`dml.select`, `ddl.create-table`); other statements get an id of the same form
@@ -651,8 +670,12 @@ understate the writes.
 
 - every syntax spec with a grammar for the engine is a class, or is listed in `syntax_parts` (a grammar of a clause
   or an embedded language);
-- the inventory's statement productions (MySQL / MariaDB `*_stmt`, PostgreSQL `*Stmt`, SQLite `cmd`) start with a word
-  some rule starts with, or the word is in `not_statements` (statements of stored programs only);
+- the alternatives of the inventory's statement productions (named per engine in `validate.py`,
+  `STATEMENT_PRODUCTIONS`: MySQL `simple_statement`'s productions, MariaDB `verb_clause`'s and the compound
+  statements, PostgreSQL `*Stmt`, SQLite `cmd`): their leading words (up to three, nonterminals resolved one level, an
+  `opt_` one also left out) start with a word some rule starts with, or one in `not_statements` (statements of stored
+  programs only), and some rule classifies them. This proves every statement form has a rule, not that its class or
+  facts are right; SQL Server, Manticore and Sphinx have no statement productions;
 - every case of `tests/statements/` classifies as it says at every tested version, and every rule is named by a case.
 
 `tests/statements/<engine>-statements.yaml` runs each case on every target. The class and rule must match. A case
@@ -660,8 +683,16 @@ that runs must show the rule's facts on the server:
 
 - `rows` yes / no: whether a result set came back;
 - `transaction`: the case runs after `begin` and a marker row; then ROLLBACK. Afterwards the marker is gone
-  (`transactional`, `non-transactional`), still there (`implicit-commit`), or the statement failed (`not-allowed`).
-  `effect` counts what the statement made (0 after ROLLBACK for `transactional`), `effect_gone` what it removed.
+  (`transactional`, `non-transactional`) or still there (`implicit-commit`). A `not-allowed` statement must fail
+  inside the transaction and succeed outside it.
+- `effect` counts what the statement made: more than 0 right after it in its own session (so it did something), 0
+  after ROLLBACK for `transactional`, more for the others. `effect_gone` counts what it removed (0 right after it,
+  back after ROLLBACK for `transactional`). The count after ROLLBACK runs in a new session, or with `effect_session`
+  in the statement's own (variables, temporary tables, cursors, settings); a query that fails counts 0.
+- `error: true`: the statement fails on the test servers (no replication source, no plugin); its transaction facts
+  are still checked (MySQL commits before a statement that commits implicitly fails).
+- `statements`: the class and rule of each statement of a batch; the batch returns a result set if any of them
+  returns rows (no transaction check).
 
 `run: false` cases are classified only (statements that stop the server or need replication). `build` puts the cases
 into `dist/fixtures.json` (`statements`).

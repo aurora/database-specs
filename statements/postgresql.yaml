@@ -164,11 +164,12 @@ rules:
     changes: [settings]
   - id: set-schema
     class: session.set-variable
-    match: [[SET, "*", SEARCH_PATH], [SET, SCHEMA]]
+    match: [[SET, "*", SEARCH_PATH], [SET, SCHEMA], [RESET, SEARCH_PATH], [RESET, ALL]]
     rows: "no"
     writes: "no"
     transaction: transactional
     changes: [current-schema, settings]
+    notes: ["SET ROLE / SET SESSION AUTHORIZATION change what \"$user\" in search_path names (rule set): the current schema can change too."]
   - id: set
     class: session.set-variable
     match: [[SET], [RESET]]
@@ -183,13 +184,23 @@ rules:
     rows: "no"
     writes: "no"
     transaction: not-allowed
-    changes: [settings]
+    changes: [current-schema, settings]
+    notes: ["Resets search_path with every other setting."]
+  - id: discard-temp
+    class: session.discard
+    match: [[DISCARD, [TEMP, TEMPORARY]]]
+    rows: "no"
+    writes: "no"
+    transaction: transactional
+    notes: ["ROLLBACK brings the dropped temporary tables back (observed)."]
   - id: discard
     class: session.discard
     match: [[DISCARD]]
     rows: "no"
     writes: "no"
     transaction: non-transactional
+    notes: ["DISCARD PLANS / SEQUENCES drop caches of the session; nothing to observe after ROLLBACK."]
+    sources: [{ evidence: unverified }]
   - id: load
     class: admin.load
     match: [[LOAD]]
@@ -233,13 +244,48 @@ rules:
     transaction: transactional
     notes: ["Only inside a transaction block; the locks last until it ends."]
   # --- schema --------------------------------------------------------------------------------------------------------
-  - id: concurrently
+  - id: create-schema
+    class: ddl.create-schema
+    match: [[CREATE, SCHEMA]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["CREATE SCHEMA ... CREATE TABLE / VIEW / ... creates the elements with the schema."]
+  - id: create-access-method
+    class: ddl.create
+    match: [[CREATE, ACCESS, METHOD]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: create-index-concurrently
     class: ddl.create-index
-    match: [[CREATE, "*", INDEX], [DROP, INDEX], [REINDEX]]
+    match: [[CREATE, "*", INDEX]]
     contains: [CONCURRENTLY]
     rows: "no"
     writes: schema
     transaction: not-allowed
+  - id: drop-index-concurrently
+    class: ddl.drop
+    match: [[DROP, INDEX]]
+    contains: [CONCURRENTLY]
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+  - id: reindex-concurrently
+    class: admin.maintenance
+    match: [[REINDEX]]
+    contains: [CONCURRENTLY]
+    rows: "no"
+    writes: "no"
+    transaction: not-allowed
+  - id: reindex-concurrently-option
+    class: admin.maintenance
+    match: [[REINDEX, "(", "*", CONCURRENTLY]]
+    since: "14"
+    rows: "no"
+    writes: "no"
+    transaction: not-allowed
+    notes: ["REINDEX (CONCURRENTLY) ...: the option list form."]
   - id: database
     class: ddl.database
     match: [[[CREATE, DROP], [DATABASE, TABLESPACE]]]
@@ -264,12 +310,6 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
-  - id: create-schema
-    class: ddl.create-schema
-    match: [[CREATE, SCHEMA]]
-    rows: "no"
-    writes: schema
-    transaction: transactional
   - id: create-routine
     class: ddl.create-routine
     match: [[CREATE, "*", [FUNCTION, PROCEDURE, TRIGGER]]]
@@ -282,16 +322,37 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: subscription
+    class: admin.replication
+    match: [[[CREATE, ALTER, DROP], SUBSCRIPTION]]
+    rows: "no"
+    writes: schema
+    transaction: depends
+    notes: ["Refuses a transaction block when it creates or drops a replication slot (CREATE SUBSCRIPTION by default, create_slot = true; DROP SUBSCRIPTION of a subscription with a slot) or copies data (ALTER SUBSCRIPTION ... REFRESH PUBLICATION, copy_data = true); otherwise transactional. The options are inside parentheses, beyond what the words tell."]
+    sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/sql-createsubscription.html" }]
   - id: create
     class: ddl.create
     match: [[CREATE], [IMPORT, FOREIGN, SCHEMA]]
     rows: "no"
     writes: schema
     transaction: transactional
-    notes: ["CREATE SUBSCRIPTION with a replication slot refuses a transaction block."]
   - id: alter-system
     class: admin.alter-system
     match: [[ALTER, SYSTEM]]
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+  - id: alter-type-add-value
+    class: ddl.alter
+    match: [[ALTER, TYPE, "*", ADD, VALUE]]
+    until: "12"
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+    notes: ["Adding a value to an enum type refuses a transaction block before 12; since 12 it is transactional (rule alter), but the new value cannot be used before COMMIT."]
+  - id: alter-database-tablespace
+    class: ddl.alter
+    match: [[ALTER, DATABASE, "*", SET, TABLESPACE]]
     rows: "no"
     writes: schema
     transaction: not-allowed
@@ -352,17 +413,23 @@ rules:
     transaction: not-allowed
   - id: reindex-all
     class: admin.maintenance
-    match: [[REINDEX, [DATABASE, SYSTEM]]]
+    match: [[REINDEX, [SCHEMA, DATABASE, SYSTEM]], [REINDEX, "(", "*", ")", [SCHEMA, DATABASE, SYSTEM]]]
     rows: "no"
     writes: "no"
     transaction: not-allowed
+  - id: cluster
+    class: admin.maintenance
+    match: [[CLUSTER]]
+    rows: "no"
+    writes: "no"
+    transaction: depends
+    notes: ["CLUSTER without a table (every table clustered before) refuses a transaction block; CLUSTER table is transactional."]
   - id: maintenance
     class: admin.maintenance
-    match: [[ANALYZE], [REINDEX], [CLUSTER]]
+    match: [[ANALYZE], [ANALYSE], [REINDEX]]
     rows: "no"
     writes: "no"
     transaction: transactional
-    notes: ["CLUSTER without a table refuses a transaction block."]
   - id: checkpoint
     class: admin.checkpoint
     match: [[CHECKPOINT]]

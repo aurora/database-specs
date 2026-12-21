@@ -34,16 +34,16 @@ cases:
   - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, cleanup: [RELEASE s1] }
   - { sql: "RELEASE SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, run: false }
   - { sql: "ROLLBACK TO s1", class: transactions.savepoints, rule: rollback-to, run: false }
-  - { sql: "ATTACH DATABASE ':memory:' AS ecs_a", class: ddl.create-schema, rule: attach, cleanup: [DETACH DATABASE ecs_a] }
-  - { sql: "DETACH DATABASE ecs_a", class: ddl.create-schema, rule: attach, setup: ["ATTACH DATABASE ':memory:' AS ecs_a"], cleanup: [DETACH DATABASE ecs_a] }
+  - { sql: "ATTACH DATABASE ':memory:' AS ecs_a", class: ddl.create-schema, rule: attach, cleanup: [DETACH DATABASE ecs_a], effect: "SELECT COUNT(*) FROM pragma_database_list WHERE name = 'ecs_a'", effect_session: true }
+  - { sql: "DETACH DATABASE ecs_a", class: ddl.create-schema, rule: attach, setup: ["ATTACH DATABASE ':memory:' AS ecs_a"], cleanup: [DETACH DATABASE ecs_a], effect_gone: "SELECT COUNT(*) FROM pragma_database_list WHERE name = 'ecs_a'", effect_session: true }
   - { sql: "CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_t'" }
   - { sql: "CREATE TEMP TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "CREATE UNIQUE INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_i'" }
-  - { sql: "CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
-  - { sql: "CREATE TRIGGER ecs_tr AFTER INSERT ON ecs_d BEGIN SELECT 1; END", class: ddl.create-routine, rule: create-trigger, cleanup: [DROP TRIGGER ecs_tr] }
+  - { sql: "CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_v'" }
+  - { sql: "CREATE TRIGGER ecs_tr AFTER INSERT ON ecs_d BEGIN SELECT 1; END", class: ddl.create-routine, rule: create-trigger, cleanup: [DROP TRIGGER ecs_tr], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_tr'" }
   - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, effect: "SELECT COUNT(*) FROM pragma_table_info('ecs_d') WHERE name = 'w'", cleanup: [ALTER TABLE ecs_d DROP COLUMN w], engines: { sqlite: { since: 3.35.0 } } }
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM sqlite_master WHERE name = 'ecs_t'" }
-  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v] }
+  - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_v'" }
   - { sql: "VACUUM", class: admin.maintenance, rule: vacuum }
   - { sql: "ANALYZE", class: admin.maintenance, rule: maintenance }
   - { sql: "REINDEX ecs_d", class: admin.maintenance, rule: maintenance }

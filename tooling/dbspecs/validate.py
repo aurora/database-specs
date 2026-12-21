@@ -689,13 +689,66 @@ def _check_error_classes(specs: Specs, check_engine) -> list[str]:
     return errors
 
 
-# leading keywords of the statement productions of an inventory: (item id regex, group 1 = the first keyword)
+# the statement productions of an inventory: (item id prefix, production names); their alternatives' leading words
+# (one level of nonterminals resolved) must start a rule, and classify as some statement
 STATEMENT_PRODUCTIONS = {
-    "mysql": r"^sql:[a-z_]*_stmt: ([A-Z][A-Z_]*)\b",
-    "mariadb": r"^sql:(?:[a-z_]*_stmt|keyword_verb_clause|verb_clause): ([A-Z][A-Z_]*)\b",
-    "postgresql": r"^[a-z_]+:[A-Za-z]*Stmt: ([A-Z][A-Z_]*)\b",
-    "sqlite": r"^[a-z_]+:cmd: ([A-Z][A-Z_]*)\b",
+    "mysql": ("sql", r"[a-z_]*_stmt|binlog_base64_event|change|checksum|commit|create|deallocate|"
+                     r"execute|flush|get_diagnostics|grant|group_replication|help|kill|lock|prepare|purge|release|"
+                     r"rename|reset|revoke|rollback|savepoint|set|start|uninstall|unlock|use|xa"),
+    "mariadb": ("sql", r"[a-z_]*_stmt|alter|analyze|analyze_stmt_command|backup|begin_stmt_mariadb|"
+                       r"binlog_base64_event|call|change|check|checksum|commit|create|deallocate|delete|describe|"
+                       r"do|drop|execute|flush|get_diagnostics|grant|handler|help|insert|install|keycache|"
+                       r"keyword_verb_clause|kill|load|lock|optimize|preload|prepare|purge|release|rename|repair|"
+                       r"replace|reset|revoke|rollback|savepoint|select|set|show|shutdown|signal|resignal|slave|"
+                       r"start|truncate|uninstall|unlock|update|use|xa|sp_unlabeled_block_not_atomic|"
+                       r"sp_unlabeled_control|case_stmt_specification"),
+    "postgresql": ("[a-z_]+", r"[A-Za-z]*Stmt"),
+    "sqlite": ("sql", r"cmd|create_table|insert_cmd|oneselect|explain"),
 }
+
+
+TRUNCATED = "..."
+
+
+def _statement_prefixes(items: list[dict], prefix: str, names: str) -> set[tuple[str, ...]]:
+    """The leading words (up to 3) of the statement productions' alternatives, nonterminals resolved one level (an
+    opt_ nonterminal may also be absent)."""
+    import re as _re
+
+    alts: dict[str, list[list[str]]] = {}
+    statements = []
+    for it in items:
+        m = _re.match(rf"^({prefix}):([A-Za-z_]+): (.*)$", it["id"])
+        if not m:
+            continue
+        syms = m.group(3).split()
+        alts.setdefault(m.group(2), []).append(syms)
+        if _re.fullmatch(names, m.group(2)):
+            statements.append(syms)
+
+    def words(syms: list[str], resolved: int) -> set[tuple[str, ...]]:
+        out: set[tuple[str, ...]] = set()
+        lead: list[str] = []
+        for k, sym in enumerate(syms):
+            if len(lead) == 3:
+                break
+            if _re.fullmatch(r"[A-Z][A-Z0-9_]*", sym):
+                lead.append(sym)
+                continue
+            nt = _re.fullmatch(r"<([A-Za-z_]+)>", sym)
+            if nt and nt.group(1) in alts and resolved < 2:
+                rest = syms[k + 1:]
+                for alt in alts[nt.group(1)]:
+                    out |= {tuple(lead) + w for w in words(alt + rest, resolved + 1)}
+                if nt.group(1).startswith("opt_"):
+                    out |= {tuple(lead) + w for w in words(rest, resolved + 1)}
+                return {w[:3] if TRUNCATED not in w[:3] else w[:w.index(TRUNCATED) + 1] for w in out}
+            if not (nt and nt.group(1).startswith("opt_")):
+                lead.append(TRUNCATED)  # a nonterminal not resolved: the words go on
+            break
+        return out | {tuple(lead)}
+
+    return {w for syms in statements for w in words(syms, 0) if w and w[0] != TRUNCATED}
 
 
 def _check_statements(specs: Specs, check_engine) -> list[str]:
@@ -705,7 +758,7 @@ def _check_statements(specs: Specs, check_engine) -> list[str]:
     import re as _re
 
     from . import inventory as inv_mod
-    from .statements import GAP, classify
+    from .statements import GAP, NAME, VARIABLE, classify, classify_unit
 
     errors: list[str] = []
     docs = {}
@@ -725,25 +778,34 @@ def _check_statements(specs: Specs, check_engine) -> list[str]:
                 flat = [w for el in seq for w in (el if isinstance(el, list) else [el])]
                 if seq[0] == GAP or seq[-1] == GAP or any(seq[k] == GAP == seq[k + 1] for k in range(len(seq) - 1)):
                     errors.append(f"{rel}: rule {r['id']}: {seq}: a gap stands between two words")
-                if any(w != GAP and w.isalpha() and w != w.upper() for w in flat):
+                if any(w not in (GAP, NAME, VARIABLE) and w != w.upper() for w in flat):
                     errors.append(f"{rel}: rule {r['id']}: {seq}: words are upper case")
         classes = {r["class"] for r in doc["rules"]} | {p["id"] for p in doc.get("syntax_parts", [])}
         for sid, syn in specs.docs["syntax"].items():
             if doc["engine"] in syn.get("grammars", {}) and syn["id"] not in classes:
                 errors.append(f"{rel}: the syntax spec {syn['id']} has a {doc['engine']} grammar but is no class")
-        pattern = STATEMENT_PRODUCTIONS.get(doc["engine"])
-        if pattern:
-            firsts = {seq[0] if isinstance(seq[0], str) else w for r in doc["rules"] for seq in r["match"]
+        ids = {r["id"] for r in doc["rules"]}
+        errors += [f"{rel}: batch.rest_of_batch: no rule {rid}" for rid in doc.get("batch", {}).get("rest_of_batch", [])
+                   if rid not in ids]
+        productions = STATEMENT_PRODUCTIONS.get(doc["engine"])
+        if productions:
+            firsts = {w for r in doc["rules"] for seq in r["match"]
                       for w in (seq[0] if isinstance(seq[0], list) else [seq[0]])}
-            firsts |= {n["word"] for n in doc.get("not_statements", [])}
-            words = set()
-            for inv in inv_mod.stored().get(doc["engine"], {}).values():
-                for it in inv.get("items", []):
-                    m = _re.match(pattern, it["id"])
-                    if m:
-                        words.add(m.group(1))
-            errors += [f"{rel}: the inventory has statements that start with {w}, but no rule does (or list it in not_statements)"
-                       for w in sorted(words - firsts)]
+            skip = {n["word"] for n in doc.get("not_statements", [])}
+            missing_first, unclassified = set(), {}
+            for version, inv in sorted(inv_mod.stored().get(doc["engine"], {}).items()):
+                for lead in _statement_prefixes(inv.get("items", []), *productions):
+                    if lead[0] in skip or (lead[0] == "WITH" and doc.get("prefix", {}).get("with")):
+                        continue
+                    if lead[0] not in firsts and NAME not in firsts:
+                        missing_first.add(lead[0])
+                    elif (lead[-1] != TRUNCATED or len(lead) > 2) and \
+                            classify(specs, doc["engine"], version, " ".join(w for w in lead if w != TRUNCATED)) is None:
+                        unclassified.setdefault(" ".join(w for w in lead if w != TRUNCATED), version)
+            errors += [f"{rel}: the inventory has statements that start with {w}, but no rule does (or list it in "
+                       "not_statements)" for w in sorted(missing_first)]
+            errors += [f"{rel}: the inventory has statements that start with {w} ({v}), but no rule matches it"
+                       for w, v in sorted(unclassified.items())]
     versions: dict[str, list[str]] = {}
     for kw in specs.docs["keywords"].values():
         versions.setdefault(kw["engine"], []).append(kw["version"])
@@ -769,6 +831,15 @@ def _check_statements(specs: Specs, check_engine) -> list[str]:
                         errors.append(f"{rel}: {case['sql']!r} at {eid} {v}: {(got or {}).get('class')} by "
                                       f"{(got or {}).get('rule')}, expected {case.get('class')} by {case.get('rule')}")
                         break
+                    if "statements" in case:
+                        parts = [u["statement"] for u in classify_unit(specs, eid, v, case["sql"])]
+                        if [p and [p["class"], p["rule"]] for p in parts] != \
+                                [w and [w["class"], w["rule"]] for w in case["statements"]]:
+                            errors.append(f"{rel}: {case['sql']!r} at {eid} {v}: statements "
+                                          f"{[p and p['rule'] for p in parts]}, expected "
+                                          f"{[w and w['rule'] for w in case['statements']]}")
+                            break
+                        named.setdefault(eid, set()).update(w["rule"] for w in case["statements"] if w)
     for eid, doc in sorted(docs.items()):
         errors += [f"statements/{eid}.yaml: no case of tests/statements names the rule {r['id']}"
                    for r in doc["rules"] if r["id"] not in named.get(eid, set())]

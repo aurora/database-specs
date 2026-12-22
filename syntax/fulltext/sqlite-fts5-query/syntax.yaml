@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: fulltext.sqlite-fts5-query
+title: SQLite FTS5 query language (MATCH on an FTS5 table)
+description: >
+  The language of the string matched against an FTS5 virtual table (t MATCH '...', t = '...', the table function
+  t('...')). It is not SQL: it lives in a string literal, so a client highlights and validates it separately (lexical
+  spec sqlite, embedded_languages). Errors appear when the statement runs, not when it is prepared. Examples are the
+  query text only; the test runner wraps them into a SELECT on an FTS5 table with the columns title and body.
+
+grammars:
+  sqlite:
+    file: sqlite.ebnf
+    start: query
+    since: "3.27"
+    wrap: "SELECT rowid FROM ft WHERE ft MATCH {{literal}}"
+    lexical: fulltext-fts5
+    word_pattern: '[A-Za-z0-9_\u001A\u0080-\uFFFF]+'
+    notes:
+      - "FTS5 is a compile-time option (present in the Debian and Python builds of the test targets). fts5parse.y and the query tokenizer are identical in 3.27 - 3.53; FTS5 exists since 3.9, older versions have no target here."
+      - "Phrases side by side are an implicit AND; AND, OR and NOT (binary: a NOT b) are operators only in upper case, NOT binds tightest, then AND, then OR. A parenthesised group needs an operator on both sides ('(a OR b) c' is an error, '(a OR b) AND c' is not). NEAR(p1 p2 ..., N) matches the phrases within N tokens (default 10); NEAR must be upper case and directly followed by '('."
+      - "\"strings\" and + build phrases ('red + apple' = '\"red apple\"'), * makes a prefix query, ^ anchors a phrase at the start of the column. Column filters: col:, {col1 col2}:, -col: (all other columns); unknown columns are an error ('no such column: x'), column names ignore case. A bareword followed by ':' is always a column name, and '-word' starts a filter: words with '-' or ':' must be quoted."
+      - "Barewords consist of ASCII letters, digits, '_' and non-ASCII characters; any other character outside a string is a syntax error. To search user input literally, quote every word (\"it's\") and double inner double quotes."
+      - "Whether a term matches depends on the table's tokenizer (unicode61 by default, porter, trigram, ascii); with detail=none column filters and with detail=column phrases and NEAR are errors ('... queries are not supported'). A query deeper than SQLITE_FTS5_MAX_EXPR_DEPTH (256) is an error."
+      - "Special queries '*id' and '*reads' (debugging aids of the module) start with '*'; any other '*word' is 'unknown special query'."
+      - "Known differences to the reference lexer: the server separates tokens only by space, tab, LF and CR (form feed and vertical tab are syntax errors, Unicode spaces are bareword characters); this lexer also skips the others."
+    sources:
+      - { evidence: tested, url: "https://www.sqlite.org/fts5.html#full_text_query_syntax" }
+      - { evidence: tested, url: "https://github.com/sqlite/sqlite/blob/version-3.53.1/ext/fts5/fts5parse.y" }
+      - { evidence: tested, url: "https://github.com/sqlite/sqlite/blob/version-3.53.1/ext/fts5/fts5_expr.c" }
+
+not_applicable:
+  mysql: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
+  mariadb: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
+  postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery)."
+  sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language)."
+  manticore: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
+  sphinx: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
+
+setup:
+  sqlite:
+    - "CREATE VIRTUAL TABLE ft USING fts5(title, body)"
+    - "INSERT INTO ft VALUES ('red apple pie', 'sweet dessert with apples')"
+cleanup:
+  sqlite: ["DROP TABLE IF EXISTS ft"]
+
+examples:
+  - { sql: "apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "apple pie", expect: valid, engines: { sqlite: {} }, notes: ["Implicit AND."] }
+  - { sql: "apple AND pie", expect: valid, engines: { sqlite: {} } }
+  - { sql: "apple OR pear", expect: valid, engines: { sqlite: {} } }
+  - { sql: "apple NOT pear", expect: valid, engines: { sqlite: {} } }
+  - { sql: "apple and pie", expect: valid, engines: { sqlite: {} }, notes: ["Lower case: three terms (implicit AND)."] }
+  - { sql: "NEAR", expect: valid, engines: { sqlite: {} }, notes: ["A term when no parenthesis follows."] }
+  - { sql: "apple NEAR", expect: valid, engines: { sqlite: {} } }
+  - { sql: "((apple))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "apple OR (pear NOT tart)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "app*", expect: valid, engines: { sqlite: {} }, notes: ["Prefix query."] }
+  - { sql: "\"app\"*", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a* + b", expect: valid, engines: { sqlite: {} } }
+  - { sql: "\"red apple\"", expect: valid, engines: { sqlite: {} }, notes: ["A phrase."] }
+  - { sql: "red + apple", expect: valid, engines: { sqlite: {} }, notes: ["The same phrase."] }
+  - { sql: "red+apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "\"red apple\" + pie", expect: valid, engines: { sqlite: {} } }
+  - { sql: "\"say \"\"hi\"\"\"", expect: valid, engines: { sqlite: {} }, notes: ["\"\" is a double quote inside a string."] }
+  - { sql: "^red", expect: valid, engines: { sqlite: {} }, notes: ["The column must start with red."] }
+  - { sql: "^\"red apple\"", expect: valid, engines: { sqlite: {} } }
+  - { sql: "red ^apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "title:apple", expect: valid, engines: { sqlite: {} }, notes: ["Column filter."] }
+  - { sql: "title : apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "-title:sweet", expect: valid, engines: { sqlite: {} }, notes: ["Every column but title."] }
+  - { sql: "{title body}:apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "-{title}:sweet", expect: valid, engines: { sqlite: {} } }
+  - { sql: "title:(apple OR pear)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "title:apple pie", expect: valid, engines: { sqlite: {} }, notes: ["The filter applies to apple only."] }
+  - { sql: "\"title\":apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "TITLE:apple", expect: valid, engines: { sqlite: {} }, notes: ["Column names ignore case."] }
+  - { sql: "NEAR(red pie)", expect: valid, engines: { sqlite: {} }, notes: ["Default distance 10."] }
+  - { sql: "NEAR(red pie, 2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NEAR(red pie, 0)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NEAR(red)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "title:NEAR(red pie)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NEAR(red pie) apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NEAR(\"red apple\" pie, 5)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NEAR(red* pie)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "é", expect: valid, engines: { sqlite: {} }, notes: ["Non-ASCII characters belong to barewords."] }
+  - { sql: "123", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a_b", expect: valid, engines: { sqlite: {} } }
+  - { sql: "*id", expect: valid, engines: { sqlite: {} }, notes: ["Special query of the module: the rowids (debugging)."] }
+  - { sql: "NOT apple", expect: invalid, engines: { sqlite: {} }, notes: ["NOT is binary."] }
+  - { sql: "apple AND", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "AND", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "OR apple", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple OR OR pie", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple AND NOT pie", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "(apple OR pear) pie", expect: invalid, engines: { sqlite: {} }, notes: ["A group needs an operator after it."] }
+  - { sql: "(apple) pie", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple (pie)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "app**", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "^^red", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "\"unterminated", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "{}:apple", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "{title:apple", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "NEAR(red pie,)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "NEAR(red pie, x)", expect: invalid, engines: { sqlite: {} }, notes: ["The distance must be digits."] }
+  - { sql: "NEAR(red pie, \"2\")", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "NEAR()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "NEAR(^red pie)", expect: invalid, engines: { sqlite: {} }, notes: ["No ^ inside NEAR."] }
+  - { sql: "apple.pie", expect: invalid, engines: { sqlite: {} }, notes: ["Characters outside barewords and operators: syntax error (quote them)."] }
+  - { sql: "apple,pie", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple's", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple;pie", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple!", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "-apple", expect: invalid, engines: { sqlite: {} }, notes: ["- starts a column filter."] }
+  - { sql: "apple-pie", expect: invalid, engines: { sqlite: {} }, notes: ["-pie is read as a column filter without ':' (error 'no such column: pie')."] }
+  - { sql: "+apple", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple +", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "apple:", expect: invalid, engines: { sqlite: {} }, notes: ["error 'no such column: apple'"] }
+  - { sql: "title:-apple", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "nosuch:apple", expect: semantic-error, engines: { sqlite: {} }, notes: ["Unknown column: 'no such column: nosuch'."] }
+  - { sql: "apple:pie", expect: semantic-error, engines: { sqlite: {} }, notes: ["apple is read as a column name: 'no such column: apple'."] }
+  - { sql: "*app", expect: semantic-error, engines: { sqlite: {} }, notes: ["Unknown special query."] }

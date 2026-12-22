@@ -3,8 +3,8 @@ id: query.fulltext-search
 title: Full-text search in SQL
 description: >
   Word-based search with ranking, as opposed to LIKE. The syntax differs completely per engine;
-  syntax specs query.fulltext-select, fulltext.manticore-query and fulltext.mysql-boolean-query describe the statement
-  forms and query languages.
+  syntax specs query.fulltext-select, fulltext.manticore-query, fulltext.mysql-boolean-query and
+  fulltext.sqlite-fts5-query describe the statement forms and query languages.
 related: [query.multi-result-select]
 support:
   mysql:
@@ -34,7 +34,7 @@ support:
     - since: "3.9"
       status: supported
       notes:
-        - "FTS5 virtual tables (compile option, enabled in common builds): CREATE VIRTUAL TABLE t USING fts5(cols); WHERE t MATCH 'query' ORDER BY rank. FTS3/FTS4 before."
+        - "FTS5 virtual tables (compile option, enabled in common builds): CREATE VIRTUAL TABLE t USING fts5(cols); WHERE t MATCH 'query' ORDER BY rank. FTS3/FTS4 before. The query language (AND / OR / NOT, NEAR(), column filters, prefix *, ^): fulltext.sqlite-fts5-query; errors appear when the statement runs."
         - "A full-text table is a separate (virtual) table, not an index on an existing table; external content tables can mirror one."
   manticore:
     - status: supported

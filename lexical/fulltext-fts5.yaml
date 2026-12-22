@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../schemas/lexical.schema.json
+id: fulltext-fts5
+description: >
+  Tokens of the SQLite FTS5 query language (the right operand of MATCH on an FTS5 table, or the argument of the table
+  function), used to tokenize syntax fulltext.sqlite-fts5-query. Not an engine's SQL lexical spec. A bareword is a run
+  of ASCII letters, digits, '_', the byte 0x1A and any non-ASCII character; the single characters ( ) { } : , + * - ^
+  are operators; anything else (. ' ! ; ...) is a syntax error outside a "string". Only space, tab, line feed and
+  carriage return separate tokens on the server (this lexer also skips form feed, vertical tab and Unicode spaces,
+  which the server rejects or reads as part of a bareword). To search user input literally, a client puts each word in
+  double quotes and doubles the double quotes inside. The query is itself an SQL string literal, so single quotes are
+  doubled once more there.
+
+identifiers:
+  quotes: []
+
+strings:
+  - kind: string
+    open: '"'
+    close: '"'
+    escape: [double]
+    notes: ["A string is one term or a phrase of several; \"\" inside is one double quote. Unterminated: error 'unterminated string'."]
+
+comments: []
+
+numbers:
+  - { kind: integer, pattern: '[0-9]+' }
+
+operators: []
+
+statements:
+  terminator: ""
+  notes: ["One query per MATCH operand; no statements."]
+
+sources:
+  - evidence: tested
+    notes: "Through the examples of syntax fulltext.sqlite-fts5-query on SQLite 3.27 - 3.53."
+    url: https://github.com/sqlite/sqlite/blob/version-3.53.1/ext/fts5/fts5_expr.c

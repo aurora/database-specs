@@ -98,7 +98,7 @@ rules:
     specs: ["capability:dml.returning", "syntax:dml.insert"]
   - match: ["sql:likeop: *", "sql:expr: <expr> <likeop> *"]
     status: covered
-    specs: ["lexical:sqlite"]
+    specs: ["lexical:sqlite", "syntax:fulltext.sqlite-fts5-query"]
     reason: "LIKE / GLOB / REGEXP / MATCH operators (MATCH is the full-text entry point of FTS tables)."
   - match: ["func:ROW_NUMBER", "func:RANK", "func:DENSE_RANK", "func:PERCENT_RANK", "func:CUME_DIST", "func:NTILE", "func:LAG",
             "func:LEAD", "func:FIRST_VALUE", "func:LAST_VALUE", "func:NTH_VALUE"]

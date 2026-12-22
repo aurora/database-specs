@@ -5,6 +5,8 @@ engine: sqlite
 prefix: { parenthesis: false, with: true }
 notes:
   - "DDL is transactional. VACUUM refuses to run inside a transaction."
+syntax_parts:
+  - { id: fulltext.sqlite-fts5-query, reason: "The query language of MATCH on an FTS5 table (class dml.select)." }
 rules:
   - id: select
     class: dml.select

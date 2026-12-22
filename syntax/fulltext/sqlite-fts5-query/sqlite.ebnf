@@ -1,0 +1,31 @@
+/* SQLite - FTS5 query language (3.9 -; checked 3.27 - 3.53, where fts5parse.y and the tokenizer are identical):
+   the string matched against an FTS5 table (t MATCH '...', t = '...', or the table function t('...')). A query that
+   does not fit is an error at query time ('fts5: syntax error near ...'). AND / OR / NOT and NEAR are operators only in
+   upper case (lower case they are terms); the grammar matches them case-insensitively, so it reads 'and' alone as an
+   operator (the server: a term) and accepts 'near(a b)' (the server: an error). Built-ins: word (a bareword), integer,
+   string_literal (a "string"). */
+
+/* '*' followed by a word is a special query of the module (*reads, *id); others are an error */
+query ::= expr | '*' word
+
+/* NOT binds tighter than AND, AND tighter than OR; NOT is binary only (a NOT b) */
+expr ::= operand ( ( 'AND' | 'OR' | 'NOT' ) operand )*
+
+/* phrases side by side are an implicit AND; a parenthesised group needs an operator before and after it */
+operand ::= '(' expr ')'
+          | colset ':' '(' expr ')'
+          | cnearset+
+
+cnearset ::= ( colset ':' )? nearset
+
+/* column filter: one column, a {list}, or with '-' every column but these */
+colset ::= '-'? ( '{' string+ '}' | string )
+
+/* ^ : the phrase must start at the first token of the column */
+nearset ::= '^'? phrase
+          | 'NEAR' '(' phrase+ ( ',' integer )? ')'
+
+/* + joins strings into one phrase; * makes the preceding string a prefix */
+phrase ::= string '*'? ( '+' string '*'? )*
+
+string ::= word | string_literal | integer | 'NEAR'

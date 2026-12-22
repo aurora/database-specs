@@ -70,7 +70,14 @@ classes:
     class: connection-lost
     codes: [5013, 5014]  # CR_ERR_NET_READ, CR_ERR_NET_WRITE
     since: "10.5.17"
-    notes: ["The same codes from 10.5.17 on (10.5.16 and older 10.5 releases bundle a libmariadb without them). Later series (10.6 - 10.9) were checked only at their newest release."]
+    until: "10.6"
+    notes: ["The same codes from 10.5.17 on (10.5.16 and older 10.5 releases bundle a libmariadb without them)."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
+  - id: net-read-write-10-6
+    class: connection-lost
+    codes: [5013, 5014]  # CR_ERR_NET_READ, CR_ERR_NET_WRITE
+    since: "10.6.9"
+    notes: ["The same codes from 10.6.9 on (10.6.8 and older 10.6 releases bundle a libmariadb without them). Later series (10.7 - 10.9) were checked only at their newest release."]
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: deadlock
     class: deadlock

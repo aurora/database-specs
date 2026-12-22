@@ -219,7 +219,7 @@ examples:
     notes: ["KEY is reserved: it needs backquotes."]
   - sql: CREATE TABLE t_ct (a BIT(1) DEFAULT b'1', b VARBINARY(4) DEFAULT 0x01, id BINARY(16) PRIMARY KEY, c TIMESTAMP NULL DEFAULT LOCALTIMESTAMP, n NATIONAL VARCHAR(10)) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
     expect: valid
-    engines: { mysql: {}, mariadb: {} }
+    engines: { mysql: {}, mariadb: { until: "10.6" } }
     notes: ["SHOW CREATE TABLE prints BIT defaults as b'1' and KEY_BLOCK_SIZE as a table option."]
   - sql: CREATE TABLE t_ct (a INT, CONSTRAINT ck_ct CHECK (a > 0) NOT ENFORCED, b INT CHECK (b > 0) ENFORCED)
     expect: valid
@@ -739,3 +739,10 @@ examples:
   - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED CHARACTER SET utf8mb4)
     expect: invalid
     engines: { mariadb: { since: "10.4", until: "10.4.7" } }
+  - sql: CREATE TABLE t_ct (a BIT(1) DEFAULT b'1', b VARBINARY(4) DEFAULT 0x01, id BINARY(16) PRIMARY KEY, c TIMESTAMP NULL DEFAULT LOCALTIMESTAMP, n NATIONAL VARCHAR(10)) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
+    expect: valid
+    engines: { mariadb: { since: "10.6.7" } }
+  - sql: CREATE TABLE t_ct (a BIT(1) DEFAULT b'1', b VARBINARY(4) DEFAULT 0x01, id BINARY(16) PRIMARY KEY, c TIMESTAMP NULL DEFAULT LOCALTIMESTAMP, n NATIONAL VARCHAR(10)) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
+    expect: semantic-error
+    engines: { mariadb: { since: "10.6", until: "10.6.6" } }
+    notes: ["innodb_read_only_compressed is ON by default in 10.6 before 10.6.6: InnoDB refuses to write ROW_FORMAT=COMPRESSED tables (error 4047). Observed 10.6.5 refusing and 10.6.7 accepting; there is no 10.6.6 image."]

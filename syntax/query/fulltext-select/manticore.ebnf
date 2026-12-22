@@ -111,10 +111,11 @@ facet_order_clause ::= 'ORDER' 'BY' ( order_list | value_expr )
 
 limit_clause ::= 'LIMIT' integer ( ( ',' | 'OFFSET' ) integer )?
 
-option_clause ::= 'OPTION' option ( ',' option )*
-/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000 */
-option ::= identifier '=' ( '(' named_value ( ',' named_value )* ')' | identifier ( '(' string_literal ')' )? | literal )
-named_value ::= identifier '=' literal
+option_clause ::= 'OPTION' ( '(' table_name ')' )? option ( ',' option )*
+/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000; the value forms
+   are those of query.search-extensions (no negative or float option values) */
+option ::= identifier '=' ( '(' named_value ( ',' named_value )* ')' | identifier ( '(' string_literal ')' )? | integer | string_literal )
+named_value ::= identifier '=' ( string_literal | '-'? number )
 
 /* each FACET returns an extra result set: the facet values with count(*) */
 facet_clause ::= 'FACET' facet_item ( ',' facet_item )*

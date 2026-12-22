@@ -64,17 +64,17 @@ grammars:
       - "No locking clauses and no SELECT INTO; INDEXED BY / NOT INDEXED control index use; table-valued functions (json_each(...)) in FROM."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_select.html" }]
   manticore:
-    file: ../../query/fulltext-select/manticore.ebnf
-    start: select
+    file: ../../query/search-extensions/manticore.ebnf
+    start: select_statement
     notes:
-      - "The grammar of query.fulltext-select (see its notes): LIMIT [offset,] count or LIMIT count OFFSET offset (literals only; 20 rows without LIMIT), at most one JOIN, no set operations, no locking."
+      - "The grammar of query.search-extensions, whose basic part is query.fulltext-select (see the notes of both): LIMIT [offset,] count or LIMIT count OFFSET offset (literals only; 20 rows without LIMIT), at most one JOIN, no set operations, no locking; KNN search, the re-sorting sub-select and table functions."
     sources: [{ evidence: tested }]
   sphinx:
-    file: ../../query/fulltext-select/sphinx.ebnf
-    start: select
+    file: ../../query/search-extensions/sphinx.ebnf
+    start: statement
     since: "2.2"
     notes:
-      - "The grammar of query.fulltext-select: no JOIN, no set operations, no locking, LIMIT [offset,] count."
+      - "The grammar of query.search-extensions (basic part: query.fulltext-select): no JOIN, no set operations, no locking, LIMIT [offset,] count; index hints, the re-sorting sub-select and table functions."
     sources: [{ evidence: tested }]
 
 setup:

@@ -3,10 +3,13 @@
    COUNT(DISTINCT ...), the re-sorting sub-select, table functions (REMOVE_REPEATS) and SHOW SCROLL. The rest of the
    SELECT is the curated subset of query.fulltext-select, repeated here so the grammar stands alone.
    Built-ins: identifier, word, string_literal, integer, number.
-   Optimizer hints are a hint comment after the statement (SecondaryIndex(col) between the hint comment markers): the
-   server reads it as a token, this tokenizer as a comment - see the notes. */
+   Optimizer hints are a hint comment as the last clause before FACET (SecondaryIndex(col) between the hint comment
+   markers): the server reads it as a token, this tokenizer as a comment - see the notes. dml.select uses
+   select_statement of this file. */
 
-statement ::= select | outer_select | table_function | show_scroll
+statement ::= select_statement | show_scroll
+
+select_statement ::= select | outer_select | table_function
 
 select ::= 'SELECT' select_item ( ',' select_item )*
            'FROM' from_target /* @since 28.4 */ table_alias? /* @since 27.1 */ join_clause?
@@ -42,7 +45,7 @@ arith_operand ::= '(' select_expr ')' | expr_call | value_expr
 arith_operator ::= '+' | '-' | '*' | '/' | '%' | '&' | '|' | 'DIV' | 'MOD'
 
 /* function call with expression arguments (select list only) */
-expr_call ::= word '(' ( '*' | select_expr ( ',' select_expr )* )? ')'
+expr_call ::= ( word | 'COUNT' | 'RAND' ) '(' ( '*' | select_expr ( ',' select_expr )* )? ')'
 
 /* MATCH() items belong to the top-level AND chain only (not in OR, not under NOT; parentheses
    only around a single MATCH). Several MATCH items need a JOIN: one per table, named by the
@@ -54,17 +57,22 @@ where_clause ::= 'WHERE' ( condition_term 'AND' )? match_group ( 'AND' condition
 
 match_group ::= match_item ( 'AND' match_item )*
 
-match_item ::= ( match_call | '(' match_call ')' ) ( 'AS' identifier )?
+/* KNN() and HYBRID_MATCH() stand where MATCH() stands, but not in parentheses */
+match_item ::= ( match_call | '(' match_call ')' ) ( 'AS' identifier )? | knn_call | hybrid_call
 
-match_call ::= 'MATCH' '(' string_literal ( ',' identifier )? ')' | knn_call | hybrid_call
+match_call ::= 'MATCH' '(' string_literal ( ',' identifier )? ')'
 
-/* KNN(column, k, (vector)), KNN(column, (vector)) (k from the column's default), knn(column, k, id) (documents similar
-   to the document with that id, which is left out; a Buddy rewrite that needs the lower-case spelling), and a string instead of the vector, which needs a column with
-   auto-embeddings ('embeddings are not loaded' otherwise). Options: {ef = 100, rescore = 1, oversampling = 2.0, ...} */
-knn_call ::= 'KNN' '(' identifier ',' ( integer ',' )? ( '(' number ( ',' number )* ')' | string_literal | integer ) ( ',' named_options )? ')'
+/* KNN(column, k, (vector)) and KNN(column, (vector)) (k is a deprecated candidate count; LIMIT limits the result),
+   knn(column, k, id) (documents similar to the document with that id, which is left out; a Buddy rewrite that needs
+   the lower-case spelling), and a string instead of the vector, which needs a column with auto-embeddings
+   ('embeddings are not loaded' otherwise). Options: {ef = 100, rescore = 1, oversampling = 2.0, ...} */
+knn_call ::= 'KNN' '(' identifier ',' ( integer ',' ( vector | string_literal | integer ) | vector | string_literal )
+             ( ',' named_options )? ')'
 
-/* full-text and vector search fused (fusion_method / fusion_weights / rank_constant options); needs a column with
-   auto-embeddings (a server error otherwise) */
+vector ::= '(' '-'? number ( ',' '-'? number )* ')'
+
+/* full-text and vector search fused; needs a column with auto-embeddings (a server error otherwise). The map takes
+   KNN options; the fusion is set in the OPTION clause (fusion_method, fusion_weights, rank_constant, window_size) */
 hybrid_call ::= 'HYBRID_MATCH' '(' string_literal ( ',' identifier )? ( ',' named_options )? ')'
 
 named_options ::= '{' named_value ( ',' named_value )* '}'
@@ -101,8 +109,8 @@ column_ref ::= identifier ( '.' identifier | '[' ( string_literal | arith_expr )
 
 sysvar ::= '@' '@' identifier ( '.' identifier )*
 
-/* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... */
-function_call ::= word '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
+/* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... (COUNT / RAND are keywords of this grammar, see order_clause) */
+function_call ::= ( word | 'COUNT' | 'RAND' ) '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
 
 literal ::= string_literal | '-'? number
 
@@ -126,25 +134,29 @@ facet_order_clause ::= 'ORDER' 'BY' ( order_list | value_expr )
 
 limit_clause ::= 'LIMIT' integer ( ( ',' | 'OFFSET' ) integer )?
 
-option_clause ::= 'OPTION' option ( ',' option )*
+/* OPTION(table) sets the options of one table of a JOIN (an unknown table is a server error) */
+option_clause ::= 'OPTION' ( '(' table_name ')' )? option ( ',' option )*
 
 /* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000,
    comment = 'x', scroll = '<token from SHOW SCROLL>', fuzzy = 1, layouts = 'us,ru'. The value is an integer, a word,
-   a word with a string argument, a string or a list of name = value; no negative numbers (syntax error). An unknown
+   a word with a string argument, a string or a list of name = value; a negative number is a syntax error as an option
+   value, not inside a list. An unknown
    name is an error ('unknown option'); the value type is not always checked */
 option ::= identifier '=' ( '(' named_value ( ',' named_value )* ')' | identifier ( '(' string_literal ')' )? | integer | string_literal )
 
-named_value ::= identifier '=' ( string_literal | number )
+named_value ::= identifier '=' ( string_literal | '-'? number )
 
 /* re-sorting sub-select: the inner SELECT selects and limits, the outer one re-sorts (ORDER BY is required) and may
-   cut again; no alias, WHERE, GROUP BY or OPTION outside */
-outer_select ::= 'SELECT' select_item ( ',' select_item )* 'FROM' '(' select ')' 'ORDER' 'BY' order_list limit_clause?
+   cut again and add facets; the outer select list is a single * ('outer select list must be a single star'), no
+   alias, WHERE, GROUP BY or OPTION outside */
+outer_select ::= 'SELECT' '*' 'FROM' '(' select ')' 'ORDER' 'BY' order_list limit_clause? facet_clause*
 
 /* REMOVE_REPEATS((SELECT ...), column, offset, limit): drops rows whose column repeats the previous row's value */
-table_function ::= 'SELECT' identifier '(' '(' select ')' ( ',' ( identifier | integer ) )* ')'
+table_function ::= 'SELECT' identifier '(' '(' ( select | outer_select ) ')' ( ',' ( identifier | integer ) )* ')'
 
-/* the token for the next page of the session's last SELECT with ORDER BY ... LIMIT (pass it as OPTION scroll) */
-show_scroll ::= 'SHOW' 'SCROLL'
+/* the token for the next page of the session's last SELECT with ORDER BY ... id ... LIMIT (pass it as OPTION scroll);
+   the server also parses an OPTION clause here */
+show_scroll ::= 'SHOW' 'SCROLL' option_clause?
 
 /* each FACET returns an extra result set: the facet values with count(*) */
 facet_clause ::= 'FACET' facet_item ( ',' facet_item )*

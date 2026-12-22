@@ -6,7 +6,7 @@ prefix: { parenthesis: false, with: false }
 notes:
   - "Transactions cover INSERT, REPLACE and DELETE on one real-time table: a statement on another table inside the transaction fails; other statements run outside them."
 syntax_parts:
-  - { id: query.fulltext-select, reason: "The grammar of SELECT (dml.select uses the same file)." }
+  - { id: query.fulltext-select, reason: "The basic part of the SELECT grammar (dml.select uses the superset of query.search-extensions)." }
   - { id: fulltext.manticore-query, reason: "The query language inside MATCH()." }
   - { id: query.search-extensions, reason: "The search extensions of SELECT (KNN / HYBRID_MATCH, OPTION, ORDER BY RAND(), sub-selects, table functions; classified as dml.select (SHOW SCROLL: admin.show))." }
 rules:

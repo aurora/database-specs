@@ -1,0 +1,234 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: query.search-extensions
+title: Search extensions of SELECT (Manticore / Sphinx)
+description: >
+  The parts of a Manticore / Sphinx SELECT that have no SQL counterpart: KNN vector search and HYBRID_MATCH next to
+  MATCH(), the OPTION clause (rankers and ranking expressions, field weights, limits, fuzzy search, scroll paging),
+  ORDER BY RAND(), index hints, the re-sorting sub-select, table functions and SHOW SCROLL. The basic SELECT (MATCH(),
+  grouping, FACET) is query.fulltext-select; both grammars repeat the shared part. The query language inside MATCH()
+  is fulltext.manticore-query.
+
+grammars:
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "25"
+    notes:
+      - "KNN(col, k, (v1, v2, ...)) finds the nearest documents of a float_vector column; KNN_DIST() in the select list is the distance and the default order. KNN(col, (vector)) omits k, knn(col, k, id) searches the neighbours of a stored document (which is left out of the result; a Buddy rewrite that only recognizes the lower-case spelling knn( - KNN(col, k, id) is a syntax error of the daemon, observed 25.0.0 to 32.1.3), and a string instead of the vector needs a column with auto-embeddings ('Embeddings generation string specified, but embeddings are not loaded' otherwise). k is a candidate count, not a LIMIT: observed results with more than k rows (32.1.3). Options {ef = n, rescore = 1, oversampling = x, ...} tune the HNSW search."
+      - "KNN() and HYBRID_MATCH() stand where MATCH() stands (the top-level AND chain) and combine with MATCH() and attribute filters. HYBRID_MATCH('text' [, col] [, {options}]) fuses full-text and vector search and needs a column with auto-embeddings (a server error otherwise; the fusion is set by OPTION fusion_method = 'rrf', fusion_weights, rank_constant, window_size)."
+      - "OPTION name = value: an integer, a word (ranker = bm25), a word with a string (ranker = expr('sum(lcs) * 1000 + bm25')), a string (comment = 'x') or a list (field_weights = (title = 10)). Negative numbers are a syntax error, an unknown name 'unknown option ...', an unknown ranker 'unknown ranker ...'; other value types are not always checked (max_matches = 'x' is accepted, max_matches = 0 is an error)."
+      - "Common options: ranker (proximity_bm25 default, bm25, none, wordcount, proximity, matchany, fieldmask, sph04, expr('...'), export('...')), field_weights, max_matches (default 1000: the result never has more rows), cutoff, max_query_time (ms), comment (shows in SHOW QUERIES / logs), rand_seed, threads, low_priority, boolean_simplify, idf, accurate_aggregation, distinct_precision_threshold, expand_keywords, sort_method. PACKEDFACTORS() in the select list returns the ranking factors (needs an expr / export ranker)."
+      - "Fuzzy search (OPTION fuzzy = 1 [, distance = n] [, layouts = 'us,ru'] [, preserve = 1]) is a Buddy feature: it needs a table with min_infix_len ('Fuzzy search requires min_infix_len to be set') and at least two layouts when layouts is given."
+      - "Scroll paging: after SELECT ... ORDER BY ... LIMIT n, SHOW SCROLL returns a token (base64 JSON of the sort keys and the last values); the next page is the same SELECT with OPTION scroll = 'token'. A malformed token is an error ('unable to decode BASE64'); SHOW SCROLL after a SELECT without ORDER BY returns no row."
+      - "ORDER BY RAND() and ORDER BY COUNT(DISTINCT col) ASC / DESC are special forms; RAND() needs no direction, unlike other single sort items."
+      - "Sub-select: SELECT ... FROM (SELECT ... [ORDER BY ...] LIMIT n) ORDER BY ... [LIMIT ...] re-sorts the inner result; the outer ORDER BY is required, and alias, WHERE and OPTION outside are syntax errors."
+      - "REMOVE_REPEATS((SELECT ...), col, offset, limit) drops rows whose col equals the previous row's (all four arguments required)."
+      - "Optimizer hints go into a comment after the statement: ... WHERE n > 1 /*+ SecondaryIndex(n) */ (also ColumnarScan, DocidIndex, NO_ variants). The hint comment is a token of the server's lexer: before the select list it is a syntax error ('unexpected HINT_OPEN'). This spec's tokenizer treats it as a comment, so the grammar cannot tell the positions apart."
+    sources:
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/KNN" }
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/Options" }
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/Pagination" }
+  sphinx:
+    file: sphinx.ebnf
+    start: statement
+    since: "2.2"
+    notes:
+      - "OPTION as in Manticore (integer, word, word with a string, string, list); unknown names are errors. The rankers differ: 2.2 has proximity_bm25 (default), bm25, matchany, ...; 3.x replaced the BM25 rankers by BM15 ones (ranker = bm25 / proximity_bm25 / matchany: 'unknown ranker', ranker = bm15 / proximity_bm15 work, bm25 is an unknown column in expr()) and has no export()."
+      - "Index hints since 3: USE / FORCE / IGNORE INDEX (attr, ...) right after FROM (2.2: syntax error; after WHERE: syntax error)."
+      - "Table functions: REMOVE_REPEATS takes (result set, column, offset, limit) on 2.2 and (result set, column) with LIMIT after the call on 3.x. PESSIMIZE_RANK((SELECT ...), key, rank, coefficient, fraction) since 3 (fraction in (0, 1])."
+      - "Sub-select as in Manticore: the outer ORDER BY is required. FACTORS() / PACKEDFACTORS() return the ranking factors (3.x as JSON). A hint comment after the statement is accepted as a comment."
+    sources:
+      - { evidence: tested, url: "https://sphinxsearch.com/docs/sphinx3.html" }
+
+not_applicable:
+  mysql: "No search options, vector search or table functions in SELECT; MATCH ... AGAINST is query.fulltext-select."
+  mariadb: "As MySQL; vector search (VEC_DISTANCE) is ordinary function syntax."
+  postgresql: "Search features are operators and functions (tsquery, pgvector), ordinary expression syntax."
+  sqlserver: "Full-text predicates (CONTAINS, FREETEXT) are ordinary expression syntax."
+  sqlite: "FTS5 / vector extensions use table-valued functions and MATCH operators, ordinary SELECT syntax."
+
+setup:
+  manticore:
+    - "CREATE TABLE se_v (title TEXT, n INT, v float_vector knn_type='hnsw' knn_dims='2' hnsw_similarity='l2')"
+    - "INSERT INTO se_v (id, title, n, v) VALUES (1, 'red apple', 1, (0.1, 0.2)), (2, 'green apple', 2, (0.9, 0.8)), (3, 'blue sky', 3, (0.5, 0.5))"
+    - "CREATE TABLE se_f (title TEXT, n INT) min_infix_len='2'"
+    - "INSERT INTO se_f (id, title, n) VALUES (1, 'red apple', 1), (2, 'green apple', 2), (3, 'blue sky', 3)"
+  sphinx:
+    - "TRUNCATE RTINDEX probe_rt"
+    - "INSERT INTO probe_rt (id, title, body, n) VALUES (1, 'red apple', 'x', 1), (2, 'green apple', 'y', 2), (3, 'blue apple', 'z', 2)"
+cleanup:
+  manticore: ["DROP TABLE IF EXISTS se_v", "DROP TABLE IF EXISTS se_f"]
+  sphinx: ["TRUNCATE RTINDEX probe_rt"]
+
+examples:
+  # --- Manticore: KNN / HYBRID_MATCH -----------------------------------------------------------------------------
+  - sql: "SELECT id, KNN_DIST() AS d FROM se_v WHERE KNN(v, 2, (0.1, 0.2))"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE KNN(v, (0.1, 0.2))"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE KNN(v, 2, (0.1, 0.2), {ef = 100, rescore = 1, oversampling = 2.0})"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id, knn_dist() FROM se_v WHERE knn(v, 2, 1)"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE KNN(v, 2, 1)"
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["The document-id form is rewritten by Buddy, whose pattern only matches lower-case knn(; the daemon itself reports a syntax error."]
+  - sql: "SELECT id FROM se_v WHERE KNN(v, 2, (0.1, 0.2)) AND n > 1"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE MATCH('apple') AND KNN(v, 2, (0.1, 0.2))"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE KNN(v, 2, 'apple')"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE HYBRID_MATCH('apple', v)"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE KNN(v)"
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE KNN(v, 2, 0.1, 0.2)"
+    expect: invalid
+    engines: { manticore: {} }
+
+  # --- Manticore: OPTION ------------------------------------------------------------------------------------------
+  - sql: "SELECT id, WEIGHT() FROM se_v WHERE MATCH('apple') OPTION ranker = bm25, field_weights = (title = 10), max_matches = 100"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE MATCH('apple') OPTION ranker = expr('sum(lcs) * 1000 + bm25')"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id, PACKEDFACTORS() FROM se_v WHERE MATCH('apple') OPTION ranker = export('1')"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE MATCH('apple') OPTION comment = 'page 1', max_query_time = 1000, cutoff = 10"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v OPTION boolean_simplify = 1, low_priority = 1, threads = 2"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v OPTION no_such_option = 1"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE MATCH('apple') OPTION ranker = no_such_ranker"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v OPTION max_matches = 0"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v OPTION max_matches = -1"
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE n > 1 OPTION"
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_f WHERE MATCH('aple') OPTION fuzzy = 1, distance = 1, layouts = 'us,ru'"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE MATCH('aple') OPTION fuzzy = 1"
+    expect: semantic-error
+    engines: { manticore: {} }
+
+  # --- Manticore: scroll, ORDER BY RAND(), sub-select, table function ------------------------------------------
+  - sql: SHOW SCROLL
+    expect: valid
+    engines: { manticore: {} }
+    setup: { manticore: ["SELECT id FROM se_f ORDER BY id ASC LIMIT 2"] }
+  - sql: "SELECT id FROM se_f ORDER BY id ASC LIMIT 2 OPTION scroll = 'eyJvcmRlcl9ieV9zdHIiOiJpZCBBU0MiLCJvcmRlcl9ieSI6W3siYXR0ciI6ImlkIiwiZGVzYyI6ZmFsc2UsInZhbHVlIjoyLCJ0eXBlIjoiaW50In1dfQ=='"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_f ORDER BY id ASC LIMIT 2 OPTION scroll = 'x'"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v ORDER BY RAND() LIMIT 2 OPTION rand_seed = 7"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM se_v ORDER BY n DESC LIMIT 2) ORDER BY n ASC"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM se_v WHERE MATCH('apple') LIMIT 5) ORDER BY n DESC LIMIT 1"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM se_v LIMIT 5)"
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM se_v LIMIT 5) AS s ORDER BY n ASC"
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM se_v LIMIT 5) WHERE n > 1 ORDER BY n ASC"
+    expect: invalid
+    engines: { manticore: {} }
+  - sql: "SELECT REMOVE_REPEATS((SELECT * FROM se_v ORDER BY n ASC), n, 0, 10)"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: "SELECT REMOVE_REPEATS((SELECT * FROM se_v ORDER BY n ASC), n)"
+    expect: semantic-error
+    engines: { manticore: {} }
+  - sql: "SELECT id FROM se_v WHERE n > 1 /*+ SecondaryIndex(n) */"
+    expect: valid
+    engines: { manticore: {} }
+
+  # --- Sphinx ------------------------------------------------------------------------------------------------------
+  - sql: "SELECT id FROM probe_rt WHERE MATCH('apple') OPTION field_weights = (title = 10), max_matches = 100, comment = 'x'"
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: "SELECT id FROM probe_rt WHERE MATCH('apple') OPTION ranker = bm25"
+    expect: valid
+    engines: { sphinx: { until: "3" } }
+  - sql: "SELECT id FROM probe_rt WHERE MATCH('apple') OPTION ranker = bm25"
+    expect: semantic-error
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT id FROM probe_rt WHERE MATCH('apple') OPTION ranker = bm15"
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT id FROM probe_rt WHERE MATCH('apple') OPTION ranker = sph04"
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: "SELECT id, PACKEDFACTORS() FROM probe_rt WHERE MATCH('apple') OPTION ranker = expr('1')"
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: "SELECT id FROM probe_rt OPTION no_such_option = 1"
+    expect: semantic-error
+    engines: { sphinx: {} }
+  - sql: "SELECT id FROM probe_rt WHERE MATCH('apple') ORDER BY RAND() LIMIT 2"
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: "SELECT id FROM probe_rt USE INDEX (n) WHERE n = 2"
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT id FROM probe_rt IGNORE INDEX (n, id) WHERE n = 2"
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT id FROM probe_rt USE INDEX (n) WHERE n = 2"
+    expect: invalid
+    engines: { sphinx: { until: "3" } }
+  - sql: "SELECT id FROM probe_rt WHERE n = 2 USE INDEX (n)"
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM probe_rt WHERE MATCH('apple') ORDER BY n DESC LIMIT 2) ORDER BY n ASC"
+    expect: valid
+    engines: { sphinx: {} }
+  - sql: "SELECT * FROM (SELECT id, n FROM probe_rt LIMIT 5)"
+    expect: invalid
+    engines: { sphinx: {} }
+  - sql: "SELECT REMOVE_REPEATS((SELECT * FROM probe_rt ORDER BY n ASC), n, 0, 10)"
+    expect: valid
+    engines: { sphinx: { until: "3" } }
+  - sql: "SELECT REMOVE_REPEATS((SELECT id, n FROM probe_rt WHERE MATCH('apple') ORDER BY id ASC), n) LIMIT 1"
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT REMOVE_REPEATS((SELECT * FROM probe_rt ORDER BY n ASC), n, 0, 10)"
+    expect: semantic-error
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT PESSIMIZE_RANK((SELECT id, n, WEIGHT() AS w FROM probe_rt WHERE MATCH('apple')), n, w, 0.5, 0.5)"
+    expect: valid
+    engines: { sphinx: { since: "3" } }
+  - sql: "SELECT id FROM probe_rt WHERE n = 2 /*+ SecondaryIndex(n) */"
+    expect: valid
+    engines: { sphinx: {} }

@@ -17,11 +17,6 @@ items:
     notes:
       - "dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword). Known loose acceptances: SQL Server SELECT TOP 1 DISTINCT a, SQLite SELECT DISTINCT ALL a and main.t1.*, PostgreSQL SELECT 1 year (no bare keyword alias), GROUP BY DISTINCT in PostgreSQL 13; a non-reserved clause keyword is a name only as the first token of an expression."
       - "libdbspec step 4: a statement whose grammar uses expression / tokens can only be 'partial' in syntax.grammar-coverage, so the syntax check and completion level 2 stay silent inside its clauses until this exists. Function calls in it should carry the function-reference role (syntax.identifier-roles) and take their names from the function catalogue (README 'Functions')."
-  - id: query.search-extensions
-    kind: syntax
-    title: Manticore / Sphinx search extensions in SELECT (OPTION settings, rankers and ranking factors, KNN / hybrid / fuzzy search, sub-selects and table functions, scroll paging, hint comments)
-    priority: medium
-    engines: [manticore, sphinx]
   - id: dml.load-data
     kind: syntax
     title: Bulk import / export statements (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT)

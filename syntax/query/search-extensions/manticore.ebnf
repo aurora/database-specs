@@ -1,0 +1,160 @@
+/* Manticore - search extensions of SELECT (25.0 - 32.x): KNN vector search and HYBRID_MATCH next to MATCH(), the
+   OPTION clause with its value forms (rankers, field weights, fuzzy search, scroll tokens), ORDER BY RAND() and
+   COUNT(DISTINCT ...), the re-sorting sub-select, table functions (REMOVE_REPEATS) and SHOW SCROLL. The rest of the
+   SELECT is the curated subset of query.fulltext-select, repeated here so the grammar stands alone.
+   Built-ins: identifier, word, string_literal, integer, number.
+   Optimizer hints are a hint comment after the statement (SecondaryIndex(col) between the hint comment markers): the
+   server reads it as a token, this tokenizer as a comment - see the notes. */
+
+statement ::= select | outer_select | table_function | show_scroll
+
+select ::= 'SELECT' select_item ( ',' select_item )*
+           'FROM' from_target /* @since 28.4 */ table_alias? /* @since 27.1 */ join_clause?
+           where_clause?
+           group_clause?
+           order_clause?
+           limit_clause?
+           option_clause?
+           facet_clause*
+         | 'SELECT' select_item ( ',' select_item )* limit_clause?
+
+/* @@system.sessions / @@system.threads: built-in system tables (connections incl. idle ones,
+   worker threads). @@system.tables crashes 32.1.3 - see engine notes. */
+from_target ::= table_name ( ',' table_name )* | sysvar
+
+/* cluster:table addresses a table of a replication cluster */
+table_name ::= ( identifier ':' )? identifier
+
+/* an alias for the FROM table works only as a column prefix in the select list:
+   WHERE a.v, ORDER BY a.v and JOIN ON a.id fail, a JOIN table takes no alias */
+table_alias ::= 'AS'? identifier
+
+select_item ::= '*' | identifier '.' '*' | select_expr ( 'AS'? identifier )?
+
+/* select-list expressions: arithmetic, bitwise, comparisons and AND / OR / NOT (v > 1 AS c,
+   IF(v > 1 AND v < 3, 1, 0)). In the select list (and its function arguments, subscripts) only -
+   WHERE takes plain comparisons ('WHERE v + 1 > 5' is a syntax error) */
+select_expr ::= bool_term ( 'OR' bool_term )*
+bool_term ::= bool_factor ( 'AND' bool_factor )*
+bool_factor ::= 'NOT'? arith_expr ( comparison_operator arith_expr )?
+arith_expr ::= '-'? arith_operand ( arith_operator '-'? arith_operand )*
+arith_operand ::= '(' select_expr ')' | expr_call | value_expr
+arith_operator ::= '+' | '-' | '*' | '/' | '%' | '&' | '|' | 'DIV' | 'MOD'
+
+/* function call with expression arguments (select list only) */
+expr_call ::= word '(' ( '*' | select_expr ( ',' select_expr )* )? ')'
+
+/* MATCH() items belong to the top-level AND chain only (not in OR, not under NOT; parentheses
+   only around a single MATCH). Several MATCH items need a JOIN: one per table, named by the
+   second argument; two for the same table are a semantic error ('too many MATCH() clauses').
+   The condition after the last MATCH item may contain OR - it binds as a whole:
+   MATCH('a') AND x = 1 OR y = 2 means MATCH('a') AND (x = 1 OR y = 2), not SQL precedence. */
+where_clause ::= 'WHERE' ( condition_term 'AND' )? match_group ( 'AND' condition_term 'AND' match_group )? ( 'AND' condition )?
+               | 'WHERE' condition
+
+match_group ::= match_item ( 'AND' match_item )*
+
+match_item ::= ( match_call | '(' match_call ')' ) ( 'AS' identifier )?
+
+match_call ::= 'MATCH' '(' string_literal ( ',' identifier )? ')' | knn_call | hybrid_call
+
+/* KNN(column, k, (vector)), KNN(column, (vector)) (k from the column's default), knn(column, k, id) (documents similar
+   to the document with that id, which is left out; a Buddy rewrite that needs the lower-case spelling), and a string instead of the vector, which needs a column with
+   auto-embeddings ('embeddings are not loaded' otherwise). Options: {ef = 100, rescore = 1, oversampling = 2.0, ...} */
+knn_call ::= 'KNN' '(' identifier ',' ( integer ',' )? ( '(' number ( ',' number )* ')' | string_literal | integer ) ( ',' named_options )? ')'
+
+/* full-text and vector search fused (fusion_method / fusion_weights / rank_constant options); needs a column with
+   auto-embeddings (a server error otherwise) */
+hybrid_call ::= 'HYBRID_MATCH' '(' string_literal ( ',' identifier )? ( ',' named_options )? ')'
+
+named_options ::= '{' named_value ( ',' named_value )* '}'
+
+/* one JOIN at most; without INNER / LEFT it is an inner join */
+join_clause ::= ( 'INNER' | 'LEFT' )? 'JOIN' identifier 'ON' join_condition ( 'AND' join_condition )*
+
+join_condition ::= join_operand '=' join_operand
+
+/* casts like int(t.json.key) / string(...) work on JSON attributes only */
+join_operand ::= column_ref | identifier '(' column_ref ')'
+
+condition ::= condition_term ( 'OR' condition_term )*
+condition_term ::= condition_factor ( 'AND' condition_factor )*
+condition_factor ::= 'NOT'? ( '(' condition ')' | predicate )
+
+predicate ::= value_expr ( comparison_operator value_expr
+                         | 'NOT'? 'IN' '(' literal ( ',' literal )* ')'
+                         | 'NOT'? 'IN' '@' identifier
+                         | 'NOT'? ( 'ANY' | 'ALL' ) '(' string_literal ( ',' string_literal )* ')'
+                         | 'NOT'? 'BETWEEN' literal 'AND' literal
+                         | 'IS' 'NOT'? 'NULL' )
+            | function_call
+
+comparison_operator ::= '=' | '!=' | '<>' | '<' | '<=' | '>' | '>='
+
+value_expr ::= function_call | column_ref | literal | sysvar | 'FACET' '(' ')' | mva_aggr
+
+/* ANY(mva) = 2, ALL(mva) > 1 */
+mva_aggr ::= ( 'ANY' | 'ALL' ) '(' column_ref ')'
+
+/* table.column, json.path.keys and json['key'] / json[0] */
+column_ref ::= identifier ( '.' identifier | '[' ( string_literal | arith_expr ) ']' )*
+
+sysvar ::= '@' '@' identifier ( '.' identifier )*
+
+/* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... */
+function_call ::= word '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
+
+literal ::= string_literal | '-'? number
+
+/* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows.
+   HAVING takes a single predicate (no AND / OR). */
+/* GROUP BY takes columns, JSON paths (meta.a.b; missing keys form a NULL group) and MVAs */
+group_clause ::= 'GROUP' integer? 'BY' column_ref ( ',' column_ref )*
+                 ( 'WITHIN' 'GROUP' 'ORDER' 'BY' order_list )?
+                 ( 'HAVING' predicate )?
+
+/* RAND() (seed: OPTION rand_seed) and COUNT(DISTINCT col) are special items of the server grammar */
+order_clause ::= 'ORDER' 'BY' ( order_list | 'RAND' '(' ')' | 'COUNT' '(' 'DISTINCT' identifier ')' ( 'ASC' | 'DESC' ) )
+
+/* the server parses the sort list as name / direction pairs: every item needs ASC or DESC
+   ('no sort order defined', 'invalid sorting order'), except the last of two or more */
+order_list ::= order_item ( ',' order_item )* ( ',' value_expr )?
+order_item ::= value_expr ( 'ASC' | 'DESC' )
+
+/* a FACET may also sort by a single item without direction */
+facet_order_clause ::= 'ORDER' 'BY' ( order_list | value_expr )
+
+limit_clause ::= 'LIMIT' integer ( ( ',' | 'OFFSET' ) integer )?
+
+option_clause ::= 'OPTION' option ( ',' option )*
+
+/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000,
+   comment = 'x', scroll = '<token from SHOW SCROLL>', fuzzy = 1, layouts = 'us,ru'. The value is an integer, a word,
+   a word with a string argument, a string or a list of name = value; no negative numbers (syntax error). An unknown
+   name is an error ('unknown option'); the value type is not always checked */
+option ::= identifier '=' ( '(' named_value ( ',' named_value )* ')' | identifier ( '(' string_literal ')' )? | integer | string_literal )
+
+named_value ::= identifier '=' ( string_literal | number )
+
+/* re-sorting sub-select: the inner SELECT selects and limits, the outer one re-sorts (ORDER BY is required) and may
+   cut again; no alias, WHERE, GROUP BY or OPTION outside */
+outer_select ::= 'SELECT' select_item ( ',' select_item )* 'FROM' '(' select ')' 'ORDER' 'BY' order_list limit_clause?
+
+/* REMOVE_REPEATS((SELECT ...), column, offset, limit): drops rows whose column repeats the previous row's value */
+table_function ::= 'SELECT' identifier '(' '(' select ')' ( ',' ( identifier | integer ) )* ')'
+
+/* the token for the next page of the session's last SELECT with ORDER BY ... LIMIT (pass it as OPTION scroll) */
+show_scroll ::= 'SHOW' 'SCROLL'
+
+/* each FACET returns an extra result set: the facet values with count(*) */
+facet_clause ::= 'FACET' facet_item ( ',' facet_item )*
+                 ( 'BY' facet_item ( ',' facet_item )* )?
+                 /* @since 27.1 */ ( 'ALL' 'FILTERS' | 'EXCLUDE'? 'FILTERS' identifier ( ',' identifier )* )?
+                 /* @since 28.4 */ 'ZEROES'?
+                 /* @since 27.1 */ ( 'MODE' identifier )?
+                 ( 'DISTINCT' identifier? )?
+                 facet_order_clause?
+                 limit_clause?
+
+/* FACET brand, FACET INTERVAL(price, 200, 400) AS range */
+facet_item ::= value_expr ( 'AS' identifier )?

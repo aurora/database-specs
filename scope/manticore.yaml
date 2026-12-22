@@ -89,19 +89,27 @@ rules:
   - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*",
             "sphinxql:knn_item: *", "sphinxql:hybrid_match_item: *", "docs-page:Searching/Options: *", "buddy:Knn",
             "buddy:Fuzzy", "sphinxql:order_clause: *", "docs:SQL commands / SELECT: SUB-SELECTS"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
+  - match: ["docs-page:Searching/KNN: What is an embedding?", "docs-page:Searching/KNN: Configuring a table for KNN search",
+            "docs-page:Searching/KNN: Inserting vector data", "docs-page:Searching/KNN: Auto Embeddings (Recommended)",
+            "docs-page:Searching/KNN: Manual Vector Insertion", "docs-page:Searching/KNN: Multiple vectors per document",
+            "docs-page:Searching/KNN: Chunking strategies", "docs-page:Searching/KNN: Vector quantization"]
+    status: covered
+    specs: ["syntax:ddl.create-table", "types:manticore", "syntax:dml.insert"]
+    reason: "Vector columns, their table settings and inserting vectors; the search itself is query.search-extensions."
   - match: ["docs-page:Searching/KNN: *", "docs-page:Searching/Sorting_and_ranking: *",
             "docs-page:Searching/Joining: Join batching", "docs-page:Searching/Joining: Join caching",
             "docs-page:Searching/Joining: Search options and match weights"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
+    reason: "KNN search, rankers and ranking expressions (the formula inside expr() is a string, not grammar), join options."
   - match: ["docs-page:Searching/Joining: *"]
     status: covered
     specs: ["syntax:query.fulltext-select"]
   - match: ["docs-page:Searching/Spell_correction: Fuzzy Search", "docs-page:Searching/Autocomplete: Alternative autocomplete methods"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
   - match: ["docs-page:Searching/Autocomplete: *", "docs-page:Searching/Spell_correction: *", "docs-page:Searching/Percolate_query: *"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -135,8 +143,9 @@ rules:
     status: planned
     roadmap: query.expressions
   - match: ["docs-page:Searching/Grouping: Grouping accuracy"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
+    reason: "OPTION accurate_aggregation / distinct_precision_threshold / max_matches."
   - match: ["docs-page:Searching/Grouping: *"]
     status: covered
     specs: ["syntax:query.fulltext-select", "capability:query.top-n-per-group"]
@@ -145,8 +154,8 @@ rules:
     status: out-of-scope
     reason: "HTTP JSON API: the client talks SQL over the mysql protocol."
   - match: ["docs-page:Searching/Pagination: Scroll*"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
   - match: ["docs-page:Searching/Pagination: *"]
     status: covered
     specs: ["capability:query.limit-offset", "syntax:query.fulltext-select"]
@@ -299,8 +308,8 @@ rules:
     status: planned
     roadmap: syntax.show-statements
   - match: ["sphinxql:show_what: SCROLL"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
 
   # --- session, variables, transactions ------------------------------------------------------------------------
   - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "docs:SQL commands / Transactions: *",

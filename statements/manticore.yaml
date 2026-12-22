@@ -8,6 +8,7 @@ notes:
 syntax_parts:
   - { id: query.fulltext-select, reason: "The grammar of SELECT (dml.select uses the same file)." }
   - { id: fulltext.manticore-query, reason: "The query language inside MATCH()." }
+  - { id: query.search-extensions, reason: "The search extensions of SELECT (KNN / HYBRID_MATCH, OPTION, ORDER BY RAND(), sub-selects, table functions; classified as dml.select (SHOW SCROLL: admin.show))." }
 rules:
   - id: select
     class: dml.select

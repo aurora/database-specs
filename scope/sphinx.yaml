@@ -51,8 +51,9 @@ rules:
             "docs-page:weighting: *", "docs-page:ranking-*", "docs-page:sphinx3: Nested SELECTs*",
             "docs-page:sphinx3: *table function*", "docs-page:sphinx3: Index hints clause",
             "docs-page:sphinx3: *ranking factor*", "docs-page:sphinx3: Accessing ranking factors"]
-    status: planned
-    roadmap: query.search-extensions
+    status: covered
+    specs: ["syntax:query.search-extensions"]
+    reason: "Sub-selects, table functions, index hints, rankers and ranking factors (FACTORS() / PACKEDFACTORS(); the formula inside expr() is a string, not grammar)."
   - match: ["sphinxexpr:function: *", "docs-page:expressions: *", "docs-page:sphinx3: `*()` function", "docs-page:sphinx3: *functions*",
             "docs-page:sphinx3: Expression types"]
     status: covered

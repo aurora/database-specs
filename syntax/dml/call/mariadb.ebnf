@@ -6,8 +6,13 @@
 statement ::= 'CALL' procedure_name ( '(' ( argument ( ',' argument )* )? ')' )?
 
 /* procedure, db.procedure or package.procedure, db.package.procedure (packages: since 11.4 in the default mode,
-   10.3: sql_mode ORACLE only); the quoted forms of the ORACLE / MSSQL modes ("p", [p]) are not described */
-procedure_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+   10.3: sql_mode ORACLE only); the three-part name parses since 10.3.35, 10.4.25, 10.5.16, 10.6.8 and 10.7.4 (10.2
+   never); the quoted forms of the ORACLE / MSSQL modes ("p", [p]) are not described */
+procedure_name ::= unreserved_identifier ( '.' identifier three_part? )?
+
+three_part ::= /* @since 10.3.35 @until 10.4 */ ( '.' identifier ) | /* @since 10.4.25 @until 10.5 */ ( '.' identifier )
+             | /* @since 10.5.16 @until 10.6 */ ( '.' identifier ) | /* @since 10.6.8 @until 10.7 */ ( '.' identifier )
+             | /* @since 10.7.4 */ ( '.' identifier )
 
 /* no DEFAULT (also not at the start of an expression) */
 argument ::= expr - ( 'DEFAULT' tokens? )

@@ -44,17 +44,23 @@ targets:
   - { id: mariadb-10.3.14, engine: mariadb,    image: docker.io/library/mariadb:10.3.14, tier: extended }
   - { id: mariadb-10.3.17, engine: mariadb,    image: docker.io/library/mariadb:10.3.17, tier: extended }
   - { id: mariadb-10.3.18, engine: mariadb,    image: docker.io/library/mariadb:10.3.18, tier: extended }
+  - { id: mariadb-10.3.35, engine: mariadb,    image: docker.io/library/mariadb:10.3.35, tier: extended }
   - { id: mariadb-10.4,   engine: mariadb,    image: docker.io/library/mariadb:10.4, tier: extended }
   - { id: mariadb-10.4.6,  engine: mariadb,    image: docker.io/library/mariadb:10.4.6, tier: extended }
   - { id: mariadb-10.4.7,  engine: mariadb,    image: docker.io/library/mariadb:10.4.7, tier: extended }
   - { id: mariadb-10.4.8,  engine: mariadb,    image: docker.io/library/mariadb:10.4.8, tier: extended }
+  - { id: mariadb-10.4.25, engine: mariadb,    image: docker.io/library/mariadb:10.4.25, tier: extended }
   - { id: mariadb-10.5,   engine: mariadb,    image: docker.io/library/mariadb:10.5, tier: extended }
   - { id: mariadb-10.5.4,  engine: mariadb,    image: docker.io/library/mariadb:10.5.4, tier: extended }
+  - { id: mariadb-10.5.16, engine: mariadb,    image: docker.io/library/mariadb:10.5.16, tier: extended }
   - { id: mariadb-10.6,   engine: mariadb,    image: docker.io/library/mariadb:10.6 }
   - { id: mariadb-10.6.3,  engine: mariadb,    image: docker.io/library/mariadb:10.6.3, tier: extended }
   - { id: mariadb-10.6.7,  engine: mariadb,    image: docker.io/library/mariadb:10.6.7, tier: extended }
+  - { id: mariadb-10.6.8,  engine: mariadb,    image: docker.io/library/mariadb:10.6.8, tier: extended }
   - { id: mariadb-10.6.17, engine: mariadb,    image: docker.io/library/mariadb:10.6.17, tier: extended }
   - { id: mariadb-10.7,   engine: mariadb,    image: docker.io/library/mariadb:10.7, tier: extended }
+  - { id: mariadb-10.7.3,  engine: mariadb,    image: docker.io/library/mariadb:10.7.3, tier: extended }
+  - { id: mariadb-10.7.4,  engine: mariadb,    image: docker.io/library/mariadb:10.7.4, tier: extended }
   - { id: mariadb-10.11,  engine: mariadb,    image: docker.io/library/mariadb:10.11 }
   - { id: mariadb-10.11.2, engine: mariadb,    image: docker.io/library/mariadb:10.11.2, tier: extended }
   - { id: mariadb-10.11.7, engine: mariadb,    image: docker.io/library/mariadb:10.11.7, tier: extended }

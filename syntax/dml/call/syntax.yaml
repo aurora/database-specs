@@ -439,3 +439,34 @@ examples:
     expect: semantic-error
     engines: { sphinx: {} }
     notes: ["No percolate queries in Sphinx."]
+  - sql: CALL nodb.nopkg.p()
+    expect: semantic-error
+    engines: { mariadb: { since: "10.3.35", until: "10.4" } }
+    notes: ["A three-part name (db.package.procedure) parses since 10.3.35, 10.4.25, 10.5.16, 10.6.8 and 10.7.4 (backported to the May 2022 releases; observed 10.3.34 / 10.4.24 / 10.5.15 / 10.6.7 / 10.7.3 rejecting); 10.2.44 rejects it. Without the package the call is error 1305."]
+  - sql: CALL nodb.nopkg.p()
+    expect: semantic-error
+    engines: { mariadb: { since: "10.4.25", until: "10.5" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: semantic-error
+    engines: { mariadb: { since: "10.5.16", until: "10.6" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: semantic-error
+    engines: { mariadb: { since: "10.6.8", until: "10.7" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: semantic-error
+    engines: { mariadb: { since: "10.7.4" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: invalid
+    engines: { mariadb: { until: "10.3.35" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: invalid
+    engines: { mariadb: { since: "10.4", until: "10.4.25" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: invalid
+    engines: { mariadb: { since: "10.5", until: "10.5.16" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: invalid
+    engines: { mariadb: { since: "10.6", until: "10.6.8" } }
+  - sql: CALL nodb.nopkg.p()
+    expect: invalid
+    engines: { mariadb: { since: "10.7", until: "10.7.4" } }

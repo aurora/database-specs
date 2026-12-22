@@ -27,7 +27,7 @@ script: |
   DROP DATABASE event;
 tokens:
   - ["CREATE", keyword.reserved]
-  - { text: "DATABASE", class: keyword.reserved, by_version: [{ since: "10.6.17", class: keyword.nonreserved }, { since: "10.7", class: keyword.reserved }, { since: "10.11", class: keyword.nonreserved }] }
+  - { text: "DATABASE", class: keyword.reserved, by_version: [{ since: "10.6.17", class: keyword.nonreserved }, { since: "10.7", class: keyword.reserved }, { since: "10.11.7", class: keyword.nonreserved }] }
   - ["IF", keyword.reserved]
   - ["NOT", keyword.reserved]
   - ["EXISTS", keyword.reserved]
@@ -271,6 +271,6 @@ tokens:
   - ["status", keyword.nonreserved]
   - [";", punctuation]
   - ["DROP", keyword.reserved]
-  - { text: "DATABASE", class: keyword.reserved, by_version: [{ since: "10.6.17", class: keyword.nonreserved }, { since: "10.7", class: keyword.reserved }, { since: "10.11", class: keyword.nonreserved }] }
+  - { text: "DATABASE", class: keyword.reserved, by_version: [{ since: "10.6.17", class: keyword.nonreserved }, { since: "10.7", class: keyword.reserved }, { since: "10.11.7", class: keyword.nonreserved }] }
   - ["event", identifier]
   - [";", punctuation]

@@ -905,7 +905,7 @@ functions:
   signatures:
   - {arity: 1}
   - {arity: 2}
-  docs: https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions/json_pretty
+  docs: https://mariadb.com/kb/en/json_pretty/
 - name: JSON_QUERY
   kinds: [scalar]
   signatures:

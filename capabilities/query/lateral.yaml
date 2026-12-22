@@ -7,17 +7,19 @@ description: >
   (MySQL 1054, PostgreSQL "invalid reference to FROM-clause entry", SQL Server 4104). Table functions in FROM
   (JSON_TABLE, generate_series, json_each, OPENJSON) are a separate case: most engines let their arguments refer to
   earlier tables without the keyword (tests/cases/query-lateral.yaml).
-related: [query.top-n-per-group, query.json-table]
+related: [query.top-n-per-group, query.json-table, query.full-outer-join]
 support:
   mysql:
     - until: "8.0.14"
       status: unsupported
-      notes: ["LATERAL is a syntax error (observed 8.0.13). JSON_TABLE (8.0.4) can already take columns of earlier tables as its argument."]
+      notes: ["LATERAL is a syntax error (observed 8.0.13). JSON_TABLE (8.0.4) can already take columns of earlier tables as its argument (tests/cases/query-lateral.yaml)."]
     - since: "8.0.14"
       status: supported
       notes:
-        - "Comma, CROSS JOIN, JOIN, LEFT JOIN LATERAL. LEFT JOIN LATERAL needs an ON clause (ON TRUE); plain JOIN LATERAL may omit it."
-        - "RIGHT JOIN LATERAL cannot refer to the left side (1054)."
+        - "Comma, CROSS JOIN, JOIN, LEFT JOIN LATERAL. LEFT JOIN LATERAL needs an ON clause (ON TRUE), as every LEFT JOIN; plain JOIN LATERAL may omit it. LATERAL is a reserved word since 8.0.14."
+        - "LATERAL goes before a parenthesized subquery only: LATERAL JSON_TABLE(...) is a syntax error (1064). JSON_TABLE sees earlier tables without the keyword (unlike PostgreSQL, which accepts LATERAL before a function call)."
+        - "RIGHT JOIN LATERAL cannot refer to the left side: error 3668 ('INNER or LEFT JOIN must be used for LATERAL references') observed 8.0.14 to 8.0.19, 1054 unknown column since 8.0.22 (8.0.20 / 8.0.21 not observed)."
+        - "The derived table is materialized again for every outer row (EXPLAIN: 'Rematerialize'); an index on the columns it filters by keeps that cheap."
   mariadb:
     - status: unsupported
       notes:
@@ -28,7 +30,7 @@ support:
       status: supported
       notes:
         - "Comma, CROSS JOIN, JOIN ... ON, LEFT JOIN LATERAL ... ON true; JOIN and LEFT JOIN need ON / USING."
-        - "A function call in FROM (generate_series(1, t.n), unnest(t.arr), json_each(...)) is lateral without the keyword."
+        - "A function call in FROM (generate_series(1, t.n), unnest(t.arr), json_each(...)) is lateral without the keyword, also with WITH ORDINALITY and ROWS FROM (...). LEFT JOIN func(...) ON true keeps rows where it returns nothing (the OUTER APPLY form)."
         - "RIGHT / FULL JOIN LATERAL cannot refer to the left side ('invalid reference to FROM-clause entry')."
       sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/release/9.3.0/" }]
   sqlserver:
@@ -36,19 +38,23 @@ support:
       status: supported
       notes:
         - "The keyword is APPLY: CROSS APPLY (inner) and OUTER APPLY (keeps rows without a match, like LEFT JOIN LATERAL ... ON TRUE). Neither takes an ON clause. LATERAL is a syntax error."
-        - "APPLY also takes table-valued functions with outer columns: OPENJSON(t.doc), STRING_SPLIT(t.list, ',')."
-      sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql" }]
+        - "APPLY also takes table-valued functions with outer columns, including user-defined ones; the built-in OPENJSON and STRING_SPLIT exist since 2016 (13) and need compatibility level 130 (query.json-table)."
+        - "APPLY appeared in SQL Server 2005; the test targets start at 2017 (14)."
+      sources:
+        - { evidence: docs, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql", notes: "Current documentation (2016 and later)." }
+        - { evidence: unverified, notes: "The 2005 start is from release history; no image older than 2017." }
   sqlite:
     - status: unsupported
       notes:
         - "No LATERAL and no APPLY. Table-valued functions (json_each, json_tree, generate_series where compiled in) take columns of earlier tables as arguments."
+        - "LEFT JOIN json_each(t.doc) (the OUTER APPLY form) drops left rows for which the function returns nothing on 3.27.2; 3.34.1 keeps them with NULLs."
         - "Alternatives: a correlated scalar subquery for one value per row, ROW_NUMBER() (3.25) in a derived table for N rows."
   manticore:
     - status: unsupported
-      notes: ["No derived tables in FROM."]
+      notes: ["The only derived table is the outer re-sort SELECT ... FROM (SELECT ... ORDER BY ... LIMIT n) ORDER BY ...: no alias, no join, no reference to another table. JOIN takes tables only."]
   sphinx:
     - status: unsupported
-      notes: ["No derived tables in FROM."]
+      notes: ["The only derived table is the outer re-sort SELECT ... FROM (SELECT ... ORDER BY ... LIMIT n) ORDER BY ... (no alias, no join, no reference to another table); no JOIN."]
 probes:
   - engines: [mysql, mariadb, postgresql, sqlite]
     setup: &setup
@@ -65,19 +71,43 @@ probes:
     statements: ["SELECT c.id, o.amount FROM probe_lt_c c LEFT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id ORDER BY amount DESC LIMIT 1) o ON TRUE"]
     rows: 3
     cleanup: *cleanup
-  - name: restriction - LEFT JOIN LATERAL without ON fails
-    engines: [mysql, postgresql]
-    since: "8.0.14"  # MySQL: only where LATERAL exists (PostgreSQL targets are all newer)
+  - name: JOIN LATERAL without ON
+    engines: [mysql]
+    since: "8.0.14"
     setup: *setup
-    statements: ["SELECT c.id, o.amount FROM probe_lt_c c LEFT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id LIMIT 1) o"]
-    invert: true
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id LIMIT 1) o"]
+    rows: 2
     cleanup: *cleanup
   - name: restriction - RIGHT JOIN LATERAL cannot refer to the left side
-    engines: [mysql, postgresql]
-    since: "8.0.14"  # MySQL: only where LATERAL exists (PostgreSQL targets are all newer)
+    engines: [mysql]
+    since: "8.0.14"
     setup: *setup
     statements: ["SELECT c.id, o.amount FROM probe_lt_c c RIGHT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id LIMIT 1) o ON TRUE"]
     invert: true
+    cleanup: *cleanup
+  - name: restriction - no LATERAL before JSON_TABLE
+    engines: [mysql]
+    since: "8.0.14"
+    statements: ["SELECT j.v FROM (SELECT 1 AS id) c, LATERAL JSON_TABLE(CONCAT('[', c.id, ']'), '$[*]' COLUMNS (v INT PATH '$')) j"]
+    invert: true
+  - name: restriction - RIGHT JOIN LATERAL cannot refer to the left side (PostgreSQL)
+    engines: [postgresql]
+    setup: *setup
+    statements:
+      - "SELECT c.id, o.amount FROM probe_lt_c c RIGHT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id LIMIT 1) o ON TRUE"
+    invert: true
+    cleanup: *cleanup
+  - name: restriction - FULL JOIN LATERAL cannot refer to the left side
+    engines: [postgresql]
+    setup: *setup
+    statements: ["SELECT c.id, o.n FROM probe_lt_c c FULL JOIN LATERAL (SELECT c.id AS n) o ON TRUE"]
+    invert: true
+    cleanup: *cleanup
+  - name: function in FROM with WITH ORDINALITY
+    engines: [postgresql]
+    setup: *setup
+    statements: ["SELECT c.id, t.g, t.n FROM probe_lt_c c, generate_series(1, c.id) WITH ORDINALITY AS t (g, n)"]
+    rows: 6
     cleanup: *cleanup
   - name: function in FROM is lateral without the keyword
     engines: [postgresql]

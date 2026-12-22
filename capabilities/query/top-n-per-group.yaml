@@ -5,7 +5,7 @@ description: >
   "The 2 most expensive products per category", or with N = 1 the representative row of each
   group. Only Manticore has a dedicated clause; elsewhere it is a query pattern. The notes say
   which form to generate.
-related: [query.window-functions]
+related: [query.window-functions, query.lateral]
 support:
   mysql:
     - until: "8.0"

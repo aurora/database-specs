@@ -25,13 +25,21 @@ cleanup:
 
 steps:
   # a derived table without LATERAL does not see the outer row
-  - sql:
-      mysql: &d SELECT c.id, o.amount FROM lt_c c, (SELECT amount FROM lt_o WHERE cid = c.id) o
-      mariadb: *d
-      postgresql: *d
-      sqlite: *d
-      sqlserver: SELECT c.id, o.amount FROM lt_c c, (SELECT TOP 1 amount FROM lt_o WHERE cid = c.id) o
-    expect: { error: true }
+  - sql: { mysql: &d "SELECT c.id, o.amount FROM lt_c c, (SELECT amount FROM lt_o WHERE cid = c.id) o", mariadb: *d }
+    expect: { error: true, error_matches: "Unknown column 'c.id'" }
+  - sql: { postgresql: *d }
+    expect: { error: true, error_matches: "invalid reference to FROM-clause entry" }
+  - sql: { sqlite: *d }
+    expect: { error: true, error_matches: "no such column: c.id" }
+  - sql: { sqlserver: "SELECT c.id, o.amount FROM lt_c c, (SELECT TOP 1 amount FROM lt_o WHERE cid = c.id) o" }
+    expect: { error: true, error_matches: "could not be bound" }
+  # MySQL RIGHT JOIN LATERAL: the error changed between 8.0.19 and 8.0.22
+  - sql: { mysql: &rj "SELECT c.id, o.amount FROM lt_c c RIGHT JOIN LATERAL (SELECT amount FROM lt_o WHERE cid = c.id LIMIT 1) o ON TRUE" }
+    engines: { mysql: { since: "8.0.14", until: "8.0.22" } }
+    expect: { error: true, error_matches: "INNER or LEFT JOIN must be used for LATERAL references" }
+  - sql: { mysql: *rj }
+    engines: { mysql: { since: "8.0.22" } }
+    expect: { error: true, error_matches: "Unknown column 'c.id'" }
   # one value per row: a correlated scalar subquery works everywhere
   - sql:
       mysql: &q SELECT c.id, (SELECT MAX(amount) FROM lt_o WHERE cid = c.id) AS m FROM lt_c c
@@ -46,6 +54,13 @@ steps:
     expect: { row_count: 6, rows: [{ match: { id: 2, v: 2 } }] }
   - sql: { sqlite: "SELECT c.id, j.value AS v FROM lt_c c, json_each('[' || c.id || ',9]') j" }
     expect: { row_count: 6, rows: [{ match: { id: 2, v: 2 } }] }
+  # the OUTER APPLY form with a table function: 3.27.2 drops the row without a match
+  - sql: { sqlite: "SELECT c.id, j.value AS v FROM lt_c c LEFT JOIN json_each(CASE c.id WHEN 3 THEN '[]' ELSE '[1]' END) j" }
+    engines: { sqlite: { since: "3.34" } }
+    expect: { row_count: 3, rows: [{ match: { id: 3, v: null } }] }
+  - sql: { sqlite: "SELECT c.id, j.value AS v FROM lt_c c LEFT JOIN json_each(CASE c.id WHEN 3 THEN '[]' ELSE '[1]' END) j" }
+    engines: { sqlite: { until: "3.34" } }
+    expect: { row_count: 2 }
   - sql: { postgresql: "SELECT c.id, g AS v FROM lt_c c, generate_series(1, c.id) g" }
     expect: { row_count: 6, rows: [{ match: { id: 3, v: 3 } }] }
   - sql: { sqlserver: "SELECT c.id, j.v FROM lt_c c CROSS APPLY OPENJSON(CONCAT('[', c.id, ',9]')) WITH (v INT '$') j" }

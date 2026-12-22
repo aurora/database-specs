@@ -288,6 +288,10 @@ rules:
   - match: ["docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT"]
     status: out-of-scope
     reason: "Graph-table MATCH and machine-learning PREDICT: special-purpose extensions outside the general query syntax."
+  - match: ["docs:queries: FROM"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.lateral"]
+    reason: "The FROM page also defines CROSS / OUTER APPLY."
   - match: ["docs:queries: SELECT*", "docs:queries: FROM*", "docs:queries: WHERE", "docs:queries: TOP",
             "docs:queries: TABLE VALUE CONSTRUCTOR", "docs:queries: QUERIES", "docs:language-elements: SET OPERATORS *"]
     status: covered

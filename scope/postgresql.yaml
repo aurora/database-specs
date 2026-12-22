@@ -6,6 +6,9 @@
 engine: postgresql
 
 rules:
+  - match: ["sql:table_ref: LATERAL <json_table> *"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.lateral", "capability:query.json-table"]
   - match: ["sql:table_ref: LATERAL *"]
     status: covered
     specs: ["syntax:dml.select", "capability:query.lateral"]

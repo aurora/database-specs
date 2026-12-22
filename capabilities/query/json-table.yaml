@@ -5,7 +5,7 @@ description: >
   A table function that turns a JSON array (or object) into rows, usable in FROM and joined laterally with the table
   holding the documents. The SQL-standard form is JSON_TABLE(doc, path COLUMNS (...)); engines without it have their
   own function.
-related: [query.json]
+related: [query.json, query.lateral]
 support:
   mysql:
     - until: "8.0"

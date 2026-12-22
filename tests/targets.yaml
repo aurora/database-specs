@@ -71,6 +71,9 @@ targets:
   - { id: mariadb-10.11.2, engine: mariadb,    image: docker.io/library/mariadb:10.11.2, tier: extended }
   - { id: mariadb-10.11.7, engine: mariadb,    image: docker.io/library/mariadb:10.11.7, tier: extended }
   - { id: mariadb-10.11.11, engine: mariadb,   image: docker.io/library/mariadb:10.11.11, tier: extended }
+  - { id: mariadb-11.0,   engine: mariadb,    image: docker.io/library/mariadb:11.0, tier: extended }
+  - { id: mariadb-11.0.2,  engine: mariadb,    image: docker.io/library/mariadb:11.0.2, tier: extended }
+  - { id: mariadb-11.0.5,  engine: mariadb,    image: docker.io/library/mariadb:11.0.5, tier: extended }
   - { id: mariadb-11.4,   engine: mariadb,    image: docker.io/library/mariadb:11.4 }
   - { id: mariadb-11.4.2,  engine: mariadb,    image: docker.io/library/mariadb:11.4.2, tier: extended }
   - { id: mariadb-11.4.5,  engine: mariadb,    image: docker.io/library/mariadb:11.4.5, tier: extended }

@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: query-outer-joins
+description: >
+  query.full-outer-join / query.right-outer-join: where FULL or RIGHT is missing the word can be read as a table alias,
+  and the query runs as an inner (or cross) join without an error. MySQL / MariaDB: FULL (USING and unqualified ON run
+  an inner join, no condition a cross join, ON t.id fails because the alias hides t, FULL OUTER is a syntax error);
+  RIGHT JOIN USING lists the right table's columns first. SQL Server: USING is read as an alias. Manticore since 28.4:
+  RIGHT and FULL (the alias cannot be used in ON).
+engines: [mysql, mariadb, sqlserver, manticore]
+
+setup:
+  mysql: &my
+    - "CREATE TABLE oj_a (id INT, x INT)"
+    - "CREATE TABLE oj_b (id INT, y INT)"
+    - "INSERT INTO oj_a VALUES (1, 10), (2, 20)"
+    - "INSERT INTO oj_b VALUES (2, 200), (3, 300)"
+  mariadb: *my
+  sqlserver: *my
+  manticore:
+    - "CREATE TABLE oj_a (x INT, k INT)"
+    - "CREATE TABLE oj_b (y INT, k INT)"
+    - "INSERT INTO oj_a (id, x, k) VALUES (1, 10, 1), (2, 20, 2)"
+    - "INSERT INTO oj_b (id, y, k) VALUES (2, 200, 2), (3, 300, 3)"
+cleanup:
+  mysql: &myc [DROP TABLE IF EXISTS oj_r, DROP TABLE IF EXISTS oj_a, DROP TABLE IF EXISTS oj_b]
+  mariadb: *myc
+  sqlserver: [DROP TABLE IF EXISTS oj_a, DROP TABLE IF EXISTS oj_b]
+  manticore: [DROP TABLE IF EXISTS oj_a, DROP TABLE IF EXISTS oj_b]
+
+steps:
+  # MySQL / MariaDB: FULL is the alias of oj_a
+  - sql: { mysql: &f "SELECT FULL.x AS x, id FROM oj_a FULL JOIN oj_b USING (id)", mariadb: *f }
+    expect: { row_count: 1, rows: [{ match: { x: 20, id: 2 } }] }
+  - sql: { mysql: &fo SELECT * FROM oj_a FULL JOIN oj_b ON oj_a.id = oj_b.id, mariadb: *fo }
+    expect: { error: true, error_matches: "Unknown column 'oj_a.id'" }
+  - sql: { mysql: &fu SELECT * FROM oj_a FULL JOIN oj_b ON x * 10 = y, mariadb: *fu }
+    expect: { row_count: 1, rows: [{ match: { x: 20, y: 200 } }] }
+  - sql: { mysql: &fx SELECT * FROM oj_a FULL JOIN oj_b, mariadb: *fx }
+    expect: { row_count: 4 }
+  - sql: { mysql: &f1 SELECT * FROM oj_a FULL JOIN oj_b ON 1 = 1, mariadb: *f1 }
+    expect: { row_count: 4 }
+  - sql: { mysql: &fs SELECT * FROM oj_a FULL OUTER JOIN oj_b USING (id), mariadb: *fs }
+    expect: { error: true, error_matches: "SQL syntax" }
+  - sql: { mysql: &fn SELECT * FROM oj_a NATURAL FULL JOIN oj_b, mariadb: *fn }
+    expect: { error: true, error_matches: "SQL syntax" }
+  # RIGHT JOIN USING (the right table's columns come first, not checked here: rows are compared by name)
+  - sql: { mysql: &r SELECT * FROM oj_a RIGHT JOIN oj_b USING (id), mariadb: *r }
+    expect: { row_count: 2, rows: [{ match: { id: 3 }, values: { y: 300, x: null } }] }
+  - sql: { mysql: &rc CREATE TABLE oj_r AS SELECT * FROM oj_a RIGHT JOIN oj_b USING (id), mariadb: *rc }
+  - sql:
+      mysql: &ro "SELECT column_name AS c, ordinal_position AS p FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'oj_r'"
+      mariadb: *ro
+    expect: { row_count: 3, rows: [{ match: { c: id, p: 1 } }, { match: { c: y, p: 2 } }, { match: { c: x, p: 3 } }] }
+
+  # SQL Server: no USING - the word is the alias of oj_b and (id) a table hint
+  - sql: { sqlserver: SELECT * FROM oj_a FULL JOIN oj_b USING (id) }
+    expect: { error: true, error_matches: "is not a recognized table hints option" }
+
+  # Manticore: RIGHT / FULL is the alias of oj_a since 28.4, a syntax error before
+  - sql: { manticore: SELECT * FROM oj_a RIGHT JOIN oj_b ON oj_a.k = oj_b.k }
+    engines: { manticore: { since: "28.4" } }
+    expect: { row_count: 1, rows: [{ match: { x: 20 } }] }
+  - sql: { manticore: SELECT * FROM oj_a FULL JOIN oj_b ON oj_a.k = oj_b.k }
+    engines: { manticore: { since: "28.4" } }
+    expect: { row_count: 1 }
+  - sql: { manticore: SELECT * FROM oj_a FULL JOIN oj_b ON FULL.k = oj_b.k }
+    engines: { manticore: { since: "28.4" } }
+    expect: { error: true, error_matches: "JOIN ON table 'full' not found" }
+  - sql: { manticore: SELECT * FROM oj_a RIGHT JOIN oj_b ON oj_a.k = oj_b.k }
+    engines: { manticore: { until: "28.4" } }
+    expect: { error: true, error_matches: "syntax error" }
+  - sql: { manticore: SELECT * FROM oj_a FULL JOIN oj_b ON oj_a.k = oj_b.k }
+    engines: { manticore: { until: "28.4" } }
+    expect: { error: true, error_matches: "syntax error" }
+  - sql: { manticore: SELECT * FROM oj_a LEFT OUTER JOIN oj_b ON oj_a.k = oj_b.k }
+    expect: { error: true, error_matches: "syntax error" }

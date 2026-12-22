@@ -6,6 +6,10 @@
 engine: manticore
 
 rules:
+  - match: ["sphinxql:join_type: *"]
+    status: covered
+    specs: ["syntax:query.fulltext-select", "capability:query.right-outer-join", "capability:query.full-outer-join"]
+    reason: "INNER and LEFT only; RIGHT / FULL are read as a table alias since 28.4 (the capabilities say so)."
   # --- full-text search -------------------------------------------------------------------------
   - match: ["docs:Full-text search operators: *"]
     status: covered
@@ -54,7 +58,7 @@ rules:
             "sphinxql:limit_clause: *", "sphinxql:facet_stmt: *", "sphinxql:facet_by: *", "sphinxql:facet_opt_alias: *",
             "sphinxql:select_without_from: *", "sphinxql:opt_facet_*",
             "docs-page:Searching/Faceted_search: *",
-            "sphinxql:join_clause: *", "sphinxql:join_tok: *", "sphinxql:join_type: *", "sphinxql:on_clause: *",
+            "sphinxql:join_clause: *", "sphinxql:join_tok: *", "sphinxql:on_clause: *",
             "sphinxql:opt_as: *", "docs:SQL commands / SELECT: SELECT", "docs:SQL commands / SELECT: WHERE",
             "docs:SQL commands / SELECT: GROUP BY*", "docs:SQL commands / SELECT: JOIN"]
     status: covered

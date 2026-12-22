@@ -6,6 +6,10 @@
 engine: mariadb
 
 rules:
+  - match: ["sql:join_table: <table_ref> RIGHT *", "sql:join_table: <table_ref> NATURAL RIGHT *"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.right-outer-join"]
+    reason: "No FULL JOIN production: FULL is a table alias there (capability:query.full-outer-join)."
   - match: ["sql:primary_expr: <primary_base_expr> -> *", "sql:primary_expr: <primary_base_expr> ->> *"]
     status: covered
     specs: ["capability:query.json-operators"]

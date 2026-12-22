@@ -27,9 +27,9 @@ rules:
     status: covered
     specs: ["capability:query.json-operators"]
   - match: ["sql:joinop: *"]
-    status: planned
-    roadmap: query.full-outer-join
-    reason: "RIGHT / FULL OUTER JOIN since 3.39 (3.27.2: not supported, 3.40.1 accepts); the other join forms belong to dml.select."
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.right-outer-join", "capability:query.full-outer-join"]
+    reason: "RIGHT / FULL OUTER JOIN since 3.39; the other join forms belong to dml.select."
   - match: ["sql:filter_clause: *"]
     status: planned
     roadmap: query.expressions

@@ -70,7 +70,8 @@ def _exec_all(conn, statements, count_sets: bool = False) -> int | tuple[int, in
                     continue
                 sets = 1 if cur.description else 0
                 nrows = len(cur.fetchall()) if cur.description else 0
-                while cur.nextset():
+                nextset = getattr(cur, "nextset", None)  # the SQLite worker cursor has a single result set
+                while nextset and nextset():
                     sets += 1 if cur.description else 0
     return (sets, nrows) if count_sets else sets
 

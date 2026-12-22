@@ -6,6 +6,12 @@
 engine: postgresql
 
 rules:
+  - match: ["sql:join_type: FULL *"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.full-outer-join"]
+  - match: ["sql:join_type: RIGHT *"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.right-outer-join"]
   - match: ["op:->", "op:->>", "op:#>", "op:#>>", "op:#-"]
     status: covered
     specs: ["capability:query.json-operators"]

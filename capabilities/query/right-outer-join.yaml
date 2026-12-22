@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: query.right-outer-join
+title: RIGHT [OUTER] JOIN
+description: >
+  All rows of the right side, padded with NULLs where the left side has no partner: the mirror image of LEFT JOIN. On
+  Manticore since 28.4 the word is silently read as a table alias (tests/cases/query-outer-joins.yaml).
+related: [query.full-outer-join]
+support:
+  mysql:
+    - status: supported
+      notes: ["With USING / NATURAL, SELECT * lists the join column, then the right table's columns, then the left table's (the reverse of LEFT JOIN; PostgreSQL and SQLite keep the left table first)."]
+  mariadb:
+    - status: supported
+      notes: ["Column order of SELECT * with USING / NATURAL as in MySQL: right table first."]
+  postgresql:
+    - since: "7.1"
+      status: supported
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/release/7.1.0/" }]
+  sqlserver:
+    - status: supported
+      notes: ["ON only (no USING / NATURAL; USING is read as a table alias, see query.full-outer-join)."]
+  sqlite:
+    - until: "3.39"
+      status: unsupported
+      notes: ["'RIGHT and FULL OUTER JOINs are not currently supported' (observed 3.27.2, 3.34.1): swap the tables and use LEFT JOIN."]
+    - since: "3.39"
+      status: supported
+      notes: ["Documented since 3.39.0, observed 3.40.1 (no image in between)."]
+      sources: [{ evidence: docs, url: "https://www.sqlite.org/releaselog/3_39_0.html" }]
+  manticore:
+    - status: unsupported
+      notes:
+        - "Swap the tables and use LEFT JOIN."
+        - "RIGHT JOIN is a syntax error on 27.1.5 and older. Since 28.4 (observed 28.4.4, not 27.1.5; no image in between) t RIGHT JOIN u ON t.k = u.k reads RIGHT as the alias of t and runs an inner join without an error."
+  sphinx:
+    - status: unsupported
+      notes: ["SphinxQL has no JOIN (2.2 and 3.x)."]
+probes:
+  - engines: [mysql, mariadb, postgresql, sqlserver, sqlite]
+    setup: &setup
+      - "CREATE TABLE probe_rj_a (id INT, x INT)"
+      - "CREATE TABLE probe_rj_b (id INT, y INT)"
+      - "INSERT INTO probe_rj_a VALUES (1, 10), (2, 20)"
+      - "INSERT INTO probe_rj_b VALUES (2, 200), (3, 300)"
+    statements: ["SELECT * FROM probe_rj_a RIGHT OUTER JOIN probe_rj_b ON probe_rj_a.id = probe_rj_b.id"]
+    rows: 2
+    cleanup: &cleanup ["DROP TABLE probe_rj_a", "DROP TABLE probe_rj_b"]
+  - name: USING with RIGHT JOIN
+    engines: [mysql, mariadb, postgresql, sqlite]
+    setup: *setup
+    statements: ["SELECT * FROM probe_rj_a RIGHT JOIN probe_rj_b USING (id)"]
+    check: "SELECT COUNT(*) = 2 FROM probe_rj_a RIGHT JOIN probe_rj_b USING (id) WHERE id IN (2, 3)"
+    cleanup: *cleanup
+  - engines: [manticore]
+    setup:
+      - "CREATE TABLE probe_rj_a (x INT, k INT)"
+      - "CREATE TABLE probe_rj_b (y INT, k INT)"
+      - "INSERT INTO probe_rj_a (id, x, k) VALUES (1, 10, 1), (2, 20, 2)"
+      - "INSERT INTO probe_rj_b (id, y, k) VALUES (2, 200, 2), (3, 300, 3)"
+    statements: ["SELECT * FROM probe_rj_a RIGHT JOIN probe_rj_b ON probe_rj_a.k = probe_rj_b.k"]
+    rows: 2
+    cleanup: ["DROP TABLE IF EXISTS probe_rj_a", "DROP TABLE IF EXISTS probe_rj_b"]
+  - engines: [sphinx]
+    statements: ["SELECT * FROM probe_rt RIGHT JOIN probe_rt ON probe_rt.id = probe_rt.id"]

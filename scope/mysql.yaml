@@ -6,6 +6,11 @@
 engine: mysql
 
 rules:
+  - match: ["sql:outer_join_type: RIGHT *", "sql:natural_join_type: NATURAL RIGHT *",
+            "sql:join_table: <table_ref> RIGHT *", "sql:join_table: <table_ref> NATURAL RIGHT *"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.right-outer-join"]
+    reason: "No FULL JOIN production: FULL is a table alias there (capability:query.full-outer-join)."
   - match: ["sql:simple_expr: <simple_ident> -> *", "sql:simple_expr: <simple_ident> ->> *"]
     status: covered
     specs: ["capability:query.json-operators"]

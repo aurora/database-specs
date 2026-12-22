@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: query.full-outer-join
+title: FULL [OUTER] JOIN
+description: >
+  Rows of both sides, matched where the join condition holds and padded with NULLs where it does not. Where it is
+  missing, the mistake can be silent: MySQL and MariaDB (and Manticore since 28.4) read FULL as a table alias and run
+  an inner join (tests/cases/query-outer-joins.yaml).
+related: [query.right-outer-join]
+support:
+  mysql:
+    - status: unsupported
+      notes:
+        - "FULL is not reserved: in t FULL JOIN u it is the alias of t. With USING (id) or an ON of unqualified columns the query runs as an inner join without an error; without a condition (or ON 1=1) it is a cross join. Only an ON that qualifies a column with the table name fails, because the alias hides it (ON t.id = u.id: 1054 unknown column). FULL OUTER JOIN and NATURAL FULL JOIN are syntax errors (1064)."
+        - "Emulation: t LEFT JOIN u ... UNION ALL the rows of u without a partner (u LEFT JOIN t ... WHERE t.key IS NULL); plain UNION also removes duplicate result rows. Name the columns: SELECT * with USING puts the right table's columns first in a RIGHT JOIN, so the two halves do not line up."
+  mariadb:
+    - status: unsupported
+      notes: ["As MySQL: FULL is read as a table alias (inner join with USING or unqualified ON, cross join without a condition; ON t.id fails with 1054), FULL OUTER JOIN and NATURAL FULL JOIN are syntax errors. Emulate with LEFT JOIN UNION ALL an anti-join."]
+  postgresql:
+    - since: "7.1"
+      status: supported
+      notes:
+        - "The join condition needs at least one equality the planner can merge or (since 9.1) hash; further conditions may be ANDed to it. ON a.id < b.id or an OR of conditions fails ('FULL JOIN is only supported with merge-joinable or hash-joinable join conditions', observed 11 to 18; before 9.1 the message names merge joins only)."
+        - "USING / NATURAL FULL JOIN: the join column is COALESCE of both sides. A FULL JOIN without ON / USING is a syntax error."
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/release/7.1.0/" }]
+  sqlserver:
+    - status: supported
+      notes: ["Any ON condition, including non-equality. No USING / NATURAL: in FULL JOIN u USING (id) the word USING becomes the alias of u and (id) is parsed as a table hint (error 321 '\"id\" is not a recognized table hints option')."]
+  sqlite:
+    - until: "3.39"
+      status: unsupported
+      notes: ["'RIGHT and FULL OUTER JOINs are not currently supported' (observed 3.27.2, 3.34.1)."]
+    - since: "3.39"
+      status: supported
+      notes:
+        - "Any ON condition; USING and NATURAL FULL JOIN as in PostgreSQL. Unlike PostgreSQL a FULL JOIN without a condition is accepted and returns the cross join."
+        - "Documented since 3.39.0, observed 3.40.1 (no image in between)."
+      sources: [{ evidence: docs, url: "https://www.sqlite.org/releaselog/3_39_0.html" }]
+  manticore:
+    - status: unsupported
+      notes:
+        - "JOIN has INNER and LEFT only (no OUTER keyword: LEFT OUTER JOIN is a syntax error)."
+        - "FULL JOIN is a syntax error on 27.1.5 and older. Since 28.4 (observed 28.4.4, not 27.1.5; no image in between) FROM accepts a table alias: t FULL JOIN u ON t.k = u.k reads FULL as the alias of t and runs an inner join without an error (the alias itself cannot be used in ON: \"JOIN ON table 'full' not found\")."
+  sphinx:
+    - status: unsupported
+      notes: ["SphinxQL has no JOIN (2.2 and 3.x)."]
+probes:
+  - engines: [postgresql, sqlserver, sqlite, mysql, mariadb]
+    setup: &setup
+      - "CREATE TABLE probe_fj_a (id INT, x INT)"
+      - "CREATE TABLE probe_fj_b (id INT, y INT)"
+      - "INSERT INTO probe_fj_a VALUES (1, 10), (2, 20)"
+      - "INSERT INTO probe_fj_b VALUES (2, 200), (3, 300)"
+    statements: ["SELECT * FROM probe_fj_a FULL OUTER JOIN probe_fj_b ON probe_fj_a.id = probe_fj_b.id"]
+    rows: 3
+    cleanup: &cleanup ["DROP TABLE probe_fj_a", "DROP TABLE probe_fj_b"]
+  - name: USING with FULL JOIN (MySQL / MariaDB inner join through the alias FULL)
+    engines: [postgresql, sqlite, mysql, mariadb]
+    setup: *setup
+    statements: ["SELECT * FROM probe_fj_a FULL JOIN probe_fj_b USING (id)"]
+    rows: 3
+    cleanup: *cleanup
+  - name: non-equality condition
+    engines: [sqlserver, sqlite]
+    setup: *setup
+    statements: ["SELECT * FROM probe_fj_a FULL JOIN probe_fj_b ON probe_fj_a.id < probe_fj_b.id"]
+    rows: 3
+    cleanup: *cleanup
+  - name: restriction - a non-equality condition fails
+    engines: [postgresql]
+    setup: *setup
+    statements: ["SELECT * FROM probe_fj_a FULL JOIN probe_fj_b ON probe_fj_a.id < probe_fj_b.id"]
+    invert: true
+    cleanup: *cleanup
+  - name: equality with a further condition
+    engines: [postgresql, sqlserver, sqlite]
+    setup: *setup
+    statements: ["SELECT * FROM probe_fj_a FULL JOIN probe_fj_b ON probe_fj_a.id = probe_fj_b.id AND probe_fj_a.x > 5"]
+    rows: 3
+    cleanup: *cleanup
+  - engines: [manticore]
+    setup: &msetup
+      - "CREATE TABLE probe_fj_a (x INT, k INT)"
+      - "CREATE TABLE probe_fj_b (y INT, k INT)"
+      - "INSERT INTO probe_fj_a (id, x, k) VALUES (1, 10, 1), (2, 20, 2)"
+      - "INSERT INTO probe_fj_b (id, y, k) VALUES (2, 200, 2), (3, 300, 3)"
+    statements: ["SELECT * FROM probe_fj_a FULL JOIN probe_fj_b ON probe_fj_a.k = probe_fj_b.k"]
+    rows: 3
+    cleanup: &mcleanup ["DROP TABLE IF EXISTS probe_fj_a", "DROP TABLE IF EXISTS probe_fj_b"]
+  - engines: [sphinx]
+    statements: ["SELECT * FROM probe_rt FULL JOIN probe_rt ON probe_rt.id = probe_rt.id"]

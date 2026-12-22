@@ -1,4 +1,4 @@
-/* MariaDB - INSERT and REPLACE (10.3 - 12.x): VALUES / VALUE rows, SET assignments, INSERT ... SELECT, ON DUPLICATE
+/* MariaDB - INSERT and REPLACE (10.2 - 12.x): VALUES / VALUE rows, SET assignments, INSERT ... SELECT, ON DUPLICATE
    KEY UPDATE and RETURNING. The query after the column list is dml.select; expressions are loose (any tokens up to
    the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
 

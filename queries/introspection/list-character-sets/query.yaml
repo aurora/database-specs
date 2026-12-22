@@ -34,7 +34,7 @@ variants:
     notes: ["dec8, hp8, macce, macroman and ucs2 are deprecated too since 8.0.28 (warning 1287; observed 8.0.28 - 9.7.4, no other character set warns)."]
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.0/en/charset-unicode-ucs2.html" }]
   - engine: mariadb
-    since: "10.3"
+    since: "10.2"
     file: mariadb.sql
     notes:
       - "As MySQL for is_client_charset (observed 10.3 - 12.3.3, handshake included). No character set raises a deprecation warning (dec8, macroman, ucs2, utf8mb3 checked on 10.3.39, 10.6.28, 12.3.3)."

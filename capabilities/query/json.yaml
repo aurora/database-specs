@@ -21,10 +21,10 @@ support:
     - since: "10.2"
       status: supported
       notes:
-        - "JSON functions documented since 10.2.3; observed on 10.2.44 (image docker.io/library/mariadb:10.2, not a test target: the specs start at 10.3)."
+        - "JSON functions documented since 10.2.3; tested on 10.2.44 (target mariadb-10.2), no image for earlier 10.2 releases."
         - "JSON is an alias of LONGTEXT (utf8mb4_bin): the server reports longtext. Since 10.4 (documented 10.4.3) a CHECK (json_valid(col)) is added to a JSON column (observed: 10.2 / 10.3 accept 'not json', 10.4 rejects it, 4025)."
         - "JSON_EXTRACT, JSON_VALUE (scalar), JSON_QUERY (object / array) with MySQL's path syntax; a JSON null is not SQL NULL (as MySQL). JSON_ARRAYAGG / JSON_OBJECTAGG since 10.5 (observed: missing on 10.4)."
-      sources: [{ evidence: tested }, { evidence: observed, notes: "10.2.44 (JSON functions, no json_valid check)" }, { evidence: docs, url: "https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions" }]
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions" }]
   postgresql:
     - since: "9.2"
       status: supported

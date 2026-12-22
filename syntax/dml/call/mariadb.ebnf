@@ -1,4 +1,4 @@
-/* MariaDB - CALL (10.3 - 12.x): calls a stored procedure, also one of a package (db.package.procedure); arguments are
+/* MariaDB - CALL (10.2 - 12.x): calls a stored procedure, also one of a package (db.package.procedure); arguments are
    expressions, OUT / INOUT parameters take user variables. Expressions are loose.
    Built-ins: identifier, unreserved_identifier, token, tokens. */
 

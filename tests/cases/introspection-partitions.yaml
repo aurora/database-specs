@@ -39,7 +39,8 @@ setup:
     - CREATE TABLE p_d (id INT) PARTITION BY LIST (id) (PARTITION p0 VALUES IN (0), PARTITION p1 VALUES IN (1, 2), PARTITION pdef DEFAULT)
     - CREATE TABLE p_lc (a INT, c VARCHAR(10)) PARTITION BY LIST COLUMNS (a, c) (PARTITION pa VALUES IN ((1, 'MAXVALUE')), PARTITION pdef DEFAULT)
     - CREATE TABLE p_lc1 (c VARCHAR(10)) PARTITION BY LIST COLUMNS (c) (PARTITION pa VALUES IN ('MAXVALUE'), PARTITION pdef DEFAULT)
-    - CREATE TABLE p_vl (x INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 (PARTITION h0 HISTORY, PARTITION pcur CURRENT)
+    - sql: CREATE TABLE p_vl (x INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 (PARTITION h0 HISTORY, PARTITION pcur CURRENT)
+      since: "10.3"
     - sql: >-
         CREATE TABLE p_vi (x INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS '2026-01-01 00:00:00'
         (PARTITION h0 HISTORY, PARTITION h1 HISTORY, PARTITION pcur CURRENT)
@@ -309,7 +310,7 @@ steps:
           values: { bound: MAXVALUE, is_default: true }
   - query: introspection.list-partitions
     params: { schema: "{{schema}}", table: p_vl }
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
     expect:
       rows:
         - match: { partition_name: h0 }

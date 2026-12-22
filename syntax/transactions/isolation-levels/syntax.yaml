@@ -22,7 +22,7 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
       - "As MySQL, without PERSIST."
       - "The session default is in @@tx_isolation / @@tx_read_only (all versions) and @@transaction_isolation / @@transaction_read_only (11.4 and later; not in 10.11; documented since 11.1, 11.0 - 11.3 not tested); as in MySQL they do not show a scope-less SET TRANSACTION, and SET @@tx_isolation = ... affects only the next transaction (observed 11.4.13)."

@@ -18,7 +18,7 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: create_index
-    since: "10.3"
+    since: "10.2"
     notes:
       - "No functional key parts; index a (virtual) generated column instead."
       - "IGNORED / NOT IGNORED (10.6+) is MariaDB's counterpart to MySQL's INVISIBLE / VISIBLE."
@@ -191,8 +191,8 @@ examples:
     notes: ["Engine-defined options parse for every engine; InnoDB does not know this one (error 1911)."]
   - sql: CREATE INDEX i_nocopy ON t_idx (a) ALGORITHM = NOCOPY
     expect: valid
-    engines: { mariadb: {} }
-    notes: ["NOCOPY (no table rebuild) works for index builds; INSTANT does not (1846)."]
+    engines: { mariadb: { since: "10.3" } }
+    notes: ["NOCOPY (no table rebuild) works for index builds; INSTANT does not (1846). 10.2 does not know NOCOPY (error 1800, observed 10.2.44)."]
   - sql: CREATE OR REPLACE INDEX i_a ON t_idx (a)
     expect: valid
     engines: { mariadb: {} }
@@ -207,10 +207,10 @@ examples:
     engines: { mysql: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: CREATE INDEX i_w ON t_idx (a) WAIT 5
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: CREATE INDEX i_w ON t_idx (a) WAIT 5
     expect: invalid
-    engines: { mysql: {}, sqlserver: {}, sqlite: {} }
+    engines: { mysql: {}, sqlserver: {}, sqlite: {}, mariadb: { until: "10.3" } }
 
   # --- MariaDB + PostgreSQL -------------------------------------------------
   - sql: CREATE INDEX IF NOT EXISTS i_a ON t_idx (a)

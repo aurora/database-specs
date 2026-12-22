@@ -54,7 +54,7 @@ variants:
       - "STATUS is REPLICA_SIDE_DISABLED since 8.2 (SLAVESIDE_DISABLED in 8.0); both map to replica_side_disabled. Dates after 2038 are accepted since 8.0.30 (8.0.22: errors 1525 / 1543)."
     sources: [{ evidence: tested }]
   - engine: mariadb
-    since: "10.3"
+    since: "10.2"
     file: mysql.sql
     notes:
       - "As MySQL; STATUS is SLAVESIDE_DISABLED (observed 10.3.39, 12.3.3), also for events created with DISABLE ON REPLICA (accepted since 10.5). event_scheduler is OFF by default, so events whose time has passed stay in the catalog."

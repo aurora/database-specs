@@ -1,4 +1,4 @@
-/* MariaDB - UPDATE (10.3 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
+/* MariaDB - UPDATE (10.2 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
    (13.0), multi-table UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables loose; JSON_TABLE and
    FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
    Built-ins: identifier, unreserved_identifier, integer, token, tokens. */

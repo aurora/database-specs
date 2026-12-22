@@ -1,4 +1,4 @@
-/* MariaDB - transaction characteristics (10.3 - 12.x): SET [GLOBAL | SESSION] TRANSACTION with an isolation level
+/* MariaDB - transaction characteristics (10.2 - 12.x): SET [GLOBAL | SESSION] TRANSACTION with an isolation level
    and / or an access mode. START TRANSACTION READ ONLY / READ WRITE is in transactions.control; the variables
    (tx_isolation; transaction_isolation in 11.4, not in 10.11) are server variables. Built-ins: none. */
 

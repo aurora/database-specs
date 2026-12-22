@@ -48,8 +48,14 @@ location:
 classes:
   - id: connection-lost
     class: connection-lost
-    codes: [2006, 2013, 2055, 1053, 1158, 1159, 1160, 1161, 1184, 1927, 5013, 5014]  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED, ER_SERVER_SHUTDOWN, ER_NET_*, ER_NEW_ABORTING_CONNECTION, ER_CONNECTION_KILLED, CR_ERR_NET_READ, CR_ERR_NET_WRITE
+    codes: [2006, 2013, 2055, 1053, 1158, 1159, 1160, 1161, 1184, 1927]  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED, ER_SERVER_SHUTDOWN, ER_NET_*, ER_NEW_ABORTING_CONNECTION, ER_CONNECTION_KILLED
     notes: ["2006, 2013 and 2055 are the client library's: the client found the connection closed (KILL, wait_timeout, a server restart). The session and its transaction are gone; a client reconnects. KILL is provoked; the other codes are from the error references."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
+  - id: net-read-write
+    class: connection-lost
+    codes: [5013, 5014]  # CR_ERR_NET_READ, CR_ERR_NET_WRITE
+    since: "10.3"
+    notes: ["Codes of the bundled client library (libmariadb's include/errmsg.h); the libmariadb of 10.2.44 does not define them yet (its CR_* 5000 range ends at 5008)."]
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: deadlock
     class: deadlock

@@ -106,6 +106,8 @@ scenarios:
     class: lock-timeout
     code: 1205
     retry: statement
+    engines: {mariadb: {since: "10.3"}}
+    notes: ["FOR UPDATE NOWAIT exists since 10.3 (10.2.44: syntax error 1064)."]
     steps:
       - {sql: START TRANSACTION}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}

@@ -21,9 +21,9 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
-      - "As MySQL without PERSIST / RESET PERSIST (SET @@PERSIST.x is read as a key cache named PERSIST: run-time error). SET STATEMENT var = | := value [, ...] FOR statement sets session variables for one statement (since 10.1); @@ names, a scope, user variables and NAMES are syntax errors there, some variables are refused (autocommit). Observed the same on 10.3.39, 11.4.13 and 13.1.2."
+      - "As MySQL without PERSIST / RESET PERSIST (SET @@PERSIST.x is read as a key cache named PERSIST: run-time error). SET STATEMENT var = | := value [, ...] FOR statement sets session variables for one statement (since 10.1); @@ names, a scope, user variables and NAMES are syntax errors there, some variables are refused (autocommit). Observed the same on 10.2.44, 10.3.39, 11.4.13 and 13.1.2."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/set/" }]
   postgresql:
     file: postgresql.ebnf

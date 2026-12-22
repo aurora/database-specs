@@ -496,6 +496,56 @@ rules:
     status: covered
     specs: ["operation:session.use-schema"]
 
+  # --- MariaDB 10.2 grammar forms that 10.3 restructured (the syntax grammars start at 10.3) -----------------
+  - match: ["sql:create: <create_or_replace> <view_or_trigger_or_sp_or_event>", "sql:alter: ALTER <definer_opt> <view_tail>",
+            "sql:view_tail: *"]
+    status: covered
+    specs: ["syntax:ddl.create-view"]
+    reason: "10.2 dispatches CREATE VIEW / TRIGGER / PROCEDURE / FUNCTION / EVENT through one rule (the tails are classified on their own); syntax:ddl.create-view describes 10.3+."
+  - match: ["sql:begin: BEGIN <opt_work>"]
+    status: covered
+    specs: ["syntax:transactions.control"]
+  - match: ["sql:opt_savepoint: *"]
+    status: covered
+    specs: ["syntax:transactions.savepoints"]
+  - match: ["sql:field_type: *", "sql:opt_binary: *"]
+    status: covered
+    specs: ["syntax:ddl.create-table"]
+    reason: "10.2 has one field_type rule (10.3+: field_type_numeric / _string / _temporal / _lob / _misc)."
+  - match: ["sql:expr_or_default: *"]
+    status: covered
+    specs: ["syntax:dml.insert"]
+  - match: ["sql:internal_variable_name: *"]
+    status: covered
+    specs: ["syntax:session.set-variable"]
+  - match: ["sql:keyword: *"]
+    status: covered
+    specs: ["syntax:dml.select"]
+    reason: "10.2's keyword rule (non-reserved words as labels / identifiers; 10.3+: keyword_ident and its siblings)."
+  - match: ["sql:opt_component: *", "sql:opt_else: *"]
+    status: planned
+    roadmap: query.expressions
+    reason: "@@var.component and the ELSE branch of a CASE expression (10.3+: variable_aux, when_list_opt_else)."
+  - match: ["sql:sf_tail: *"]
+    status: planned
+    roadmap: ddl.create-routine
+  - match: ["sql:udf_tail2: *"]
+    status: out-of-scope
+    reason: "Loadable (C) functions: server extensions."
+  - match: ["help:Utility: USE"]
+    status: covered
+    specs: ["operation:session.use-schema"]
+  - match: ["help:Utility: HELP STATEMENT", "help:Administration: HELP COMMAND"]
+    status: out-of-scope
+    reason: "HELP (the server's help tables): not something a client generates."
+  - match: ["help:Procedures: PROCEDURE ANALYSE"]
+    status: out-of-scope
+    reason: "PROCEDURE ANALYSE (column type suggestions): a diagnostic, not part of a query a client builds."
+  - match: ["help:Geographic / *"]
+    status: covered
+    specs: ["functions:mariadb"]
+    reason: "10.2's help tables file spatial functions under Geographic / <group> (later: Geographic Features)."
+
   # --- planned: CREATE / ALTER TABLE ----------------------------------------------------------------
   - match: ["sql:opt_part_interval*", "sql:opt_auto: *", "sql:part_column_list: * <opt_part_interval>", "kw:NUMTODSINTERVAL",
             "kw:NUMTOYMINTERVAL"]

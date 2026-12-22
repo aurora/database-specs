@@ -1,4 +1,4 @@
-/* MariaDB - setting comments (10.3 - 12.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
+/* MariaDB - setting comments (10.2 - 12.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
    This grammar describes the ALTER forms that change the comment of an existing object; the other clauses of these
    statements are in ddl.alter-table / ddl.create-schema / ddl.create-routine / ddl.create-event and are only loosely
    described here. The comment is a plain string: no charset introducer, N'' or X'' (text_string).
@@ -9,7 +9,7 @@ statement ::= alter_table | alter_routine | alter_event | /* @since 10.5 */ alte
 /* table options may be separated by spaces or commas and repeated (the last COMMENT wins); IF EXISTS since 10.5.
    A column comment is part of the column definition: MODIFY / CHANGE must repeat the whole definition. */
 alter_table ::= 'ALTER' ( 'ONLINE' | 'IGNORE' )* 'TABLE' /* @since 10.5 */ ( 'IF' 'EXISTS' )? table_name
-                ( 'WAIT' integer | 'NOWAIT' )?
+                /* @since 10.3 */ ( 'WAIT' integer | 'NOWAIT' )?
                 ( alter_option ','? )* comment_action ( ','? ( comment_action | alter_option ) )*
 
 comment_action ::= 'COMMENT' '='? text_string

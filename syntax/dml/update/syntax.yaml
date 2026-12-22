@@ -21,7 +21,7 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
       - "As MySQL, with two differences: the multi-table form also takes ORDER BY / LIMIT, and a subquery may read the table being updated (MySQL: error 1093)."
       - "WITH ... UPDATE since 12.3 (12.0 - 12.2 and earlier: syntax error, observed 12.0.2 / 12.1.2 / 12.2.2)."
@@ -195,10 +195,11 @@ examples:
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: UPDATE t1 SET a = (SELECT MAX(a) FROM t1)
     expect: semantic-error
-    engines: { mysql: {} }
+    engines: { mysql: {}, mariadb: { until: "10.3" } }
+    notes: ["MariaDB 10.2: error 1093 (the target table in a subquery is allowed since 10.3, observed 10.2.44 / 10.3.39)."]
   - sql: UPDATE t1 SET a = (SELECT MAX(a) FROM t1)
     expect: valid
-    engines: { mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+    engines: { mariadb: { since: "10.3" }, postgresql: {}, sqlserver: {}, sqlite: {} }
 
   # --- ORDER BY / LIMIT -----------------------------------------------------------------------
   - sql: UPDATE t1 SET a = 1 ORDER BY id DESC LIMIT 1
@@ -238,10 +239,11 @@ examples:
     engines: { postgresql: {} }
   - sql: UPDATE t1, t2 SET t1.a = 1 ORDER BY t1.id LIMIT 1
     expect: semantic-error
-    engines: { mysql: { until: "8.0.30" } }
+    engines: { mysql: { until: "8.0.30" }, mariadb: { until: "10.3" } }
+    notes: ["MariaDB 10.2: error 1221 (ORDER BY / LIMIT with several tables since 10.3, observed 10.2.44 / 10.3.39)."]
   - sql: UPDATE t1, t2 SET t1.a = 1 ORDER BY t1.id LIMIT 1
     expect: valid
-    engines: { mysql: { since: "8.0.30", until: "8.0.34" }, mariadb: {} }
+    engines: { mysql: { since: "8.0.30", until: "8.0.34" }, mariadb: { since: "10.3" } }
     notes: ["MySQL 8.0.30 - 8.0.33 accept the form and apply ORDER BY / LIMIT (observed 8.0.30 / 8.0.33 on three rows)."]
   - sql: UPDATE t1, t2 SET t1.a = 1 ORDER BY t1.id LIMIT 1
     expect: semantic-error

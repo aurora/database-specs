@@ -47,7 +47,7 @@ variants:
       - "row_estimate (TABLE_ROWS) comes from the statistics; on 8.0+ information_schema caches them for information_schema_stats_expiry seconds (default one day), so it can lag behind ANALYZE TABLE."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-partitions-table.html" }]
   - engine: mariadb
-    since: "10.3"
+    since: "10.2"
     file: mariadb.sql
     notes:
       - "As MySQL (expression normalized: year(`d`); KEY () reports '', returned as NULL). SYSTEM_TIME partitioning (system-versioned tables): expression unix_timestamp(`row_end`); bound is the end of the interval ('2026-02-01 00:00:00') or CURRENT for INTERVAL, NULL for the history partitions of LIMIT (the limit is not in information_schema)."

@@ -38,7 +38,7 @@ cases:
   - { sql: "DELETE FROM ecs_d WHERE id = 2 RETURNING id", class: dml.delete, rule: delete-returning, effect: "SELECT 1 - COUNT(*) FROM ecs_d WHERE id = 2" }
   - { sql: "ANALYZE SELECT * FROM ecs_d", class: admin.explain, rule: analyze-statement }
   - { sql: "EXECUTE IMMEDIATE 'SELECT 1'", class: session.execute, rule: execute }
-  - { sql: "VALUES (1, 2)", class: dml.select, rule: select }
+  - { sql: "VALUES (1, 2)", class: dml.select, rule: select, engines: { mariadb: { since: "10.3" } }, notes: ["Table value constructors exist since 10.3 (10.2.44: syntax error)."] }
   - { sql: "CREATE OR REPLACE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "BACKUP STAGE START", class: admin.backup, rule: backup, cleanup: [BACKUP STAGE END], engines: { mariadb: { since: "10.4" } } }
   - { sql: "START SLAVE", class: admin.replication, rule: replication, run: false, notes: ["No master is configured: it fails before committing, nothing to check."] }
@@ -73,7 +73,7 @@ cases:
   - { sql: "CASE WHEN 1 = 1 THEN SELECT 1; END CASE", class: procedural.control-flow, rule: compound }
   - { sql: "WHILE 0 DO SELECT 1; END WHILE", class: procedural.control-flow, rule: compound }
   - { sql: "REPEAT SELECT 1; UNTIL 1 END REPEAT", class: procedural.control-flow, rule: compound }
-  - { sql: "FOR i IN 1..2 DO SELECT i; END FOR", class: procedural.control-flow, rule: compound }
+  - { sql: "FOR i IN 1..2 DO SELECT i; END FOR", class: procedural.control-flow, rule: compound, engines: { mariadb: { since: "10.3" } }, notes: ["FOR loops exist since 10.3 (10.2.44: syntax error)."] }
   - { sql: "LOOP SELECT 1; LEAVE; END LOOP", class: procedural.control-flow, rule: compound, run: false, notes: ["Without a label LEAVE has nothing to leave, and a label is rejected outside stored programs."] }
   # transactions
   - { sql: "START TRANSACTION", class: transactions.control, rule: transaction-control, cleanup: [ROLLBACK] }

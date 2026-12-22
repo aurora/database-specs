@@ -22,11 +22,11 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
-      - "As MySQL, with these differences: RETURNING for the single-table form (after ORDER BY / LIMIT; *, t.*, expressions, no aggregates); a subquery may read the table being deleted from; the single-table alias since 11.6 (observed 11.5 / 11.6) and index hints since 11.8 (observed 11.7 / 11.8, also for DELETE HISTORY), in the order alias, index hints, PARTITION. Since 11.8 the multi-table forms take ORDER BY and the full LIMIT clause of SELECT (LIMIT n, m, LIMIT n OFFSET m, ROWS EXAMINED, OFFSET ... FETCH FIRST); the single-table form takes LIMIT n only."
+      - "As MySQL, with these differences: RETURNING for the single-table form (after ORDER BY / LIMIT; *, t.*, expressions, no aggregates); a subquery may read the table being deleted from (since 10.3; 10.2: error 1093); the single-table alias since 11.6 (observed 11.5 / 11.6) and index hints since 11.8 (observed 11.7 / 11.8, also for DELETE HISTORY), in the order alias, index hints, PARTITION. Since 11.8 the multi-table forms take ORDER BY and the full LIMIT clause of SELECT (LIMIT n, m, LIMIT n OFFSET m, ROWS EXAMINED, OFFSET ... FETCH FIRST); the single-table form takes LIMIT n only."
       - "DELETE FROM t [[AS] alias] FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; after the alias) deletes only that part of each row's period and keeps the rest as new rows."
-      - "DELETE HISTORY FROM t [BEFORE SYSTEM_TIME [TIMESTAMP] point | BEFORE SYSTEM_TIME TRANSACTION id] removes history rows of a system-versioned table (all, or those that ended before the point); no WHERE, no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table named HISTORY). TRANSACTION needs a table versioned by transaction id (else error 4111)."
+      - "DELETE HISTORY FROM t (since 10.3) [BEFORE SYSTEM_TIME [TIMESTAMP] point | BEFORE SYSTEM_TIME TRANSACTION id] removes history rows of a system-versioned table (all, or those that ended before the point); no WHERE, no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table named HISTORY). TRANSACTION needs a table versioned by transaction id (else error 4111)."
       - "WITH ... DELETE since 12.3 (12.2 and earlier: syntax error, observed 12.2.2). Optimizer hints /* ... */ after DELETE (12.2+) are comments to the tokenizer and not described here."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/delete/" }]
   postgresql:
@@ -80,7 +80,7 @@ setup:
     - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10) DEFAULT 'x') ENGINE=InnoDB"
     - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
     - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
-    - "CREATE TABLE tv (id int, a int) WITH SYSTEM VERSIONING"
+    - { sql: "CREATE TABLE tv (id int, a int) WITH SYSTEM VERSIONING", since: "10.3" }
     - { sql: "CREATE TABLE tpr (id int, s date, e date, PERIOD FOR p (s, e))", since: "10.4" }
     - "INSERT INTO t1 VALUES (1, 1, 'a'), (2, 2, 'b'), (3, 3, 'c')"
     - "INSERT INTO t2 VALUES (1, 1, 10)"
@@ -328,11 +328,11 @@ examples:
   # --- subqueries on the target -----------------------------------------------------------------
   - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM t1 WHERE a = 1)
     expect: valid
-    engines: { mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+    engines: { mariadb: { since: "10.3" }, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM t1 WHERE a = 1)
     expect: semantic-error
-    engines: { mysql: {} }
-    notes: ["A subquery may not read the table being deleted from (error 1093)."]
+    engines: { mysql: {}, mariadb: { until: "10.3" } }
+    notes: ["A subquery may not read the table being deleted from (error 1093); MariaDB allows it since 10.3 (observed 10.2.44 / 10.3.39)."]
   - sql: DELETE FROM t1 WHERE id IN (SELECT id FROM (SELECT id FROM t1 WHERE a = 1) AS d)
     expect: valid
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
@@ -412,23 +412,23 @@ examples:
     engines: { mariadb: {} }
   - sql: DELETE HISTORY FROM tv
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: DELETE HISTORY FROM tv
     expect: semantic-error
-    engines: { mysql: {} }
-    notes: ["MySQL reads this as a multi-table DELETE of a table named HISTORY (error 1109)."]
+    engines: { mysql: {}, mariadb: { until: "10.3" } }
+    notes: ["MySQL and MariaDB 10.2 read this as a multi-table DELETE of a table named HISTORY (error 1109)."]
   - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME NOW()
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME TIMESTAMP '2030-01-01 00:00:00'
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME '2030-01-01 00:00:00'
     expect: invalid
-    engines: { mysql: {} }
+    engines: { mysql: {}, mariadb: { until: "10.3" } }
   - sql: DELETE HISTORY FROM tv BEFORE SYSTEM_TIME TRANSACTION 5
     expect: semantic-error
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
     notes: ["tv is versioned by timestamp, not by transaction id (error 4111)."]
   - sql: DELETE HISTORY FROM t1
     expect: semantic-error
@@ -436,19 +436,19 @@ examples:
     notes: ["t1 is not system-versioned (error 4124)."]
   - sql: DELETE HISTORY FROM tv WHERE id = 1
     expect: invalid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: DELETE HISTORY FROM tv AS x
     expect: valid
     engines: { mariadb: { since: "11.6" } }
   - sql: DELETE HISTORY FROM tv AS x
     expect: invalid
-    engines: { mariadb: { until: "11.6" } }
+    engines: { mariadb: { since: "10.3", until: "11.6" } }
   - sql: DELETE HISTORY FROM tv USE INDEX () BEFORE SYSTEM_TIME NOW()
     expect: valid
     engines: { mariadb: { since: "11.8" } }
   - sql: DELETE HISTORY FROM tv USE INDEX () BEFORE SYSTEM_TIME NOW()
     expect: invalid
-    engines: { mariadb: { until: "11.8" } }
+    engines: { mariadb: { since: "10.3", until: "11.8" } }
   - sql: DELETE LOW_PRIORITY HISTORY FROM tv
     expect: semantic-error
     engines: { mariadb: {}, mysql: {} }

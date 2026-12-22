@@ -1,14 +1,16 @@
-/* MariaDB - DELETE (10.3 - 12.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
+/* MariaDB - DELETE (10.2 - 12.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
    multi-table DELETE (DELETE t1, t2 FROM ... and DELETE FROM t1, t2 USING ...; ORDER BY / LIMIT since 11.8), DELETE
    HISTORY for system-versioned tables, WITH (12.3). The table references follow dml.select (derived tables loose;
    JSON_TABLE and FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
    Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
 
-/* right after DELETE, HISTORY is the keyword; after a delete option it is a table name */
-statement ::= /* @since 12.3 */ with_clause? 'DELETE' ( 'HISTORY' history
+/* right after DELETE, HISTORY is the keyword (since 10.3; 10.2 reads DELETE HISTORY FROM t as a multi-table DELETE of a
+   table named HISTORY); after a delete option it is a table name */
+statement ::= /* @since 12.3 */ with_clause? 'DELETE' ( /* @since 10.3 */ ( 'HISTORY' history )
                                                       | delete_option* ( single_table | multi_using )
                                                       | delete_option+ multi_table
-                                                      | multi_table - ( 'HISTORY' tokens ) )
+                                                      | /* @since 10.3 */ ( multi_table - ( 'HISTORY' tokens ) )
+                                                      | /* @until 10.3 */ multi_table )
 
 with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' tokens ')'
                 ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*

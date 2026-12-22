@@ -411,8 +411,9 @@ OWN_SYNTAX["sphinx"] = {k: v for k, v in OWN_SYNTAX["manticore"].items() if k in
 # calls with side effects: argument counts are probed with NULL only (safe), no kind probes with values
 SIDE_EFFECTS = {"SLEEP", "BENCHMARK", "GET_LOCK", "RELEASE_LOCK", "LOAD_FILE", "MASTER_POS_WAIT", "SOURCE_POS_WAIT",
                 "MASTER_GTID_WAIT", "WAIT_FOR_EXECUTED_GTID_SET", "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS"}
-# arguments for functions that NULL breaks: JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 (observed)
-PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'"}}
+# arguments for functions that NULL or 1 breaks: JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7, a
+# BOUNDARY / ST_BOUNDARY call with an integer or string never returns on MariaDB 10.2 (observed 10.2.44)
+PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'", "BOUNDARY": "POINT(0, 0)", "ST_BOUNDARY": "POINT(0, 0)"}}
 
 
 def _own_syntax(prober: Prober, engine: str, name: str, table: str = "") -> list[str] | None:
@@ -703,7 +704,8 @@ NOTES = {
               "the function topics of every inventoried version's help tables. "
               + PROBE_NOTE + " Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation "
               "links from the server's help tables (a NAME FUNCTION topic first), else from the nearest inventory's."],
-    "mariadb": ["As MySQL; JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 and is probed with '[1]'; the "
+    "mariadb": ["As MySQL; JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 and is probed with '[1]', "
+                "BOUNDARY / ST_BOUNDARY with an integer hang MariaDB 10.2 and are probed with POINT(0, 0); the "
                 "*_ORACLE helpers of sql_mode=ORACLE are internal. " + PROBE_NOTE],
     "sqlserver": ["No catalogue of built-in functions: the candidates are the inventory's names and the titles of the "
                   "reference's function pages. " + PROBE_NOTE + " A name missing as a scalar function is tried as "

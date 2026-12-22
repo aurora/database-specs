@@ -6,6 +6,10 @@ support:
     - status: unsupported
       notes: ["Only AUTO_INCREMENT columns."]
   mariadb:
+    - until: "10.3"
+      status: unsupported
+      notes: ["No sequences: CREATE SEQUENCE is a syntax error on 10.2.44."]
+      sources: [{ evidence: tested }]
     - since: "10.3"
       status: supported
       notes: ["A sequence is a special table (TABLE_TYPE = 'SEQUENCE'); NEXT VALUE FOR s / NEXTVAL(s)."]

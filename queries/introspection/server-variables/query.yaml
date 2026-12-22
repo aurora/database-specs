@@ -63,7 +63,7 @@ variants:
       - "performance_schema.variables_metadata (scope, data type, range, documentation) since 9.0 (absent on 8.0.46, 8.2, 8.3, 8.4.13; observed 9.0.1). The range of Numeric (floating-point) variables is reported wrongly as in 8.0 and is left out."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/9.0/en/performance-schema-variables-metadata-table.html" }]
   - engine: mariadb
-    since: "10.3"
+    since: "10.2"
     file: mariadb.sql
     notes:
       - "information_schema.SYSTEM_VARIABLES (since 10.1) has everything: session and global value, default, scope, type, range, allowed values, read-only flag and the origin of the global value. A read-only variable with a command-line option is changeable at startup (restart); without one it is read_only only for the known fixed groups (version*, have_*, session-only counters, hostname, protocol_version, gtid positions, build properties) and NULL otherwise, because several are startup options under another name (log_bin, binlog_do_db, locked_in_memory, large_page_size, skip_external_locking)."

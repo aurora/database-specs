@@ -23,7 +23,7 @@ variants:
       - "Background threads (event_scheduler, replication) are included. client_address is host:port."
       - "blocked_by is not available here (sys.innodb_lock_waits / performance_schema.data_lock_waits)."
   - engine: mariadb
-    since: "10.3"
+    since: "10.2"
     file: mysql.sql
     notes: ["Same query as MySQL; MariaDB lists internal threads as user 'system user'."]
   - engine: postgresql

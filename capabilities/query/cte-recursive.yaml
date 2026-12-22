@@ -11,6 +11,10 @@ support:
       status: supported
       notes: ["Recursion depth limited by cte_max_recursion_depth (default 1000)."]
   mariadb:
+    - until: "10.2.2"
+      status: unsupported
+      notes: ["WITH RECURSIVE is documented since 10.2.2 (no image for older 10.2 releases)."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/recursive-common-table-expressions-overview/" }]
     - since: "10.2.2"
       status: supported
       notes: ["Recursion depth limited by max_recursive_iterations; CYCLE ... RESTRICT clause since 10.5.2."]

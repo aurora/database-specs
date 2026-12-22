@@ -21,9 +21,9 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
-      - "As MySQL (observed 10.3 - 12.x), except that ROLLBACK [WORK] TO savepoint (a savepoint named savepoint, without the keyword) works."
+      - "As MySQL (observed 10.2 - 12.x), except that ROLLBACK [WORK] TO savepoint (a savepoint named savepoint, without the keyword) works since 10.3 (10.2.44: syntax error)."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/savepoint/" }]
   postgresql:
     file: postgresql.ebnf
@@ -292,7 +292,7 @@ examples:
     setup: { mysql: ["START TRANSACTION", "SAVEPOINT savepoint"], sqlite: ["SAVEPOINT savepoint"] }
   - sql: ROLLBACK TO savepoint
     expect: valid
-    engines: { mariadb: {}, postgresql: {} }
+    engines: { mariadb: { since: "10.3" }, postgresql: {} }
     setup: { mariadb: ["START TRANSACTION", "SAVEPOINT savepoint"], postgresql: ["BEGIN", "SAVEPOINT savepoint"] }
   - sql: ROLLBACK TO SAVEPOINT savepoint
     expect: valid

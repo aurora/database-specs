@@ -48,7 +48,7 @@ variants:
       - "IS_COMPILED and SORTLEN are left out (build details, no effect on a client); the maximum bytes per character belong to the character set."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/charset-collation-names.html" }]
   - engine: mariadb
-    since: "10.3"
+    since: "10.2"
     file: mariadb.sql
     notes:
       - "As MySQL 5.7 (same naming convention). Language tailorings are an exception for accents: the *_uca1400_icelandic_*_ai_* and *_uca1400_vietnamese_*_ai_* collations keep é / tones distinct (observed 11.8.9, 12.3.3). pad_attribute is derived from the name (binary and *_nopad_* are NO PAD): information_schema has no PAD_ATTRIBUTE column before 12.x; the derivation equals that column for every collation on 12.2.2 and 12.3.3 (checked by the test)."

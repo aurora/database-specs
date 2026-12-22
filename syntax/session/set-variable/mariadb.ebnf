@@ -1,4 +1,4 @@
-/* MariaDB - change settings (10.3 - 13.x): SET with system variables (GLOBAL / SESSION) and user variables, and SET
+/* MariaDB - change settings (10.2 - 13.x): SET with system variables (GLOBAL / SESSION) and user variables, and SET
    STATEMENT ... FOR (settings for one statement). SET TRANSACTION (transactions.isolation-levels), SET PASSWORD / ROLE /
    DEFAULT ROLE / PATH belong to other specs; SET NAMES / CHARACTER SET are assignments of the same list. Built-ins:
    identifier, word, string_literal, expression, tokens, token. */

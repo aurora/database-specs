@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: mariadb-oracle-parameters
-description: Named placeholders (:name) exist only with sql_mode ORACLE.
+description: Named placeholders (:name) exist only with sql_mode ORACLE (since 10.3; 10.2 has no Oracle mode grammar).
 engines: [mariadb]
+versions: { mariadb: { since: "10.3" } }
 session: { mariadb: { statements: ["SET SESSION sql_mode = 'ORACLE'"], settings: { sql_mode: ORACLE } } }
 run: prepare
 script: |

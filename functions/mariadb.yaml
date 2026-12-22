@@ -48,6 +48,11 @@ functions:
     forms:
       - text: "GROUP_CONCAT([DISTINCT] <expr> [, <expr>]... [ORDER BY <order:list>] [SEPARATOR <separator>] [LIMIT [<offset>,] <count>])"
         example: ["SELECT GROUP_CONCAT(DISTINCT x, 'y' ORDER BY x DESC, 2 SEPARATOR ';') FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t", "SELECT GROUP_CONCAT(x ORDER BY x SEPARATOR ',' LIMIT 1) FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t", "SELECT GROUP_CONCAT(x LIMIT 1, 1) FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"]
+        since: "10.3"
+      - text: "GROUP_CONCAT([DISTINCT] <expr> [, <expr>]... [ORDER BY <order:list>] [SEPARATOR <separator>])"
+        example: "SELECT GROUP_CONCAT(DISTINCT x, 'y' ORDER BY x DESC, 2 SEPARATOR ';') FROM (SELECT 1 AS x UNION ALL SELECT 2) AS t"
+        until: "10.3"
+        notes: ["LIMIT inside GROUP_CONCAT exists since 10.3 (10.2.44: syntax error)."]
   - name: DATE_ADD
     description: "Adds an interval to a date."
     forms:
@@ -673,6 +678,7 @@ functions:
           - "DROP TABLE fn_ag"
   - name: NEXTVAL
     construct: true
+    since: "10.3"
     kinds: [scalar]
     docs: https://mariadb.com/kb/en/next-value-for-sequence_name/
     description: "Advances a sequence and returns its new value (same as NEXT VALUE FOR)."
@@ -681,6 +687,7 @@ functions:
         example: ["CREATE SEQUENCE fn_seq1", "SELECT NEXTVAL(fn_seq1)", "DROP SEQUENCE fn_seq1"]
   - name: LASTVAL
     construct: true
+    since: "10.3"
     kinds: [scalar]
     docs: https://mariadb.com/kb/en/previous-value-for-sequence_name/
     description: "Returns the value the session last got from a sequence (same as PREVIOUS VALUE FOR)."
@@ -689,6 +696,7 @@ functions:
         example: ["CREATE SEQUENCE fn_seq2", "SELECT LASTVAL(fn_seq2)", "DROP SEQUENCE fn_seq2"]
   - name: SETVAL
     construct: true
+    since: "10.3"
     kinds: [scalar]
     docs: https://mariadb.com/kb/en/setval/
     description: "Sets the next value of a sequence, optionally as already used and for a given cycle round."

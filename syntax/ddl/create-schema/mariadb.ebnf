@@ -1,4 +1,4 @@
-/* MariaDB - CREATE / ALTER / DROP DATABASE (10.3 - 12.x). SCHEMA is a synonym of DATABASE everywhere.
+/* MariaDB - CREATE / ALTER / DROP DATABASE (10.2 - 12.x). SCHEMA is a synonym of DATABASE everywhere.
    Built-ins: identifier, string_literal. Version annotations apply to the item that follows them. */
 
 statement ::= create_database | alter_database | drop_database

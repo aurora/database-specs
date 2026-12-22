@@ -22,7 +22,7 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
       - "As MySQL (without libraries), plus database comments with ALTER DATABASE [name] COMMENT [=] '...' since 10.5 (without a name: the default database; other database options may be combined, see ddl.create-schema) and ALTER TABLE IF EXISTS since 10.5. ALTER ONLINE / IGNORE TABLE and WAIT n / NOWAIT on all versions."
       - "Packages (sql_mode=ORACLE) have no ALTER: their comment changes only with CREATE OR REPLACE. A sequence comment is set with ALTER TABLE (ALTER SEQUENCE has no COMMENT)."
@@ -177,10 +177,10 @@ examples:
     engines: { mysql: {}, mariadb: { until: "10.5" } }
   - sql: ALTER ONLINE TABLE t_co NOWAIT COMMENT = 'orders'
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_co WAIT 5 COMMENT = 'orders'
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_co MODIFY a int NOT NULL DEFAULT 0 COMMENT 'amount'
     expect: valid
     engines: { mysql: {}, mariadb: {} }

@@ -24,7 +24,7 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
       - "As MySQL 5.7, plus WITH as start of the query, CREATE VIEW IF NOT EXISTS (an error together with OR REPLACE), DEFINER = CURRENT_ROLE[()] (an error without an active role: 1446 up to 10.11, 1959 on 12.3) and VALUES (...) as view query (without ROW). No TABLE statement."
       - "DROP VIEW IF EXISTS on a table only warns."
@@ -198,10 +198,10 @@ examples:
     engines: { mysql: { since: "8.0.19" } }
   - sql: CREATE VIEW v_cv2 AS VALUES (1, 2)
     expect: valid
-    engines: { mariadb: {}, postgresql: {}, sqlite: {} }
+    engines: { mariadb: { since: "10.3" }, postgresql: {}, sqlite: {} }
   - sql: CREATE VIEW v_cv2 AS VALUES (1, 2)
     expect: invalid
-    engines: { mysql: {}, sqlserver: {} }
+    engines: { mysql: {}, sqlserver: {}, mariadb: { until: "10.3" } }
   - sql: CREATE VIEW v_cv2 AS VALUES ROW(1, 2)
     expect: invalid
     engines: { mysql: { until: "8.0.19" }, mariadb: {} }
@@ -210,7 +210,7 @@ examples:
     engines: { mysql: { since: "8.0.19" } }
   - sql: CREATE VIEW v_cv2 AS VALUES (1, 2) UNION SELECT 3, 4
     expect: valid
-    engines: { mariadb: {}, postgresql: {}, sqlite: {} }
+    engines: { mariadb: { since: "10.3" }, postgresql: {}, sqlite: {} }
   - sql: CREATE VIEW v_cv2 AS SELECT @x
     expect: semantic-error
     engines: { mysql: {}, mariadb: {} }

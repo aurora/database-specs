@@ -9,6 +9,10 @@ support:
     - since: "8.0"
       status: supported
   mariadb:
+    - until: "10.2.1"
+      status: unsupported
+      notes: ["WITH is documented since 10.2.1 (no image for older 10.2 releases)."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/with/" }]
     - since: "10.2.1"
       status: supported
   sqlserver:

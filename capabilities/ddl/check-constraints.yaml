@@ -13,6 +13,10 @@ support:
       status: supported
       notes: ["NOT ENFORCED / ENFORCED per constraint. Column-level CHECK becomes a table constraint with a generated name (<table>_chk_<n>)."]
   mariadb:
+    - until: "10.2.1"
+      status: unsupported
+      notes: ["Parsed and ignored before 10.2.1 (documented; no image for older 10.2 releases)."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/kb/en/constraint/" }]
     - since: "10.2.1"
       status: supported
       notes: ["Column-level CHECK is named after the column; check_constraint_checks=0 disables checking per session."]

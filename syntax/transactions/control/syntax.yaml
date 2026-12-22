@@ -22,9 +22,9 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
-      - "As MySQL (without PERSIST); LOCK TABLES also takes WRITE CONCURRENT and LOW_PRIORITY WRITE, and WAIT n (seconds, also decimal) / NOWAIT after the table list (how long to wait for the locks)."
+      - "As MySQL (without PERSIST); LOCK TABLES also takes WRITE CONCURRENT and LOW_PRIORITY WRITE, and since 10.3 WAIT n (seconds, also decimal) / NOWAIT after the table list (how long to wait for the locks; 10.2.44: syntax error)."
       - "BEGIN NOT ATOMIC starts a compound statement (stored-program language), not a transaction."
     sources: [{ evidence: tested }]
   postgresql:
@@ -241,7 +241,7 @@ examples:
     engines: { mysql: {}, mariadb: {} }
   - sql: LOCK TABLES t_tx WRITE WAIT 0.5
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: LOCK TABLES t_tx WRITE WAIT
     expect: invalid
     engines: { mariadb: {} }
@@ -358,13 +358,13 @@ examples:
     engines: { mysql: {} }
   - sql: LOCK TABLES t_tx READ, t_tx2 WRITE NOWAIT
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: LOCK TABLES t_tx WRITE WAIT 5
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: LOCK TABLES t_tx WRITE WAIT 5
     expect: invalid
-    engines: { mysql: {} }
+    engines: { mysql: {}, mariadb: { until: "10.3" } }
 
   # --- PostgreSQL ----------------------------------------------------------------------
   - sql: BEGIN READ ONLY, READ WRITE

@@ -19,11 +19,11 @@ support:
         - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/set-transaction.html" }
         - { evidence: docs, notes: "level semantics", url: "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html" }
   mariadb:
-    - since: "10.3"
+    - since: "10.2"
       status: supported
       notes:
         - "As MySQL: four levels, REPEATABLE READ is the default. Session default: @@tx_isolation (all versions), @@transaction_isolation (11.4 and later)."
-        - "Older versions were not tested."
+        - "Older versions than 10.2 were not tested."
       sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/set-transaction/" }]
   postgresql:
     - since: "11"

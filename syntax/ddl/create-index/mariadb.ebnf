@@ -1,4 +1,4 @@
-/* MariaDB - CREATE INDEX (10.3 - 12.x)
+/* MariaDB - CREATE INDEX (10.2 - 12.x)
    Built-ins: identifier, string_literal, integer, expression.
    Version annotations apply to the item that follows them. */
 
@@ -6,7 +6,7 @@ create_index ::= 'CREATE' ( 'OR' 'REPLACE' )?
                  ( 'UNIQUE' | 'FULLTEXT' | 'SPATIAL' | /* @since 11.7 */ 'VECTOR' )? 'INDEX'
                  ( 'IF' 'NOT' 'EXISTS' )? identifier index_type?
                  'ON' table_name '(' key_part ( ',' key_part )* /* @since 10.5 */ period_overlaps? ')'
-                 wait_option?
+                 /* @since 10.3 */ wait_option?
                  index_option* ( algorithm_option | lock_option )*
 
 table_name ::= identifier ( '.' identifier )?
@@ -33,7 +33,8 @@ index_option ::= 'KEY_BLOCK_SIZE' '='? integer
    an option the table's engine does not know is error 1911 */
 engine_option ::= word '=' ( integer | identifier | string_literal | 'DEFAULT' )
 
-/* the values are names resolved by the server; INSTANT is rejected for index builds (1846), NOCOPY works */
+/* the values are names resolved by the server; INSTANT is rejected for index builds (1846), NOCOPY works (since 10.3;
+   10.2 knows neither name: error 1800) */
 algorithm_option ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'INPLACE' | 'COPY' | 'NOCOPY' | 'INSTANT' )
 
 lock_option ::= 'LOCK' '='? ( 'DEFAULT' | 'NONE' | 'SHARED' | 'EXCLUSIVE' )

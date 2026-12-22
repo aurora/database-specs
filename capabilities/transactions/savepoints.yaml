@@ -15,9 +15,9 @@ support:
         - "Older versions were not tested."
       sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/savepoint.html" }]
   mariadb:
-    - since: "10.3"
+    - since: "10.2"
       status: supported
-      notes: ["As MySQL. Older versions were not tested."]
+      notes: ["As MySQL. Older versions than 10.2 were not tested."]
       sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/savepoint/" }]
   postgresql:
     - since: "11"

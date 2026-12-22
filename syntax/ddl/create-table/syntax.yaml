@@ -22,11 +22,12 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: create_table
-    since: "10.3"
+    since: "10.2"
     notes:
       - "As MySQL, plus CREATE OR REPLACE TABLE, PERSISTENT as synonym of STORED, INVISIBLE columns, system versioning (WITH SYSTEM VERSIONING, GENERATED ALWAYS AS ROW START / END columns, PERIOD FOR SYSTEM_TIME, PARTITION BY SYSTEM_TIME) and application-time periods."
       - "DEFAULT takes a literal, a function call (DEFAULT uuid(), DEFAULT concat('a', 'b')), CURRENT_USER, NEXT VALUE FOR a sequence or a parenthesized expression (DEFAULT (a + 1)); a bare operator expression (DEFAULT 1 + 1) is a syntax error. CHECK is enforced (no ENFORCED keyword)."
       - "A column-level REFERENCES creates a foreign key since 10.5; 10.3 / 10.4 parse and ignore it (like MySQL before 9.0)."
+      - "System versioning (WITH SYSTEM VERSIONING, AS ROW START / END, PERIOD FOR SYSTEM_TIME, PARTITION BY SYSTEM_TIME), INVISIBLE, COMPRESSED and DEFAULT NEXT VALUE FOR since 10.3 (syntax errors on 10.2.44, the oldest image); expression defaults (concat(), CURRENT_USER) work on 10.2."
       - "Application-time periods (PERIOD FOR p) since 10.4, WITHOUT OVERLAPS keys since 10.5, IGNORED indexes since 10.6, VECTOR columns and indexes since 11.7. COMPRESSED goes after the length (VARCHAR(100) COMPRESSED); the deprecated position after the character set is a syntax error since 11.5."
       - "JSON is an alias of LONGTEXT with a JSON_VALID check."
     sources: [{ evidence: tested }]
@@ -88,7 +89,7 @@ grammars:
 
 setup:
   mysql: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)"]
-  mariadb: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)", "CREATE SEQUENCE s_ct"]
+  mariadb: ["CREATE TABLE t_ct_ref (id INT PRIMARY KEY)", { sql: "CREATE SEQUENCE s_ct", since: "10.3" }]
   postgresql:
     - "CREATE TABLE t_ct_ref (id int PRIMARY KEY)"
     - "CREATE TABLE t_ct_ref2 (x int, y int, PRIMARY KEY (x, y))"
@@ -99,7 +100,7 @@ setup:
   manticore: ["CREATE TABLE t_ct_ref (title TEXT)"]
 cleanup:
   mysql: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
-  mariadb: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref, DROP SEQUENCE IF EXISTS s_ct]
+  mariadb: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref, { sql: DROP SEQUENCE IF EXISTS s_ct, since: "10.3" }]
   postgresql: [DROP TABLE IF EXISTS t_ct CASCADE, DROP TABLE IF EXISTS t_ct_parts, DROP TABLE IF EXISTS t_ct_ref CASCADE, DROP TABLE IF EXISTS t_ct_ref2, DROP TYPE IF EXISTS t_ct_type]
   sqlserver:
     - "IF OBJECTPROPERTY(OBJECT_ID('t_ct'), 'TableTemporalType') = 2 ALTER TABLE t_ct SET (SYSTEM_VERSIONING = OFF)"
@@ -183,7 +184,7 @@ examples:
     engines: { mysql: { until: "8.0.13" } }
   - sql: CREATE TABLE t_ct (id INT, secret INT INVISIBLE)
     expect: valid
-    engines: { mysql: { since: "8.0.23" }, mariadb: {} }
+    engines: { mysql: { since: "8.0.23" }, mariadb: { since: "10.3" } }
   - sql: CREATE TABLE t_ct (id INT, secret INT INVISIBLE)
     expect: invalid
     engines: { mysql: { until: "8.0.23" } }
@@ -207,7 +208,7 @@ examples:
     engines: { mariadb: {} }
   - sql: CREATE TABLE t_ct (id INT, d DATE) WITH SYSTEM VERSIONING
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: CREATE TABLE t_ct (comment TEXT, engine INT, status INT, action INT)
     expect: valid
     engines: { mysql: {}, mariadb: {} }
@@ -296,20 +297,20 @@ examples:
     engines: { mariadb: { until: "10.5" } }
   - sql: CREATE TABLE t_ct (a INT, rs TIMESTAMP(6) GENERATED ALWAYS AS ROW START INVISIBLE, re TIMESTAMP(6) GENERATED ALWAYS AS ROW END INVISIBLE, PERIOD FOR SYSTEM_TIME (rs, re)) WITH SYSTEM VERSIONING
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 (PARTITION p0 HISTORY, PARTITION pn CURRENT)
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: CREATE TABLE t_ct (a VARCHAR(20) DEFAULT concat('a', 'b'), u VARCHAR(80) DEFAULT current_user(), v VARCHAR(80) DEFAULT CURRENT_USER, n INT DEFAULT NEXT VALUE FOR s_ct)
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
     notes: ["SHOW CREATE TABLE prints function defaults without parentheses: DEFAULT concat('a','b')."]
   - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED CHARACTER SET utf8mb4)
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: CREATE TABLE t_ct (a VARCHAR(100) CHARACTER SET utf8mb4 COMPRESSED)
     expect: valid
-    engines: { mariadb: { until: "11.5" } }
+    engines: { mariadb: { since: "10.3", until: "11.5" } }
   - sql: CREATE TABLE t_ct (a VARCHAR(100) CHARACTER SET utf8mb4 COMPRESSED)
     expect: invalid
     engines: { mariadb: { since: "11.5" } }
@@ -713,3 +714,18 @@ examples:
     expect: invalid
     engines: { sphinx: { since: "3" } }
     notes: ["Fields come before attributes."]
+  - sql: CREATE TABLE t_ct (id INT, secret INT INVISIBLE)
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: CREATE TABLE t_ct (id INT, d DATE) WITH SYSTEM VERSIONING
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED)
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: CREATE TABLE t_ct (n INT DEFAULT NEXT VALUE FOR s_ct)
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: CREATE TABLE t_ct (a VARCHAR(20) DEFAULT concat('a', 'b'), u VARCHAR(80) DEFAULT current_user(), v VARCHAR(80) DEFAULT CURRENT_USER)
+    expect: valid
+    engines: { mariadb: {} }

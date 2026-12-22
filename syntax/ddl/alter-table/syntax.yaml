@@ -23,10 +23,11 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: alter_table
-    since: "10.3"
+    since: "10.2"
     notes:
       - "As MySQL, plus ALTER ONLINE / IGNORE TABLE (in any order), ALTER TABLE IF EXISTS (10.5), WAIT n / NOWAIT, IF [NOT] EXISTS on single changes (ADD COLUMN IF NOT EXISTS, ADD UNIQUE IF NOT EXISTS, DROP INDEX IF EXISTS, ...), ALGORITHM = NOCOPY / INSTANT, system versioning and periods."
       - "Unlike MySQL, partition commands and DISCARD / IMPORT TABLESPACE take no ALGORITHM / LOCK in front (ALGORITHM = INPLACE, DROP PARTITION p1 is a syntax error)."
+      - "WAIT n / NOWAIT, ALTER COLUMN IF EXISTS, ALGORITHM = NOCOPY / INSTANT (10.2: error 1800), system versioning, INVISIBLE, COMPRESSED and DEFAULT NEXT VALUE FOR since 10.3 (syntax errors on 10.2.44, the oldest image)."
       - "RENAME COLUMN / RENAME INDEX since 10.5, ALTER INDEX ... [NOT] IGNORED since 10.6, application-time periods since 10.4, CONVERT PARTITION / TABLE since 10.7, WITH / WITHOUT VALIDATION since 11.4, VECTOR columns and indexes since 11.7. No ALTER CHECK / ENFORCED: DROP CONSTRAINT removes a CHECK."
     sources: [{ evidence: tested }]
   postgresql:
@@ -191,7 +192,7 @@ examples:
     engines: { mysql: { until: "8.0.23" } }
   - sql: ALTER TABLE t_at ALGORITHM = INSTANT, ADD COLUMN z INT
     expect: valid
-    engines: { mysql: { since: "8.0.12" }, mariadb: {} }
+    engines: { mysql: { since: "8.0.12" }, mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_at ALGORITHM = INSTANT, ADD COLUMN z INT
     expect: invalid
     engines: { mysql: { until: "8.0" } }
@@ -200,7 +201,7 @@ examples:
     engines: { mysql: {}, mariadb: {} }
   - sql: ALTER TABLE t_at ALGORITHM = NOCOPY, ADD INDEX ix_c (c)
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_at ALGORITHM = NOCOPY, ADD INDEX ix_c (c)
     expect: invalid
     engines: { mysql: {} }
@@ -360,10 +361,10 @@ examples:
     engines: { mariadb: {} }
   - sql: ALTER TABLE t_at NOWAIT ADD COLUMN x INT
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_at ADD SYSTEM VERSIONING
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_at ADD PERIOD FOR p (s, e)
     expect: valid
     engines: { mariadb: { since: "10.4" } }
@@ -385,7 +386,7 @@ examples:
 
   - sql: ALTER IGNORE ONLINE TABLE t_at WAIT 5 ADD COLUMN x INT
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: ALTER TABLE t_at ADD UNIQUE IF NOT EXISTS uq_a (a), ADD PRIMARY KEY IF NOT EXISTS (id)
     expect: valid
     engines: { mariadb: {} }
@@ -800,3 +801,15 @@ examples:
   - sql: ALTER TABLE t_at DROP REMOTE 1
     expect: semantic-error
     engines: { sphinx: { since: "3" } }
+  - sql: ALTER TABLE t_at ALTER COLUMN IF EXISTS a SET DEFAULT 1
+    expect: valid
+    engines: { mariadb: { since: "10.3" } }
+  - sql: ALTER TABLE t_at ALTER COLUMN IF EXISTS a SET DEFAULT 1
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: ALTER TABLE t_at NOWAIT ADD COLUMN x INT
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: ALTER TABLE t_at ADD SYSTEM VERSIONING
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }

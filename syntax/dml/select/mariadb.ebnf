@@ -1,4 +1,4 @@
-/* MariaDB - SELECT (10.3 - 12.x): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET ... FETCH,
+/* MariaDB - SELECT (10.2 - 12.x): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET ... FETCH,
    the query specification (select options, select list, INTO variables, FROM with joins, derived tables,
    FOR SYSTEM_TIME, index hints, WHERE, GROUP BY, HAVING, WINDOW), VALUES and locking clauses.
    Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
@@ -14,13 +14,13 @@ query_expression ::= with_clause? query_body order_clause? ( limit_clause | /* @
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default */
 query_body ::= query_primary ( set_operator query_primary )*
 
-/* EXCEPT / INTERSECT ALL since 10.5; 10.3 parses ALL and rejects it (1221), 10.4 does not parse it */
+/* EXCEPT / INTERSECT since 10.3; their ALL since 10.5 (10.3 parses ALL and rejects it, 1221, 10.4 does not parse it) */
 set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
-               | ( 'EXCEPT' | 'INTERSECT' ) ( /* @until 10.4 */ 'ALL' | /* @since 10.5 */ 'ALL' | 'DISTINCT' )?
+               | /* @since 10.3 */ ( ( 'EXCEPT' | 'INTERSECT' ) ( /* @until 10.4 */ 'ALL' | /* @since 10.5 */ 'ALL' | 'DISTINCT' )? )
 
-query_primary ::= query_specification | '(' query_expression locking_clause? ')' | values_constructor
+query_primary ::= query_specification | '(' query_expression locking_clause? ')' | /* @since 10.3 */ values_constructor
 
-/* VALUES (...), (...) without ROW */
+/* VALUES (...), (...) without ROW (since 10.3) */
 values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
@@ -53,10 +53,10 @@ from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
 
 table_reference ::= table_factor join*
 
-/* PARTITION, then FOR SYSTEM_TIME (system-versioned tables), then the alias; a derived table needs an alias, its
+/* PARTITION, then FOR SYSTEM_TIME (system-versioned tables, since 10.3), then the alias; a derived table needs an alias, its
    column list since 11.7 */
-table_factor ::= table_name partition? system_time? ( 'AS'? unreserved_identifier )? index_hint*
-               | '(' query_expression ')' system_time? 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
+table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? unreserved_identifier )? index_hint*
+               | '(' query_expression ')' /* @since 10.3 */ system_time? 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' unreserved_identifier table_reference '}'
 
@@ -115,9 +115,9 @@ fetch_clause ::= 'OFFSET' limit_value ( 'ROW' | 'ROWS' ) fetch_first?
 
 fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( 'ONLY' | 'WITH' 'TIES' )
 
-/* one locking clause; WAIT n / NOWAIT, SKIP LOCKED since 10.6; no FOR SHARE, no OF */
+/* one locking clause; WAIT n / NOWAIT since 10.3, SKIP LOCKED since 10.6; no FOR SHARE, no OF */
 locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
-                   ( 'WAIT' number | 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
+                   ( /* @since 10.3 */ ( 'WAIT' number ) | /* @since 10.3 */ 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
 
 /* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions. The
    first token may also be a clause keyword that is not reserved (a column named window, ...) */

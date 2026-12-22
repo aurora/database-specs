@@ -26,9 +26,9 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
-    since: "10.3"
+    since: "10.2"
     notes:
-      - "Boundaries: WHERE without FROM and INTO after a locking clause since 10.4; EXCEPT ALL / INTERSECT ALL since 10.5 (10.3: error 1221, 10.4: syntax error); OFFSET ... FETCH and SKIP LOCKED since 10.6; column lists for derived tables since 11.7 (11.6.2: syntax error)."
+      - "Boundaries: EXCEPT / INTERSECT, VALUES (...), FOR SYSTEM_TIME and WAIT / NOWAIT since 10.3 (syntax errors on 10.2.44, the oldest image); WHERE without FROM and INTO after a locking clause since 10.4; EXCEPT ALL / INTERSECT ALL since 10.5 (10.3: error 1221, 10.4: syntax error); OFFSET ... FETCH and SKIP LOCKED since 10.6; column lists for derived tables since 11.7 (11.6.2: syntax error)."
       - "Unlike MySQL: VALUES (...) without ROW, no TABLE statement, no LATERAL, no FOR SHARE / OF; WAIT n / NOWAIT after FOR UPDATE and LOCK IN SHARE MODE; LIMIT ... ROWS EXAMINED n; ASC / DESC after GROUP BY items and SQL_CACHE are still accepted; one locking clause only."
       - "FOR SYSTEM_TIME (system-versioned tables) follows PARTITION (...) and precedes the alias, also after a derived table. No FULL JOIN (FULL is taken as an alias, as in MySQL). LIMIT takes literals, ? or (in stored programs) local variables, no @user variables."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/select/" }]
@@ -87,8 +87,8 @@ setup:
     - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10), KEY ka (a)) ENGINE=InnoDB"
     - "CREATE TABLE t2 (id int PRIMARY KEY, t1_id int, c int) ENGINE=InnoDB"
     - "CREATE TABLE tp (id int, a int) PARTITION BY HASH (id) PARTITIONS 2"
-    - "CREATE TABLE tv (id int) WITH SYSTEM VERSIONING"
-    - "CREATE TABLE tvp (id int) WITH SYSTEM VERSIONING PARTITION BY HASH (id) PARTITIONS 2"
+    - { sql: "CREATE TABLE tv (id int) WITH SYSTEM VERSIONING", since: "10.3" }
+    - { sql: "CREATE TABLE tvp (id int) WITH SYSTEM VERSIONING PARTITION BY HASH (id) PARTITIONS 2", since: "10.3" }
     - "CREATE TABLE t3 (`window` int)"
   postgresql:
     - "CREATE TABLE t1 (id int PRIMARY KEY, a int, b varchar(10))"
@@ -409,13 +409,13 @@ examples:
     engines: { sqlserver: {} }
   - sql: SELECT * FROM tv FOR SYSTEM_TIME ALL AS x
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP '2030-01-01 00:00:00'
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT * FROM tv FOR SYSTEM_TIME BETWEEN '2000-01-01' AND '2030-01-01'
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT * FROM tv AS x FOR SYSTEM_TIME ALL
     expect: invalid
     engines: { mariadb: {} }
@@ -447,10 +447,10 @@ examples:
     engines: { mysql: { until: "8.0.19" }, mariadb: {}, postgresql: {}, sqlite: {} }
   - sql: VALUES (1, 2), (3, 4)
     expect: valid
-    engines: { mariadb: {}, postgresql: {}, sqlite: {} }
+    engines: { mariadb: { since: "10.3" }, postgresql: {}, sqlite: {} }
   - sql: VALUES (1, 2), (3, 4)
     expect: invalid
-    engines: { mysql: {}, sqlserver: {} }
+    engines: { mysql: {}, mariadb: { until: "10.3" }, sqlserver: {} }
   - sql: SELECT * FROM (VALUES (1, 2), (3, 4)) AS v (x, y)
     expect: valid
     engines: { mariadb: { since: "11.7" }, postgresql: {}, sqlserver: {} }
@@ -505,10 +505,10 @@ examples:
     engines: { sqlserver: {}, sqlite: {} }
   - sql: SELECT 1 EXCEPT SELECT 2 INTERSECT SELECT 1
     expect: valid
-    engines: { mysql: { since: "8.0.31" }, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {} }
+    engines: { mysql: { since: "8.0.31" }, mariadb: { since: "10.3" }, postgresql: {}, sqlserver: {}, sqlite: {} }
   - sql: SELECT 1 EXCEPT SELECT 2 INTERSECT SELECT 1
     expect: invalid
-    engines: { mysql: { until: "8.0.31" } }
+    engines: { mysql: { until: "8.0.31" }, mariadb: { until: "10.3" } }
   - sql: SELECT 1 INTERSECT ALL SELECT 1
     expect: valid
     engines: { mysql: { since: "8.0.31" }, mariadb: { since: "10.5" }, postgresql: {} }
@@ -694,10 +694,10 @@ examples:
     engines: { mysql: { until: "8.0" }, mariadb: { until: "10.6" } }
   - sql: SELECT a FROM t1 FOR UPDATE WAIT 2
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT a FROM t1 LOCK IN SHARE MODE NOWAIT
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT a FROM t1 FOR NO KEY UPDATE
     expect: valid
     engines: { postgresql: {} }
@@ -758,13 +758,13 @@ examples:
     engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: { until: "3.30" } }
   - sql: SELECT * FROM tvp PARTITION (p0) FOR SYSTEM_TIME ALL
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT * FROM tvp FOR SYSTEM_TIME ALL PARTITION (p0)
     expect: invalid
     engines: { mariadb: {} }
   - sql: SELECT * FROM (SELECT * FROM tv) FOR SYSTEM_TIME ALL AS d
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { since: "10.3" } }
   - sql: SELECT * FROM t1 FOR UPDATE LIMIT 1
     expect: valid
     engines: { postgresql: {} }
@@ -815,7 +815,7 @@ examples:
     engines: { sqlite: {} }
   - sql: SELECT 1 INTERSECT ALL SELECT 1
     expect: semantic-error
-    engines: { mariadb: { until: "10.4" } }
+    engines: { mariadb: { since: "10.3", until: "10.4" } }
   - sql: SELECT @v = a FROM t1
     expect: semantic-error
     engines: { sqlserver: {} }
@@ -854,3 +854,12 @@ examples:
   - sql: SELECT id FROM probe_rt FOR UPDATE
     expect: invalid
     engines: { sphinx: {} }
+  - sql: SELECT * FROM t1 FOR SYSTEM_TIME ALL
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: SELECT a FROM t1 FOR UPDATE WAIT 2
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }
+  - sql: SELECT a FROM t1 LOCK IN SHARE MODE NOWAIT
+    expect: invalid
+    engines: { mariadb: { until: "10.3" } }

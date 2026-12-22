@@ -6,6 +6,9 @@
 engine: postgresql
 
 rules:
+  - match: ["sql:table_ref: LATERAL *"]
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.lateral"]
   - match: ["sql:join_type: FULL *"]
     status: covered
     specs: ["syntax:dml.select", "capability:query.full-outer-join"]

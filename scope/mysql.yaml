@@ -258,8 +258,8 @@ rules:
     status: covered
     specs: ["functions:mysql"]
   - match: ["sql:derived_table: LATERAL *"]
-    status: planned
-    roadmap: query.lateral
+    status: covered
+    specs: ["syntax:dml.select", "capability:query.lateral"]
   - match: ["sql:table_function: JSON_TABLE *", "sql:jt_*", "sql:columns_clause: *"]
     status: covered
     specs: ["capability:query.json-table"]

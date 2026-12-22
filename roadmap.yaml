@@ -8,10 +8,6 @@ items:
 
   # --- session / admin operations -----------------------------------------------
   # --- capabilities ------------------------------------------------------------------
-  - id: query.lateral
-    kind: capability
-    title: LATERAL / CROSS APPLY
-    priority: low
 
   # --- syntax ------------------------------------------------------------------------
   - id: query.expressions

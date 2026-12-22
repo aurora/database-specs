@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: query-lateral
+description: >
+  query.lateral: without LATERAL a derived table cannot refer to an earlier table; table functions in FROM can (MySQL /
+  MariaDB JSON_TABLE, SQLite json_each, PostgreSQL generate_series, SQL Server OPENJSON with APPLY). The correlated
+  scalar subquery is the one-value alternative where LATERAL is missing.
+engines: [mysql, mariadb, postgresql, sqlserver, sqlite]
+
+setup:
+  mysql: &s
+    - "CREATE TABLE lt_c (id INT, name VARCHAR(10))"
+    - "CREATE TABLE lt_o (cid INT, amount INT)"
+    - "INSERT INTO lt_c VALUES (1, 'a'), (2, 'b'), (3, 'c')"
+    - "INSERT INTO lt_o VALUES (1, 10), (1, 30), (1, 20), (2, 5)"
+  mariadb: *s
+  postgresql: *s
+  sqlserver: *s
+  sqlite: *s
+cleanup:
+  mysql: &c [DROP TABLE IF EXISTS lt_c, DROP TABLE IF EXISTS lt_o]
+  mariadb: *c
+  postgresql: *c
+  sqlserver: *c
+  sqlite: *c
+
+steps:
+  # a derived table without LATERAL does not see the outer row
+  - sql:
+      mysql: &d SELECT c.id, o.amount FROM lt_c c, (SELECT amount FROM lt_o WHERE cid = c.id) o
+      mariadb: *d
+      postgresql: *d
+      sqlite: *d
+      sqlserver: SELECT c.id, o.amount FROM lt_c c, (SELECT TOP 1 amount FROM lt_o WHERE cid = c.id) o
+    expect: { error: true }
+  # one value per row: a correlated scalar subquery works everywhere
+  - sql:
+      mysql: &q SELECT c.id, (SELECT MAX(amount) FROM lt_o WHERE cid = c.id) AS m FROM lt_c c
+      mariadb: *q
+      postgresql: *q
+      sqlite: *q
+      sqlserver: *q
+    expect: { row_count: 3, rows: [{ match: { id: 1, m: 30 } }, { match: { id: 3, m: null } }] }
+  # table functions take columns of earlier tables without the keyword
+  - sql: { mysql: &j "SELECT c.id, j.v FROM lt_c c, JSON_TABLE(CONCAT('[', c.id, ',9]'), '$[*]' COLUMNS (v INT PATH '$')) j", mariadb: *j }
+    engines: { mysql: { since: "8.0.4" }, mariadb: { since: "10.6" } }
+    expect: { row_count: 6, rows: [{ match: { id: 2, v: 2 } }] }
+  - sql: { sqlite: "SELECT c.id, j.value AS v FROM lt_c c, json_each('[' || c.id || ',9]') j" }
+    expect: { row_count: 6, rows: [{ match: { id: 2, v: 2 } }] }
+  - sql: { postgresql: "SELECT c.id, g AS v FROM lt_c c, generate_series(1, c.id) g" }
+    expect: { row_count: 6, rows: [{ match: { id: 3, v: 3 } }] }
+  - sql: { sqlserver: "SELECT c.id, j.v FROM lt_c c CROSS APPLY OPENJSON(CONCAT('[', c.id, ',9]')) WITH (v INT '$') j" }
+    expect: { row_count: 6, rows: [{ match: { id: 2, v: 2 } }] }

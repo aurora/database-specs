@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=../../schemas/capability.schema.json
+id: query.lateral
+title: Lateral derived tables (LATERAL / CROSS APPLY)
+description: >
+  A derived table in FROM that refers to columns of the tables before it, evaluated once per row: "the 2 latest
+  orders of every customer" with ORDER BY ... LIMIT inside. Without LATERAL a derived table cannot see the outer row
+  (MySQL 1054, PostgreSQL "invalid reference to FROM-clause entry", SQL Server 4104). Table functions in FROM
+  (JSON_TABLE, generate_series, json_each, OPENJSON) are a separate case: most engines let their arguments refer to
+  earlier tables without the keyword (tests/cases/query-lateral.yaml).
+related: [query.top-n-per-group, query.json-table]
+support:
+  mysql:
+    - until: "8.0.14"
+      status: unsupported
+      notes: ["LATERAL is a syntax error (observed 8.0.13). JSON_TABLE (8.0.4) can already take columns of earlier tables as its argument."]
+    - since: "8.0.14"
+      status: supported
+      notes:
+        - "Comma, CROSS JOIN, JOIN, LEFT JOIN LATERAL. LEFT JOIN LATERAL needs an ON clause (ON TRUE); plain JOIN LATERAL may omit it."
+        - "RIGHT JOIN LATERAL cannot refer to the left side (1054)."
+  mariadb:
+    - status: unsupported
+      notes:
+        - "No LATERAL and no APPLY (observed 10.2 to 13.1). JSON_TABLE (10.6) can take columns of earlier tables as its argument."
+        - "Alternatives: a correlated scalar subquery for one value per row, ROW_NUMBER() in a derived table for N rows (query.top-n-per-group)."
+  postgresql:
+    - since: "9.3"
+      status: supported
+      notes:
+        - "Comma, CROSS JOIN, JOIN ... ON, LEFT JOIN LATERAL ... ON true; JOIN and LEFT JOIN need ON / USING."
+        - "A function call in FROM (generate_series(1, t.n), unnest(t.arr), json_each(...)) is lateral without the keyword."
+        - "RIGHT / FULL JOIN LATERAL cannot refer to the left side ('invalid reference to FROM-clause entry')."
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/release/9.3.0/" }]
+  sqlserver:
+    - since: "9"
+      status: supported
+      notes:
+        - "The keyword is APPLY: CROSS APPLY (inner) and OUTER APPLY (keeps rows without a match, like LEFT JOIN LATERAL ... ON TRUE). Neither takes an ON clause. LATERAL is a syntax error."
+        - "APPLY also takes table-valued functions with outer columns: OPENJSON(t.doc), STRING_SPLIT(t.list, ',')."
+      sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql" }]
+  sqlite:
+    - status: unsupported
+      notes:
+        - "No LATERAL and no APPLY. Table-valued functions (json_each, json_tree, generate_series where compiled in) take columns of earlier tables as arguments."
+        - "Alternatives: a correlated scalar subquery for one value per row, ROW_NUMBER() (3.25) in a derived table for N rows."
+  manticore:
+    - status: unsupported
+      notes: ["No derived tables in FROM."]
+  sphinx:
+    - status: unsupported
+      notes: ["No derived tables in FROM."]
+probes:
+  - engines: [mysql, mariadb, postgresql, sqlite]
+    setup: &setup
+      - "CREATE TABLE probe_lt_c (id INT, name VARCHAR(10))"
+      - "CREATE TABLE probe_lt_o (cid INT, amount INT)"
+      - "INSERT INTO probe_lt_c VALUES (1, 'a'), (2, 'b'), (3, 'c')"
+      - "INSERT INTO probe_lt_o VALUES (1, 10), (1, 30), (1, 20), (2, 5)"
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c, LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id ORDER BY amount DESC LIMIT 2) o"]
+    rows: 3
+    cleanup: &cleanup ["DROP TABLE probe_lt_c", "DROP TABLE probe_lt_o"]
+  - name: LEFT JOIN LATERAL ... ON TRUE keeps rows without a match
+    engines: [mysql, mariadb, postgresql, sqlite]
+    setup: *setup
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c LEFT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id ORDER BY amount DESC LIMIT 1) o ON TRUE"]
+    rows: 3
+    cleanup: *cleanup
+  - name: restriction - LEFT JOIN LATERAL without ON fails
+    engines: [mysql, postgresql]
+    since: "8.0.14"  # MySQL: only where LATERAL exists (PostgreSQL targets are all newer)
+    setup: *setup
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c LEFT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id LIMIT 1) o"]
+    invert: true
+    cleanup: *cleanup
+  - name: restriction - RIGHT JOIN LATERAL cannot refer to the left side
+    engines: [mysql, postgresql]
+    since: "8.0.14"  # MySQL: only where LATERAL exists (PostgreSQL targets are all newer)
+    setup: *setup
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c RIGHT JOIN LATERAL (SELECT amount FROM probe_lt_o WHERE cid = c.id LIMIT 1) o ON TRUE"]
+    invert: true
+    cleanup: *cleanup
+  - name: function in FROM is lateral without the keyword
+    engines: [postgresql]
+    setup: *setup
+    statements: ["SELECT c.id, g FROM probe_lt_c c, generate_series(1, c.id) g"]
+    rows: 6
+    cleanup: *cleanup
+  - engines: [sqlserver]
+    setup: *setup
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c CROSS APPLY (SELECT TOP 2 amount FROM probe_lt_o WHERE cid = c.id ORDER BY amount DESC) o"]
+    rows: 3
+    cleanup: *cleanup
+  - name: OUTER APPLY keeps rows without a match
+    engines: [sqlserver]
+    setup: *setup
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c OUTER APPLY (SELECT TOP 1 amount FROM probe_lt_o WHERE cid = c.id ORDER BY amount DESC) o"]
+    rows: 3
+    cleanup: *cleanup
+  - name: restriction - no LATERAL keyword
+    engines: [sqlserver]
+    setup: *setup
+    statements: ["SELECT c.id, o.amount FROM probe_lt_c c CROSS JOIN LATERAL (SELECT TOP 1 amount FROM probe_lt_o WHERE cid = c.id) o"]
+    invert: true
+    cleanup: *cleanup
+  - engines: [manticore]
+    setup: ["CREATE TABLE probe_lt_c (k INT)"]
+    statements: ["SELECT * FROM probe_lt_c c, LATERAL (SELECT 1) o"]
+    cleanup: ["DROP TABLE IF EXISTS probe_lt_c"]
+  - engines: [sphinx]
+    statements: ["SELECT * FROM probe_rt, LATERAL (SELECT 1) o"]

@@ -6,6 +6,9 @@
 engine: sqlserver
 
 rules:
+  - match: ["docs:functions: OPENJSON"]
+    status: covered
+    specs: ["capability:query.json-table", "functions:sqlserver"]
   # --- system objects the tested specs read --------------------------------------------------------
   - match: ["object:view: sys.columns", "object:view: sys.computed_columns", "object:view: sys.default_constraints",
             "object:view: sys.types"]

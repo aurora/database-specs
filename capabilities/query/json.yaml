@@ -10,28 +10,39 @@ support:
   mysql:
     - until: "5.7"
       status: unsupported
-    - since: "5.7"
+    - since: "5.7.8"
       status: supported
       notes:
-        - "JSON type (binary storage; an invalid document is rejected, 3140). JSON_EXTRACT(doc, '$.a.b[1]') returns JSON, JSON_UNQUOTE() the text; path syntax $.key, $[n], $[*], $**."
-        - "JSON_VALUE (RETURNING type) and JSON_SCHEMA_VALID since 8.0 (observed 8.0.46; not in 5.7). JSON_OBJECT / JSON_ARRAY / JSON_ARRAYAGG / JSON_OBJECTAGG build documents."
+        - "JSON type (binary storage; an invalid document is rejected, 3140). JSON_EXTRACT(doc, '$.a.b[1]') returns JSON, JSON_UNQUOTE() the text; path syntax $.key, $[n], $[*], $**. Documented since 5.7.8; the only 5.7 image is 5.7.44."
+        - "A JSON null is not SQL NULL: JSON_EXTRACT('{\"a\":null}', '$.a') IS NULL is false (JSON_TYPE 'NULL', unquoted 'null'); a missing path gives SQL NULL."
+        - "JSON_OBJECT / JSON_ARRAY / JSON_ARRAYAGG / JSON_OBJECTAGG build documents (the aggregates observed on 5.7.44). JSON_SCHEMA_VALID since 8.0.17, JSON_VALUE (RETURNING type) since 8.0.21 (observed: neither on 8.0.16, only JSON_SCHEMA_VALID on 8.0.19, both on 8.0.22)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://dev.mysql.com/doc/refman/5.7/en/json.html" }]
   mariadb:
-    - status: supported
+    - since: "10.2"
+      status: supported
       notes:
-        - "JSON is an alias of LONGTEXT (utf8mb4_bin): the server reports longtext. Since 10.4 a CHECK (json_valid(col)) is added to a JSON column (observed: 10.3 accepts 'not json', 10.4 rejects it, 4025)."
-        - "JSON_EXTRACT, JSON_VALUE (scalar), JSON_QUERY (object / array) with MySQL's path syntax. JSON_ARRAYAGG / JSON_OBJECTAGG since 10.5 (observed: missing on 10.4)."
-      sources: [{ evidence: tested }, { evidence: docs, url: "https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions" }]
+        - "JSON functions documented since 10.2.3; observed on 10.2.44 (image docker.io/library/mariadb:10.2, not a test target: the specs start at 10.3)."
+        - "JSON is an alias of LONGTEXT (utf8mb4_bin): the server reports longtext. Since 10.4 (documented 10.4.3) a CHECK (json_valid(col)) is added to a JSON column (observed: 10.2 / 10.3 accept 'not json', 10.4 rejects it, 4025)."
+        - "JSON_EXTRACT, JSON_VALUE (scalar), JSON_QUERY (object / array) with MySQL's path syntax; a JSON null is not SQL NULL (as MySQL). JSON_ARRAYAGG / JSON_OBJECTAGG since 10.5 (observed: missing on 10.4)."
+      sources: [{ evidence: tested }, { evidence: observed, notes: "10.2.44 (JSON functions, no json_valid check)" }, { evidence: docs, url: "https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions" }]
   postgresql:
-    - status: supported
+    - since: "9.2"
+      status: supported
       notes:
-        - "Types json (text, kept as written) and jsonb (binary, keys deduplicated and ordered, indexable with GIN). An invalid document is an error (22P02)."
-        - "Operators -> ->> #> #>> @> ? (query.json-operators); jsonpath (jsonb_path_query, @?, @@) since 12; SQL/JSON constructors and IS JSON since 16; JSON_VALUE / JSON_QUERY / JSON_EXISTS since 17 (observed: not in 16)."
+        - "Types json (text, kept as written; since 9.2) and jsonb (binary, keys deduplicated and ordered, indexable with GIN; since 9.4). An invalid document is an error (22P02). Documented boundaries; the oldest image is 11."
+        - "Only jsonb compares: json has no = operator (an error), so DISTINCT / GROUP BY on json fail - cast to jsonb."
+        - "Operators -> ->> #> #>> @> ? (query.json-operators): -> keeps a JSON null (jsonb 'null', not SQL NULL), ->> gives SQL NULL. A MySQL-style path as the key ('$.a') is just a missing key and gives NULL silently."
+        - "jsonpath (jsonb_path_query, @?, @@) since 12; SQL/JSON constructors and IS JSON since 16; JSON_VALUE / JSON_QUERY / JSON_EXISTS since 17 (each observed missing on the version before)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://www.postgresql.org/docs/release/9.2.0/" }]
   sqlserver:
-    - status: supported
+    - since: "13"
+      status: supported
       notes:
+        - "JSON functions since 2016 (13; documented, the oldest image is 2017). JSON_VALUE of a JSON null is SQL NULL."
         - "Until 2022 (16) no JSON type: JSON is nvarchar text, ISJSON() checks it (CHECK (ISJSON(col) = 1)). JSON_VALUE(doc, '$.a.b[1]') returns a scalar as nvarchar(4000), JSON_QUERY an object / array; lax mode by default, 'strict $.a' raises errors."
         - "JSON_OBJECT / JSON_ARRAY since 2022 (16); the json type and JSON_ARRAYAGG / JSON_OBJECTAGG since 2025 (17) (observed: missing on 2022)."
-        - "OPENJSON needs database compatibility level 130 or higher; JSON_VALUE / JSON_QUERY / ISJSON work at any level."
+        - "OPENJSON needs database compatibility level 130 or higher; JSON_VALUE / JSON_QUERY / ISJSON also work at lower levels (observed at 100 and 120 on 2022)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server" }]
   sqlite:
     - since: "3.9"
       status: supported
@@ -42,23 +53,143 @@ support:
   manticore:
     - status: supported
       notes:
-        - "json attribute type; values read with dot / index notation (j.a, j.arr[1]), also in WHERE / ORDER BY; a missing key reads as NULL. No JSON_EXTRACT and no path strings. INTEGER() / DOUBLE() / TO_STRING() convert; ANY / ALL (x = 2 FOR x IN j.arr) test arrays."
+        - "json attribute type; values read with dot / index / key notation (j.a, j.arr[1], j['a']), also in WHERE / ORDER BY; a missing key reads as NULL. No JSON_EXTRACT and no path strings. INTEGER() / DOUBLE() / TO_STRING() convert, LENGTH(j.arr) counts, REGEX(j.s, '...') matches."
+        - "ANY / ALL / INDEXOF (x = 2 FOR x IN j.arr) test array elements in the select list only: filter by the alias (SELECT ..., ANY(...) AS f ... WHERE f = 1); directly in WHERE it is a syntax error."
+        - "An invalid document is stored as NULL without an error (observed 25.0, 32.1.3)."
       sources: [{ evidence: tested }]
   sphinx:
     - status: supported
       notes:
-        - "json attribute type (rt_attr_json / attr_json), dot / index notation as in Manticore (j.a, j.arr[1])."
+        - "json attribute type (rt_attr_json / attr_json; documented since 2.1.1), dot / index notation as in Manticore (j.a, j.arr[1])."
       sources: [{ evidence: tested }]
 probes:
   - engines: [mysql, mariadb]
     statements: ["SELECT JSON_EXTRACT('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]')"]
     check: "SELECT JSON_EXTRACT('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]') = 2"
+  - name: mysql-json-schema-valid
+    engines: [mysql]
+    since: "8.0.17"
+    statements: ["SELECT JSON_SCHEMA_VALID('{\"type\":\"object\"}', '{}')"]
+  - name: mysql-no-json-schema-valid
+    engines: [mysql]
+    since: "5.7.8"
+    until: "8.0.17"
+    statements: ["SELECT JSON_SCHEMA_VALID('{\"type\":\"object\"}', '{}')"]
+    invert: true
+  - name: mysql-json-value
+    engines: [mysql]
+    since: "8.0.21"
+    statements: ["SELECT JSON_VALUE('{\"a\":5}', '$.a')"]
+  - name: mysql-no-json-value
+    engines: [mysql]
+    since: "5.7.8"
+    until: "8.0.21"
+    statements: ["SELECT JSON_VALUE('{\"a\":5}', '$.a')"]
+    invert: true
+  - name: json-null-is-not-sql-null
+    engines: [mysql, mariadb]
+    statements: ["SELECT JSON_EXTRACT('{\"a\":null}', '$.a')"]
+    check: "SELECT JSON_EXTRACT('{\"a\":null}', '$.a') IS NOT NULL AND JSON_EXTRACT('{\"a\":1}', '$.b') IS NULL"
+  - name: mariadb-json-valid-check
+    engines: [mariadb]
+    since: "10.4"
+    setup: ["CREATE TABLE probe_jc (j JSON)"]
+    statements: ["INSERT INTO probe_jc (j) VALUES ('not json')"]
+    invert: true
+    cleanup: ["DROP TABLE IF EXISTS probe_jc"]
+  - name: mariadb-no-json-valid-check
+    engines: [mariadb]
+    since: "10.2"
+    until: "10.4"
+    setup: ["CREATE TABLE probe_jc (j JSON)"]
+    statements: ["INSERT INTO probe_jc (j) VALUES ('not json')"]
+    cleanup: ["DROP TABLE IF EXISTS probe_jc"]
+  - name: mariadb-json-arrayagg
+    engines: [mariadb]
+    since: "10.5"
+    statements: ["SELECT JSON_ARRAYAGG(1)"]
+  - name: mariadb-no-json-arrayagg
+    engines: [mariadb]
+    since: "10.2"
+    until: "10.5"
+    statements: ["SELECT JSON_ARRAYAGG(1)"]
+    invert: true
+  - name: mysql-json-arrayagg
+    engines: [mysql]
+    since: "5.7.8"
+    statements: ["SELECT JSON_ARRAYAGG(1)"]
   - engines: [postgresql]
     statements: ["SELECT '{\"a\":{\"b\":[1,2]}}'::jsonb #>> '{a,b,1}'"]
     check: "SELECT ('{\"a\":{\"b\":[1,2]}}'::jsonb #>> '{a,b,1}') = '2'"
+  - name: postgresql-json-semantics
+    engines: [postgresql]
+    statements: ["SELECT '{\"a\":null}'::jsonb -> 'a'"]
+    check: "SELECT ('{\"a\":null}'::jsonb -> 'a') IS NOT NULL AND ('{\"a\":null}'::jsonb ->> 'a') IS NULL AND ('{\"a\":1}'::json -> '$.a') IS NULL"
+  - name: postgresql-json-no-equality
+    engines: [postgresql]
+    statements: ["SELECT '{\"a\":1}'::json = '{\"a\":1}'::json"]
+    invert: true
+  - name: postgresql-jsonpath
+    engines: [postgresql]
+    since: "12"
+    statements: ["SELECT jsonb_path_query('{\"a\":[1,2]}', '$.a[*]')"]
+  - name: postgresql-no-jsonpath
+    engines: [postgresql]
+    until: "12"
+    statements: ["SELECT jsonb_path_query('{\"a\":[1,2]}', '$.a[*]')"]
+    invert: true
+  - name: postgresql-is-json
+    engines: [postgresql]
+    since: "16"
+    statements: ["SELECT '{}' IS JSON, JSON_OBJECT('a' VALUE 1)"]
+  - name: postgresql-no-is-json
+    engines: [postgresql]
+    until: "16"
+    statements: ["SELECT '{}' IS JSON"]
+    invert: true
+  - name: postgresql-json-value
+    engines: [postgresql]
+    since: "17"
+    statements: ["SELECT JSON_VALUE('{\"a\":5}', '$.a')"]
+  - name: postgresql-no-json-value
+    engines: [postgresql]
+    until: "17"
+    statements: ["SELECT JSON_VALUE('{\"a\":5}', '$.a')"]
+    invert: true
   - engines: [sqlserver]
     statements: ["SELECT JSON_VALUE(N'{\"a\":{\"b\":[1,2]}}', '$.a.b[1]')"]
     check: "SELECT CASE WHEN JSON_VALUE(N'{\"a\":{\"b\":[1,2]}}', '$.a.b[1]') = N'2' THEN 1 ELSE 0 END"
+  - name: sqlserver-json-object
+    engines: [sqlserver]
+    since: "16"
+    statements: ["SELECT JSON_OBJECT('a': 1)"]
+  - name: sqlserver-no-json-object
+    engines: [sqlserver]
+    until: "16"
+    statements: ["SELECT JSON_OBJECT('a': 1)"]
+    invert: true
+  - name: sqlserver-json-type
+    engines: [sqlserver]
+    since: "17"
+    statements: ["SELECT CAST(N'{\"a\":1}' AS json), JSON_ARRAYAGG(1)"]
+  - name: sqlserver-no-json-type
+    engines: [sqlserver]
+    until: "17"
+    statements: ["SELECT CAST(N'{\"a\":1}' AS json)"]
+    invert: true
+  - name: sqlserver-json-null
+    engines: [sqlserver]
+    statements: ["SELECT JSON_VALUE(N'{\"a\":null}', '$.a')"]
+    check: "SELECT CASE WHEN JSON_VALUE(N'{\"a\":null}', '$.a') IS NULL THEN 1 ELSE 0 END"
+  - name: sqlite-jsonb
+    engines: [sqlite]
+    since: "3.45"
+    statements: ["SELECT jsonb('{\"a\":1}')"]
+  - name: sqlite-no-jsonb
+    engines: [sqlite]
+    until: "3.45"
+    statements: ["SELECT jsonb('{\"a\":1}')"]
+    invert: true
   - engines: [sqlite]
     statements: ["SELECT json_extract('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]')"]
     check: "SELECT json_extract('{\"a\":{\"b\":[1,2]}}', '$.a.b[1]') = 2"
@@ -68,6 +199,29 @@ probes:
       - "INSERT INTO probe_mj (id, title, j) VALUES (1, 'x', '{\"a\":1,\"arr\":[1,2]}')"
     statements: ["SELECT id FROM probe_mj WHERE j.arr[1] = 2"]
     rows: 1
+    cleanup: ["DROP TABLE IF EXISTS probe_mj"]
+  - name: manticore-json-functions
+    engines: [manticore]
+    setup:
+      - "CREATE TABLE probe_mj (title TEXT, j JSON)"
+      - "INSERT INTO probe_mj (id, title, j) VALUES (1, 'x', '{\"a\":1,\"s\":\"xy\",\"arr\":[1,2,3]}')"
+      - "INSERT INTO probe_mj (id, title, j) VALUES (2, 'y', 'not json')"
+    statements: ["SELECT id, ANY(x = 2 FOR x IN j.arr) AS f, LENGTH(j.arr) AS l, j['a'] AS a FROM probe_mj WHERE f = 1 AND l = 3 AND REGEX(j.s, '^x')"]
+    rows: 1
+    cleanup: ["DROP TABLE IF EXISTS probe_mj"]
+  - name: manticore-invalid-json-is-null
+    engines: [manticore]
+    setup:
+      - "CREATE TABLE probe_mj (title TEXT, j JSON)"
+      - "INSERT INTO probe_mj (id, title, j) VALUES (2, 'y', 'not json')"
+    statements: ["SELECT id FROM probe_mj WHERE j IS NULL"]
+    rows: 1
+    cleanup: ["DROP TABLE IF EXISTS probe_mj"]
+  - name: manticore-no-any-in-where
+    engines: [manticore]
+    setup: ["CREATE TABLE probe_mj (title TEXT, j JSON)"]
+    statements: ["SELECT id FROM probe_mj WHERE ANY(x = 2 FOR x IN j.arr)"]
+    invert: true
     cleanup: ["DROP TABLE IF EXISTS probe_mj"]
   - engines: [sphinx]
     setup: ["REPLACE INTO probe_rt (id, title, j) VALUES (970, 'x', '{\"a\":1,\"arr\":[1,2]}')"]

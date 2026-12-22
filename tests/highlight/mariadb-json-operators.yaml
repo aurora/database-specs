@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mariadb-json-operators
+description: The JSON path operators -> and ->> (13.1+); the left operand may be any expression.
+engines: [mariadb]
+versions: { mariadb: { since: "13.1" } }
+script: |
+  SELECT j->'$.a', '{"a":1}'->>'$.a' FROM (SELECT '{"a":1}' AS j) AS t;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["j", identifier]
+  - ["->", operator]
+  - ["'$.a'", string]
+  - [",", punctuation]
+  - ["'{\"a\":1}'", string]
+  - ["->>", operator]
+  - ["'$.a'", string]
+  - ["FROM", keyword.reserved]
+  - ["(", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["'{\"a\":1}'", string]
+  - ["AS", keyword.reserved]
+  - ["j", identifier]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["t", identifier]
+  - [";", punctuation]

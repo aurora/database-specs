@@ -83,7 +83,7 @@ variables:
   - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable }
   - { pattern: '@@(?:(?:global|session|local)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
-operators: [":=", "<=>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]
+operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]
 operator_words: [DIV, MOD, XOR]
 
 setting_changes:
@@ -155,7 +155,7 @@ statements:
   statement_start_after: [THEN, ELSE, DO]
   labels: true
   notes:
-    - "No '->' / '->>' JSON operators (MySQL only); use JSON_EXTRACT / JSON_UNQUOTE."
+    - "'->' / '->>' are JSON operators since 13.1 (query.json-operators; observed 13.1.2, not in 13.0.2). Older versions reject them (- followed by > is no valid expression there), so lexing them as one token is harmless."
     - "'||' is OR unless sql_mode PIPES_AS_CONCAT (implied by ORACLE / ANSI) is set."
     - "Compound statements (BEGIN NOT ATOMIC ... END, IF ... END IF) can be sent directly, so a splitter must track block nesting even without DELIMITER."
     - "ODBC escape syntax in expressions: {d 'YYYY-MM-DD'}, {t 'hh:mm:ss'}, {ts '...'} and {fn FUNC(...)} (observed 11.4.13). A tokenizer must not treat { } as block delimiters."

@@ -6,6 +6,13 @@
 engine: mysql
 
 rules:
+  - match: ["sql:simple_expr: <simple_ident> -> *", "sql:simple_expr: <simple_ident> ->> *"]
+    status: covered
+    specs: ["capability:query.json-operators"]
+  - match: ["help:Functions / Spatial Functions / MBR Functions: ->", "help:Functions / Spatial Functions / MBR Functions: ->>"]
+    status: covered
+    specs: ["capability:query.json-operators"]
+    reason: "The JSON operators; the HELP tables file them under MBR functions."
   # --- comment clauses of ALTER statements (ddl.comment-on) ---------------------------------------------
   - match: ["sql:sp_chistic: COMMENT *", "sql:opt_ev_comment: COMMENT *", "sql:alter_library_stmt: *", "sql:lib_chistic: COMMENT *"]
     status: covered

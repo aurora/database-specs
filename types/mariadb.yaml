@@ -45,7 +45,7 @@ types:
   - { name: MEDIUMBLOB, aliases: [LONG VARBINARY], category: binary, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
   - { name: LONGBLOB, category: binary, docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types" }
   # other
-  - { name: JSON, category: json, description: "LONGTEXT with a JSON_VALID check; the server reports longtext.", docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types/json" }
+  - { name: JSON, category: json, description: "LONGTEXT (utf8mb4_bin) with a JSON_VALID check since 10.4 (10.3: none, any text is accepted); the server reports longtext.", docs: "https://mariadb.com/docs/server/reference/data-types/string-data-types/json" }
   - { name: GEOMETRY, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
   - { name: POINT, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }
   - { name: LINESTRING, category: spatial, docs: "https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types" }

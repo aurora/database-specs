@@ -222,6 +222,8 @@ def _render(tokens: list[str], keywords: dict[str, str]) -> tuple[str, list[str]
             words.append(t.strip("'"))
         elif t in SIGIL_TOKENS:
             words.append(SIGIL_TOKENS[t])
+        elif t in OPERATOR_TOKENS:
+            words.append(OPERATOR_TOKENS[t])
         elif t.startswith("TOK_"):
             words.append(f"<{t[4:].lower()}>")
         else:
@@ -265,7 +267,7 @@ def grammar_items(parser: str, grammar: str, lexer: str | None, keywords: dict[s
             # keyword forms, plus forms with syntax characters (j.a.b, cluster:table, name = (...)) and
             # operator tokens; pure sequences / list recursion of nonterminals are internal structure
             tokens = [t for t in alt if t.startswith("TOK_") and t not in keywords]
-            sigil = any(t in SIGIL_TOKENS for t in alt)
+            sigil = any(t in SIGIL_TOKENS or t in OPERATOR_TOKENS for t in alt)
             lead = len(alt) > 1 and alt[0] in keyword_rules
             if kws or punct or sigil or lead or (tokens and len(alt) > 1 and not keywords):
                 item = {"id": f"{parser}:{rule}: {form}", "kind": "grammar", "parser": parser}
@@ -352,6 +354,8 @@ MANTICORE_DOC_PAGES = [
 MANTICORE_FUNC_TABLE = "src/sphinxexpr.cpp"
 # tokens that stand for sigil syntax (@@session.x, @var) rather than identifiers
 SIGIL_TOKENS = {"TOK_SYSVAR": "@@<sysvar>", "TOK_USERVAR": "@<uservar>"}
+# Bison tokens of MySQL / MariaDB that are operators, not keywords: a grammar form using one is a form of its own
+OPERATOR_TOKENS = {"JSON_SEPARATOR_SYM": "->", "JSON_UNQUOTED_SEPARATOR_SYM": "->>", "ARROW_SYM": "=>"}
 BUDDY_REPO = "manticoresoftware/manticoresearch-buddy"
 
 

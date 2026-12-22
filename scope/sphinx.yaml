@@ -5,6 +5,12 @@
 engine: sphinx
 
 rules:
+  - match: ["docs-page:sphinx3: Querying JSON columns"]
+    status: covered
+    specs: ["capability:query.json"]
+  - match: ["docs-page:sphinx3: JSON comparison quirks"]
+    status: open
+    reason: "How Sphinx 3 compares JSON values with numbers / strings is not reviewed yet; capability:query.json covers reading values."
   # --- keywords the grammar also accepts as identifiers --------------------------------------------------
   - match: ["sphinxql:ident: *", "sphinxql:column_ident: *"]
     status: covered

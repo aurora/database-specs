@@ -10,22 +10,30 @@ support:
   mysql:
     - until: "5.7"
       status: unsupported
-    - since: "5.7"
+    - since: "5.7.9"
+      status: partial
+      notes: ["Only -> (JSON_EXTRACT); ->> came with 5.7.13 (documented; no image of 5.7.9 - 5.7.12)."]
+      sources: [{ evidence: docs, url: "https://dev.mysql.com/doc/relnotes/mysql/5.7/en/news-5-7-13.html" }]
+    - since: "5.7.13"
       status: supported
       notes:
-        - "col -> '$.path' is JSON_EXTRACT, col ->> '$.path' is JSON_UNQUOTE(JSON_EXTRACT()) (documented since 5.7.9 / 5.7.13). The left operand must be a column (JSON or text), not an expression, a literal or a subquery (syntax error, observed 5.7.44, 8.4.13)."
+        - "col -> '$.path' is JSON_EXTRACT, col ->> '$.path' is JSON_UNQUOTE(JSON_EXTRACT()). The left operand must be a column (JSON or text), not an expression, a literal or a subquery (syntax error, observed 5.7.44, 8.4.13)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://dev.mysql.com/doc/refman/5.7/en/json-search-functions.html" }]
   mariadb:
     - until: "13.1"
       status: unsupported
       notes: ["No -> / ->> (syntax error, observed 10.3 - 13.0.2): use JSON_EXTRACT / JSON_VALUE (query.json)."]
     - since: "13.1"
       status: supported
-      notes: ["-> / ->> with a JSON path as in MySQL, but the left operand may be any expression, also a literal or a subquery (observed 13.1.2; not in 13.0.2)."]
+      notes: ["-> / ->> with a JSON path as in MySQL, but the left operand may be any expression, also a literal or a subquery (observed 13.1.2; not in 13.0.2; MDEV-13594)."]
   postgresql:
-    - status: supported
+    - since: "9.3"
+      status: supported
       notes:
         - "json / jsonb -> 'key' or -> n (array index) gives json(b), ->> gives text; #> / #>> take a path array ('{a,b,1}'). jsonb also has @>, <@, ?, ?|, ?& and - / #- / || to change documents."
-        - "The left operand must be json / jsonb: a string literal needs a cast ('...'::jsonb)."
+        - "The left operand must be json / jsonb: a string literal needs a cast ('...'::jsonb). -> keeps a JSON null, ->> gives SQL NULL; a MySQL-style path ('$.a') is a missing key and gives NULL silently."
+        - "Since 9.3 (jsonb operators 9.4; documented, the oldest image is 11)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://www.postgresql.org/docs/release/9.3.0/" }]
   sqlserver:
     - status: unsupported
       notes: ["No JSON operators: JSON_VALUE / JSON_QUERY (query.json)."]
@@ -51,6 +59,16 @@ probes:
     statements: ["SELECT j->'$.a', j->>'$.s' FROM probe_jo"]
     check: "SELECT j->>'$.s' = 'x' FROM probe_jo"
     cleanup: ["DROP TABLE IF EXISTS probe_jo"]
+  - name: mysql-column-only
+    engines: [mysql]
+    since: "5.7.9"
+    statements: ["SELECT '{\"s\":\"x\"}' ->> '$.s'"]
+    invert: true
+  - name: mariadb-any-operand
+    engines: [mariadb]
+    since: "13.1"
+    statements: ["SELECT '{\"s\":\"x\"}' ->> '$.s'"]
+    check: "SELECT ('{\"s\":\"x\"}' ->> '$.s') = 'x'"
   - engines: [postgresql]
     statements: ["SELECT '{\"a\":1,\"s\":\"x\"}'::json -> 'a', '{\"a\":1,\"s\":\"x\"}'::json ->> 's'"]
     check: "SELECT ('{\"s\":\"x\"}'::json ->> 's') = 'x'"

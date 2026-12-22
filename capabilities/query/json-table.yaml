@@ -10,9 +10,10 @@ support:
   mysql:
     - until: "8.0"
       status: unsupported
-    - since: "8.0"
+    - since: "8.0.4"
       status: supported
-      notes: ["JSON_TABLE(doc, '$[*]' COLUMNS (n INT PATH '$', ..., NESTED PATH ...)) AS alias - the alias is required (documented since 8.0.4; observed: syntax error on 5.7)."]
+      notes: ["JSON_TABLE(doc, '$[*]' COLUMNS (n INT PATH '$', ..., NESTED PATH ...)) AS alias - the alias is required (documented since 8.0.4, the oldest 8.0 image is 8.0.12; observed: syntax error on 5.7)."]
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://dev.mysql.com/doc/refman/8.0/en/json-table-functions.html" }]
   mariadb:
     - until: "10.6"
       status: unsupported
@@ -20,14 +21,18 @@ support:
       status: supported
       notes: ["JSON_TABLE as in MySQL (observed: syntax error on 10.5)."]
   postgresql:
-    - status: supported
+    - since: "9.3"
+      status: supported
       notes:
-        - "json(b)_array_elements / json(b)_each / json(b)_to_recordset (set-returning functions, LATERAL implicit in FROM) on all versions; SQL-standard JSON_TABLE since 17 (observed: syntax error on 16)."
+        - "json(b)_array_elements / json(b)_each / json(b)_to_recordset (set-returning functions, LATERAL implicit in FROM; json since 9.3, jsonb 9.4, documented, the oldest image is 11); SQL-standard JSON_TABLE since 17 (observed: syntax error on 16)."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://www.postgresql.org/docs/release/9.3.0/" }]
   sqlserver:
-    - status: supported
+    - since: "13"
+      status: supported
       notes:
-        - "OPENJSON(doc [, path]) returns key / value / type; OPENJSON(...) WITH (n INT '$.path', ...) typed columns; CROSS APPLY joins it with a table. Needs database compatibility level 130 or higher."
+        - "OPENJSON(doc [, path]) returns key / value / type; OPENJSON(...) WITH (n INT '$.path', ...) typed columns; CROSS APPLY joins it with a table. Since 2016 (13; documented, the oldest image is 2017). Needs database compatibility level 130 or higher (observed: fails at 100 / 120 on 2022)."
         - "No JSON_TABLE."
+      sources: [{ evidence: tested }, { evidence: docs, url: "https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql" }]
   sqlite:
     - since: "3.9"
       status: supported
@@ -43,6 +48,11 @@ probes:
   - engines: [mysql, mariadb]
     statements: ["SELECT t.n FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"]
     check: "SELECT COUNT(*) = 3 FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"
+  - name: postgresql-no-json-table
+    engines: [postgresql]
+    until: "17"
+    statements: ["SELECT t.n FROM JSON_TABLE('[1,2,3]', '$[*]' COLUMNS (n INT PATH '$')) AS t"]
+    invert: true
   - engines: [postgresql]
     statements: ["SELECT value FROM json_array_elements('[1,2,3]')"]
     check: "SELECT COUNT(*) = 3 FROM json_array_elements('[1,2,3]')"

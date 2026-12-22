@@ -7,6 +7,9 @@
 engine: sqlite
 
 rules:
+  - match: ["module:JSON_EACH", "module:JSON_TREE"]
+    status: covered
+    specs: ["capability:query.json-table"]
   # --- corrections from the SQLite audit (before the generic rules) --------------------------------
   - match: ["sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP *"]
     status: planned

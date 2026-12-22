@@ -6,6 +6,9 @@
 engine: postgresql
 
 rules:
+  - match: ["op:->", "op:->>", "op:#>", "op:#>>", "op:#-"]
+    status: covered
+    specs: ["capability:query.json-operators"]
   # --- corrections from the PostgreSQL audit (before the generic rules) ----------------------------
   - match: ["sql:drop_type_any_name: TABLE", "sql:drop_type_any_name: INDEX", "sql:DropStmt: DROP <drop_type_any_name> *"]
     status: covered
@@ -88,9 +91,9 @@ rules:
     roadmap: lexical.operators
     reason: "Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know."
   - match: ["sql:JsonType: *"]
-    status: planned
-    roadmap: query.expressions
-    reason: "SQL/JSON type name in expressions (JSON(...) / IS JSON); the JSON capabilities are query.json, query.json-operators, query.json-table."
+    status: covered
+    specs: ["types:postgresql", "capability:query.json"]
+    reason: "The type name json, a production of its own since JSON became a keyword in 16."
   - match: ["sql:AlterCollationStmt: *", "sql:DefineStmt: CREATE COLLATION *", "docs:SQL Commands: *COLLATION",
             "sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION"]
     status: planned

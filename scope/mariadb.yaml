@@ -6,6 +6,9 @@
 engine: mariadb
 
 rules:
+  - match: ["sql:primary_expr: <primary_base_expr> -> *", "sql:primary_expr: <primary_base_expr> ->> *"]
+    status: covered
+    specs: ["capability:query.json-operators"]
   # --- comment clauses of ALTER statements (ddl.comment-on) ---------------------------------------------
   - match: ["sql:sp_chistic: COMMENT *", "sql:opt_ev_comment: COMMENT *"]
     status: covered

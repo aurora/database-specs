@@ -1172,7 +1172,7 @@ functions:
   kinds: [window]
   signatures:
   - {arity: 1}
-  docs: https://mariadb.com/docs/server/reference/sql-functions/special-functions/window-functions/median
+  docs: https://mariadb.com/kb/en/median/
 - name: MICROSECOND
   kinds: [scalar]
   signatures:

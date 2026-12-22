@@ -195,8 +195,10 @@ rules:
     specs: ["functions:mariadb"]
   - match: ["kw:BKA", "kw:BNL", "kw:DERIVED_CONDITION_PUSHDOWN", "kw:DUPSWEEDOUT", "kw:FIRSTMATCH", "kw:GROUP_INDEX", "kw:INDEX_MERGE",
             "kw:INTOEXISTS", "kw:JOIN_FIXED_ORDER", "kw:JOIN_INDEX", "kw:JOIN_ORDER", "kw:JOIN_PREFIX", "kw:JOIN_SUFFIX", "kw:LOOSESCAN",
-            "kw:MATERIALIZATION", "kw:MAX_EXECUTION_TIME", "kw:MRR", "kw:NO_*", "kw:ORDER_INDEX", "kw:QB_NAME", "kw:ROWID_FILTER",
-            "kw:SEMIJOIN", "kw:SPLIT_MATERIALIZED", "kw:SUBQUERY"]
+            "kw:MATERIALIZATION", "kw:MAX_EXECUTION_TIME", "kw:MRR", "kw:NO_BKA", "kw:NO_BNL", "kw:NO_DERIVED_CONDITION_PUSHDOWN",
+            "kw:NO_GROUP_INDEX", "kw:NO_ICP", "kw:NO_INDEX", "kw:NO_INDEX_MERGE", "kw:NO_JOIN_INDEX", "kw:NO_MERGE", "kw:NO_MRR",
+            "kw:NO_ORDER_INDEX", "kw:NO_RANGE_OPTIMIZATION", "kw:NO_ROWID_FILTER", "kw:NO_SEMIJOIN", "kw:NO_SPLIT_MATERIALIZED",
+            "kw:ORDER_INDEX", "kw:QB_NAME", "kw:ROWID_FILTER", "kw:SEMIJOIN", "kw:SPLIT_MATERIALIZED", "kw:SUBQUERY"]
     status: planned
     roadmap: query.optimizer-hints
     reason: "Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */."

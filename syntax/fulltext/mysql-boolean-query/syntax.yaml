@@ -4,8 +4,8 @@ title: MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN 
 description: >
   The language inside MATCH (columns) AGAINST ('...' IN BOOLEAN MODE). It is not SQL: it lives in a string literal, so
   a client highlights and validates it separately (lexical specs mysql / mariadb, embedded_languages). The grammar is
-  the one of InnoDB FULLTEXT indexes, which reject a query that does not fit (error 1064); MyISAM indexes accept any
-  text. Natural language mode (the default) and WITH QUERY EXPANSION take plain text without operators. Examples are
+  the one of InnoDB FULLTEXT indexes without a parser plugin, which reject a query that does not fit (error 1064);
+  indexes WITH PARSER (ngram, MeCab) and MyISAM / Aria indexes accept any text. Natural language mode (the default) and WITH QUERY EXPANSION take plain text without operators. Examples are
   the query text only; the test runner wraps them into a SELECT on an InnoDB table with a FULLTEXT index on title and
   body.
 
@@ -18,14 +18,19 @@ grammars:
     lexical: fulltext-boolean
     word_pattern: '[^" \t\r\n*()+<>~@%-]+'
     notes:
-      - "InnoDB parses the query with its own grammar (storage/innobase/fts/fts0pars.y, the same in 5.6 - 9.x and in MariaDB); a mismatch is error 1064 with the parser's message ('syntax error, unexpected ...'), not a position in the SQL statement. The same grammar applies with the ngram and MeCab parser plugins."
-      - "Without an operator the words are alternatives (OR); + requires a word, - excludes it, ~ makes it count against the relevance, < and > lower / raise its weight, ( ) group, word* is a prefix search, \"phrase\" matches the words in order, \"phrase\" @N (InnoDB only) within N words. One prefix per element; a query with only excluded words matches nothing."
-      - "Words shorter than innodb_ft_min_token_size (3; MyISAM: ft_min_word_len, 4) and stopwords are not indexed: they parse but never match (a + on such a word does not filter)."
-      - "MyISAM uses the operator characters of ft_boolean_syntax and never reports an error: doubled prefixes, dangling operators and unbalanced parentheses are ignored or repaired. A client that validates with this grammar should only do so for InnoDB tables."
-      - "There is no escape character. To search user text literally, remove double quotes and put it in a phrase, or strip the operator characters."
+      - "InnoDB parses the query with its own grammar (storage/innobase/fts/fts0pars.y, the same in 5.6 - 9.x and in MariaDB) when the FULLTEXT index has no parser plugin; a mismatch is error 1064 with the parser's message ('syntax error, unexpected ...'), not a position in the SQL statement. Indexes WITH PARSER ngram / MeCab (5.7+) read the query like MyISAM: the operators + - ~ < > ( ) * and phrases without @N, and no syntax errors (ngram observed on 5.7 - 9)."
+      - "Without an operator the words are alternatives (OR); + requires a word, - excludes it, ~ makes it count against the relevance, < and > lower / raise its weight, ( ) group, word* is a prefix search, \"phrase\" matches the words in order. \"phrase\" @N (InnoDB only): all words of the phrase, in any order, inside a span of at most N words, the matched words included (with two words @1 never matches; the indexed columns are read one after the other, so a span may cross from one into the next); @0 is the plain phrase. One prefix per element; a query with only excluded words matches nothing."
+      - "One word of the query language may hold several index words: 'apple,pie' and \"it's\" are split at non-word characters, a prefix applies to all of them (+apple,pie requires both) and a trailing * to the last."
+      - "Words shorter than innodb_ft_min_token_size (3; MyISAM: ft_min_word_len, 4; ngram: ngram_token_size) and stopwords (innodb_ft_enable_stopword, the default list or innodb_ft_server_stopword_table / innodb_ft_user_stopword_table) are not indexed. They parse; excluded or optional they change nothing, but on InnoDB + on such a word makes the whole query match nothing (MyISAM ignores it)."
+      - "Limits outside the grammar (not 1064): MySQL allows at most 32 non-empty groups in a query, side by side or nested ('Too many nested sub-expressions in a full-text search': 192 on 5.6, 202 on 5.7, 209 since 8.0); a phrase with more than 128 indexed words is error 191. 8.0.12 - 8.0.19 do not check the group limit (5.7 and 8.0.22 do; 8.0.20 / 8.0.21 have no target)."
+      - "Known differences to the reference lexer (the lexical spec cannot express them): an unmatched double quote is skipped by the server (\"red apple searches red and apple; the reference reports an unterminated phrase, so a client should warn, not fail), a phrase ends at a line feed (\"red<LF>apple\" @3 is error 1064; the reference accepts it), and only tab, space and line feed separate tokens (CR, no-break and ideographic spaces are word characters on the server, and a tab between word characters belongs to the word)."
+      - "MyISAM uses the operator characters of ft_boolean_syntax and never reports an error: doubled prefixes, dangling operators and unbalanced parentheses are ignored or repaired. A client that validates with this grammar should only do so for InnoDB indexes without WITH PARSER."
+      - "There is no escape character. To search user text literally, remove double quotes and line feeds and put it in a phrase of at most 128 words, or strip the operator characters."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/fulltext-boolean.html" }
       - { evidence: tested, url: "https://github.com/mysql/mysql-server/blob/8.4/storage/innobase/fts/fts0pars.y" }
+      - { evidence: tested, url: "https://github.com/mysql/mysql-server/blob/8.4/storage/innobase/fts/fts0blex.l" }
+      - { evidence: tested, url: "https://github.com/mysql/mysql-server/blob/8.4/storage/innobase/fts/fts0que.cc", notes: "Distance search and the group / phrase limits." }
   mariadb:
     file: mariadb.ebnf
     start: boolean_query
@@ -34,10 +39,13 @@ grammars:
     lexical: fulltext-boolean
     word_pattern: '[^" \t\r\n*()+<>~@%-]+'
     notes:
-      - "As MySQL: MariaDB's InnoDB full-text parser has the same grammar (storage/innobase/fts/fts0pars.y) and the same errors; Aria / MyISAM indexes accept any text."
+      - "As MySQL: MariaDB's InnoDB full-text parser has the same grammar (storage/innobase/fts/fts0pars.y) and the same errors; Aria / MyISAM indexes accept any text. Mroonga tables have their own boolean-mode syntax (Groonga query syntax, mroonga_boolean_mode_syntax_flags; documented, not tested)."
+      - "The group limit differs from MySQL: MariaDB limits the nesting depth (33 nested groups: error 128 'Table handler out of memory'), not the number of groups side by side; 10.3.7 - 10.3.18, 10.4.6 - 10.4.8 and 10.5.4 do not check it (10.2, 10.3.35, 10.4.25 and 10.5.16 do; the point releases in between have no target). A phrase with more than 128 indexed words is error 191, as in MySQL."
     sources:
       - { evidence: tested, url: "https://mariadb.com/kb/en/full-text-index-overview/" }
       - { evidence: tested, url: "https://github.com/MariaDB/server/blob/11.4/storage/innobase/fts/fts0pars.y" }
+      - { evidence: tested, url: "https://github.com/MariaDB/server/blob/11.4/storage/innobase/fts/fts0blex.l" }
+      - { evidence: docs, url: "https://mroonga.org/docs/reference/full_text_search/boolean_mode.html" }
 
 not_applicable:
   postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery); no AGAINST."
@@ -49,7 +57,7 @@ not_applicable:
 setup:
   mysql: &ft
     - "CREATE TABLE ft_b (id INT PRIMARY KEY, title TEXT, body TEXT, FULLTEXT (title, body)) ENGINE = InnoDB"
-    - "INSERT INTO ft_b VALUES (1, 'red apple pie', 'sweet dessert with apples')"
+    - "INSERT INTO ft_b VALUES (1, 'red apple pie', 'sweet dessert with apples'), (2, 'apple tart', 'red')"
   mariadb: *ft
 cleanup:
   mysql: &ftc ["DROP TABLE IF EXISTS ft_b"]
@@ -68,7 +76,7 @@ examples:
   - { sql: "\"red apple\"", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "+\"red apple\"", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "-\"red apple\" apple", expect: valid, engines: { mysql: {}, mariadb: {} } }
-  - { sql: "\"red apple\" @3", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Distance search (InnoDB): the words within 3 words of each other."] }
+  - { sql: "\"red apple\" @3", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Distance search (InnoDB): both words inside a span of at most 3 words."] }
   - { sql: "\"a b\"@3", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "(apple pie)", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "+(apple pie)", expect: valid, engines: { mysql: {}, mariadb: {} } }
@@ -104,3 +112,23 @@ examples:
   - { sql: "\"a b\" @", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "\"a b\" @x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "apple pie ~", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+%apple", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["% is skipped wherever it stands."] }
+  - { sql: "app%*", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "\"a b\"%@3", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "\"red apple\" @1", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Parses, but two words never fit into a span of 1."] }
+  - { sql: "\"apple red\" @3", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["The order of the words does not matter."] }
+  - { sql: "+ab apple", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Parses; on InnoDB + on a word below the token size makes the query match nothing."] }
+  - { sql: "+apple,pie", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["One word of the language, two index words: both are required."] }
+  - { sql: "(apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "(apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple)", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["More than 32 groups (MySQL: 192 / 202 / 209)."] }
+  - { sql: "(apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } } }
+  - { sql: "(apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple)", expect: valid, engines: { mysql: { since: "8.0.12", until: "8.0.22" } }, notes: ["8.0.12 - 8.0.19 do not check the limit."] }
+  - { sql: "(apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple) (apple)", expect: valid, engines: { mariadb: {} }, notes: ["MariaDB limits the depth, not the number of groups."] }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: semantic-error, engines: { mysql: { until: "8.0" }, mariadb: { until: "10.3" } }, notes: ["33 nested groups: MySQL 192 / 202 / 209, MariaDB 128."] }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: semantic-error, engines: { mysql: { since: "8.0.22" }, mariadb: { since: "10.5.16" } } }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: semantic-error, engines: { mariadb: { since: "10.3.35", until: "10.4" } } }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: semantic-error, engines: { mariadb: { since: "10.4.25", until: "10.5" } } }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: valid, engines: { mysql: { since: "8.0.12", until: "8.0.22" }, mariadb: { since: "10.3.7", until: "10.3.35" } }, notes: ["These versions do not check the limit."] }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: valid, engines: { mariadb: { since: "10.4.6", until: "10.4.25" } } }
+  - { sql: "(((((((((((((((((((((((((((((((((apple)))))))))))))))))))))))))))))))))", expect: valid, engines: { mariadb: { since: "10.5.4", until: "10.5.16" } } }
+  - { sql: "\"apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple\"", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["A phrase of more than 128 indexed words: error 191."] }

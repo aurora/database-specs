@@ -136,7 +136,7 @@ rules:
   - match: ["sql:simple_expr: MATCH *", "sql:fulltext_options: *", "sql:opt_natural_language_mode: *", "sql:opt_query_expansion: *",
             "sql:ident_list_arg: *"]
     status: covered
-    specs: ["syntax:query.fulltext-select", "capability:query.fulltext-search"]
+    specs: ["syntax:query.fulltext-select", "syntax:fulltext.mysql-boolean-query", "capability:query.fulltext-search"]
   - match: ["sql:with_clause: *", "sql:common_table_expr: *", "sql:opt_derived_column_list: *"]
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive"]

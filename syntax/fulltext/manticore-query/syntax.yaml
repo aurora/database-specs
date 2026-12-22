@@ -33,6 +33,13 @@ grammars:
     notes: ["The query language Manticore inherited; Manticore added NOTNEAR/n and REGEX(/pattern/)."]
     sources: [{ evidence: tested }]
 
+not_applicable:
+  mysql: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
+  mariadb: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
+  postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery); no MATCH()."
+  sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language)."
+  sqlite: "FTS5 has its own query language inside MATCH."
+
 setup:
   sphinx:
     - "TRUNCATE RTINDEX t_ft"

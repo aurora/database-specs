@@ -1,20 +1,27 @@
-/* MariaDB - boolean full-text query: the string in MATCH (...) AGAINST ('...' IN BOOLEAN MODE) on an InnoDB FULLTEXT
-   index (10.2 -), after the InnoDB parser (storage/innobase/fts/fts0pars.y). A query that does not fit is error 1064
-   ('syntax error, unexpected ...'). MyISAM indexes use another parser that accepts any text and ignores what it cannot
-   use. Built-ins: word (a run of characters up to whitespace, a double quote or + - ~ < > ( ) * @ %), integer,
-   string_literal (a "phrase"). */
+/* MariaDB - boolean full-text query: the string literal in MATCH (...) AGAINST ('...' IN BOOLEAN MODE) on an InnoDB
+   FULLTEXT index without WITH PARSER (10.2 -), after the InnoDB parser (storage/innobase/fts/fts0pars.y, fts0blex.l). A
+   query that does not fit is error 1064 ('syntax error, unexpected ...'). Indexes with a parser plugin (ngram, MeCab)
+   and MyISAM / Aria indexes read the query another way and accept any text. Built-ins: word (characters up to
+   whitespace, a double quote or + - ~ < > ( ) * @ %), integer, string_literal (a "phrase").
+   Known differences to the server, which the lexical spec cannot express: an unmatched double quote is skipped by the
+   server (here an unterminated phrase), a phrase ends at a line feed on the server (here it spans it), and only tab,
+   space and line feed separate tokens on the server (here also CR, no-break and ideographic spaces; a tab between
+   word characters belongs to the word there). */
 
-/* implicit OR between the elements; an empty query (or '()') matches nothing. '%' is skipped by the server. */
-boolean_query ::= ( element | '%' )*
+/* implicit OR between the elements; an empty query (or '()') matches nothing */
+boolean_query ::= skipped ( element skipped )*
 
-element ::= prefix? ( '(' boolean_query ')' | term '*'? | phrase )
+/* '%' is not a token of the server's lexer: it is skipped wherever it stands */
+skipped ::= '%'*
+
+element ::= ( prefix skipped )? ( '(' boolean_query ')' | term ( skipped '*' )? | phrase )
 
 /* + must be present, - must be absent, ~ lowers the relevance, < / > decrease / increase a word's contribution;
    one prefix only ('++a' and '+-a' are errors) */
 prefix ::= '+' | '-' | '~' | '<' | '>'
 
 /* a trailing * is a prefix search (at most one); leading * are ignored */
-term ::= '*'* ( word | integer )
+term ::= ( '*' skipped )* ( word | integer )
 
-/* @N: the words of the phrase within N words (a distance search) */
-phrase ::= string_literal ( '@' integer )?
+/* @N: all words of the phrase, in any order, inside a span of at most N words (@0: the plain phrase) */
+phrase ::= string_literal ( skipped '@' skipped integer )?

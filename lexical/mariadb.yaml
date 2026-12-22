@@ -162,9 +162,9 @@ statements:
     - "sql_mode=ORACLE switches to a different grammar (PL/SQL blocks, packages, Oracle function overrides such as TRIM_ORACLE); highlighting and autocomplete for such sessions are not covered by these specs."
 
 embedded_languages:
-  - context: "String argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
+  - context: "String literal argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
     syntax: fulltext.mysql-boolean-query
-    notes: ["The grammar is the one of InnoDB FULLTEXT indexes; MyISAM accepts any text. Natural language mode takes plain text."]
+    notes: ["The argument must be a constant. The grammar holds for InnoDB FULLTEXT indexes without WITH PARSER; ngram / MeCab indexes and MyISAM / Aria accept any text, Mroonga has its own syntax. Natural language mode takes plain text."]
 
 keywords:
   query: lexical.keywords

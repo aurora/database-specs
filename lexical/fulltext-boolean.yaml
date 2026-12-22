@@ -4,10 +4,12 @@ description: >
   Tokens of the MySQL / MariaDB boolean full-text query language (the string in AGAINST ('...' IN BOOLEAN MODE)) as
   the InnoDB full-text parser reads it, used to tokenize syntax fulltext.mysql-boolean-query. Not an engine's SQL
   lexical spec. Operator characters are single tokens: + - ~ < > ( ) * @. A word runs up to whitespace, a double
-  quote or one of those characters (so 'apple,' and "it's" are one word each); digits alone are a number. There is no
-  escape character: a phrase cannot contain a double quote, and to search user input literally a client puts the
-  words in a phrase ("...") after removing double quotes. The query is itself an SQL string literal, so quotes and
-  backslashes are escaped once more there.
+  quote, % or one of those characters (so 'apple,' and "it's" are one word each here; the server splits such a word
+  into index words at non-word characters); digits alone are a number. The server skips % and an unmatched double
+  quote; here % is a token of its own (the grammar skips it) and an unmatched quote opens an unterminated phrase. The
+  server separates tokens only by tab, space and line feed. There is no escape character: a phrase cannot contain a
+  double quote or a line feed, and to search user input literally a client puts the words in a phrase ("...") after
+  removing both. The query is itself an SQL string literal, so quotes and backslashes are escaped once more there.
 
 identifiers:
   quotes: []
@@ -17,7 +19,7 @@ strings:
     open: '"'
     close: '"'
     escape: []
-    notes: ["A phrase: \"exact words\", optionally followed by @N (InnoDB: the words within N words of each other). A double quote without a closing one is skipped by the server (\"red apple reads as red apple); this lexer reads it as an unterminated phrase."]
+    notes: ["A phrase: \"exact words\", optionally followed by @N (InnoDB: all words inside a span of at most N words). It ends at a line feed on the server (then the opening quote is unmatched); this lexer lets it span lines. A double quote without a closing one is skipped by the server (\"red apple reads as red apple); this lexer reads it as an unterminated phrase."]
 
 comments: []
 
@@ -34,3 +36,6 @@ sources:
   - evidence: tested
     notes: "Through the examples of syntax fulltext.mysql-boolean-query on MySQL and MariaDB (InnoDB)."
     url: https://github.com/mysql/mysql-server/blob/8.4/storage/innobase/fts/fts0blex.l
+  - evidence: docs
+    url: https://github.com/MariaDB/server/blob/11.4/storage/innobase/fts/fts0blex.l
+    notes: "The same rules as MySQL's."

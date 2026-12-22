@@ -107,7 +107,7 @@ rules:
   - match: ["sql:fulltext_options: *", "sql:opt_natural_language_mode: *", "sql:opt_query_expansion: *", "sql:ident_list_arg: *",
             "help:Optimization and Indexes / Full-text Indexes: Full-Text Index Overview"]
     status: covered
-    specs: ["syntax:query.fulltext-select", "capability:query.fulltext-search"]
+    specs: ["syntax:query.fulltext-select", "syntax:fulltext.mysql-boolean-query", "capability:query.fulltext-search"]
   - match: ["sql:with_clause: *"]
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive"]

@@ -52,7 +52,9 @@ cases:
   - { sql: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", class: transactions.isolation-levels, rule: set-transaction }
   - { sql: "SET NOCOUNT ON", class: session.set-variable, rule: set, effect: "SELECT CASE WHEN @@OPTIONS & 512 = 512 THEN 1 ELSE 0 END", effect_session: true }
   - { sql: "DECLARE @x int = 1", class: session.declare, rule: declare }
-  - { sql: "DEALLOCATE ecs_cur", class: session.cursor, rule: cursor, run: false }
+  - { sql: "DECLARE ecs_cur CURSOR FOR SELECT 1", class: dml.cursors, rule: declare-cursor, effect: "SELECT COUNT(*) FROM sys.dm_exec_cursors(@@SPID) WHERE name = 'ecs_cur'", effect_session: true }
+  - { sql: "DECLARE @c CURSOR", class: session.declare, rule: declare }
+  - { sql: "DEALLOCATE ecs_cur", class: dml.cursors, rule: cursor, run: false }
   - { sql: "OPEN SYMMETRIC KEY ecs_k DECRYPTION BY PASSWORD = 'x'", class: session.encryption-key, rule: encryption-key, run: false }
   - { sql: "BEGIN DIALOG CONVERSATION @h FROM SERVICE ecs_a TO SERVICE 'ecs_b'", class: session.service-broker, rule: service-broker, run: false }
   - { sql: "END CONVERSATION @h", class: session.service-broker, rule: service-broker, run: false }

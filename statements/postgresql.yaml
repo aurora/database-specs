@@ -134,7 +134,7 @@ rules:
     transaction: non-transactional
     notes: ["Prepared statements outlive a ROLLBACK."]
   - id: cursor
-    class: session.cursor
+    class: dml.cursors
     match: [[DECLARE], [FETCH], [MOVE], [CLOSE]]
     rows: depends
     writes: "no"

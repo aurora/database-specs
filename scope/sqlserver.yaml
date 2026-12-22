@@ -6,6 +6,10 @@
 engine: sqlserver
 
 rules:
+  - match: ["docs:language-elements: CURSORS", "docs:language-elements: DECLARE CURSOR", "docs:language-elements: OPEN",
+            "docs:language-elements: FETCH", "docs:language-elements: CLOSE", "docs:language-elements: DEALLOCATE"]
+    status: covered
+    specs: ["syntax:dml.cursors"]
   - match: ["docs:functions: OPENJSON"]
     status: covered
     specs: ["capability:query.json-table", "functions:sqlserver"]
@@ -269,9 +273,7 @@ rules:
             "docs:language-elements: GOTO", "docs:language-elements: IF ELSE", "docs:language-elements: PRINT", "docs:language-elements: RAISERROR",
             "docs:language-elements: RETURN", "docs:language-elements: SELECT LOCAL VARIABLE", "docs:language-elements: SET LOCAL VARIABLE",
             "docs:language-elements: THROW", "docs:language-elements: TRY CATCH", "docs:language-elements: VARIABLES",
-            "docs:language-elements: WAITFOR", "docs:language-elements: WHILE", "docs:language-elements: CURSORS",
-            "docs:language-elements: DECLARE CURSOR", "docs:language-elements: OPEN", "docs:language-elements: FETCH",
-            "docs:language-elements: CLOSE", "docs:language-elements: DEALLOCATE"]
+            "docs:language-elements: WAITFOR", "docs:language-elements: WHILE"]
     status: planned
     roadmap: ddl.create-routine
     reason: "T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects."

@@ -42,7 +42,7 @@ cases:
   # session
   - { sql: "PREPARE ecs_st AS SELECT 1", class: session.prepare, rule: prepare, effect: "SELECT COUNT(*) FROM pg_prepared_statements WHERE name = 'ecs_st'", effect_session: true }
   - { sql: "DEALLOCATE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st AS SELECT 1"] }
-  - { sql: "DECLARE ecs_c CURSOR FOR SELECT 1", class: session.cursor, rule: cursor, effect: "SELECT COUNT(*) FROM pg_cursors WHERE name = 'ecs_c'", effect_session: true }
+  - { sql: "DECLARE ecs_c CURSOR FOR SELECT 1", class: dml.cursors, rule: cursor, effect: "SELECT COUNT(*) FROM pg_cursors WHERE name = 'ecs_c'", effect_session: true }
   - { sql: "LISTEN ecs_ch", class: session.notify, rule: notify }
   - { sql: "NOTIFY ecs_ch, 'x'", class: session.notify, rule: notify }
   - { sql: "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-transaction, setup: [BEGIN], cleanup: [ROLLBACK] }

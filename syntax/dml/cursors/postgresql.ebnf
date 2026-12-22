@@ -1,0 +1,33 @@
+/* PostgreSQL - SQL cursors (11 - 18): DECLARE ... CURSOR, FETCH, MOVE, CLOSE. A cursor without WITH HOLD needs a
+   transaction block and ends with it. The query is dml.select (loose here). Built-ins: unreserved_identifier,
+   integer, tokens. */
+
+statement ::= declare | fetch | close
+
+/* NO SCROLL / SCROLL may not both appear (a server error, not a syntax error); without either, backward fetches
+   work where the plan allows it (not with FOR UPDATE) */
+declare ::= 'DECLARE' name cursor_option* 'CURSOR' ( ( 'WITH' | 'WITHOUT' ) 'HOLD' )? 'FOR' query
+
+/* BINARY: rows in binary format, also over the text protocol */
+cursor_option ::= 'BINARY' | /* @since 14 */ 'ASENSITIVE' | 'INSENSITIVE' | 'NO'? 'SCROLL'
+
+/* SELECT, VALUES, TABLE or WITH ... SELECT; no INSERT / UPDATE / DELETE ... RETURNING */
+query ::= ( 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' ) tokens
+        | '(' tokens ')' tokens?
+
+/* FETCH returns the rows, MOVE only positions the cursor (command tag MOVE n). Without a direction: NEXT; FROM / IN
+   is optional (FETCH FORWARD 3 c) */
+fetch ::= ( 'FETCH' | 'MOVE' ) direction? ( 'FROM' | 'IN' )? name
+
+direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST'
+            | ( 'ABSOLUTE' | 'RELATIVE' ) count
+            | count
+            | 'ALL'
+            | ( 'FORWARD' | 'BACKWARD' ) ( count | 'ALL' )?
+
+count ::= ( '+' | '-' )? integer
+
+/* CLOSE ALL closes every cursor of the session, holdable ones too */
+close ::= 'CLOSE' ( name | 'ALL' )
+
+name ::= unreserved_identifier

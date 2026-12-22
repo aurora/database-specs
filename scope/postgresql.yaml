@@ -431,9 +431,8 @@ rules:
   - match: ["sql:DeclareCursorStmt: *", "sql:cursor_options: *", "sql:opt_hold: *", "sql:FetchStmt: *",
             "sql:fetch_args: *", "sql:from_in: *", "sql:ClosePortalStmt: *", "docs:SQL Commands: DECLARE",
             "docs:SQL Commands: FETCH", "docs:SQL Commands: MOVE", "docs:SQL Commands: CLOSE"]
-    status: planned
-    roadmap: dml.cursors
-    reason: "SQL-level cursors (DECLARE / FETCH / MOVE / CLOSE inside a transaction)."
+    status: covered
+    specs: ["syntax:dml.cursors"]
 
   # --- planned: session, variables, transactions ------------------------------------------------------------
   - match: ["sql:set_rest: TRANSACTION *",

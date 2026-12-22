@@ -143,6 +143,13 @@ rules:
     transaction: non-transactional
     changes: [settings]
     notes: ["SET options (NOCOUNT, XACT_ABORT, IMPLICIT_TRANSACTIONS, ...) and SET @variable."]
+  - id: declare-cursor
+    class: dml.cursors
+    match: [[DECLARE, "<name>"]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["DECLARE with a plain name (no @) always declares a cursor; OPEN runs its query."]
   - id: declare
     class: session.declare
     match: [[DECLARE]]
@@ -159,7 +166,7 @@ rules:
     notes: ["Opens / closes a key for the session."]
     sources: [{ evidence: unverified }]
   - id: cursor
-    class: session.cursor
+    class: dml.cursors
     match: [[OPEN], [CLOSE], [FETCH], [DEALLOCATE]]
     rows: depends
     writes: "no"

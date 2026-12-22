@@ -1,0 +1,44 @@
+/* SQL Server - cursors (2017 - 2025): DECLARE ... CURSOR (ISO and Transact-SQL forms), OPEN, FETCH, CLOSE,
+   DEALLOCATE. Cursor variables are T-SQL variable statements (DECLARE @c CURSOR; SET @c = CURSOR FOR ...); the
+   statements here take them by name (@c). The query is dml.select (loose here).
+   Built-ins: identifier, unreserved_identifier, integer, tokens. */
+
+statement ::= declare | open | fetch | close | deallocate
+
+/* a plain name (no @) after DECLARE is always a cursor; the two option forms cannot be mixed (error 1049) */
+declare ::= 'DECLARE' name ( iso_cursor | tsql_cursor )
+
+iso_cursor ::= 'INSENSITIVE'? 'SCROLL'? 'CURSOR' 'FOR' query ( 'FOR' ( 'READ' 'ONLY' | update_of ) )?
+
+/* the options in any order; conflicting ones (SCROLL with FORWARD_ONLY or FAST_FORWARD) are error 1048. LOCAL
+   cursors end with their batch: a client that sends DECLARE and OPEN separately needs GLOBAL (the default unless the
+   database option CURSOR_DEFAULT is LOCAL) */
+tsql_cursor ::= 'CURSOR' tsql_option* 'FOR' query update_of?
+
+tsql_option ::= 'LOCAL' | 'GLOBAL' | 'FORWARD_ONLY' | 'SCROLL' | 'STATIC' | 'KEYSET' | 'DYNAMIC' | 'FAST_FORWARD'
+              | 'READ_ONLY' | 'SCROLL_LOCKS' | 'OPTIMISTIC' | 'TYPE_WARNING'
+
+update_of ::= 'FOR' 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
+
+query ::= ( 'SELECT' | 'WITH' ) tokens
+        | '(' tokens ')' tokens?
+
+open ::= 'OPEN' cursor
+
+/* PRIOR / FIRST / LAST / ABSOLUTE / RELATIVE need a scrollable cursor (error 16911); no BACKWARD / FORWARD / ALL.
+   A direction needs FROM; FETCH c and FETCH FROM c mean NEXT. Each FETCH is one result set (or INTO variables);
+   @@FETCH_STATUS says whether a row came (0) or the end was reached (-1) */
+fetch ::= 'FETCH' ( direction? 'FROM' )? cursor ( 'INTO' variable ( ',' variable )* )?
+
+direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | ( 'ABSOLUTE' | 'RELATIVE' ) ( '-'? integer | variable )
+
+/* a closed cursor can be opened again; DEALLOCATE removes it */
+close ::= 'CLOSE' cursor
+
+deallocate ::= 'DEALLOCATE' cursor
+
+cursor ::= 'GLOBAL'? name | variable
+
+name ::= unreserved_identifier
+
+variable ::= '@' identifier

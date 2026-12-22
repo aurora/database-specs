@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: dml-cursors
+description: >
+  dml.cursors: reading a result in portions. PostgreSQL: FETCH n returns n rows, a WITH HOLD cursor survives COMMIT,
+  a cursor without it ends with the transaction (and every cursor declared in a rolled-back transaction is gone).
+  SQL Server: one row per FETCH, @@FETCH_STATUS at the end, FETCH ... INTO variables, ABSOLUTE with a variable and
+  cursor variables in one batch, CLOSE and OPEN again.
+engines: [postgresql, sqlserver]
+
+setup:
+  sqlserver:
+    - "CREATE TABLE cu_t (id INT)"
+    - "INSERT INTO cu_t VALUES (1), (2), (3), (4), (5)"
+  postgresql:
+    - "CREATE TABLE cu_t (id INT)"
+    - "INSERT INTO cu_t SELECT generate_series(1, 5)"
+cleanup:
+  sqlserver: ["IF CURSOR_STATUS('global', 'cu_c') >= -1 DEALLOCATE cu_c", "DROP TABLE IF EXISTS cu_t"]
+  postgresql: [ROLLBACK, CLOSE ALL, DROP TABLE IF EXISTS cu_t]
+
+steps:
+  # PostgreSQL: portions of 2 rows
+  - sql: { postgresql: BEGIN }
+  - sql: { postgresql: DECLARE cu_c CURSOR FOR SELECT id FROM cu_t ORDER BY id }
+  - sql: { postgresql: FETCH 2 FROM cu_c }
+    expect: { row_count: 2, rows: [{ match: { id: 1 } }, { match: { id: 2 } }] }
+  - sql: { postgresql: MOVE 1 IN cu_c }
+  - sql: { postgresql: FETCH ALL FROM cu_c }
+    expect: { row_count: 2, rows: [{ match: { id: 4 } }, { match: { id: 5 } }] }
+  - sql: { postgresql: FETCH cu_c }
+    expect: { row_count: 0 }
+  - sql: { postgresql: COMMIT }
+  - sql: { postgresql: FETCH cu_c }
+    expect: { error: true, error_matches: "cursor \"cu_c\" does not exist" }
+  # WITH HOLD survives COMMIT, not the ROLLBACK of its own transaction
+  - sql: { postgresql: BEGIN }
+  - sql: { postgresql: DECLARE cu_h CURSOR WITH HOLD FOR SELECT id FROM cu_t ORDER BY id }
+  - sql: { postgresql: COMMIT }
+  - sql: { postgresql: FETCH 3 FROM cu_h }
+    expect: { row_count: 3 }
+  - sql: { postgresql: "SELECT is_holdable FROM pg_cursors WHERE name = 'cu_h'" }
+    expect: { rows: [{ match: { is_holdable: true } }] }
+  - sql: { postgresql: CLOSE cu_h }
+  - sql: { postgresql: BEGIN }
+  - sql: { postgresql: DECLARE cu_r CURSOR WITH HOLD FOR SELECT 1 }
+  - sql: { postgresql: ROLLBACK }
+  - sql: { postgresql: FETCH cu_r }
+    expect: { error: true, error_matches: "does not exist" }
+
+  # SQL Server: one row per FETCH, @@FETCH_STATUS -1 after the last one
+  - sql: { sqlserver: DECLARE cu_c SCROLL CURSOR FOR SELECT id FROM cu_t ORDER BY id }
+  - sql: { sqlserver: OPEN cu_c }
+  - sql: { sqlserver: FETCH NEXT FROM cu_c }
+    expect: { row_count: 1, rows: [{ match: { id: 1 } }] }
+  - sql: { sqlserver: FETCH LAST FROM cu_c }
+    expect: { row_count: 1, rows: [{ match: { id: 5 } }] }
+  - sql: { sqlserver: FETCH NEXT FROM cu_c }
+    expect: { row_count: 0 }
+  - sql: { sqlserver: SELECT @@FETCH_STATUS AS fs }
+    expect: { rows: [{ match: { fs: -1 } }] }
+  - sql: { sqlserver: "DECLARE @n INT = 2, @v INT; FETCH ABSOLUTE @n FROM cu_c INTO @v; SELECT @v AS v, @@FETCH_STATUS AS fs" }
+    expect: { rows: [{ match: { v: 2, fs: 0 } }] }
+  # closed, opened again: starts from the beginning
+  - sql: { sqlserver: CLOSE cu_c }
+  - sql: { sqlserver: OPEN cu_c }
+  - sql: { sqlserver: FETCH NEXT FROM cu_c }
+    expect: { rows: [{ match: { id: 1 } }] }
+  - sql: { sqlserver: DEALLOCATE cu_c }
+  # a cursor variable lives only in its batch
+  - sql: { sqlserver: "DECLARE @cv CURSOR; SET @cv = CURSOR FOR SELECT MAX(id) AS m FROM cu_t; OPEN @cv; FETCH NEXT FROM @cv; DEALLOCATE @cv" }
+    expect: { rows: [{ match: { m: 5 } }] }

@@ -408,8 +408,8 @@ rules:
     specs: ["syntax:dml.delete"]
   - match: ["help:Data Manipulation: LOAD DATA INFILE", "help:Data Manipulation: LOAD XML",
             "help:Data Manipulation: SELECT INTO DUMPFILE", "help:Data Manipulation: SELECT INTO OUTFILE"]
-    status: planned
-    roadmap: dml.load-data
+    status: covered
+    specs: ["syntax:dml.load-data"]
   - match: ["help:Data Manipulation: Optimizer Hints"]
     status: planned
     roadmap: query.optimizer-hints
@@ -618,8 +618,8 @@ rules:
             "sql:opt_line_term: *", "sql:opt_ignore_lines: *", "sql:lines_or_rows: *", "sql:opt_xml_rows_identified_by: *",
             "sql:field_or_var: *", "sql:opt_field_or_var_spec: *", "sql:opt_load_*", "sql:opt_local: *",
             "sql:into_destination: *"]
-    status: planned
-    roadmap: dml.load-data
+    status: covered
+    specs: ["syntax:dml.load-data"]
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:opt_gconcat_separator: *",
             "sql:opt_gorder_clause: *", "sql:ws_*", "sql:opt_ws_levels: *"]
     status: covered

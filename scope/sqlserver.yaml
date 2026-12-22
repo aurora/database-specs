@@ -337,8 +337,8 @@ rules:
     status: covered
     specs: ["syntax:dml.merge", "capability:dml.upsert"]
   - match: ["docs:statements: BULK INSERT"]
-    status: planned
-    roadmap: dml.load-data
+    status: covered
+    specs: ["syntax:dml.load-data"]
   - match: ["docs:functions: *"]
     status: covered
     specs: ["functions:sqlserver"]

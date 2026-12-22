@@ -134,6 +134,14 @@ rules:
     rows: depends
     writes: "no"
     transaction: non-transactional
+  - id: purge-bulk-import
+    class: dml.load-data
+    match: [[PURGE, BULK_IMPORT]]
+    rows: "no"
+    writes: data
+    transaction: non-transactional
+    since: "32.1"
+    notes: ["Drops the staging state of a bulk import (rows not yet committed)."]
   - id: kill
     class: admin.kill
     match: [[KILL]]

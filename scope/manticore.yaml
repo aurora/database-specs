@@ -200,8 +200,8 @@ rules:
     status: covered
     specs: ["operation:dml.insert-row", "capability:dml.upsert", "syntax:dml.insert"]
   - match: ["docs:SQL commands / Data management: Bulk import", "docs:SQL commands / Node management: PURGE BULK_IMPORT"]
-    status: planned
-    roadmap: dml.load-data
+    status: covered
+    specs: ["syntax:dml.load-data"]
   - match: ["sphinxql:insert_val: *", "sphinxql:vec_array: *", "sphinxql:vec_group_list: *", "buddy:Insert", "buddy:ReplaceSelect",
             "buddy:DistributedInsert"]
     status: covered

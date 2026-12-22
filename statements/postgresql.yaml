@@ -93,7 +93,7 @@ rules:
     writes: data
     transaction: transactional
   - id: copy
-    class: dml.copy
+    class: dml.load-data
     match: [[COPY]]
     rows: "no"
     writes: depends

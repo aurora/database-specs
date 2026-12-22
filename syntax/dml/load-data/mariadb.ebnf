@@ -1,0 +1,36 @@
+/* MariaDB - bulk import / export (10.2 - 13.x): LOAD DATA / LOAD XML and SELECT ... INTO OUTFILE / DUMPFILE. Server-side
+   files are limited by secure_file_priv (empty in the official images: any path the server can read or write);
+   LOAD DATA LOCAL reads a file of the client (driver and local_infile must allow it). The query part of an export is
+   dml.select (loose here). Built-ins: identifier, string_literal, integer, expression, tokens. */
+
+statement ::= load | export
+
+load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? 'LOCAL'? 'INFILE' string_literal
+         ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? charset?
+         ( 'ROWS' 'IDENTIFIED' 'BY' string_literal )?
+         fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? column_list? set_list?
+
+table_name ::= identifier ( '.' identifier )?
+
+partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+
+charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) ( identifier | string_literal )
+
+fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
+
+field_option ::= 'TERMINATED' 'BY' string_literal
+               | 'OPTIONALLY'? 'ENCLOSED' 'BY' string_literal
+               | 'ESCAPED' 'BY' string_literal
+
+lines ::= 'LINES' ( 'STARTING' 'BY' string_literal | 'TERMINATED' 'BY' string_literal )+
+
+column_list ::= '(' ( target ( ',' target )* )? ')'
+
+target ::= identifier | '@' identifier
+
+set_list ::= 'SET' identifier '=' expression ( ',' identifier '=' expression )*
+
+export ::= ( 'SELECT' | 'WITH' | 'VALUES' | '(' ) tokens? into_file tokens?
+
+/* the file must not exist */
+into_file ::= 'INTO' ( 'DUMPFILE' string_literal | 'OUTFILE' string_literal charset? fields? lines? )

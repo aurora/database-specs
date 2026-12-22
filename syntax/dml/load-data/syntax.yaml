@@ -1,0 +1,339 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: dml.load-data
+title: Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT)
+description: >
+  Statements that move many rows between a table and a file in one go: MySQL / MariaDB LOAD DATA / LOAD XML and
+  SELECT ... INTO OUTFILE / DUMPFILE, PostgreSQL COPY, SQL Server BULK INSERT, and Manticore's bulk-import mode. A file
+  name in these statements is a path on the database server, not on the client; the client-side variants (LOAD DATA
+  LOCAL, COPY FROM STDIN / TO STDOUT) need support in the driver. Each example runs on its own connection; examples
+  that load a file write it first in their own setup (every file name is used once).
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "Server-side files must lie in secure_file_priv (elsewhere error 1290; NULL disables file access, empty allows any path). The official images set /var/lib/mysql-files/, except 8.0.12 - 8.0.28, which start with NULL; the test targets run with --secure-file-priv=/tmp. INTO OUTFILE does not overwrite (1086 'already exists'); a missing input file is error 13. The FILE privilege is needed."
+      - "LOAD DATA LOCAL reads a file of the client: the server needs local_infile = ON (OFF by default since 8.0: error 3948; 5.7: 1148 when the client does not allow it) and the driver must enable it."
+      - "Defaults: fields TERMINATED BY '\\t', ESCAPED BY '\\\\', no enclosing; lines TERMINATED BY '\\n'. REPLACE / IGNORE decide what happens with duplicate keys (without them a duplicate is an error, except with LOCAL, which implies IGNORE). The column list takes @variables, SET computes columns from them (SET d = NULLIF(@d, ''))."
+      - "LOAD DATA FROM INFILE ... since 8.0.34. URL / S3 / URI sources, COUNT (several files), COMPRESSION, PARALLEL, MEMORY and ALGORITHM = BULK belong to HeatWave and the bulk-load component: the community server parses them but rejects them (e.g. 1221 'Incorrect usage of LOAD DATA without BULK Algorithm ...', 1235 for ALGORITHM = BULK). IN PRIMARY KEY ORDER is accepted (since 8.0.34). Field formats (NULL AS, DATE / TIME FORMAT, EMPTY VALUE, NOT ENCLOSED) since 9.3, DATETIME FORMAT since 9.4."
+      - "INTO OUTFILE / DUMPFILE: after the select list, after the FROM ... part, or at the end; TABLE / VALUES ... INTO OUTFILE since 8.0.19. DUMPFILE writes one row without any formatting. OUTFILE URL / URI / WITH PARAMETERS and FORMAT / HEADER / COMPRESSION (9.3+) are for HeatWave exports to object storage: for a file on disk they are errors (6429, 3889)."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/load-data.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/select-into.html" }
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.2"
+    notes:
+      - "As MySQL without the HeatWave forms (no FROM, no URL / S3 sources, no field formats). secure_file_priv is empty in the official images (any path the server process can use, /tmp in the examples)."
+      - "LOAD DATA LOCAL: error 1148 (until 10.x) or 4166 (13.x) when the client or server does not allow it."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/kb/en/load-data-infile/" }
+      - { evidence: tested, url: "https://mariadb.com/kb/en/select-into-outfile/" }
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "COPY table [(columns)] FROM / TO a server file, PROGRAM 'shell command', or STDIN / STDOUT (the copy sub-protocol: the driver must offer it, an ordinary execute fails or leaves the connection busy). COPY (query) TO exports a query; COPY (query) FROM is a syntax error. Server files need superuser or pg_read_server_files / pg_write_server_files, PROGRAM pg_execute_server_program; the path is relative to the data directory when not absolute."
+      - "Options in parentheses: FORMAT text | csv | binary, DELIMITER, NULL, HEADER (true / false, MATCH since 15), QUOTE, ESCAPE, FORCE_QUOTE, FORCE_NOT_NULL, FORCE_NULL, ENCODING, FREEZE; DEFAULT since 16, ON_ERROR and LOG_VERBOSITY since 17, REJECT_LIMIT since 18. An unknown option or value is a server error ('option ... not recognized'), not a syntax error. The pre-9.0 form without parentheses (CSV HEADER, DELIMITER '|') still works. WHERE on COPY FROM since 12. WITH OIDS until 12."
+      - "FREEZE needs a table created or truncated in the same transaction. COPY FROM is one statement: by default the first bad row aborts it (ON_ERROR ignore skips bad rows since 17)."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-copy.html" }
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "BULK INSERT table FROM 'path' WITH (...): the path is read by the server process (on Linux a path in the container or host). An unknown option name is a syntax error (102); CODEPAGE is not supported on Linux (16202); a missing file is error 4860. FORMAT = 'CSV' with FIELDQUOTE handles quoted fields."
+      - "Defaults: FIELDTERMINATOR '\\t', ROWTERMINATOR '\\r\\n' (use '0x0a' for Unix files), no constraints checked and no triggers fired unless CHECK_CONSTRAINTS / FIRE_TRIGGERS. Needs ADMINISTER BULK OPERATIONS (or bulkadmin) plus INSERT on the table."
+      - "OPENROWSET(BULK 'path', SINGLE_CLOB | SINGLE_BLOB | FORMATFILE = ...) reads a file as a table in FROM; there is no SQL statement to export to a file."
+    sources:
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/bulk-insert-transact-sql" }
+  manticore:
+    file: manticore.ebnf
+    start: statement
+    since: "32.1"
+    notes:
+      - "Bulk import since 32.1 (29.9.0 knows neither the session variable nor PURGE; 30.x / 31.x have no image): SET bulk_import = <table>, then INSERTs, then COMMIT writes the rows straight into a disk chunk (invisible until COMMIT, ROLLBACK drops them); SET bulk_import = 0 ends the mode. The HTTP /bulk endpoint has the same mode."
+      - "PURGE BULK_IMPORT FROM TABLE t [OPTION clear_sessions = 1] removes the staging state of a table."
+      - "No statement reads a file; data comes in with INSERT / REPLACE (or the indexer for plain tables)."
+    sources:
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Data_creation_and_modification/Adding_documents_to_a_table/Adding_documents_to_a_real-time_table" }
+
+not_applicable:
+  sqlite: "No bulk-load statement: the sqlite3 shell's .import is a client command; programs insert with prepared statements in one transaction."
+  sphinx: "No bulk-load statement: plain indexes are built by the indexer from a source; RT indexes take INSERT / REPLACE."
+
+setup:
+  mysql: &my
+    - "CREATE TABLE ld_t (id INT PRIMARY KEY, name VARCHAR(20), d DATE)"
+    - "INSERT INTO ld_t VALUES (1, 'a', '2024-01-02'), (2, 'b,c', NULL)"
+    - "CREATE TABLE ld_in (id INT PRIMARY KEY, name VARCHAR(20), d DATE)"
+  mariadb: *my
+  postgresql:
+    - "CREATE TABLE ld_t (id INT PRIMARY KEY, name TEXT, d DATE)"
+    - "INSERT INTO ld_t VALUES (1, 'a', '2024-01-02'), (2, 'b,c', NULL)"
+    - "CREATE TABLE ld_in (id INT, name TEXT, d DATE)"
+  sqlserver:
+    - "CREATE TABLE ld_line (line VARCHAR(400))"
+    - "CREATE TABLE ld_pw (u VARCHAR(100), x VARCHAR(10), uid VARCHAR(10), gid VARCHAR(10), gecos VARCHAR(200), home VARCHAR(200), sh VARCHAR(200))"
+  manticore:
+    - "CREATE TABLE ld_m (title TEXT, n INT)"
+cleanup:
+  mysql: &myc ["DROP TABLE IF EXISTS ld_t", "DROP TABLE IF EXISTS ld_in"]
+  mariadb: *myc
+  postgresql: ["DROP TABLE IF EXISTS ld_t", "DROP TABLE IF EXISTS ld_in"]
+  sqlserver: ["DROP TABLE IF EXISTS ld_line", "DROP TABLE IF EXISTS ld_pw"]
+  manticore: ["DROP TABLE IF EXISTS ld_m"]
+
+examples:
+  # --- MySQL: INTO OUTFILE / DUMPFILE -----------------------------------------------------------------------------
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e01.csv'"
+    expect: valid
+    engines: { mysql: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e02.csv' FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' LINES TERMINATED BY '\\n'"
+    expect: valid
+    engines: { mysql: {} }
+  - sql: "SELECT * INTO OUTFILE '/tmp/e03.csv' CHARACTER SET utf8mb4 FIELDS TERMINATED BY ';' FROM ld_t"
+    expect: valid
+    engines: { mysql: {} }
+  - sql: "SELECT id INTO DUMPFILE '/tmp/e04.bin' FROM ld_t LIMIT 1"
+    expect: valid
+    engines: { mysql: {} }
+  - sql: "TABLE ld_t INTO OUTFILE '/tmp/e05.csv'"
+    expect: valid
+    engines: { mysql: { since: "8.0.19" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e06.csv'"
+    expect: semantic-error
+    engines: { mysql: {} }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/e06.csv'"] }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/var/e07.csv'"
+    expect: semantic-error
+    engines: { mysql: {} }
+    notes: ["Outside secure_file_priv: error 1290."]
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e08.csv' HEADER ON"
+    expect: semantic-error
+    engines: { mysql: { since: "9.3" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE"
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- MySQL: LOAD DATA ---------------------------------------------------------------------------------------
+  - sql: "LOAD DATA INFILE '/tmp/l01.csv' INTO TABLE ld_in FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' LINES TERMINATED BY '\\n'"
+    expect: valid
+    engines: { mysql: {} }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l01.csv' FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' LINES TERMINATED BY '\\n'"] }
+  - sql: "LOAD DATA LOW_PRIORITY INFILE '/tmp/l02.csv' REPLACE INTO TABLE ld_t CHARACTER SET utf8mb4 (id, name, @d) SET d = NULLIF(@d, '')"
+    expect: valid
+    engines: { mysql: {} }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l02.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l03.csv' IGNORE INTO TABLE ld_t COLUMNS TERMINATED BY '\\t' ESCAPED BY '\\\\' LINES STARTING BY '' TERMINATED BY '\\n' IGNORE 1 ROWS"
+    expect: valid
+    engines: { mysql: {} }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l03.csv'"] }
+  - sql: "LOAD XML INFILE '/tmp/l04.xml' INTO TABLE ld_in ROWS IDENTIFIED BY '<row>'"
+    expect: valid
+    engines: { mysql: {} }
+    setup: { mysql: ["SELECT '<rows><row id=\"7\" name=\"x\"/></rows>' INTO DUMPFILE '/tmp/l04.xml'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l05.csv' INTO TABLE ld_t"
+    expect: semantic-error
+    engines: { mysql: {} }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l05.csv'"] }
+    notes: ["Duplicate keys without REPLACE / IGNORE: error 1062."]
+  - sql: "LOAD DATA INFILE '/tmp/nope.csv' INTO TABLE ld_in"
+    expect: semantic-error
+    engines: { mysql: {} }
+  - sql: "LOAD DATA LOCAL INFILE '/tmp/nope.csv' INTO TABLE ld_in"
+    expect: semantic-error
+    engines: { mysql: {} }
+  - sql: "LOAD DATA FROM INFILE '/tmp/l06.csv' REPLACE INTO TABLE ld_t"
+    expect: valid
+    engines: { mysql: { since: "8.0.34" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l06.csv'"] }
+  - sql: "LOAD DATA FROM INFILE '/tmp/l06.csv' REPLACE INTO TABLE ld_t"
+    expect: invalid
+    engines: { mysql: { until: "8.0.34" }, mariadb: {} }
+  - sql: "LOAD DATA INFILE '/tmp/l07.csv' IN PRIMARY KEY ORDER REPLACE INTO TABLE ld_t"
+    expect: valid
+    engines: { mysql: { since: "8.0.34" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l07.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l08.csv' REPLACE INTO TABLE ld_t ALGORITHM = BULK"
+    expect: semantic-error
+    engines: { mysql: { since: "8.2" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l08.csv'"] }
+  - sql: "LOAD DATA FROM URL 'https://example.invalid/x.csv' INTO TABLE ld_t"
+    expect: semantic-error
+    engines: { mysql: { since: "8.0.34" } }
+  - sql: "LOAD DATA INFILE '/tmp/l09.csv' REPLACE INTO TABLE ld_t FIELDS NULL AS 'N' DATE FORMAT 'YYYY-MM-DD'"
+    expect: valid
+    engines: { mysql: { since: "9.3" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l09.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/x.csv' INTO TABLE ld_t FIELDS NULL AS 'N'"
+    expect: invalid
+    engines: { mysql: { until: "9.3" }, mariadb: {} }
+  - sql: "LOAD DATA INFILE INTO TABLE ld_t"
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: "LOAD DATA INFILE '/tmp/x.csv' INTO ld_t"
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+
+  # --- MariaDB ------------------------------------------------------------------------------------------------
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/m01.csv' FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'"
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: "SELECT id INTO DUMPFILE '/tmp/m02.bin' FROM ld_t LIMIT 1"
+    expect: valid
+    engines: { mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/m03.csv'"
+    expect: semantic-error
+    engines: { mariadb: {} }
+    setup: { mariadb: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/m03.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/m04.csv' INTO TABLE ld_in FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'"
+    expect: valid
+    engines: { mariadb: {} }
+    setup: { mariadb: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/m04.csv' FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'"] }
+  - sql: "LOAD DATA CONCURRENT INFILE '/tmp/m05.csv' REPLACE INTO TABLE ld_t (id, name, @d) SET d = NULLIF(@d, '')"
+    expect: valid
+    engines: { mariadb: {} }
+    setup: { mariadb: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/m05.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/m06.csv' IGNORE INTO TABLE ld_t IGNORE 1 LINES"
+    expect: valid
+    engines: { mariadb: {} }
+    setup: { mariadb: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/m06.csv'"] }
+  - sql: "LOAD XML INFILE '/tmp/m07.xml' INTO TABLE ld_in ROWS IDENTIFIED BY '<row>'"
+    expect: valid
+    engines: { mariadb: {} }
+    setup: { mariadb: ["SELECT '<rows><row id=\"7\" name=\"x\"/></rows>' INTO DUMPFILE '/tmp/m07.xml'"] }
+  - sql: "LOAD DATA INFILE '/tmp/nope.csv' INTO TABLE ld_in"
+    expect: semantic-error
+    engines: { mariadb: {} }
+  - sql: "LOAD DATA LOCAL INFILE '/tmp/nope.csv' INTO TABLE ld_in"
+    expect: semantic-error
+    engines: { mariadb: {} }
+
+  # --- PostgreSQL ------------------------------------------------------------------------------------------------
+  - sql: "COPY ld_t TO '/tmp/p01.txt'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p02.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', NULL 'N', QUOTE '\"', FORCE_QUOTE (name))"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t (id, name) TO '/tmp/p03.csv' (FORMAT csv)"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY (SELECT id FROM ld_t WHERE id > 1) TO '/tmp/p04.csv'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p05.csv' CSV HEADER"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY BINARY ld_t TO '/tmp/p06.bin'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO PROGRAM 'cat > /tmp/p07.txt'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_in FROM '/tmp/p08.txt'"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p08.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p09.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', NULL 'N', FORCE_NOT_NULL (name))"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p09.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', NULL 'N')"] }
+  - sql: "COPY ld_in FROM '/tmp/p10.csv' WITH (FORMAT csv, HEADER MATCH)"
+    expect: valid
+    engines: { postgresql: { since: "15" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p10.csv' WITH (FORMAT csv, HEADER true)"] }
+  - sql: "COPY ld_in FROM '/tmp/p10.csv' WITH (FORMAT csv, HEADER MATCH)"
+    expect: semantic-error
+    engines: { postgresql: { until: "15" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p10.csv' WITH (FORMAT csv, HEADER true)"] }
+  - sql: "COPY ld_in (id, name) FROM '/tmp/p11.csv' (FORMAT csv) WHERE id > 1"
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+    setup: { postgresql: ["COPY ld_t (id, name) TO '/tmp/p11.csv' (FORMAT csv)"] }
+  - sql: "COPY ld_in FROM '/tmp/p12.txt' (DEFAULT '\\D')"
+    expect: valid
+    engines: { postgresql: { since: "16" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p12.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p12.txt' (DEFAULT '\\D')"
+    expect: semantic-error
+    engines: { postgresql: { until: "16" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p12.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p13.txt' (ON_ERROR ignore, LOG_VERBOSITY verbose)"
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p13.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p13.txt' (ON_ERROR ignore)"
+    expect: semantic-error
+    engines: { postgresql: { until: "17" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p13.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p14.txt' (ON_ERROR ignore, REJECT_LIMIT 5)"
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p14.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p15.txt' (FREEZE true)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p15.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/p16.txt' (NO_SUCH_OPTION 1)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["COPY ld_t TO '/tmp/p16.txt'"] }
+  - sql: "COPY ld_in FROM '/tmp/nope.txt'"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "COPY (SELECT 1) FROM '/tmp/p01.txt'"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p17.txt' WHERE id > 1"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO"
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- SQL Server ----------------------------------------------------------------------------------------------
+  - sql: "BULK INSERT ld_line FROM '/etc/hostname'"
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT dbo.ld_pw FROM '/etc/passwd' WITH (FIELDTERMINATOR = ':', ROWTERMINATOR = '0x0a', FIRSTROW = 1, MAXERRORS = 0, TABLOCK)"
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (FORMAT = 'CSV', FIELDQUOTE = '\"', BATCHSIZE = 100, KEEPNULLS, CHECK_CONSTRAINTS, FIRE_TRIGGERS, ORDER (line ASC))"
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line FROM N'/etc/hostname'"
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (CODEPAGE = '65001')"
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line FROM '/tmp/nope.txt'"
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (NO_SUCH_OPTION = 1)"
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH FIELDTERMINATOR = ','"
+    expect: invalid
+    engines: { sqlserver: {} }
+  - sql: "BULK INSERT ld_line"
+    expect: invalid
+    engines: { sqlserver: {} }
+
+  # --- Manticore --------------------------------------------------------------------------------------------------
+  - sql: PURGE BULK_IMPORT FROM TABLE ld_m
+    expect: valid
+    engines: { manticore: {} }
+  - sql: PURGE BULK_IMPORT FROM TABLE ld_m OPTION clear_sessions = 1
+    expect: valid
+    engines: { manticore: {} }
+  - sql: PURGE BULK_IMPORT ld_m
+    expect: invalid
+    engines: { manticore: {} }

@@ -1,0 +1,6 @@
+/* Manticore - bulk import (32.1 -): rows inserted while SET bulk_import = <table> is active go straight to a disk
+   chunk and appear at COMMIT (session.set-variable, dml.insert); PURGE BULK_IMPORT drops the staging state of a table
+   (with OPTION clear_sessions = 1 also open shared sessions). There is no statement that reads a file.
+   Built-ins: identifier, integer. */
+
+statement ::= 'PURGE' 'BULK_IMPORT' 'FROM' 'TABLE' identifier ( 'OPTION' identifier '=' integer ( ',' identifier '=' integer )* )?

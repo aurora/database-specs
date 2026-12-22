@@ -1,0 +1,34 @@
+/* PostgreSQL - COPY (11 - 18). A file name is read or written by the server process (superuser or the
+   pg_read_server_files / pg_write_server_files roles; PROGRAM: pg_execute_server_program); STDIN / STDOUT run the copy
+   sub-protocol, which the client driver must handle (psql's \copy is a client command built on it). The query of
+   COPY (...) TO is dml.select / a DML statement with RETURNING (loose here). Built-ins: identifier,
+   unreserved_identifier, word, string_literal, number, tokens. */
+
+statement ::= copy_from | copy_to
+
+/* WHERE filters the rows read (since 12) */
+copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' ( 'PROGRAM'? string_literal | 'STDIN' )
+              legacy_delimiter? options? /* @since 12 */ ( 'WHERE' tokens )?
+
+copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? | '(' tokens ')' )
+            'TO' ( 'PROGRAM'? string_literal | 'STDOUT' ) legacy_delimiter? options?
+
+table_name ::= unreserved_identifier ( '.' identifier )?
+
+column_list ::= '(' identifier ( ',' identifier )* ')'
+
+legacy_delimiter ::= 'USING'? 'DELIMITERS' string_literal
+
+/* (FORMAT csv, HEADER true, DELIMITER ';', NULL '', FORCE_QUOTE (a, b) | *, ...): names and values are checked by the
+   server (unknown option: semantic error), so new options need no new grammar */
+options ::= 'WITH'? ( '(' option ( ',' option )* ')' | legacy_option+ )
+
+option ::= ( identifier | 'NULL' | 'DEFAULT' | 'FREEZE' ) option_value?
+
+option_value ::= 'TRUE' | 'FALSE' | 'ON' | identifier | string_literal | '-'? number | '*' | '(' identifier ( ',' identifier )* ')' | /* @since 17 */ 'DEFAULT'
+
+/* the pre-9.0 option syntax, still accepted */
+legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE'
+                | ( 'DELIMITER' | 'NULL' | 'QUOTE' | 'ESCAPE' ) 'AS'? string_literal
+                | 'ENCODING' string_literal
+                | 'FORCE' ( 'QUOTE' | 'NOT' 'NULL' | 'NULL' ) ( identifier ( ',' identifier )* | /* @since 17 */ '*' )

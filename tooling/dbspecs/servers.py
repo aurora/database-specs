@@ -26,6 +26,9 @@ ENGINE_SETUP = {
     "mysql": {
         "port": 3306,
         "env": {"MYSQL_ROOT_PASSWORD": PASSWORD, "MYSQL_DATABASE": DATABASE},
+        # The official 8.0.12 - 8.0.28 images start with secure_file_priv = NULL (no server-side files); the others
+        # use /var/lib/mysql-files/, which those images lack. /tmp exists everywhere, so dml.load-data examples behave the same on all targets.
+        "args": ["--secure-file-priv=/tmp"],
         "schema": DATABASE,
     },
     "mariadb": {
@@ -355,6 +358,7 @@ def running(target: dict, timeout: float = 180):
     for k, v in setup["env"].items():
         args += ["-e", f"{k}={v}"]
     args.append(image)
+    args += setup.get("args", [])  # server options after the image (passed to the server by the image's entrypoint)
     cid = subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
     try:
         out = subprocess.run([cli, "port", cid, f"{setup['port']}/tcp"], check=True,

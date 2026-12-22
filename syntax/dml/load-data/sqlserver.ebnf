@@ -1,0 +1,14 @@
+/* SQL Server - BULK INSERT (2017 - 2025): a data file read by the server process (a path or UNC share on the server,
+   or a DATA_SOURCE for Azure storage). OPENROWSET(BULK ...) in FROM is a table function of dml.select. Exports have no
+   SQL statement (bcp, SSIS). Built-ins: identifier, string_literal, integer. */
+
+statement ::= 'BULK' 'INSERT' table_name 'FROM' string_literal ( 'WITH' '(' option ( ',' option )* ')' )?
+
+table_name ::= identifier ( '.' identifier ( '.' identifier )? )?
+
+/* names outside this list are a syntax error (102); CODEPAGE is not supported on Linux (16202) */
+option ::= ( 'BATCHSIZE' | 'FIRSTROW' | 'LASTROW' | 'MAXERRORS' | 'KILOBYTES_PER_BATCH' | 'ROWS_PER_BATCH' ) '=' integer
+         | ( 'CODEPAGE' | 'DATAFILETYPE' | 'DATA_SOURCE' | 'ERRORFILE' | 'ERRORFILE_DATA_SOURCE' | 'FIELDQUOTE'
+           | 'FIELDTERMINATOR' | 'FORMAT' | 'FORMATFILE' | 'FORMATFILE_DATA_SOURCE' | 'ROWTERMINATOR' ) '=' string_literal
+         | 'CHECK_CONSTRAINTS' | 'FIRE_TRIGGERS' | 'KEEPIDENTITY' | 'KEEPNULLS' | 'TABLOCK'
+         | 'ORDER' '(' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )* ')'

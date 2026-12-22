@@ -35,7 +35,7 @@ cases:
   - { sql: "DELETE FROM ecs_d WHERE id = 2 RETURNING *", class: dml.delete, rule: delete-returning }
   - { sql: "MERGE INTO ecs_d d USING (SELECT 6 AS id) s ON d.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (6, 6)", class: dml.merge, rule: merge, engines: { postgresql: { since: "15" } }, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 6" }
   - { sql: "MERGE INTO ecs_d d USING (SELECT 6 AS id) s ON d.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (6, 6) RETURNING *", class: dml.merge, rule: merge-returning, engines: { postgresql: { since: "17" } } }
-  - { sql: "COPY ecs_d TO STDOUT", class: dml.copy, rule: copy, run: false }
+  - { sql: "COPY ecs_d TO STDOUT", class: dml.load-data, rule: copy, run: false }
   - { sql: "CALL ecs_p()", class: dml.call, rule: call }
   - { sql: "DO $$BEGIN PERFORM 1; END$$", class: dml.do, rule: do }
   - { sql: "EXECUTE ecs_st", class: session.execute, rule: execute, setup: ["PREPARE ecs_st AS SELECT 1"] }

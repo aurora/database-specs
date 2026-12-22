@@ -245,8 +245,8 @@ rules:
             "sql:opt_field_or_var_spec: *", "sql:opt_load_*", "sql:opt_local: *", "sql:outfile_uri: *", "sql:outfile_file_info_elem: *",
             "sql:into_destination: *", "sql:opt_source_count: *", "sql:opt_source_order: *",
             "help:Data Manipulation: LOAD DATA", "help:Data Manipulation: LOAD XML"]
-    status: planned
-    roadmap: dml.load-data
+    status: covered
+    specs: ["syntax:dml.load-data"]
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:user_func: *", "sql:opt_gconcat_separator: *",
             "sql:opt_gorder_clause: *", "sql:grouping_operation: *", "sql:now: *", "sql:func_datetime_precision: *",
             "sql:json_on_response: *", "sql:on_empty: *", "sql:on_error: *", "sql:opt_returning_type: *",

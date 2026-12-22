@@ -78,10 +78,11 @@ index_or_key ::= 'INDEX' | 'KEY'
 index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
 
 /* CROSS / INNER / plain JOIN take an optional condition, or a nested join (t1 JOIN t2 JOIN t3 ON ... ON ...;
-   10.3 before 10.3.17 rejects that nested form, LEFT / RIGHT JOIN keep it); outer joins need ON or USING; no FULL JOIN */
+   10.3 before 10.3.17 and 10.4 before 10.4.7 reject that nested form, LEFT / RIGHT JOIN keep it); outer joins need ON or USING; no FULL JOIN */
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
        | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | /* @since 10.3.17 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
+       | /* @since 10.3.17 @until 10.4 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
+       | /* @since 10.4.7 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
        | 'STRAIGHT_JOIN' table_factor join_condition?
        | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
        | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor

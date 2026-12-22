@@ -59,7 +59,8 @@ table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hi
 
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
        | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | /* @since 10.3.17 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
+       | /* @since 10.3.17 @until 10.4 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
+       | /* @since 10.4.7 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
        | 'STRAIGHT_JOIN' table_factor join_condition?
        | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
        | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor

@@ -84,15 +84,15 @@ partition_names ::= 'ALL' | identifier ( ',' identifier )*
 column_definition ::= identifier data_type column_attribute*
 
 /* type names are names, not keywords (INT, VARCHAR(20), DECIMAL(10,2), DATETIME(3), JSON, INET6, ...);
-   ENUM / SET take value lists; COMPRESSED belongs after the length (VARCHAR(100) COMPRESSED); before 10.3.17 it is only
+   ENUM / SET take value lists; COMPRESSED belongs after the length (VARCHAR(100) COMPRESSED); before 10.3.17 / 10.4.7 it is only
    a column attribute, so it cannot precede CHARACTER SET */
 data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset*
             | 'DOUBLE' 'PRECISION'? length? numeric_flag*
-            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? /* @since 10.3.17 */ compressed? charset*
+            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? ( /* @since 10.3.17 @until 10.4 */ compressed | /* @since 10.4.7 */ compressed )? charset*
             | 'BINARY' length?
             | 'SERIAL'
             | /* @since 11.7 */ ( 'VECTOR' '(' integer ')' )
-            | word length? numeric_flag* /* @since 10.3.17 */ compressed? charset*
+            | word length? numeric_flag* ( /* @since 10.3.17 @until 10.4 */ compressed | /* @since 10.4.7 */ compressed )? charset*
 
 compressed ::= 'COMPRESSED' ( '=' identifier )?
 

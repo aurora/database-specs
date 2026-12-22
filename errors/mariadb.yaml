@@ -56,7 +56,14 @@ classes:
     class: connection-lost
     codes: [5013, 5014]  # CR_ERR_NET_READ, CR_ERR_NET_WRITE
     since: "10.3.36"
-    notes: ["Codes of the bundled client library (libmariadb's include/errmsg.h); the libmariadb bundled with 10.2.44 and with 10.3 up to 10.3.35 does not define them yet (observed in the sources at the release tags: 10.3.35 without, 10.3.36 with)."]
+    until: "10.4"
+    notes: ["Codes of the bundled client library (libmariadb's include/errmsg.h); the libmariadb bundled with 10.2.44 and with 10.3 up to 10.3.35 does not define them yet (observed in the sources at the release tags: 10.3.35 without, 10.3.36 with; 10.4.25 without, 10.4.26 with, see net-read-write-10-4)."]
+    sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
+  - id: net-read-write-10-4
+    class: connection-lost
+    codes: [5013, 5014]  # CR_ERR_NET_READ, CR_ERR_NET_WRITE
+    since: "10.4.26"
+    notes: ["The same codes from 10.4.26 on (10.4.25 and older 10.4 releases bundle a libmariadb without them). Later series (10.5 - 10.9) were checked only at their newest release."]
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: deadlock
     class: deadlock

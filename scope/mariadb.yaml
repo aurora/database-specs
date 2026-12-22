@@ -104,7 +104,8 @@ rules:
   - match: ["sql:kill: *", "sql:kill_option: *", "help:Administration: KILL"]
     status: covered
     specs: ["operation:session.cancel-query"]
-  - match: ["sql:fulltext_options: *", "sql:opt_natural_language_mode: *", "sql:opt_query_expansion: *", "sql:ident_list_arg: *"]
+  - match: ["sql:fulltext_options: *", "sql:opt_natural_language_mode: *", "sql:opt_query_expansion: *", "sql:ident_list_arg: *",
+            "help:Optimization and Indexes / Full-text Indexes: Full-Text Index Overview"]
     status: covered
     specs: ["syntax:query.fulltext-select", "capability:query.fulltext-search"]
   - match: ["sql:with_clause: *"]
@@ -233,7 +234,7 @@ rules:
             "sql:column_default_non_parenthesized_expr: LASTVAL *", "sql:column_default_non_parenthesized_expr: PREVIOUS VALUE FOR *",
             "sql:column_default_non_parenthesized_expr: SETVAL *", "help:Sequences: *", "help:Contents: *SEQUENCE",
             "help:Contents: Sequence*", "help:Contents: NEXT*", "help:Contents: LASTVAL", "help:Contents: PREVIOUS VALUE FOR",
-            "help:Contents: SETVAL", "help:Contents: SEQUENCE Functions"]
+            "help:Contents: SETVAL", "help:Contents: SEQUENCE Functions", "help:Data Definition: *SEQUENCE"]
     status: covered
     specs: ["capability:schema.sequences", "query:introspection.list-sequences"]
   - match: ["sql:create: <create_or_replace> <opt_unique> INDEX *", "sql:create: <create_or_replace> INDEX *",
@@ -559,7 +560,8 @@ rules:
     reason: "Interval partitioning (RANGE COLUMNS (...) INTERVAL ... [AUTO], NUMTODSINTERVAL / NUMTOYMINTERVAL), new in 13.1: not in the ddl.create-table grammar yet."
   - match: ["sql:alter_list_item: *", "sql:alter_commands: *", "sql:alter_order_clause: *", "sql:add_partition_rule: *",
             "sql:add_part_extra: *", "sql:reorg_partition_rule: *", "sql:reorg_parts_rule: *", "sql:remove_partitioning: *",
-            "sql:adm_partition: *", "sql:all_or_alt_part_name_list: *", "help:Data Definition: ALTER TABLE"]
+            "sql:adm_partition: *", "sql:all_or_alt_part_name_list: *", "help:Data Definition: ALTER TABLE",
+            "help:Storage Engines / InnoDB: Instant ADD COLUMN for InnoDB"]
     status: covered
     specs: ["syntax:ddl.alter-table"]
   - match: ["sql:create_table_option: *", "sql:opt_temporary: *", "sql:opt_if_not_exists: *", "sql:field_def: *",
@@ -695,7 +697,7 @@ rules:
     status: planned
     roadmap: admin.user-management
     reason: "FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords)."
-  - match: ["sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:alter: ALTER <opt_if_exists> USER *", "sql:rename: RENAME USER *", "sql:rename_list: *",
+  - match: ["sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:alter: ALTER <opt_if_exists> USER *", "sql:opt_account_locking: *", "sql:rename: RENAME USER *", "sql:rename_list: *",
             "sql:opt_and: *", "sql:opt_column_list: *", "sql:grant*", "sql:revoke*", "sql:deny: *", "sql:opt_*password*", "sql:require_*",
             "sql:opt_with_admin_option: *", "sql:opt_grant_*", "sql:object_privilege: *", "sql:opt_privileges: *",
             "sql:text_or_password: *", "help:Administration: SHOW GRANTS", "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES"]

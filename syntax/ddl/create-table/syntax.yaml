@@ -307,7 +307,7 @@ examples:
     notes: ["SHOW CREATE TABLE prints function defaults without parentheses: DEFAULT concat('a','b')."]
   - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED CHARACTER SET utf8mb4)
     expect: valid
-    engines: { mariadb: { since: "10.3.17" } }
+    engines: { mariadb: { since: "10.3.17", until: "10.4" } }
   - sql: CREATE TABLE t_ct (a VARCHAR(100) CHARACTER SET utf8mb4 COMPRESSED)
     expect: valid
     engines: { mariadb: { since: "10.3", until: "11.5" } }
@@ -733,3 +733,9 @@ examples:
     expect: invalid
     engines: { mariadb: { since: "10.3", until: "10.3.17" } }
     notes: ["Before 10.3.17 COMPRESSED is only a column attribute: it may follow CHARACTER SET, not precede it."]
+  - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED CHARACTER SET utf8mb4)
+    expect: valid
+    engines: { mariadb: { since: "10.4.7" } }
+  - sql: CREATE TABLE t_ct (a VARCHAR(100) COMPRESSED CHARACTER SET utf8mb4)
+    expect: invalid
+    engines: { mariadb: { since: "10.4", until: "10.4.7" } }

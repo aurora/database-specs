@@ -222,11 +222,16 @@ class Prober:
         except Exception as exc:
             return self.classify(exc), None
 
-    def counts(self, template: str, arg: str, retry_arg: str | None = None) -> tuple[list[int], set[str]]:
+    def counts(self, template: str, arg: str, retry_arg: str | None = None,
+               assume: frozenset[int] = frozenset()) -> tuple[list[int], set[str]]:
         """Accepted argument counts for `template` (with {args}), and the classes seen. A count that is a syntax error
-        with `arg` is tried again with `retry_arg` (literal-only arguments: NTILE(2), LAG(x, 1))."""
+        with `arg` is tried again with `retry_arg` (literal-only arguments: NTILE(2), LAG(x, 1)). Counts in `assume`
+        are not called (the call crashes the server) and count as accepted."""
         found, seen = [], set()
         for n in range(MAX_PROBE_ARGS + 1):
+            if n in assume:
+                found.append(n)
+                continue
             cls, _ = self.try_(template.format(args=", ".join([arg] * n)))
             if cls == "syntax" and retry_arg and n:
                 cls, _ = self.try_(template.format(args=", ".join([retry_arg] * n)))
@@ -414,6 +419,10 @@ SIDE_EFFECTS = {"SLEEP", "BENCHMARK", "GET_LOCK", "RELEASE_LOCK", "LOAD_FILE", "
 # arguments for functions that NULL or 1 breaks: JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7, a
 # BOUNDARY / ST_BOUNDARY call with an integer or string never returns on MariaDB 10.2 (observed 10.2.44)
 PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'", "BOUNDARY": "POINT(0, 0)", "ST_BOUNDARY": "POINT(0, 0)"}}
+# argument counts whose call crashes a server whatever the arguments: not called, taken from the documented signature
+# (a scalar function: no kind probes)
+# (WSREP_LAST_SEEN_GTID() kills MariaDB 10.4.6 without Galera, observed; the other counts still show the function exists)
+CRASHING_CALLS = {"mariadb": {"WSREP_LAST_SEEN_GTID": frozenset({0})}}
 
 
 def _own_syntax(prober: Prober, engine: str, name: str, table: str = "") -> list[str] | None:
@@ -488,7 +497,8 @@ def _mysql_functions(specs: Specs, server: Server, conn) -> list[dict]:
             f.update(kinds=kinds, signatures=[])
         else:
             arg = PROBE_ARGUMENT.get(server.engine, {}).get(name, "NULL")
-            accepted, seen = prober.counts(f"SELECT {name}({{args}})", arg, retry_arg="1")
+            accepted, seen = prober.counts(f"SELECT {name}({{args}})", arg, retry_arg="1",
+                                           assume=CRASHING_CALLS.get(server.engine, {}).get(name, frozenset()))
             over_only = False
             if not accepted and "syntax" in seen and "missing" not in seen:  # window functions that require OVER
                 accepted, seen2 = prober.counts(f"SELECT {name}({{args}}) OVER () FROM (SELECT 1) AS t", arg, "1")
@@ -498,7 +508,7 @@ def _mysql_functions(specs: Specs, server: Server, conn) -> list[dict]:
             elif not accepted:
                 continue
             else:
-                if name in SIDE_EFFECTS:
+                if name in SIDE_EFFECTS or accepted[0] in CRASHING_CALLS.get(server.engine, {}).get(name, ()):
                     kinds = ["scalar"]
                 else:
                     kinds = _kinds(prober, name, accepted[0], ["1", "NULL"] if arg == "NULL" else [arg], over_only)
@@ -705,7 +715,7 @@ NOTES = {
               + PROBE_NOTE + " Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation "
               "links from the server's help tables (a NAME FUNCTION topic first), else from the nearest inventory's."],
     "mariadb": ["As MySQL; JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 and is probed with '[1]', "
-                "BOUNDARY / ST_BOUNDARY with an integer hang MariaDB 10.2 and are probed with POINT(0, 0); the "
+                "BOUNDARY / ST_BOUNDARY with an integer hang MariaDB 10.2 and are probed with POINT(0, 0), WSREP_LAST_SEEN_GTID() crashes MariaDB 10.4.6 and is not called (arity 0 from the documentation); the "
                 "*_ORACLE helpers of sql_mode=ORACLE are internal. " + PROBE_NOTE],
     "sqlserver": ["No catalogue of built-in functions: the candidates are the inventory's names and the titles of the "
                   "reference's function pages. " + PROBE_NOTE + " A name missing as a scalar function is tried as "

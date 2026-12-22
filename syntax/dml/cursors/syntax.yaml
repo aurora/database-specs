@@ -17,10 +17,12 @@ grammars:
     since: "11"
     notes:
       - "DECLARE needs a transaction block (outside one: 'DECLARE CURSOR can only be used in transaction blocks') unless WITH HOLD; a cursor without WITH HOLD ends with the transaction. WITH HOLD keeps it after COMMIT (the rest of the result is materialized then) until CLOSE or the end of the session; it is gone after ROLLBACK of the transaction that declared it."
-      - "Without SCROLL, backward fetches (PRIOR, BACKWARD, ABSOLUTE to an earlier row) work where the plan can run backwards and fail with 'cursor can only scan forward' otherwise (always with NO SCROLL or FOR UPDATE). SCROLL may cost a materialization; NO SCROLL and SCROLL together are an error."
+      - "Without SCROLL, backward fetches (PRIOR, BACKWARD, ABSOLUTE to an earlier row) work where the plan can run backwards and fail with 'cursor can only scan forward' otherwise (always with NO SCROLL or FOR UPDATE / FOR SHARE; also for a query without a table such as SELECT 1). SCROLL may cost a materialization; NO SCROLL and SCROLL together are an error."
+      - "A query with FOR UPDATE / FOR SHARE cannot be SCROLL, INSENSITIVE or WITH HOLD (0A000 '... is not supported'; INSENSITIVE since 14: 42P11 '... is not valid'); ASENSITIVE is allowed with it."
       - "FROM / IN before the name is optional, also after a direction (FETCH FORWARD 3 c). FETCH n / FETCH ALL return the rows as a result set; MOVE takes the same directions and only positions the cursor. FETCH 0 returns the current row again (none right after DECLARE); negative counts go backwards. A name that is a reserved word must be quoted (DECLARE select ... is a syntax error)."
-      - "ASENSITIVE since 14 (a syntax error before, observed 11 to 13); it is the default and means the same as INSENSITIVE: a cursor does not see later changes of its transaction. BINARY sends rows in the binary format even over the text protocol, which a client must then decode."
-      - "pg_cursors lists the session's open cursors (name, statement, is_holdable, is_binary, is_scrollable)."
+      - "ASENSITIVE since 14 (a syntax error before, observed 11 to 13): the default, whose sensitivity the server picks; a plain cursor does not see later changes of its transaction, a FOR UPDATE cursor works on the current rows, which INSENSITIVE forbids. ASENSITIVE and INSENSITIVE together are an error (42P11). BINARY sends rows in the binary format even over the text protocol, which a client must then decode."
+      - "pg_cursors lists the session's open cursors (name, statement, is_holdable, is_binary, is_scrollable, creation_time)."
+      - "Statement facts (statements/postgresql.yaml): DECLARE is undone by ROLLBACK; FETCH, MOVE and CLOSE are not (the position stays moved, a closed WITH HOLD cursor stays closed)."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-declare.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-fetch.html" }
@@ -29,19 +31,21 @@ grammars:
     start: statement
     since: "14"
     notes:
-      - "Life cycle: DECLARE, OPEN (runs the query), FETCH, CLOSE (can be opened again), DEALLOCATE. A second DECLARE of an existing name is error 16915, an unknown name 16916, OPEN of an open cursor 16905, CLOSE of a closed one 16917."
+      - "Life cycle: DECLARE, OPEN (runs the query), FETCH, CLOSE (can be opened again), DEALLOCATE. ROLLBACK undoes none of them; but with the session option CURSOR_CLOSE_ON_COMMIT ON (the ANSI default, set by many drivers such as FreeTDS; OFF in SSMS) COMMIT or ROLLBACK closes the cursors opened inside the transaction (CLOSE then fails with 16917); OFF keeps them open. A second DECLARE of an existing name is error 16915, an unknown name 16916, OPEN of an open cursor 16905, CLOSE of a closed one 16917."
       - "GLOBAL cursors (the default) live until DEALLOCATE or the end of the connection; LOCAL ones end with their batch, stored procedure or trigger, so a client that sends DECLARE and OPEN as separate batches needs GLOBAL (the database option CURSOR_DEFAULT can make LOCAL the default)."
-      - "Two option forms that cannot be mixed (error 1049): ISO DECLARE c [INSENSITIVE] [SCROLL] CURSOR FOR ... [FOR READ ONLY | FOR UPDATE [OF ...]], and Transact-SQL DECLARE c CURSOR [LOCAL | GLOBAL] [FORWARD_ONLY | SCROLL] [STATIC | KEYSET | DYNAMIC | FAST_FORWARD] [READ_ONLY | SCROLL_LOCKS | OPTIMISTIC] [TYPE_WARNING] FOR ... [FOR UPDATE [OF ...]], whose options may come in any order. Conflicting options (SCROLL with FORWARD_ONLY or FAST_FORWARD) are error 1048."
-      - "FETCH without a direction (or FETCH FROM c) is NEXT; PRIOR, FIRST, LAST, ABSOLUTE n and RELATIVE n need a scrollable cursor (error 16911 on a forward-only one). There is no BACKWARD / FORWARD / ALL (error 155), and a direction needs FROM (FETCH NEXT c is a syntax error). Each FETCH returns one row as its own result set, or none at the end; @@FETCH_STATUS tells which (0 / -1). FETCH ... INTO @a, @b stores the row in variables instead."
+      - "Two option forms that cannot be mixed (error 1049): ISO DECLARE c [INSENSITIVE] [SCROLL] CURSOR FOR ... [FOR READ ONLY | FOR UPDATE [OF ...]], and Transact-SQL DECLARE c CURSOR [LOCAL | GLOBAL] [FORWARD_ONLY | SCROLL] [STATIC | KEYSET | DYNAMIC | FAST_FORWARD] [READ_ONLY | SCROLL_LOCKS | OPTIMISTIC] [TYPE_WARNING] FOR ... [FOR UPDATE [OF ...]], whose options may come in any order. INSENSITIVE and SCROLL may also be swapped, and both forms take FOR READ ONLY. Conflicting options (LOCAL with GLOBAL, SCROLL with FORWARD_ONLY or FAST_FORWARD, two of STATIC / KEYSET / DYNAMIC / FAST_FORWARD) are error 1048."
+      - "FETCH without a direction (or FETCH FROM c) is NEXT; PRIOR, FIRST, LAST, ABSOLUTE n and RELATIVE n need a scrollable cursor (error 16911 on a forward-only one). There is no BACKWARD / FORWARD / ALL (error 155), and a direction needs FROM (FETCH NEXT c is a syntax error). Each FETCH returns one row as its own result set (an empty one past the end); @@FETCH_STATUS tells which (0 row, -1 past the end, -2 row deleted since OPEN for keyset cursors). FETCH ... INTO @a, @b stores the row in variables instead. GLOBAL before the name works with and without FROM (FETCH GLOBAL c). Some drivers (FreeTDS) see an extra hidden column in FETCH results."
       - "sys.dm_exec_cursors(@@SPID) lists the connection's cursors; CURSOR_STATUS('global', 'c') gives the state of one."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/declare-cursor-transact-sql" }
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/fetch-transact-sql" }
 
 setup:
-  sqlserver: ["CREATE TABLE cu_t (id INT)"]
+  sqlserver: ["CREATE TABLE cu_t (id INT)", "INSERT INTO cu_t VALUES (1), (2), (3)"]
+  postgresql: ["CREATE TABLE cu_t (id INT)", "INSERT INTO cu_t VALUES (1), (2), (3)"]
 cleanup:
   sqlserver: ["DROP TABLE IF EXISTS cu_t"]
+  postgresql: ["DROP TABLE IF EXISTS cu_t"]
 
 not_applicable:
   mysql: "Cursors only inside stored programs (DECLARE ... CURSOR, OPEN, FETCH ... INTO, CLOSE in BEGIN ... END; ddl.create-routine); as statements they are syntax errors (observed 8.4.13). Clients read large results with streaming (unbuffered) reads or a server-side prepared statement cursor (COM_STMT_FETCH)."
@@ -102,9 +106,29 @@ examples:
     expect: valid
     engines: { postgresql: {} }
     setup: { postgresql: ["BEGIN"] }
-  - sql: DECLARE c CURSOR FOR SELECT 1 FOR UPDATE
+  - sql: DECLARE c CURSOR FOR SELECT id FROM cu_t FOR UPDATE
     expect: valid
     engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: DECLARE c SCROLL CURSOR FOR SELECT id FROM cu_t FOR UPDATE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: DECLARE c INSENSITIVE CURSOR FOR SELECT id FROM cu_t FOR UPDATE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: DECLARE c CURSOR WITH HOLD FOR SELECT id FROM cu_t FOR SHARE
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: DECLARE c ASENSITIVE CURSOR FOR SELECT id FROM cu_t FOR UPDATE
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+    setup: { postgresql: ["BEGIN"] }
+  - sql: DECLARE c ASENSITIVE INSENSITIVE CURSOR FOR SELECT 1
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
     setup: { postgresql: ["BEGIN"] }
   - sql: DECLARE c CURSOR FOR INSERT INTO t VALUES (1) RETURNING 1
     expect: invalid
@@ -184,10 +208,14 @@ examples:
     expect: semantic-error
     engines: { postgresql: {} }
     setup: { postgresql: ["BEGIN", "DECLARE n NO SCROLL CURSOR FOR SELECT g FROM generate_series(1, 5) AS g", "FETCH n"] }
-  - sql: FETCH BACKWARD ALL FROM u
+  - sql: FETCH PRIOR FROM p
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["BEGIN", "DECLARE p CURSOR FOR SELECT id FROM cu_t", "FETCH 2 FROM p"] }
+  - sql: FETCH PRIOR FROM u
     expect: semantic-error
     engines: { postgresql: {} }
-    setup: { postgresql: ["BEGIN", "DECLARE u CURSOR FOR SELECT 1 FOR UPDATE", "FETCH u"] }
+    setup: { postgresql: ["BEGIN", "DECLARE u CURSOR FOR SELECT id FROM cu_t FOR UPDATE", "FETCH 2 FROM u"] }
   - sql: MOVE LAST IN c
     expect: valid
     engines: { postgresql: {} }
@@ -225,8 +253,20 @@ examples:
   - sql: DECLARE c CURSOR FOR SELECT name FROM sys.objects
     expect: valid
     engines: { sqlserver: {} }
-  - sql: DECLARE c INSENSITIVE SCROLL CURSOR FOR SELECT 1 FOR READ ONLY
+  - sql: DECLARE c INSENSITIVE SCROLL CURSOR FOR SELECT id FROM cu_t FOR READ ONLY
     expect: valid
+    engines: { sqlserver: {} }
+  - sql: DECLARE c SCROLL INSENSITIVE CURSOR FOR SELECT id FROM cu_t
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DECLARE c CURSOR STATIC FOR SELECT id FROM cu_t FOR READ ONLY
+    expect: valid
+    engines: { sqlserver: {} }
+  - sql: DECLARE c CURSOR LOCAL GLOBAL FOR SELECT 1
+    expect: semantic-error
+    engines: { sqlserver: {} }
+  - sql: DECLARE c CURSOR STATIC KEYSET FOR SELECT 1
+    expect: semantic-error
     engines: { sqlserver: {} }
   - sql: DECLARE c SCROLL CURSOR FOR SELECT 1 FOR UPDATE
     expect: valid
@@ -298,6 +338,14 @@ examples:
     engines: { sqlserver: {} }
     setup: *ms_open
   - sql: FETCH FROM GLOBAL c
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: *ms_open
+  - sql: FETCH GLOBAL c
+    expect: valid
+    engines: { sqlserver: {} }
+    setup: *ms_open
+  - sql: CLOSE GLOBAL c
     expect: valid
     engines: { sqlserver: {} }
     setup: *ms_open

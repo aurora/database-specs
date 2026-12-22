@@ -135,11 +135,25 @@ rules:
     notes: ["Prepared statements outlive a ROLLBACK."]
   - id: cursor
     class: dml.cursors
-    match: [[DECLARE], [FETCH], [MOVE], [CLOSE]]
-    rows: depends
+    match: [[DECLARE]]
+    rows: "no"
     writes: "no"
     transaction: transactional
-    notes: ["FETCH returns rows. A cursor without WITH HOLD lives only in its transaction block."]
+    notes: ["A cursor without WITH HOLD lives only in its transaction block; ROLLBACK removes the cursors declared in it."]
+  - id: cursor-fetch
+    class: dml.cursors
+    match: [[FETCH]]
+    rows: "yes"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["ROLLBACK does not move the position back."]
+  - id: cursor-move
+    class: dml.cursors
+    match: [[MOVE], [CLOSE]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["ROLLBACK does not undo a MOVE or a CLOSE (a closed WITH HOLD cursor stays closed)."]
   - id: notify
     class: session.notify
     match: [[LISTEN], [UNLISTEN], [NOTIFY]]

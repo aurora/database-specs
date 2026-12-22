@@ -4,14 +4,16 @@
 
 statement ::= declare | fetch | close
 
-/* NO SCROLL / SCROLL may not both appear (a server error, not a syntax error); without either, backward fetches
-   work where the plan allows it (not with FOR UPDATE) */
+/* NO SCROLL / SCROLL and (since 14) ASENSITIVE / INSENSITIVE may not both appear, and FOR UPDATE / FOR SHARE in the
+   query excludes SCROLL, INSENSITIVE and WITH HOLD (server errors, not syntax errors); without SCROLL, backward
+   fetches work where the plan allows it */
 declare ::= 'DECLARE' name cursor_option* 'CURSOR' ( ( 'WITH' | 'WITHOUT' ) 'HOLD' )? 'FOR' query
 
 /* BINARY: rows in binary format, also over the text protocol */
 cursor_option ::= 'BINARY' | /* @since 14 */ 'ASENSITIVE' | 'INSENSITIVE' | 'NO'? 'SCROLL'
 
-/* SELECT, VALUES, TABLE or WITH ... SELECT; no INSERT / UPDATE / DELETE ... RETURNING */
+/* SELECT, VALUES, TABLE or WITH ... SELECT; no INSERT / UPDATE / DELETE ... RETURNING (also not after WITH, which the
+   loose tokens do not check), and WITH HOLD only before FOR */
 query ::= ( 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' ) tokens
         | '(' tokens ')' tokens?
 

@@ -42,6 +42,9 @@ cases:
   # session
   - { sql: "PREPARE ecs_st AS SELECT 1", class: session.prepare, rule: prepare, effect: "SELECT COUNT(*) FROM pg_prepared_statements WHERE name = 'ecs_st'", effect_session: true }
   - { sql: "DEALLOCATE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st AS SELECT 1"] }
+  - { sql: "FETCH 2 FROM ecs_c", class: dml.cursors, rule: cursor-fetch, run: false }
+  - { sql: "MOVE LAST IN ecs_c", class: dml.cursors, rule: cursor-move, run: false }
+  - { sql: "CLOSE ALL", class: dml.cursors, rule: cursor-move, run: false }
   - { sql: "DECLARE ecs_c CURSOR FOR SELECT 1", class: dml.cursors, rule: cursor, effect: "SELECT COUNT(*) FROM pg_cursors WHERE name = 'ecs_c'", effect_session: true }
   - { sql: "LISTEN ecs_ch", class: session.notify, rule: notify }
   - { sql: "NOTIFY ecs_ch, 'x'", class: session.notify, rule: notify }

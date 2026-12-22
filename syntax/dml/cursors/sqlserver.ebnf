@@ -8,15 +8,19 @@ statement ::= declare | open | fetch | close | deallocate
 /* a plain name (no @) after DECLARE is always a cursor; the two option forms cannot be mixed (error 1049) */
 declare ::= 'DECLARE' name ( iso_cursor | tsql_cursor )
 
-iso_cursor ::= 'INSENSITIVE'? 'SCROLL'? 'CURSOR' 'FOR' query ( 'FOR' ( 'READ' 'ONLY' | update_of ) )?
+/* INSENSITIVE and SCROLL in either order */
+iso_cursor ::= ( 'INSENSITIVE' 'SCROLL'? | 'SCROLL' 'INSENSITIVE'? )? 'CURSOR' 'FOR' query ( read_only | update_of )?
 
-/* the options in any order; conflicting ones (SCROLL with FORWARD_ONLY or FAST_FORWARD) are error 1048. LOCAL
+/* the options in any order; conflicting ones (LOCAL with GLOBAL, SCROLL with FORWARD_ONLY or FAST_FORWARD, two of
+   STATIC / KEYSET / DYNAMIC / FAST_FORWARD, ...) are error 1048. LOCAL
    cursors end with their batch: a client that sends DECLARE and OPEN separately needs GLOBAL (the default unless the
    database option CURSOR_DEFAULT is LOCAL) */
-tsql_cursor ::= 'CURSOR' tsql_option* 'FOR' query update_of?
+tsql_cursor ::= 'CURSOR' tsql_option* 'FOR' query ( read_only | update_of )?
 
 tsql_option ::= 'LOCAL' | 'GLOBAL' | 'FORWARD_ONLY' | 'SCROLL' | 'STATIC' | 'KEYSET' | 'DYNAMIC' | 'FAST_FORWARD'
               | 'READ_ONLY' | 'SCROLL_LOCKS' | 'OPTIMISTIC' | 'TYPE_WARNING'
+
+read_only ::= 'FOR' 'READ' 'ONLY'
 
 update_of ::= 'FOR' 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
 
@@ -26,8 +30,8 @@ query ::= ( 'SELECT' | 'WITH' ) tokens
 open ::= 'OPEN' cursor
 
 /* PRIOR / FIRST / LAST / ABSOLUTE / RELATIVE need a scrollable cursor (error 16911); no BACKWARD / FORWARD / ALL.
-   A direction needs FROM; FETCH c and FETCH FROM c mean NEXT. Each FETCH is one result set (or INTO variables);
-   @@FETCH_STATUS says whether a row came (0) or the end was reached (-1) */
+   A direction needs FROM; FETCH c and FETCH FROM c mean NEXT. Each FETCH is one result set (empty past the end) or
+   fills INTO variables; @@FETCH_STATUS: 0 row fetched, -1 past the end, -2 row deleted (keyset cursors) */
 fetch ::= 'FETCH' ( direction? 'FROM' )? cursor ( 'INTO' variable ( ',' variable )* )?
 
 direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | ( 'ABSOLUTE' | 'RELATIVE' ) ( '-'? integer | variable )

@@ -55,6 +55,8 @@ cases:
   - { sql: "DECLARE ecs_cur CURSOR FOR SELECT 1", class: dml.cursors, rule: declare-cursor, effect: "SELECT COUNT(*) FROM sys.dm_exec_cursors(@@SPID) WHERE name = 'ecs_cur'", effect_session: true }
   - { sql: "DECLARE @c CURSOR", class: session.declare, rule: declare }
   - { sql: "DEALLOCATE ecs_cur", class: dml.cursors, rule: cursor, run: false }
+  - { sql: "OPEN ecs_cur", class: dml.cursors, rule: cursor-open, run: false }
+  - { sql: "FETCH NEXT FROM ecs_cur", class: dml.cursors, rule: cursor-fetch, run: false }
   - { sql: "OPEN SYMMETRIC KEY ecs_k DECRYPTION BY PASSWORD = 'x'", class: session.encryption-key, rule: encryption-key, run: false }
   - { sql: "BEGIN DIALOG CONVERSATION @h FROM SERVICE ecs_a TO SERVICE 'ecs_b'", class: session.service-broker, rule: service-broker, run: false }
   - { sql: "END CONVERSATION @h", class: session.service-broker, rule: service-broker, run: false }

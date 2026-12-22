@@ -149,14 +149,14 @@ rules:
     rows: "no"
     writes: "no"
     transaction: non-transactional
-    notes: ["DECLARE with a plain name (no @) always declares a cursor; OPEN runs its query."]
+    notes: ["DECLARE with a plain name (no @) always declares a cursor; OPEN runs its query. ROLLBACK does not remove it."]
   - id: declare
     class: session.declare
     match: [[DECLARE]]
     rows: "no"
     writes: "no"
     transaction: non-transactional
-    notes: ["Variables and cursors of the batch."]
+    notes: ["Variables of the batch (also cursor variables, DECLARE @c CURSOR); DECLARE of a plain name is declare-cursor."]
   - id: encryption-key
     class: session.encryption-key
     match: [[[OPEN, CLOSE], [SYMMETRIC, MASTER], KEY], [CLOSE, ALL, SYMMETRIC, KEYS]]
@@ -165,10 +165,24 @@ rules:
     transaction: non-transactional
     notes: ["Opens / closes a key for the session."]
     sources: [{ evidence: unverified }]
+  - id: cursor-open
+    class: dml.cursors
+    match: [[OPEN]]
+    rows: "no"
+    writes: "no"
+    transaction: depends
+    notes: ["With CURSOR_CLOSE_ON_COMMIT ON (many drivers) COMMIT / ROLLBACK close a cursor opened inside the transaction; OFF: non-transactional."]
+  - id: cursor-fetch
+    class: dml.cursors
+    match: [[FETCH]]
+    rows: "yes"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["One row per FETCH (an empty result set past the end); with INTO no result set."]
   - id: cursor
     class: dml.cursors
-    match: [[OPEN], [CLOSE], [FETCH], [DEALLOCATE]]
-    rows: depends
+    match: [[CLOSE], [DEALLOCATE]]
+    rows: "no"
     writes: "no"
     transaction: non-transactional
   - id: message

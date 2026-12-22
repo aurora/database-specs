@@ -3,16 +3,18 @@
    allow it, and local_infile on the server: OFF by default since 8.0). The forms marked 8.0.34 and later (FROM, URL / S3
    / URI sources, COUNT, IN PRIMARY KEY ORDER, COMPRESSION, PARALLEL, MEMORY, ALGORITHM = BULK, OUTFILE URL / URI /
    WITH PARAMETERS / FORMAT / HEADER / COMPRESSION, the field formats) are parsed by every server but mostly need
-   HeatWave or the bulk-load component. The query part of an export is dml.select (loose here).
-   Built-ins: identifier, word, string_literal, integer, expression, tokens. */
+   HeatWave or the bulk-load component. The query part of an export is dml.select (loose here: any tokens without a
+   second INTO). Separators take any string or a 0x / 0b number (loose: N'' / charset-prefixed strings and decimal
+   numbers like 1.5 are accepted, the server rejects them); COUNT 0 is rejected by the server since 9.3.
+   Built-ins: identifier, word, string_literal, text_string, integer, number, expression, tokens. */
 
 statement ::= load | export
 
-load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 8.0.34 */ 'FROM'? 'LOCAL'? source string_literal
+load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 8.0.34 */ 'FROM'? 'LOCAL'? source text_string
          /* @since 8.0.34 */ ( 'COUNT' integer )? /* @since 8.0.34 */ ( 'IN' 'PRIMARY' 'KEY' 'ORDER' )?
          ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? charset?
          /* @since 8.4 */ ( 'COMPRESSION' '=' string_literal )?
-         ( 'ROWS' 'IDENTIFIED' 'BY' string_literal )?
+         ( 'ROWS' 'IDENTIFIED' 'BY' separator )?
          fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? column_list? set_list?
          /* @since 8.2 */ ( 'PARALLEL' '=' integer )? /* @since 8.2 */ ( 'MEMORY' '=' ( integer | identifier ) )?
          /* @since 8.0.34 */ ( 'ALGORITHM' '=' 'BULK' )?
@@ -24,40 +26,55 @@ table_name ::= identifier ( '.' identifier )?
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
-charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) ( identifier | string_literal )
+charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( ( identifier - 'DEFAULT' ) | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
+
+/* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
+separator ::= string_literal | ( number - integer )
 
 fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
 
-field_option ::= 'TERMINATED' 'BY' string_literal
-               | 'OPTIONALLY'? 'ENCLOSED' 'BY' string_literal
-               | 'ESCAPED' 'BY' string_literal
+field_option ::= 'TERMINATED' 'BY' separator
+               | 'OPTIONALLY'? 'ENCLOSED' 'BY' separator
+               | 'ESCAPED' 'BY' separator
                | /* @since 9.3 */ ( 'NOT' 'ENCLOSED' )
                | /* @since 9.3 */ ( 'NULL' 'AS' string_literal )
                | /* @since 9.3 */ ( 'EMPTY' 'VALUE' string_literal )
                | /* @since 9.3 */ ( ( 'DATE' | 'TIME' ) 'FORMAT' string_literal )
                | /* @since 9.4 */ ( 'DATETIME' 'FORMAT' string_literal )
 
-lines ::= 'LINES' ( 'STARTING' 'BY' string_literal | 'TERMINATED' 'BY' string_literal )+
+lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 
 /* columns or user variables (@x) that receive the fields, in file order */
 column_list ::= '(' ( target ( ',' target )* )? ')'
 
-target ::= identifier | '@' identifier
+target ::= column_ref | '@' ( identifier | text_string )
 
-set_list ::= 'SET' identifier '=' expression ( ',' identifier '=' expression )*
+column_ref ::= identifier ( '.' identifier ( '.' identifier )? )?
+
+set_list ::= 'SET' column_ref ( '=' | ':=' ) expression ( ',' column_ref ( '=' | ':=' ) expression )*
 
 /* the INTO clause stands after the select list, after FROM ... or at the end (since 8.0.20 the end is preferred) */
-export ::= ( 'SELECT' | 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES' | '(' ) tokens? into_file tokens?
+export ::= query_start query_part into_file tail?
+         | /* @since 8.0.22 */ ( '(' tokens ')' tokens? into_file tail? )
+         | '(' query_start query_part into_file tail? ')'
+
+query_start ::= 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES'
+
+/* what may follow the INTO clause: the rest of the query, never another option of the file */
+tail ::= ( 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'FOR' | 'LOCK' | 'UNION' | 'EXCEPT' | 'INTERSECT' ) query_part
+
+/* the query around the INTO clause (loose), which holds no other INTO */
+query_part ::= ( ( token - 'INTO' ) | ',' | '(' tokens? ')' )*
 
 /* the file must not exist (1086) */
-into_file ::= 'INTO' ( 'DUMPFILE' string_literal
+into_file ::= 'INTO' ( 'DUMPFILE' text_string
                      | 'OUTFILE' ( /* @since 9.3 */ ( 'WITH' 'PARAMETERS' string_literal )
-                                 | outfile_target outfile_option* fields? lines? ) )
+                                 | outfile_target ( /* @until 9.3 */ charset? | /* @since 9.3 */ outfile_option* ) fields? lines? ) )
 
-outfile_target ::= string_literal | /* @since 9.3 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
+outfile_target ::= text_string | /* @since 9.3 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
 
 /* FORMAT / HEADER / COMPRESSION only for exports to object storage (a server error for a file on disk) */
 outfile_option ::= charset
-                 | /* @since 9.3 */ ( 'FORMAT' ( word | string_literal ) )
+                 | /* @since 9.3 */ ( 'FORMAT' ( word | /* @since 9.5 */ string_literal ) )
                  | /* @since 9.3 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
-                 | /* @since 9.3 */ ( 'COMPRESSION' ( word | string_literal ) )
+                 | /* @since 9.3 */ ( 'COMPRESSION' ( /* @since 9.5 */ word | string_literal ) )

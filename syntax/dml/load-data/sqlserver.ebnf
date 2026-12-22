@@ -4,7 +4,8 @@
 
 statement ::= 'BULK' 'INSERT' table_name 'FROM' string_literal ( 'WITH' '(' option ( ',' option )* ')' )?
 
-table_name ::= identifier ( '.' identifier ( '.' identifier )? )?
+/* database..table takes the default schema */
+table_name ::= identifier ( '.' identifier ( '.' identifier )? | '.' '.' identifier )?
 
 /* names outside this list are a syntax error (102); CODEPAGE is not supported on Linux (16202) */
 option ::= ( 'BATCHSIZE' | 'FIRSTROW' | 'LASTROW' | 'MAXERRORS' | 'KILOBYTES_PER_BATCH' | 'ROWS_PER_BATCH' ) '=' integer

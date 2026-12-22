@@ -1,19 +1,24 @@
 /* PostgreSQL - COPY (11 - 18). A file name is read or written by the server process (superuser or the
    pg_read_server_files / pg_write_server_files roles; PROGRAM: pg_execute_server_program); STDIN / STDOUT run the copy
    sub-protocol, which the client driver must handle (psql's \copy is a client command built on it). The query of
-   COPY (...) TO is dml.select / a DML statement with RETURNING (loose here). Built-ins: identifier,
+   COPY (...) TO is dml.select / a DML statement with RETURNING, and the WHERE condition is an expression (loose here:
+   WHERE also swallows a following option list, which the server rejects). Built-ins: identifier,
    unreserved_identifier, word, string_literal, number, tokens. */
 
 statement ::= copy_from | copy_to
 
 /* WHERE filters the rows read (since 12) */
-copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' ( 'PROGRAM'? string_literal | 'STDIN' )
+copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' file
               legacy_delimiter? options? /* @since 12 */ ( 'WHERE' tokens )?
 
 copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? | '(' tokens ')' )
-            'TO' ( 'PROGRAM'? string_literal | 'STDOUT' ) legacy_delimiter? options?
+            'TO' file legacy_delimiter? options?
 
-table_name ::= unreserved_identifier ( '.' identifier )?
+/* STDIN and STDOUT are accepted in both directions */
+file ::= 'PROGRAM'? string_literal | 'STDIN' | 'STDOUT'
+
+/* database.schema.table: the database must be the current one */
+table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
@@ -21,14 +26,19 @@ legacy_delimiter ::= 'USING'? 'DELIMITERS' string_literal
 
 /* (FORMAT csv, HEADER true, DELIMITER ';', NULL '', FORCE_QUOTE (a, b) | *, ...): names and values are checked by the
    server (unknown option: semantic error), so new options need no new grammar */
-options ::= 'WITH'? ( '(' option ( ',' option )* ')' | legacy_option+ )
+options ::= 'WITH' ( option_list | legacy_option* ) | option_list | legacy_option+
+
+option_list ::= '(' option ( ',' option )* ')'
 
 option ::= ( identifier | 'NULL' | 'DEFAULT' | 'FREEZE' ) option_value?
 
-option_value ::= 'TRUE' | 'FALSE' | 'ON' | identifier | string_literal | '-'? number | '*' | '(' identifier ( ',' identifier )* ')' | /* @since 17 */ 'DEFAULT'
+option_value ::= 'TRUE' | 'FALSE' | 'ON' | 'BINARY' | identifier | string_literal | ( '+' | '-' )? number | '*'
+               | '(' ( identifier | string_literal ) ( ',' ( identifier | string_literal ) )* ')' | /* @since 17 */ 'DEFAULT'
 
 /* the pre-9.0 option syntax, still accepted */
 legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE'
                 | ( 'DELIMITER' | 'NULL' | 'QUOTE' | 'ESCAPE' ) 'AS'? string_literal
                 | 'ENCODING' string_literal
-                | 'FORCE' ( 'QUOTE' | 'NOT' 'NULL' | 'NULL' ) ( identifier ( ',' identifier )* | /* @since 17 */ '*' )
+                | 'FORCE' ( 'QUOTE' ( column_names | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names | /* @since 17 */ '*' ) )
+
+column_names ::= identifier ( ',' identifier )*

@@ -243,7 +243,7 @@ rules:
   - match: ["sql:load*", "sql:opt_from_keyword: *", "sql:data_or_xml: *", "sql:field_term: *", "sql:line_term: *", "sql:opt_field_term: *", "sql:opt_line_term: *",
             "sql:opt_ignore_lines: *", "sql:lines_or_rows: *", "sql:opt_xml_rows_identified_by: *", "sql:field_or_var: *",
             "sql:opt_field_or_var_spec: *", "sql:opt_load_*", "sql:opt_local: *", "sql:outfile_uri: *", "sql:outfile_file_info_elem: *",
-            "sql:into_destination: *", "sql:opt_source_count: *", "sql:opt_source_order: *",
+            "sql:into_destination: *", "sql:opt_source_count: *", "sql:opt_source_order: *", "sql:opt_compression_algorithm: *",
             "help:Data Manipulation: LOAD DATA", "help:Data Manipulation: LOAD XML"]
     status: covered
     specs: ["syntax:dml.load-data"]
@@ -401,7 +401,7 @@ rules:
             "sql:replica*", "sql:start_replica_stmt: *", "sql:stop_replica_stmt: *", "sql:opt_replica_*", "sql:group_replication*",
             "sql:binlog_*", "sql:opt_binlog_in: *", "sql:purge*", "sql:privilege_check_def: *", "sql:assign_gtids_to_anonymous_transactions_def: *",
             "sql:table_primary_key_check_def: *", "sql:reset: RESET <reset_options>", "sql:reset_option: *", "sql:opt_ssl: *",
-            "sql:opt_plugin_dir_option: *", "sql:opt_compression_algorithm: *",
+            "sql:opt_plugin_dir_option: *",
             "help:Replication Statements: *", "help:Administration: BINLOG", "help:Administration: RESET", "sql:opt_for_replication: *",
             "help:Transactions: CHANGE *", "help:Transactions: PURGE *", "help:Transactions: RESET *",
             "help:Transactions: SET GLOBAL SQL_SLAVE_SKIP_COUNTER", "help:Transactions: SET SQL_LOG_BIN", "help:Transactions: START SLAVE",

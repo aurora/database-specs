@@ -17,8 +17,10 @@ grammars:
       - "Server-side files must lie in secure_file_priv (elsewhere error 1290; NULL disables file access, empty allows any path). The official images set /var/lib/mysql-files/, except 8.0.12 - 8.0.28, which start with NULL; the test targets run with --secure-file-priv=/tmp. INTO OUTFILE does not overwrite (1086 'already exists'); a missing input file is error 13. The FILE privilege is needed."
       - "LOAD DATA LOCAL reads a file of the client: the server needs local_infile = ON (OFF by default since 8.0: error 3948; 5.7: 1148 when the client does not allow it) and the driver must enable it."
       - "Defaults: fields TERMINATED BY '\\t', ESCAPED BY '\\\\', no enclosing; lines TERMINATED BY '\\n'. REPLACE / IGNORE decide what happens with duplicate keys (without them a duplicate is an error, except with LOCAL, which implies IGNORE). The column list takes @variables, SET computes columns from them (SET d = NULLIF(@d, ''))."
-      - "LOAD DATA FROM INFILE ... since 8.0.34. URL / S3 / URI sources, COUNT (several files), COMPRESSION, PARALLEL, MEMORY and ALGORITHM = BULK belong to HeatWave and the bulk-load component: the community server parses them but rejects them (e.g. 1221 'Incorrect usage of LOAD DATA without BULK Algorithm ...', 1235 for ALGORITHM = BULK). IN PRIMARY KEY ORDER is accepted (since 8.0.34). Field formats (NULL AS, DATE / TIME FORMAT, EMPTY VALUE, NOT ENCLOSED) since 9.3, DATETIME FORMAT since 9.4."
-      - "INTO OUTFILE / DUMPFILE: after the select list, after the FROM ... part, or at the end; TABLE / VALUES ... INTO OUTFILE since 8.0.19. DUMPFILE writes one row without any formatting. OUTFILE URL / URI / WITH PARAMETERS and FORMAT / HEADER / COMPRESSION (9.3+) are for HeatWave exports to object storage: for a file on disk they are errors (6429, 3889)."
+      - "LOAD DATA FROM INFILE ..., COUNT, IN PRIMARY KEY ORDER and ALGORITHM = BULK since 8.0.34 (8.0.31 rejects them; 8.0.32 / 8.0.33 have no target), S3, PARALLEL and MEMORY since 8.2 (8.1 has no target), COMPRESSION = since 8.4, URI since 9.4. They belong to HeatWave and the bulk-load component. 8.0.34 runs ALGORITHM = BULK and COUNT n on a local file like a normal load; since 8.2 the community server rejects them (1235 'doesn't yet support Bulk Load', 1221 'Incorrect usage of LOAD DATA without BULK Algorithm ...'), and URL / S3 / URI sources fail (1221, 1290). PARALLEL = n is accepted. COUNT 0 is accepted by 8.0.34 / 8.2 and a syntax error in 9.3+. Field formats (NULL AS, DATE / TIME FORMAT, EMPTY VALUE, NOT ENCLOSED) since 9.3, DATETIME FORMAT since 9.4."
+      - "Separators (TERMINATED / ENCLOSED / ESCAPED / STARTING BY) take a plain string, X'..' / B'..' or 0x.. / 0b..; a decimal number or N'..' is a syntax error. The file name must be a plain string (N'..' is a syntax error). CHARACTER SET, CHAR SET and CHARSET are the same; CHARACTER SET DEFAULT only until 5.7. Columns may be qualified (t.c), SET takes = or :=, user variables may be quoted (@'v')."
+      - "INTO OUTFILE / DUMPFILE: after the select list, after the FROM ... part, or at the end; TABLE / VALUES ... INTO OUTFILE since 8.0.19, WITH ... SELECT ... INTO OUTFILE since 8.0. (SELECT ...) INTO OUTFILE after the parentheses since 8.0.22 (8.0.19 rejects it; 8.0.20 / 8.0.21 have no target); inside the parentheses it works in every version. DUMPFILE writes one row without any formatting. Several CHARACTER SET clauses on one OUTFILE since 9.3."
+      - "OUTFILE URL / WITH PARAMETERS and FORMAT / HEADER / COMPRESSION since 9.3, OUTFILE URI since 9.4, for HeatWave exports to object storage: for a file on disk they are errors (6429, 3889). FORMAT takes a name (FORMAT csv) and COMPRESSION a string in 9.3 / 9.4; both take either since 9.5."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/load-data.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/select-into.html" }
@@ -28,6 +30,7 @@ grammars:
     since: "10.2"
     notes:
       - "As MySQL without the HeatWave forms (no FROM, no URL / S3 sources, no field formats). secure_file_priv is empty in the official images (any path the server process can use, /tmp in the examples)."
+      - "(SELECT ...) INTO OUTFILE after the parentheses and VALUES ... INTO OUTFILE since 10.4 (10.3 rejects both); until 10.3 the INTO clause may stand inside the parentheses, which 10.4 rejects. CHARACTER SET DEFAULT is accepted in every version. Separators and the file name as in MySQL."
       - "LOAD DATA LOCAL: error 1148 (until 10.x) or 4166 (13.x) when the client or server does not allow it."
     sources:
       - { evidence: tested, url: "https://mariadb.com/kb/en/load-data-infile/" }
@@ -38,7 +41,7 @@ grammars:
     since: "11"
     notes:
       - "COPY table [(columns)] FROM / TO a server file, PROGRAM 'shell command', or STDIN / STDOUT (the copy sub-protocol: the driver must offer it, an ordinary execute fails or leaves the connection busy). COPY (query) TO exports a query; COPY (query) FROM is a syntax error. Server files need superuser or pg_read_server_files / pg_write_server_files, PROGRAM pg_execute_server_program; the path is relative to the data directory when not absolute."
-      - "Options in parentheses: FORMAT text | csv | binary, DELIMITER, NULL, HEADER (true / false, MATCH since 15), QUOTE, ESCAPE, FORCE_QUOTE, FORCE_NOT_NULL, FORCE_NULL, ENCODING, FREEZE; DEFAULT since 16, ON_ERROR and LOG_VERBOSITY since 17, REJECT_LIMIT since 18. An unknown option or value is a server error ('option ... not recognized'), not a syntax error. The pre-9.0 form without parentheses (CSV HEADER, DELIMITER '|') still works. WHERE on COPY FROM since 12. WITH OIDS until 12."
+      - "Options in parentheses: FORMAT text | csv | binary, DELIMITER, NULL, HEADER (true / false, MATCH since 15), QUOTE, ESCAPE, FORCE_QUOTE, FORCE_NOT_NULL, FORCE_NULL, ENCODING, FREEZE; DEFAULT since 16, ON_ERROR and LOG_VERBOSITY since 17, REJECT_LIMIT since 18. An unknown option is rejected after parsing (SQLSTATE 42601 'option ... not recognized', like a syntax error but not by the grammar); an unknown value is 22023. The pre-9.0 form without parentheses (CSV HEADER, DELIMITER '|') still works. WHERE on COPY FROM since 12 (after the options). WITH OIDS / OIDS until 12. Legacy FORCE QUOTE * in every version, FORCE NOT NULL * / FORCE NULL * and the value DEFAULT (LOG_VERBOSITY default) since 17. STDIN and STDOUT are accepted in both directions; table names may be database.schema.table with the current database."
       - "FREEZE needs a table created or truncated in the same transaction. COPY FROM is one statement: by default the first bad row aborts it (ON_ERROR ignore skips bad rows since 17)."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-copy.html" }
@@ -57,11 +60,12 @@ grammars:
     start: statement
     since: "32.1"
     notes:
-      - "Bulk import since 32.1 (29.9.0 knows neither the session variable nor PURGE; 30.x / 31.x have no image): SET bulk_import = <table>, then INSERTs, then COMMIT writes the rows straight into a disk chunk (invisible until COMMIT, ROLLBACK drops them); SET bulk_import = 0 ends the mode. The HTTP /bulk endpoint has the same mode."
-      - "PURGE BULK_IMPORT FROM TABLE t [OPTION clear_sessions = 1] removes the staging state of a table."
+      - "Bulk import since 32.1 (29.9.0 knows neither the session variable nor PURGE; 30.x / 31.x have no image): SET bulk_import = <table>, then INSERTs, then COMMIT writes the rows straight into a disk chunk (invisible until COMMIT, ROLLBACK drops them); SET bulk_import = 0 ends the mode (test case dml-load-data-manticore). Over HTTP the same mode is /bulk?bulk_import=<table>; plain /bulk is the NDJSON batch endpoint."
+      - "PURGE BULK_IMPORT FROM TABLE t removes the staging files an interrupted bulk import left behind; committed documents stay. OPTION clear_sessions = 1 also cancels an open shared HTTP import and discards its unpublished rows (private SQL sessions are not touched). BULK_IMPORT is the only PURGE target; option values may be numbers or strings, an unknown option name is a server error."
       - "No statement reads a file; data comes in with INSERT / REPLACE (or the indexer for plain tables)."
     sources:
       - { evidence: tested, url: "https://manual.manticoresearch.com/Data_creation_and_modification/Adding_documents_to_a_table/Adding_documents_to_a_real-time_table" }
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Node_info_and_management/PURGE" }
 
 not_applicable:
   sqlite: "No bulk-load statement: the sqlite3 shell's .import is a client command; programs insert with prepared statements in one transaction."
@@ -120,6 +124,81 @@ examples:
   - sql: "SELECT * FROM ld_t INTO OUTFILE"
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
+  - sql: "(SELECT * FROM ld_t) INTO OUTFILE '/tmp/e09.csv'"
+    expect: valid
+    engines: { mysql: { since: "8.0.22" }, mariadb: { since: "10.4" } }
+  - sql: "(SELECT * FROM ld_t) INTO OUTFILE '/tmp/e09.csv'"
+    expect: invalid
+    engines: { mysql: { until: "8.0.22" }, mariadb: { until: "10.4" } }
+  - sql: "(SELECT * FROM ld_t INTO OUTFILE '/tmp/e10.csv')"
+    expect: valid
+    engines: { mysql: {}, mariadb: { until: "10.4" } }
+  - sql: "(SELECT * FROM ld_t INTO OUTFILE '/tmp/e10.csv')"
+    expect: invalid
+    engines: { mariadb: { since: "10.4" } }
+  - sql: "WITH c AS (SELECT 1 AS a) SELECT * FROM c INTO OUTFILE '/tmp/e11.csv'"
+    expect: valid
+    engines: { mysql: { since: "8.0" }, mariadb: {} }
+  - sql: "WITH c AS (SELECT 1 AS a) SELECT * FROM c INTO OUTFILE '/tmp/e11.csv'"
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: "VALUES (1) INTO OUTFILE '/tmp/e12.csv'"
+    expect: valid
+    engines: { mariadb: { since: "10.4" } }
+  - sql: "VALUES (1) INTO OUTFILE '/tmp/e12.csv'"
+    expect: invalid
+    engines: { mariadb: { until: "10.4" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e13.csv' CHARACTER SET DEFAULT"
+    expect: valid
+    engines: { mysql: { until: "8.0" }, mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e13.csv' CHARACTER SET DEFAULT"
+    expect: invalid
+    engines: { mysql: { since: "8.0" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e14.csv' CHARACTER SET utf8mb4 CHARACTER SET latin1"
+    expect: valid
+    engines: { mysql: { since: "9.3" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e14.csv' CHARACTER SET utf8mb4 CHARACTER SET latin1"
+    expect: invalid
+    engines: { mysql: { until: "9.3" }, mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e15.csv' FIELDS TERMINATED BY 9"
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e16a.csv' FIELDS TERMINATED BY ',' INTO OUTFILE '/tmp/e16b.csv'"
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e17.csv' FORMAT csv"
+    expect: semantic-error
+    engines: { mysql: { since: "9.3" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e17.csv' FORMAT csv"
+    expect: invalid
+    engines: { mysql: { until: "9.3" }, mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e18.csv' FORMAT 'csv'"
+    expect: semantic-error
+    engines: { mysql: { since: "9.5" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e18.csv' FORMAT 'csv'"
+    expect: invalid
+    engines: { mysql: { until: "9.5" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e19.csv' COMPRESSION zstd"
+    expect: semantic-error
+    engines: { mysql: { since: "9.5" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/e19.csv' COMPRESSION zstd"
+    expect: invalid
+    engines: { mysql: { until: "9.5" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE URL 'https://example.invalid/x.csv'"
+    expect: semantic-error
+    engines: { mysql: { since: "9.3" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE URL 'https://example.invalid/x.csv'"
+    expect: invalid
+    engines: { mysql: { until: "9.3" }, mariadb: {} }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE URI 'https://example.invalid/x.csv'"
+    expect: semantic-error
+    engines: { mysql: { since: "9.4" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE URI 'https://example.invalid/x.csv'"
+    expect: invalid
+    engines: { mysql: { until: "9.4" } }
+  - sql: "SELECT * FROM ld_t INTO OUTFILE WITH PARAMETERS '{}'"
+    expect: semantic-error
+    engines: { mysql: { since: "9.3" } }
 
   # --- MySQL: LOAD DATA ---------------------------------------------------------------------------------------
   - sql: "LOAD DATA INFILE '/tmp/l01.csv' INTO TABLE ld_in FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' LINES TERMINATED BY '\\n'"
@@ -164,6 +243,56 @@ examples:
     expect: semantic-error
     engines: { mysql: { since: "8.2" } }
     setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l08.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l08.csv' REPLACE INTO TABLE ld_t ALGORITHM = BULK"
+    expect: valid
+    engines: { mysql: { since: "8.0.34", until: "8.2" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l08.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l08.csv' REPLACE INTO TABLE ld_t ALGORITHM = BULK"
+    expect: invalid
+    engines: { mysql: { until: "8.0.34" }, mariadb: {} }
+  - sql: "LOAD DATA INFILE '/tmp/l10.csv' COUNT 2 REPLACE INTO TABLE ld_t"
+    expect: valid
+    engines: { mysql: { since: "8.0.34", until: "8.2" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l10.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l10.csv' COUNT 2 REPLACE INTO TABLE ld_t"
+    expect: semantic-error
+    engines: { mysql: { since: "8.2" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l10.csv'"] }
+    notes: ["Several files without ALGORITHM = BULK: error 1221."]
+  - sql: "LOAD DATA INFILE '/tmp/l10.csv' COUNT 2 REPLACE INTO TABLE ld_t"
+    expect: invalid
+    engines: { mysql: { until: "8.0.34" } }
+  - sql: "LOAD DATA INFILE '/tmp/l11.csv' REPLACE INTO TABLE ld_t PARALLEL = 2"
+    expect: valid
+    engines: { mysql: { since: "8.2" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l11.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l11.csv' REPLACE INTO TABLE ld_t PARALLEL = 2"
+    expect: invalid
+    engines: { mysql: { until: "8.2" }, mariadb: {} }
+  - sql: "LOAD DATA INFILE '/tmp/l12.csv' REPLACE INTO TABLE ld_t MEMORY = 4G ALGORITHM = BULK"
+    expect: semantic-error
+    engines: { mysql: { since: "8.2" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l12.csv'"] }
+  - sql: "LOAD DATA FROM S3 's3://bucket/x.csv' INTO TABLE ld_t"
+    expect: semantic-error
+    engines: { mysql: { since: "8.2" } }
+  - sql: "LOAD DATA FROM S3 's3://bucket/x.csv' INTO TABLE ld_t"
+    expect: invalid
+    engines: { mysql: { until: "8.2" } }
+  - sql: "LOAD DATA INFILE '/tmp/l13.csv' REPLACE INTO TABLE ld_t COMPRESSION = 'zstd'"
+    expect: semantic-error
+    engines: { mysql: { since: "8.4" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l13.csv'"] }
+    notes: ["COMPRESSION without ALGORITHM = BULK: error 1221."]
+  - sql: "LOAD DATA INFILE '/tmp/l13.csv' REPLACE INTO TABLE ld_t COMPRESSION = 'zstd'"
+    expect: invalid
+    engines: { mysql: { until: "8.4" } }
+  - sql: "LOAD DATA FROM URI 'https://example.invalid/x.csv' INTO TABLE ld_t"
+    expect: semantic-error
+    engines: { mysql: { since: "9.4" } }
+  - sql: "LOAD DATA FROM URI 'https://example.invalid/x.csv' INTO TABLE ld_t"
+    expect: invalid
+    engines: { mysql: { until: "9.4" } }
   - sql: "LOAD DATA FROM URL 'https://example.invalid/x.csv' INTO TABLE ld_t"
     expect: semantic-error
     engines: { mysql: { since: "8.0.34" } }
@@ -174,6 +303,27 @@ examples:
   - sql: "LOAD DATA INFILE '/tmp/x.csv' INTO TABLE ld_t FIELDS NULL AS 'N'"
     expect: invalid
     engines: { mysql: { until: "9.3" }, mariadb: {} }
+  - sql: "LOAD DATA INFILE '/tmp/l14.csv' REPLACE INTO TABLE ld_t FIELDS NOT ENCLOSED EMPTY VALUE 'E'"
+    expect: valid
+    engines: { mysql: { since: "9.3" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l14.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l14.csv' REPLACE INTO TABLE ld_t FIELDS NOT ENCLOSED EMPTY VALUE 'E'"
+    expect: invalid
+    engines: { mysql: { until: "9.3" } }
+  - sql: "LOAD DATA INFILE '/tmp/l15.csv' REPLACE INTO TABLE ld_t FIELDS DATETIME FORMAT 'YYYY-MM-DD HH24:MI:SS'"
+    expect: valid
+    engines: { mysql: { since: "9.4" } }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l15.csv'"] }
+  - sql: "LOAD DATA INFILE '/tmp/l15.csv' REPLACE INTO TABLE ld_t FIELDS DATETIME FORMAT 'YYYY-MM-DD HH24:MI:SS'"
+    expect: invalid
+    engines: { mysql: { until: "9.4" } }
+  - sql: "LOAD DATA INFILE '/tmp/l16.csv' REPLACE INTO TABLE ld_t CHAR SET utf8mb4 FIELDS TERMINATED BY 0x09 LINES TERMINATED BY X'0a' (ld_t.id, name, @'d') SET ld_t.d := @'d'"
+    expect: valid
+    engines: { mysql: {}, mariadb: {} }
+    setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l16.csv'"], mariadb: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l16.csv'"] }
+  - sql: "LOAD DATA INFILE N'/tmp/x.csv' INTO TABLE ld_t"
+    expect: invalid
+    engines: { mysql: {}, mariadb: {} }
   - sql: "LOAD DATA INFILE INTO TABLE ld_t"
     expect: invalid
     engines: { mysql: {}, mariadb: {} }
@@ -297,6 +447,48 @@ examples:
   - sql: "COPY ld_t TO"
     expect: invalid
     engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p18.bin' (FORMAT binary)"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p19.csv' CSV FORCE QUOTE *"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_in (id, name) FROM '/tmp/p20.csv' CSV FORCE NOT NULL *"
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+    setup: { postgresql: ["COPY ld_t (id, name) TO '/tmp/p20.csv' CSV"] }
+  - sql: "COPY ld_in (id, name) FROM '/tmp/p20.csv' CSV FORCE NOT NULL *"
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
+  - sql: "COPY ld_t TO '/tmp/p21.txt' (LOG_VERBOSITY default)"
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: "COPY ld_t TO '/tmp/p21.txt' (LOG_VERBOSITY default)"
+    expect: invalid
+    engines: { postgresql: { until: "17" } }
+  - sql: "COPY ld_t WITH OIDS TO '/tmp/p22.txt'"
+    expect: semantic-error
+    engines: { postgresql: { until: "12" } }
+    notes: ["The table has no OIDs (42703); WITH OIDS tables exist until 11."]
+  - sql: "COPY ld_t WITH OIDS TO '/tmp/p22.txt'"
+    expect: invalid
+    engines: { postgresql: { since: "12" } }
+  - sql: "COPY ld_in (id, name) FROM '/tmp/p23.csv' (FORMAT csv) WHERE id > 1"
+    expect: invalid
+    engines: { postgresql: { until: "12" } }
+  - sql: "COPY ld_t TO '/tmp/p24.txt' WITH"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY dbspecs.public.ld_t TO '/tmp/p25.txt'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p26.csv' (FORMAT csv, FORCE_QUOTE ('name'))"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "COPY ld_t TO '/tmp/p27.txt' (FORMAT xml)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["Unknown value: 22023."]
 
   # --- SQL Server ----------------------------------------------------------------------------------------------
   - sql: "BULK INSERT ld_line FROM '/etc/hostname'"
@@ -326,6 +518,9 @@ examples:
   - sql: "BULK INSERT ld_line"
     expect: invalid
     engines: { sqlserver: {} }
+  - sql: "BULK INSERT dbspecs..ld_line FROM '/etc/hostname' WITH (DATAFILETYPE = 'char', LASTROW = 10, ROWS_PER_BATCH = 10, KILOBYTES_PER_BATCH = 10, KEEPIDENTITY)"
+    expect: valid
+    engines: { sqlserver: {} }
 
   # --- Manticore --------------------------------------------------------------------------------------------------
   - sql: PURGE BULK_IMPORT FROM TABLE ld_m
@@ -337,3 +532,14 @@ examples:
   - sql: PURGE BULK_IMPORT ld_m
     expect: invalid
     engines: { manticore: {} }
+  - sql: "PURGE BULK_IMPORT FROM TABLE ld_m OPTION clear_sessions = '1'"
+    expect: valid
+    engines: { manticore: {} }
+  - sql: PURGE BULK_IMPORT FROM TABLE ld_m OPTION foo = 1
+    expect: semantic-error
+    engines: { manticore: {} }
+    notes: ["Unknown option: 'unknown option foo'."]
+  - sql: PURGE NOTHING FROM TABLE ld_m
+    expect: invalid
+    engines: { manticore: {} }
+    notes: ["The server parses any word as the PURGE target and rejects all but BULK_IMPORT (P02)."]

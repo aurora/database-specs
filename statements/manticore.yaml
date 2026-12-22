@@ -138,10 +138,10 @@ rules:
     class: dml.load-data
     match: [[PURGE, BULK_IMPORT]]
     rows: "no"
-    writes: data
+    writes: "no"
     transaction: non-transactional
     since: "32.1"
-    notes: ["Drops the staging state of a bulk import (rows not yet committed)."]
+    notes: ["Removes the staging files of an interrupted bulk import; committed documents stay. With OPTION clear_sessions = 1 it also cancels an open shared HTTP import and discards its unpublished rows."]
   - id: kill
     class: admin.kill
     match: [[KILL]]

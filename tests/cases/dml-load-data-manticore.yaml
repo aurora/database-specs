@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: dml-load-data-manticore
+description: >
+  dml.load-data on Manticore: the bulk-import mode of a session. While SET bulk_import = <table> is active, inserted
+  rows stay invisible until COMMIT, which writes them into a disk chunk; ROLLBACK drops them; SET bulk_import = 0 ends
+  the mode. PURGE BULK_IMPORT leaves committed documents alone.
+engines: [manticore]
+versions: { manticore: { since: "32.1" } }
+
+setup:
+  manticore:
+    - "CREATE TABLE ld_bi (title TEXT, n INT)"
+cleanup:
+  manticore: ["SET bulk_import = 0", "DROP TABLE IF EXISTS ld_bi"]
+
+steps:
+  - sql: { manticore: "SET bulk_import = ld_bi" }
+  - sql: { manticore: "INSERT INTO ld_bi (id, title, n) VALUES (1, 'a', 1), (2, 'b', 2)" }
+  - sql: { manticore: "SELECT id FROM ld_bi" }
+    expect: { row_count: 0 }
+  - sql: { manticore: COMMIT }
+  - sql: { manticore: "SELECT id FROM ld_bi ORDER BY id ASC" }
+    expect: { row_count: 2, rows: [{ match: { id: 1 } }, { match: { id: 2 } }] }
+  # ROLLBACK drops the rows of the open import
+  - sql: { manticore: "INSERT INTO ld_bi (id, title, n) VALUES (3, 'c', 3)" }
+  - sql: { manticore: ROLLBACK }
+  - sql: { manticore: "SELECT id FROM ld_bi" }
+    expect: { row_count: 2 }
+  - sql: { manticore: "SET bulk_import = 0" }
+  # without the mode an insert is visible at once (autocommit)
+  - sql: { manticore: "INSERT INTO ld_bi (id, title, n) VALUES (4, 'd', 4)" }
+  - sql: { manticore: "SELECT id FROM ld_bi" }
+    expect: { row_count: 3 }
+  - sql: { manticore: "PURGE BULK_IMPORT FROM TABLE ld_bi" }
+  - sql: { manticore: "SELECT id FROM ld_bi" }
+    expect: { row_count: 3 }

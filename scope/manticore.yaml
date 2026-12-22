@@ -199,7 +199,8 @@ rules:
             "docs:SQL commands / Data management: REPLACE*"]
     status: covered
     specs: ["operation:dml.insert-row", "capability:dml.upsert", "syntax:dml.insert"]
-  - match: ["docs:SQL commands / Data management: Bulk import", "docs:SQL commands / Node management: PURGE BULK_IMPORT"]
+  - match: ["docs:SQL commands / Data management: Bulk import", "docs:SQL commands / Node management: PURGE BULK_IMPORT",
+            "docs:SQL commands / Node management: PURGE", "sphinxql_second:purge: *"]
     status: covered
     specs: ["syntax:dml.load-data"]
   - match: ["sphinxql:insert_val: *", "sphinxql:vec_array: *", "sphinxql:vec_group_list: *", "buddy:Insert", "buddy:ReplaceSelect",
@@ -388,17 +389,17 @@ rules:
     reason: "Per-table user variable for IN @var filters, plain tables only (RT tables: 'unknown table in Set statement'); the global form SET GLOBAL @var is in syntax session.set-variable."
   - match: ["sphinxql:optimize_index: *", "sphinxql:sysfilters: *", "sphinxql_second:attach_index: *", "sphinxql_second:backup*",
             "sphinxql_second:drop_cache: *", "sphinxql_second:flush_*", "sphinxql_second:freeze_indexes: *",
-            "sphinxql_second:unfreeze_indexes: *", "sphinxql_second:purge: *", "sphinxql_second:reload_*",
+            "sphinxql_second:unfreeze_indexes: *", "sphinxql_second:reload_*",
             "sphinxql_second:opt_reload_index_from: *", "sphinxql_second:opt_with_truncate: *", "sphinxql_second:index_or_table: *",
             "sphinxql_second:indexes_or_tables: *", "sphinxql_second:like_filter: *", "sphinxql_second:opt_option_clause: *",
             "sphinxql_second:option_item: *", "sphinxql:show_what: LOCKS",
             "buddy:Backup", "buddy:Flush", "buddy:Optimize",
             "ddl:import_table: *", "docs:SQL commands / Backup: *", "docs:SQL commands / Flushing misc things: *",
             "docs:SQL commands / Table optimization: *", "docs:SQL commands / Real-time table optimization: *", "docs:SQL commands / Importing to a real-time table: *",
-            "docs:SQL commands / Plain table rotate: *", "docs:SQL commands / Node management: PURGE",
+            "docs:SQL commands / Plain table rotate: *",
             "docs:SQL commands / Schema management: SHOW LOCKS"]
     status: out-of-scope
-    reason: "Maintenance (optimize, flush, freeze, attach / import, reload, backup, purge): administration commands a client may pass through but does not need specs for."
+    reason: "Maintenance (optimize, flush, freeze, attach / import, reload, backup): administration commands a client may pass through but does not need specs for."
   - match: ["sphinxql_debug:*", "buddy:Test", "buddy:EmptyString"]
     status: out-of-scope
     reason: "DEBUG statements and internal plugins (developer diagnostics: sleep, crash, malloc stats, chunk merges; Buddy's test and empty-query handlers)."

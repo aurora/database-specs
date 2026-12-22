@@ -24,7 +24,7 @@ grammars:
     since: "10.2"
     notes:
       - "As MySQL 5.7, plus CREATE OR REPLACE DATABASE (drops an existing one first) and COMMENT (since 10.5). No ENCRYPTION / READ ONLY options."
-      - "COLLATE BINARY is accepted since 11.7 and by later patch releases of 10.11 and 11.4 (10.11.19, 11.4.13 observed), not by 10.4 or 11.5.2; the grammar has it since 11.7 only."
+      - "COLLATE BINARY is accepted since 10.11.11, 11.4.5 and 11.7 (observed: 10.11.10 / 11.4.4 / 11.5.2 reject it, 10.11.11 / 11.4.5 accept it); 11.0 - 11.3 are not described."
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
@@ -139,7 +139,7 @@ examples:
     engines: { mysql: { since: "8.0.18" }, mariadb: { since: "11.7" } }
   - sql: CREATE DATABASE db_cs2 COLLATE binary
     expect: invalid
-    engines: { mysql: { until: "8.0.18" }, mariadb: { until: "10.11" } }
+    engines: { mysql: { until: "8.0.18" }, mariadb: { until: "10.11.11" } }
   - sql: CREATE DATABASE db_cs2 CHARACTER SET 'utf8mb4' COLLATE 'utf8mb4_bin'
     expect: valid
     engines: { mysql: {}, mariadb: {} }
@@ -446,3 +446,15 @@ examples:
   - sql: CREATE SCHEMA aux
     expect: invalid
     engines: { sqlite: {} }
+  - sql: CREATE DATABASE db_cs2 COLLATE binary
+    expect: valid
+    engines: { mariadb: { since: "10.11.11", until: "11.0" } }
+  - sql: CREATE DATABASE db_cs2 COLLATE binary
+    expect: valid
+    engines: { mariadb: { since: "11.4.5", until: "11.5" } }
+  - sql: CREATE DATABASE db_cs2 COLLATE binary
+    expect: invalid
+    engines: { mariadb: { since: "11.4", until: "11.4.5" } }
+  - sql: CREATE DATABASE db_cs2 COLLATE binary
+    expect: invalid
+    engines: { mariadb: { since: "11.5", until: "11.7" } }

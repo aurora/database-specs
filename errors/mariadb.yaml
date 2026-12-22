@@ -13,8 +13,9 @@ location:
     lines_from: first-non-space
     trailing: ";"
     ellipsis: "..."
+    cut_after_bytes: 80
     notes:
-      - "The quoted text is the rest of the statement from the token the parser could not take, without trailing white space and semicolons (the server strips them before parsing); empty when the input ended too early. MariaDB cuts a long text and appends an ellipsis (...). Four-byte characters arrive as question marks, so a text with them is not located."
+      - "The quoted text is the rest of the statement from the token the parser could not take, without trailing white space and semicolons (the server strips them before parsing); empty when the input ended too early. MariaDB cuts a long text and appends an ellipsis (...); 10.3 before 10.3.23 cuts it after 80 bytes without one (observed on 10.3.22 / 10.3.23; 10.2.44 has the ellipsis). Four-byte characters arrive as question marks, so a text with them is not located."
       - "The line counts from the first line that is not blank, lines end at LF only."
     sources: [{ evidence: tested }]
   - id: unknown-column
@@ -54,8 +55,8 @@ classes:
   - id: net-read-write
     class: connection-lost
     codes: [5013, 5014]  # CR_ERR_NET_READ, CR_ERR_NET_WRITE
-    since: "10.3"
-    notes: ["Codes of the bundled client library (libmariadb's include/errmsg.h); the libmariadb of 10.2.44 does not define them yet (its CR_* 5000 range ends at 5008)."]
+    since: "10.3.36"
+    notes: ["Codes of the bundled client library (libmariadb's include/errmsg.h); the libmariadb bundled with 10.2.44 and with 10.3 up to 10.3.35 does not define them yet (observed in the sources at the release tags: 10.3.35 without, 10.3.36 with)."]
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: deadlock
     class: deadlock

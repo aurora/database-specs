@@ -30,7 +30,9 @@ ENGINE_SETUP = {
     },
     "mariadb": {
         "port": 3306,
-        "env": {"MARIADB_ROOT_PASSWORD": PASSWORD, "MARIADB_DATABASE": DATABASE},
+        # Images built before the MARIADB_* names (10.3.0 - 10.3.2x and older) only read MYSQL_*.
+        "env": {"MARIADB_ROOT_PASSWORD": PASSWORD, "MARIADB_DATABASE": DATABASE,
+                "MYSQL_ROOT_PASSWORD": PASSWORD, "MYSQL_DATABASE": DATABASE},
         "schema": DATABASE,
     },
     "postgresql": {

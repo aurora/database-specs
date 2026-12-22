@@ -310,11 +310,20 @@ steps:
           values: { bound: MAXVALUE, is_default: true }
   - query: introspection.list-partitions
     params: { schema: "{{schema}}", table: p_vl }
-    engines: { mariadb: { since: "10.3" } }
+    engines: { mariadb: { since: "10.3.18" } }
     expect:
       rows:
         - match: { partition_name: h0 }
           values: { method: system_time, expression: "unix_timestamp(`row_end`)", bound: null }
+        - match: { partition_name: pcur }
+          values: { bound: CURRENT }
+  - query: introspection.list-partitions
+    params: { schema: "{{schema}}", table: p_vl }
+    engines: { mariadb: { since: "10.3", until: "10.3.18" } }
+    expect:
+      rows:
+        - match: { partition_name: h0 }
+          values: { method: system_time, expression: "`row_end`", bound: null }
         - match: { partition_name: pcur }
           values: { bound: CURRENT }
   - query: introspection.list-partitions

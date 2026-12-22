@@ -10,12 +10,11 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 69 | 74 | 80 | 63 | 56 | 47 |
+| ✅ tested against real servers | 70 | 71 | 73 | 80 | 62 | 56 | 46 |
 | ◐ partly: some versions missing or unsupported | 14 | 14 | 11 | 1 | 2 |  | 3 |
-| 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
+| 📄 documented, no automated test | 3 | 3 | 4 | 4 | 5 | 2 | 3 |
 | ➖ not applicable: the engine has no such feature | 7 | 6 | 4 | 7 | 22 | 30 | 39 |
 | ⬜ missing | 1 | 1 | 3 | 3 | 4 | 7 | 4 |
-| ❌ test failed in the last run |  | 2 |  |  |  |  |  |
 
 ## Capabilities
 
@@ -33,7 +32,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `query.json` | JSON values (type, validation, path extraction) | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | mysql: no statement for: 5.7; unsupported < 5.7; supported >= 5.7.8 |
 | `query.json-operators` | JSON operators -> and ->> | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | mysql: no statement for: 5.7; unsupported < 5.7; partial >= 5.7.9; supported >= 5.7.13 |
 | `query.json-table` | JSON as rows (JSON_TABLE, OPENJSON, json_each) | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | mysql: no statement for: 8.0; unsupported < 8.0; supported >= 8.0.4 |
-| `query.lateral` | Lateral derived tables (LATERAL / CROSS APPLY) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `query.lateral` | Lateral derived tables (LATERAL / CROSS APPLY) | ✅ | ✅ | 📄 | ✅ | 📄 | ✅ | 📄 |  |
 | `query.limit-offset` | LIMIT n OFFSET m | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `query.multi-result-select` | One SELECT statement returns several result sets | 📄 | 📄 | 📄 | 📄 | 📄 | ✅ | ✅ |  |
 | `query.right-outer-join` | RIGHT [OUTER] JOIN | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
@@ -59,7 +58,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `introspection.list-extensions` | List installed and available extensions | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `introspection.list-foreign-keys` | List the foreign keys of a table | ✅ | ◐ | ◐ | ✅ | ✅ | ➖ | ➖ | mariadb: no variant for: 10.2, 10.3, 10.4, 10.5; postgresql: no variant for: 11 |
 | `introspection.list-indexes` | List the indexes of a table | ◐ | ◐ | ◐ | ✅ | ✅ | ✅ | ➖ | mysql: no variant for: 8.0; mariadb: no variant for: 10.2, 10.3, 10.4, 10.5; postgresql: no variant for: 11 |
-| `introspection.list-partitions` | List the partitions of a table with their bounds | ✅ | ❌ | ✅ | ✅ | ➖ | ➖ | ➖ | mariadb: failed in the last test run |
+| `introspection.list-partitions` | List the partitions of a table with their bounds | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `introspection.list-privileges` | List the privileges granted to a user or role | ◐ | ◐ | ✅ | ✅ | ➖ | ⬜ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.2, 10.3; manticore: no variant |
 | `introspection.list-referencing-foreign-keys` | List foreign keys that reference a table | ◐ | ◐ | ◐ | ✅ | ✅ | ➖ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.2, 10.3, 10.4; postgresql: no variant for: 11 |
 | `introspection.list-routines` | List functions and procedures of a schema | ◐ | ◐ | ◐ | ✅ | ➖ | ➖ | ➖ | mysql: no variant for: 5.6; mariadb: no variant for: 10.2, 10.3, 10.4; postgresql: no variant for: 11 |
@@ -121,7 +120,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.insert` | INSERT and REPLACE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `dml.select` | SELECT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
-| `dml.update` | UPDATE | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: failed in the last test run |
+| `dml.update` | UPDATE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ✅ | ✅ | mysql: no grammar; mariadb: no grammar; postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ✅ | ✅ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar |
 | `session.set-variable` | Change server and session settings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |

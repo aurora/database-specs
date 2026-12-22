@@ -412,7 +412,7 @@ rules:
   - match: ["help:Data Manipulation: Optimizer Hints"]
     status: planned
     roadmap: query.optimizer-hints
-  - match: ["sql:boolean_test: *", "sql:column_default_non_parenthesized_expr: *", "sql:primary_expr: *", "sql:primary_base_expr: *",
+  - match: ["sql:boolean_test: *", "sql:bool_pri: *", "sql:column_default_non_parenthesized_expr: *", "sql:primary_expr: *", "sql:primary_base_expr: *",
             "sql:simple_ident*", "sql:bool: *", "sql:opt_expr_list_or_join_operator: *",
             "sql:opt_udf_expr_list_or_join_operator: *", "sql:opt_plus: *", "sql:opt_object_member_access: *",
             "sql:choice: *", "help:Data Manipulation: Row Subqueries", "help:Data Manipulation: Scalar Subqueries",
@@ -645,7 +645,7 @@ rules:
             "sql:all_or_any: *", "sql:and: *", "sql:or: *", "sql:not: *", "sql:not2: *", "sql:literal: *",
             "sql:signed_literal*", "sql:temporal_literal: *", "sql:interval_time_stamp: *", "sql:cast_type: *",
             "sql:when_list: *", "sql:variable: *", "sql:variable_aux: *", "sql:equal: *",
-            "sql:simple_target_specification: *"]
+            "sql:simple_target_specification: *", "sql:opt_escape: *"]
     status: planned
     roadmap: query.expressions
   - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:from_clause: *",
@@ -695,7 +695,7 @@ rules:
     status: planned
     roadmap: admin.user-management
     reason: "FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords)."
-  - match: ["sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:rename: RENAME USER *", "sql:rename_list: *",
+  - match: ["sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:alter: ALTER <opt_if_exists> USER *", "sql:rename: RENAME USER *", "sql:rename_list: *",
             "sql:opt_and: *", "sql:opt_column_list: *", "sql:grant*", "sql:revoke*", "sql:deny: *", "sql:opt_*password*", "sql:require_*",
             "sql:opt_with_admin_option: *", "sql:opt_grant_*", "sql:object_privilege: *", "sql:opt_privileges: *",
             "sql:text_or_password: *", "help:Administration: SHOW GRANTS", "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES"]

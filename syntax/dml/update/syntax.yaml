@@ -281,7 +281,7 @@ examples:
     engines: { mysql: { until: "8.0.14" }, mariadb: {} }
   - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
     expect: valid
-    engines: { mysql: { since: "8.0" }, mariadb: {} }
+    engines: { mysql: { since: "8.0" }, mariadb: { until: "10.3" } }
   - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
     expect: invalid
     engines: { mysql: { until: "8.0" } }
@@ -626,3 +626,10 @@ examples:
   - sql: UPDATE probe_rt SET title = 1 WHERE id = 1
     expect: semantic-error
     engines: { sphinx: {} }
+  - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
+    expect: valid
+    engines: { mariadb: { since: "10.3.17" } }
+  - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
+    expect: invalid
+    engines: { mariadb: { since: "10.3", until: "10.3.17" } }
+    notes: ["10.3 before 10.3.17 rejects a nested join after a plain / INNER / CROSS JOIN."]

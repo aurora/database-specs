@@ -785,7 +785,7 @@ examples:
     engines: { sqlserver: {} }
   - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
     expect: valid
-    engines: { mysql: { since: "8.0" }, mariadb: {}, postgresql: {}, sqlserver: {} }
+    engines: { mysql: { since: "8.0" }, mariadb: { until: "10.3" }, postgresql: {}, sqlserver: {} }
   - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
     expect: invalid
     engines: { mysql: { until: "8.0" } }
@@ -863,3 +863,13 @@ examples:
   - sql: SELECT a FROM t1 LOCK IN SHARE MODE NOWAIT
     expect: invalid
     engines: { mariadb: { until: "10.3" } }
+  - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
+    expect: valid
+    engines: { mariadb: { since: "10.3.17" } }
+  - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
+    expect: invalid
+    engines: { mariadb: { since: "10.3", until: "10.3.17" } }
+    notes: ["10.3 before 10.3.17 rejects a nested join after a plain / INNER / CROSS JOIN; after LEFT JOIN it is accepted."]
+  - sql: SELECT * FROM t1 LEFT JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
+    expect: valid
+    engines: { mariadb: {} }

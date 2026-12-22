@@ -39,6 +39,11 @@ targets:
   - { id: postgresql-18,  engine: postgresql, image: docker.io/library/postgres:18 }
   - { id: mariadb-10.2,   engine: mariadb,    image: docker.io/library/mariadb:10.2, tier: extended }
   - { id: mariadb-10.3,   engine: mariadb,    image: docker.io/library/mariadb:10.3, tier: extended }
+  - { id: mariadb-10.3.7,  engine: mariadb,    image: docker.io/library/mariadb:10.3.7, tier: extended }
+  - { id: mariadb-10.3.13, engine: mariadb,    image: docker.io/library/mariadb:10.3.13, tier: extended }
+  - { id: mariadb-10.3.14, engine: mariadb,    image: docker.io/library/mariadb:10.3.14, tier: extended }
+  - { id: mariadb-10.3.17, engine: mariadb,    image: docker.io/library/mariadb:10.3.17, tier: extended }
+  - { id: mariadb-10.3.18, engine: mariadb,    image: docker.io/library/mariadb:10.3.18, tier: extended }
   - { id: mariadb-10.4,   engine: mariadb,    image: docker.io/library/mariadb:10.4, tier: extended }
   - { id: mariadb-10.5,   engine: mariadb,    image: docker.io/library/mariadb:10.5, tier: extended }
   - { id: mariadb-10.6,   engine: mariadb,    image: docker.io/library/mariadb:10.6 }

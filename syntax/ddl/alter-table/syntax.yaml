@@ -235,7 +235,7 @@ examples:
     engines: { mysql: {}, mariadb: {} }
   - sql: ALTER TABLE t_at DISABLE KEYS, ORDER BY a DESC, b
     expect: valid
-    engines: { mysql: {}, mariadb: {} }
+    engines: { mysql: {}, mariadb: { until: "10.3" } }
   - sql: ALTER TABLE t_at ALTER CONSTRAINT ck_at ENFORCED
     expect: valid
     engines: { mysql: { since: "8.0.19" } }
@@ -395,7 +395,7 @@ examples:
     engines: { mysql: {} }
   - sql: ALTER TABLE t_at DROP CONSTRAINT PRIMARY KEY
     expect: valid
-    engines: { mariadb: {} }
+    engines: { mariadb: { until: "10.3" } }
   - sql: ALTER TABLE t_at RENAME COLUMN IF EXISTS zz TO zz2
     expect: valid
     engines: { mariadb: { since: "10.5" } }
@@ -813,3 +813,16 @@ examples:
   - sql: ALTER TABLE t_at ADD SYSTEM VERSIONING
     expect: invalid
     engines: { mariadb: { until: "10.3" } }
+  - sql: ALTER TABLE t_at DISABLE KEYS, ORDER BY a DESC, b
+    expect: valid
+    engines: { mariadb: { since: "10.3.14" } }
+  - sql: ALTER TABLE t_at DISABLE KEYS, ORDER BY a DESC, b
+    expect: semantic-error
+    engines: { mariadb: { since: "10.3", until: "10.3.14" } }
+    notes: ["10.3 before 10.3.14 refuses ORDER BY on an InnoDB table with a primary key (error 1105) instead of ignoring it with a warning."]
+  - sql: ALTER TABLE t_at DROP CONSTRAINT PRIMARY KEY
+    expect: valid
+    engines: { mariadb: { since: "10.3.13" } }
+  - sql: ALTER TABLE t_at DROP CONSTRAINT PRIMARY KEY
+    expect: invalid
+    engines: { mariadb: { since: "10.3", until: "10.3.13" } }

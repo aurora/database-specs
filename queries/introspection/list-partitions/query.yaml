@@ -50,7 +50,7 @@ variants:
     since: "10.2"
     file: mariadb.sql
     notes:
-      - "As MySQL (expression normalized: year(`d`); KEY () reports '', returned as NULL). SYSTEM_TIME partitioning (system-versioned tables): expression unix_timestamp(`row_end`); bound is the end of the interval ('2026-02-01 00:00:00') or CURRENT for INTERVAL, NULL for the history partitions of LIMIT (the limit is not in information_schema)."
+      - "As MySQL (expression normalized: year(`d`); KEY () reports '', returned as NULL). SYSTEM_TIME partitioning (system-versioned tables): expression unix_timestamp(`row_end`) (10.3 before 10.3.18: `row_end`); bound is the end of the interval ('2026-02-01 00:00:00') or CURRENT for INTERVAL, NULL for the history partitions of LIMIT (the limit is not in information_schema)."
       - "A DEFAULT partition is not marked in information_schema. LIST COLUMNS: it reports MAXVALUE (one column) or (MAXVALUE,MAXVALUE) unquoted, which no VALUES IN list can contain, so is_default is exact. LIST: it reports 0, the same as VALUES IN (0); is_default is NULL for a partition whose bound is exactly 0 and false for the others. Observed 10.3.39, 10.11.19 and 12.3.3; only SHOW CREATE TABLE tells the two apart."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/information-schema-partitions-table/" }]
   - engine: postgresql

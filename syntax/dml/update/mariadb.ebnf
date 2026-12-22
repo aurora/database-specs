@@ -27,7 +27,8 @@ table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hi
                | '{' unreserved_identifier table_reference '}'
 
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
-       | ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition
+       | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
+       | /* @since 10.3.17 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
        | 'STRAIGHT_JOIN' table_factor join_condition?
        | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
        | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor

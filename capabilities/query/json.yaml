@@ -18,7 +18,11 @@ support:
         - "JSON_OBJECT / JSON_ARRAY / JSON_ARRAYAGG / JSON_OBJECTAGG build documents (the aggregates observed on 5.7.44). JSON_SCHEMA_VALID since 8.0.17, JSON_VALUE (RETURNING type) since 8.0.21 (observed: neither on 8.0.16, only JSON_SCHEMA_VALID on 8.0.19, both on 8.0.22)."
       sources: [{ evidence: tested }, { evidence: docs, url: "https://dev.mysql.com/doc/refman/5.7/en/json.html" }]
   mariadb:
-    - since: "10.2"
+    - until: "10.2.3"
+      status: unsupported
+      notes: ["The JSON functions are documented since 10.2.3 (no image for older 10.2 releases)."]
+      sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/sql-functions/special-functions/json-functions" }]
+    - since: "10.2.3"
       status: supported
       notes:
         - "JSON functions documented since 10.2.3; tested on 10.2.44 (target mariadb-10.2), no image for earlier 10.2 releases."

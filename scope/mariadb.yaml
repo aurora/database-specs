@@ -647,7 +647,7 @@ rules:
             "sql:all_or_any: *", "sql:and: *", "sql:or: *", "sql:not: *", "sql:not2: *", "sql:literal: *",
             "sql:signed_literal*", "sql:temporal_literal: *", "sql:interval_time_stamp: *", "sql:cast_type: *",
             "sql:when_list: *", "sql:variable: *", "sql:variable_aux: *", "sql:equal: *",
-            "sql:simple_target_specification: *", "sql:opt_escape: *"]
+            "sql:simple_target_specification: *", "sql:opt_escape: *", "sql:substring_operands: *"]
     status: planned
     roadmap: query.expressions
   - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:from_clause: *",

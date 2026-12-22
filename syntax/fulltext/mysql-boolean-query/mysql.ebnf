@@ -1,0 +1,20 @@
+/* MySQL - boolean full-text query: the string in MATCH (...) AGAINST ('...' IN BOOLEAN MODE) on an InnoDB FULLTEXT
+   index (5.6 -), after the InnoDB parser (storage/innobase/fts/fts0pars.y). A query that does not fit is error 1064
+   ('syntax error, unexpected ...'). MyISAM indexes use another parser that accepts any text and ignores what it cannot
+   use. Built-ins: word (a run of characters up to whitespace, a double quote or + - ~ < > ( ) * @ %), integer,
+   string_literal (a "phrase"). */
+
+/* implicit OR between the elements; an empty query (or '()') matches nothing. '%' is skipped by the server. */
+boolean_query ::= ( element | '%' )*
+
+element ::= prefix? ( '(' boolean_query ')' | term '*'? | phrase )
+
+/* + must be present, - must be absent, ~ lowers the relevance, < / > decrease / increase a word's contribution;
+   one prefix only ('++a' and '+-a' are errors) */
+prefix ::= '+' | '-' | '~' | '<' | '>'
+
+/* a trailing * is a prefix search (at most one); leading * are ignored */
+term ::= '*'* ( word | integer )
+
+/* @N: the words of the phrase within N words (a distance search) */
+phrase ::= string_literal ( '@' integer )?

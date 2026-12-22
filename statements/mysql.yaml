@@ -8,6 +8,7 @@ notes:
 syntax_parts:
   - { id: ddl.comment-on, reason: "No COMMENT ON: the grammar describes the comment clauses of ALTER statements (class ddl.alter-table / ddl.alter)." }
   - { id: query.fulltext-select, reason: "MATCH ... AGAINST inside SELECT (class dml.select)." }
+  - { id: fulltext.mysql-boolean-query, reason: "The query language inside AGAINST (... IN BOOLEAN MODE)." }
 not_statements:
   - { word: CASE, reason: "CASE statement: stored programs only (CASE at the start of a query is no statement)." }
   - { word: FOR, reason: "FOR CONNECTION belongs to EXPLAIN FOR CONNECTION." }

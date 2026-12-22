@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: fulltext.mysql-boolean-query
+title: MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE)
+description: >
+  The language inside MATCH (columns) AGAINST ('...' IN BOOLEAN MODE). It is not SQL: it lives in a string literal, so
+  a client highlights and validates it separately (lexical specs mysql / mariadb, embedded_languages). The grammar is
+  the one of InnoDB FULLTEXT indexes, which reject a query that does not fit (error 1064); MyISAM indexes accept any
+  text. Natural language mode (the default) and WITH QUERY EXPANSION take plain text without operators. Examples are
+  the query text only; the test runner wraps them into a SELECT on an InnoDB table with a FULLTEXT index on title and
+  body.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: boolean_query
+    since: "5.6"
+    wrap: "SELECT id FROM ft_b WHERE MATCH (title, body) AGAINST ({{literal}} IN BOOLEAN MODE)"
+    lexical: fulltext-boolean
+    word_pattern: '[^" \t\r\n*()+<>~@%-]+'
+    notes:
+      - "InnoDB parses the query with its own grammar (storage/innobase/fts/fts0pars.y, the same in 5.6 - 9.x and in MariaDB); a mismatch is error 1064 with the parser's message ('syntax error, unexpected ...'), not a position in the SQL statement. The same grammar applies with the ngram and MeCab parser plugins."
+      - "Without an operator the words are alternatives (OR); + requires a word, - excludes it, ~ makes it count against the relevance, < and > lower / raise its weight, ( ) group, word* is a prefix search, \"phrase\" matches the words in order, \"phrase\" @N (InnoDB only) within N words. One prefix per element; a query with only excluded words matches nothing."
+      - "Words shorter than innodb_ft_min_token_size (3; MyISAM: ft_min_word_len, 4) and stopwords are not indexed: they parse but never match (a + on such a word does not filter)."
+      - "MyISAM uses the operator characters of ft_boolean_syntax and never reports an error: doubled prefixes, dangling operators and unbalanced parentheses are ignored or repaired. A client that validates with this grammar should only do so for InnoDB tables."
+      - "There is no escape character. To search user text literally, remove double quotes and put it in a phrase, or strip the operator characters."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/fulltext-boolean.html" }
+      - { evidence: tested, url: "https://github.com/mysql/mysql-server/blob/8.4/storage/innobase/fts/fts0pars.y" }
+  mariadb:
+    file: mariadb.ebnf
+    start: boolean_query
+    since: "10.2"
+    wrap: "SELECT id FROM ft_b WHERE MATCH (title, body) AGAINST ({{literal}} IN BOOLEAN MODE)"
+    lexical: fulltext-boolean
+    word_pattern: '[^" \t\r\n*()+<>~@%-]+'
+    notes:
+      - "As MySQL: MariaDB's InnoDB full-text parser has the same grammar (storage/innobase/fts/fts0pars.y) and the same errors; Aria / MyISAM indexes accept any text."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/kb/en/full-text-index-overview/" }
+      - { evidence: tested, url: "https://github.com/MariaDB/server/blob/11.4/storage/innobase/fts/fts0pars.y" }
+
+not_applicable:
+  postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery); no AGAINST."
+  sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language); no AGAINST."
+  sqlite: "FTS5 has its own query language inside MATCH; no AGAINST."
+  manticore: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
+  sphinx: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
+
+setup:
+  mysql: &ft
+    - "CREATE TABLE ft_b (id INT PRIMARY KEY, title TEXT, body TEXT, FULLTEXT (title, body)) ENGINE = InnoDB"
+    - "INSERT INTO ft_b VALUES (1, 'red apple pie', 'sweet dessert with apples')"
+  mariadb: *ft
+cleanup:
+  mysql: &ftc ["DROP TABLE IF EXISTS ft_b"]
+  mariadb: *ftc
+
+examples:
+  - { sql: "apple", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple pie", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Implicit OR: rows with either word, those with both rank higher."] }
+  - { sql: "+apple -pie", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+apple +pie", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: ">apple <pie", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "~apple", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "app*", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Prefix search."] }
+  - { sql: "+app*", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "*apple", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Leading * is ignored."] }
+  - { sql: "\"red apple\"", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+\"red apple\"", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "-\"red apple\" apple", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "\"red apple\" @3", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Distance search (InnoDB): the words within 3 words of each other."] }
+  - { sql: "\"a b\"@3", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "(apple pie)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+(apple pie)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "-(pear) apple", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+apple +(>pie <tart)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "((apple))", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "()", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["An empty group matches nothing."] }
+  - { sql: "", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["An empty query matches nothing."] }
+  - { sql: "app * le", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["A * after a word ends it: app* le."] }
+  - { sql: "apple's", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple, pie", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["The comma belongs to the word."] }
+  - { sql: "123", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "12*", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "a%b", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["% is skipped: a b."] }
+  - { sql: "-apple", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Parses, but a query with only excluded words matches nothing."] }
+  - { sql: "\"red (apple)\"", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Operator characters inside a phrase are text."] }
+  - { sql: "\"red apple\" @0", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple @3", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["@N only after a phrase."] }
+  - { sql: "(apple) @3", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "++apple", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["One prefix only."] }
+  - { sql: "+-apple", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "~~apple", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+>apple", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple +", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "+", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "-", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "*", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple**", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["At most one trailing *."] }
+  - { sql: "(apple", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: ")(", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "@3", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "\"a b\" @", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "\"a b\" @x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "apple pie ~", expect: invalid, engines: { mysql: {}, mariadb: {} } }

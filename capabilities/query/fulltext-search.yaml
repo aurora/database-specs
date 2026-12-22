@@ -3,7 +3,8 @@ id: query.fulltext-search
 title: Full-text search in SQL
 description: >
   Word-based search with ranking, as opposed to LIKE. The syntax differs completely per engine;
-  syntax specs query.fulltext-select and fulltext.manticore-query describe the statement forms.
+  syntax specs query.fulltext-select, fulltext.manticore-query and fulltext.mysql-boolean-query describe the statement
+  forms and query languages.
 related: [query.multi-result-select]
 support:
   mysql:
@@ -12,9 +13,10 @@ support:
         - "FULLTEXT index (InnoDB since 5.6) + WHERE MATCH(col, ...) AGAINST ('words' [IN NATURAL LANGUAGE MODE | IN BOOLEAN MODE | WITH QUERY EXPANSION]); MATCH in the select list returns the relevance."
         - "The MATCH column list must equal the columns of one FULLTEXT index. Words shorter than innodb_ft_min_token_size (3) and stopwords are ignored."
         - "Several MATCH ... AGAINST and OR with other conditions are allowed."
+        - "IN BOOLEAN MODE takes an operator language (+ - ~ < > ( ) * \"phrase\" @N; fulltext.mysql-boolean-query); on InnoDB a malformed query is error 1064, MyISAM accepts any text."
   mariadb:
     - status: supported
-      notes: ["Same MATCH ... AGAINST syntax as MySQL; FULLTEXT on InnoDB since 10.0.5, also on MyISAM/Aria. Mroonga engine for CJK."]
+      notes: ["Same MATCH ... AGAINST syntax as MySQL; FULLTEXT on InnoDB since 10.0.5, also on MyISAM/Aria. Mroonga engine for CJK. Boolean mode: fulltext.mysql-boolean-query."]
   postgresql:
     - status: supported
       notes:

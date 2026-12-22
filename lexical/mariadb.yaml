@@ -161,6 +161,11 @@ statements:
     - "ODBC escape syntax in expressions: {d 'YYYY-MM-DD'}, {t 'hh:mm:ss'}, {ts '...'} and {fn FUNC(...)} (observed 11.4.13). A tokenizer must not treat { } as block delimiters."
     - "sql_mode=ORACLE switches to a different grammar (PL/SQL blocks, packages, Oracle function overrides such as TRIM_ORACLE); highlighting and autocomplete for such sessions are not covered by these specs."
 
+embedded_languages:
+  - context: "String argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
+    syntax: fulltext.mysql-boolean-query
+    notes: ["The grammar is the one of InnoDB FULLTEXT indexes; MyISAM accepts any text. Natural language mode takes plain text."]
+
 keywords:
   query: lexical.keywords
   notes:

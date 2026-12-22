@@ -70,12 +70,6 @@ items:
     title: CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types)
     priority: low
     engines: [postgresql, sqlserver]
-  - id: fulltext.mysql-boolean-query
-    kind: syntax
-    title: Operator language inside AGAINST ('...' IN BOOLEAN MODE) for MySQL / MariaDB
-    priority: medium
-    engines: [mysql, mariadb]
-    notes: ["Counterpart of fulltext.manticore-query; referenced from the lexical specs' embedded_languages."]
   - id: fulltext.sqlite-fts5-query
     kind: syntax
     title: FTS5 query language inside MATCH (AND / OR / NOT, NEAR(), column filters, prefix *, ^)

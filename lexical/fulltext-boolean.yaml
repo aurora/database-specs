@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../schemas/lexical.schema.json
+id: fulltext-boolean
+description: >
+  Tokens of the MySQL / MariaDB boolean full-text query language (the string in AGAINST ('...' IN BOOLEAN MODE)) as
+  the InnoDB full-text parser reads it, used to tokenize syntax fulltext.mysql-boolean-query. Not an engine's SQL
+  lexical spec. Operator characters are single tokens: + - ~ < > ( ) * @. A word runs up to whitespace, a double
+  quote or one of those characters (so 'apple,' and "it's" are one word each); digits alone are a number. There is no
+  escape character: a phrase cannot contain a double quote, and to search user input literally a client puts the
+  words in a phrase ("...") after removing double quotes. The query is itself an SQL string literal, so quotes and
+  backslashes are escaped once more there.
+
+identifiers:
+  quotes: []
+
+strings:
+  - kind: string
+    open: '"'
+    close: '"'
+    escape: []
+    notes: ["A phrase: \"exact words\", optionally followed by @N (InnoDB: the words within N words of each other). A double quote without a closing one is skipped by the server (\"red apple reads as red apple); this lexer reads it as an unterminated phrase."]
+
+comments: []
+
+numbers:
+  - { kind: integer, pattern: '[0-9]+' }
+
+operators: []
+
+statements:
+  terminator: ""
+  notes: ["One query per AGAINST() argument; no statements."]
+
+sources:
+  - evidence: tested
+    notes: "Through the examples of syntax fulltext.mysql-boolean-query on MySQL and MariaDB (InnoDB)."
+    url: https://github.com/mysql/mysql-server/blob/8.4/storage/innobase/fts/fts0blex.l

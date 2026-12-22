@@ -133,6 +133,11 @@ statements:
   notes:
     - "'||' is OR unless sql_mode PIPES_AS_CONCAT is set."
 
+embedded_languages:
+  - context: "String argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
+    syntax: fulltext.mysql-boolean-query
+    notes: ["The grammar is the one of InnoDB FULLTEXT indexes; MyISAM accepts any text. Natural language mode takes plain text."]
+
 keywords:
   query: lexical.keywords
   notes:

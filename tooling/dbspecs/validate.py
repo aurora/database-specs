@@ -28,6 +28,14 @@ def _registry(root: Path) -> tuple[Registry, dict[str, dict]]:
     return Registry().with_resources(resources), schemas
 
 
+def _inventories(specs: Specs) -> dict[str, dict[str, dict]]:
+    """engine -> version -> inventory document, from the loaded specs (inventory.stored() would read them again)."""
+    out: dict[str, dict[str, dict]] = {}
+    for doc in specs.docs["inventory"].values():
+        out.setdefault(doc["engine"], {})[doc["version"]] = doc
+    return out
+
+
 def validate(specs: Specs) -> list[str]:
     errors: list[str] = []
     registry, schemas = _registry(specs.root)
@@ -442,7 +450,7 @@ def validate(specs: Specs) -> list[str]:
     # inventory function items that scope covers by the catalogue must be in some list of the engine
     from . import inventory as inv_mod
 
-    all_invs = inv_mod.stored() if flists else {}
+    all_invs = _inventories(specs) if flists else {}
     for engine, versions in flists.items():
         listed = {f["name"].upper().lstrip("@") for d in versions.values() for f in d["functions"]}
         invs = all_invs.get(engine, {})
@@ -799,7 +807,7 @@ def _check_statements(specs: Specs, check_engine) -> list[str]:
                       for w in (seq[0] if isinstance(seq[0], list) else [seq[0]])}
             skip = {n["word"] for n in doc.get("not_statements", [])}
             missing_first, unclassified = set(), {}
-            for version, inv in sorted(inv_mod.stored().get(doc["engine"], {}).items()):
+            for version, inv in sorted(_inventories(specs).get(doc["engine"], {}).items()):
                 for lead in _statement_prefixes(inv.get("items", []), *productions):
                     if lead[0] in skip or (lead[0] == "WITH" and doc.get("prefix", {}).get("with")):
                         continue

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -51,9 +52,47 @@ _Loader.yaml_implicit_resolvers = {
 }
 
 
-def load_yaml(path: Path):
+YAML_CACHE = ROOT / "dist" / ".cache" / "yaml"
+_CACHE_FORMAT = 1  # bump when _Loader changes what a document parses to
+
+
+def _parse_yaml(path: Path):
     with path.open(encoding="utf-8") as fh:
         return yaml.load(fh, Loader=_Loader)
+
+
+def load_yaml(path: Path):
+    """Parse a YAML file, through a per-file cache of the parsed document in dist/.cache/yaml/: building
+    the Python objects is what costs (the generated lists make up most of the ~900 files), unpickling is
+    much cheaper. An entry is reused only while the file's size and mtime are unchanged. DBSPECS_NO_CACHE=1
+    turns the cache off."""
+    import hashlib
+    import os
+    import pickle
+
+    if os.environ.get("DBSPECS_NO_CACHE"):
+        return _parse_yaml(path)
+    path = Path(path).resolve()
+    st = path.stat()
+    key = (_CACHE_FORMAT, str(path), st.st_size, st.st_mtime_ns)
+    entry = YAML_CACHE / (hashlib.sha256(str(path).encode()).hexdigest() + ".pickle")
+    try:
+        with entry.open("rb") as fh:
+            cached_key, doc = pickle.load(fh)
+        if cached_key == key:
+            return doc
+    except (OSError, EOFError, pickle.UnpicklingError, ValueError, TypeError, AttributeError):
+        pass  # missing, stale format or half-written by a crashed run: parse again
+    doc = _parse_yaml(path)
+    try:
+        YAML_CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = entry.with_name(f"{entry.name}.{os.getpid()}.tmp")
+        with tmp.open("wb") as fh:
+            pickle.dump((key, doc), fh, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, entry)  # atomic: parallel workers never read a partial entry
+    except OSError:
+        pass  # read-only checkout: work without the cache
+    return doc
 
 
 @dataclass
@@ -83,6 +122,7 @@ class Specs:
 
 # --- versions ---------------------------------------------------------------
 
+@lru_cache(maxsize=None)
 def parse_version(text: str) -> tuple[int, ...]:
     m = re.match(r"^\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?", str(text))
     if not m:

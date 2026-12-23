@@ -31,16 +31,22 @@ class Classified:
                 "text": sql[self.start:self.end]}
 
 
-def keyword_lists(engine: str, version: str) -> tuple[set[str], set[str]]:
+_KEYWORD_SETS: dict[int, tuple[dict, frozenset[str], frozenset[str]]] = {}
+
+
+def keyword_lists(engine: str, version: str) -> tuple[frozenset[str], frozenset[str]]:
     """(reserved, nonreserved) for the version (README, "Keyword lists"); empty where no list exists. An incomplete
-    list (reserved words only) leaves nonreserved empty."""
+    list (reserved words only) leaves nonreserved empty. Built once per keyword document (the entry keeps the
+    document, so its id is not reused)."""
     from . import keywords as kw
 
     found = kw.resolve(engine, version)
     if found is None:
-        return set(), set()
+        return frozenset(), frozenset()
     doc = found[0]
-    return set(doc["reserved"]), set(doc.get("nonreserved", []))
+    if id(doc) not in _KEYWORD_SETS:
+        _KEYWORD_SETS[id(doc)] = (doc, frozenset(doc["reserved"]), frozenset(doc.get("nonreserved", [])))
+    return _KEYWORD_SETS[id(doc)][1:]
 
 
 def token_class(tok: Token, text: str, reserved: set[str], nonreserved: set[str]) -> str | None:

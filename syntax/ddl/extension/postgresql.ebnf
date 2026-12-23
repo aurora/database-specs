@@ -2,9 +2,9 @@
    operators, tables, ...) installed into one database from the server's control and script files; the extension
    owns its member objects, DROP EXTENSION removes them together. Names are not schema-qualified. Versions are
    bare words or character strings, not numbers (VERSION 1.4 is a syntax error; write '1.4').
-   ALTER ... DEPENDS ON EXTENSION (functions, triggers, materialized views, indexes) belongs to the specs of those
-   objects; COMMENT ON EXTENSION to ddl.comment-on. Built-ins: identifier, unreserved_identifier, word, text_string,
-   tokens. */
+   ALTER ... DEPENDS ON EXTENSION (functions, procedures, routines, triggers, materialized views, indexes) belongs to
+   the specs of those objects; COMMENT ON EXTENSION to ddl.comment-on. Built-ins: identifier, unreserved_identifier,
+   text_string, tokens. */
 
 statement ::= create_extension | alter_extension | drop_extension
 
@@ -12,11 +12,12 @@ statement ::= create_extension | alter_extension | drop_extension
    options') */
 create_extension ::= 'CREATE' 'EXTENSION' ( 'IF' 'NOT' 'EXISTS' )? unreserved_identifier 'WITH'? create_option*
 
-/* FROM <old version> (upgrade from an unpackaged install): parses in every version, 0A000 since 13. CASCADE also
-   installs the extensions this one requires */
+/* FROM <old version> (upgrade from an unpackaged install) is accepted by the grammar rules; since 13 the parser itself
+   rejects it with 0A000. CASCADE also installs the extensions this one requires */
 create_option ::= 'SCHEMA' unreserved_identifier | 'VERSION' version | 'FROM' version | 'CASCADE'
 
-version ::= text_string | identifier
+/* a string or a word that is not fully reserved */
+version ::= text_string | unreserved_identifier
 
 alter_extension ::= 'ALTER' 'EXTENSION' unreserved_identifier
                     ( 'UPDATE' ( 'TO' version )*
@@ -24,20 +25,23 @@ alter_extension ::= 'ALTER' 'EXTENSION' unreserved_identifier
                     | ( 'ADD' | 'DROP' ) member )
 
 /* ADD / DROP make an existing object a member of the extension or release it (one object per statement). Since 14
-   the parser takes every object kind of the generic DROP (INDEX, STATISTICS, DATABASE, ROLE, ...); the server
-   rejects those with 42P17 'cannot add an object of this type to an extension' */
+   the parser takes every object kind of the generic DROP (INDEX, STATISTICS, DATABASE, ROLE, EXTENSION, ...); the
+   server rejects those with 42P17 'cannot add an object of this type to an extension' */
 member ::= ( 'TABLE' | 'SEQUENCE' | 'VIEW' | 'MATERIALIZED' 'VIEW' | 'FOREIGN' 'TABLE' | 'COLLATION' | 'CONVERSION'
            | 'TEXT' 'SEARCH' ( 'CONFIGURATION' | 'DICTIONARY' | 'PARSER' | 'TEMPLATE' ) ) qualified_name
          | /* @since 14 */ ( ( 'INDEX' | 'STATISTICS' ) qualified_name )
          | ( 'SCHEMA' | 'PROCEDURAL'? 'LANGUAGE' | 'ACCESS' 'METHOD' | 'EVENT' 'TRIGGER' | 'FOREIGN' 'DATA' 'WRAPPER'
            | 'SERVER' ) unreserved_identifier
-         | /* @since 14 */ ( ( 'DATABASE' | 'ROLE' | 'SUBSCRIPTION' | 'TABLESPACE' | 'PUBLICATION' ) unreserved_identifier )
+         | /* @since 14 */ ( ( 'DATABASE' | 'ROLE' | 'SUBSCRIPTION' | 'TABLESPACE' | 'PUBLICATION' | 'EXTENSION' )
+                             unreserved_identifier )
          | ( 'TYPE' | 'DOMAIN' ) type_name
-         /* the argument list may be left out when the name is unique */
-         | ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) qualified_name ( '(' tokens? ')' )?
-         | 'AGGREGATE' qualified_name '(' ( '*' | tokens ) ')'
-         /* prefix operators: (NONE, type); postfix operators (type, NONE) until 14 */
-         | 'OPERATOR' ( identifier '.' )? operator_symbol
+         /* the argument list may be left out when the name is unique (otherwise 42725 'function name ... is not
+            unique') */
+         | ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) routine_name ( '(' tokens? ')' )?
+         | 'AGGREGATE' routine_name '(' ( '*' | tokens ) ')'
+         /* prefix operators: (NONE, type). Postfix operators (type, NONE) until 14: the parser still takes the form
+            later, the server then rejects it with 42601 'postfix operators are not supported' */
+         | 'OPERATOR' ( identifier '.' ( identifier '.' )? )? operator_symbol
            '(' ( op_type ',' op_type | 'NONE' ',' op_type | /* @until 14 */ ( op_type ',' 'NONE' ) ) ')'
          | 'OPERATOR' ( 'CLASS' | 'FAMILY' ) qualified_name 'USING' unreserved_identifier
          | 'CAST' '(' type_name 'AS' type_name ')'
@@ -46,13 +50,21 @@ member ::= ( 'TABLE' | 'SEQUENCE' | 'VIEW' | 'MATERIALIZED' 'VIEW' | 'FOREIGN' '
 drop_extension ::= 'DROP' 'EXTENSION' ( 'IF' 'EXISTS' )? unreserved_identifier ( ',' unreserved_identifier )*
                    ( 'CASCADE' | 'RESTRICT' )?
 
-qualified_name ::= unreserved_identifier ( '.' identifier )*
+/* at most database.schema.name (more: 42601 'improper ... name (too many dotted names)'). The server also takes a
+   keyword after a dot (public.table); the grammar takes only words that are not keywords of this grammar */
+qualified_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
-/* type names: int, character varying(10), integer[], public.my_type ... */
+/* routine names may also be type / function name keywords (left, right, ...) */
+routine_name ::= qualified_name
+               | 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA' | 'FREEZE' | 'FULL'
+               | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL' | 'OUTER'
+               | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
+
+/* type names: int, character varying(10), integer[], public.my_type, "MyType" ... */
 type_name ::= identifier ( '.' identifier )? tokens?
 
-/* argument types of an operator: NONE is not a type (word excludes the keywords of this grammar; TEXT is one) */
-op_type ::= ( word | 'TEXT' ) ( '.' word )? tokens?
+/* argument types of an operator: NONE is not a type (identifier takes it, since it is not reserved) */
+op_type ::= ( identifier - 'NONE' ) ( '.' identifier )? tokens?
 
 operator_symbol ::= ( operator_char | operator_token )+
 

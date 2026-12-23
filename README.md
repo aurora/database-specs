@@ -837,6 +837,10 @@ image, or the local Python). Against it, `test` runs:
 `validate` (fingerprint in `dist/.validated`). Exit code 1 means at least one result failed; the
 failures are listed again at the end of the output.
 
+Every command parses the YAML files through a cache in `dist/.cache/yaml/` (one pickled document per
+file, reused while its size and mtime are unchanged): loading all specs takes about a second instead of
+about 40. `DBSPECS_NO_CACHE=1` parses without it; deleting the folder is always safe.
+
 Options:
 
 - `--target T` (repeatable): a target id (`mysql-8.0.34`) or an engine (`mysql`). Without it, all targets.

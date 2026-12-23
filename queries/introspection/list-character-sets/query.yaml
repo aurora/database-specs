@@ -20,6 +20,7 @@ variants:
     notes:
       - "SET NAMES / SET character_set_client with ucs2, utf16, utf16le or utf32 fails with error 1231, and so does a handshake with one of their collation ids (the server does not fall back to its default); binary and every other character set are accepted (observed 5.6 - 9.7.4). The test cannot assert errors, so is_client_charset is a fixed list."
       - "utf8 / utf8mb3: listed as utf8 up to 8.0.28 (observed 5.6.51, 5.7.44, 8.0.22, 8.0.28) and as utf8mb3 since 8.0.29 (observed); the collation names follow one release later (utf8_general_ci on 8.0.29, utf8mb3_general_ci since 8.0.30), and CHARSET() / SET NAMES utf8 report utf8mb3 since 8.0.28. Either name works on every version; aliases names the other one. utf8mb4 defaults to utf8mb4_0900_ai_ci since 8.0 (5.x: utf8mb4_general_ci); gb18030 since 5.7 (absent on 5.6.51)."
+      - "description is an empty string for 37 of the 41 character sets on 8.0.11 (all but utf8mb4, utf16, utf16le and utf32; observed); 8.0.12 fills them in."
       - "is_deprecated: no character set raises a deprecation warning on 5.6.51, 5.7.44 and 8.0.12 (8.0.12 only warns that utf8 is an ambiguous alias, code 3719)."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-character-sets-table.html" }]
   - engine: mysql

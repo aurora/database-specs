@@ -1,6 +1,6 @@
 /* MySQL - bulk import / export (5.6 - 9.x): LOAD DATA / LOAD XML and SELECT / TABLE ... INTO OUTFILE / DUMPFILE.
    Server-side files only exist within secure_file_priv; LOAD DATA LOCAL reads a file of the client (the driver must
-   allow it, and local_infile on the server: OFF by default since 8.0). The forms marked 8.0.34 and later (FROM, URL / S3
+   allow it, and local_infile on the server: OFF by default since 8.0). The forms marked 8.0.32 and later (FROM, URL / S3
    / URI sources, COUNT, IN PRIMARY KEY ORDER, COMPRESSION, PARALLEL, MEMORY, ALGORITHM = BULK, OUTFILE URL / URI /
    WITH PARAMETERS / FORMAT / HEADER / COMPRESSION, the field formats) are parsed by every server but mostly need
    HeatWave or the bulk-load component. The query part of an export is dml.select (loose here: any tokens without a
@@ -10,17 +10,17 @@
 
 statement ::= load | export
 
-load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 8.0.34 */ 'FROM'? 'LOCAL'? source text_string
-         /* @since 8.0.34 */ ( 'COUNT' integer )? /* @since 8.0.34 */ ( 'IN' 'PRIMARY' 'KEY' 'ORDER' )?
+load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 8.0.32 */ 'FROM'? 'LOCAL'? source text_string
+         /* @since 8.0.32 */ ( 'COUNT' integer )? /* @since 8.0.32 */ ( 'IN' 'PRIMARY' 'KEY' 'ORDER' )?
          ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? charset?
          /* @since 8.4 */ ( 'COMPRESSION' '=' string_literal )?
          ( 'ROWS' 'IDENTIFIED' 'BY' separator )?
          fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? column_list? set_list?
          /* @since 8.2 */ ( 'PARALLEL' '=' integer )? /* @since 8.2 */ ( 'MEMORY' '=' ( integer | identifier ) )?
-         /* @since 8.0.34 */ ( 'ALGORITHM' '=' 'BULK' )?
+         /* @since 8.0.32 */ ( 'ALGORITHM' '=' 'BULK' )?
 
 /* ROWS IDENTIFIED BY '<row>' is for LOAD XML */
-source ::= 'INFILE' | /* @since 8.0.34 */ 'URL' | /* @since 8.2 */ 'S3' | /* @since 9.4 */ 'URI'
+source ::= 'INFILE' | /* @since 8.0.32 */ 'URL' | /* @since 8.2 */ 'S3' | /* @since 9.4 */ 'URI'
 
 table_name ::= identifier ( '.' identifier )?
 

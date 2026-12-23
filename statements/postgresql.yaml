@@ -271,6 +271,13 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: extension
+    class: ddl.extension
+    match: [[[CREATE, ALTER, DROP], EXTENSION]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["The extension's scripts run inside the statement's transaction."]
   - id: create-access-method
     class: ddl.create
     match: [[CREATE, ACCESS, METHOD]]

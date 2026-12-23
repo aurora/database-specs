@@ -17,9 +17,9 @@ grammars:
       - "Server-side files must lie in secure_file_priv (elsewhere error 1290; NULL disables file access, empty allows any path). The official images set /var/lib/mysql-files/, except 8.0.12 - 8.0.28, which start with NULL; the test targets run with --secure-file-priv=/tmp. INTO OUTFILE does not overwrite (1086 'already exists'); a missing input file is error 13. The FILE privilege is needed."
       - "LOAD DATA LOCAL reads a file of the client: the server needs local_infile = ON (OFF by default since 8.0: error 3948; 5.7: 1148 when the client does not allow it) and the driver must enable it."
       - "Defaults: fields TERMINATED BY '\\t', ESCAPED BY '\\\\', no enclosing; lines TERMINATED BY '\\n'. REPLACE / IGNORE decide what happens with duplicate keys (without them a duplicate is an error, except with LOCAL, which implies IGNORE). The column list takes @variables, SET computes columns from them (SET d = NULLIF(@d, ''))."
-      - "LOAD DATA FROM INFILE ..., COUNT, IN PRIMARY KEY ORDER and ALGORITHM = BULK since 8.0.34 (8.0.31 rejects them; 8.0.32 / 8.0.33 have no target), S3, PARALLEL and MEMORY since 8.2 (8.1 has no target), COMPRESSION = since 8.4, URI since 9.4. They belong to HeatWave and the bulk-load component. 8.0.34 runs ALGORITHM = BULK and COUNT n on a local file like a normal load; since 8.2 the community server rejects them (1235 'doesn't yet support Bulk Load', 1221 'Incorrect usage of LOAD DATA without BULK Algorithm ...'), and URL / S3 / URI sources fail (1221, 1290). PARALLEL = n is accepted. COUNT 0 is accepted by 8.0.34 / 8.2 and a syntax error in 9.3+. Field formats (NULL AS, DATE / TIME FORMAT, EMPTY VALUE, NOT ENCLOSED) since 9.3, DATETIME FORMAT since 9.4."
+      - "LOAD DATA FROM INFILE ..., COUNT, IN PRIMARY KEY ORDER and ALGORITHM = BULK since 8.0.32 (8.0.31 rejects them), S3, PARALLEL and MEMORY since 8.2 (8.1 has no target), COMPRESSION = since 8.4, URI since 9.4. They belong to HeatWave and the bulk-load component. 8.0.32 - 8.0.34 run ALGORITHM = BULK and COUNT n on a local file like a normal load; since 8.2 the community server rejects them (1235 'doesn't yet support Bulk Load', 1221 'Incorrect usage of LOAD DATA without BULK Algorithm ...'), and URL / S3 / URI sources fail (1221, 1290). PARALLEL = n is accepted. COUNT 0 is accepted by 8.0.32 - 8.2 and a syntax error in 9.3+. Field formats (NULL AS, DATE / TIME FORMAT, EMPTY VALUE, NOT ENCLOSED) since 9.3, DATETIME FORMAT since 9.4."
       - "Separators (TERMINATED / ENCLOSED / ESCAPED / STARTING BY) take a plain string, X'..' / B'..' or 0x.. / 0b..; a decimal number or N'..' is a syntax error. The file name must be a plain string (N'..' is a syntax error). CHARACTER SET, CHAR SET and CHARSET are the same; CHARACTER SET DEFAULT only until 5.7. Columns may be qualified (t.c), SET takes = or :=, user variables may be quoted (@'v')."
-      - "INTO OUTFILE / DUMPFILE: after the select list, after the FROM ... part, or at the end; TABLE / VALUES ... INTO OUTFILE since 8.0.19, WITH ... SELECT ... INTO OUTFILE since 8.0. (SELECT ...) INTO OUTFILE after the parentheses since 8.0.22 (8.0.19 rejects it; 8.0.20 / 8.0.21 have no target); inside the parentheses it works in every version. DUMPFILE writes one row without any formatting. Several CHARACTER SET clauses on one OUTFILE since 9.3."
+      - "INTO OUTFILE / DUMPFILE: after the select list, after the FROM ... part, or at the end; TABLE / VALUES ... INTO OUTFILE since 8.0.19, WITH ... SELECT ... INTO OUTFILE since 8.0. (SELECT ...) INTO OUTFILE after the parentheses since 8.0.22 (8.0.19 - 8.0.21 reject it); inside the parentheses it works in every version. DUMPFILE writes one row without any formatting. Several CHARACTER SET clauses on one OUTFILE since 9.3."
       - "OUTFILE URL / WITH PARAMETERS and FORMAT / HEADER / COMPRESSION since 9.3, OUTFILE URI since 9.4, for HeatWave exports to object storage: for a file on disk they are errors (6429, 3889). FORMAT takes a name (FORMAT csv) and COMPRESSION a string in 9.3 / 9.4; both take either since 9.5."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/load-data.html" }
@@ -230,14 +230,14 @@ examples:
     engines: { mysql: {} }
   - sql: "LOAD DATA FROM INFILE '/tmp/l06.csv' REPLACE INTO TABLE ld_t"
     expect: valid
-    engines: { mysql: { since: "8.0.34" } }
+    engines: { mysql: { since: "8.0.32" } }
     setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l06.csv'"] }
   - sql: "LOAD DATA FROM INFILE '/tmp/l06.csv' REPLACE INTO TABLE ld_t"
     expect: invalid
-    engines: { mysql: { until: "8.0.34" }, mariadb: {} }
+    engines: { mysql: { until: "8.0.32" }, mariadb: {} }
   - sql: "LOAD DATA INFILE '/tmp/l07.csv' IN PRIMARY KEY ORDER REPLACE INTO TABLE ld_t"
     expect: valid
-    engines: { mysql: { since: "8.0.34" } }
+    engines: { mysql: { since: "8.0.32" } }
     setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l07.csv'"] }
   - sql: "LOAD DATA INFILE '/tmp/l08.csv' REPLACE INTO TABLE ld_t ALGORITHM = BULK"
     expect: semantic-error
@@ -245,14 +245,14 @@ examples:
     setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l08.csv'"] }
   - sql: "LOAD DATA INFILE '/tmp/l08.csv' REPLACE INTO TABLE ld_t ALGORITHM = BULK"
     expect: valid
-    engines: { mysql: { since: "8.0.34", until: "8.2" } }
+    engines: { mysql: { since: "8.0.32", until: "8.2" } }
     setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l08.csv'"] }
   - sql: "LOAD DATA INFILE '/tmp/l08.csv' REPLACE INTO TABLE ld_t ALGORITHM = BULK"
     expect: invalid
-    engines: { mysql: { until: "8.0.34" }, mariadb: {} }
+    engines: { mysql: { until: "8.0.32" }, mariadb: {} }
   - sql: "LOAD DATA INFILE '/tmp/l10.csv' COUNT 2 REPLACE INTO TABLE ld_t"
     expect: valid
-    engines: { mysql: { since: "8.0.34", until: "8.2" } }
+    engines: { mysql: { since: "8.0.32", until: "8.2" } }
     setup: { mysql: ["SELECT * FROM ld_t INTO OUTFILE '/tmp/l10.csv'"] }
   - sql: "LOAD DATA INFILE '/tmp/l10.csv' COUNT 2 REPLACE INTO TABLE ld_t"
     expect: semantic-error
@@ -261,7 +261,7 @@ examples:
     notes: ["Several files without ALGORITHM = BULK: error 1221."]
   - sql: "LOAD DATA INFILE '/tmp/l10.csv' COUNT 2 REPLACE INTO TABLE ld_t"
     expect: invalid
-    engines: { mysql: { until: "8.0.34" } }
+    engines: { mysql: { until: "8.0.32" } }
   - sql: "LOAD DATA INFILE '/tmp/l11.csv' REPLACE INTO TABLE ld_t PARALLEL = 2"
     expect: valid
     engines: { mysql: { since: "8.2" } }
@@ -295,7 +295,7 @@ examples:
     engines: { mysql: { until: "9.4" } }
   - sql: "LOAD DATA FROM URL 'https://example.invalid/x.csv' INTO TABLE ld_t"
     expect: semantic-error
-    engines: { mysql: { since: "8.0.34" } }
+    engines: { mysql: { since: "8.0.32" } }
   - sql: "LOAD DATA INFILE '/tmp/l09.csv' REPLACE INTO TABLE ld_t FIELDS NULL AS 'N' DATE FORMAT 'YYYY-MM-DD'"
     expect: valid
     engines: { mysql: { since: "9.3" } }

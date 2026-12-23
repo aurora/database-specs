@@ -809,7 +809,7 @@ version-filtered grammars, a full `profile`), as text or `--json`; see `dbspecs 
 
 ## Testing
 
-`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N] [--resume]`
+`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N] [--full] [--resume]`
 
 Each target in `tests/targets.yaml` is a throw-away container (SQLite: a worker in a `python:*-slim`
 image, or the local Python). Against it, `test` runs:
@@ -855,7 +855,7 @@ Options:
   after the daemon). Rerun that target alone before you change a spec.
 - `--resume`: continue the last run after it was interrupted (crash, disk full, Ctrl-C). Every run
   records an id and its selection (`--only`, `--extended`) in `dist/.test-run.json` and stores the id in
-  each target file it writes. With `--resume` (and the same `--only` / `--extended` options; anything
+  each target file it writes. With `--resume` (and the same `--only` / `--extended` / `--full` options; anything
   else is refused), targets whose file carries that id are skipped and listed; the others run as part
   of the same run, so `--resume` can be repeated. A finished target counts even when it failed; rerun
   it with `--target`. Any run without `--resume` starts a new run, also one with only `--target`.

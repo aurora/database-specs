@@ -234,7 +234,7 @@ def cmd_test(args) -> int:
             from .servers import build_image
             build_image(target)
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
-    run_id, targets = start_run(targets, only, args.extended, args.resume)
+    run_id, targets = start_run(targets, only, args.extended, args.resume, args.full)
     reports = []
     pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
     try:
@@ -267,14 +267,17 @@ def cmd_test(args) -> int:
     return 1 if failed else 0
 
 
-def start_run(targets: list[dict], only: list[str] | None, extended: bool, resume: bool) -> tuple[str, list[dict]]:
+def start_run(targets: list[dict], only: list[str] | None, extended: bool, resume: bool,
+              full: bool = False) -> tuple[str, list[dict]]:
     """Run id and the targets still to test. A new run records its id and selection in dist/.test-run.json;
-    --resume continues the last run with the same selection (--only, --extended) and skips the targets whose
+    --resume continues the last run with the same selection (--only, --extended, --full) and skips the targets whose
     verification file it already wrote."""
     import datetime as dt
     import uuid
 
     selection = {"only": sorted(only) if only else None, "extended": bool(extended)}
+    if full:  # only when set: a run recorded before --full existed still resumes
+        selection["full"] = True
     if resume:
         last = read_json(TEST_RUN)
         if last is None:
@@ -282,7 +285,7 @@ def start_run(targets: list[dict], only: list[str] | None, extended: bool, resum
         if last.get("selection") != selection:
             raise SystemExit(f"--resume: the last run (started {last.get('started_at')}) had a different selection "
                              f"{json.dumps(last.get('selection'))}, this one is {json.dumps(selection)}; "
-                             "repeat its --only / --extended options or run without --resume")
+                             "repeat its --only / --extended / --full options or run without --resume")
         run_id = last["run"]
         from .servers import remove_run_containers
         if n := remove_run_containers(run_id):  # left by the interrupted run (killed before it could clean up)
@@ -646,7 +649,7 @@ def main(argv=None) -> int:
                         "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.add_argument("--resume", action="store_true",
-                   help="continue the last (interrupted) run with the same --only / --extended: skip targets it finished")
+                   help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")
     p.add_argument("--full", action="store_true",
                    help="run the whole suite on role: boundary targets too (default: only the specs with a version "
                         "between their neighbouring targets, plus the generated lists)")

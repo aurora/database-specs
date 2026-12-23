@@ -18,7 +18,7 @@ support:
       notes:
         - "Comma, CROSS JOIN, JOIN, LEFT JOIN LATERAL. LEFT JOIN LATERAL needs an ON clause (ON TRUE), as every LEFT JOIN; plain JOIN LATERAL may omit it. LATERAL is a reserved word since 8.0.14."
         - "LATERAL goes before a parenthesized subquery only: LATERAL JSON_TABLE(...) is a syntax error (1064). JSON_TABLE sees earlier tables without the keyword (unlike PostgreSQL, which accepts LATERAL before a function call)."
-        - "RIGHT JOIN LATERAL cannot refer to the left side: error 3668 ('INNER or LEFT JOIN must be used for LATERAL references') observed 8.0.14 to 8.0.19, 1054 unknown column since 8.0.22 (8.0.20 / 8.0.21 not observed)."
+        - "RIGHT JOIN LATERAL cannot refer to the left side: error 3668 ('INNER or LEFT JOIN must be used for LATERAL references') observed 8.0.14 to 8.0.21, 1054 unknown column since 8.0.22."
         - "The derived table is materialized again for every outer row (EXPLAIN: 'Rematerialize'); an index on the columns it filters by keeps that cheap."
   mariadb:
     - status: unsupported

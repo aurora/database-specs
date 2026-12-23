@@ -2,7 +2,9 @@
    Built-ins: identifier, string_literal, integer, expression.
    Version annotations apply to the item that follows them. */
 
-create_index ::= 'CREATE' ( 'UNIQUE' | 'FULLTEXT' | 'SPATIAL' )? 'INDEX' identifier index_type?
+/* 8.0.11 still takes CREATE INDEX without a name (named after its first column, USING but not TYPE then) */
+create_index ::= 'CREATE' ( 'UNIQUE' | 'FULLTEXT' | 'SPATIAL' )? 'INDEX'
+                 ( identifier index_type? | /* @since 8.0 @until 8.0.12 */ ( 'USING' ( 'BTREE' | 'HASH' ) )? )
                  'ON' table_name '(' key_part ( ',' key_part )* ')'
                  index_option* ( algorithm_option | lock_option )*
 

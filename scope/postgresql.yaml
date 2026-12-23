@@ -79,8 +79,8 @@ rules:
     status: covered
     specs: ["capability:query.window-functions"]
   - match: ["type:TRIGGER", "type:EVENT_TRIGGER", "type:ANY*", "type:RECORD", "type:VOID", "type:INTERNAL", "type:CSTRING", "type:*_HANDLER"]
-    status: planned
-    roadmap: ddl.create-routine-postgresql
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
     reason: "Pseudo-types: argument / result types of functions, not column types."
   - match: ["opt:EXPLAIN: *"]
     status: covered
@@ -121,8 +121,8 @@ rules:
             "sql:AlterOwnerStmt: ALTER AGGREGATE *", "sql:AlterObjectSchemaStmt: ALTER FUNCTION *", "sql:AlterObjectSchemaStmt: ALTER PROCEDURE *",
             "sql:AlterObjectSchemaStmt: ALTER ROUTINE *", "sql:AlterObjectSchemaStmt: ALTER AGGREGATE *", "sql:AlterObjectDependsStmt: ALTER FUNCTION *",
             "sql:AlterObjectDependsStmt: ALTER PROCEDURE *", "sql:AlterObjectDependsStmt: ALTER ROUTINE *"]
-    status: planned
-    roadmap: ddl.create-routine-postgresql
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["sql:AlterOwnerStmt: ALTER TYPE *", "sql:AlterOwnerStmt: ALTER DOMAIN *", "sql:AlterObjectSchemaStmt: ALTER TYPE *",
             "sql:AlterObjectSchemaStmt: ALTER DOMAIN *"]
     status: planned
@@ -296,12 +296,15 @@ rules:
             "sql:parameter_name: *", "sql:plassign_equals: *", "sql:createfunc_opt_item: *", "sql:common_func_opt_item: *", "sql:FunctionSetResetClause: *",
             "sql:opt_routine_body: *", "sql:ReturnStmt: *", "sql:aggr_args: *", "sql:old_aggr_*", "sql:DoStmt: *", "sql:dostmt_opt_item: *",
             "sql:opt_or_replace: *", "sql:RenameStmt: ALTER FUNCTION *", "sql:RenameStmt: ALTER PROCEDURE *", "sql:RenameStmt: ALTER ROUTINE *",
-            "sql:RenameStmt: ALTER AGGREGATE *", "plpgsql:*",
+            "sql:RenameStmt: ALTER AGGREGATE *",
             "docs:SQL Commands: *FUNCTION", "docs:SQL Commands: *PROCEDURE", "docs:SQL Commands: *ROUTINE", "docs:SQL Commands: *AGGREGATE",
             "docs:SQL Commands: DO"]
-    status: planned
-    roadmap: ddl.create-routine-postgresql
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
     reason: "Syntax planned; the objects are already covered by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl."
+  - match: ["plpgsql:*"]
+    status: planned
+    roadmap: procedural.plpgsql
   - match: ["kw:ALIAS", "kw:ASSERT", "kw:COLUMN_NAME", "kw:CONSTANT", "kw:CONSTRAINT_NAME", "kw:DATATYPE", "kw:DEBUG",
             "kw:DETAIL", "kw:DIAGNOSTICS", "kw:DUMP", "kw:ELSIF", "kw:ERRCODE", "kw:ERROR", "kw:EXCEPTION", "kw:EXIT",
             "kw:FOREACH", "kw:GET", "kw:HINT", "kw:INFO", "kw:LOG", "kw:LOOP", "kw:MESSAGE", "kw:MESSAGE_TEXT",
@@ -311,7 +314,7 @@ rules:
             "kw:ROW_COUNT", "kw:SCHEMA_NAME", "kw:SLICE", "kw:SQLSTATE", "kw:STACKED", "kw:TABLE_NAME",
             "kw:USE_COLUMN", "kw:USE_VARIABLE", "kw:VARIABLE_CONFLICT", "kw:WARNING", "kw:WHILE"]
     status: planned
-    roadmap: ddl.create-routine-postgresql
+    roadmap: procedural.plpgsql
     reason: "Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords."
   - match: ["sql:CallStmt: *", "docs:SQL Commands: CALL"]
     status: covered

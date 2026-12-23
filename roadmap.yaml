@@ -31,11 +31,12 @@ items:
     kind: syntax
     title: CREATE / DROP TRIGGER
     priority: low
-  - id: ddl.create-routine-postgresql
+  - id: procedural.plpgsql
     kind: syntax
-    title: PostgreSQL grammar of syntax ddl.create-routine (CREATE / ALTER / DROP FUNCTION, PROCEDURE, AGGREGATE; the PL/pgSQL body language)
+    title: PL/pgSQL, the language of function / procedure / DO bodies (an embedded language in the AS string)
     priority: medium
     engines: [postgresql]
+    notes: ["ddl.create-routine describes the CREATE / ALTER / DROP statements; this is the body language (DECLARE / BEGIN / EXCEPTION / END, assignments, RAISE, loops, cursors, dynamic EXECUTE), wired up as an embedded language like the full-text query languages."]
   - id: ddl.create-routine-sqlserver
     kind: syntax
     title: SQL Server grammar of syntax ddl.create-routine (CREATE / ALTER / DROP PROCEDURE and FUNCTION, T-SQL control of flow)

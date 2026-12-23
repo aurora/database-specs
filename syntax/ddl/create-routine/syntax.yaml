@@ -37,6 +37,21 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/create-procedure/" }
       - { evidence: tested, url: "https://mariadb.com/kb/en/programmatic-compound-statements/" }
       - { evidence: tested, url: "https://mariadb.com/kb/en/create-package/" }
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "The body is a string in the routine's language (LANGUAGE sql, plpgsql, c with AS 'library', 'symbol', or another installed language: unknown 42704), usually dollar-quoted; SQL and PL/pgSQL bodies are parsed at CREATE (check_function_bodies = on), so a syntax error inside the string is 42601 at CREATE. Since 14 an SQL-standard body - RETURN expression or BEGIN ATOMIC statements; END - is parsed with the statement and its dependencies are tracked; it is for LANGUAGE SQL only (42P13), and AS plus such a body is 42P13 'duplicate function body'."
+      - "Options in any order, each at most once (42601 'conflicting or redundant options'): LANGUAGE (required: 42P13 'no language specified'), IMMUTABLE / STABLE / VOLATILE, [NOT] LEAKPROOF, CALLED ON NULL INPUT / RETURNS NULL ON NULL INPUT / STRICT, [EXTERNAL] SECURITY INVOKER / DEFINER, PARALLEL SAFE / RESTRICTED / UNSAFE, COST, ROWS, SUPPORT (12+), SET parameter, TRANSFORM, WINDOW. A function needs RETURNS unless OUT parameters define the result (42P13); procedures have no RETURNS and only LANGUAGE, TRANSFORM, SECURITY, SET and the body (42P13 'invalid attribute in procedure definition'), OUT parameters since 14 (0A000 before)."
+      - "Parameters: [IN | OUT | INOUT | VARIADIC] [name] type [DEFAULT | = expr]; types may be schema-qualified, arrays, table%TYPE (copied once, with a notice) or SETOF in RETURNS; RETURNS TABLE (col type, ...) declares OUT columns. Routines are overloaded by their input argument types: ALTER / DROP name it with (types), or without when the name is unique (42725 otherwise). CREATE OR REPLACE keeps the identity but cannot change the return type or parameter names (42P13)."
+      - "ALTER FUNCTION / PROCEDURE / ROUTINE change options (not LANGUAGE or the body: CREATE OR REPLACE), RENAME TO, OWNER TO, SET SCHEMA, [NO] DEPENDS ON EXTENSION (NO since 13). CREATE AGGREGATE (OR REPLACE since 12) takes (args) (SFUNC = ..., STYPE = ..., ...) or the old form (BASETYPE = ..., ...); its definition is checked after parsing (42883, 42P13). DO runs an anonymous block, by default in plpgsql (LANGUAGE sql: 0A000)."
+      - "All statements are transactional. The language of the string bodies (PL/pgSQL: DECLARE / BEGIN / EXCEPTION / END, RAISE, := ...) is a later spec (roadmap procedural.plpgsql)."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createfunction.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createprocedure.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createaggregate.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-do.html" }
 
 not_applicable:
   sqlite: "No stored routines; application functions are registered through the C API (sqlite3_create_function)."
@@ -52,7 +67,13 @@ setup:
     - "CREATE TABLE rt_t (a INT)"
     - "CREATE PROCEDURE rt_base() SELECT 1"
     - "CREATE FUNCTION rt_fbase() RETURNS INT DETERMINISTIC RETURN 1"
+  postgresql:
+    - "CREATE TABLE rt_t (a int)"
+    - "CREATE FUNCTION rt_fbase(int) RETURNS int LANGUAGE sql AS 'SELECT $1'"
+    - "CREATE PROCEDURE rt_pbase() LANGUAGE sql AS 'SELECT 1'"
+    - "CREATE AGGREGATE rt_abase(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0')"
 cleanup:
+  postgresql: ["DROP ROUTINE IF EXISTS rt_fbase, rt_f, rt_pbase, rt_p", "DROP FUNCTION IF EXISTS rt_f", "DROP FUNCTION IF EXISTS rt_f", "DROP AGGREGATE IF EXISTS rt_abase(int), rt_a(int), rt_a(ORDER BY int)", "DROP TABLE IF EXISTS rt_t CASCADE"]
   mariadb: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP PACKAGE IF EXISTS rt_pkg"]
   mysql: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP LIBRARY IF EXISTS rt_lib"]
 
@@ -183,3 +204,70 @@ examples:
   - { sql: "DROP FUNCTION IF EXISTS rt_fbase", expect: valid, engines: { mariadb: {} } }
   - { sql: "DROP PROCEDURE nosuch", expect: semantic-error, engines: { mariadb: {} }, notes: ["1305."] }
   - { sql: "DROP PROCEDURE rt_base, rt_p", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int, b int DEFAULT 2) RETURNS int LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS 'SELECT a + b'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE OR REPLACE FUNCTION rt_f(a int, b int = 2) RETURNS int AS $$ SELECT a + b $$ LANGUAGE sql", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(IN x int, OUT y int, INOUT z int) LANGUAGE sql AS 'SELECT x, z'", expect: valid, engines: { postgresql: {} }, notes: ["OUT parameters define the result: no RETURNS needed."] }
+  - { sql: "CREATE FUNCTION rt_f(VARIADIC a int[]) RETURNS int LANGUAGE sql AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TABLE (a int, b text) LANGUAGE sql AS $$ SELECT 1, 'x' $$", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS SETOF rt_t LANGUAGE sql STABLE ROWS 10 COST 5 AS 'SELECT * FROM rt_t'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a rt_t.a%TYPE) RETURNS int LANGUAGE sql AS 'SELECT a'", expect: valid, engines: { postgresql: {} }, notes: ["%TYPE: a notice, the type is resolved once."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS double precision LANGUAGE sql CALLED ON NULL INPUT SECURITY DEFINER SET search_path = public AS 'SELECT 1.0::float8'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql EXTERNAL SECURITY INVOKER NOT LEAKPROOF RETURNS NULL ON NULL INPUT AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE 'sql' WINDOW AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN a; END $$", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1 END'", expect: semantic-error, engines: { postgresql: {} }, notes: ["The PL/pgSQL body is parsed at CREATE: 42601."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql AS 'SELECT FROM WHERE'", expect: semantic-error, engines: { postgresql: {} }, notes: ["SQL bodies are checked at CREATE (check_function_bodies)."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql RETURN 1", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql RETURN 1", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int BEGIN ATOMIC INSERT INTO rt_t VALUES (a); SELECT a; END", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int BEGIN ATOMIC INSERT INTO rt_t VALUES (a); SELECT a; END", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE plpgsql RETURN 1", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42P13: an SQL-standard body only for LANGUAGE SQL."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql AS 'SELECT 1' RETURN 1", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42P13 'duplicate function body'."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql SUPPORT nosuch AS 'SELECT 1'", expect: semantic-error, engines: { postgresql: { since: "12" } }, notes: ["42883: the support function does not exist."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql SUPPORT nosuch AS 'SELECT 1'", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql IMMUTABLE STABLE AS 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'conflicting or redundant options'."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int AS 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P13 'no language specified'."] }
+  - { sql: "CREATE FUNCTION rt_f() LANGUAGE sql AS 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P13 'function result type must be specified'."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE nosuch AS 'x'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "CREATE FUNCTION rt_f(a int, a int) RETURNS int LANGUAGE sql AS 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P13."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE c AS 'nosuchlib', 'f'", expect: semantic-error, engines: { postgresql: {} }, notes: ["C functions: AS 'library', 'symbol' (58P01 here)."] }
+  - { sql: "CREATE FUNCTION select() RETURNS int LANGUAGE sql AS 'SELECT 1'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(a int) LANGUAGE sql AS 'INSERT INTO rt_t VALUES (a)'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(INOUT a int) LANGUAGE plpgsql AS $$ BEGIN a := a + 1; END $$", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := 1; END $$", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE PROCEDURE rt_p(OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := 1; END $$", expect: semantic-error, engines: { postgresql: { until: "14" } }, notes: ["0A000 'procedures cannot have OUT arguments'."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN ATOMIC INSERT INTO rt_t VALUES (1); END", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE PROCEDURE rt_p() LANGUAGE sql SECURITY DEFINER SET work_mem = '64MB' AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() RETURNS int LANGUAGE sql AS 'SELECT 1'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() LANGUAGE sql IMMUTABLE AS 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P13 'invalid attribute in procedure definition'."] }
+  - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE OR REPLACE AGGREGATE rt_abase(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0')", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "CREATE OR REPLACE AGGREGATE rt_abase(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0')", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "CREATE AGGREGATE rt_a(ORDER BY int) (SFUNC = int4pl, STYPE = int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE AGGREGATE rt_a (BASETYPE = int, SFUNC = int4pl, STYPE = int)", expect: valid, engines: { postgresql: {} }, notes: ["The old form."] }
+  - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = nosuch, STYPE = int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "ALTER FUNCTION rt_fbase(int) IMMUTABLE STRICT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase STABLE", expect: valid, engines: { postgresql: {} }, notes: ["Without argument types: the name must be unique."] }
+  - { sql: "ALTER FUNCTION rt_fbase(int) RENAME TO rt_f", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) OWNER TO CURRENT_USER", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) SET SCHEMA public", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) SET search_path = public RESET ALL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) DEPENDS ON EXTENSION plpgsql", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) NO DEPENDS ON EXTENSION plpgsql", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) NO DEPENDS ON EXTENSION plpgsql", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER FUNCTION rt_fbase(int) LANGUAGE sql", expect: invalid, engines: { postgresql: {} }, notes: ["The language and the body are changed with CREATE OR REPLACE."] }
+  - { sql: "ALTER PROCEDURE rt_pbase() SECURITY DEFINER", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROUTINE rt_pbase RENAME TO rt_p", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROUTINE rt_pbase() RESTRICT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER AGGREGATE rt_abase(int) RENAME TO rt_a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER FUNCTION nosuch() STABLE", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "DROP FUNCTION rt_fbase", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP FUNCTION IF EXISTS rt_fbase(int), nosuch() CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP ROUTINE rt_fbase, rt_pbase", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP FUNCTION nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "DROP AGGREGATE rt_abase(int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP AGGREGATE IF EXISTS rt_abase(int), nosuch(*)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DO $$ BEGIN RAISE NOTICE 'x'; END $$", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DO LANGUAGE plpgsql 'BEGIN NULL; END'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DO 'BEGIN NULL; END' LANGUAGE plpgsql", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DO LANGUAGE sql 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: the language does not support inline code."] }

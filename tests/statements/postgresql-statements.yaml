@@ -91,6 +91,9 @@ cases:
   - { sql: "CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP MATERIALIZED VIEW ecs_v] }
   - { sql: "CREATE SCHEMA ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s], effect: "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'ecs_s'" }
   - { sql: "CREATE SCHEMA ecs_s CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s CASCADE], effect: "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'ecs_s'" }
+  - { sql: "ALTER FUNCTION ecs_rf() RENAME TO ecs_rf2", class: ddl.create-routine, rule: create-routine, setup: ["CREATE FUNCTION ecs_rf() RETURNS int LANGUAGE sql AS 'SELECT 1'"], cleanup: ["DROP FUNCTION IF EXISTS ecs_rf", "DROP FUNCTION IF EXISTS ecs_rf2"], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_rf2'" }
+  - { sql: "DROP FUNCTION ecs_rf", class: ddl.create-routine, rule: create-routine, setup: ["CREATE FUNCTION ecs_rf() RETURNS int LANGUAGE sql AS 'SELECT 1'"], cleanup: ["DROP FUNCTION IF EXISTS ecs_rf"], effect_gone: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_rf'" }
+  - { sql: "CREATE AGGREGATE ecs_ra(int) (SFUNC = int4pl, STYPE = int)", class: ddl.create-routine, rule: create-routine, cleanup: ["DROP AGGREGATE IF EXISTS ecs_ra(int)"], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_ra'" }
   - { sql: "CREATE OR REPLACE FUNCTION ecs_f() RETURNS int LANGUAGE sql AS 'SELECT 1'", class: ddl.create-routine, rule: create-routine, cleanup: [DROP FUNCTION ecs_f], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_f'" }
   - { sql: "CREATE ROLE ecs_u", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_u], effect: "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'ecs_u'" }
   - { sql: "CREATE SEQUENCE ecs_q", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_q'" }

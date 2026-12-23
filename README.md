@@ -842,6 +842,7 @@ Options:
 - `--target T` (repeatable): a target id (`mysql-8.0.34`) or an engine (`mysql`). Without it, all targets.
 - `--extended`: include `tier: extended` targets (older versions, range boundaries). A target named
   by id always runs.
+- `--full`: run the whole suite on `role: boundary` targets too (see "Boundary targets and staging").
 - `--only KIND[:ID]` (repeatable, `fnmatch` patterns): run only these checks. `syntax:dml.update`,
   `probe:dml.*`, `test:ddl-roundtrip*`, `keywords`. `capability:` is an alias for `probe:`.
   `query:<id>` and `operation:<id>` select the test cases that use a matching query or operation.
@@ -877,6 +878,40 @@ Results are kept per target in `dist/verification/<target>.json` and merged into
 - Do not run two `test` commands on one checkout at the same time: both write the same files and
   compete for memory. Use `-j` instead.
 
+### Boundary targets and staging
+
+Point releases that pin a version boundary would multiply the run time if each ran the whole suite. So:
+
+- **Full-suite targets**: the GA (first stable) and the newest release of each series, and the `X.Y` latest tags
+  (`mariadb-10.6`, `mysql-8.0`). A series with a single target is always full.
+- **Boundary targets** (`role: boundary`, every other point release, e.g. `mariadb-10.3.17`): `test` runs only
+  the specs that declare a version inside the interval (previous target, next target] of the same engine series,
+  taken from the image tags (`X.Y` = newer than every point release of the series). A spec counts when any of its
+  files has such a `since` / `until` (version ranges, syntax `expect` ranges, `by_version`, setup entries) or EBNF
+  `@since` / `@until`; the files are the spec's own plus, for a test case, the queries / operations it uses,
+  for split / highlight / completion the dialect's `lexical/` and `context/` files, for errors / error-classes /
+  statements the engine's `errors/` or `statements/` file. Prose ("observed 11.4.13") does not count. The whole
+  spec runs (all its examples), never a single example. The generated-list checks (`keywords`, `types`,
+  `functions`, `inventory`, `error-codes`) and `protocol` / `ident` always run. The output names the interval and
+  the number of specs. `--full` runs everything; `--only` narrows the boundary selection further.
+- A boundary run without `--only` replaces the target's file, so it holds only the boundary results.
+  `COVERAGE.md` counts a result as tested when any target of the engine ran it, so the specs a boundary target
+  skips are no gap.
+- `validate` checks that a boundary target has an `X.Y.Z` image tag and a full-suite target in its series.
+
+How deep to bisect depends on the release model:
+
+- **LTS series** (MariaDB 10.6 / 10.11 / 11.4 / 11.8, MySQL 8.0 / 8.4): bisect every known boundary down to the
+  release and keep each boundary as a `role: boundary` target.
+- **Short-lived or end-of-life series** (MariaDB rolling / short-term releases, MySQL innovation releases): GA and
+  last release only. A spec boundary inside such a series stays unpinned; say so in a note (`observed X.Y.a
+  without, X.Y.b with`) instead of adding targets.
+- **No bisection** for engines whose minor releases never change syntax: PostgreSQL minor releases, SQL Server
+  cumulative updates. One target per major version.
+- **Offline first**: grammar boundaries come from the source-tag inventories (`dbspecs inventory --target ...`,
+  `dbspecs inventory-diff <engine> <a> <b>`) before any container starts; bisect with images only for behaviour
+  (wire flags, error texts, defaults) and to confirm the candidate versions the diff names.
+
 ### What to run after a change
 
 Run `uv run dbspecs validate` after every change. Then:
@@ -909,6 +944,7 @@ Run `uv run dbspecs validate` after every change. Then:
 | `tooling/dbspecs/lexer.py` splitter only (`Unit`, `split`, `setting_changes`: below the `splitting` marker) | `test --extended -j 4 --only split --only 'test:*' --only highlight` (the grammar checks call only `Lexer.tokens`, never `split`) |
 | `tooling/dbspecs/ebnf.py` (grammar matcher) | `test --extended -j 4 --only syntax` |
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
+| `role: boundary` in `tests/targets.yaml`, `tooling/dbspecs/boundary.py` | `test --extended -j 4 --target <engine>` (the boundary selections of that engine's targets) |
 | other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4` |
 
 Several `--only` options combine: `--only syntax:dml.update --only probe:dml.returning`.

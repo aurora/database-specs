@@ -1,0 +1,62 @@
+/* MariaDB - CREATE / ALTER / DROP EVENT (10.2 - 13.x): statements the event scheduler runs on a schedule. The clauses
+   have a fixed order. Schedule times and the interval are expressions, checked by the server after parsing; the body
+   after DO is one statement of a stored program (a BEGIN ... END block for several), loose here until syntax
+   ddl.create-routine describes it. Built-ins: identifier, string_literal, token, tokens. */
+
+statement ::= create_event | alter_event | drop_event
+
+/* OR REPLACE and IF NOT EXISTS together: 1221 'Incorrect usage of OR REPLACE and IF NOT EXISTS' */
+create_event ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'EVENT' ( 'IF' 'NOT' 'EXISTS' )? event_name
+                 'ON' 'SCHEDULE' schedule on_completion? status? comment? 'DO' body
+
+/* at least one clause (ALTER EVENT e alone is a syntax error), in this order */
+alter_event ::= 'ALTER' definer? 'EVENT' event_name
+                ( ( 'ON' 'SCHEDULE' schedule on_completion? | on_completion ) rename? status? comment? do?
+                | rename status? comment? do?
+                | status comment? do?
+                | comment do?
+                | do )
+
+/* one name only */
+drop_event ::= 'DROP' 'EVENT' ( 'IF' 'EXISTS' )? event_name
+
+definer ::= 'DEFINER' '=' user
+
+/* 'user'@'host', CURRENT_USER, CURRENT_USER(), CURRENT_ROLE */
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE' ( '(' ')' )?
+
+event_name ::= identifier ( '.' identifier )?
+
+/* AT: once; EVERY: repeatedly from STARTS (default: now) until ENDS (default: forever) */
+schedule ::= 'AT' time_expr | 'EVERY' interval_expr interval_unit ( 'STARTS' time_expr )? ( 'ENDS' time_expr )?
+
+/* the units of INTERVAL; the MICROSECOND units parse but are 1235 'not supported yet' for events */
+interval_unit ::= 'YEAR' | 'QUARTER' | 'MONTH' | 'WEEK' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' | 'MICROSECOND'
+                | 'YEAR_MONTH' | 'DAY_HOUR' | 'DAY_MINUTE' | 'DAY_SECOND' | 'HOUR_MINUTE' | 'HOUR_SECOND' | 'MINUTE_SECOND'
+                | 'DAY_MICROSECOND' | 'HOUR_MICROSECOND' | 'MINUTE_MICROSECOND' | 'SECOND_MICROSECOND'
+                | 'SQL_TSI_YEAR' | 'SQL_TSI_QUARTER' | 'SQL_TSI_MONTH' | 'SQL_TSI_WEEK' | 'SQL_TSI_DAY' | 'SQL_TSI_HOUR'
+                | 'SQL_TSI_MINUTE' | 'SQL_TSI_SECOND'
+
+/* NOT PRESERVE (the default): the event is dropped after its last run */
+on_completion ::= 'ON' 'COMPLETION' 'NOT'? 'PRESERVE'
+
+/* DISABLE ON SLAVE / REPLICA: created on a replica by replication, not run there; DISABLE ON REPLICA since 10.5
+   (DISABLE ON SLAVE stays accepted) */
+status ::= 'ENABLE' | 'DISABLE' ( 'ON' ( 'SLAVE' | /* @since 10.5 */ 'REPLICA' ) )?
+
+comment ::= 'COMMENT' string_literal
+
+rename ::= 'RENAME' 'TO' event_name
+
+do ::= 'DO' body
+
+/* a stored-program statement; semicolons only inside BEGIN ... END */
+body ::= ( tokens | ';' )+
+
+/* expressions, loose: a token run that stops at the next clause keyword */
+time_expr ::= ( ( token - clause_word ) | '(' tokens? ')' )+
+
+/* the interval count must not swallow the unit */
+interval_expr ::= ( ( token - ( clause_word | interval_unit ) ) | '(' tokens? ')' )+
+
+clause_word ::= 'ON' | 'STARTS' | 'ENDS' | 'ENABLE' | 'DISABLE' | 'COMMENT' | 'RENAME' | 'DO'

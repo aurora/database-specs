@@ -282,9 +282,15 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
+  - id: event
+    class: ddl.create-event
+    match: [[CREATE, EVENT], [CREATE, DEFINER, "*", EVENT], [CREATE, OR, REPLACE, EVENT], [CREATE, OR, REPLACE, DEFINER, "*", EVENT], [ALTER, EVENT], [ALTER, DEFINER, "*", EVENT], [DROP, EVENT]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
   - id: create-routine
     class: ddl.create-routine
-    match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER, EVENT]]]
+    match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER]]]
     rows: "no"
     writes: schema
     transaction: implicit-commit

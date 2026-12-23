@@ -207,8 +207,8 @@ rules:
     roadmap: ddl.create-trigger
   - match: ["sql:event_tail: *", "sql:ev_*", "sql:opt_ev_*", "sql:alter_event_stmt: *", "sql:drop_event_stmt: *", "sql:drop: DROP EVENT *",
             "sql:alter: ALTER <definer_opt> EVENT *", "help:Data Definition: *EVENT"]
-    status: planned
-    roadmap: ddl.create-event
+    status: covered
+    specs: ["syntax:ddl.create-event"]
 
   # --- planned: stored programs -----------------------------------------------------------------------
   - match: ["sql:sp_*", "sql:sf_tail: *", "sql:stored_routine_body: *", "sql:lib_chistic: *", "sql:alter_function_stmt: *",

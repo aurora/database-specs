@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.create-event
+title: CREATE / ALTER / DROP EVENT
+description: >
+  Scheduled events of MySQL and MariaDB: a statement (or BEGIN ... END block) that the server's event scheduler runs
+  once at a time (AT) or repeatedly (EVERY interval, optionally between STARTS and ENDS). ALTER EVENT changes the
+  schedule, the completion behaviour, the name, the status, the comment or the body; DROP EVENT removes one event.
+  query introspection.list-events lists the events of a schema, operation introspection.event-ddl returns the CREATE
+  EVENT statement of one.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "Clauses in a fixed order: ON SCHEDULE, ON COMPLETION, (ALTER: RENAME TO), ENABLE / DISABLE, COMMENT, DO. The schedule times, the interval count and STARTS / ENDS are expressions evaluated at creation (subqueries allowed): an invalid time is 1525, ENDS before STARTS 1543, a count that is not positive 1542; the MICROSECOND units are 1235 'not supported yet'. A schedule time in the past without ON COMPLETION PRESERVE creates the event and drops it at once (note 1588)."
+      - "The body after DO is one stored-program statement (BEGIN ... END for several; a client that splits scripts needs a delimiter for those). It is not resolved at creation (missing tables fail when the event runs); CREATE / ALTER EVENT inside it is 1576, statements not allowed in stored programs (LOCK TABLES, ...) 1314."
+      - "Errors: an existing name 1537 (IF NOT EXISTS: note 1537), an unknown event 1539 (DROP IF EXISTS: note 1305), RENAME TO the same name 1551, to an unknown schema 1049. DISABLE ON REPLICA since 8.2, which deprecates DISABLE ON SLAVE (warning 1287); information_schema.EVENTS shows the status REPLICA_SIDE_DISABLED (before 8.2: SLAVESIDE_DISABLED)."
+      - "The event scheduler (event_scheduler) is ON by default since 8.0, OFF before; events of a stopped scheduler do not run. CREATE / ALTER / DROP EVENT commit implicitly and need the EVENT privilege on the schema."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/create-event.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/alter-event.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/drop-event.html" }
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.2"
+    notes:
+      - "Clauses in a fixed order as in MySQL; schedule expressions and their errors (1525, 1542, 1543, 1235 for MICROSECOND units, note 1588 for a time in the past) are the same. CREATE OR REPLACE EVENT replaces an existing event; with IF NOT EXISTS it is 1221."
+      - "The body after DO is one stored-program statement (BEGIN ... END for several), not resolved at creation; CREATE / ALTER EVENT inside it is 1576, LOCK TABLES and other statements not allowed in stored programs 1314."
+      - "Errors: an existing name 1537 (IF NOT EXISTS: note 1537), an unknown event 1539 (DROP IF EXISTS: note 1305), RENAME TO the same name 1551, to an unknown schema 1049. DISABLE ON REPLICA since 10.5, DISABLE ON SLAVE still accepted; information_schema.EVENTS shows SLAVESIDE_DISABLED for both."
+      - "The event scheduler is OFF by default: CREATE / ALTER give warning 1105 'Event scheduler is switched off'. CREATE / ALTER / DROP EVENT commit implicitly and need the EVENT privilege on the schema."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/kb/en/create-event/" }
+      - { evidence: tested, url: "https://mariadb.com/kb/en/alter-event/" }
+      - { evidence: tested, url: "https://mariadb.com/kb/en/drop-event/" }
+
+not_applicable:
+  postgresql: "No built-in scheduler; jobs come from extensions (pg_cron) or outside the server."
+  sqlserver: "Scheduled jobs belong to SQL Server Agent (msdb.dbo.sp_add_job / sp_add_schedule), not to a statement."
+  sqlite: "Embedded library without a scheduler."
+  manticore: "No scheduler."
+  sphinx: "No scheduler."
+
+setup:
+  mysql: ["CREATE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1"]
+  mariadb: ["CREATE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1"]
+cleanup:
+  mysql: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b"]
+  mariadb: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b"]
+
+examples:
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 HOUR DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT IF NOT EXISTS ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Exists already: note 1537."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY STARTS CURRENT_TIMESTAMP ENDS CURRENT_TIMESTAMP + INTERVAL 1 YEAR ON COMPLETION PRESERVE DISABLE COMMENT 'nightly' DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER = CURRENT_USER EVENT ev_a ON SCHEDULE EVERY '1:30' HOUR_MINUTE DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER = CURRENT_USER() EVENT ev_a ON SCHEDULE EVERY 1 MONTH DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER = 'root'@'%' EVENT ev_a ON SCHEDULE EVERY 1 WEEK DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT dbspecs.ev_a ON SCHEDULE EVERY 1 SQL_TSI_YEAR DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY (SELECT 1) DAY ON COMPLETION NOT PRESERVE ENABLE DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE AT '2000-01-01 00:00:00' DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["In the past without PRESERVE: created and dropped at once (note 1588)."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DISABLE ON SLAVE DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 8.2+: deprecated, warning 1287."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DISABLE ON REPLICA DO SELECT 1", expect: valid, engines: { mysql: { since: "8.2" }, mariadb: { since: "10.5" } } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DISABLE ON REPLICA DO SELECT 1", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: { until: "10.5" } } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO BEGIN DECLARE x INT; SET x = 1; END", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO DROP EVENT IF EXISTS ev_b", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO INSERT INTO nosuch VALUES (1)", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["The body is not resolved at creation."] }
+  - { sql: "CREATE OR REPLACE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE OR REPLACE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 2", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE OR REPLACE EVENT IF NOT EXISTS ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 2", expect: semantic-error, engines: { mariadb: {} }, notes: ["1221."] }
+  - { sql: "CREATE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1537 'already exists'."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 MICROSECOND DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1235: MICROSECOND units are not supported for events."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY '1.5' SECOND_MICROSECOND DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 0 DAY DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1542 'INTERVAL is either not positive or too big'."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01' ENDS '2020-01-01' DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1543 'ENDS is either invalid or before STARTS'."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY STARTS 'garbage' DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1525."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO CREATE EVENT ev_b ON SCHEDULE EVERY 1 DAY DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1576: no CREATE / ALTER EVENT inside an event body."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO LOCK TABLES t READ", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1314: statements not allowed in stored programs."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY COMMENT 'a' ENABLE DO SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["Fixed clause order."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY ENABLE ON COMPLETION PRESERVE DO SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 DAY STARTS CURRENT_TIMESTAMP DO SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["STARTS / ENDS only with EVERY."] }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DAY DO SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a DO SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base ON SCHEDULE EVERY 2 DAY", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base ON COMPLETION PRESERVE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base RENAME TO ev_a", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base ENABLE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base DISABLE ON SLAVE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base DISABLE ON REPLICA", expect: valid, engines: { mysql: { since: "8.2" }, mariadb: { since: "10.5" } } }
+  - { sql: "ALTER EVENT ev_base DISABLE ON REPLICA", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: { until: "10.5" } } }
+  - { sql: "ALTER EVENT ev_base COMMENT 'x'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base DO SELECT 3", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER DEFINER = CURRENT_USER EVENT ev_base ENABLE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base ON SCHEDULE EVERY 1 DAY ON COMPLETION PRESERVE RENAME TO ev_a DISABLE COMMENT 'y' DO SELECT 4", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["At least one clause."] }
+  - { sql: "ALTER EVENT ev_base ENABLE ON SCHEDULE EVERY 1 DAY", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT IF EXISTS ev_base ENABLE", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ALTER EVENT nosuch ENABLE", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1539 'Unknown event'."] }
+  - { sql: "ALTER EVENT ev_base RENAME TO ev_base", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1551."] }
+  - { sql: "ALTER EVENT ev_base RENAME TO nosuchdb.ev_base", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049."] }
+  - { sql: "DROP EVENT ev_base", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DROP EVENT IF EXISTS nosuch", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Note 1305."] }
+  - { sql: "DROP EVENT nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1539."] }
+  - { sql: "DROP EVENT ev_base, ev_a", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["One name only."] }

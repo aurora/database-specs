@@ -95,6 +95,11 @@ cases:
   - { sql: "CREATE OR REPLACE ALGORITHM = MERGE SQL SECURITY INVOKER VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
   - { sql: "CREATE DATABASE ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP DATABASE ecs_s] }
   - { sql: "CREATE OR REPLACE DATABASE ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP DATABASE ecs_s] }
+  - { sql: "CREATE EVENT ecs_ev ON SCHEDULE EVERY 1 DAY DO SELECT 1", class: ddl.create-event, rule: event, cleanup: [DROP EVENT IF EXISTS ecs_ev], effect: "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'ecs_ev'" }
+  - { sql: "CREATE DEFINER = CURRENT_USER EVENT ecs_ev ON SCHEDULE EVERY 1 DAY DO SELECT 1", class: ddl.create-event, rule: event, cleanup: [DROP EVENT IF EXISTS ecs_ev] }
+  - { sql: "ALTER EVENT ecs_ev RENAME TO ecs_ev2", class: ddl.create-event, rule: event, setup: ["CREATE EVENT ecs_ev ON SCHEDULE EVERY 1 DAY DO SELECT 1"], cleanup: [DROP EVENT IF EXISTS ecs_ev, DROP EVENT IF EXISTS ecs_ev2], effect: "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'ecs_ev2'" }
+  - { sql: "DROP EVENT ecs_ev", class: ddl.create-event, rule: event, setup: ["CREATE EVENT ecs_ev ON SCHEDULE EVERY 1 DAY DO SELECT 1"], cleanup: [DROP EVENT IF EXISTS ecs_ev], effect_gone: "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'ecs_ev'" }
+  - { sql: "CREATE OR REPLACE EVENT ecs_ev ON SCHEDULE EVERY 1 DAY DO SELECT 1", class: ddl.create-event, rule: event, cleanup: [DROP EVENT IF EXISTS ecs_ev], effect: "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'ecs_ev'" }
   - { sql: "CREATE DEFINER = CURRENT_USER PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
   - { sql: "CREATE DEFINER = CURRENT_USER() PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
   - { sql: "CREATE USER 'ecs_u'@'%'", class: dcl.user, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }

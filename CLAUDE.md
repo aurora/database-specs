@@ -43,6 +43,7 @@ uv run dbspecs validate     # schemas, cross references, offline grammar/example
 uv run dbspecs test         # real servers in containers (docker/podman); ~15 min for all targets
 uv run dbspecs test --target mariadb-10.6 --target postgresql   # subset: target id or engine
 uv run dbspecs test --target manticore --extended  # include tier: extended targets (older versions)
+uv run dbspecs test --target mariadb-10.3.17 --full   # whole suite on a role: boundary target (default: its boundary specs only)
 uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec on every target, in parallel (minutes)
 uv run dbspecs test --extended -j 4 --only query:introspection.list-columns   # the test cases using a query / operation
 uv run dbspecs build        # dist/db-specs.json + dist/syntax/ (railroad diagrams)
@@ -133,6 +134,14 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   versions as permanent extended targets. A test whose query has no variant for a version is
   skipped as a documented gap; to widen a range, run the oldest variant against the older server
   (all tests that exercise it must pass) and record failed attempts in `gaps`.
+- **Point-release targets**: the GA and the newest release of a series (and the `X.Y` latest tags) run the full
+  suite; every other point release is `role: boundary` in `tests/targets.yaml` and runs only the specs with a
+  `since` / `until` between its neighbouring targets of the series, plus the generated lists (`--full` forces
+  everything). How deep to bisect depends on the release model (README, "Boundary targets and staging"): bisect LTS
+  series fully; short-lived / EOL series get GA + last release only, with a note that the boundary inside them is
+  not pinned; no bisection for engines whose minor releases never change syntax (PostgreSQL minors, SQL Server
+  CUs). Find grammar boundaries offline first (`inventory-diff` between source-tag inventories), then start
+  containers only for the candidate versions.
 - **Syntax examples** declare `expect: valid | invalid | semantic-error` per engine/version
   range; `validate` checks them offline for every version series, `test` against servers.
   Version annotations in EBNF (`/* @since X */`) apply to the single next item. Operators of the dialect's lexer

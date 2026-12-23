@@ -93,15 +93,22 @@ def cmd_build(args) -> int:
 MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}
 
 
-def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[list[str], Report]:
+def test_target(specs: Specs, target: dict, only: list[str] | None, full: bool = False) -> tuple[list[str], Report]:
     """Run everything (or the --only selection) against one target; returns its output lines and results.
-    Writes dist/verification/<target>.json: replaced on a full run, merged into on a --only run."""
+    Writes dist/verification/<target>.json: replaced on a full run, merged into on a --only run.
+    A boundary target (role: boundary) runs only its boundary selection unless `full` (README, "Testing")."""
     import time
 
     from .runner import Result, selected
 
     lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
     report, version, started = Report(), "", time.monotonic()
+    user_only = only
+    if target.get("role") == "boundary" and not full:
+        from .boundary import selection
+        patterns, summary = selection(specs, target)
+        lines.append(f"   {summary}")
+        only = (only, patterns) if only else patterns
     try:
         with running(target) as server:
             version = server.version
@@ -129,10 +136,10 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
     lines.append(f"   ({time.monotonic() - started:.0f}s)")
     path = VERIFICATION_DIR / f"{target['id']}.json"
     part = report_json(report)
-    if only and path.is_file():  # keep the stored results outside the selection
+    if user_only and path.is_file():  # keep the stored results outside the selection
         old = json.loads(path.read_text(encoding="utf-8"))
         kept = [r for r in old["results"]
-                if r["kind"] != "target" and not selected(only, r["kind"], r["id"])]
+                if r["kind"] != "target" and not selected(user_only, r["kind"], r["id"])]
         part["results"] = kept + part["results"]
         version = version or old.get("version", "")
     part.update({"target": target["id"], "engine": target["engine"], "version": version})
@@ -193,7 +200,7 @@ def cmd_test(args) -> int:
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
     reports = []
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        futures = [pool.submit(test_target, specs, t, only) for t in targets]
+        futures = [pool.submit(test_target, specs, t, only, args.full) for t in targets]
         for future in as_completed(futures):
             lines, report = future.result()
             print("\n".join(lines), flush=True)
@@ -559,6 +566,9 @@ def main(argv=None) -> int:
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
                         "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
+    p.add_argument("--full", action="store_true",
+                   help="run the whole suite on role: boundary targets too (default: only the specs with a version "
+                        "between their neighbouring targets, plus the generated lists)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
     p = sub.add_parser("keywords", help="generate keywords/<engine>/<version>.yaml from the test targets")

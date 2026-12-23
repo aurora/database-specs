@@ -813,7 +813,7 @@ version-filtered grammars, a full `profile`), as text or `--json`; see `dbspecs 
 
 ## Testing
 
-`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N]`
+`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N] [--resume]`
 
 Each target in `tests/targets.yaml` is a throw-away container (SQLite: a worker in a `python:*-slim`
 image, or the local Python). Against it, `test` runs:
@@ -852,6 +852,19 @@ Options:
 - `-j N`: test N targets at once. Each target is a container; SQL Server needs about 2 GB of memory.
   Under heavy load a slow server start can fail a test (Manticore's Buddy, which runs RENAME, comes up
   after the daemon). Rerun that target alone before you change a spec.
+- `--resume`: continue the last run after it was interrupted (crash, disk full, Ctrl-C). Every run
+  records an id and its selection (`--only`, `--extended`) in `dist/.test-run.json` and stores the id in
+  each target file it writes. With `--resume` (and the same `--only` / `--extended` options; anything
+  else is refused), targets whose file carries that id are skipped and listed; the others run as part
+  of the same run, so `--resume` can be repeated. A finished target counts even when it failed; rerun
+  it with `--target`. Any run without `--resume` starts a new run, also one with only `--target`.
+
+Containers: every container is labelled `dbspecs` (a `test` run adds `dbspecs.run=<run id>`) and is
+removed together with its anonymous volumes (`rm -f -v`; the MySQL / MariaDB images keep their data
+directory in one) when its target is done. Ctrl-C removes the containers of the interrupted run; after a
+hard kill, `--resume` removes them. Only containers of the own run are touched, never those of a
+parallel run in another checkout. Images stay as a cache; volumes left by older versions of the runner:
+`docker volume prune` (removes only anonymous volumes no container uses).
 
 ### Results
 
@@ -860,6 +873,8 @@ Results are kept per target in `dist/verification/<target>.json` and merged into
 
 - A run with `--target` replaces the files of those targets only.
 - A run with `--only` replaces only the selected results in each tested target's file and keeps the rest.
+- Files are written atomically (temp file + rename): a write that fails, e.g. on a full disk, keeps
+  the previous file. A file that is not valid JSON is ignored with a warning when results are merged.
 - Syntax results are keyed by example position. Adding, removing or moving an example shifts the
   keys of all later examples of that syntax spec, on every engine. Then rerun the whole spec on all
   targets (`--extended --only syntax:<id>`), not just some engines.

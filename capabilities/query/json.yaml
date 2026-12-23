@@ -15,7 +15,7 @@ support:
       notes:
         - "JSON type (binary storage; an invalid document is rejected, 3140). JSON_EXTRACT(doc, '$.a.b[1]') returns JSON, JSON_UNQUOTE() the text; path syntax $.key, $[n], $[*], $**. Documented since 5.7.8; the only 5.7 image is 5.7.44."
         - "A JSON null is not SQL NULL: JSON_EXTRACT('{\"a\":null}', '$.a') IS NULL is false (JSON_TYPE 'NULL', unquoted 'null'); a missing path gives SQL NULL."
-        - "JSON_OBJECT / JSON_ARRAY / JSON_ARRAYAGG / JSON_OBJECTAGG build documents (the aggregates observed on 5.7.44). JSON_SCHEMA_VALID since 8.0.17, JSON_VALUE (RETURNING type) since 8.0.21 (observed: neither on 8.0.16, only JSON_SCHEMA_VALID on 8.0.19, both on 8.0.22)."
+        - "JSON_OBJECT / JSON_ARRAY / JSON_ARRAYAGG / JSON_OBJECTAGG build documents (the aggregates observed on 5.7.44). JSON_SCHEMA_VALID since 8.0.17, JSON_VALUE (RETURNING type) since 8.0.21 (observed: neither on 8.0.16, only JSON_SCHEMA_VALID on 8.0.19 / 8.0.20, both since 8.0.21)."
       sources: [{ evidence: tested }, { evidence: docs, url: "https://dev.mysql.com/doc/refman/5.7/en/json.html" }]
   mariadb:
     - until: "10.2.3"

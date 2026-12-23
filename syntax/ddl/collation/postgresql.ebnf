@@ -1,0 +1,38 @@
+/* PostgreSQL - CREATE / ALTER / DROP COLLATION (11 - 18). A collation names a sort order of a provider (libc, icu;
+   builtin since 17); columns, indexes and expressions refer to it with COLLATE. The attribute list is a generic
+   definition: names and values are checked by the server after parsing (unknown name: 42601 'collation attribute ...
+   not recognized'), so new attributes need no new grammar. ALTER DATABASE ... REFRESH COLLATION VERSION (15+) belongs
+   to ddl.create-schema. Built-ins: identifier, unreserved_identifier, text_string, number. */
+
+statement ::= create_collation | alter_collation | drop_collation
+
+/* FROM copies an existing collation (its attributes, not a link to it); the parser turns it into the attribute
+   from = name, which can also be written in the list */
+create_collation ::= 'CREATE' 'COLLATION' ( 'IF' 'NOT' 'EXISTS' )? name
+                     ( '(' attribute ( ',' attribute )* ')' | 'FROM' name )
+
+/* LOCALE or LC_COLLATE + LC_CTYPE, PROVIDER, DETERMINISTIC (12+), RULES (16+, ICU tailoring), VERSION, FROM.
+   DETERMINISTIC without a value means true; the other attributes then fail with 42601 '... requires a parameter' */
+attribute ::= ( identifier | 'FROM' ) ( '=' value )?
+
+/* no N'' / B'' / X'' prefixes (syntax error). A bare or quoted name is a value too: unquoted it is folded to lower
+   case, quoted it keeps its case (locale = "en_US.utf8"). The parser also takes type names and operators here
+   (int[], +), which no collation attribute accepts; they are left out */
+value ::= text_string | ( '+' | '-' )? number | identifier ( '.' identifier )*
+
+/* REFRESH VERSION records the provider's current version after an OS / ICU upgrade (rebuild dependent indexes first) */
+alter_collation ::= 'ALTER' 'COLLATION' name
+                    ( 'REFRESH' 'VERSION'
+                    | 'RENAME' 'TO' unreserved_identifier
+                    | 'OWNER' 'TO' role
+                    | 'SET' 'SCHEMA' unreserved_identifier )
+
+drop_collation ::= 'DROP' 'COLLATION' ( 'IF' 'EXISTS' )? name ( ',' name )* ( 'CASCADE' | 'RESTRICT' )?
+
+/* schema-qualified; quoted names keep case and punctuation ("en-x-icu"). The first part must not be a reserved word.
+   The parser takes any number of parts: four or more fail after parsing (42601 'improper qualified name'), three
+   only with the current database's name (0A000 otherwise) */
+name ::= unreserved_identifier ( '.' identifier )*
+
+/* CURRENT_ROLE since 14 */
+role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

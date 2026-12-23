@@ -14,6 +14,7 @@ grammars:
       - "5.7 parses ASC/DESC but ignores DESC; descending indexes are real since 8.0."
       - "Functional key parts need their own parentheses: ((expr)), not (lower(b))."
       - "Prefix length (col(10)) is required for BLOB/TEXT columns."
+      - "8.0.11 still takes CREATE INDEX without a name (the index is named after its first column; USING works without a name, TYPE does not); 8.0.12 requires the name (observed 8.0.11 / 8.0.12)."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
@@ -226,7 +227,7 @@ examples:
     engines: { postgresql: {} }
   - sql: CREATE INDEX ON t_idx (a)
     expect: invalid
-    engines: { mysql: {}, mariadb: {}, sqlserver: {}, sqlite: {} }
+    engines: { mysql: { since: "8.0.12" }, mariadb: {}, sqlserver: {}, sqlite: {} }
   - sql: CREATE INDEX CONCURRENTLY i_c ON t_idx (a)
     expect: valid
     engines: { postgresql: {} }
@@ -320,3 +321,19 @@ examples:
   - sql: CREATE INDEX i_sum ON t_idx (a + d DESC, b COLLATE NOCASE)
     expect: invalid
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {} }
+  # --- MySQL 8.0.11: the index name is optional (named after its first column) ---------------------
+  - sql: CREATE INDEX ON t_idx (a)
+    expect: invalid
+    engines: { mysql: { until: "8.0" } }
+  - sql: CREATE INDEX ON t_idx (a)
+    expect: valid
+    engines: { mysql: { since: "8.0", until: "8.0.12" } }
+  - sql: CREATE INDEX USING BTREE ON t_idx (a)
+    expect: valid
+    engines: { mysql: { since: "8.0", until: "8.0.12" } }
+  - sql: CREATE INDEX USING BTREE ON t_idx (a)
+    expect: invalid
+    engines: { mysql: { since: "8.0.12" } }
+  - sql: CREATE INDEX TYPE BTREE ON t_idx (a)
+    expect: invalid
+    engines: { mysql: {} }

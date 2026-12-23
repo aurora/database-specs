@@ -3,8 +3,8 @@ id: mysql-literals
 description: Strings with every prefix, numbers of every kind, quoted and unquoted names, keywords.
 engines: [mysql]
 script: |
-  SELECT 'it''s', "dq", N'nat', X'4D', B'101', _utf8mb4'intro', 0x4D, 0b101, 42, 1.5e3, .5 AS `col``x`, t.status, admin, analyse, absent
-  FROM (SELECT 1 AS status, 3 AS admin, 4 AS analyse, 5 AS absent) AS t WHERE t.status IN (1, 2);
+  SELECT 'it''s', "dq", N'nat', X'4D', B'101', _utf8mb4'intro', 0x4D, 0b101, 42, 1.5e3, .5 AS `col``x`, t.status, buckets, analyse, absent
+  FROM (SELECT 1 AS status, 3 AS buckets, 4 AS analyse, 5 AS absent) AS t WHERE t.status IN (1, 2);
 tokens:
   - ["SELECT", keyword.reserved]
   - ["'it''s'", string]
@@ -35,7 +35,7 @@ tokens:
   - [".", punctuation]
   - ["status", identifier]
   - [",", punctuation]
-  - { text: "admin", class: identifier, by_version: [{ since: "8.0", class: keyword.nonreserved }] }
+  - { text: "buckets", class: identifier, by_version: [{ since: "8.0", class: keyword.nonreserved }] }
   - [",", punctuation]
   - { text: "analyse", class: keyword.nonreserved, by_version: [{ since: "8.0", class: identifier }] }
   - [",", punctuation]
@@ -49,7 +49,7 @@ tokens:
   - [",", punctuation]
   - ["3", number]
   - ["AS", keyword.reserved]
-  - ["admin", identifier]
+  - ["buckets", identifier]
   - [",", punctuation]
   - ["4", number]
   - ["AS", keyword.reserved]

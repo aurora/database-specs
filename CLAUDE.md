@@ -45,6 +45,7 @@ uv run dbspecs test --target mariadb-10.6 --target postgresql   # subset: target
 uv run dbspecs test --target manticore --extended  # include tier: extended targets (older versions)
 uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec on every target, in parallel (minutes)
 uv run dbspecs test --extended -j 4 --only query:introspection.list-columns   # the test cases using a query / operation
+uv run dbspecs test --extended -j 4 --resume   # continue an interrupted run (same --only / --extended): skips finished targets
 uv run dbspecs build        # dist/db-specs.json + dist/syntax/ (railroad diagrams)
 uv run dbspecs keywords     # regenerate keywords/<engine>/<version>.yaml from the test targets
 uv run dbspecs types --extended --target mysql   # regenerate type-lists/<engine>/<version>.yaml (after editing types/)

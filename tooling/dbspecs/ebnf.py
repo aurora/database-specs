@@ -46,7 +46,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from functools import lru_cache
 
 from .specs import in_range
 
@@ -358,16 +357,17 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: 
 # --- matching ---------------------------------------------------------------
 
 def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None) -> bool:
-    """reserved: the engine's reserved words; when given, only grammar keywords in it are not names."""
+    """reserved: the engine's reserved words; when given, only grammar keywords in it are not names.
+
+    Every node maps a start position to the set of end positions it can reach. The evaluation runs on an
+    explicit stack (one generator per pending node) instead of Python recursion, so nesting depth is bounded
+    by memory, not by the interpreter's recursion limit. A rule that reaches itself at the same position
+    (left recursion) never terminates and raises GrammarError."""
     all_keywords = grammar.keywords()
     keywords = all_keywords & reserved if reserved is not None else all_keywords
     toks = tuple(tokens)
-
-    @lru_cache(maxsize=None)
-    def rule(name: str, pos: int) -> frozenset:
-        if name in grammar.rules:
-            return node(grammar.rules[name], pos)
-        return builtin(name, pos)
+    memo: dict[tuple[str, int], frozenset] = {}  # (rule, start) -> ends
+    active: set[tuple[str, int]] = set()  # rules being evaluated
 
     def builtin(name, pos) -> frozenset:
         if pos >= len(toks):
@@ -412,7 +412,8 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             return frozenset(ends)
         raise GrammarError(f"unknown rule '{name}'")
 
-    def node(n, pos) -> frozenset:
+    def leaf(n, pos) -> frozenset | None:
+        """The ends of a node that needs no sub-evaluation (terminals, built-in or memoised rules), else None."""
         kind = n[0]
         if kind == "kw":
             ok = pos < len(toks) and toks[pos].kind == "word" and toks[pos].text.upper() == n[1]
@@ -421,32 +422,80 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             ok = pos < len(toks) and toks[pos] == Tok("punct", n[1])
             return frozenset({pos + 1}) if ok else frozenset()
         if kind == "ref":
-            return rule(n[1], pos)
+            name = n[1]
+            if name not in grammar.rules:
+                key = (name, pos)
+                if key not in memo:
+                    memo[key] = builtin(name, pos)
+                return memo[key]
+            return memo.get((name, pos))
+        if kind == "ver":
+            raise GrammarError("unfiltered version annotation; call for_version() first")
+        return None
+
+    def node(n, pos):
+        """Generator: yields (child, start) for every sub-node to evaluate, receives its ends, returns the ends."""
+        kind = n[0]
+        if kind == "ref":
+            key = (n[1], pos)
+            if key in active:
+                raise GrammarError(f"rule '{n[1]}' is left-recursive")
+            active.add(key)
+            ends = yield grammar.rules[n[1]], pos
+            active.discard(key)
+            memo[key] = ends
+            return ends
         if kind == "seq":
             cur = frozenset({pos})
             for child in n[1]:
-                cur = frozenset(e for p in cur for e in node(child, p))
+                nxt = set()
+                for p in cur:
+                    nxt |= yield child, p
+                cur = frozenset(nxt)
                 if not cur:
                     break
             return cur
         if kind == "alt":
-            return frozenset(e for c in n[1] for e in node(c, pos))
+            out = set()
+            for c in n[1]:
+                out |= yield c, pos
+            return frozenset(out)
         if kind == "opt":
-            return frozenset({pos}) | node(n[1], pos)
+            return frozenset({pos}) | (yield n[1], pos)
         if kind in ("star", "plus"):
             seen = set() if kind == "plus" else {pos}
             frontier = {pos}
             while frontier:
-                nxt = {e for p in frontier for e in node(n[1], p)} - seen
+                nxt = set()
+                for p in frontier:
+                    nxt |= yield n[1], p
+                nxt -= seen
                 nxt.discard(pos) if kind == "star" else None
                 seen |= nxt
                 frontier = nxt
             return frozenset(seen)
         if kind == "minus":
-            base = node(n[1], pos)
-            return base - node(n[2], pos) if base else base
-        if kind == "ver":
-            raise GrammarError("unfiltered version annotation; call for_version() first")
+            base = yield n[1], pos
+            return base - (yield n[2], pos) if base else base
         raise GrammarError(f"bad node {n!r}")
 
-    return len(toks) in rule(start, 0)
+    def evaluate(n, pos) -> frozenset:
+        """Runs the node generators on an explicit stack; terminals and known rule results skip the stack."""
+        ends = leaf(n, pos)
+        if ends is not None:
+            return ends
+        stack = [node(n, pos)]
+        value = None
+        while stack:
+            try:
+                child, p = stack[-1].send(value)
+            except StopIteration as done:
+                stack.pop()
+                value = done.value
+                continue
+            value = leaf(child, p)
+            if value is None:
+                stack.append(node(child, p))
+        return value
+
+    return len(toks) in evaluate(("ref", start), 0)

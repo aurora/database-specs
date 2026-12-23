@@ -132,7 +132,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
     """Run everything (or the --only selection) against one target; returns its output lines and results.
     Writes dist/verification/<target>.json (with the run id, for --resume): replaced on a full run, merged into on
     a --only run. A boundary target (role: boundary) runs only its boundary selection unless `full` (README,
-    "Boundary targets and staging")."""
+    "Testing")."""
     import time
 
     from .runner import Result, selected
@@ -648,11 +648,11 @@ def main(argv=None) -> int:
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
                         "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
+    p.add_argument("--resume", action="store_true",
+                   help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")
     p.add_argument("--full", action="store_true",
                    help="run the whole suite on role: boundary targets too (default: only the specs with a version "
                         "between their neighbouring targets, plus the generated lists)")
-    p.add_argument("--resume", action="store_true",
-                   help="continue the last (interrupted) run with the same --only / --extended: skip targets it finished")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
     p = sub.add_parser("keywords", help="generate keywords/<engine>/<version>.yaml from the test targets")

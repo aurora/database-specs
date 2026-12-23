@@ -539,6 +539,10 @@ def validate(specs: Specs) -> list[str]:
     # regexes: the portable subset every consumer can compile alike
     errors += check_patterns(specs)
 
+    # test targets: role: boundary needs a point-release tag and a full-suite target in its series
+    from .boundary import check_targets
+    errors += check_targets(load_yaml(specs.root / "tests" / "targets.yaml")["targets"])
+
     return errors
 
 

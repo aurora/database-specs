@@ -1,0 +1,30 @@
+/* PostgreSQL - tsquery input syntax (11 - 18): the text of to_tsquery([config,] text), of a tsquery literal
+   (tsquery '...', '...'::tsquery, CAST('...' AS tsquery)). A text that does not fit is 42601 'syntax error in tsquery'
+   (or 'no operand in tsquery'). Lexical spec fulltext-tsquery. Built-ins: word (an unquoted operand with its weight
+   suffix, see word_pattern), integer, number (here: the distance token <N>), string_literal (a 'quoted' operand).
+   Known differences to the server, which the token stream cannot express: after a quoted operand the suffix must
+   follow directly and contain only A - D and * ('a' :A and 'a':x are errors there), and an empty quoted operand ''
+   is an error there. */
+
+/* empty or blank: an empty query (a notice) */
+query ::= or_expr?
+
+/* precedence, loosest first: | (OR), & (AND), <-> / <N> (followed by), ! (NOT) */
+or_expr ::= and_expr ( '|' and_expr )*
+
+and_expr ::= phrase_expr ( '&' phrase_expr )*
+
+/* <-> = <1>: the right operand directly after the left one; <N>: N positions later (0 - 16384, larger: 22023) */
+phrase_expr ::= not_expr ( ( '<->' | distance ) not_expr )*
+
+/* <N> (one token) */
+distance ::= number - integer
+
+/* at most 32 ! in a row (more: XX000 'tsquery stack too small' until 16, 54000 'tsquery is too complex' since) */
+not_expr ::= '!'* primary
+
+primary ::= operand | '(' or_expr ')'
+
+/* the suffix: ':' followed by any of A B C D (ignoring case: match only these weights of a tsvector) and * (prefix
+   match), in any order and repeated; ':' alone is allowed */
+operand ::= word | integer | string_literal ( ':' word? )?

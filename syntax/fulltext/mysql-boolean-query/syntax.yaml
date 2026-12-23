@@ -48,7 +48,7 @@ grammars:
       - { evidence: docs, url: "https://mroonga.org/docs/reference/full_text_search/boolean_mode.html" }
 
 not_applicable:
-  postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery); no AGAINST."
+  postgresql: "Own full-text query language (fulltext.postgresql-tsquery: to_tsquery, tsquery literals); no AGAINST."
   sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language); no AGAINST."
   sqlite: "FTS5 has its own query language inside MATCH (fulltext.sqlite-fts5-query); no AGAINST."
   manticore: "Own full-text query language inside MATCH() (fulltext.manticore-query)."

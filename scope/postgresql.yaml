@@ -70,7 +70,7 @@ rules:
     specs: ["operation:introspection.trigger-ddl"]
   - match: ["func:TO_TSVECTOR", "func:*TO_TSQUERY", "func:TS_RANK*", "op:@@"]
     status: covered
-    specs: ["capability:query.fulltext-search"]
+    specs: ["capability:query.fulltext-search", "syntax:fulltext.postgresql-tsquery"]
   - match: ["func:NEXTVAL", "func:CURRVAL", "func:SETVAL", "func:LASTVAL"]
     status: covered
     specs: ["capability:schema.sequences"]

@@ -64,11 +64,6 @@ items:
     title: CREATE VIRTUAL TABLE with the module arguments of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands
     priority: low
     engines: [sqlite]
-  - id: fulltext.postgresql-tsquery
-    kind: syntax
-    title: tsquery / websearch_to_tsquery input syntax
-    priority: low
-    engines: [postgresql]
 
   # --- editor support for clients (libdbspec roadmap steps 1, 2, 2a, 3, 4) ---------------
   # Requested by libdbspec for QueryMole's SQL editor (splitting, highlighting, completion,

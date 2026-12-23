@@ -6,6 +6,8 @@ prefix: { parenthesis: true, with: true, after_with: [SELECT, INSERT, UPDATE, DE
 notes:
   - "DDL is transactional: ROLLBACK undoes CREATE / ALTER / DROP, TRUNCATE, GRANT. A few statements refuse to run inside a transaction block (25001) - those are not-allowed."
   - "A WITH clause may hold data-modifying statements (WITH d AS (DELETE ... RETURNING *) SELECT ...): the class is the main statement's, which then writes although its rule says no."
+syntax_parts:
+  - { id: fulltext.postgresql-tsquery, reason: "The input syntax of to_tsquery() and tsquery literals (inside an expression)." }
 not_statements:
   - { word: RETURN, reason: "RETURN belongs to the body of a SQL-standard function (BEGIN ATOMIC ... END)." }
 rules:

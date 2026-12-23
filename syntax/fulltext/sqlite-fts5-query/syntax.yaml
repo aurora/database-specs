@@ -36,7 +36,7 @@ grammars:
 not_applicable:
   mysql: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
   mariadb: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
-  postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery)."
+  postgresql: "Own full-text query language (fulltext.postgresql-tsquery: to_tsquery, tsquery literals)."
   sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language)."
   manticore: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
   sphinx: "Own full-text query language inside MATCH() (fulltext.manticore-query)."

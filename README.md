@@ -5,6 +5,13 @@ database client needs to support an engine fully: lexical rules (highlighting, s
 splitting, quoting), wire-protocol type codes, introspection queries, capabilities with
 version ranges, and SQL templates for client operations.
 
+Also covered: curated statement syntax (EBNF with examples), keyword, data type, function and
+error-code lists per server version, completion and context rules, server-error locations and
+classes, and statement classification.
+
+Engines so far: MySQL, MariaDB, PostgreSQL, Microsoft SQL Server, SQLite, Manticore Search and
+Sphinx Search.
+
 The repository is implementation-agnostic: no knowledge of any particular client, language
 or driver. Consumers read the bundled JSON (`dist/db-specs.json`).
 
@@ -19,19 +26,48 @@ or driver. Consumers read the bundled JSON (`dist/db-specs.json`).
 | `operations/<area>/` | SQL a client generates itself (alter column, browse table, validate syntax) as templates per engine/version. |
 | `queries/<area>/<name>/` | Query contract (`query.yaml`: parameters + normalized result columns) and one `.sql` file per engine/version variant. |
 | `syntax/<area>/<statement>/` | Curated EBNF per engine (`<engine>.ebnf`) plus `syntax.yaml` with examples; rendered as railroad diagrams. |
+| `context/` | Context rules per dialect that refine token classes and drive completion (README, "Highlighting", "Completion"). |
 | `keywords/<engine>/` | Generated keyword lists per exact server / library version (`dbspecs keywords`): reserved = fails as an unquoted column name, probed on the real server. |
+| `types/`, `type-lists/<engine>/` | Curated data types per engine, and the generated spellings each server version accepts (README, "Data types"). |
+| `functions/`, `function-lists/<engine>/` | Curated additions per engine, and the generated built-in functions per server version (README, "Functions"). |
+| `inventory/<engine>/` | Generated: everything an engine version has (keywords, grammar forms from its parser sources, built-in functions, the manual's reference index), the base for completeness (see "Inventory and scope"). |
+| `scope/` | Per engine: the classification of every inventory item (covered by a spec, planned, open, out of scope). |
 | `errors/` | Per engine: rules that turn a server error into a range of the statement, and rules that give it a class (README, "Server errors"). |
 | `statements/` | Per engine: rules that classify a statement from its first words, with its facts (README, "Statement classification"). |
 | `error-lists/<engine>/` | Generated error codes per version with their symbolic names (`dbspecs error-codes`: the engine's sources at the build commit, SQL Server's sys.messages; never edited). |
 | `tests/` | `targets.yaml` (container images; SQLite runs a small worker in `python:*-slim` images or locally) and `cases/` (integration tests); corpora `split/`, `highlight/`, `completion/`, `errors/`, `error-classes/`, `statements/`. |
 | `schemas/` | JSON Schemas for every file kind. |
 | `tooling/` | Python tooling (`dbspecs` CLI). |
+| `roadmap.yaml` | Planned specs that do not exist yet. |
+| `docs/` | Design notes (`design/`), handover notes (`handover/`) and the [tutorial for the Claude Code skills](docs/skills.md). |
+| `.claude/skills/` | Claude Code skills for new versions, new engines, closing gaps and audits ([tutorial](docs/skills.md)). |
 
 ## Status
 
 [COVERAGE.md](COVERAGE.md) shows per spec item and engine what is tested against real servers,
 partly covered, only documented, not applicable or missing, followed by the planned items from
 [roadmap.yaml](roadmap.yaml). It is generated (`uv run dbspecs coverage`, and after every test run).
+
+### Inventory and scope
+
+Completeness is measured against what an engine actually has, not against memory.
+`dbspecs inventory` writes `inventory/<engine>/<version>.yaml` from the engine's own sources at the
+release tag and from the running server: keywords and grammar forms of its parser, the built-in
+function table, and the manual's reference index as `help:` / `docs:` items. Which sources each engine
+uses is in the file's `sources` header. Items with a `group` (function, hint, plpgsql) are not SQL keywords
+and stay out of the keyword lists.
+
+`scope/<engine>.yaml` classifies every item with rules (first match wins): `covered` (with the specs that
+describe it), `planned` (with a `roadmap.yaml` item), `open` (with what is unknown) or `out-of-scope`
+(with a reason). `validate` fails on unclassified items and on rules that match nothing. COVERAGE.md
+lists the open and planned items per version. `dbspecs inventory-diff <engine> <old> <new>` shows the
+items added and removed between two versions, which gives the grammar boundaries of a new release.
+
+### Claude Code skills
+
+`.claude/skills/` holds skills that automate the recurring work: `/new-version` (a new release of a known
+engine), `/new-engine`, `/next-gap` (one gap at a time, also in a loop) and `/audit-inventory` (an
+independent completeness review). See the [tutorial](docs/skills.md).
 
 ## Conventions
 
@@ -804,6 +840,9 @@ uv run dbspecs coverage            # -> COVERAGE.md, dist/coverage.html
 uv run dbspecs test                # all targets in tests/targets.yaml
 uv run dbspecs test --target mysql-8.4 --target postgresql
 uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec, all targets, 4 at a time
+uv run dbspecs keywords --target mysql-8.4    # regenerate generated lists: keywords, types, functions, error-codes
+uv run dbspecs inventory --target postgresql --extended        # inventory/<engine>/<version>.yaml
+uv run dbspecs inventory-diff mariadb 11.4.13 11.8.9           # grammar items added / removed
 ```
 
 `show` resolves specs for one engine/version (capabilities, query variants, templates,

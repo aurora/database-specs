@@ -1,14 +1,17 @@
-/* SQLite - FTS5 query language (3.9 -; checked 3.27 - 3.53, where fts5parse.y and the tokenizer are identical):
+/* SQLite - FTS5 query language (observed 3.27 - 3.53; fts5parse.y and the tokenizer are identical since 3.22 -
+   '-' column filters since 3.15, col:(...) since 3.19, '^' since 3.22):
    the string matched against an FTS5 table (t MATCH '...', t = '...', or the table function t('...')). A query that
    does not fit is an error at query time ('fts5: syntax error near ...'). AND / OR / NOT and NEAR are operators only in
    upper case (lower case they are terms); the grammar matches them case-insensitively, so it reads 'and' alone as an
    operator (the server: a term) and accepts 'near(a b)' (the server: an error). Built-ins: word (a bareword), integer,
    string_literal (a "string"). */
 
-/* '*' followed by a word is a special query of the module (*reads, *id); others are an error */
-query ::= expr | '*' word
+/* '*' as the first character: a special query of the module (*reads, *id, any case); the rest after the next space is
+   ignored, other words are an error */
+query ::= expr | '*' word tokens?
 
-/* NOT binds tighter than AND, AND tighter than OR; NOT is binary only (a NOT b) */
+/* tightest first: implicit AND (phrases side by side, in operand), NOT, AND, OR; NOT is binary only (a NOT b);
+   'a NOT b c' is 'a NOT (b c)' */
 expr ::= operand ( ( 'AND' | 'OR' | 'NOT' ) operand )*
 
 /* phrases side by side are an implicit AND; a parenthesised group needs an operator before and after it */

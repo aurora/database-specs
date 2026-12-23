@@ -3,12 +3,14 @@ id: fulltext-fts5
 description: >
   Tokens of the SQLite FTS5 query language (the right operand of MATCH on an FTS5 table, or the argument of the table
   function), used to tokenize syntax fulltext.sqlite-fts5-query. Not an engine's SQL lexical spec. A bareword is a run
-  of ASCII letters, digits, '_', the byte 0x1A and any non-ASCII character; the single characters ( ) { } : , + * - ^
-  are operators; anything else (. ' ! ; ...) is a syntax error outside a "string". Only space, tab, line feed and
-  carriage return separate tokens on the server (this lexer also skips form feed, vertical tab and Unicode spaces,
-  which the server rejects or reads as part of a bareword). To search user input literally, a client puts each word in
-  double quotes and doubles the double quotes inside. The query is itself an SQL string literal, so single quotes are
-  doubled once more there.
+  of ASCII letters, digits, '_', the byte 0x1A and any non-ASCII character (word_pattern of the syntax spec); the
+  single characters ( ) { } : , + * - ^ are operators; anything else (. ' ! ; ...) is a syntax error outside a
+  "string". AND / OR / NOT / NEAR are operator words in upper case only; this lexer has no keyword list, so a
+  highlighter shows them like terms. Only space, tab, line feed and carriage return separate tokens on the server
+  (this lexer also skips form feed, vertical tab and a Unicode space where a token would start, which the server
+  rejects or reads as part of a bareword). To search user input literally, a client puts each word in double quotes
+  and doubles the double quotes inside (on detail=column / none tables also split it at the tokenizer's separators,
+  see the syntax notes). The query is itself an SQL string literal, so single quotes are doubled once more there.
 
 identifiers:
   quotes: []

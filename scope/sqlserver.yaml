@@ -274,9 +274,8 @@ rules:
             "docs:language-elements: RETURN", "docs:language-elements: SELECT LOCAL VARIABLE", "docs:language-elements: SET LOCAL VARIABLE",
             "docs:language-elements: THROW", "docs:language-elements: TRY CATCH", "docs:language-elements: VARIABLES",
             "docs:language-elements: WAITFOR", "docs:language-elements: WHILE"]
-    status: planned
-    roadmap: ddl.create-routine-sqlserver
-    reason: "T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects."
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["docs:statements: *TYPE"]
     status: planned
     roadmap: ddl.create-type

@@ -1,0 +1,127 @@
+/* SQL Server - CREATE / ALTER / CREATE OR ALTER / DROP PROCEDURE and FUNCTION, CREATE / DROP AGGREGATE (CLR), EXECUTE
+   AS / REVERT (2017 - 2025) with the T-SQL statements of their bodies: BEGIN ... END, IF ... ELSE, WHILE with BREAK /
+   CONTINUE, TRY ... CATCH, labels and GOTO, RETURN, DECLARE, THROW, RAISERROR, PRINT, WAITFOR. The control-of-flow
+   statements also run directly in a batch. A CREATE / ALTER of a routine must be the first statement of its batch and
+   its body extends to the end of the batch (GO). Statements end with an optional ';'. Plain statements and expressions
+   are loose token runs. Version annotations apply to the next item. Built-ins: identifier, unreserved_identifier,
+   string_literal, number, integer, token, tokens. */
+
+statement ::= create_procedure | create_function | drop_routine | create_aggregate | drop_aggregate
+            | execute_as | revert | control_statement
+
+/* the control-of-flow statements a batch may also start with */
+control_statement ::= block | try_catch | if_statement | while_statement | return_statement | label ':' | 'GOTO' label
+                    | throw_statement | raiserror | print | waitfor | declare
+
+/* numbered procedures (name;2) are not described: ';' ends the statement for the tokenizer */
+create_procedure ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) ( 'PROCEDURE' | 'PROC' ) routine_name
+                     ( '(' ( proc_param ( ',' proc_param )* )? ')' | proc_param ( ',' proc_param )* )?
+                     ( 'WITH' proc_option ( ',' proc_option )* )? ( 'FOR' 'REPLICATION' )?
+                     'AS' ( body | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier )
+
+/* @name type [VARYING] [= default] [OUT | OUTPUT] [READONLY] */
+proc_param ::= '@' identifier ( 'AS' )? type 'VARYING'? ( '=' default_value )? ( 'OUT' | 'OUTPUT' )? 'READONLY'?
+
+default_value ::= '-'? number | string_literal | 'NULL' | identifier
+
+proc_option ::= 'ENCRYPTION' | 'RECOMPILE' | 'NATIVE_COMPILATION' | 'SCHEMABINDING' | execute_as_clause
+
+/* scalar (RETURNS type), inline table-valued (RETURNS TABLE AS RETURN query) or multi-statement table-valued
+   (RETURNS @t TABLE (...) AS BEGIN ... RETURN END) */
+create_function ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) 'FUNCTION' routine_name
+                    '(' ( func_param ( ',' func_param )* )? ')'
+                    ( 'RETURNS' type function_options? 'AS'? ( function_block | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier )
+                    | 'RETURNS' 'TABLE' function_options? 'AS'? 'RETURN' ( '(' query ')' | query )
+                    | 'RETURNS' '@' identifier 'TABLE' '(' tokens ')' function_options? 'AS'? function_block )
+
+func_param ::= '@' identifier ( 'AS' )? type ( '=' default_value )? 'READONLY'?
+
+function_options ::= 'WITH' function_option ( ',' function_option )*
+
+/* INLINE = ON | OFF (scalar UDF inlining) since 2019 */
+function_option ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'NATIVE_COMPILATION' | 'RETURNS' 'NULL' 'ON' 'NULL' 'INPUT'
+                  | 'CALLED' 'ON' 'NULL' 'INPUT' | execute_as_clause
+                  | /* @since 15 */ ( 'INLINE' '=' ( 'ON' | 'OFF' ) )
+
+function_block ::= 'BEGIN' ( 'ATOMIC' 'WITH' '(' tokens ')' )? statements 'END' ';'?
+
+execute_as_clause ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | 'OWNER' | string_literal )
+
+/* several names in one statement */
+drop_routine ::= 'DROP' ( 'PROCEDURE' | 'PROC' | 'FUNCTION' ) ( 'IF' 'EXISTS' )? routine_name ( ',' routine_name )*
+
+/* CLR user-defined aggregates only */
+create_aggregate ::= 'CREATE' 'AGGREGATE' routine_name '(' func_param ( ',' func_param )* ')' 'RETURNS' type
+                     'EXTERNAL' 'NAME' identifier ( '.' identifier )?
+
+drop_aggregate ::= 'DROP' 'AGGREGATE' ( 'IF' 'EXISTS' )? routine_name
+
+/* switches the security context of the session (or module) until REVERT */
+execute_as ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | ( 'LOGIN' | 'USER' ) '=' string_literal
+               ( 'WITH' ( 'NO' 'REVERT' | 'COOKIE' 'INTO' '@' identifier ) )? )
+
+revert ::= 'REVERT' ( 'WITH' 'COOKIE' '=' '@' identifier )?
+
+routine_name ::= unreserved_identifier ( '.' identifier )?
+
+/* a type with length / precision, schema-qualified (loose) */
+type ::= identifier ( '.' identifier )? ( '(' tokens ')' )?
+
+/* --- T-SQL statements of a body -------------------------------------------------------------------------------- */
+
+body ::= statements
+
+statements ::= ( tsql_statement ';'? )*
+
+tsql_statement ::= block | try_catch | if_statement | while_statement | 'BREAK' | 'CONTINUE' | return_statement
+                 | label ':' | 'GOTO' label | throw_statement | raiserror | print | waitfor | declare
+                 | simple_statement
+
+block ::= 'BEGIN' statements 'END'
+
+try_catch ::= 'BEGIN' 'TRY' statements 'END' 'TRY' 'BEGIN' 'CATCH' statements 'END' 'CATCH'
+
+/* ELSE belongs to the nearest IF; each branch is one statement (a block for several) */
+if_statement ::= 'IF' condition tsql_statement ';'? ( 'ELSE' tsql_statement )?
+
+while_statement ::= 'WHILE' condition tsql_statement
+
+/* procedures return an integer status; functions their value */
+return_statement ::= 'RETURN' expression?
+
+label ::= unreserved_identifier
+
+/* THROW without arguments re-throws inside CATCH; with arguments: number (50000+), message, state */
+throw_statement ::= 'THROW' ( value ',' value ',' value )?
+
+raiserror ::= 'RAISERROR' '(' tokens ')' ( 'WITH' identifier ( ',' identifier )* )?
+
+print ::= 'PRINT' expression
+
+waitfor ::= 'WAITFOR' ( 'DELAY' | 'TIME' ) value
+
+/* variables (a TABLE variable with its columns), cursors */
+declare ::= 'DECLARE' '@' identifier 'AS'? ( 'TABLE' '(' tokens ')' | type ( '=' expression )? )
+            ( ',' '@' identifier 'AS'? type ( '=' expression )? )*
+          | 'DECLARE' identifier 'CURSOR' ( token | '(' tokens? ')' | ',' )*
+
+value ::= '-'? number | string_literal | '@' identifier | identifier
+
+/* any other statement (SET, SELECT, INSERT, EXEC, BEGIN TRAN, ...), up to the next statement word or ';' (loose) */
+simple_statement ::= ( token - statement_word ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+                   | 'BEGIN' ( 'TRAN' | 'TRANSACTION' | 'DISTRIBUTED' ) ( token - inner_stop )*
+
+statement_word ::= 'BEGIN' | 'END' | 'IF' | 'ELSE' | 'WHILE' | 'BREAK' | 'CONTINUE' | 'RETURN' | 'GOTO' | 'THROW'
+                 | 'RAISERROR' | 'PRINT' | 'WAITFOR' | 'DECLARE' | 'TRY' | 'CATCH'
+
+inner_stop ::= 'BEGIN' | 'END' | 'ELSE' | 'WHILE' | 'BREAK' | 'CONTINUE' | 'RETURN' | 'GOTO' | 'THROW' | 'RAISERROR'
+             | 'PRINT' | 'WAITFOR' | 'DECLARE' | 'CASE'
+
+query ::= ( 'SELECT' | 'WITH' ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+
+/* a condition up to the statement it guards (loose) */
+condition ::= ( ( token - statement_word ) | '(' tokens? ')' | case_expression )+
+
+case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
+
+expression ::= ( ( token - inner_stop ) | '(' tokens? ')' | case_expression )+

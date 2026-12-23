@@ -79,6 +79,8 @@ cases:
   - { sql: "CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v], effect: "SELECT COUNT(*) FROM sys.views WHERE name = 'ecs_v'" }
   - { sql: "CREATE OR ALTER VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v] }
   - { sql: "CREATE SCHEMA ecs_s", class: ddl.create-schema, rule: create-schema, cleanup: [DROP SCHEMA ecs_s], effect: "SELECT COUNT(*) FROM sys.schemas WHERE name = 'ecs_s'" }
+  - { sql: "DROP PROCEDURE ecs_rp", class: ddl.create-routine, rule: create-routine, setup: ["CREATE PROCEDURE ecs_rp AS SELECT 1"], cleanup: ["DROP PROCEDURE IF EXISTS ecs_rp"], effect_gone: "SELECT COUNT(*) FROM sys.procedures WHERE name = 'ecs_rp'" }
+  - { sql: "DROP FUNCTION IF EXISTS ecs_nosuch", class: ddl.create-routine, rule: create-routine }
   - { sql: "CREATE PROCEDURE ecs_q AS SELECT 1 AS a", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q], effect: "SELECT COUNT(*) FROM sys.procedures WHERE name = 'ecs_q'" }
   - { sql: "CREATE ROLE ecs_r", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_r], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_r'" }
   - { sql: "CREATE SEQUENCE ecs_q2", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q2] }

@@ -52,6 +52,21 @@ grammars:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createprocedure.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createaggregate.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-do.html" }
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "CREATE / ALTER / CREATE OR ALTER PROCEDURE and FUNCTION must be the first statement of a batch, and the body takes the rest of the batch up to GO (statements/sqlserver.yaml, rule create-routine): a client sends each as a batch of its own. Statements inside end with an optional ';'."
+      - "Procedures: parameters @name type [VARYING] [= default] [OUT | OUTPUT] [READONLY (table-valued parameters only: 346)], with or without parentheses; WITH ENCRYPTION, RECOMPILE, EXECUTE AS CALLER | SELF | OWNER | 'user', NATIVE_COMPILATION, SCHEMABINDING; FOR REPLICATION; the body or EXTERNAL NAME assembly.class.method (CLR: 6528 without the assembly)."
+      - "Functions: scalar (RETURNS type AS BEGIN ... RETURN value END; AS RETURN value alone is a syntax error), inline table-valued (RETURNS TABLE AS RETURN query) and multi-statement table-valued (RETURNS @t TABLE (...) AS BEGIN ... RETURN END). WITH SCHEMABINDING, ENCRYPTION, RETURNS NULL ON NULL INPUT / CALLED ON NULL INPUT, EXECUTE AS, INLINE = ON | OFF (since 2019). A function may not return result sets (444) or have side effects (INSERT on tables, PRINT: 443)."
+      - "Deferred name resolution: a missing table is resolved when the routine runs, but columns of an existing table are checked at CREATE (207) and variables must be declared (137). An existing name is 2714 (CREATE OR ALTER replaces it); ALTER of a missing routine 208, DROP 3701 (IF EXISTS: no error). DROP takes several names. CREATE AGGREGATE exists only for CLR aggregates (EXTERNAL NAME)."
+      - "Control of flow (also directly in a batch): BEGIN ... END, IF ... [ELSE] (each branch one statement or a block), WHILE with BREAK / CONTINUE, BEGIN TRY ... END TRY BEGIN CATCH ... END CATCH, THROW (without arguments: re-throw in CATCH), RAISERROR, labels and GOTO, RETURN [status], WAITFOR DELAY / TIME, PRINT, DECLARE @var (TABLE variables, cursors). EXECUTE AS LOGIN / USER switches the security context until REVERT (WITH COOKIE / NO REVERT)."
+      - "Numbered procedures (name;2) are not described: the tokenizer ends the statement at ';' (2730 needs group 1 first). Natively compiled routines (NATIVE_COMPILATION, BEGIN ATOMIC WITH (...)) need memory-optimized tables and are not tested."
+    sources:
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-procedure-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/control-of-flow" }
 
 not_applicable:
   sqlite: "No stored routines; application functions are registered through the C API (sqlite3_create_function)."
@@ -72,7 +87,12 @@ setup:
     - "CREATE FUNCTION rt_fbase(int) RETURNS int LANGUAGE sql AS 'SELECT $1'"
     - "CREATE PROCEDURE rt_pbase() LANGUAGE sql AS 'SELECT 1'"
     - "CREATE AGGREGATE rt_abase(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0')"
+  sqlserver:
+    - "CREATE TABLE rt_t (a int)"
+    - "CREATE PROCEDURE rt_base AS SELECT 1"
+    - "CREATE FUNCTION rt_fbase (@a int) RETURNS int AS BEGIN RETURN @a; END"
 cleanup:
+  sqlserver: ["REVERT", "DROP PROCEDURE IF EXISTS rt_base, rt_p", "DROP PROCEDURE IF EXISTS dbo.rt_p", "DROP FUNCTION IF EXISTS rt_fbase, rt_f", "DROP AGGREGATE IF EXISTS rt_a", "DROP TABLE IF EXISTS rt_t"]
   postgresql: ["DROP ROUTINE IF EXISTS rt_fbase, rt_f, rt_pbase, rt_p", "DROP FUNCTION IF EXISTS rt_f", "DROP FUNCTION IF EXISTS rt_f", "DROP AGGREGATE IF EXISTS rt_abase(int), rt_a(int), rt_a(ORDER BY int)", "DROP TABLE IF EXISTS rt_t CASCADE"]
   mariadb: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP PACKAGE IF EXISTS rt_pkg"]
   mysql: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP LIBRARY IF EXISTS rt_lib"]
@@ -271,3 +291,49 @@ examples:
   - { sql: "DO LANGUAGE plpgsql 'BEGIN NULL; END'", expect: valid, engines: { postgresql: {} } }
   - { sql: "DO 'BEGIN NULL; END' LANGUAGE plpgsql", expect: valid, engines: { postgresql: {} } }
   - { sql: "DO LANGUAGE sql 'SELECT 1'", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: the language does not support inline code."] }
+  - { sql: "CREATE PROCEDURE rt_p AS SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE OR ALTER PROCEDURE rt_p @a int = 1, @b varchar(10) OUTPUT, @c int OUT AS BEGIN SET @b = 'x'; SELECT @a; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROC rt_p (@a int) WITH RECOMPILE, EXECUTE AS CALLER AS SET NOCOUNT ON; SELECT @a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE dbo.rt_p WITH ENCRYPTION AS RETURN 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p WITH EXECUTE AS 'dbo' AS SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p FOR REPLICATION AS SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN DECLARE @i int = 0; WHILE @i < 3 BEGIN SET @i += 1; IF @i = 2 CONTINUE; IF @i = 3 BREAK; END; IF @i > 1 PRINT 'big' ELSE PRINT 'small'; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN TRY SELECT 1/0; END TRY BEGIN CATCH SELECT ERROR_MESSAGE(); THROW; END CATCH", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN RAISERROR('x %d', 16, 1, 5) WITH NOWAIT; THROW 50001, 'boom', 1; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN lbl: WAITFOR DELAY '00:00:00'; GOTO lbl2; lbl2: RETURN; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN DECLARE @t TABLE (a int); INSERT @t VALUES (1); SELECT a FROM @t; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN TRAN; COMMIT TRAN", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS SELECT * FROM nosuch_table", expect: valid, engines: { sqlserver: {} }, notes: ["Deferred name resolution: missing tables are resolved when the procedure runs."] }
+  - { sql: "CREATE PROCEDURE rt_p AS SELECT nosuchcol FROM rt_t", expect: semantic-error, engines: { sqlserver: {} }, notes: ["207: columns of existing tables are checked at CREATE."] }
+  - { sql: "CREATE PROCEDURE rt_p AS BEGIN SELECT @x = 1; END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["137 'Must declare the scalar variable'."] }
+  - { sql: "CREATE PROCEDURE rt_p AS EXTERNAL NAME nosuchasm.c.m", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6528: CLR procedures need the assembly."] }
+  - { sql: "CREATE PROCEDURE rt_base AS SELECT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2714: exists already."] }
+  - { sql: "ALTER PROCEDURE rt_base AS SELECT 2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER PROCEDURE nosuch AS SELECT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["208."] }
+  - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int AS BEGIN RETURN @a + 1; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int WITH SCHEMABINDING, RETURNS NULL ON NULL INPUT AS BEGIN RETURN @a; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE OR ALTER FUNCTION rt_fbase (@a int = 5) RETURNS int AS BEGIN RETURN @a; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE AS RETURN (SELECT a FROM rt_t)", expect: valid, engines: { sqlserver: {} }, notes: ["Inline table-valued function."] }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE AS RETURN SELECT 1 AS a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS @r TABLE (a int PRIMARY KEY, b varchar(10)) AS BEGIN INSERT @r VALUES (1, 'x'); RETURN; END", expect: valid, engines: { sqlserver: {} }, notes: ["Multi-statement table-valued function."] }
+  - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int WITH INLINE = OFF AS BEGIN RETURN @a; END", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int WITH INLINE = OFF AS BEGIN RETURN @a; END", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS int AS BEGIN SELECT 1; RETURN 1; END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["444: no result sets from a function."] }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS int AS BEGIN INSERT rt_t VALUES (1); RETURN 1; END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["443: no side effects in a function."] }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS int AS BEGIN PRINT 'x'; RETURN 1; END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["443."] }
+  - { sql: "CREATE FUNCTION rt_f (@t int READONLY) RETURNS int AS BEGIN RETURN 1; END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["346: READONLY only for table-valued parameters."] }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS int AS RETURN 1", expect: invalid, engines: { sqlserver: {} }, notes: ["A scalar function body is a BEGIN ... END block."] }
+  - { sql: "ALTER FUNCTION rt_fbase (@a int) RETURNS int AS BEGIN RETURN 0; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP PROCEDURE rt_base", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP PROCEDURE IF EXISTS rt_base, nosuch", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP PROC rt_base", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP FUNCTION IF EXISTS rt_fbase, nosuch", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP FUNCTION nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3701."] }
+  - { sql: "CREATE AGGREGATE rt_a (@v int) RETURNS int EXTERNAL NAME nosuchasm.c", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6528: CLR aggregates need the assembly."] }
+  - { sql: "DROP AGGREGATE IF EXISTS rt_a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXECUTE AS USER = 'dbo'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXECUTE AS CALLER", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "REVERT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IF 1 = 1 PRINT 'yes' ELSE PRINT 'no'", expect: valid, engines: { sqlserver: {} }, notes: ["Control-of-flow statements also run directly in a batch."] }
+  - { sql: "BEGIN TRY SELECT 1; END TRY BEGIN CATCH THROW; END CATCH", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WHILE 1 = 0 PRINT 'never'", expect: valid, engines: { sqlserver: {} } }

@@ -1,6 +1,6 @@
 /* SQL Server - EXECUTE (2017 - 2025): calls a stored procedure (SQL Server has no CALL) or runs a string of dynamic SQL.
    Arguments are constants, variables or DEFAULT, never expressions. EXECUTE AS (switching the security context) is a
-   different statement and not described. Built-ins: identifier, unreserved_identifier, number, string_literal, tokens. */
+   different statement (syntax ddl.create-routine). Built-ins: identifier, unreserved_identifier, number, string_literal, tokens. */
 
 statement ::= ( 'EXEC' | 'EXECUTE' ) ( module_call | dynamic_sql )
 

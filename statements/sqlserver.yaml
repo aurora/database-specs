@@ -301,7 +301,8 @@ rules:
     transaction: transactional
   - id: create-routine
     class: ddl.create-routine
-    match: [[[CREATE, ALTER], [PROCEDURE, PROC, FUNCTION, TRIGGER]], [CREATE, OR, ALTER, [PROCEDURE, PROC, FUNCTION, TRIGGER]]]
+    match: [[[CREATE, ALTER], [PROCEDURE, PROC, FUNCTION, TRIGGER]], [CREATE, OR, ALTER, [PROCEDURE, PROC, FUNCTION, TRIGGER]],
+            [CREATE, AGGREGATE], [DROP, [PROCEDURE, PROC, FUNCTION, AGGREGATE]]]
     rows: "no"
     writes: schema
     transaction: transactional

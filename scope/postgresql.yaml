@@ -113,7 +113,7 @@ rules:
     specs: ["syntax:ddl.collation"]
   - match: ["sql:AlterDatabaseStmt: ALTER DATABASE <name> REFRESH COLLATION VERSION"]
     status: covered
-    specs: ["syntax:ddl.create-schema", "syntax:ddl.collation"]
+    specs: ["syntax:ddl.create-schema"]
   - match: ["func:PG_COLLATION_ACTUAL_VERSION", "func:PG_DATABASE_COLLATION_ACTUAL_VERSION"]
     status: covered
     specs: ["query:introspection.list-collations"]
@@ -322,7 +322,7 @@ rules:
             "sql:def_arg: *", "sql:opt_definition: *", "docs:SQL Commands: *TYPE", "docs:SQL Commands: *DOMAIN"]
     status: planned
     roadmap: ddl.create-type
-    reason: "Syntax planned; query:introspection.list-types already lists the objects."
+    reason: "Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses."
   - match: ["sql:CommentStmt: *", "sql:comment_*", "docs:SQL Commands: COMMENT"]
     status: covered
     specs: ["syntax:ddl.comment-on"]
@@ -502,7 +502,7 @@ rules:
             "docs:SQL Commands: *TEXT SEARCH*", "docs:SQL Commands: SECURITY LABEL",
             "docs:SQL Commands: ALTER LARGE OBJECT"]
     status: out-of-scope
-    reason: "Catalog extension objects for extension authors (access methods, operator classes, casts, conversions, transforms, languages, event triggers, extended statistics, collations, text search configuration, security labels); DROP / RENAME of them uses the generic productions."
+    reason: "Catalog extension objects for extension authors (access methods, operator classes, casts, conversions, transforms, languages, event triggers, extended statistics, text search configuration, security labels); DROP / RENAME of them uses the generic productions."
   - match: ["sql:PrepareStmt: *", "sql:prep_type_clause: *", "sql:ExecuteStmt: *", "sql:execute_param_clause: *", "sql:DeallocateStmt: *",
             "docs:SQL Commands: PREPARE", "docs:SQL Commands: EXECUTE", "docs:SQL Commands: DEALLOCATE"]
     status: open

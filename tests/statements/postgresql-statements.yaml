@@ -79,7 +79,7 @@ cases:
   - { sql: "CREATE INDEX CONCURRENTLY ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index-concurrently, cleanup: [DROP INDEX ecs_i] }
   - { sql: "DROP INDEX CONCURRENTLY ecs_i", class: ddl.drop, rule: drop-index-concurrently, setup: [CREATE INDEX ecs_i ON ecs_d (v)], cleanup: [DROP INDEX ecs_i] }
   - { sql: "CREATE COLLATION ecs_co (locale = 'C')", class: ddl.collation, rule: collation, cleanup: [DROP COLLATION IF EXISTS ecs_co], effect: "SELECT COUNT(*) FROM pg_collation WHERE collname = 'ecs_co'" }
-  - { sql: "ALTER COLLATION ecs_co REFRESH VERSION", class: ddl.collation, rule: collation, setup: ["CREATE COLLATION ecs_co (locale = 'C')"], cleanup: [DROP COLLATION IF EXISTS ecs_co] }
+  - { sql: "ALTER COLLATION ecs_co RENAME TO ecs_co2", class: ddl.collation, rule: collation, setup: ["CREATE COLLATION ecs_co (locale = 'C')"], cleanup: ["DROP COLLATION IF EXISTS ecs_co, ecs_co2"], effect: "SELECT COUNT(*) FROM pg_collation WHERE collname = 'ecs_co2'" }
   - { sql: "DROP COLLATION ecs_co", class: ddl.collation, rule: collation, setup: ["CREATE COLLATION ecs_co (locale = 'C')"], cleanup: [DROP COLLATION IF EXISTS ecs_co], effect_gone: "SELECT COUNT(*) FROM pg_collation WHERE collname = 'ecs_co'" }
   - { sql: "CREATE ACCESS METHOD ecs_am TYPE INDEX HANDLER bthandler", class: ddl.create, rule: create-access-method, cleanup: [DROP ACCESS METHOD ecs_am], effect: "SELECT COUNT(*) FROM pg_am WHERE amname = 'ecs_am'" }
   - { sql: "CREATE OR REPLACE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_v'" }

@@ -36,9 +36,9 @@ strings:
   - kind: dollar-quoted
     open: "$"
     close: "$"
-    tag: '(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?'
+    tag: '[A-Za-z0-9_\u0080-\uFFFF]*'
     since: "8.2"
-    notes: ["$$...$$ or $tag$...$tag$ (8.2+): the body of a LANGUAGE JAVASCRIPT routine or library (AS $$ ... $$); content is literal. The parser takes it only there (SELECT $$a$$ is 1064). A $ that does not start such a quote stays part of a name ($a)."]
+    notes: ["$$...$$ or $tag$...$tag$ (8.2+; the tag may start with a digit: $1$): the body of a LANGUAGE JAVASCRIPT routine or library (AS $$ ... $$); content is literal. The parser takes it only there (SELECT $$a$$ is 1064). A $ that does not start such a quote stays part of a name ($a; a leading $ in a name is deprecated since 8.0.32, warning 1681), but $a$ is a quote since 8.2 (SELECT 1 AS $a$: a name until 8.2, 1064 since). Under DELIMITER $$ write a body as $tag$ ... $tag$, since the splitter ends the statement at the first $$."]
   - kind: charset-introducer
     prefix_pattern: '_[A-Za-z0-9_]+'
     open: "'"

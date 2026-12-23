@@ -21,13 +21,14 @@ implementations:
       caveats:
         - "Includes DEFINER. The result is NULL without SHOW_ROUTINE privilege (or ownership)."
         - "The body may contain ';' - execute it as one statement, never through a script splitter that splits on ';'."
+        - "Columns 2, 4 and 5 are the routine's sql_mode, character_set_client and collation_connection: the statement does not carry them (under ANSI_QUOTES it even quotes names with double quotes), so set them in the session before re-running it. Comments before the body are not stored. A LANGUAGE JAVASCRIPT body (8.2+) comes back dollar-quoted ($$ ... $$, $JAVASCRIPT$ ... $JAVASCRIPT$ when it contains $$), which only 8.2+ parses. Libraries (SHOW CREATE LIBRARY, 9.2+) are not covered."
       sources: [{ evidence: tested }]
   mariadb:
     - status: supported
       template: "SHOW CREATE {{routine_type}} {{routine}}"
       requires: [routine, routine_type]
       result_column: 3
-      caveats: ["As MySQL."]
+      caveats: ["As MySQL (no JavaScript, no libraries). Packages (SHOW CREATE PACKAGE [BODY], 11.4+) are not covered."]
       sources: [{ evidence: tested }]
   postgresql:
     - status: supported

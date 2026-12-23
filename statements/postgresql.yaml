@@ -107,13 +107,14 @@ rules:
     rows: depends
     writes: depends
     transaction: depends
-    notes: ["A procedure with OUT parameters returns one row. A procedure that commits or rolls back fails inside a transaction block."]
+    notes: ["A procedure with OUT parameters returns one row. A procedure that commits or rolls back fails inside a transaction block, and also outside one when it has SECURITY DEFINER or a SET clause (2D000, observed)."]
   - id: do
     class: dml.do
     match: [[DO]]
     rows: "no"
     writes: depends
-    transaction: transactional
+    transaction: depends
+    notes: ["A block that commits or rolls back fails inside a transaction block (2D000); outside one it ends the transaction (observed). Grammar: syntax ddl.create-routine."]
   - id: execute
     class: session.execute
     match: [[EXECUTE]]
@@ -339,9 +340,16 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: trigger
+    class: ddl.create-trigger
+    match: [[CREATE, [TRIGGER, CONSTRAINT]], [CREATE, OR, REPLACE, [TRIGGER, CONSTRAINT]], [CREATE, EVENT, TRIGGER], [[ALTER, DROP], [TRIGGER, EVENT]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
   - id: create-routine
     class: ddl.create-routine
-    match: [[CREATE, "*", [FUNCTION, PROCEDURE, TRIGGER, AGGREGATE]], [ALTER, [FUNCTION, PROCEDURE, ROUTINE, AGGREGATE]], [DROP, [FUNCTION, PROCEDURE, ROUTINE, AGGREGATE]]]
+    match: [[CREATE, [FUNCTION, PROCEDURE, AGGREGATE]], [CREATE, OR, REPLACE, [FUNCTION, PROCEDURE, AGGREGATE]],
+            [ALTER, [FUNCTION, PROCEDURE, ROUTINE, AGGREGATE]], [DROP, [FUNCTION, PROCEDURE, ROUTINE, AGGREGATE]]]
     rows: "no"
     writes: schema
     transaction: transactional

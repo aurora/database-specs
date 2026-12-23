@@ -8,16 +8,18 @@
 statement ::= create_function | create_procedure | create_aggregate | alter_routine | alter_aggregate
             | drop_routine | drop_aggregate | do_statement
 
+/* until 14 at least one option (the body AS '...' is one); since 14 an SQL-standard body may stand alone */
 create_function ::= 'CREATE' ( 'OR' 'REPLACE' )? 'FUNCTION' routine_name '(' ( parameter ( ',' parameter )* )? ')'
-                    ( 'RETURNS' ( type | 'TABLE' '(' identifier type ( ',' identifier type )* ')' ) )?
-                    function_option* /* @since 14 */ sql_body?
+                    ( 'RETURNS' ( type | 'TABLE' '(' identifier type ( ',' identifier type )* ')' ) )? routine_tail
 
 /* no RETURNS; OUT parameters since 14 (0A000 before) */
 create_procedure ::= 'CREATE' ( 'OR' 'REPLACE' )? 'PROCEDURE' routine_name '(' ( parameter ( ',' parameter )* )? ')'
-                     function_option* /* @since 14 */ sql_body?
+                     routine_tail
+
+routine_tail ::= /* @until 14 */ function_option+ | /* @since 14 */ ( function_option* sql_body? )
 
 /* the SQL-standard body (LANGUAGE SQL only): RETURN expr, or a list of statements each ending with ';' */
-sql_body ::= 'RETURN' expression | 'BEGIN' 'ATOMIC' ( body_statement ';' )* 'END'
+sql_body ::= 'RETURN' expression | 'BEGIN' 'ATOMIC' ( body_statement? ';' )* 'END'
 
 /* each option at most once (42601 'conflicting or redundant options'); procedures take only LANGUAGE, TRANSFORM,
    SECURITY, SET and AS (42P13 'invalid attribute in procedure definition') */
@@ -31,12 +33,19 @@ common_option ::= 'IMMUTABLE' | 'STABLE' | 'VOLATILE' | 'NOT'? 'LEAKPROOF'
                 | 'CALLED' 'ON' 'NULL' 'INPUT' | 'RETURNS' 'NULL' 'ON' 'NULL' 'INPUT' | 'STRICT'
                 | 'EXTERNAL'? 'SECURITY' ( 'INVOKER' | 'DEFINER' )
                 | 'PARALLEL' unreserved_identifier
-                | 'COST' number | 'ROWS' number
+                | 'COST' signed_number | 'ROWS' signed_number
                 | /* @since 12 */ ( 'SUPPORT' qualified_name )
-                | 'SET' qualified_name ( ( 'TO' | '=' ) set_value | 'FROM' 'CURRENT' )
+                | 'SET' ( qualified_name ( ( 'TO' | '=' ) set_value | 'FROM' 'CURRENT' )
+                        | 'TIME' 'ZONE' ( text_string | word | 'LOCAL' | 'DEFAULT' ) )
                 | 'RESET' ( qualified_name | 'ALL' )
 
-set_value ::= ( text_string | number | word | 'DEFAULT' | 'ON' ) ( ',' ( text_string | number | word ) )*
+/* values of a configuration parameter: strings, signed numbers, words, quoted names ("$user") */
+set_value ::= set_item ( ',' set_item )*
+
+set_item ::= text_string | signed_number | word | identifier | 'DEFAULT' | 'ON'
+
+/* a negative COST / ROWS parses (22023 after parsing) */
+signed_number ::= ( '+' | '-' )? number
 
 /* mode, name, type, default; the name may be left out (then the first word is the type) */
 parameter ::= ( 'IN' 'OUT'? | 'OUT' | 'INOUT' | 'VARIADIC' )? ( unreserved_identifier type | type )
@@ -53,15 +62,17 @@ type_stop ::= 'DEFAULT' | '=' | 'LANGUAGE' | 'AS' | 'RETURN' | 'BEGIN' | 'RETURN
 create_aggregate ::= 'CREATE' /* @since 12 */ ( 'OR' 'REPLACE' )? 'AGGREGATE' routine_name
                      ( aggregate_args '(' definition ')' | '(' definition ')' )
 
-aggregate_args ::= '(' ( '*' | ( parameter ( ',' parameter )* )? ( 'ORDER' 'BY' parameter ( ',' parameter )* )? ) ')'
+aggregate_args ::= '(' ( '*' | ( ref_parameter ( ',' ref_parameter )* )? ( 'ORDER' 'BY' ref_parameter ( ',' ref_parameter )* )? ) ')'
 
 /* SFUNC = ..., STYPE = ..., INITCOND = '...', ...; checked after parsing */
 definition ::= identifier ( '=' def_value )? ( ',' identifier ( '=' def_value )? )*
 
 def_value ::= ( token | '(' tokens? ')' )+
 
-/* the argument types identify an overloaded routine; without them the name must be unique */
-routine_ref ::= routine_name ( '(' ( parameter ( ',' parameter )* )? ')' )?
+/* the argument types identify an overloaded routine; without them the name must be unique (42725); no defaults here */
+routine_ref ::= routine_name ( '(' ( ref_parameter ( ',' ref_parameter )* )? ')' )?
+
+ref_parameter ::= ( 'IN' 'OUT'? | 'OUT' | 'INOUT' | 'VARIADIC' )? ( unreserved_identifier type | type )
 
 alter_routine ::= 'ALTER' ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) routine_ref
                   ( common_option+ 'RESTRICT'?
@@ -83,17 +94,22 @@ drop_aggregate ::= 'DROP' 'AGGREGATE' ( 'IF' 'EXISTS' )? routine_name aggregate_
 do_statement ::= 'DO' ( 'LANGUAGE' ( unreserved_identifier | text_string ) )? text_string
                  ( 'LANGUAGE' ( unreserved_identifier | text_string ) )?
 
-routine_name ::= unreserved_identifier ( '.' identifier )*
+/* at most database.schema.name; a type / function name keyword (left, right, ...) is also allowed */
+routine_name ::= ( unreserved_identifier | type_func_keyword ) ( '.' identifier ( '.' identifier )? )?
+
+type_func_keyword ::= 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA' | 'FREEZE'
+                    | 'FULL' | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL'
+                    | 'OUTER' | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
 
 qualified_name ::= identifier ( '.' identifier )*
 
 role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
-/* an SQL statement of a BEGIN ATOMIC body (loose) */
-body_statement ::= ( token - 'END' ) ( token | '(' tokens? ')' | ',' | case_expression )*
+/* an SQL statement of a BEGIN ATOMIC body (loose); it may start with a parenthesis */
+body_statement ::= ( ( token - 'END' ) | '(' tokens ')' ) ( token | '(' tokens? ')' | '[' tokens? ']' | ',' | case_expression )*
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
 
-expression ::= ( ( token - expression_stop ) | '(' tokens? ')' | case_expression )+
+expression ::= ( ( token - expression_stop ) | '(' tokens? ')' | '[' tokens? ']' | case_expression )+
 
 expression_stop ::= 'LANGUAGE' | 'AS' | 'IMMUTABLE' | 'STABLE' | 'VOLATILE' | 'STRICT' | 'SECURITY' | 'RETURNS'

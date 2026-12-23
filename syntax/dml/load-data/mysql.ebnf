@@ -5,7 +5,7 @@
    WITH PARAMETERS / FORMAT / HEADER / COMPRESSION, the field formats) are parsed by every server but mostly need
    HeatWave or the bulk-load component. The query part of an export is dml.select (loose here: any tokens without a
    second INTO). Separators take any string or a 0x / 0b number (loose: N'' / charset-prefixed strings and decimal
-   numbers like 1.5 are accepted, the server rejects them); COUNT 0 is rejected by the server since 9.3.
+   numbers like 1.5 are accepted, the server rejects them); COUNT 0 is rejected by the server since 8.4.
    Built-ins: identifier, word, string_literal, text_string, integer, number, expression, tokens. */
 
 statement ::= load | export
@@ -36,10 +36,10 @@ fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
 field_option ::= 'TERMINATED' 'BY' separator
                | 'OPTIONALLY'? 'ENCLOSED' 'BY' separator
                | 'ESCAPED' 'BY' separator
-               | /* @since 9.3 */ ( 'NOT' 'ENCLOSED' )
-               | /* @since 9.3 */ ( 'NULL' 'AS' string_literal )
-               | /* @since 9.3 */ ( 'EMPTY' 'VALUE' string_literal )
-               | /* @since 9.3 */ ( ( 'DATE' | 'TIME' ) 'FORMAT' string_literal )
+               | /* @since 9.2 */ ( 'NOT' 'ENCLOSED' )
+               | /* @since 9.2 */ ( 'NULL' 'AS' string_literal )
+               | /* @since 9.2 */ ( 'EMPTY' 'VALUE' string_literal )
+               | /* @since 9.2 */ ( ( 'DATE' | 'TIME' ) 'FORMAT' string_literal )
                | /* @since 9.4 */ ( 'DATETIME' 'FORMAT' string_literal )
 
 lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
@@ -68,13 +68,13 @@ query_part ::= ( ( token - 'INTO' ) | ',' | '(' tokens? ')' )*
 
 /* the file must not exist (1086) */
 into_file ::= 'INTO' ( 'DUMPFILE' text_string
-                     | 'OUTFILE' ( /* @since 9.3 */ ( 'WITH' 'PARAMETERS' string_literal )
-                                 | outfile_target ( /* @until 9.3 */ charset? | /* @since 9.3 */ outfile_option* ) fields? lines? ) )
+                     | 'OUTFILE' ( /* @since 9.2 */ ( 'WITH' 'PARAMETERS' string_literal )
+                                 | outfile_target ( /* @until 9.2 */ charset? | /* @since 9.2 */ outfile_option* ) fields? lines? ) )
 
-outfile_target ::= text_string | /* @since 9.3 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
+outfile_target ::= text_string | /* @since 9.2 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
 
 /* FORMAT / HEADER / COMPRESSION only for exports to object storage (a server error for a file on disk) */
 outfile_option ::= charset
-                 | /* @since 9.3 */ ( 'FORMAT' ( word | /* @since 9.5 */ string_literal ) )
-                 | /* @since 9.3 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
-                 | /* @since 9.3 */ ( 'COMPRESSION' ( /* @since 9.5 */ word | string_literal ) )
+                 | /* @since 9.2 */ ( 'FORMAT' ( word | /* @since 9.5 */ string_literal ) )
+                 | /* @since 9.2 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
+                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 */ word | string_literal ) )

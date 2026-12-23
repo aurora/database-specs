@@ -6,7 +6,7 @@
    unreserved_identifier, string_literal, text_string, integer, token, tokens. */
 
 statement ::= create_procedure | create_function | alter_routine | drop_routine
-            | /* @since 9.3 */ create_library | /* @since 9.3 */ drop_library
+            | /* @since 9.2 */ create_library | /* @since 9.2 */ drop_library | /* @since 9.3 */ alter_library
 
 /* IF NOT EXISTS since 8.0.29 */
 create_procedure ::= 'CREATE' definer? 'PROCEDURE' /* @since 8.0.29 */ ( 'IF' 'NOT' 'EXISTS' )? routine_name
@@ -20,11 +20,19 @@ alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) routine_name alter_charac
 
 drop_routine ::= 'DROP' ( 'PROCEDURE' | 'FUNCTION' ) ( 'IF' 'EXISTS' )? routine_name
 
-/* JavaScript libraries for LANGUAGE JAVASCRIPT routines (the MLE component; without it the statements fail) */
-create_library ::= 'CREATE' 'LIBRARY' ( 'IF' 'NOT' 'EXISTS' )? routine_name ( 'COMMENT' text_string | 'LANGUAGE' identifier )*
-                   'AS' routine_string
+/* JavaScript libraries for LANGUAGE JAVASCRIPT routines (9.2+; COMMENT 9.3+). They run with the MLE component;
+   without it CREATE succeeds with warning 6001 and using them fails. LANGUAGE is required (1064) */
+create_library ::= 'CREATE' 'LIBRARY' ( 'IF' 'NOT' 'EXISTS' )? routine_name library_comment* 'LANGUAGE' identifier
+                   library_comment* 'AS' library_string
+
+library_comment ::= /* @since 9.3 */ ( 'COMMENT' text_string )
+
+/* a binary library as hex / bit literal since 9.4 */
+library_string ::= routine_string | /* @since 9.4 */ ( string_literal | number )
 
 drop_library ::= 'DROP' 'LIBRARY' ( 'IF' 'EXISTS' )? routine_name
+
+alter_library ::= 'ALTER' 'LIBRARY' routine_name 'COMMENT' text_string
 
 definer ::= 'DEFINER' '=' user
 
@@ -37,8 +45,10 @@ proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier data_type
 
 func_param ::= identifier data_type
 
-/* a data type with length, attributes, CHARACTER SET / COLLATE (loose); stops before the next parameter */
-data_type ::= identifier ( ( token - characteristic_word ) | '(' tokens? ')' )*
+/* a data type with length, attributes, CHARACTER SET / COLLATE (loose); stops before the next parameter; SET('a', ...)
+   is the SET type */
+data_type ::= ( identifier | 'SET' ) ( ( token - characteristic_word ) | ( 'CHARACTER' | 'CHAR' ) 'SET' identifier
+                                    | '(' tokens? ')' )*
 
 characteristic ::= 'COMMENT' text_string
                  | 'LANGUAGE' 'SQL'
@@ -46,17 +56,19 @@ characteristic ::= 'COMMENT' text_string
                  | 'NOT'? 'DETERMINISTIC'
                  | sql_data_access
                  | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
-                 | /* @since 9.3 */ ( 'USING' '(' library_ref ( ',' library_ref )* ')' )
+                 | /* @since 9.2 */ ( 'USING' '(' library_ref ( ',' library_ref )* ')' )
 
+/* LANGUAGE <other> parses since 8.2, but the language cannot change (6004) */
 alter_characteristic ::= 'COMMENT' text_string
                        | 'LANGUAGE' 'SQL'
+                       | /* @since 8.2 */ ( 'LANGUAGE' identifier )
                        | sql_data_access
                        | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
                        | /* @since 9.3 */ ( 'USING' '(' ( library_ref ( ',' library_ref )* )? ')' )
 
 sql_data_access ::= 'CONTAINS' 'SQL' | 'NO' 'SQL' | 'READS' 'SQL' 'DATA' | 'MODIFIES' 'SQL' 'DATA'
 
-library_ref ::= routine_name ( 'AS' identifier )?
+library_ref ::= routine_name ( 'AS'? identifier )?
 
 characteristic_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES'
                       | 'SQL' | 'USING' | 'AS' | 'BEGIN' | 'RETURN' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'SET'
@@ -74,7 +86,9 @@ sp_statement ::= block | if_statement | case_statement | loop_statement | leave_
 
 /* label: BEGIN ... END label; declarations first: variables and conditions, then cursors, then handlers (another
    order is 1337 / 1338 after parsing) */
-block ::= ( label ':' )? 'BEGIN' ( declaration ';' )* ( sp_statement ';' )* 'END' label?
+block ::= label ':' 'BEGIN' block_content 'END' label? | 'BEGIN' block_content 'END'
+
+block_content ::= ( declaration ';' )* ( sp_statement ';' )*
 
 label ::= unreserved_identifier
 
@@ -97,10 +111,12 @@ if_statement ::= 'IF' condition 'THEN' statements ( 'ELSEIF' condition 'THEN' st
 /* without ELSE, no matching WHEN is 1339 'Case not found for CASE statement' when it runs */
 case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
 
-loop_statement ::= ( label ':' )?
-                   ( 'LOOP' statements 'END' 'LOOP'
-                   | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
-                   | 'WHILE' condition 'DO' statements 'END' 'WHILE' ) label?
+/* an end label only after a start label */
+loop_statement ::= label ':' loop_body label? | loop_body
+
+loop_body ::= 'LOOP' statements 'END' 'LOOP'
+            | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
+            | 'WHILE' condition 'DO' statements 'END' 'WHILE'
 
 leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
 
@@ -151,7 +167,10 @@ statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'LEAV
 head_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES' | 'SQL' | 'USING'
             | 'AS'
 
-query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | '(' ) tokens
+/* a query up to the ';' of the declaration; TABLE / VALUES since 8.0.19 */
+query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES' )
+          ( token | '(' tokens? ')' | ',' )*
+        | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
 
 /* an expression up to THEN / DO / END (loose); CASE ... END inside it is kept together */
 condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | 'ELSEIF' ) ) | '(' tokens? ')' | case_expression )+

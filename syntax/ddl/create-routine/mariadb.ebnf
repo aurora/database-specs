@@ -8,7 +8,7 @@
 
 /* IF / CASE / loops and BEGIN NOT ATOMIC also run as statements of their own (without a label there) */
 statement ::= create_procedure | create_function | alter_routine | drop_routine | anonymous_block
-            | if_statement | case_statement | loop_statement
+            | if_statement | case_statement | loop_body
             | /* @since 11.4 */ create_package | /* @since 11.4 */ create_package_body | /* @since 11.4 */ drop_package
 
 /* OR REPLACE and IF NOT EXISTS together: 1221 */
@@ -28,13 +28,18 @@ drop_routine ::= 'DROP' ( 'PROCEDURE' | 'FUNCTION' ) ( 'IF' 'EXISTS' )? routine_
 anonymous_block ::= 'BEGIN' 'NOT' 'ATOMIC' ( declaration ';' )* ( sp_statement ';' )* 'END'
 
 /* packages in the default sql_mode since 11.4: the specification lists the public routines, the body defines them */
+/* the specification and the body contain ';' (a client needs a delimiter, as for BEGIN ... END); no name after END
+   (that is sql_mode=ORACLE) */
 create_package ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'PACKAGE' ( 'IF' 'NOT' 'EXISTS' )? routine_name
                    ( 'COMMENT' text_string | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )*
-                   ( package_routine_head ';' )* 'END' routine_name?
+                   ( package_routine_head characteristic* ';' )* 'END'
 
 create_package_body ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'PACKAGE' 'BODY' ( 'IF' 'NOT' 'EXISTS' )? routine_name
                         ( 'COMMENT' text_string | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )*
-                        ( declaration ';' )* ( package_routine_head characteristic* sp_statement ';' )* 'END' routine_name?
+                        ( declaration ';' )* ( package_routine_head characteristic* sp_statement ';' )*
+                        ( sp_statement ';' )* 'END'
+
+/* the statements before the final END of a body (the initialization section) run once per session, at first use */
 
 package_routine_head ::= 'PROCEDURE' identifier '(' ( proc_param ( ',' proc_param )* )? ')'
                        | 'FUNCTION' identifier '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' return_type
@@ -55,17 +60,20 @@ proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 
 /* IN / OUT / INOUT for function parameters since 10.8 */
 func_param ::= /* @since 10.8 */ ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' expression )?
 
-param_type ::= data_type | /* @since 10.3 */ anchored_type
+param_type ::= data_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
+
+row_type ::= 'ROW' '(' identifier data_type ( ',' identifier data_type )* ')'
 
 /* TYPE OF table.column / ROW TYPE OF table (10.3+); as a RETURNS type since 11.7 (10.5 - 11.6: 4161 'Unknown data
    type', 10.3 / 10.4: a syntax error) */
 anchored_type ::= 'TYPE' 'OF' identifier ( '.' identifier ( '.' identifier )? )?
                 | 'ROW' 'TYPE' 'OF' identifier ( '.' identifier )?
 
-return_type ::= data_type | /* @since 11.7 */ anchored_type
+return_type ::= data_type | /* @since 11.7 */ anchored_type | /* @since 11.7 */ row_type
 
 /* a data type with length, attributes, CHARACTER SET / COLLATE (loose); stops before the next parameter */
-data_type ::= ( identifier - ( 'TYPE' | 'ROW' ) ) ( ( token - characteristic_word ) | '(' tokens? ')' )*
+data_type ::= ( ( identifier - ( 'TYPE' | 'ROW' ) ) | 'SET' ) ( ( token - characteristic_word )
+                                                          | ( 'CHARACTER' | 'CHAR' ) 'SET' identifier | '(' tokens? ')' )*
 
 characteristic ::= 'COMMENT' text_string
                  | 'LANGUAGE' 'SQL'
@@ -91,21 +99,23 @@ sp_statement ::= block | if_statement | case_statement | loop_statement | leave_
 
 /* label: BEGIN [NOT ATOMIC] ... END label; declarations first: variables and conditions, then cursors, then handlers
    (another order is 1337 / 1338 after parsing) */
-block ::= ( label ':' )? 'BEGIN' ( 'NOT' 'ATOMIC' )? ( declaration ';' )* ( sp_statement ';' )* 'END' label?
+block ::= label ':' 'BEGIN' block_content 'END' label? | 'BEGIN' block_content 'END'
+
+block_content ::= ( 'NOT' 'ATOMIC' )? ( declaration ';' )* ( sp_statement ';' )*
 
 label ::= unreserved_identifier
 
 declaration ::= 'DECLARE' identifier ( ',' identifier )* declared_type ( 'DEFAULT' expression )?
               | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
               | 'DECLARE' identifier 'CURSOR' /* @since 10.3 */ ( '(' ( cursor_param ( ',' cursor_param )* )? ')' )?
-                'FOR' query
+                'FOR' ( query | /* @since 12.3 */ identifier )
               | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
 
 /* ROW (field type, ...) since 10.3; SYS_REFCURSOR (a cursor variable for OPEN ... FOR) since 12.2 */
-declared_type ::= data_type | /* @since 10.3 */ anchored_type
-                | /* @since 10.3 */ ( 'ROW' '(' identifier data_type ( ',' identifier data_type )* ')' )
+declared_type ::= data_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
 
-cursor_param ::= 'IN'? identifier param_type
+/* IN since 10.8 */
+cursor_param ::= /* @since 10.8 */ 'IN'? identifier param_type
 
 condition_value ::= integer | sqlstate
 
@@ -123,11 +133,12 @@ case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+
 /* FOR (10.3+): an integer range (lower .. upper, REVERSE counts down), a cursor (with arguments) or a query in
    parentheses. The server's lexer has '..' as one token; the reference lexer reads 1..3 as the numbers 1. and .3, so
    the grammar takes the range only as two '.' tokens: write it with spaces (1 .. 3) to check it here */
-loop_statement ::= ( label ':' )?
-                   ( 'LOOP' statements 'END' 'LOOP'
-                   | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
-                   | 'WHILE' condition 'DO' statements 'END' 'WHILE'
-                   | /* @since 10.3 */ ( 'FOR' identifier 'IN' 'REVERSE'? for_bounds 'DO' statements 'END' 'FOR' ) ) label?
+loop_statement ::= label ':' loop_body label? | loop_body
+
+loop_body ::= 'LOOP' statements 'END' 'LOOP'
+            | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
+            | 'WHILE' condition 'DO' statements 'END' 'WHILE'
+            | /* @since 10.3 */ ( 'FOR' identifier 'IN' 'REVERSE'? for_bounds 'DO' statements 'END' 'FOR' )
 
 for_bounds ::= range_bound '.' '.' range_bound | identifier ( '(' tokens? ')' )? | '(' query ')'
 
@@ -137,8 +148,14 @@ leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
 
 return_statement ::= 'RETURN' expression
 
+/* OPEN c USING (a cursor over a prepared statement) since 12.3; OPEN c FOR query since 12.2, FOR expression / 'string'
+   [USING ...] since 12.3, FOR PREPARE s / FOR LOCAL v since 13.1 */
 cursor_statement ::= 'OPEN' identifier /* @since 10.3 */ ( '(' tokens? ')' )?
-                   | /* @since 12.2 */ ( 'OPEN' identifier 'FOR' ( query | expression ) )
+                   | /* @since 12.3 */ ( 'OPEN' identifier 'USING' expression ( ',' expression )* )
+                   | /* @since 12.2 */ ( 'OPEN' identifier 'FOR' query )
+                   | /* @since 12.3 */ ( 'OPEN' identifier 'FOR' expression ( 'USING' expression ( ',' expression )* )? )
+                   | /* @since 13.1 */ ( 'OPEN' identifier 'FOR' ( 'PREPARE' | 'LOCAL' ) identifier
+                                         ( 'USING' expression ( ',' expression )* )? )
                    | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
                    | /* @since 10.3 */ ( 'FETCH' 'GROUP' 'NEXT' 'ROW' )
                    | 'CLOSE' identifier
@@ -165,10 +182,11 @@ diag_target ::= identifier | '@' identifier
 signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
 
 /* PREPARE takes any expression as the statement text; EXECUTE IMMEDIATE prepares, runs and deallocates at once */
-dynamic_sql ::= 'PREPARE' identifier 'FROM' expression
-              | 'EXECUTE' identifier ( 'USING' expression ( ',' expression )* )?
+/* LOCAL statement names (a variable holding the name) since 13.1 */
+dynamic_sql ::= 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier 'FROM' expression
+              | 'EXECUTE' /* @since 13.1 */ 'LOCAL'? identifier ( 'USING' expression ( ',' expression )* )?
               | 'EXECUTE' 'IMMEDIATE' expression ( 'USING' expression ( ',' expression )* )?
-              | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' identifier
+              | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier
 
 /* any other statement, up to the ';' of the enclosing block (loose) */
 simple_statement ::= ( token - ( statement_word | head_word ) ) ( token | '(' tokens? ')' | ',' )*
@@ -180,7 +198,9 @@ statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'FOR'
 
 head_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES' | 'SQL'
 
-query ::= ( 'SELECT' | 'WITH' | 'VALUES' | '(' ) tokens
+/* a query up to the ';' of the declaration; VALUES since 10.3 */
+query ::= ( 'SELECT' | 'WITH' | /* @since 10.3 */ 'VALUES' ) ( token | '(' tokens? ')' | ',' )*
+        | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
 
 condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | 'ELSEIF' ) ) | '(' tokens? ')' | case_expression )+
 

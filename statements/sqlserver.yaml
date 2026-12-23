@@ -5,7 +5,7 @@ engine: sqlserver
 prefix: { parenthesis: true, with: true }
 batch:
   blocks: { open: [BEGIN, CASE], close: [END], not_open_before: [TRAN, TRANSACTION, DISTRIBUTED, DIALOG, CONVERSATION], not_close_before: [CONVERSATION] }
-  rest_of_batch: [create-view, create-routine]
+  rest_of_batch: [create-view, create-routine, trigger]
   continues: [ELSE]
 notes:
   - "A unit is a batch (up to GO). It is split into statements at terminators outside BEGIN ... END / CASE ... END blocks; CREATE / ALTER VIEW, PROCEDURE, FUNCTION and TRIGGER take the rest of the batch (their body). T-SQL does not require terminators: statements not separated by one stay one statement, classified as the first. DDL is transactional: ROLLBACK undoes CREATE / ALTER / DROP, TRUNCATE, GRANT. Statements on databases, backups and server configuration refuse to run inside a user transaction (226, 574) - those are not-allowed."
@@ -111,7 +111,7 @@ rules:
     writes: "no"
     transaction: non-transactional
     changes: [settings]
-    notes: ["Switches the security context of the session (REVERT switches back)."]
+    notes: ["Switches the security context of the session (REVERT switches back). Grammar: syntax ddl.create-routine (T-SQL statements)."]
   - id: execute
     class: dml.call
     match: [[[EXEC, EXECUTE]]]
@@ -156,7 +156,7 @@ rules:
     rows: "no"
     writes: "no"
     transaction: non-transactional
-    notes: ["Variables of the batch (also cursor variables, DECLARE @c CURSOR); DECLARE of a plain name is declare-cursor."]
+    notes: ["Variables of the batch (also cursor variables, DECLARE @c CURSOR); DECLARE of a plain name is declare-cursor. Grammar: syntax ddl.create-routine (T-SQL statements)."]
   - id: encryption-key
     class: session.encryption-key
     match: [[[OPEN, CLOSE], [SYMMETRIC, MASTER], KEY], [CLOSE, ALL, SYMMETRIC, KEYS]]
@@ -228,7 +228,7 @@ rules:
     rows: depends
     writes: depends
     transaction: depends
-    notes: ["A block or control-of-flow statement: what its statements do."]
+    notes: ["A block or control-of-flow statement: what its statements do. Grammar: syntax ddl.create-routine (T-SQL statements)."]
   # --- schema --------------------------------------------------------------------------------------------------------
   - id: create-database-object
     class: ddl.create
@@ -299,13 +299,32 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
-  - id: create-routine
-    class: ddl.create-routine
-    match: [[[CREATE, ALTER], [PROCEDURE, PROC, FUNCTION, TRIGGER]], [CREATE, OR, ALTER, [PROCEDURE, PROC, FUNCTION, TRIGGER]],
-            [CREATE, AGGREGATE], [DROP, [PROCEDURE, PROC, FUNCTION, AGGREGATE]]]
+  - id: trigger
+    class: ddl.create-trigger
+    match: [[[CREATE, ALTER], TRIGGER], [CREATE, OR, ALTER, TRIGGER]]
     rows: "no"
     writes: schema
     transaction: transactional
+    notes: ["The trigger body takes the rest of the batch, as for routines."]
+  - id: create-routine
+    class: ddl.create-routine
+    match: [[[CREATE, ALTER], [PROCEDURE, PROC, FUNCTION]], [CREATE, OR, ALTER, [PROCEDURE, PROC, FUNCTION]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop-trigger
+    class: ddl.create-trigger
+    match: [[DROP, TRIGGER]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop-routine
+    class: ddl.create-routine
+    match: [[DROP, [PROCEDURE, PROC, FUNCTION, AGGREGATE]], [CREATE, AGGREGATE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["Unlike CREATE / ALTER of a routine these do not take the rest of the batch: DROP PROCEDURE p; SELECT 1 runs both (observed)."]
   - id: account
     class: dcl.user
     match: [[[CREATE, ALTER, DROP], [USER, ROLE, LOGIN]]]

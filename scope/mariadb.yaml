@@ -274,17 +274,29 @@ rules:
             "help:Contents: Bitemporal Tables", "help:Contents: Temporal Tables"]
     status: open
     reason: "System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries."
+  - match: ["sql:plsql_cursor_attr: *", "sql:sp_proc_stmt_exit_oracle: *", "sql:sp_proc_stmt_continue_oracle: *",
+            "help:Contents: GOTO", "help:Compound Statements: GOTO", "help:Contents: DECLARE TYPE"]
+    status: out-of-scope
+    reason: "sql_mode=ORACLE procedural syntax (cursor%FOUND, EXIT / CONTINUE WHEN, GOTO, DECLARE TYPE), which ddl.create-routine does not describe (EXIT l WHEN 1 is 1064 in the default mode)."
+  - match: ["sql:create_routine: * SONAME *"]
+    status: out-of-scope
+    reason: "Loadable (C) functions: server extensions."
+  - match: ["sql:unit_type_decl: *"]
+    status: covered
+    specs: ["syntax:dml.select"]
+    reason: "UNION / EXCEPT / INTERSECT [ALL | DISTINCT] of a query."
   - match: ["sql:create_routine: *", "sql:drop_routine: *", "sql:create: <create_or_replace> <definer> *",
             "sql:create: <create_or_replace> <definer_opt> PROCEDURE *", "sql:create: <create_or_replace> <no_definer> * FUNCTION <opt_if_not_exists> <sp_name> *",
             "sql:create: <create_or_replace> <no_definer> FUNCTION *", "sql:create: <create_or_replace> <no_definer> AGGREGATE FUNCTION *",
             "sql:sf_return*", "sql:sf_returned_type_clause: *", "sql:create_package_chistic: *", "sql:package_*",
             "sql:case_stmt_specification: *", "sql:loop_body: *", "sql:while_body: *", "sql:repeat_body: *", "sql:for_loop_statements: *",
-            "sql:opt_sp_for_loop_direction: *", "sql:opt_parenthesized_cursor_*", "sql:plsql_cursor_attr: *", "sql:RETURN_ALLMODES_SYM: *",
-            "sql:row_type_body: *", "sql:unit_type_decl: *", "sql:opt_aggregate: *", "sql:keyword_sp_*", "sql:keyword_label: *",
-            "sql:keyword_func_sp_var_not_label: *", "sql:when_list_opt_else: *", "sql:fetch_statement_source: *", "sql:open_for: *",
+            "sql:opt_sp_for_loop_direction: *", "sql:opt_parenthesized_cursor_*", "sql:RETURN_ALLMODES_SYM: *",
+            "sql:row_type_body: *", "sql:opt_aggregate: *", "sql:keyword_sp_*", "sql:keyword_label: *",
+            "sql:keyword_func_sp_var_not_label: *", "sql:fetch_statement_source: *", "sql:open_for: *",
             "help:Data Definition: *PACKAGE*", "help:Contents: BEGIN END", "help:Contents: CASE Statement", "help:Contents: CLOSE",
-            "help:Contents: Cursor Overview", "help:Contents: DECLARE *", "help:Contents: Diagnostics Area", "help:Contents: FETCH",
-            "help:Contents: FOR", "help:Contents: GET DIAGNOSTICS", "help:Contents: GOTO", "help:Contents: IF", "help:Contents: ITERATE",
+            "help:Contents: Cursor Overview", "help:Contents: DECLARE CONDITION", "help:Contents: DECLARE CURSOR",
+            "help:Contents: DECLARE HANDLER", "help:Contents: DECLARE Variable", "help:Contents: Diagnostics Area", "help:Contents: FETCH",
+            "help:Contents: FOR", "help:Contents: GET DIAGNOSTICS", "help:Contents: IF", "help:Contents: ITERATE",
             "help:Contents: LEAVE", "help:Contents: LOOP", "help:Contents: Labels", "help:Contents: OPEN", "help:Contents: REPEAT LOOP",
             "help:Contents: RESIGNAL", "help:Contents: RETURN", "help:Contents: SIGNAL", "help:Contents: SQLSTATE", "help:Contents: WHILE",
             "help:Contents: Stored Routine Statements", "help:Contents: Using Compound Statements Outside of Stored Programs",
@@ -532,7 +544,7 @@ rules:
     status: covered
     specs: ["syntax:dml.select"]
     reason: "10.2's keyword rule (non-reserved words as labels / identifiers; 10.3+: keyword_ident and its siblings)."
-  - match: ["sql:opt_component: *", "sql:opt_else: *"]
+  - match: ["sql:opt_component: *", "sql:opt_else: *", "sql:when_list_opt_else: *"]
     status: planned
     roadmap: query.expressions
     reason: "@@var.component and the ELSE branch of a CASE expression (10.3+: variable_aux, when_list_opt_else)."
@@ -600,10 +612,13 @@ rules:
             "sql:condition_information_item*", "sql:statement_information_item*", "sql:get_diagnostics: *", "sql:which_area: *",
             "sql:diagnostics_information: *", "sql:sqlstate: *", "sql:searched_when_clause: *", "sql:simple_when_clause: *",
             "sql:else_clause_opt: *", "sql:definer: *", "help:Data Definition: *FUNCTION",
-            "help:Data Definition: *PROCEDURE", "help:Compound Statements: *", "help:Administration: SHOW FUNCTION CODE",
-            "help:Administration: SHOW PROCEDURE CODE"]
+            "help:Data Definition: *PROCEDURE", "help:Compound Statements: *"]
     status: covered
     specs: ["syntax:ddl.create-routine"]
+  - match: ["help:Administration: SHOW FUNCTION CODE", "help:Administration: SHOW PROCEDURE CODE", "sql:show_param: PROCEDURE CODE *",
+            "sql:show_param: FUNCTION CODE *"]
+    status: out-of-scope
+    reason: "SHOW PROCEDURE / FUNCTION CODE exist only in debug builds of the server (1289 otherwise)."
   - match: ["sql:call: *", "sql:opt_sp_cparam_list: *"]
     status: covered
     specs: ["syntax:dml.call"]

@@ -4,10 +4,11 @@ description: Dollar-quoted bodies of LANGUAGE JAVASCRIPT routines (8.2+), with a
 engines: [mysql]
 versions: { mysql: { since: "8.2" } }
 cleanup:
-  mysql: ["DROP FUNCTION IF EXISTS hl_js", "DROP PROCEDURE IF EXISTS hl_jp"]
+  mysql: ["DROP FUNCTION IF EXISTS hl_js", "DROP PROCEDURE IF EXISTS hl_jp", "DROP PROCEDURE IF EXISTS hl_jq"]
 script: |
   CREATE FUNCTION hl_js() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS $$ return 1; $$;
   CREATE PROCEDURE hl_jp() LANGUAGE JAVASCRIPT AS $t$ let a = 'x'; $t$;
+  CREATE PROCEDURE hl_jq() LANGUAGE JAVASCRIPT AS $1$ let b = 1; $1$;
 tokens:
   - ["CREATE", keyword.reserved]
   - ["FUNCTION", keyword.reserved]
@@ -31,4 +32,14 @@ tokens:
   - ["JAVASCRIPT", identifier]
   - ["AS", keyword.reserved]
   - ["$t$ let a = 'x'; $t$", string]
+  - [";", punctuation]
+  - ["CREATE", keyword.reserved]
+  - ["PROCEDURE", keyword.reserved]
+  - ["hl_jq", function]
+  - ["(", punctuation]
+  - [")", punctuation]
+  - ["LANGUAGE", keyword.nonreserved]
+  - ["JAVASCRIPT", identifier]
+  - ["AS", keyword.reserved]
+  - ["$1$ let b = 1; $1$", string]
   - [";", punctuation]

@@ -11,7 +11,7 @@ SELECT
                                                           AS arguments,
     CASE WHEN r.ROUTINE_TYPE = 'FUNCTION' THEN r.DTD_IDENTIFIER END
                                                           AS return_type,
-    LOWER(r.ROUTINE_BODY)                                 AS language,
+    LOWER(CASE WHEN r.ROUTINE_BODY = 'EXTERNAL' THEN r.EXTERNAL_LANGUAGE ELSE r.ROUTINE_BODY END) AS language,
     r.IS_DETERMINISTIC = 'YES'                            AS is_deterministic,
     LOWER(r.SECURITY_TYPE)                                AS security_type,
     r.ROUTINE_DEFINITION                                  AS definition,

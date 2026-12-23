@@ -31,14 +31,14 @@ variants:
     since: "5.7"
     file: mysql.sql
     notes:
-      - "No overloading: specific_name = routine_name. Loadable functions (UDFs) are not listed."
+      - "No overloading: specific_name = routine_name. Loadable functions (UDFs) and JavaScript libraries (9.2+, information_schema.LIBRARIES) are not listed; language is the external language for LANGUAGE JAVASCRIPT routines (8.2+: javascript), else sql."
       - "Types follow the server's display rules (int(11) on 5.7, int on 8.0.19+)."
       - "definition is the body only (BEGIN ... END or a single statement); NULL for routines the user did not create without SHOW_ROUTINE / global SELECT privilege."
     sources: [{ evidence: tested }]
   - engine: mariadb
     since: "10.5"
     file: mysql.sql
-    notes: ["Oracle-mode PACKAGE / PACKAGE BODY objects are not included."]
+    notes: ["PACKAGE / PACKAGE BODY objects (default sql_mode since 11.4, sql_mode=ORACLE before) are not included."]
     sources: [{ evidence: tested }]
   - engine: postgresql
     since: "12"

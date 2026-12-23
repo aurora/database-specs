@@ -303,12 +303,21 @@ rules:
     writes: schema
     transaction: implicit-commit
     notes: ["With DEFINER the gap stops at the first object keyword and the event shape must follow (name ON SCHEDULE, or for ALTER a clause keyword), so a trigger, routine or view named event, or on a table named event, keeps its own class. The commit happens also when the statement fails (an existing or unknown event, an invalid interval: observed)."]
-  - id: create-routine
-    class: ddl.create-routine
-    match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER, PACKAGE]], [ALTER, [PROCEDURE, FUNCTION]], [DROP, [PROCEDURE, FUNCTION, PACKAGE]]]
+  - id: trigger
+    class: ddl.create-trigger
+    match: [[CREATE, TRIGGER], [CREATE, OR, REPLACE, TRIGGER], [CREATE, DEFINER, "*", TRIGGER], [CREATE, OR, REPLACE, DEFINER, "*", TRIGGER], [DROP, TRIGGER]]
     rows: "no"
     writes: schema
     transaction: implicit-commit
+  - id: create-routine
+    class: ddl.create-routine
+    match: [[CREATE, [PROCEDURE, FUNCTION, PACKAGE, AGGREGATE]], [CREATE, OR, REPLACE, [PROCEDURE, FUNCTION, PACKAGE, AGGREGATE]],
+            [CREATE, DEFINER, "*", [PROCEDURE, FUNCTION, PACKAGE, AGGREGATE]], [CREATE, OR, REPLACE, DEFINER, "*", [PROCEDURE, FUNCTION, PACKAGE, AGGREGATE]],
+            [ALTER, [PROCEDURE, FUNCTION]], [DROP, [PROCEDURE, FUNCTION, PACKAGE]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["The gap only follows DEFINER = ..., so CREATE USER / ROLE / SEQUENCE named function or package keep their class. The commit happens also when the statement fails (observed)."]
   - id: account
     class: dcl.user
     match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [CREATE, OR, REPLACE, [USER, ROLE]], [RENAME, USER]]

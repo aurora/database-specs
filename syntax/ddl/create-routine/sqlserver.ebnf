@@ -11,7 +11,7 @@ statement ::= create_procedure | create_function | drop_routine | create_aggrega
 
 /* the control-of-flow statements a batch may also start with */
 control_statement ::= block | try_catch | if_statement | while_statement | return_statement | label ':' | 'GOTO' label
-                    | throw_statement | raiserror | print | waitfor | declare
+                    | throw_statement | raiserror | print | waitfor | declare | set_variable
 
 /* numbered procedures (name;2) are not described: ';' ends the statement for the tokenizer */
 create_procedure ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) ( 'PROCEDURE' | 'PROC' ) routine_name
@@ -19,8 +19,10 @@ create_procedure ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) ( 'PROCEDURE' | 'P
                      ( 'WITH' proc_option ( ',' proc_option )* )? ( 'FOR' 'REPLICATION' )?
                      'AS' ( body | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier )
 
-/* @name type [VARYING] [= default] [OUT | OUTPUT] [READONLY] */
-proc_param ::= '@' identifier ( 'AS' )? type 'VARYING'? ( '=' default_value )? ( 'OUT' | 'OUTPUT' )? 'READONLY'?
+/* @name type [= default] [OUT | OUTPUT] [READONLY (table-valued parameters, which need it: 352)]; a cursor parameter
+   is CURSOR VARYING OUTPUT */
+proc_param ::= '@' identifier ( 'AS' )? ( 'CURSOR' 'VARYING' ( 'OUT' | 'OUTPUT' )
+                                        | type ( '=' default_value )? ( 'OUT' | 'OUTPUT' )? 'READONLY'? )
 
 default_value ::= '-'? number | string_literal | 'NULL' | identifier
 
@@ -32,6 +34,8 @@ create_function ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) 'FUNCTION' routine_
                     '(' ( func_param ( ',' func_param )* )? ')'
                     ( 'RETURNS' type function_options? 'AS'? ( function_block | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier )
                     | 'RETURNS' 'TABLE' function_options? 'AS'? 'RETURN' ( '(' query ')' | query )
+                    | 'RETURNS' 'TABLE' '(' tokens ')' ( 'ORDER' '(' tokens ')' )? function_options? 'AS'?
+                      'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier
                     | 'RETURNS' '@' identifier 'TABLE' '(' tokens ')' function_options? 'AS'? function_block )
 
 func_param ::= '@' identifier ( 'AS' )? type ( '=' default_value )? 'READONLY'?
@@ -43,7 +47,7 @@ function_option ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'NATIVE_COMPILATION' | 'RET
                   | 'CALLED' 'ON' 'NULL' 'INPUT' | execute_as_clause
                   | /* @since 15 */ ( 'INLINE' '=' ( 'ON' | 'OFF' ) )
 
-function_block ::= 'BEGIN' ( 'ATOMIC' 'WITH' '(' tokens ')' )? statements 'END' ';'?
+function_block ::= 'BEGIN' ( 'ATOMIC' 'WITH' '(' tokens ')' )? ';'? statement_list 'END' ';'?
 
 execute_as_clause ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | 'OWNER' | string_literal )
 
@@ -73,13 +77,16 @@ body ::= statements
 
 statements ::= ( tsql_statement ';'? )*
 
+/* a block needs at least one statement (BEGIN END is error 102) */
+statement_list ::= ( tsql_statement ';'? )+
+
 tsql_statement ::= block | try_catch | if_statement | while_statement | 'BREAK' | 'CONTINUE' | return_statement
-                 | label ':' | 'GOTO' label | throw_statement | raiserror | print | waitfor | declare
+                 | label ':' | 'GOTO' label | throw_statement | raiserror | print | waitfor | declare | set_variable
                  | simple_statement
 
-block ::= 'BEGIN' statements 'END'
+block ::= 'BEGIN' ';'? statement_list 'END'
 
-try_catch ::= 'BEGIN' 'TRY' statements 'END' 'TRY' 'BEGIN' 'CATCH' statements 'END' 'CATCH'
+try_catch ::= 'BEGIN' 'TRY' statement_list 'END' 'TRY' 'BEGIN' 'CATCH' statement_list 'END' 'CATCH'
 
 /* ELSE belongs to the nearest IF; each branch is one statement (a block for several) */
 if_statement ::= 'IF' condition tsql_statement ';'? ( 'ELSE' tsql_statement )?
@@ -101,15 +108,23 @@ print ::= 'PRINT' expression
 waitfor ::= 'WAITFOR' ( 'DELAY' | 'TIME' ) value
 
 /* variables (a TABLE variable with its columns), cursors */
-declare ::= 'DECLARE' '@' identifier 'AS'? ( 'TABLE' '(' tokens ')' | type ( '=' expression )? )
-            ( ',' '@' identifier 'AS'? type ( '=' expression )? )*
+declare ::= 'DECLARE' '@' identifier 'AS'? ( 'CURSOR' | 'TABLE' '(' tokens ')' | type ( '=' expression )? )
+            ( ',' '@' identifier 'AS'? ( 'CURSOR' | type ( '=' expression )? ) )*
           | 'DECLARE' identifier 'CURSOR' ( token | '(' tokens? ')' | ',' )*
 
 value ::= '-'? number | string_literal | '@' identifier | identifier
 
+/* SET @var = expr (also += -= ...), SET @cursor_var = CURSOR ... FOR query */
+set_variable ::= 'SET' '@' identifier ( '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=' )
+                 ( 'CURSOR' ( token | '(' tokens? ')' | ',' )* | expression )
+
 /* any other statement (SET, SELECT, INSERT, EXEC, BEGIN TRAN, ...), up to the next statement word or ';' (loose) */
-simple_statement ::= ( token - statement_word ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+/* CREATE / ALTER of views, routines and triggers cannot be part of a body (156) */
+simple_statement ::= ( token - ( statement_word | 'CREATE' | 'ALTER' ) ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+                   | ( 'CREATE' | 'ALTER' ) ( token - module_word ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
                    | 'BEGIN' ( 'TRAN' | 'TRANSACTION' | 'DISTRIBUTED' ) ( token - inner_stop )*
+
+module_word ::= 'VIEW' | 'PROCEDURE' | 'PROC' | 'FUNCTION' | 'TRIGGER' | 'OR'
 
 statement_word ::= 'BEGIN' | 'END' | 'IF' | 'ELSE' | 'WHILE' | 'BREAK' | 'CONTINUE' | 'RETURN' | 'GOTO' | 'THROW'
                  | 'RAISERROR' | 'PRINT' | 'WAITFOR' | 'DECLARE' | 'TRY' | 'CATCH'

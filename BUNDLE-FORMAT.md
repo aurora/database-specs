@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-23 - format_version 7 (breaking): case-sensitive grammar keywords
+
+- Syntax grammar entries (`schemas/syntax.schema.json`, `grammars.<engine>.case_sensitive_keywords`, boolean, default
+  false): when true, a keyword literal of the grammar (`'AND'`, `'relaxed'`) matches a word token only in exactly
+  that spelling, and the built-ins `identifier`, `unreserved_identifier` and `word` exclude only those exact
+  spellings (a lower-case `and` is an ordinary word). Without the flag both compare ignoring case, as before. First
+  used by the embedded full-text languages `fulltext.sqlite-fts5-query` and `fulltext.manticore-query`.
+- Consumer: keep the literal's spelling and compare exactly when the flag is set. A consumer that ignores it reads
+  `and` alone as an operator in FTS5 (the server: a term) and accepts `near(a b)` (the server: an error), hence the
+  bump.
+
 ### 2026-12-21 - format_version 6 (breaking): pivot transform
 
 - Query variants (`schemas/query.schema.json`, `variants[].pivot: {name, value}`, only with `transform`): the SQL

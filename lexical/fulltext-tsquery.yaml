@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../schemas/lexical.schema.json
+id: fulltext-tsquery
+description: >
+  Tokens of the PostgreSQL tsquery input syntax (the text of to_tsquery(), of a tsquery literal or of a cast to
+  tsquery), used to tokenize syntax fulltext.postgresql-tsquery. Not an engine's SQL lexical spec. An unquoted operand
+  runs up to whitespace or one of ! & | ( ) < : (word_pattern of the syntax spec); a backslash takes the next
+  character literally, and a single quote inside a word is an ordinary character. 'quoted' operands may contain
+  anything ('' or \' for a quote). The weight / prefix suffix (:, :*, :AB, :*B ...) is part of the word here; after
+  a quoted operand it is ':' followed by a word. <-> is one operator and <N> one token
+  (numbers), as on the server, which allows no whitespace inside either. Only ASCII whitespace separates tokens on the
+  server (a no-break space is part of a word); this lexer also skips Unicode spaces where a token would start. The
+  query is itself an SQL string literal, so single quotes (and, in E'' strings, backslashes) are escaped once more
+  there.
+
+identifiers:
+  quotes: []
+
+strings:
+  - kind: string
+    open: "'"
+    close: "'"
+    escape: [double, backslash]
+    notes: ["A quoted operand: one lexeme for a cast to tsquery ('a b' is the lexeme 'a b'); to_tsquery runs it through the text search parser, which may split it into several lexemes. '' is a syntax error."]
+
+comments: []
+
+numbers:
+  - { kind: integer, pattern: '[0-9]+' }
+  - { kind: integer, pattern: '<[0-9]+>', notes: ["The distance operator <N> as one token (no whitespace inside on the server)."] }
+
+operators: ['<->']
+
+statements:
+  terminator: ""
+  notes: ["One query per to_tsquery() argument or tsquery literal; no statements."]
+
+sources:
+  - evidence: tested
+    notes: "Through the examples of syntax fulltext.postgresql-tsquery on PostgreSQL 11 - 18."
+    url: https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/utils/adt/tsquery.c

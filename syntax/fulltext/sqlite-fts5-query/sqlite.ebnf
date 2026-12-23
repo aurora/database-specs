@@ -2,8 +2,7 @@
    '-' column filters since 3.15, col:(...) since 3.19, '^' since 3.22):
    the string matched against an FTS5 table (t MATCH '...', t = '...', or the table function t('...')). A query that
    does not fit is an error at query time ('fts5: syntax error near ...'). AND / OR / NOT and NEAR are operators only in
-   upper case (lower case they are terms); the grammar matches them case-insensitively, so it reads 'and' alone as an
-   operator (the server: a term) and accepts 'near(a b)' (the server: an error). Built-ins: word (a bareword), integer,
+   upper case (lower case they are terms; the grammar entry has case_sensitive_keywords). Built-ins: word (a bareword), integer,
    string_literal (a "string"). */
 
 /* '*' as the first character: a special query of the module (*reads, *id, any case); the rest after the next space is

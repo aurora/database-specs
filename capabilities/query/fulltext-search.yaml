@@ -21,7 +21,7 @@ support:
     - status: supported
       notes:
         - "tsvector @@ tsquery: to_tsvector('english', col) @@ websearch_to_tsquery('english', 'words'); ranking with ts_rank. Index with GIN on the expression or a generated tsvector column."
-        - "websearch_to_tsquery since 11; plainto_tsquery / to_tsquery before."
+        - "websearch_to_tsquery since 11; plainto_tsquery / to_tsquery before. The to_tsquery / tsquery input syntax: syntax fulltext.postgresql-tsquery."
   sqlserver:
     - status: supported
       notes:

@@ -31,6 +31,7 @@ targets:
   - { id: mysql-8.0.32,   engine: mysql,      image: docker.io/library/mysql:8.0.32, tier: extended, role: boundary }
   - { id: mysql-8.0.33,   engine: mysql,      image: docker.io/library/mysql:8.0.33, tier: extended, role: boundary }
   - { id: mysql-8.0.34,   engine: mysql,      image: docker.io/library/mysql:8.0.34, tier: extended, role: boundary }
+  - { id: mysql-8.4.0,    engine: mysql,      image: docker.io/library/mysql:8.4.0, tier: extended }
   - { id: mysql-8.2,      engine: mysql,      image: docker.io/library/mysql:8.2, tier: extended }
   - { id: mysql-8.3,      engine: mysql,      image: docker.io/library/mysql:8.3, tier: extended }
   - { id: mysql-9.0,      engine: mysql,      image: docker.io/library/mysql:9.0, tier: extended }

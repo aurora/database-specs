@@ -18,9 +18,10 @@ _cache: dict = {}
 
 def load_grammar(specs: Specs, syn_id: str, engine: str) -> Grammar:
     path = grammar_path(specs, syn_id, engine)
-    key = (str(path), path.stat().st_mtime)
+    case_sensitive = bool(specs.get("syntax", syn_id)["grammars"][engine].get("case_sensitive_keywords"))
+    key = (str(path), path.stat().st_mtime, case_sensitive)
     if key not in _cache:
-        _cache[key] = parse_grammar(path.read_text(encoding="utf-8"))
+        _cache[key] = parse_grammar(path.read_text(encoding="utf-8"), case_sensitive)
     return _cache[key]
 
 

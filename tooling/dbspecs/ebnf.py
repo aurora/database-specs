@@ -9,6 +9,9 @@ Grammar syntax (compatible with https://www.bottlecaps.de/rr/ui):
                 names that the server does not take in one slot, e.g. unreserved_identifier - 'SAVEPOINT'.
                 Keywords written directly in B do not count as keywords of the grammar; a rule referenced in B
                 is an ordinary rule, so its keywords do.
+    keywords  word literals ('SELECT') match a word token ignoring case; with case_sensitive (a grammar entry's
+              case_sensitive_keywords: embedded languages such as FTS5 where 'and' is a term) they match exactly,
+              and the identifier / word exclusions compare exactly too
     comments  /* ... */ are ignored, except version annotations:
               /* @since 8.0.13 */  /* @until 10.6 */  /* @since 10.2 @until 11 */
               which apply to the single item that follows (wrap sequences in parens).
@@ -103,6 +106,8 @@ class Grammar:
     # keywords of the whole grammar, kept by for_version: a keyword introduced in a later version
     # (/* @since 14 */ 'CURRENT_ROLE') is still no name in earlier ones
     all_versions_keywords: frozenset[str] | None = None
+    # keywords match exactly (as written) instead of ignoring case
+    case_sensitive: bool = False
 
     def keywords(self) -> set[str]:
         if self.all_versions_keywords is not None:
@@ -152,10 +157,11 @@ class Grammar:
 
     def for_version(self, version: str) -> "Grammar":
         return Grammar({k: normalize(filter_version(v, version) or ("seq", [])) for k, v in self.rules.items()},
-                       self.order, frozenset(self.keywords()))
+                       self.order, frozenset(self.keywords()), self.case_sensitive)
 
 
-def parse_grammar(text: str) -> Grammar:
+def parse_grammar(text: str, case_sensitive: bool = False) -> Grammar:
+    """case_sensitive: keywords keep their spelling and match exactly (otherwise they are stored in upper case)."""
     toks = _ebnf_tokens(text)
     rules: dict[str, tuple] = {}
     order: list[str] = []
@@ -195,7 +201,8 @@ def parse_grammar(text: str) -> Grammar:
         kind, val = peek()
         if kind == "quoted":
             text = val[1:-1]
-            node = ("kw", text.upper()) if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", text) else ("punct", text)
+            word = text if case_sensitive else text.upper()
+            node = ("kw", word) if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", text) else ("punct", text)
             i += 1
         elif kind == "name":
             node = ("ref", val)
@@ -226,7 +233,7 @@ def parse_grammar(text: str) -> Grammar:
             raise GrammarError(f"rule '{name}' defined twice")
         rules[name] = parse_alt()
         order.append(name)
-    return Grammar(rules, order)
+    return Grammar(rules, order, case_sensitive=case_sensitive)
 
 
 def normalize(node):
@@ -366,6 +373,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
     all_keywords = grammar.keywords()
     keywords = all_keywords & reserved if reserved is not None else all_keywords
     toks = tuple(tokens)
+    fold = (lambda w: w) if grammar.case_sensitive else str.upper
     memo: dict[tuple[str, int], frozenset] = {}  # (rule, start) -> ends
     active: set[tuple[str, int]] = set()  # rules being evaluated
 
@@ -374,14 +382,14 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             return frozenset()
         t = toks[pos]
         if name == "identifier":
-            ok = t.kind == "qident" or (t.kind == "word" and t.text.upper() not in keywords)
+            ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in keywords)
             return frozenset({pos + 1}) if ok else frozenset()
         if name == "unreserved_identifier":
             excluded = keywords | (reserved or set())
-            ok = t.kind == "qident" or (t.kind == "word" and t.text.upper() not in excluded)
+            ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in excluded)
             return frozenset({pos + 1}) if ok else frozenset()
         if name == "word":
-            ok = t.kind == "word" and t.text.upper() not in all_keywords
+            ok = t.kind == "word" and fold(t.text) not in all_keywords
             return frozenset({pos + 1}) if ok else frozenset()
         if name == "string_literal":
             return frozenset({pos + 1}) if t.kind == "string" else frozenset()
@@ -416,7 +424,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         """The ends of a node that needs no sub-evaluation (terminals, built-in or memoised rules), else None."""
         kind = n[0]
         if kind == "kw":
-            ok = pos < len(toks) and toks[pos].kind == "word" and toks[pos].text.upper() == n[1]
+            ok = pos < len(toks) and toks[pos].kind == "word" and fold(toks[pos].text) == n[1]
             return frozenset({pos + 1}) if ok else frozenset()
         if kind == "punct":
             ok = pos < len(toks) and toks[pos] == Tok("punct", n[1])

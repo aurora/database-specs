@@ -15,11 +15,13 @@ grammars:
     start: statement
     since: "11"
     notes:
-      - "CREATE EXTENSION options: SCHEMA (where the objects go; must exist: 3F000), VERSION (default: the control file's default_version; an unknown one is 22023), CASCADE (also installs required extensions; without it a missing one is 42704 'required extension ... is not installed'), FROM (upgrade from an old unpackaged install: still parses, but 0A000 'no longer supported' since 13). Each option at most once (42601). WITH before the options is noise."
-      - "An extension whose files the server does not have: 58P01 'could not open extension control file' until 15, 0A000 'extension ... is not available' since 15. An installed one: 42710 (IF NOT EXISTS: a notice). Who may install: superusers, and since 13 users with CREATE on the database for extensions marked trusted (introspection.list-extensions, is_trusted)."
-      - "ALTER EXTENSION ... UPDATE runs the update scripts from the installed version to the given one (default: the control file's default_version); without a path between them 22023 'has no update path'; already there: a notice. SET SCHEMA works only for relocatable extensions (0A000 'does not support SET SCHEMA', e.g. plpgsql). There is no OWNER TO or RENAME TO."
-      - "ALTER EXTENSION ... ADD / DROP is for extension scripts and for repairing an install: ADD makes an existing object a member (55000 if it already belongs to an extension), DROP releases one, after which it survives DROP EXTENSION. The server checks no further: a superuser can add a built-in object (a pg_catalog function, a type such as int4), after which DROP EXTENSION fails with 2BP01 because the object is required by the database system."
-      - "DROP EXTENSION removes the member objects; objects of others that depend on them (a column of an extension type) give 2BP01 unless CASCADE. All three statements are transactional; the extension's scripts run in the same transaction."
+      - "CREATE EXTENSION options: SCHEMA (where the objects go; must exist: 3F000; with CASCADE the required extensions go there too), VERSION (default: the control file's default_version; an unknown one is 22023), CASCADE (also installs required extensions; without it a missing one is 42704 'required extension ... is not installed'), FROM (upgrade from an old unpackaged install; since 13 the parser rejects it with 0A000 'no longer supported'). Each option at most once (42601). WITH before the options is noise."
+      - "Without SCHEMA the objects go into the current creation schema (the first existing schema of search_path; none: 3F000 'no schema has been selected to create in'). An extension whose control file prescribes a schema (introspection.list-extensions, fixed_schema) gives 0A000 for any other SCHEMA. IF NOT EXISTS compares only the name: an installed extension stays at its version and schema even when VERSION / SCHEMA differ (a notice)."
+      - "An extension whose files the server does not have: 58P01 'could not open extension control file' until 15, 0A000 'extension ... is not available' since 15. 18: control files are searched in extension_control_path (a superuser setting, default $system); CREATE and ALTER ... UPDATE see only the extensions on that path (0A000), DROP does not need the files. An installed one: 42710 (IF NOT EXISTS: a notice)."
+      - "Who may install: superusers; anyone (subject to the script's own checks) for extensions whose control file says superuser = false (plpgsql on 11 / 12); since 13 users with CREATE on the database for extensions marked trusted (introspection.list-extensions, is_trusted), who then own the extension while its member objects belong to the bootstrap superuser. Otherwise 42501 'permission denied to create extension'; ALTER and DROP by anyone but the owner: 42501 'must be owner of extension'."
+      - "ALTER EXTENSION ... UPDATE runs the update scripts from the installed version to the given one (default: the control file's default_version); without a path between them 22023 'has no update path'; already there: a notice. SET SCHEMA works only for relocatable extensions (0A000 'does not support SET SCHEMA', e.g. plpgsql), except to the schema the extension is already in (a no-op). There is no OWNER TO or RENAME TO. Unknown extension (ALTER, DROP): 42704; DROP IF EXISTS: a notice."
+      - "ALTER EXTENSION ... ADD / DROP is for extension scripts and for repairing an install: ADD makes an existing object a member (55000 if it already belongs to an extension; a missing object 42P01 for relations, 42704 for others), DROP releases one (55000 'is not a member of extension'), after which it survives DROP EXTENSION. A member itself cannot be dropped with DROP FUNCTION / DROP TYPE / ... (2BP01 'because extension ... requires it'). The server checks no further: a superuser can add a built-in object (a pg_catalog function, a type such as int4), after which DROP EXTENSION fails with 2BP01 because the object is required by the database system."
+      - "DROP EXTENSION removes the member objects; objects of others that depend on them (a column of an extension type) give 2BP01 unless CASCADE. All three statements are transactional (also inside a function); the extension's scripts run in the same transaction, a rollback removes the member objects too. In a read-only transaction: 25006."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createextension.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-alterextension.html" }
@@ -49,6 +51,13 @@ setup:
 cleanup:
   postgresql:
     - "DROP EXTENSION IF EXISTS hstore, citext, seg, earthdistance, cube CASCADE"
+    - "DROP OPERATOR IF EXISTS public.~~~ (NONE, int4)"
+    - "DROP OPERATOR IF EXISTS public.~~~~ (int4, NONE)"
+    - "DROP FUNCTION IF EXISTS public.\"left\"(text, int, int)"
+    - "DROP MATERIALIZED VIEW IF EXISTS ext_mv"
+    - "DROP ACCESS METHOD IF EXISTS ext_am"
+    - "DROP COLLATION IF EXISTS ext_co"
+    - "DROP TYPE IF EXISTS \"MyT\" CASCADE"
     - "DROP OPERATOR IF EXISTS public.=== (int4, int4)"
     - "DROP AGGREGATE IF EXISTS ext_agg(int)"
     - "DROP FUNCTION IF EXISTS ext_f(int)"
@@ -87,6 +96,14 @@ examples:
     expect: valid
     engines: { postgresql: {} }
     notes: ["Also installs cube."]
+  - sql: "CREATE EXTENSION earthdistance SCHEMA ext_s CASCADE"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["cube goes into ext_s too."]
+  - sql: "CREATE EXTENSION IF NOT EXISTS hstore VERSION '1.0'"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Only the name is compared: a notice, the installed version stays."]
   - sql: "CREATE EXTENSION earthdistance"
     expect: semantic-error
     engines: { postgresql: {} }
@@ -114,6 +131,9 @@ examples:
     engines: { postgresql: {} }
     notes: ["'conflicting or redundant options'."]
   - sql: "CREATE EXTENSION citext VERSION 1.4"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext VERSION select"
     expect: invalid
     engines: { postgresql: {} }
   - sql: "CREATE EXTENSION citext VERSION N'1.4'"
@@ -154,6 +174,10 @@ examples:
   - sql: "ALTER EXTENSION hstore SET SCHEMA ext_s"
     expect: valid
     engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION plpgsql SET SCHEMA pg_catalog"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Already there: a no-op, also for a non-relocatable extension."]
   - sql: "ALTER EXTENSION plpgsql SET SCHEMA public"
     expect: semantic-error
     engines: { postgresql: {} }
@@ -189,6 +213,59 @@ examples:
   - sql: "ALTER EXTENSION hstore ADD OPERATOR public.=== (int4, int4)"
     expect: valid
     engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD TABLE dbspecs.public.ext_t"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Three parts: the first must be the current database (0A000 otherwise)."]
+  - sql: "ALTER EXTENSION hstore ADD MATERIALIZED VIEW ext_mv"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE MATERIALIZED VIEW ext_mv AS SELECT 1 AS a"] }
+  - sql: "ALTER EXTENSION hstore ADD COLLATION ext_co"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE COLLATION ext_co (locale = 'C')"] }
+  - sql: "ALTER EXTENSION hstore ADD ACCESS METHOD ext_am"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE ACCESS METHOD ext_am TYPE INDEX HANDLER bthandler"] }
+  - sql: "ALTER EXTENSION hstore ADD ROUTINE ext_f(int)"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD FUNCTION left(text, int, int)"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE FUNCTION public.\"left\"(text, int, int) RETURNS text LANGUAGE sql AS 'SELECT $1'"] }
+    notes: ["A type / function name keyword as routine name."]
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR === (\"MyT\", int4)"
+    expect: valid
+    engines: { postgresql: {} }
+    setup:
+      postgresql:
+        - "CREATE TYPE \"MyT\" AS (a int)"
+        - "CREATE FUNCTION ext_myt_eq(\"MyT\", int4) RETURNS bool LANGUAGE sql AS 'SELECT true'"
+        - "CREATE OPERATOR public.=== (LEFTARG = \"MyT\", RIGHTARG = int4, FUNCTION = ext_myt_eq)"
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR public.~~~ (NONE, int4)"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE OPERATOR public.~~~ (RIGHTARG = int4, FUNCTION = int4abs)"] }
+    notes: ["A prefix operator."]
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR public.~~~~ (int4, NONE)"
+    expect: valid
+    engines: { postgresql: { until: "14" } }
+    setup: { postgresql: ["CREATE OPERATOR public.~~~~ (LEFTARG = int4, FUNCTION = int4abs)"] }
+    notes: ["A postfix operator."]
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR public.~~~~ (int4, NONE)"
+    expect: invalid
+    engines: { postgresql: { since: "14" } }
+    notes: ["'postfix operators are not supported' (42601)."]
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR public.=== (int4)"
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["'missing argument' (42601)."]
+  - sql: "ALTER EXTENSION hstore ADD AGGREGATE ext_agg"
+    expect: invalid
+    engines: { postgresql: {} }
   - sql: "ALTER EXTENSION hstore DROP FUNCTION ext_f(int)"
     expect: valid
     engines: { postgresql: {} }
@@ -196,7 +273,7 @@ examples:
   - sql: "ALTER EXTENSION hstore DROP FUNCTION ext_f(int)"
     expect: semantic-error
     engines: { postgresql: {} }
-    notes: ["Not a member."]
+    notes: ["Not a member: 55000."]
   - sql: "ALTER EXTENSION hstore ADD TABLE nosuch"
     expect: semantic-error
     engines: { postgresql: {} }
@@ -223,13 +300,44 @@ examples:
   - sql: "ALTER EXTENSION hstore ADD INDEX ext_i"
     expect: semantic-error
     engines: { postgresql: { since: "14" } }
-    notes: ["'cannot add an object of this type to an extension' (42P17)."]
+    notes: ["'cannot add an object of this type to an extension' (42P17), as for every kind that parses only since 14."]
   - sql: "ALTER EXTENSION hstore ADD DATABASE postgres"
     expect: invalid
     engines: { postgresql: { until: "14" } }
   - sql: "ALTER EXTENSION hstore ADD DATABASE postgres"
     expect: semantic-error
     engines: { postgresql: { since: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD EXTENSION plpgsql"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD EXTENSION plpgsql"
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
+  - sql: "ALTER EXTENSION hstore DROP EXTENSION plpgsql"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER EXTENSION hstore DROP EXTENSION plpgsql"
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD STATISTICS ext_st"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD STATISTICS ext_st"
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD ROLE postgres"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD ROLE postgres"
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD TABLE a.b.c.d"
+    expect: invalid
+    engines: { postgresql: {} }
+    notes: ["'too many dotted names' (42601)."]
+  - sql: "ALTER EXTENSION hstore UPDATE TO select"
+    expect: invalid
+    engines: { postgresql: {} }
   - sql: "ALTER EXTENSION hstore ADD FUNCTION ext_f(int), FUNCTION ext_f(int)"
     expect: invalid
     engines: { postgresql: {} }

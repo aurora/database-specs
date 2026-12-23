@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: fulltext.postgresql-tsquery
+title: PostgreSQL tsquery input syntax (to_tsquery, tsquery literals)
+description: >
+  The language of the text that to_tsquery() and the tsquery input function (tsquery '...', '...'::tsquery) read:
+  operands combined with & | ! <-> <N> and parentheses, with weight and prefix suffixes. It is not SQL: it lives in a
+  string literal, so a client highlights and validates it separately (lexical spec postgresql, embedded_languages).
+  Errors appear when the statement runs. Examples are the query text only; the test runner wraps them into
+  to_tsquery('simple', ...). plainto_tsquery, phraseto_tsquery and websearch_to_tsquery take any text and are
+  described in the notes.
+
+grammars:
+  postgresql:
+    file: postgresql.ebnf
+    start: query
+    since: "11"
+    wrap: "SELECT to_tsquery('simple', {{literal}})"
+    lexical: fulltext-tsquery
+    word_pattern: '(?:[^\x09-\x0D !&|()<:''\\]|\\.)(?:[^\x09-\x0D !&|()<:\\]|\\.)*(?::[A-Da-d*]*)?'
+    notes:
+      - "The syntax is the same in 11 - 18 and for to_tsquery and the tsquery input function. Precedence, tightest first: ! (NOT), <-> / <N> (FOLLOWED BY), & (AND), | (OR); 'a & b <-> c' is 'a & (b <-> c)'. Operands side by side without an operator are a syntax error (42601 'syntax error in tsquery'); an operator without its operand is 42601 'no operand in tsquery'. An empty or blank text is an empty query (a notice that it contains no lexemes)."
+      - "Operands: a word runs up to whitespace or one of ! & | ( ) < :, so '-', '.', '>', ',' and a single quote inside a word belong to it; a backslash takes the next character literally ('a\\&b'); a word ending in a backslash is 42601 'there is no escaped character'. 'quoted' operands take anything, '' or \\' for a quote; an empty '' is a syntax error. Double quotes have no meaning ('\"a b\"' is two operands and an error). Only ASCII whitespace separates (a no-break space belongs to the word)."
+      - "Suffix directly after an operand (no whitespace before or inside): ':' followed by weight letters A - D (any case, any order, repetitions ignored) to match only lexemes with those weights, and '*' for a prefix match: 'super:*', 'fat:AB', 'fat:*B'. Other letters are a syntax error."
+      - "<N> needs N between 0 and 16384 (larger: 22023), written as digits without sign or whitespace; <-> is <1>, <0> means the same position. Limits: at most 32 consecutive ! (more: XX000 'tsquery stack too small' until 16, 54000 'tsquery is too complex' since; parenthesised !( ... ) is not limited this way); deep nesting ends with 54001 'stack depth limit exceeded' (10000 parentheses); a lexeme of a cast may have 2046 bytes until 14 and 2047 since (54000 'word is too long in tsquery')."
+      - "to_tsquery([config,] text) normalises each operand with the text search configuration (default: default_text_search_config): case folding, stemming ('Cats' -> 'cat'), stop words removed with a notice ('the & cat' -> 'cat'), and a word the parser splits ('foo-bar', \"it's\", 'a,b') becomes several lexemes, joined with & until 14 and with <-> since 14; weights and * apply to all of them. Words longer than the parser accepts are dropped. The cast ('...'::tsquery) keeps each operand verbatim as one lexeme ('Cats', 'a b', 'foo-bar')."
+      - "Functions that take any text and never report a syntax error: plainto_tsquery (all words with &), phraseto_tsquery (all words with <->), websearch_to_tsquery (11+: \"quoted phrase\" -> <->, the word or -> |, a leading - -> !, other punctuation and unbalanced quotes ignored). Use them for user input; to search user input with to_tsquery or a cast, quote each word ('...' with inner quotes doubled) and join them with &."
+      - "Where the language applies: the text argument (the last one) of to_tsquery, the string of a tsquery literal (tsquery '...', '...'::tsquery, CAST('...' AS tsquery)), and an untyped string literal on the right of tsvector @@ '...' (it resolves to tsquery: to_tsvector(...) @@ 'fat cat' is a syntax error). Only an operand of type text (a text column, '...'::text) goes through plainto_tsquery."
+      - "Known differences to the reference grammar and lexer: after a quoted operand they accept whitespace before the suffix and any word after ':' ('a' :A, 'a':x), and they accept an empty quoted operand ''; the server rejects all three."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/datatype-textsearch.html#DATATYPE-TSQUERY" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/textsearch-controls.html#TEXTSEARCH-PARSING-QUERIES" }
+      - { evidence: tested, url: "https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/utils/adt/tsquery.c" }
+
+not_applicable:
+  mysql: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
+  mariadb: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
+  sqlite: "Own query language of FTS5 tables (fulltext.sqlite-fts5-query)."
+  sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language)."
+  manticore: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
+  sphinx: "Own full-text query language inside MATCH() (fulltext.manticore-query)."
+
+examples:
+  - { sql: "cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat & cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat | cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "!cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "! cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "!!cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat & !cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat&cat|rat", expect: valid, engines: { postgresql: {} }, notes: ["No whitespace needed around operators."] }
+  - { sql: "(fat | rat) & cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "!(fat | rat)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "((cat))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat <-> cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat<->cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat <2> cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat <0> cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat <16384> cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat <01> cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "!fat & !(cat | !rat) <3> dog", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat <-> (cat | rat)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "super:*", expect: valid, engines: { postgresql: {} }, notes: ["Prefix match."] }
+  - { sql: "fat:ab & cat", expect: valid, engines: { postgresql: {} }, notes: ["Weights A and B only."] }
+  - { sql: "fat:*AB", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat:B*", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat:abcd*", expect: valid, engines: { postgresql: {} } }
+  - { sql: "fat:", expect: valid, engines: { postgresql: {} }, notes: ["An empty suffix is allowed."] }
+  - { sql: "'fat cat'", expect: valid, engines: { postgresql: {} }, notes: ["One quoted operand (to_tsquery splits it into fat and cat)."] }
+  - { sql: "'fat':*B", expect: valid, engines: { postgresql: {} } }
+  - { sql: "'it''s'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "'it\\'s'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "it's", expect: valid, engines: { postgresql: {} }, notes: ["A single quote inside a word is an ordinary character."] }
+  - { sql: "fat\\&cat", expect: valid, engines: { postgresql: {} }, notes: ["The backslash takes & literally: one operand."] }
+  - { sql: "fat\\:cat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "foo-bar", expect: valid, engines: { postgresql: {} } }
+  - { sql: "foo.bar", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a>b", expect: valid, engines: { postgresql: {} } }
+  - { sql: "1 & 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "é & ü", expect: valid, engines: { postgresql: {} } }
+  - { sql: "", expect: valid, engines: { postgresql: {} }, notes: ["Empty query: a notice, no error."] }
+  - { sql: "   ", expect: valid, engines: { postgresql: {} } }
+  - { sql: "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!cat", expect: valid, engines: { postgresql: {} }, notes: ["32 ! in a row: the limit."] }
+  - { sql: "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!cat", expect: semantic-error, engines: { postgresql: {} }, notes: ["33 ! in a row: XX000 'tsquery stack too small' until 16, 54000 'tsquery is too complex' since."] }
+  - { sql: "fat <16385> cat", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023 'distance in phrase operator must be an integer value between zero and 16384 inclusive'."] }
+  - { sql: "fat cat", expect: invalid, engines: { postgresql: {} }, notes: ["Two operands need an operator."] }
+  - { sql: "fat &", expect: invalid, engines: { postgresql: {} }, notes: ["'no operand in tsquery'."] }
+  - { sql: "& cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat & | cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat && cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat || cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat !cat", expect: invalid, engines: { postgresql: {} }, notes: ["! is unary only."] }
+  - { sql: "!", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "<->", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat <-1> cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat <x> cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat < -> cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "(fat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat:E", expect: invalid, engines: { postgresql: {} }, notes: ["Weights are A - D."] }
+  - { sql: "fat:x", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat::A", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat:*:A", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat<cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat!cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat(cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "'fat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "'fat'cat", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "fat\\", expect: invalid, engines: { postgresql: {} }, notes: ["'there is no escaped character'."] }
+  - { sql: "\"fat cat\"", expect: invalid, engines: { postgresql: {} }, notes: ["Double quotes are word characters: two operands."] }

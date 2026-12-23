@@ -13,9 +13,10 @@ grammars:
     start: fulltext_query
     wrap: "SELECT id FROM t_ft WHERE MATCH({{literal}})"
     lexical: fulltext-query
+    case_sensitive_keywords: true
     word_pattern: '[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
     notes:
-      - "Operator keywords (MAYBE, NEAR/n, NOTNEAR/n, SENTENCE, PARAGRAPH, ZONE) are upper case; the grammar matches them case-insensitively."
+      - "Operator keywords (MAYBE, NEAR/n, NOTNEAR/n, SENTENCE, PARAGRAPH, ZONE:, ZONESPAN:, REGEX) count only in upper case, @@relaxed only in lower case: 'apple maybe pear' is three terms, 'red near/2 pie' a syntax error, '@@RELAXED' a field named RELAXED. The server also accepts lower-case 'zone:th red' (no zone limit; observed on the latest Manticore and on Sphinx 2.2 / 3); the grammar has no rule for ':' outside ZONE: / ZONESPAN: and rejects it."
       - "Precedence and how operators combine (e.g. NEAR inside phrases, nested field limits) are simplified: the grammar is for highlighting and quick checks, the server decides."
       - "A query must contain a positive term: '-word' alone parses but is rejected ('non-computable')."
       - "Field names in @field must exist in the table; unknown ones are an error at query time."
@@ -29,6 +30,7 @@ grammars:
     since: "2.2"
     wrap: "SELECT id FROM t_ft WHERE MATCH({{literal}})"
     lexical: fulltext-query
+    case_sensitive_keywords: true
     word_pattern: '[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
     notes: ["The query language Manticore inherited; Manticore added NOTNEAR/n and REGEX(/pattern/)."]
     sources: [{ evidence: tested }]
@@ -36,7 +38,7 @@ grammars:
 not_applicable:
   mysql: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
   mariadb: "Own boolean-mode language inside AGAINST (... IN BOOLEAN MODE) (fulltext.mysql-boolean-query)."
-  postgresql: "Own full-text query language (tsquery, to_tsquery / websearch_to_tsquery); no MATCH()."
+  postgresql: "Own full-text query language (fulltext.postgresql-tsquery: to_tsquery, tsquery literals); no MATCH()."
   sqlserver: "Own full-text predicates (CONTAINS / FREETEXT with their search-condition language)."
   sqlite: "FTS5 has its own query language inside MATCH (fulltext.sqlite-fts5-query)."
 
@@ -90,6 +92,13 @@ examples:
   - { sql: "r\\&b | \\(official video\\)", expect: valid, engines: { manticore: {}, sphinx: {} }, notes: ["Escaped operator characters are part of the word."] }
   - { sql: "\\$manticore", expect: valid, engines: { manticore: {}, sphinx: {} } }
   - { sql: "say \\\"hi\\\" it\\'s", expect: valid, engines: { manticore: {} }, notes: ["Quotes from user input are escaped like the operator characters."] }
+  - { sql: "apple maybe pear", expect: valid, engines: { manticore: {}, sphinx: {} }, notes: ["Lower case: three terms."] }
+  - { sql: "maybe", expect: valid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "red sentence", expect: valid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "red near/2 pie", expect: invalid, engines: { manticore: {}, sphinx: {} }, notes: ["near is a term, then '/' is unexpected."] }
+  - { sql: "regex(/app.*/)", expect: invalid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "MAYBE pie", expect: invalid, engines: { manticore: {}, sphinx: {} }, notes: ["MAYBE is binary."] }
+  - { sql: "@@RELAXED @nosuch apple", expect: invalid, engines: { manticore: {}, sphinx: {} }, notes: ["@@relaxed is lower case only; the server reads a field RELAXED ('no field ... found in schema')."] }
   - { sql: "red ()", expect: valid, engines: { manticore: {} }, notes: ["An empty group is no error; on its own it matches nothing."] }
   - { sql: "red NOTNEAR/2 pie", expect: invalid, engines: { sphinx: {} }, notes: ["Manticore extension."] }
   - { sql: "REGEX(/app.*/)", expect: invalid, engines: { sphinx: {} }, notes: ["Manticore extension."] }

@@ -60,9 +60,9 @@ parameters:
   - { pattern: '\$[0-9]+', kind: numbered, layer: server }
 
 embedded_languages:
-  - context: "The text argument of to_tsquery() (the last one), the string of a tsquery literal (tsquery '...', '...'::tsquery, CAST('...' AS tsquery)) and an untyped string literal right of tsvector @@"
+  - context: "Every string literal of type tsquery: tsquery '...', '...'::tsquery, CAST('...' AS tsquery), and an untyped literal where tsquery is expected (an operand of @@ / @@@ opposite a tsvector, a tsquery argument of a function or operator such as ts_rank, ts_rewrite, numnode, && || <-> @> <@, a value for a tsquery column); also the last argument of to_tsquery()"
     syntax: fulltext.postgresql-tsquery
-    notes: ["Errors appear when the statement runs. plainto_tsquery, phraseto_tsquery and websearch_to_tsquery take any text, and so does @@ with an operand of type text (plainto_tsquery)."]
+    notes: ["A literal fails at parse analysis (with the literal's position), to_tsquery() at planning or when it runs. plainto_tsquery, phraseto_tsquery and websearch_to_tsquery take any text, and so does the right side of text @@ text (also chosen when both operands are untyped literals); tsvector @@ text does not exist."]
 
 operators: ["::", "->", "->>", "#>", "#>>", "@>", "<@", "?|", "?&", "||", "~*", "!~", "!~*", "&&", "<->", "<=", ">=", "<>", "!=", "<<", ">>", "@@", "=>", ":="]
 

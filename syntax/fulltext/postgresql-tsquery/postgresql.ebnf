@@ -3,8 +3,9 @@
    (or 'no operand in tsquery'). Lexical spec fulltext-tsquery. Built-ins: word (an unquoted operand with its weight
    suffix, see word_pattern), integer, number (here: the distance token <N>), string_literal (a 'quoted' operand).
    Known differences to the server, which the token stream cannot express: after a quoted operand the suffix must
-   follow directly and contain only A - D and * ('a' :A and 'a':x are errors there), and an empty quoted operand ''
-   is an error there. */
+   follow directly and contain only A - D and * ('a' :A and 'a':x are errors there), an empty quoted operand '' is an
+   error there, and whitespace follows 18 (11 - 17 also separate at U+3000 and other Unicode spaces; the lexer skips
+   any Unicode space at a token start, where the server starts a word with U+00A0). */
 
 /* empty or blank: an empty query (a notice) */
 query ::= or_expr?
@@ -20,7 +21,8 @@ phrase_expr ::= not_expr ( ( '<->' | distance ) not_expr )*
 /* <N> (one token) */
 distance ::= number - integer
 
-/* at most 32 ! in a row (more: XX000 'tsquery stack too small' until 16, 54000 'tsquery is too complex' since) */
+/* at most 32 operators wait at one parenthesis level: a run of ! counts with the binary operators before it
+   (more: XX000 'tsquery stack too small' until 16, 54000 'tsquery is too complex' since) */
 not_expr ::= '!'* primary
 
 primary ::= operand | '(' or_expr ')'

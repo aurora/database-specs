@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -17,6 +19,35 @@ from .validate import validate
 
 VERIFICATION = ROOT / "dist" / "verification.json"
 VERIFICATION_DIR = ROOT / "dist" / "verification"  # latest results per target; merged into VERIFICATION
+TEST_RUN = ROOT / "dist" / ".test-run.json"  # id and selection of the last `test` run, for --resume
+
+
+UMASK = os.umask(0)
+os.umask(UMASK)
+
+
+def write_atomic(path: Path, text: str) -> None:
+    """Write via a temp file in the same directory + os.replace: a failed write (disk full) keeps the old file."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        os.chmod(tmp, 0o666 & ~UMASK)  # mkstemp creates 0600; give the file the mode a plain write would
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def read_json(path: Path) -> dict | None:
+    """A stored JSON file, or None when it is missing or unreadable (e.g. truncated by a full disk)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def merge_verification() -> dict:
@@ -26,14 +57,17 @@ def merge_verification() -> dict:
     targets = {t["id"] for t in load_yaml(ROOT / "tests" / "targets.yaml")["targets"]}
     runs, results = {}, []
     for path in sorted(VERIFICATION_DIR.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = read_json(path)
+        if data is None:
+            print(f"warning: {path.relative_to(ROOT)} is not valid JSON, ignored (rerun that target)")
+            continue
         if data["target"] not in targets:
             continue  # target was removed from targets.yaml
         runs[data["target"]] = {k: data[k] for k in ("engine", "version", "generated_at")}
         results += data["results"]
     merged = {"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
               "targets": runs, "results": results}
-    VERIFICATION.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
+    write_atomic(VERIFICATION, json.dumps(merged, indent=2) + "\n")
     return merged
 
 
@@ -93,9 +127,10 @@ def cmd_build(args) -> int:
 MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}
 
 
-def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[list[str], Report]:
+def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str) -> tuple[list[str], Report]:
     """Run everything (or the --only selection) against one target; returns its output lines and results.
-    Writes dist/verification/<target>.json: replaced on a full run, merged into on a --only run."""
+    Writes dist/verification/<target>.json (with the run id, for --resume): replaced on a full run, merged into on
+    a --only run."""
     import time
 
     from .runner import Result, selected
@@ -103,7 +138,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
     lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
     report, version, started = Report(), "", time.monotonic()
     try:
-        with running(target) as server:
+        with running(target, run_id=run_id) as server:
             version = server.version
             lines.append(f"   server version {version}")
             run_probes(specs, server, report, only)
@@ -129,14 +164,14 @@ def test_target(specs: Specs, target: dict, only: list[str] | None) -> tuple[lis
     lines.append(f"   ({time.monotonic() - started:.0f}s)")
     path = VERIFICATION_DIR / f"{target['id']}.json"
     part = report_json(report)
-    if only and path.is_file():  # keep the stored results outside the selection
-        old = json.loads(path.read_text(encoding="utf-8"))
+    old = read_json(path) if only else None
+    if old is not None:  # keep the stored results outside the selection
         kept = [r for r in old["results"]
                 if r["kind"] != "target" and not selected(only, r["kind"], r["id"])]
         part["results"] = kept + part["results"]
         version = version or old.get("version", "")
-    part.update({"target": target["id"], "engine": target["engine"], "version": version})
-    path.write_text(json.dumps(part, indent=2) + "\n", encoding="utf-8")
+    part.update({"target": target["id"], "engine": target["engine"], "version": version, "run": run_id})
+    write_atomic(path, json.dumps(part, indent=2) + "\n")
     return lines, report
 
 
@@ -191,13 +226,22 @@ def cmd_test(args) -> int:
             from .servers import build_image
             build_image(target)
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
+    run_id, targets = start_run(targets, only, args.extended, args.resume)
     reports = []
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        futures = [pool.submit(test_target, specs, t, only) for t in targets]
+    pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
+    try:
+        futures = [pool.submit(test_target, specs, t, only, run_id) for t in targets]
         for future in as_completed(futures):
             lines, report = future.result()
             print("\n".join(lines), flush=True)
             reports.append(report)
+    except KeyboardInterrupt:  # Ctrl-C: the worker threads would keep their containers until the process ends
+        pool.shutdown(wait=False, cancel_futures=True)
+        from .servers import remove_run_containers
+        n = remove_run_containers(run_id)
+        print(f"\ninterrupted: removed {n} container(s) of this run; continue with --resume", flush=True)
+        raise SystemExit(130)
+    pool.shutdown()
     results = [r for rep in reports for r in rep.results]
     failed = [r for r in results if r.outcome == "fail"]
     merged = merge_verification()
@@ -213,6 +257,40 @@ def cmd_test(args) -> int:
     except ImportError:
         pass
     return 1 if failed else 0
+
+
+def start_run(targets: list[dict], only: list[str] | None, extended: bool, resume: bool) -> tuple[str, list[dict]]:
+    """Run id and the targets still to test. A new run records its id and selection in dist/.test-run.json;
+    --resume continues the last run with the same selection (--only, --extended) and skips the targets whose
+    verification file it already wrote."""
+    import datetime as dt
+    import uuid
+
+    selection = {"only": sorted(only) if only else None, "extended": bool(extended)}
+    if resume:
+        last = read_json(TEST_RUN)
+        if last is None:
+            raise SystemExit(f"--resume: no earlier run recorded in {TEST_RUN.relative_to(ROOT)}; run without --resume")
+        if last.get("selection") != selection:
+            raise SystemExit(f"--resume: the last run (started {last.get('started_at')}) had a different selection "
+                             f"{json.dumps(last.get('selection'))}, this one is {json.dumps(selection)}; "
+                             "repeat its --only / --extended options or run without --resume")
+        run_id = last["run"]
+        from .servers import remove_run_containers
+        if n := remove_run_containers(run_id):  # left by the interrupted run (killed before it could clean up)
+            print(f"--resume: removed {n} container(s) left by the interrupted run", flush=True)
+        done = [t for t in targets if (read_json(VERIFICATION_DIR / f"{t['id']}.json") or {}).get("run") == run_id]
+        if done:
+            print(f"--resume: run of {last.get('started_at')}, skipping {len(done)} finished target(s): "
+                  + " ".join(t["id"] for t in done), flush=True)
+        else:
+            print(f"--resume: run of {last.get('started_at')}, no finished targets to skip", flush=True)
+        return run_id, [t for t in targets if t not in done]
+    run_id = uuid.uuid4().hex
+    state = {"run": run_id, "started_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+             "selection": selection}
+    write_atomic(TEST_RUN, json.dumps(state, indent=2) + "\n")
+    return run_id, targets
 
 
 def select_targets(wanted: list[str] | None, extended: bool) -> list[dict]:
@@ -559,6 +637,8 @@ def main(argv=None) -> int:
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
                         "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
+    p.add_argument("--resume", action="store_true",
+                   help="continue the last (interrupted) run with the same --only / --extended: skip targets it finished")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
     p = sub.add_parser("keywords", help="generate keywords/<engine>/<version>.yaml from the test targets")

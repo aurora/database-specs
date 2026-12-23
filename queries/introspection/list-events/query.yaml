@@ -35,7 +35,7 @@ variants:
       - "The scheduler is OFF by default up to 5.7: events whose time has passed stay in the catalog (they are dropped only when the scheduler runs them), see introspection.event-ddl."
       - "STATUS is SLAVESIDE_DISABLED up to 8.0 (observed 8.0.22, 8.0.46) and REPLICA_SIDE_DISABLED since 8.2 (observed 8.2.0, 8.4.13, 9.0.1; no 8.1 image); both map to replica_side_disabled. DISABLE ON REPLICA is accepted since 8.2 as well (8.0.22: syntax error)."
       - "Composite intervals are stored quoted (INTERVAL_VALUE '1:30'); the quotes are removed."
-      - "AT / STARTS / ENDS after 2038-01-19 03:14:07 are rejected up to 8.0.22 (AT: error 1525 Incorrect AT value, ENDS: error 1543; observed 5.6.51, 5.7.44, 8.0.12, 8.0.15, 8.0.22) and accepted since 8.0.30 (observed 8.0.30 - 9.7.4; no image in between)."
+      - "AT / STARTS / ENDS after 2038-01-19 03:14:07 are rejected up to 8.0.27 (AT: error 1525 Incorrect AT value, ENDS: error 1543; observed 5.6.51, 5.7.44, 8.0.12, 8.0.15, 8.0.22 - 8.0.27) and accepted since 8.0.28 (observed 8.0.28 - 9.7.4)."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/information-schema-events-table.html" }]
   - engine: mysql
     since: "8.0"
@@ -51,7 +51,7 @@ variants:
     file: mysql.sql
     notes:
       - "As 5.6. last_executed is in UTC up to 8.0.18 (observed 8.0.16 - 8.0.18; 8.0.19 uses the event's time zone)."
-      - "STATUS is REPLICA_SIDE_DISABLED since 8.2 (SLAVESIDE_DISABLED in 8.0); both map to replica_side_disabled. Dates after 2038 are accepted since 8.0.30 (8.0.22: errors 1525 / 1543)."
+      - "STATUS is REPLICA_SIDE_DISABLED since 8.2 (SLAVESIDE_DISABLED in 8.0); both map to replica_side_disabled. Dates after 2038 are accepted since 8.0.28 (8.0.27: errors 1525 / 1543)."
     sources: [{ evidence: tested }]
   - engine: mariadb
     since: "10.2"

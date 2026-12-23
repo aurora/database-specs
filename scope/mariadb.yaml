@@ -507,8 +507,8 @@ rules:
   - match: ["sql:create: <create_or_replace> <view_or_trigger_or_sp_or_event>", "sql:alter: ALTER <definer_opt> <view_tail>",
             "sql:view_tail: *"]
     status: covered
-    specs: ["syntax:ddl.create-view"]
-    reason: "10.2 dispatches CREATE VIEW / TRIGGER / PROCEDURE / FUNCTION / EVENT through one rule (the tails are classified on their own); syntax:ddl.create-view describes 10.3+."
+    specs: ["syntax:ddl.create-view", "syntax:ddl.create-event"]
+    reason: "10.2 dispatches CREATE VIEW / TRIGGER / PROCEDURE / FUNCTION / EVENT through one rule (the tails are classified on their own); syntax:ddl.create-view describes 10.3+, syntax:ddl.create-event 10.2+."
   - match: ["sql:begin: BEGIN <opt_work>"]
     status: covered
     specs: ["syntax:transactions.control"]

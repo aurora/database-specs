@@ -1,7 +1,10 @@
 /* MariaDB - CREATE / ALTER / DROP EVENT (10.2 - 13.x): statements the event scheduler runs on a schedule. The clauses
    have a fixed order. Schedule times and the interval are expressions, checked by the server after parsing; the body
    after DO is one statement of a stored program (a BEGIN ... END block for several), loose here until syntax
-   ddl.create-routine describes it. Built-ins: identifier, string_literal, token, tokens. */
+   ddl.create-routine describes it. Known looseness: expressions are token runs (adjacent expressions such as
+   EVERY 1 2 DAY are not rejected), and the body takes ';' anywhere (the server only inside its compound parts:
+   DO SELECT 1; SELECT 2 is a syntax error there). Built-ins: identifier, unreserved_identifier, string_literal,
+   text_string, token, tokens. */
 
 statement ::= create_event | alter_event | drop_event
 
@@ -25,7 +28,8 @@ definer ::= 'DEFINER' '=' user
 /* 'user'@'host', CURRENT_USER, CURRENT_USER(), CURRENT_ROLE */
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE' ( '(' ')' )?
 
-event_name ::= identifier ( '.' identifier )?
+/* not a reserved word (EVENT and SCHEDULE are fine); at most 64 characters, case-insensitive */
+event_name ::= unreserved_identifier ( '.' identifier )?
 
 /* AT: once; EVERY: repeatedly from STARTS (default: now) until ENDS (default: forever) */
 schedule ::= 'AT' time_expr | 'EVERY' interval_expr interval_unit ( 'STARTS' time_expr )? ( 'ENDS' time_expr )?
@@ -44,19 +48,20 @@ on_completion ::= 'ON' 'COMPLETION' 'NOT'? 'PRESERVE'
    (DISABLE ON SLAVE stays accepted) */
 status ::= 'ENABLE' | 'DISABLE' ( 'ON' ( 'SLAVE' | /* @since 10.5 */ 'REPLICA' ) )?
 
-comment ::= 'COMMENT' string_literal
+/* a plain string: no _charset or N prefix */
+comment ::= 'COMMENT' text_string
 
 rename ::= 'RENAME' 'TO' event_name
 
 do ::= 'DO' body
 
-/* a stored-program statement; semicolons only inside BEGIN ... END */
+/* a stored-program statement; ';' belongs inside its compound parts (BEGIN ... END, IF ... END IF, LOOP ...) */
 body ::= ( tokens | ';' )+
 
 /* expressions, loose: a token run that stops at the next clause keyword */
 time_expr ::= ( ( token - clause_word ) | '(' tokens? ')' )+
 
-/* the interval count must not swallow the unit */
-interval_expr ::= ( ( token - ( clause_word | interval_unit ) ) | '(' tokens? ')' )+
+/* the interval count must not swallow the unit; a unit word followed by '(' is a function (DAY(NOW())) */
+interval_expr ::= ( ( token - ( clause_word | interval_unit ) ) | interval_unit '(' tokens? ')' | '(' tokens? ')' )+
 
 clause_word ::= 'ON' | 'STARTS' | 'ENDS' | 'ENABLE' | 'DISABLE' | 'COMMENT' | 'RENAME' | 'DO'

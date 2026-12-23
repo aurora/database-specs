@@ -27,6 +27,7 @@ characteristic ::= 'COMMENT' text_string
                  | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
 
 /* COMMENT comes after ON SCHEDULE / ON COMPLETION / RENAME TO / ENABLE | DISABLE and before DO */
+/* the COMMENT clause of ALTER EVENT; the full statement: syntax ddl.create-event */
 alter_event ::= 'ALTER' ( 'DEFINER' '=' user )? 'EVENT' table_name tokens? 'COMMENT' text_string ( 'DO' tokens )?
 
 /* JavaScript libraries (9.3) */

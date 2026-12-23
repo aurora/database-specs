@@ -271,10 +271,20 @@ rules:
     transaction: implicit-commit
   - id: event
     class: ddl.create-event
-    match: [[CREATE, EVENT], [CREATE, DEFINER, "*", EVENT], [ALTER, EVENT], [ALTER, DEFINER, "*", EVENT], [DROP, EVENT]]
+    match:
+      - [CREATE, EVENT]
+      - [ALTER, EVENT]
+      - [DROP, EVENT]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], "<name>", "ON", SCHEDULE]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], "<name>", ".", "<name>", "ON", SCHEDULE]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], IF, NOT, EXISTS, "<name>", "ON", SCHEDULE]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], IF, NOT, EXISTS, "<name>", ".", "<name>", "ON", SCHEDULE]
+      - [ALTER, DEFINER, "*", [EVENT, VIEW], "<name>", ["ON", RENAME, ENABLE, DISABLE, COMMENT, DO]]
+      - [ALTER, DEFINER, "*", [EVENT, VIEW], "<name>", ".", "<name>", ["ON", RENAME, ENABLE, DISABLE, COMMENT, DO]]
     rows: "no"
     writes: schema
     transaction: implicit-commit
+    notes: ["With DEFINER the gap stops at the first object keyword and the event shape must follow (name ON SCHEDULE, or for ALTER a clause keyword), so a trigger, routine or view named event, or on a table named event, keeps its own class. The commit happens also when the statement fails (an existing or unknown event, an invalid interval: observed)."]
   - id: create-routine
     class: ddl.create-routine
     match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER]]]

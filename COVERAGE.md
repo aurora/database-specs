@@ -221,7 +221,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | mariadb | 12.3.2 | 3685 (741 / 1652 / 413 / 42 / 837) | 2688 | 775 | 16 | 206 |  |
 | mariadb | 12.3.3 | 3681 (739 / 1650 / 413 / 42 / 837) | 2686 | 775 | 16 | 204 |  |
 | mariadb | 13.0.2 | 3681 (740 / 1651 / 411 / 42 / 837) | 2686 | 776 | 16 | 203 |  |
-| mariadb | 13.1.2 | 4036 (743 / 1667 / 413 / 42 / 1171) | 2894 | 781 | 32 | 329 |  |
+| mariadb | 13.1.2 | 4036 (743 / 1667 / 413 / 42 / 1171) | 2901 | 781 | 25 | 329 |  |
 | mysql | 5.6.51 | 2701 (592 / 1205 / 272 / 31 / 601) | 2001 | 504 |  | 196 |  |
 | mysql | 5.7.44 | 2967 (642 / 1306 / 330 / 31 / 658) | 2173 | 565 | 1 | 228 |  |
 | mysql | 8.0.11 | 3115 (705 / 1404 / 318 / 46 / 642) | 2234 | 618 | 1 | 262 |  |
@@ -2058,7 +2058,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | Interval partitioning (RANGE COLUMNS (...) INTERVAL ... [AUTO], NUMTODSINTERVAL / NUMTOYMINTERVAL), new in 13.1: not in the ddl.create-table grammar yet. | 7 | `kw:NUMTODSINTERVAL`; `kw:NUMTOYMINTERVAL`; `sql:opt_auto: AUTO` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
 | open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
 | open | SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet. | 2 | `sql:set_param: PATH <set_expr_or_default>`; `help:Administration: SET PATH` |

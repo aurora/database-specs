@@ -556,8 +556,9 @@ rules:
   # --- planned: CREATE / ALTER TABLE ----------------------------------------------------------------
   - match: ["sql:opt_part_interval*", "sql:opt_auto: *", "sql:part_column_list: * <opt_part_interval>", "kw:NUMTODSINTERVAL",
             "kw:NUMTOYMINTERVAL"]
-    status: open
-    reason: "Interval partitioning (RANGE COLUMNS (...) INTERVAL ... [AUTO], NUMTODSINTERVAL / NUMTOYMINTERVAL), new in 13.1: not in the ddl.create-table grammar yet."
+    status: covered
+    specs: ["syntax:ddl.create-table", "syntax:ddl.alter-table"]
+    reason: "Interval partitioning (RANGE COLUMNS (...) INTERVAL ... [AUTO], NUMTODSINTERVAL / NUMTOYMINTERVAL), new in 13.1."
   - match: ["sql:alter_list_item: *", "sql:alter_commands: *", "sql:alter_order_clause: *", "sql:add_partition_rule: *",
             "sql:add_part_extra: *", "sql:reorg_partition_rule: *", "sql:reorg_parts_rule: *", "sql:remove_partitioning: *",
             "sql:adm_partition: *", "sql:all_or_alt_part_name_list: *", "help:Data Definition: ALTER TABLE",

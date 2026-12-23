@@ -296,6 +296,13 @@ examples:
   - sql: ALTER TABLE t_atx ADD COLUMN y INT PARTITION BY HASH (id) PARTITIONS 2
     expect: valid
     engines: { mysql: {}, mariadb: {} }
+  - sql: ALTER TABLE t_atx ADD COLUMN dt DATE PARTITION BY RANGE COLUMNS (dt) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN ('2026-01-01'))
+    expect: valid
+    engines: { mariadb: { since: "13.1" } }
+    notes: ["Interval partitioning (13.1), see syntax ddl.create-table."]
+  - sql: ALTER TABLE t_atx ADD COLUMN dt DATE PARTITION BY RANGE COLUMNS (dt) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN ('2026-01-01'))
+    expect: invalid
+    engines: { mariadb: { until: "13.1" } }
   - sql: ALTER TABLE t_atp REPAIR PARTITION p0 QUICK
     expect: valid
     engines: { mysql: {}, mariadb: {} }

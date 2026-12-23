@@ -28,6 +28,7 @@ grammars:
       - "DEFAULT takes a literal, a function call (DEFAULT uuid(), DEFAULT concat('a', 'b')), CURRENT_USER, NEXT VALUE FOR a sequence or a parenthesized expression (DEFAULT (a + 1)); a bare operator expression (DEFAULT 1 + 1) is a syntax error. CHECK is enforced (no ENFORCED keyword)."
       - "A column-level REFERENCES creates a foreign key since 10.5; 10.3 / 10.4 parse and ignore it (like MySQL before 9.0)."
       - "System versioning (WITH SYSTEM VERSIONING, AS ROW START / END, PERIOD FOR SYSTEM_TIME, PARTITION BY SYSTEM_TIME), INVISIBLE, COMPRESSED and DEFAULT NEXT VALUE FOR since 10.3 (syntax errors on 10.2.44, the oldest image); expression defaults (concat(), CURRENT_USER) work on 10.2."
+      - "Interval partitioning since 13.1 (observed 13.1.2; 13.0.2: syntax error): PARTITION BY RANGE COLUMNS (one DATE / DATETIME / TIMESTAMP column) INTERVAL n unit [AUTO], or INTERVAL (NUMTODSINTERVAL(n, 'unit')) / (NUMTOYMINTERVAL(n, 'unit')). An insert adds partitions of that width up to the one holding the current date (a value beyond it still fails with error 1526); AUTO made no observable difference on 13.1.2 and is not kept by SHOW CREATE TABLE."
       - "Application-time periods (PERIOD FOR p) since 10.4, WITHOUT OVERLAPS keys since 10.5, IGNORED indexes since 10.6, VECTOR columns and indexes since 11.7. COMPRESSED goes after the length (VARCHAR(100) COMPRESSED); the deprecated position after the character set is a syntax error since 11.5."
       - "JSON is an alias of LONGTEXT with a JSON_VALID check."
     sources: [{ evidence: tested }]
@@ -301,6 +302,34 @@ examples:
   - sql: CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 (PARTITION p0 HISTORY, PARTITION pn CURRENT)
     expect: valid
     engines: { mariadb: { since: "10.3" } }
+  # --- interval partitioning (MariaDB 13.1) ---
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN ('2026-01-01'))
+    expect: valid
+    engines: { mariadb: { since: "13.1" } }
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN ('2026-01-01'))
+    expect: invalid
+    engines: { mariadb: { until: "13.1" }, mysql: {} }
+  - sql: CREATE TABLE t_ct (id INT, d DATETIME) PARTITION BY RANGE COLUMNS (d) INTERVAL 6 HOUR AUTO (PARTITION p0 VALUES LESS THAN ('2026-01-01 00:00:00'), PARTITION p1 VALUES LESS THAN ('2026-01-01 06:00:00') COMMENT 'first')
+    expect: valid
+    engines: { mariadb: { since: "13.1" } }
+  - sql: CREATE TABLE t_ct (id INT, d DATETIME) PARTITION BY RANGE COLUMNS (d) INTERVAL (NUMTODSINTERVAL(30, 'MINUTE')) (PARTITION p0 VALUES LESS THAN ('2026-01-01 00:00:00'))
+    expect: valid
+    engines: { mariadb: { since: "13.1" } }
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL (NUMTOYMINTERVAL(3, 'MONTH')) SUBPARTITION BY HASH (id) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN ('2026-01-01'))
+    expect: valid
+    engines: { mariadb: { since: "13.1" } }
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL 1 (PARTITION p0 VALUES LESS THAN ('2026-01-01'))
+    expect: invalid
+    engines: { mariadb: { since: "13.1" } }
+    notes: ["The unit is required, also for integer columns (which interval partitioning rejects anyway, error 1659)."]
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY LIST COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES IN ('2026-01-01'))
+    expect: invalid
+    engines: { mariadb: { since: "13.1" } }
+    notes: ["The server parses it and rejects it with error 4265 (LIST does not support INTERVAL); the grammar has no INTERVAL for LIST."]
+  - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN (MAXVALUE))
+    expect: semantic-error
+    engines: { mariadb: { since: "13.1" } }
+    notes: ["Error 4267: no MAXVALUE partition with an interval."]
   - sql: CREATE TABLE t_ct (a VARCHAR(20) DEFAULT concat('a', 'b'), u VARCHAR(80) DEFAULT current_user(), v VARCHAR(80) DEFAULT CURRENT_USER, n INT DEFAULT NEXT VALUE FOR s_ct)
     expect: valid
     engines: { mariadb: { since: "10.3" } }

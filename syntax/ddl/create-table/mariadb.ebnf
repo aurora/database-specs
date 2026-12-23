@@ -1,6 +1,6 @@
-/* MariaDB - CREATE TABLE (10.2 - 12.x), curated: columns, data types, column and table constraints,
+/* MariaDB - CREATE TABLE (10.2 - 13.x), curated: columns, data types, column and table constraints,
    inline indexes, system versioning and application-time periods, table options and partitioning
-   (RANGE / LIST [COLUMNS], [LINEAR] HASH / KEY, SYSTEM_TIME, subpartitions).
+   (RANGE / LIST [COLUMNS], RANGE COLUMNS ... INTERVAL (13.1), [LINEAR] HASH / KEY, SYSTEM_TIME, subpartitions).
    Built-ins: identifier, word, string_literal, integer, number, expression, tokens.
    Version annotations apply to the item that follows them. System versioning, INVISIBLE, COMPRESSED and sequences
    (NEXT VALUE FOR) since 10.3. */
@@ -126,7 +126,19 @@ partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' integer )?
 /* SYSTEM_TIME partitions a system-versioned table into history partitions by INTERVAL or LIMIT */
 partition_type ::= subpartition_type
                  | ( 'RANGE' | 'LIST' ) ( '(' expression ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
+                 | 'RANGE' 'COLUMNS' '(' identifier ')' /* @since 13.1 */ range_interval
                  | /* @since 10.3 */ ( 'SYSTEM_TIME' ( 'INTERVAL' integer identifier ( 'STARTS' string_literal )? | 'LIMIT' integer )? )
+
+/* interval partitioning: one DATE / DATETIME / TIMESTAMP column (other types: error 1659, several columns: 1655,
+   LIST: 4265); a write adds partitions of this width up to the one holding the current date. NUMTODSINTERVAL takes
+   DAY / HOUR / MINUTE / SECOND, NUMTOYMINTERVAL YEAR / MONTH (others: error 4127); SHOW CREATE TABLE writes
+   INTERVAL n unit and drops AUTO. No MAXVALUE partition (error 4267) */
+range_interval ::= 'INTERVAL' ( ( integer | string_literal ) interval_unit 'AUTO'?
+                              | '(' ( 'NUMTODSINTERVAL' | 'NUMTOYMINTERVAL' ) '(' integer ',' string_literal ')' ')' )
+
+interval_unit ::= 'MICROSECOND' | 'SECOND' | 'MINUTE' | 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR'
+                | 'SECOND_MICROSECOND' | 'MINUTE_MICROSECOND' | 'MINUTE_SECOND' | 'HOUR_MICROSECOND' | 'HOUR_SECOND'
+                | 'HOUR_MINUTE' | 'DAY_MICROSECOND' | 'DAY_SECOND' | 'DAY_MINUTE' | 'DAY_HOUR' | 'YEAR_MONTH'
 
 subpartition_type ::= 'LINEAR'? 'HASH' '(' expression ')'
                     | 'LINEAR'? 'KEY' ( 'ALGORITHM' '=' integer )? '(' ( identifier ( ',' identifier )* )? ')'

@@ -1,0 +1,266 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.extension
+title: CREATE / ALTER / DROP EXTENSION
+description: >
+  PostgreSQL extensions: packages of functions, types, operators and other objects that CREATE EXTENSION installs into
+  the current database from the server's extension files (contrib modules such as hstore, citext, pg_trgm, or
+  third-party ones such as PostGIS). ALTER EXTENSION updates an extension to another version, moves it to another
+  schema or adds and releases member objects; DROP EXTENSION removes it with all its members.
+  introspection.list-extensions lists installed and available extensions, introspection.list-extension-members their
+  objects.
+
+grammars:
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "CREATE EXTENSION options: SCHEMA (where the objects go; must exist: 3F000), VERSION (default: the control file's default_version; an unknown one is 22023), CASCADE (also installs required extensions; without it a missing one is 42704 'required extension ... is not installed'), FROM (upgrade from an old unpackaged install: still parses, but 0A000 'no longer supported' since 13). Each option at most once (42601). WITH before the options is noise."
+      - "An extension whose files the server does not have: 58P01 'could not open extension control file' until 15, 0A000 'extension ... is not available' since 15. An installed one: 42710 (IF NOT EXISTS: a notice). Who may install: superusers, and since 13 users with CREATE on the database for extensions marked trusted (introspection.list-extensions, is_trusted)."
+      - "ALTER EXTENSION ... UPDATE runs the update scripts from the installed version to the given one (default: the control file's default_version); without a path between them 22023 'has no update path'; already there: a notice. SET SCHEMA works only for relocatable extensions (0A000 'does not support SET SCHEMA', e.g. plpgsql). There is no OWNER TO or RENAME TO."
+      - "ALTER EXTENSION ... ADD / DROP is for extension scripts and for repairing an install: ADD makes an existing object a member (55000 if it already belongs to an extension), DROP releases one, after which it survives DROP EXTENSION. The server checks no further: a superuser can add a built-in object (a pg_catalog function, a type such as int4), after which DROP EXTENSION fails with 2BP01 because the object is required by the database system."
+      - "DROP EXTENSION removes the member objects; objects of others that depend on them (a column of an extension type) give 2BP01 unless CASCADE. All three statements are transactional; the extension's scripts run in the same transaction."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createextension.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-alterextension.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-dropextension.html" }
+      - { evidence: docs, url: "https://www.postgresql.org/docs/current/extend-extensions.html" }
+
+not_applicable:
+  mysql: "No extensions; plugins and components are server-wide (INSTALL PLUGIN / INSTALL COMPONENT, admin statements)."
+  mariadb: "No extensions; plugins are server-wide (INSTALL PLUGIN / INSTALL SONAME, admin statements)."
+  sqlserver: "No extensions; CLR assemblies (CREATE ASSEMBLY) are the nearest equivalent and are not described."
+  sqlite: "Extensions are loadable libraries (sqlite3_load_extension, the load_extension() function), not a statement."
+  manticore: "No extension statement; plugins are loaded with CREATE PLUGIN (UDFs, rankers, token filters)."
+  sphinx: "No extension statement; plugins are loaded with CREATE PLUGIN / CREATE FUNCTION (UDFs)."
+
+setup:
+  postgresql:
+    - "CREATE EXTENSION hstore"
+    - "CREATE SCHEMA ext_s"
+    - "CREATE TABLE ext_t (a int)"
+    - "CREATE INDEX ext_i ON ext_t (a)"
+    - "CREATE SEQUENCE ext_q"
+    - "CREATE FUNCTION ext_f(int) RETURNS int LANGUAGE sql AS 'SELECT 1'"
+    - "CREATE TYPE ext_ty AS (a int)"
+    - "CREATE DOMAIN ext_dom AS int"
+    - "CREATE AGGREGATE ext_agg(int) (SFUNC = int4pl, STYPE = int)"
+    - "CREATE OPERATOR public.=== (FUNCTION = int4eq, LEFTARG = int4, RIGHTARG = int4)"
+cleanup:
+  postgresql:
+    - "DROP EXTENSION IF EXISTS hstore, citext, seg, earthdistance, cube CASCADE"
+    - "DROP OPERATOR IF EXISTS public.=== (int4, int4)"
+    - "DROP AGGREGATE IF EXISTS ext_agg(int)"
+    - "DROP FUNCTION IF EXISTS ext_f(int)"
+    - "DROP PROCEDURE IF EXISTS ext_p()"
+    - "DROP TABLE IF EXISTS ext_t, ext_h"
+    - "DROP SEQUENCE IF EXISTS ext_q"
+    - "DROP TYPE IF EXISTS ext_ty"
+    - "DROP DOMAIN IF EXISTS ext_dom"
+    - "DROP SCHEMA IF EXISTS ext_s CASCADE"
+
+examples:
+  # --- CREATE EXTENSION ---------------------------------------------------------------------------------------------
+  - sql: "CREATE EXTENSION citext"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION \"citext\""
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION IF NOT EXISTS hstore"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Installed already: a notice."]
+  - sql: "CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA ext_s VERSION '1.4'"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext VERSION \"1.4\" SCHEMA public"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext VERSION $$1.4$$"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext WITH"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION earthdistance CASCADE"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Also installs cube."]
+  - sql: "CREATE EXTENSION earthdistance"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["'required extension cube is not installed' (42704)."]
+  - sql: "CREATE EXTENSION hstore"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["42710."]
+  - sql: "CREATE EXTENSION nosuch"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["58P01 until 15, 0A000 since."]
+  - sql: "CREATE EXTENSION citext VERSION '9.9'"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext SCHEMA nosuch"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext FROM unpackaged"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["11 / 12 run the upgrade script, which needs the old objects; since 13: 0A000 'no longer supported'."]
+  - sql: "CREATE EXTENSION citext CASCADE CASCADE"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["'conflicting or redundant options'."]
+  - sql: "CREATE EXTENSION citext VERSION 1.4"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext VERSION N'1.4'"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION public.citext"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION citext SCHEMA public.x"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION select"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE EXTENSION"
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- ALTER EXTENSION ----------------------------------------------------------------------------------------------
+  - sql: "ALTER EXTENSION hstore UPDATE"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["At the default version already: a notice."]
+  - sql: "ALTER EXTENSION seg UPDATE TO '1.2'"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE EXTENSION seg VERSION '1.1'"] }
+  - sql: "ALTER EXTENSION hstore UPDATE TO '1.0'"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["No downgrade path: 22023."]
+  - sql: "ALTER EXTENSION hstore UPDATE TO '1.4' TO '1.5'"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore UPDATE TO 1.5"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore SET SCHEMA ext_s"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION plpgsql SET SCHEMA public"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["Not relocatable: 0A000."]
+  - sql: "ALTER EXTENSION hstore ADD TABLE ext_t"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD SEQUENCE public.ext_q"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD FUNCTION ext_f(int)"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD FUNCTION ext_f"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD PROCEDURE ext_p()"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE PROCEDURE ext_p() LANGUAGE sql AS 'SELECT 1'"] }
+  - sql: "ALTER EXTENSION hstore ADD SCHEMA ext_s"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD TYPE ext_ty"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD DOMAIN ext_dom"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD AGGREGATE ext_agg(int)"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR public.=== (int4, int4)"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore DROP FUNCTION ext_f(int)"
+    expect: valid
+    engines: { postgresql: {} }
+    setup: { postgresql: ["ALTER EXTENSION hstore ADD FUNCTION ext_f(int)"] }
+  - sql: "ALTER EXTENSION hstore DROP FUNCTION ext_f(int)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["Not a member."]
+  - sql: "ALTER EXTENSION hstore ADD TABLE nosuch"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD PROCEDURAL LANGUAGE plpgsql"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["Member of the extension plpgsql already: 55000."]
+  - sql: "ALTER EXTENSION hstore ADD CAST (int AS ext_dom)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["No such cast."]
+  - sql: "ALTER EXTENSION hstore ADD OPERATOR CLASS nosuch USING btree"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION nosuch"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD TRANSFORM FOR int LANGUAGE sql"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore ADD INDEX ext_i"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD INDEX ext_i"
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
+    notes: ["'cannot add an object of this type to an extension' (42P17)."]
+  - sql: "ALTER EXTENSION hstore ADD DATABASE postgres"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD DATABASE postgres"
+    expect: semantic-error
+    engines: { postgresql: { since: "14" } }
+  - sql: "ALTER EXTENSION hstore ADD FUNCTION ext_f(int), FUNCTION ext_f(int)"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore OWNER TO CURRENT_USER"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "ALTER EXTENSION hstore RENAME TO h2"
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- DROP EXTENSION -----------------------------------------------------------------------------------------------
+  - sql: "DROP EXTENSION hstore"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "DROP EXTENSION IF EXISTS nosuch, hstore CASCADE"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "DROP EXTENSION hstore RESTRICT"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "DROP EXTENSION hstore"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    setup: { postgresql: ["CREATE TABLE ext_h (a hstore)"] }
+    notes: ["A column of the type hstore depends on it: 2BP01."]
+  - sql: "DROP EXTENSION nosuch"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "DROP EXTENSION public.hstore"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "DROP EXTENSION"
+    expect: invalid
+    engines: { postgresql: {} }

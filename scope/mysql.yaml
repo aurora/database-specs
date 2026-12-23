@@ -405,7 +405,7 @@ rules:
             "help:Replication Statements: *", "help:Administration: BINLOG", "help:Administration: RESET", "sql:opt_for_replication: *",
             "help:Transactions: CHANGE *", "help:Transactions: PURGE *", "help:Transactions: RESET *",
             "help:Transactions: SET GLOBAL SQL_SLAVE_SKIP_COUNTER", "help:Transactions: SET SQL_LOG_BIN", "help:Transactions: START SLAVE",
-            "help:Transactions: STOP SLAVE"]
+            "help:Transactions: STOP SLAVE", "help:Transactions: START REPLICA", "help:Transactions: STOP REPLICA"]
     status: out-of-scope
     reason: "Replication (sources, replicas, filters, group replication) and binary logs: server administration, not something a database client edits."
   - match: ["sql:ts_*", "sql:opt_ts_*", "sql:tablespace_info: *", "sql:alter_tablespace*", "sql:drop_tablespace_stmt: *",

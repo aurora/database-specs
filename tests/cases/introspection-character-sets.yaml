@@ -23,7 +23,12 @@ steps:
         - match: { charset_name: utf8mb4 }
           values: { max_bytes_per_char: 4, description: UTF-8 Unicode, is_client_charset: true }
         - match: { charset_name: latin1 }
-          values: { default_collation: latin1_swedish_ci, max_bytes_per_char: 1, description: cp1252 West European, aliases: null, is_deprecated: false, is_client_charset: true }
+          values: { default_collation: latin1_swedish_ci, max_bytes_per_char: 1, aliases: null, is_deprecated: false, is_client_charset: true }
+        # 8.0.11 reports an empty description for all character sets except the Unicode ones with a description of their own
+        - { match: { charset_name: latin1 }, engine: mysql, until: "8.0", values: { description: cp1252 West European } }
+        - { match: { charset_name: latin1 }, engine: mysql, since: "8.0", until: "8.0.12", values: { description: "" } }
+        - { match: { charset_name: latin1 }, engine: mysql, since: "8.0.12", values: { description: cp1252 West European } }
+        - { match: { charset_name: latin1 }, engine: mariadb, values: { description: cp1252 West European } }
         - match: { charset_name: binary }
           values: { default_collation: binary, max_bytes_per_char: 1, is_client_charset: true }
         - match: { charset_name: ucs2 }

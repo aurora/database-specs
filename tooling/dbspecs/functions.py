@@ -418,8 +418,10 @@ OWN_SYNTAX["sphinx"] = {k: v for k, v in OWN_SYNTAX["manticore"].items() if k in
 SIDE_EFFECTS = {"SLEEP", "BENCHMARK", "GET_LOCK", "RELEASE_LOCK", "LOAD_FILE", "MASTER_POS_WAIT", "SOURCE_POS_WAIT",
                 "MASTER_GTID_WAIT", "WAIT_FOR_EXECUTED_GTID_SET", "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS"}
 # arguments for functions that NULL or 1 breaks: JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7, a
-# BOUNDARY / ST_BOUNDARY call with an integer or string never returns on MariaDB 10.2 (observed 10.2.44)
-PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'", "BOUNDARY": "POINT(0, 0)", "ST_BOUNDARY": "POINT(0, 0)"}}
+# BOUNDARY / ST_BOUNDARY call with an integer or string never returns on MariaDB 10.2 (observed 10.2.44),
+# REGEXP_SUBSTR with a NULL pattern kills MySQL 8.0.11
+PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'", "BOUNDARY": "POINT(0, 0)", "ST_BOUNDARY": "POINT(0, 0)"},
+                  "mysql": {"REGEXP_SUBSTR": "'a'"}}
 # argument counts whose call crashes a server whatever the arguments: not called; count -> whether the documented
 # signature takes it (a scalar function whose accepted count is assumed gets no kind probes). WSREP_LAST_SEEN_GTID()
 # kills MariaDB 10.4.6 without Galera; AES_ENCRYPT() / AES_DECRYPT() kill 11.2.2 - 11.2.3 (11.2.6: error 1582), KDF() kills 11.3.2 (11.4.2: error 1582). The

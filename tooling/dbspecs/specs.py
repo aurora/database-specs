@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -121,6 +122,7 @@ class Specs:
 
 # --- versions ---------------------------------------------------------------
 
+@lru_cache(maxsize=None)
 def parse_version(text: str) -> tuple[int, ...]:
     m = re.match(r"^\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?", str(text))
     if not m:

@@ -48,15 +48,21 @@ def _grammar_words(specs: Specs, engine: str) -> set[str]:
     return _GRAMMAR_WORDS[key]
 
 
-def _function_names(specs: Specs, engine: str, version: str) -> set[str]:
-    """Upper-case names of the version's documented functions (README, "Functions")."""
-    from .functions import resolve_list
+_FUNCTION_NAMES: dict[tuple[int, str, str], tuple[Specs, frozenset[str]]] = {}
 
-    from .functions import constructs_for
 
-    doc = resolve_list(specs, engine, version) if specs.docs.get("functionlist") else None
-    names = {f["name"].upper() for f in (doc or {}).get("functions", []) if not f.get("internal")}
-    return names | {c["name"].upper() for c in constructs_for(specs, engine, version)}
+def _function_names(specs: Specs, engine: str, version: str) -> frozenset[str]:
+    """Upper-case names of the version's documented functions (README, "Functions"); computed once per specs,
+    engine and version (the entry keeps the specs object, so its id is not reused)."""
+    key = (id(specs), engine, str(version))
+    if key not in _FUNCTION_NAMES:
+        from .functions import constructs_for, resolve_list
+
+        doc = resolve_list(specs, engine, version) if specs.docs.get("functionlist") else None
+        names = {f["name"].upper() for f in (doc or {}).get("functions", []) if not f.get("internal")}
+        names |= {c["name"].upper() for c in constructs_for(specs, engine, version)}
+        _FUNCTION_NAMES[key] = (specs, frozenset(names))
+    return _FUNCTION_NAMES[key][1]
 
 
 class _Statement:

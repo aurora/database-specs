@@ -15,6 +15,7 @@ grammars:
     wrap: "SELECT rowid FROM ft WHERE ft MATCH {{literal}}"
     lexical: fulltext-fts5
     word_pattern: '[^\x00-\x19\x1B-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+'
+    case_sensitive_keywords: true
     notes:
       - "FTS5 is a compile-time option (present in the Debian and Python builds of the test targets). Observed on 3.27 - 3.53; fts5parse.y and the query tokenizer are identical since 3.22 (FTS5 exists since 3.9: '-' column filters came in 3.15, col:(...) in 3.19, '^' in 3.22; older versions have no target here)."
       - "Precedence, tightest first: implicit AND (phrases side by side), NOT (binary only: a NOT b), AND, OR; 'a NOT b c' is 'a NOT (b c)', 'a NOT b AND c' is '(a NOT b) AND c'. The operator words are operators only in upper case. A parenthesised group needs an operator on both sides ('(a OR b) c' is an error, '(a OR b) AND c' is not). NEAR(p1 p2 ..., N) matches the phrases within N tokens (default 10); NEAR must be upper case and followed by '(' (whitespace may come in between)."
@@ -24,7 +25,7 @@ grammars:
       - "Limits: since 3.42 a query tree deeper than SQLITE_FTS5_MAX_EXPR_DEPTH (default 256) is an error ('fts5 expression tree is too large'; 3.40 accepts 300 chained NOTs, 3.46 rejects them; 3.41 - 3.45 have no target). About 100 nested parentheses overflow the parser stack ('fts5: parser stack overflow', observed on 3.55); the reference matcher of this repository cannot check such depths either."
       - "Special queries: when '*' is the first character, the next word (spaces allowed before it, compared ignoring case) selects a debugging aid of the module: *id (one row with the cursor id), *reads (index reads); anything after the following space is ignored, any other word is 'unknown special query'."
       - "Where the language applies: the string right of MATCH or = whose left operand is the FTS5 table or one of its columns (a column is an implicit column filter), and the first argument of the table function. Not rank MATCH '...' (rank takes an auxiliary function call such as bm25(10.0, 5.0)). Since 3.47 a table with locale=1 also takes MATCH fts5_locale('en', 'query'), where the query is the second argument."
-      - "Known differences to the reference grammar and lexer: it matches AND / OR / NOT / NEAR ignoring case, so it rejects lower-case and / or / not where an operator cannot stand (alone, at either end, 'a or or b'), which the server reads as terms, and accepts near(...), which the server rejects; it accepts ' *id' (leading space) and '*<TAB>id', which the server rejects, and rejects a lone '*', which 3.27 accepts (3.34+ reject it). The server separates tokens only by space, tab, LF and CR (form feed and vertical tab are syntax errors, Unicode spaces are bareword characters); this lexer also skips form feed, vertical tab and a Unicode space where a token would start."
+      - "Known differences to the reference grammar and lexer: it accepts ' *id' (leading space) and '*<TAB>id', which the server rejects, and rejects a lone '*', which 3.27 accepts (3.34+ reject it). The server separates tokens only by space, tab, LF and CR (form feed and vertical tab are syntax errors, Unicode spaces are bareword characters); this lexer also skips form feed, vertical tab and a Unicode space where a token would start."
     sources:
       - { evidence: tested, url: "https://www.sqlite.org/fts5.html#full_text_query_syntax" }
       - { evidence: tested, url: "https://github.com/sqlite/sqlite/blob/version-3.53.1/ext/fts5/fts5parse.y" }
@@ -53,6 +54,12 @@ examples:
   - { sql: "apple AND pie", expect: valid, engines: { sqlite: {} } }
   - { sql: "apple OR pear", expect: valid, engines: { sqlite: {} } }
   - { sql: "apple NOT pear", expect: valid, engines: { sqlite: {} } }
+  - { sql: "and", expect: valid, engines: { sqlite: {} }, notes: ["Lower case: a term, not an operator."] }
+  - { sql: "apple or", expect: valid, engines: { sqlite: {} } }
+  - { sql: "not apple", expect: valid, engines: { sqlite: {} } }
+  - { sql: "apple or or pie", expect: valid, engines: { sqlite: {} } }
+  - { sql: "near(red pie)", expect: invalid, engines: { sqlite: {} }, notes: ["Lower-case near is a term, and a group needs an operator before it."] }
+  - { sql: "Near(red pie)", expect: invalid, engines: { sqlite: {} } }
   - { sql: "apple and pie", expect: valid, engines: { sqlite: {} }, notes: ["Lower case: three terms (implicit AND)."] }
   - { sql: "NEAR", expect: valid, engines: { sqlite: {} }, notes: ["A term when no parenthesis follows."] }
   - { sql: "apple NEAR", expect: valid, engines: { sqlite: {} } }

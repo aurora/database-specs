@@ -243,6 +243,7 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
     if version:
         grammar = grammar.for_version(version)
     res.update({"engine": engine, "version": version, "start": g["start"], "notes": g.get("notes", []),
+                "case_sensitive_keywords": bool(g.get("case_sensitive_keywords")),
                 "ebnf": grammar_to_ebnf(grammar),
                 "builtins": "identifier (not reserved), unreserved_identifier (no reserved word at all), word (no grammar keyword), string_literal, text_string (no national / hex / bit / charset prefix), integer, number, expression (loose: balanced tokens), tokens (balanced, with commas), token (one token, no bracket, comma or semicolon); A - B: A except B"})
     if version:

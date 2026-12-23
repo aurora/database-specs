@@ -66,6 +66,10 @@ partly covered, only documented, not applicable or missing, followed by the plan
   Grammars match the tokens of the dialect's lexer (`lexical/<dialect>.yaml`, `operators`): an operator the lexer
   reads as one token is written as one literal (`'+='`, `':='`, `'=>'`, `'&&'`), never as two (`'+' '='`), and a
   multi-character literal must be one of those operators. `validate` reports both.
+  Keyword literals (`'SELECT'`) match a word ignoring case, and the built-ins `identifier` / `word` exclude the
+  grammar's keywords in any case. A grammar entry with `case_sensitive_keywords: true` (embedded languages whose
+  operator words count only in one spelling: FTS5 `AND`, Manticore `MAYBE`, `@@relaxed`) compares both exactly, so
+  `and` there is an ordinary word.
   This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers

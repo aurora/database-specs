@@ -37,6 +37,10 @@
             "description": "Regex for a bare word when tokenizing examples (default: SQL identifiers). Embedded languages use their own (e.g. Unicode words). No capture groups. Portable regex subset (README, 'Regular expressions').",
             "type": "string"
           },
+          "case_sensitive_keywords": {
+            "description": "Keyword literals of the grammar ('AND') match a word only in exactly that spelling, and the built-ins identifier / unreserved_identifier / word exclude only those exact spellings (default false: compared ignoring case, as SQL keywords). For embedded languages whose operator words are case-sensitive (FTS5: 'and' is a term).",
+            "type": "boolean"
+          },
           "notes": { "$ref": "common.schema.json#/$defs/notes" },
           "sources": { "$ref": "common.schema.json#/$defs/sources" }
         }

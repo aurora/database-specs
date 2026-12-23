@@ -855,6 +855,13 @@ Options:
   of the same run, so `--resume` can be repeated. A finished target counts even when it failed; rerun
   it with `--target`. Any run without `--resume` starts a new run, also one with only `--target`.
 
+Containers: every container is labelled `dbspecs` (a `test` run adds `dbspecs.run=<run id>`) and is
+removed together with its anonymous volumes (`rm -f -v`; the MySQL / MariaDB images keep their data
+directory in one) when its target is done. Ctrl-C removes the containers of the interrupted run; after a
+hard kill, `--resume` removes them. Only containers of the own run are touched, never those of a
+parallel run in another checkout. Images stay as a cache; volumes left by older versions of the runner:
+`docker volume prune` (removes only anonymous volumes no container uses).
+
 ### Results
 
 Results are kept per target in `dist/verification/<target>.json` and merged into

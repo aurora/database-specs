@@ -345,16 +345,34 @@ def wait_ready(server: "Server", timeout: float, attempt_timeout: float = ATTEMP
             time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
 
 
+def _labels(run_id: str | None) -> list[str]:
+    """Every container is labelled `dbspecs`; a `test` run adds its id, so it can remove what an interrupted run left."""
+    return ["--label", "dbspecs"] + (["--label", f"dbspecs.run={run_id}"] if run_id else [])
+
+
+def remove_run_containers(run_id: str) -> int:
+    """Remove the containers (and their anonymous volumes) of one `test` run; returns how many there were."""
+    try:
+        cli = container_cli()
+    except RuntimeError:  # no container CLI: only local targets ran
+        return 0
+    ids = subprocess.run([cli, "ps", "-aq", "--filter", f"label=dbspecs.run={run_id}"],
+                         capture_output=True, text=True).stdout.split()
+    if ids:
+        subprocess.run([cli, "rm", "-f", "-v", *ids], capture_output=True)
+    return len(ids)
+
+
 @contextmanager
-def running(target: dict, timeout: float = 180):
+def running(target: dict, timeout: float = 180, run_id: str | None = None):
     setup = ENGINE_SETUP[target["engine"]]
     if setup.get("embedded"):
-        with _running_embedded(target) as server:
+        with _running_embedded(target, run_id) as server:
             yield server
         return
     cli = container_cli()
     image = target.get("image") or build_image(target)
-    args = [cli, "run", "-d", "--rm", "-p", f"127.0.0.1::{setup['port']}"]
+    args = [cli, "run", "-d", "--rm", *_labels(run_id), "-p", f"127.0.0.1::{setup['port']}"]
     for k, v in setup["env"].items():
         args += ["-e", f"{k}={v}"]
     args.append(image)
@@ -368,15 +386,17 @@ def running(target: dict, timeout: float = 180):
         wait_ready(server, timeout)
         yield server
     finally:
-        subprocess.run([cli, "rm", "-f", cid], capture_output=True)
+        # -v: also the anonymous volumes of the image's VOLUME (MySQL / MariaDB data directory); an explicit rm
+        # pre-empts --rm, which would remove them, so without -v every run leaves one volume per target behind
+        subprocess.run([cli, "rm", "-f", "-v", cid], capture_output=True)
 
 
 @contextmanager
-def _running_embedded(target: dict):
+def _running_embedded(target: dict, run_id: str | None = None):
     source = WORKER_SOURCE.read_text(encoding="utf-8")
     tmpdir = None
     if target.get("image"):
-        args = [container_cli(), "run", "-i", "--rm", target["image"], "python", "-c", source]
+        args = [container_cli(), "run", "-i", "--rm", *_labels(run_id), target["image"], "python", "-c", source]
     else:  # the SQLite linked into this Python
         tmpdir = tempfile.mkdtemp(prefix="dbspecs-sqlite-")
         args = [sys.executable, "-c", source, str(Path(tmpdir) / "test.db")]

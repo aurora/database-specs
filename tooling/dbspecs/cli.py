@@ -138,7 +138,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str)
     lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
     report, version, started = Report(), "", time.monotonic()
     try:
-        with running(target) as server:
+        with running(target, run_id=run_id) as server:
             version = server.version
             lines.append(f"   server version {version}")
             run_probes(specs, server, report, only)
@@ -228,12 +228,20 @@ def cmd_test(args) -> int:
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
     run_id, targets = start_run(targets, only, args.extended, args.resume)
     reports = []
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+    pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
+    try:
         futures = [pool.submit(test_target, specs, t, only, run_id) for t in targets]
         for future in as_completed(futures):
             lines, report = future.result()
             print("\n".join(lines), flush=True)
             reports.append(report)
+    except KeyboardInterrupt:  # Ctrl-C: the worker threads would keep their containers until the process ends
+        pool.shutdown(wait=False, cancel_futures=True)
+        from .servers import remove_run_containers
+        n = remove_run_containers(run_id)
+        print(f"\ninterrupted: removed {n} container(s) of this run; continue with --resume", flush=True)
+        raise SystemExit(130)
+    pool.shutdown()
     results = [r for rep in reports for r in rep.results]
     failed = [r for r in results if r.outcome == "fail"]
     merged = merge_verification()
@@ -268,6 +276,9 @@ def start_run(targets: list[dict], only: list[str] | None, extended: bool, resum
                              f"{json.dumps(last.get('selection'))}, this one is {json.dumps(selection)}; "
                              "repeat its --only / --extended options or run without --resume")
         run_id = last["run"]
+        from .servers import remove_run_containers
+        if n := remove_run_containers(run_id):  # left by the interrupted run (killed before it could clean up)
+            print(f"--resume: removed {n} container(s) left by the interrupted run", flush=True)
         done = [t for t in targets if (read_json(VERIFICATION_DIR / f"{t['id']}.json") or {}).get("run") == run_id]
         if done:
             print(f"--resume: run of {last.get('started_at')}, skipping {len(done)} finished target(s): "

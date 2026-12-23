@@ -422,9 +422,10 @@ SIDE_EFFECTS = {"SLEEP", "BENCHMARK", "GET_LOCK", "RELEASE_LOCK", "LOAD_FILE", "
 PROBE_ARGUMENT = {"mariadb": {"JSON_ARRAY_INTERSECT": "'[1]'", "BOUNDARY": "POINT(0, 0)", "ST_BOUNDARY": "POINT(0, 0)"}}
 # argument counts whose call crashes a server whatever the arguments: not called; count -> whether the documented
 # signature takes it (a scalar function whose accepted count is assumed gets no kind probes). WSREP_LAST_SEEN_GTID()
-# kills MariaDB 10.4.6 without Galera; AES_ENCRYPT() / AES_DECRYPT() kill 11.2.2 - 11.2.3 (11.2.6: error 1582). The
+# kills MariaDB 10.4.6 without Galera; AES_ENCRYPT() / AES_DECRYPT() kill 11.2.2 - 11.2.3 (11.2.6: error 1582), KDF() kills 11.3.2 (11.4.2: error 1582). The
 # other counts still show the function exists.
-CRASHING_CALLS = {"mariadb": {"WSREP_LAST_SEEN_GTID": {0: True}, "AES_ENCRYPT": {0: False}, "AES_DECRYPT": {0: False}}}
+CRASHING_CALLS = {"mariadb": {"WSREP_LAST_SEEN_GTID": {0: True}, "AES_ENCRYPT": {0: False}, "AES_DECRYPT": {0: False},
+                              "KDF": {0: False}}}
 
 
 def _own_syntax(prober: Prober, engine: str, name: str, table: str = "") -> list[str] | None:
@@ -717,7 +718,7 @@ NOTES = {
               + PROBE_NOTE + " Error 3566 (access rejected) marks data-dictionary helpers as internal. Documentation "
               "links from the server's help tables (a NAME FUNCTION topic first), else from the nearest inventory's."],
     "mariadb": ["As MySQL; JSON_ARRAY_INTERSECT(NULL, NULL) crashes MariaDB 11.5 - 11.7 and is probed with '[1]', "
-                "BOUNDARY / ST_BOUNDARY with an integer hang MariaDB 10.2 and are probed with POINT(0, 0), WSREP_LAST_SEEN_GTID() crashes MariaDB 10.4.6 and AES_ENCRYPT() / AES_DECRYPT() 11.2.2 - 11.2.3, these calls are not made (from the documentation); the "
+                "BOUNDARY / ST_BOUNDARY with an integer hang MariaDB 10.2 and are probed with POINT(0, 0), WSREP_LAST_SEEN_GTID() crashes MariaDB 10.4.6 and AES_ENCRYPT() / AES_DECRYPT() 11.2.2 - 11.2.3 and KDF() 11.3.2, these calls are not made (from the documentation); the "
                 "*_ORACLE helpers of sql_mode=ORACLE are internal. " + PROBE_NOTE],
     "sqlserver": ["No catalogue of built-in functions: the candidates are the inventory's names and the titles of the "
                   "reference's function pages. " + PROBE_NOTE + " A name missing as a scalar function is tried as "

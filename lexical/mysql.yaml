@@ -33,6 +33,12 @@ strings:
   - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, *backslash] }
   - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'" }
   - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'" }
+  - kind: dollar-quoted
+    open: "$"
+    close: "$"
+    tag: '(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?'
+    since: "8.2"
+    notes: ["$$...$$ or $tag$...$tag$ (8.2+): the body of a LANGUAGE JAVASCRIPT routine or library (AS $$ ... $$); content is literal. The parser takes it only there (SELECT $$a$$ is 1064). A $ that does not start such a quote stays part of a name ($a)."]
   - kind: charset-introducer
     prefix_pattern: '_[A-Za-z0-9_]+'
     open: "'"

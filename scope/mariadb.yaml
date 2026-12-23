@@ -217,7 +217,7 @@ rules:
     reason: "Data types provided by type plugins (information_schema.PLUGINS), resolved by name - not keywords."
   - match: ["type:ASSOCIATIVE_ARRAY", "type:SYS_REFCURSOR"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-mariadb
     reason: "Types of stored-program variables (Oracle-style associative arrays, SYS_REFCURSOR) provided by plugins."
 
   # --- MariaDB-specific forms (default-mode grammar) --------------------------------------------------
@@ -289,7 +289,7 @@ rules:
             "help:Contents: DEALLOCATE / DROP PREPARE", "help:Contents: Prepared Statements", "help:Contents: Programmatic & Compound Statements",
             "help:Contents: Cursors", "help:Contents: Diagnostics", "help:Functions and Modifiers for Use with GROUP BY: Stored Aggregate Functions"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-mariadb
   - match: ["sql:create: <create_or_replace> <no_definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <ident> RETURNS <udf_type> SONAME *",
             "sql:create: <create_or_replace> <server_def>"]
     status: out-of-scope
@@ -535,7 +535,7 @@ rules:
     reason: "@@var.component and the ELSE branch of a CASE expression (10.3+: variable_aux, when_list_opt_else)."
   - match: ["sql:sf_tail: *"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-mariadb
   - match: ["sql:udf_tail2: *"]
     status: out-of-scope
     reason: "Loadable (C) functions: server extensions."
@@ -600,7 +600,7 @@ rules:
             "help:Data Definition: *PROCEDURE", "help:Compound Statements: *", "help:Administration: SHOW FUNCTION CODE",
             "help:Administration: SHOW PROCEDURE CODE"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-mariadb
   - match: ["sql:call: *", "sql:opt_sp_cparam_list: *"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -643,7 +643,7 @@ rules:
     specs: ["syntax:dml.delete"]
   - match: ["sql:opt_value: *"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-mariadb
   - match: ["sql:expr: *", "sql:predicate: *", "sql:bit_expr: *", "sql:simple_expr: *", "sql:comp_op: *",
             "sql:all_or_any: *", "sql:and: *", "sql:or: *", "sql:not: *", "sql:not2: *", "sql:literal: *",
             "sql:signed_literal*", "sql:temporal_literal: *", "sql:interval_time_stamp: *", "sql:cast_type: *",
@@ -747,5 +747,5 @@ rules:
     reason: "Object-tree actions Analyze / Optimize / Check / Repair / Checksum table."
   - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "sql:sql_statement_name: *", "help:Prepared Statements: *"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-mariadb
     reason: "Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE)."

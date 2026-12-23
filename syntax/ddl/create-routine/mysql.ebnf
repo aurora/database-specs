@@ -1,0 +1,161 @@
+/* MySQL - CREATE / ALTER / DROP PROCEDURE and FUNCTION (5.6 - 9.x) with the stored-program language: compound
+   statements (BEGIN ... END, IF, CASE, LOOP, REPEAT, WHILE, labels), declarations (variables, conditions, cursors,
+   handlers), cursor statements, SIGNAL / RESIGNAL / GET DIAGNOSTICS and dynamic SQL (PREPARE / EXECUTE / DEALLOCATE).
+   Plain SQL statements inside a body and expressions are loose token runs; the server checks them when the routine is
+   created (syntax) or run (names). Version annotations apply to the next item. Built-ins: identifier,
+   unreserved_identifier, string_literal, text_string, integer, token, tokens. */
+
+statement ::= create_procedure | create_function | alter_routine | drop_routine
+            | /* @since 9.3 */ create_library | /* @since 9.3 */ drop_library
+
+/* IF NOT EXISTS since 8.0.29 */
+create_procedure ::= 'CREATE' definer? 'PROCEDURE' /* @since 8.0.29 */ ( 'IF' 'NOT' 'EXISTS' )? routine_name
+                     '(' ( proc_param ( ',' proc_param )* )? ')' characteristic* routine_body
+
+create_function ::= 'CREATE' definer? 'FUNCTION' /* @since 8.0.29 */ ( 'IF' 'NOT' 'EXISTS' )? routine_name
+                    '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' data_type characteristic* routine_body
+
+/* only the characteristics that do not change the body; the body is replaced with DROP + CREATE */
+alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) routine_name alter_characteristic*
+
+drop_routine ::= 'DROP' ( 'PROCEDURE' | 'FUNCTION' ) ( 'IF' 'EXISTS' )? routine_name
+
+/* JavaScript libraries for LANGUAGE JAVASCRIPT routines (the MLE component; without it the statements fail) */
+create_library ::= 'CREATE' 'LIBRARY' ( 'IF' 'NOT' 'EXISTS' )? routine_name ( 'COMMENT' text_string | 'LANGUAGE' identifier )*
+                   'AS' routine_string
+
+drop_library ::= 'DROP' 'LIBRARY' ( 'IF' 'EXISTS' )? routine_name
+
+definer ::= 'DEFINER' '=' user
+
+/* 'user'@'host', CURRENT_USER, CURRENT_USER() */
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+
+routine_name ::= unreserved_identifier ( '.' identifier )?
+
+proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier data_type
+
+func_param ::= identifier data_type
+
+/* a data type with length, attributes, CHARACTER SET / COLLATE (loose); stops before the next parameter */
+data_type ::= identifier ( ( token - characteristic_word ) | '(' tokens? ')' )*
+
+characteristic ::= 'COMMENT' text_string
+                 | 'LANGUAGE' 'SQL'
+                 | /* @since 8.2 */ ( 'LANGUAGE' identifier )
+                 | 'NOT'? 'DETERMINISTIC'
+                 | sql_data_access
+                 | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
+                 | /* @since 9.3 */ ( 'USING' '(' library_ref ( ',' library_ref )* ')' )
+
+alter_characteristic ::= 'COMMENT' text_string
+                       | 'LANGUAGE' 'SQL'
+                       | sql_data_access
+                       | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' )
+                       | /* @since 9.3 */ ( 'USING' '(' ( library_ref ( ',' library_ref )* )? ')' )
+
+sql_data_access ::= 'CONTAINS' 'SQL' | 'NO' 'SQL' | 'READS' 'SQL' 'DATA' | 'MODIFIES' 'SQL' 'DATA'
+
+library_ref ::= routine_name ( 'AS' identifier )?
+
+characteristic_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES'
+                      | 'SQL' | 'USING' | 'AS' | 'BEGIN' | 'RETURN' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'SET'
+                      | 'IF' | 'CASE' | 'WHILE' | 'LOOP' | 'REPEAT' | 'DECLARE' | 'CALL'
+
+/* one statement; AS '...' / AS $$ ... $$ carries the source of a LANGUAGE JAVASCRIPT routine (8.2+) */
+routine_body ::= sp_statement | /* @since 8.2 */ ( 'AS' routine_string )
+
+routine_string ::= text_string
+
+/* --- the stored-program language ------------------------------------------------------------------------------ */
+
+sp_statement ::= block | if_statement | case_statement | loop_statement | leave_iterate | return_statement
+               | cursor_statement | signal_statement | get_diagnostics | dynamic_sql | simple_statement
+
+/* label: BEGIN ... END label; declarations first: variables and conditions, then cursors, then handlers (another
+   order is 1337 / 1338 after parsing) */
+block ::= ( label ':' )? 'BEGIN' ( declaration ';' )* ( sp_statement ';' )* 'END' label?
+
+label ::= unreserved_identifier
+
+declaration ::= 'DECLARE' identifier ( ',' identifier )* data_type ( 'DEFAULT' expression )?
+              | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
+              | 'DECLARE' identifier 'CURSOR' 'FOR' query
+              | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
+
+condition_value ::= integer | sqlstate
+
+sqlstate ::= 'SQLSTATE' 'VALUE'? text_string
+
+handler_condition ::= condition_value | identifier | 'SQLWARNING' | 'NOT' 'FOUND' | 'SQLEXCEPTION'
+
+statements ::= ( sp_statement ';' )+
+
+if_statement ::= 'IF' condition 'THEN' statements ( 'ELSEIF' condition 'THEN' statements )* ( 'ELSE' statements )?
+                 'END' 'IF'
+
+/* without ELSE, no matching WHEN is 1339 'Case not found for CASE statement' when it runs */
+case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
+
+loop_statement ::= ( label ':' )?
+                   ( 'LOOP' statements 'END' 'LOOP'
+                   | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
+                   | 'WHILE' condition 'DO' statements 'END' 'WHILE' ) label?
+
+leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
+
+/* functions only (1313 elsewhere) */
+return_statement ::= 'RETURN' expression
+
+cursor_statement ::= 'OPEN' identifier
+                   | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
+                   | 'CLOSE' identifier
+
+signal_statement ::= 'SIGNAL' ( identifier | sqlstate ) signal_set?
+                   | 'RESIGNAL' ( identifier | sqlstate )? signal_set?
+
+signal_set ::= 'SET' signal_item '=' signal_value ( ',' signal_item '=' signal_value )*
+
+signal_item ::= 'CLASS_ORIGIN' | 'SUBCLASS_ORIGIN' | 'MESSAGE_TEXT' | 'MYSQL_ERRNO' | 'CONSTRAINT_CATALOG'
+              | 'CONSTRAINT_SCHEMA' | 'CONSTRAINT_NAME' | 'CATALOG_NAME' | 'SCHEMA_NAME' | 'TABLE_NAME' | 'COLUMN_NAME'
+              | 'CURSOR_NAME'
+
+/* a literal, a variable or a routine parameter (no expressions) */
+signal_value ::= string_literal | ( '-' | '+' )? number_or_word | '@' identifier | '@' '@' identifier
+
+number_or_word ::= token - ( ',' | ';' )
+
+/* STACKED since 5.7 */
+get_diagnostics ::= 'GET' ( 'CURRENT' | /* @since 5.7 */ 'STACKED' )? 'DIAGNOSTICS'
+                    ( diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) ( ',' diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) )*
+                    | 'CONDITION' signal_value diag_target '=' signal_item_name ( ',' diag_target '=' signal_item_name )* )
+
+diag_target ::= identifier | '@' identifier
+
+signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
+
+/* PREPARE / EXECUTE / DEALLOCATE also work outside stored programs (not in functions and triggers: 1336) */
+dynamic_sql ::= 'PREPARE' identifier 'FROM' ( text_string | '@' identifier )
+              | 'EXECUTE' identifier ( 'USING' '@' identifier ( ',' '@' identifier )* )?
+              | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' identifier
+
+/* any other statement, up to the ';' of the enclosing block (loose) */
+simple_statement ::= ( token - ( statement_word | head_word ) ) ( token | '(' tokens? ')' | ',' )*
+                   | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
+
+statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'LEAVE' | 'ITERATE' | 'RETURN' | 'OPEN'
+                 | 'FETCH' | 'CLOSE' | 'SIGNAL' | 'RESIGNAL' | 'GET' | 'PREPARE' | 'EXECUTE' | 'DEALLOCATE' | 'DECLARE'
+                 | 'END' | 'ELSE' | 'ELSEIF' | 'WHEN' | 'UNTIL' | 'THEN'
+
+/* words of the routine head, which no statement starts with */
+head_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES' | 'SQL' | 'USING'
+            | 'AS'
+
+query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | '(' ) tokens
+
+/* an expression up to THEN / DO / END (loose); CASE ... END inside it is kept together */
+condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | 'ELSEIF' ) ) | '(' tokens? ')' | case_expression )+
+
+case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
+
+expression ::= ( token | '(' tokens? ')' | case_expression )+

@@ -275,7 +275,7 @@ rules:
             "docs:language-elements: THROW", "docs:language-elements: TRY CATCH", "docs:language-elements: VARIABLES",
             "docs:language-elements: WAITFOR", "docs:language-elements: WHILE"]
     status: planned
-    roadmap: ddl.create-routine
+    roadmap: ddl.create-routine-sqlserver
     reason: "T-SQL batch / procedural language; capability:schema.stored-routines, list-routines and routine-ddl already describe the objects."
   - match: ["docs:statements: *TYPE"]
     status: planned

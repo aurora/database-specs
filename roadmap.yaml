@@ -31,10 +31,22 @@ items:
     kind: syntax
     title: CREATE / DROP TRIGGER
     priority: low
-  - id: ddl.create-routine
+  - id: ddl.create-routine-mariadb
     kind: syntax
-    title: CREATE / ALTER / DROP FUNCTION and PROCEDURE incl. the stored-program language (compound statements, handlers, cursors)
+    title: MariaDB grammar of syntax ddl.create-routine (stored programs, CREATE OR REPLACE, AGGREGATE FUNCTION, FOR loops, packages)
     priority: medium
+    engines: [mariadb]
+    notes: ["Adds the mariadb grammar to the existing syntax spec ddl.create-routine (MySQL done)."]
+  - id: ddl.create-routine-postgresql
+    kind: syntax
+    title: PostgreSQL grammar of syntax ddl.create-routine (CREATE / ALTER / DROP FUNCTION, PROCEDURE, AGGREGATE; the PL/pgSQL body language)
+    priority: medium
+    engines: [postgresql]
+  - id: ddl.create-routine-sqlserver
+    kind: syntax
+    title: SQL Server grammar of syntax ddl.create-routine (CREATE / ALTER / DROP PROCEDURE and FUNCTION, T-SQL control of flow)
+    priority: medium
+    engines: [sqlserver]
   - id: admin.user-management
     kind: syntax
     title: CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD

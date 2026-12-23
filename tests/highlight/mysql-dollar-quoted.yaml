@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-dollar-quoted
+description: Dollar-quoted bodies of LANGUAGE JAVASCRIPT routines (8.2+), with and without a tag; a ';' inside does not end the statement.
+engines: [mysql]
+versions: { mysql: { since: "8.2" } }
+cleanup:
+  mysql: ["DROP FUNCTION IF EXISTS hl_js", "DROP PROCEDURE IF EXISTS hl_jp"]
+script: |
+  CREATE FUNCTION hl_js() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS $$ return 1; $$;
+  CREATE PROCEDURE hl_jp() LANGUAGE JAVASCRIPT AS $t$ let a = 'x'; $t$;
+tokens:
+  - ["CREATE", keyword.reserved]
+  - ["FUNCTION", keyword.reserved]
+  - ["hl_js", function]
+  - ["(", punctuation]
+  - [")", punctuation]
+  - ["RETURNS", keyword.nonreserved]
+  - ["INT", keyword.reserved]
+  - ["DETERMINISTIC", keyword.reserved]
+  - ["LANGUAGE", keyword.nonreserved]
+  - ["JAVASCRIPT", identifier]
+  - ["AS", keyword.reserved]
+  - ["$$ return 1; $$", string]
+  - [";", punctuation]
+  - ["CREATE", keyword.reserved]
+  - ["PROCEDURE", keyword.reserved]
+  - ["hl_jp", function]
+  - ["(", punctuation]
+  - [")", punctuation]
+  - ["LANGUAGE", keyword.nonreserved]
+  - ["JAVASCRIPT", identifier]
+  - ["AS", keyword.reserved]
+  - ["$t$ let a = 'x'; $t$", string]
+  - [";", punctuation]

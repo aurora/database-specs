@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.create-routine
+title: CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs)
+description: >
+  Stored procedures and functions with the language of their bodies: compound statements (BEGIN ... END, IF, CASE,
+  loops, labels), declarations of variables, conditions, cursors and handlers, cursor statements, SIGNAL / RESIGNAL,
+  GET DIAGNOSTICS and dynamic SQL. Calling them is dml.call; query introspection.list-routines lists them and
+  operation introspection.routine-ddl returns their CREATE statement. Event bodies (ddl.create-event) and trigger
+  bodies use the same language.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "Characteristics (COMMENT, LANGUAGE, [NOT] DETERMINISTIC, CONTAINS SQL / NO SQL / READS SQL DATA / MODIFIES SQL DATA, SQL SECURITY) may come in any order and repeat (the last wins); ALTER takes all but DETERMINISTIC and cannot change parameters or the body (DROP + CREATE). IF NOT EXISTS since 8.0.29 (an existing routine: note 1304; without: 1304 'already exists')."
+      - "Functions: parameters have no mode (IN / OUT / INOUT are for procedures), the body must RETURN (1320), may not return a result set (1415) or use dynamic SQL (1336). With binary logging - on by default since 8.0 - a function also needs DETERMINISTIC, NO SQL or READS SQL DATA, unless log_bin_trust_function_creators is set (1418); the characteristics are not checked against the body."
+      - "Blocks: every statement inside BEGIN ... END (and IF / CASE / loop branches) ends with ';', which is why clients need a delimiter (DELIMITER) to send a CREATE with a compound body; the routine itself is one statement. Declarations come first, in the order variables and conditions, cursors, handlers (1337 / 1338). Labels must match (LEAVE / ITERATE of an unknown label: 1308). Duplicate variables 1331, parameters 1330. RETURN outside a function: 1313. A CASE statement without ELSE fails at run time when no WHEN matches (1339)."
+      - "Not allowed inside routines: CREATE / ALTER / DROP of routines (1303 / 1357), LOCK TABLES, USE and some other statements (1314). Names inside the body are resolved when it runs, so missing tables are not an error at CREATE."
+      - "8.2+: LANGUAGE JAVASCRIPT (any language name is accepted at CREATE) with the body AS '...' or AS $$ ... $$ (dollar-quoted, lexical mysql); the routine runs only with the MLE component (MySQL Enterprise). LANGUAGE SQL with AS '...' is rejected by the parser. 9.3+ (9.1 rejects it; 9.2 has no target): CREATE / DROP LIBRARY for JavaScript libraries, which routines import with USING (lib [AS alias], ...); LANGUAGE is required for a library."
+      - "GET STACKED DIAGNOSTICS since 5.7 (a syntax error in 5.6). Loadable functions (CREATE [AGGREGATE] FUNCTION ... RETURNS ... SONAME) are a different statement and not described here."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/create-procedure.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/sql-compound-statements.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/9.3/en/create-library.html" }
+
+not_applicable:
+  sqlite: "No stored routines; application functions are registered through the C API (sqlite3_create_function)."
+  manticore: "No stored routines; user-defined functions are plugins (CREATE FUNCTION ... SONAME)."
+  sphinx: "No stored routines; user-defined functions are plugins (CREATE FUNCTION ... SONAME)."
+
+setup:
+  mysql:
+    - "CREATE TABLE rt_t (a INT)"
+    - "CREATE PROCEDURE rt_base() SELECT 1"
+    - "CREATE FUNCTION rt_fbase() RETURNS INT DETERMINISTIC RETURN 1"
+cleanup:
+  mysql: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP LIBRARY IF EXISTS rt_lib"]
+
+examples:
+  - { sql: "CREATE PROCEDURE rt_p() SELECT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(IN a INT, OUT b VARCHAR(10), INOUT c DECIMAL(10,2)) BEGIN SET b = 'x'; SET c = c + a; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE DEFINER = CURRENT_USER PROCEDURE rt_p() COMMENT 'c' LANGUAGE SQL NOT DETERMINISTIC CONTAINS SQL SQL SECURITY INVOKER SELECT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() COMMENT 'a' COMMENT 'b' SQL SECURITY DEFINER DETERMINISTIC NO SQL MODIFIES SQL DATA SELECT 1", expect: valid, engines: { mysql: {} }, notes: ["Characteristics in any order and repeated: the last one wins."] }
+  - { sql: "CREATE PROCEDURE dbspecs.rt_p() SELECT * FROM nosuch_table", expect: valid, engines: { mysql: {} }, notes: ["Names in the body are resolved when it runs."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE IF NOT EXISTS rt_base() SELECT 1", expect: valid, engines: { mysql: { since: "8.0.29" } }, notes: ["Exists: note 1304."] }
+  - { sql: "CREATE PROCEDURE IF NOT EXISTS rt_base() SELECT 1", expect: invalid, engines: { mysql: { until: "8.0.29" } } }
+  - { sql: "CREATE PROCEDURE rt_base() SELECT 1", expect: semantic-error, engines: { mysql: {} }, notes: ["1304 'already exists'."] }
+  - { sql: "CREATE FUNCTION rt_f(a INT) RETURNS INT DETERMINISTIC RETURN a + 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS VARCHAR(20) CHARSET utf8mb4 READS SQL DATA BEGIN DECLARE x VARCHAR(20) DEFAULT 'a'; RETURN x; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE FUNCTION IF NOT EXISTS rt_fbase() RETURNS INT DETERMINISTIC RETURN 1", expect: valid, engines: { mysql: { since: "8.0.29" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT RETURN 1", expect: valid, engines: { mysql: { until: "8.0" } }, notes: ["No binary log by default before 8.0."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT RETURN 1", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1418: binary logging is on by default since 8.0; a function needs DETERMINISTIC, NO SQL or READS SQL DATA (or log_bin_trust_function_creators)."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT NO SQL BEGIN END", expect: semantic-error, engines: { mysql: {} }, notes: ["1320 'No RETURN found'."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC BEGIN SELECT 1; RETURN 1; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1415: no result sets from a function."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC BEGIN PREPARE s FROM 'SELECT 1'; RETURN 1; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1336: no dynamic SQL in functions."] }
+  - { sql: "CREATE FUNCTION rt_f(OUT a INT) RETURNS INT DETERMINISTIC RETURN 1", expect: invalid, engines: { mysql: {} }, notes: ["Function parameters have no mode."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURN 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() RETURN 1", expect: semantic-error, engines: { mysql: {} }, notes: ["1313: RETURN only in functions."] }
+  - { sql: "CREATE PROCEDURE rt_p() lbl: BEGIN LEAVE lbl; END lbl", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE i INT DEFAULT 0; w: WHILE i < 3 DO SET i = i + 1; IF i = 2 THEN ITERATE w; END IF; END WHILE w; REPEAT SET i = i - 1; UNTIL i = 0 END REPEAT; l: LOOP LEAVE l; END LOOP l; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(x INT) BEGIN CASE x WHEN 1 THEN SELECT 'one'; WHEN 2 THEN SELECT 'two'; ELSE SELECT 'other'; END CASE; CASE WHEN x > 1 THEN SELECT 'big'; END CASE; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN IF 1 THEN SELECT 1; ELSEIF 2 THEN SELECT 2; ELSE SELECT 3; END IF; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x INT; SET x = (SELECT CASE WHEN 1 THEN 2 END); IF CASE WHEN 1 THEN 1 END = 1 THEN SET x = 1; END IF; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE done INT DEFAULT 0; DECLARE v INT; DECLARE c CURSOR FOR SELECT a FROM rt_t; DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1; OPEN c; FETCH c INTO v; FETCH NEXT FROM c INTO v; CLOSE c; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE dup CONDITION FOR SQLSTATE '23000'; DECLARE nf CONDITION FOR 1329; DECLARE EXIT HANDLER FOR dup, SQLEXCEPTION, SQLWARNING BEGIN END; DECLARE CONTINUE HANDLER FOR 1062 SELECT 1; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE EXIT HANDLER FOR SQLSTATE VALUE '42S02' BEGIN END; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'boom', MYSQL_ERRNO = 1644; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN GET DIAGNOSTICS CONDITION 1 @s = RETURNED_SQLSTATE, @m = MESSAGE_TEXT; RESIGNAL; END; GET DIAGNOSTICS @n = NUMBER, @r = ROW_COUNT; RESIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'x'; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN GET STACKED DIAGNOSTICS @n = NUMBER; END", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN GET STACKED DIAGNOSTICS @n = NUMBER; END", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN PREPARE s FROM 'SELECT 1'; EXECUTE s; DEALLOCATE PREPARE s; SET @q = 'SELECT ?'; SET @v = 1; PREPARE s FROM @q; EXECUTE s USING @v; DROP PREPARE s; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT 1; DECLARE x INT; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1337: variables and conditions before cursors and handlers."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END; DECLARE c CURSOR FOR SELECT 1; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1338: cursors before handlers."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN LEAVE nosuch; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1308."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x INT; DECLARE x INT; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1331."] }
+  - { sql: "CREATE PROCEDURE rt_p(a INT, a INT) SELECT 1", expect: semantic-error, engines: { mysql: {} }, notes: ["1330."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN CREATE PROCEDURE x() SELECT 1; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1303: no CREATE PROCEDURE / FUNCTION inside a routine."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DROP PROCEDURE IF EXISTS nosuch; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1357: no ALTER / DROP of routines inside a routine."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN LOCK TABLES rt_t READ; UNLOCK TABLES; END", expect: semantic-error, engines: { mysql: {} }, notes: ["1314: LOCK / USE ... not allowed in stored programs."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SELECT 1 END", expect: invalid, engines: { mysql: {} }, notes: ["Every statement in a block ends with ';'."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SELECT 1; SELECT 2 END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE select() SELECT 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS 'return 1'", expect: valid, engines: { mysql: { since: "8.2" } }, notes: ["Stored without the MLE component; it fails when called."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS $$ return '$x' $$", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS 'return 1'", expect: invalid, engines: { mysql: { until: "8.2" } } }
+  - { sql: "CREATE PROCEDURE rt_p() LANGUAGE SQL AS 'SELECT 1'", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["AS '...' only with another language than SQL (1064 from the parser)."] }
+  - { sql: "CREATE PROCEDURE rt_p() USING (rt_lib) LANGUAGE JAVASCRIPT AS 'x'", expect: semantic-error, engines: { mysql: { since: "9.3" } }, notes: ["1305: the library does not exist."] }
+  - { sql: "CREATE LIBRARY IF NOT EXISTS rt_lib COMMENT 'c' LANGUAGE JAVASCRIPT AS 'export function f() { return 1 }'", expect: valid, engines: { mysql: { since: "9.3" } } }
+  - { sql: "CREATE LIBRARY IF NOT EXISTS rt_lib COMMENT 'c' LANGUAGE JAVASCRIPT AS 'export function f() { return 1 }'", expect: invalid, engines: { mysql: { until: "9.3" } } }
+  - { sql: "CREATE LIBRARY rt_lib AS 'export function f() { return 1 }'", expect: semantic-error, engines: { mysql: { since: "9.3" } }, notes: ["LANGUAGE is required (1064 from the parser)."] }
+  - { sql: "DROP LIBRARY IF EXISTS rt_lib", expect: valid, engines: { mysql: { since: "9.3" } } }
+  - { sql: "ALTER PROCEDURE rt_base COMMENT 'new' SQL SECURITY INVOKER READS SQL DATA", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase NO SQL", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase LANGUAGE SQL", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER PROCEDURE rt_base", expect: valid, engines: { mysql: {} }, notes: ["Without characteristics: no change."] }
+  - { sql: "ALTER PROCEDURE rt_base DETERMINISTIC", expect: invalid, engines: { mysql: {} }, notes: ["DETERMINISTIC cannot be altered."] }
+  - { sql: "ALTER PROCEDURE rt_base SELECT 2", expect: invalid, engines: { mysql: {} }, notes: ["The body cannot be altered: DROP + CREATE."] }
+  - { sql: "ALTER PROCEDURE nosuch COMMENT 'x'", expect: semantic-error, engines: { mysql: {} }, notes: ["1305."] }
+  - { sql: "DROP PROCEDURE rt_base", expect: valid, engines: { mysql: {} } }
+  - { sql: "DROP PROCEDURE IF EXISTS nosuch", expect: valid, engines: { mysql: {} }, notes: ["Note 1305."] }
+  - { sql: "DROP FUNCTION IF EXISTS dbspecs.rt_fbase", expect: valid, engines: { mysql: {} } }
+  - { sql: "DROP FUNCTION nosuch", expect: semantic-error, engines: { mysql: {} }, notes: ["1305."] }
+  - { sql: "DROP PROCEDURE rt_base, rt_p", expect: invalid, engines: { mysql: {} }, notes: ["One name only."] }

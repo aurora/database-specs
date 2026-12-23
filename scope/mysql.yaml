@@ -223,8 +223,8 @@ rules:
             "sql:show_function_code_stmt: *", "sql:show_procedure_code_stmt: *",
             "help:Data Definition: *FUNCTION", "help:Data Definition: *PROCEDURE", "help:Compound Statements: *",
             "help:Administration: SHOW FUNCTION CODE", "help:Administration: SHOW PROCEDURE CODE"]
-    status: planned
-    roadmap: ddl.create-routine
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["sql:call_stmt: *", "sql:call: *", "sql:opt_sp_cparam_list: *", "help:Data Manipulation: CALL"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -270,8 +270,8 @@ rules:
     status: planned
     roadmap: admin.user-management
   - match: ["sql:opt_value: *"]
-    status: planned
-    roadmap: ddl.create-routine
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["sql:opt_paren_expr_list: *"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -455,8 +455,8 @@ rules:
     roadmap: admin.table-maintenance
     reason: "Object-tree actions Analyze / Optimize / Check / Repair / Checksum table."
   - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "help:Prepared Statements: *", "help:Transactions: DEALLOCATE PREPARE", "help:Transactions: DROP PREPARE", "help:Transactions: EXECUTE STATEMENT", "help:Transactions: PREPARE"]
-    status: planned
-    roadmap: ddl.create-routine
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
     reason: "Dynamic SQL in stored programs (PREPARE / EXECUTE / DEALLOCATE); the client's own prepared statements use the protocol (COM_STMT_PREPARE)."
   - match: ["sql:start_entry: *", "sql:parse_gcol_expr: *"]
     status: out-of-scope

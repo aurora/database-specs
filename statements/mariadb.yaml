@@ -305,7 +305,7 @@ rules:
     notes: ["With DEFINER the gap stops at the first object keyword and the event shape must follow (name ON SCHEDULE, or for ALTER a clause keyword), so a trigger, routine or view named event, or on a table named event, keeps its own class. The commit happens also when the statement fails (an existing or unknown event, an invalid interval: observed)."]
   - id: create-routine
     class: ddl.create-routine
-    match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER]]]
+    match: [[CREATE, "*", [PROCEDURE, FUNCTION, TRIGGER, PACKAGE]], [ALTER, [PROCEDURE, FUNCTION]], [DROP, [PROCEDURE, FUNCTION, PACKAGE]]]
     rows: "no"
     writes: schema
     transaction: implicit-commit

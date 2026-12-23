@@ -24,6 +24,19 @@ grammars:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/create-procedure.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/sql-compound-statements.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/9.3/en/create-library.html" }
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.2"
+    notes:
+      - "As MySQL for characteristics, blocks, declarations, handlers and the errors (1303, 1304, 1308, 1313, 1314, 1320, 1330, 1331, 1337, 1338, 1357, 1415), plus: CREATE OR REPLACE (with IF NOT EXISTS: 1221), IF NOT EXISTS in all versions, BEGIN NOT ATOMIC ... END as a statement outside routines, EXECUTE IMMEDIATE and PREPARE ... FROM any expression. No LANGUAGE JAVASCRIPT, no libraries, no GET STACKED DIAGNOSTICS."
+      - "Version boundaries (observed): AGGREGATE FUNCTION (with FETCH GROUP NEXT ROW), FOR loops (integer ranges, cursors, queries), cursor parameters, TYPE OF / ROW TYPE OF anchored types and ROW (...) variables since 10.3; IN / OUT / INOUT function parameters since 10.8; packages (CREATE PACKAGE [BODY], DROP PACKAGE) in the default sql_mode since 11.4; RETURNS TYPE OF since 11.7 (10.5 - 11.6: 4161); DEFAULT values for parameters since 11.8; SYS_REFCURSOR variables and OPEN ... FOR query since 12.2 (before: 4161 for the type), OPEN ... FOR 'string' USING since 12.3."
+      - "SIGNAL / RESIGNAL take literals, variables and parameters only: a function call is read as an undeclared variable (1327). LEAVE / ITERATE need a label. A FOR range is written lower .. upper; the reference lexer needs spaces around '..' (it reads 1..3 as two decimal numbers)."
+      - "sql_mode=ORACLE switches to another procedural syntax (IS / AS bodies, EXCEPTION blocks, %TYPE, ...), which is not described here. The test image runs without binary log, so functions need no DETERMINISTIC (1418 appears only with log_bin on)."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/kb/en/create-procedure/" }
+      - { evidence: tested, url: "https://mariadb.com/kb/en/programmatic-compound-statements/" }
+      - { evidence: tested, url: "https://mariadb.com/kb/en/create-package/" }
 
 not_applicable:
   sqlite: "No stored routines; application functions are registered through the C API (sqlite3_create_function)."
@@ -35,7 +48,12 @@ setup:
     - "CREATE TABLE rt_t (a INT)"
     - "CREATE PROCEDURE rt_base() SELECT 1"
     - "CREATE FUNCTION rt_fbase() RETURNS INT DETERMINISTIC RETURN 1"
+  mariadb:
+    - "CREATE TABLE rt_t (a INT)"
+    - "CREATE PROCEDURE rt_base() SELECT 1"
+    - "CREATE FUNCTION rt_fbase() RETURNS INT DETERMINISTIC RETURN 1"
 cleanup:
+  mariadb: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP PACKAGE IF EXISTS rt_pkg"]
   mysql: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP LIBRARY IF EXISTS rt_lib"]
 
 examples:
@@ -105,3 +123,63 @@ examples:
   - { sql: "DROP FUNCTION IF EXISTS dbspecs.rt_fbase", expect: valid, engines: { mysql: {} } }
   - { sql: "DROP FUNCTION nosuch", expect: semantic-error, engines: { mysql: {} }, notes: ["1305."] }
   - { sql: "DROP PROCEDURE rt_base, rt_p", expect: invalid, engines: { mysql: {} }, notes: ["One name only."] }
+  - { sql: "CREATE PROCEDURE rt_p() SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE OR REPLACE PROCEDURE rt_base() SELECT 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE IF NOT EXISTS rt_base() SELECT 1", expect: valid, engines: { mariadb: {} }, notes: ["Exists: note 1304."] }
+  - { sql: "CREATE OR REPLACE PROCEDURE IF NOT EXISTS rt_base() SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["1221."] }
+  - { sql: "CREATE PROCEDURE rt_base() SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["1304."] }
+  - { sql: "CREATE PROCEDURE rt_p(IN a INT, OUT b VARCHAR(10), INOUT c DECIMAL(10,2)) BEGIN SET b = 'x'; SET c = c + a; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER = CURRENT_USER PROCEDURE rt_p() COMMENT 'c' LANGUAGE SQL NOT DETERMINISTIC CONTAINS SQL SQL SECURITY INVOKER SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER = CURRENT_ROLE PROCEDURE rt_p() SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["No active role: 1446 until 12, 1959 since."] }
+  - { sql: "CREATE FUNCTION rt_f(a INT) RETURNS INT DETERMINISTIC RETURN a + 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT RETURN 1", expect: valid, engines: { mariadb: {} }, notes: ["The image runs without binary log, so no 1418."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS VARCHAR(20) CHARSET utf8mb4 READS SQL DATA BEGIN DECLARE x VARCHAR(20) DEFAULT 'a'; RETURN x; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(IN a INT, OUT b INT) RETURNS INT BEGIN SET b = a; RETURN a; END", expect: valid, engines: { mariadb: { since: "10.8" } } }
+  - { sql: "CREATE FUNCTION rt_f(IN a INT, OUT b INT) RETURNS INT BEGIN SET b = a; RETURN a; END", expect: invalid, engines: { mariadb: { until: "10.8" } } }
+  - { sql: "CREATE PROCEDURE rt_p(a INT DEFAULT 5) SELECT a", expect: valid, engines: { mariadb: { since: "11.8" } } }
+  - { sql: "CREATE PROCEDURE rt_p(a INT DEFAULT 5) SELECT a", expect: invalid, engines: { mariadb: { until: "11.8" } } }
+  - { sql: "CREATE OR REPLACE AGGREGATE FUNCTION rt_f(x INT) RETURNS INT BEGIN DECLARE s INT DEFAULT 0; DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN s; LOOP FETCH GROUP NEXT ROW; SET s = s + x; END LOOP; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE OR REPLACE AGGREGATE FUNCTION rt_f(x INT) RETURNS INT BEGIN DECLARE s INT DEFAULT 0; DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN s; LOOP FETCH GROUP NEXT ROW; SET s = s + x; END LOOP; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT NO SQL BEGIN END", expect: semantic-error, engines: { mariadb: {} }, notes: ["1320."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT BEGIN SELECT 1; RETURN 1; END", expect: semantic-error, engines: { mariadb: {} }, notes: ["1415."] }
+  - { sql: "CREATE PROCEDURE rt_p() RETURN 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["1313."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1 .. 3 DO SELECT i; END FOR; FOR i IN REVERSE 3 .. 1 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1 .. 3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT a FROM rt_t; FOR r IN c DO SELECT r.a; END FOR; FOR r IN (SELECT a FROM rt_t) DO SELECT r.a; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; DECLARE c CURSOR (p INT) FOR SELECT a FROM rt_t WHERE a = p; OPEN c(1); FETCH c INTO v; CLOSE c; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x TYPE OF rt_t.a; DECLARE r ROW TYPE OF rt_t; DECLARE q ROW (i INT, j VARCHAR(10)); SET x = 1; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x TYPE OF rt_t.a; SET x = 1; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(p TYPE OF rt_t.a) SELECT p", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TYPE OF rt_t.a RETURN 1", expect: valid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TYPE OF rt_t.a RETURN 1", expect: invalid, engines: { mariadb: { until: "11.7" } }, notes: ["10.5 - 11.6: 4161 'Unknown data type: TYPE', before a syntax error."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS ROW (a INT) RETURN ROW(1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN EXECUTE IMMEDIATE 'SELECT 1'; EXECUTE IMMEDIATE 'SELECT ?' USING 1; PREPARE s FROM CONCAT('SELECT ', '1'); EXECUTE s; DEALLOCATE PREPARE s; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "BEGIN NOT ATOMIC DECLARE x INT DEFAULT 1; SELECT x; END", expect: valid, engines: { mariadb: {} }, notes: ["A compound statement outside a routine."] }
+  - { sql: "IF 1 THEN SELECT 1; ELSE SELECT 2; END IF", expect: valid, engines: { mariadb: {} }, notes: ["IF, CASE and loops also run outside routines."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; DECLARE v INT; OPEN c FOR SELECT 1; FETCH c INTO v; CLOSE c; END", expect: valid, engines: { mariadb: { since: "12.2" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; DECLARE v INT; OPEN c FOR SELECT 1; FETCH c INTO v; CLOSE c; END", expect: invalid, engines: { mariadb: { until: "12.2" } }, notes: ["10.5 - 12.1: 4161 'Unknown data type: SYS_REFCURSOR'."] }
+  - { sql: "CREATE PACKAGE rt_pkg COMMENT 'p' PROCEDURE p1(); FUNCTION f1() RETURNS INT; END", expect: valid, engines: { mariadb: { since: "11.4" } } }
+  - { sql: "CREATE PACKAGE rt_pkg COMMENT 'p' PROCEDURE p1(); FUNCTION f1() RETURNS INT; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "DROP PACKAGE IF EXISTS rt_pkg", expect: valid, engines: { mariadb: { since: "11.4" } } }
+  - { sql: "CREATE PROCEDURE rt_p() lbl: BEGIN LEAVE lbl; END lbl", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE i INT DEFAULT 0; w: WHILE i < 3 DO SET i = i + 1; IF i = 2 THEN ITERATE w; END IF; END WHILE w; REPEAT SET i = i - 1; UNTIL i = 0 END REPEAT; l: LOOP LEAVE l; END LOOP l; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(x INT) BEGIN CASE x WHEN 1 THEN SELECT 'one'; ELSE SELECT 'other'; END CASE; CASE WHEN x > 1 THEN SELECT 'big'; END CASE; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN IF 1 THEN SELECT 1; ELSEIF 2 THEN SELECT 2; ELSE SELECT 3; END IF; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE done INT DEFAULT 0; DECLARE v INT; DECLARE c CURSOR FOR SELECT a FROM rt_t; DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1; OPEN c; FETCH c INTO v; FETCH NEXT FROM c INTO v; CLOSE c; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE dup CONDITION FOR SQLSTATE '23000'; DECLARE EXIT HANDLER FOR dup, SQLEXCEPTION, SQLWARNING BEGIN END; DECLARE CONTINUE HANDLER FOR 1062 SELECT 1; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'boom', MYSQL_ERRNO = 1644; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN GET DIAGNOSTICS CONDITION 1 @m = MESSAGE_TEXT; RESIGNAL; END; GET DIAGNOSTICS @n = NUMBER, @r = ROW_COUNT; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN GET STACKED DIAGNOSTICS @n = NUMBER; END", expect: invalid, engines: { mariadb: {} }, notes: ["No STACKED area in MariaDB."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT 1; DECLARE x INT; END", expect: semantic-error, engines: { mariadb: {} }, notes: ["1337."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x INT; DECLARE x INT; END", expect: semantic-error, engines: { mariadb: {} }, notes: ["1331."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SELECT 1 END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN WHILE 1 DO LEAVE; END WHILE; END", expect: invalid, engines: { mariadb: {} }, notes: ["LEAVE needs a label."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT LANGUAGE JAVASCRIPT AS 'x'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE select() SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER PROCEDURE rt_base COMMENT 'x' SQL SECURITY INVOKER", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER PROCEDURE rt_base", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER FUNCTION rt_fbase DETERMINISTIC", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DROP PROCEDURE rt_base", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DROP FUNCTION IF EXISTS rt_fbase", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DROP PROCEDURE nosuch", expect: semantic-error, engines: { mariadb: {} }, notes: ["1305."] }
+  - { sql: "DROP PROCEDURE rt_base, rt_p", expect: invalid, engines: { mariadb: {} } }

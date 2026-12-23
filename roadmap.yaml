@@ -31,12 +31,6 @@ items:
     kind: syntax
     title: CREATE / DROP TRIGGER
     priority: low
-  - id: ddl.create-routine-mariadb
-    kind: syntax
-    title: MariaDB grammar of syntax ddl.create-routine (stored programs, CREATE OR REPLACE, AGGREGATE FUNCTION, FOR loops, packages)
-    priority: medium
-    engines: [mariadb]
-    notes: ["Adds the mariadb grammar to the existing syntax spec ddl.create-routine (MySQL done)."]
   - id: ddl.create-routine-postgresql
     kind: syntax
     title: PostgreSQL grammar of syntax ddl.create-routine (CREATE / ALTER / DROP FUNCTION, PROCEDURE, AGGREGATE; the PL/pgSQL body language)

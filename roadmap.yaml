@@ -23,12 +23,6 @@ items:
     priority: low
     engines: [manticore]
     notes: ["Manticore Buddy feature: a materialized view pipes a Kafka source into a table (... TO <table> AS SELECT ... FROM <source>); not a query view, so it is not part of ddl.create-view. Testing needs a Kafka broker container."]
-  - id: ddl.collation
-    kind: syntax
-    title: CREATE / ALTER / DROP COLLATION, REFRESH VERSION after a glibc / ICU upgrade (introspection.list-collations shows the mismatch)
-    notes: ["DROP COLLATION is parsed by the generic drop_type_any_name production, classified out-of-scope with the other catalog objects; its docs page is planned here."]
-    priority: low
-    engines: [postgresql]
   - id: ddl.extension
     kind: syntax
     title: CREATE / ALTER / DROP EXTENSION

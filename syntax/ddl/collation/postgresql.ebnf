@@ -1,0 +1,32 @@
+/* PostgreSQL - CREATE / ALTER / DROP COLLATION (11 - 18). A collation names a sort order of a provider (libc, icu;
+   builtin since 17) for one encoding; columns, indexes and expressions refer to it with COLLATE. The attribute list is
+   a generic definition: names and values are checked by the server after parsing (unknown name: 42601 'collation
+   attribute ... not recognized'), so new attributes need no new grammar. ALTER DATABASE ... REFRESH COLLATION VERSION
+   (15+) belongs to ddl.create-schema. Built-ins: identifier, word, string_literal, number. */
+
+statement ::= create_collation | alter_collation | drop_collation
+
+/* FROM copies an existing collation (its attributes, not a link to it) */
+create_collation ::= 'CREATE' 'COLLATION' ( 'IF' 'NOT' 'EXISTS' )? name
+                     ( '(' attribute ( ',' attribute )* ')' | 'FROM' name )
+
+/* LOCALE or LC_COLLATE + LC_CTYPE, PROVIDER, DETERMINISTIC (12+), RULES (16+, ICU tailoring), VERSION; a name
+   without a value parses, the server then asks for one */
+attribute ::= identifier ( '=' value )?
+
+value ::= string_literal | ( '+' | '-' )? number | word ( '.' word )?
+
+/* REFRESH VERSION records the provider's current version after an OS / ICU upgrade (rebuild dependent indexes first) */
+alter_collation ::= 'ALTER' 'COLLATION' name
+                    ( 'REFRESH' 'VERSION'
+                    | 'RENAME' 'TO' identifier
+                    | 'OWNER' 'TO' role
+                    | 'SET' 'SCHEMA' identifier )
+
+drop_collation ::= 'DROP' 'COLLATION' ( 'IF' 'EXISTS' )? name ( ',' name )* ( 'CASCADE' | 'RESTRICT' )?
+
+/* schema-qualified; quoted names keep case and punctuation ("en-x-icu") */
+name ::= identifier ( '.' identifier ( '.' identifier )? )?
+
+/* CURRENT_ROLE since 14 */
+role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

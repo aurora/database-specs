@@ -1,0 +1,184 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.collation
+title: CREATE / ALTER / DROP COLLATION
+description: >
+  Named collations of PostgreSQL: a sort order (and character classification) of a provider - the C library, ICU or,
+  since 17, the built-in provider - that columns, indexes and expressions use with COLLATE. ALTER COLLATION ...
+  REFRESH VERSION records the provider's current version after an operating-system or ICU upgrade, when
+  introspection.list-collations shows a mismatch between the recorded and the actual version; ALTER DATABASE ...
+  REFRESH COLLATION VERSION (15+) does the same for the database default and is part of ddl.create-schema.
+
+grammars:
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "Attributes: LOCALE (sets both LC_COLLATE and LC_CTYPE) or LC_COLLATE plus LC_CTYPE (one alone: 'parameter lc_ctype must be specified'), PROVIDER = libc (default) | icu | builtin (17+), DETERMINISTIC (12+; false only with ICU: 0A000 otherwise), RULES (16+, ICU tailoring rules), VERSION. Names and values are checked after parsing: an unknown attribute is 42601 'collation attribute ... not recognized' (11 for DETERMINISTIC, 11 - 15 for RULES), an unknown provider 42P17, an unknown locale 22023. LOCALE together with LC_COLLATE / LC_CTYPE is 'conflicting or redundant options'."
+      - "Locale names: libc takes the operating system's locales (en_US.utf8; an unquoted value is folded to lower case, so quote it), ICU takes BCP 47 tags ('de-DE', 'und-u-ks-level2' for case-insensitive comparison with deterministic = false), builtin takes C and C.UTF-8 (17+) and PG_UNICODE_FAST (18+)."
+      - "Versions: ICU collations record the ICU version, libc collations the C library version since 13 (11 / 12 record none: an explicit VERSION is then an error). When the provider changes its sort order, indexes on text columns can become corrupt: rebuild them (REINDEX), then ALTER COLLATION ... REFRESH VERSION to silence the warning."
+      - "CREATE COLLATION ... FROM copies the attributes of an existing collation. IF NOT EXISTS skips an existing name with a notice. A collation exists for one encoding: names are looked up for the database encoding ('collation \"x\" for encoding \"UTF8\" does not exist')."
+      - "All three statements are transactional. RENAME / OWNER TO / SET SCHEMA work as for other schema objects; DROP COLLATION takes several names and CASCADE drops the columns and indexes that use them."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createcollation.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-altercollation.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/collation.html" }
+
+not_applicable:
+  mysql: "Collations are built into the server (SHOW COLLATION); there is no statement to create one."
+  mariadb: "Collations are built into the server (SHOW COLLATION); there is no statement to create one."
+  sqlserver: "Collations are built in (sys.fn_helpcollations()); there is no statement to create one."
+  sqlite: "Collations are registered by the application through the C API (sqlite3_create_collation), not by SQL."
+  manticore: "Collations are fixed (libc_ci, libc_cs, utf8_general_ci, binary); no statement creates one."
+  sphinx: "Collations are fixed (libc_ci, libc_cs, utf8_general_ci, binary); no statement creates one."
+
+setup:
+  postgresql:
+    - "CREATE COLLATION co_base (locale = 'C')"
+cleanup:
+  postgresql:
+    - "DROP COLLATION IF EXISTS co_base, co_a, co_b, co_c, co_d, co_e, co_f, co_g, co_h, public.co_i, co_r CASCADE"
+
+examples:
+  # --- CREATE COLLATION ---------------------------------------------------------------------------------------------
+  - sql: "CREATE COLLATION co_a (locale = 'en_US.utf8')"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_a (LC_COLLATE = 'C', LC_CTYPE = 'C')"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_a (provider = icu, locale = 'de-DE')"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_a (provider = 'icu', locale = 'de')"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION IF NOT EXISTS co_base (locale = 'C')"
+    expect: valid
+    engines: { postgresql: {} }
+    notes: ["Exists already: a notice."]
+  - sql: "CREATE COLLATION co_a FROM \"C\""
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_a FROM \"en-x-icu\""
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION IF NOT EXISTS co_a FROM co_base"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION public.co_i (locale = 'C')"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_b (provider = icu, locale = 'und-u-ks-level2', deterministic = false)"
+    expect: valid
+    engines: { postgresql: { since: "12" } }
+    notes: ["Case-insensitive comparison."]
+  - sql: "CREATE COLLATION co_b (provider = icu, locale = 'und-u-ks-level2', deterministic = false)"
+    expect: semantic-error
+    engines: { postgresql: { until: "12" } }
+    notes: ["11: 'collation attribute deterministic not recognized'."]
+  - sql: "CREATE COLLATION co_c (provider = libc, locale = 'C', deterministic = false)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["Nondeterministic collations need ICU (0A000; 11: unknown attribute)."]
+  - sql: "CREATE COLLATION co_r (provider = icu, locale = 'und', rules = '&a < b')"
+    expect: valid
+    engines: { postgresql: { since: "16" } }
+  - sql: "CREATE COLLATION co_r (provider = icu, locale = 'und', rules = '&a < b')"
+    expect: semantic-error
+    engines: { postgresql: { until: "16" } }
+  - sql: "CREATE COLLATION co_d (provider = builtin, locale = 'C.UTF-8')"
+    expect: valid
+    engines: { postgresql: { since: "17" } }
+  - sql: "CREATE COLLATION co_d (provider = builtin, locale = 'C.UTF-8')"
+    expect: semantic-error
+    engines: { postgresql: { until: "17" } }
+    notes: ["'unrecognized collation provider: builtin' (42P17)."]
+  - sql: "CREATE COLLATION co_e (provider = builtin, locale = 'PG_UNICODE_FAST')"
+    expect: valid
+    engines: { postgresql: { since: "18" } }
+  - sql: "CREATE COLLATION co_e (provider = builtin, locale = 'PG_UNICODE_FAST')"
+    expect: semantic-error
+    engines: { postgresql: { until: "18" } }
+  - sql: "CREATE COLLATION co_f (locale = 'en_US.utf8', version = '1')"
+    expect: valid
+    engines: { postgresql: { since: "13" } }
+    notes: ["A version different from the actual one: a warning when the collation is used."]
+  - sql: "CREATE COLLATION co_f (locale = 'en_US.utf8', version = '1')"
+    expect: semantic-error
+    engines: { postgresql: { until: "13" } }
+    notes: ["11 / 12 record no libc version: 'has no actual version, but a version was specified'."]
+  - sql: "CREATE COLLATION co_g (LC_COLLATE = 'C')"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["'parameter lc_ctype must be specified'."]
+  - sql: "CREATE COLLATION co_g (locale = 'xx_YY')"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_g (provider = foo, locale = 'C')"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_g (locale = 'C', foo = 1)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["Unknown attribute: 42601 after parsing."]
+  - sql: "CREATE COLLATION co_g (locale)"
+    expect: semantic-error
+    engines: { postgresql: {} }
+    notes: ["'locale requires a parameter'."]
+  - sql: "CREATE COLLATION co_g (provider = icu, locale = 'de', lc_collate = 'de')"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_h ()"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_h"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "CREATE COLLATION co_h (locale 'C')"
+    expect: invalid
+    engines: { postgresql: {} }
+
+  # --- ALTER / DROP COLLATION ---------------------------------------------------------------------------------------
+  - sql: "ALTER COLLATION co_base REFRESH VERSION"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER COLLATION \"C\" REFRESH VERSION"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER COLLATION co_base RENAME TO co_a"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER COLLATION co_base OWNER TO CURRENT_USER"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER COLLATION co_base OWNER TO CURRENT_ROLE"
+    expect: valid
+    engines: { postgresql: { since: "14" } }
+  - sql: "ALTER COLLATION co_base OWNER TO CURRENT_ROLE"
+    expect: invalid
+    engines: { postgresql: { until: "14" } }
+  - sql: "ALTER COLLATION co_base SET SCHEMA public"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "ALTER COLLATION nosuch REFRESH VERSION"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "ALTER COLLATION co_base REFRESH"
+    expect: invalid
+    engines: { postgresql: {} }
+  - sql: "DROP COLLATION co_base"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "DROP COLLATION IF EXISTS nosuch, co_base CASCADE"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "DROP COLLATION co_base RESTRICT"
+    expect: valid
+    engines: { postgresql: {} }
+  - sql: "DROP COLLATION nosuch"
+    expect: semantic-error
+    engines: { postgresql: {} }
+  - sql: "DROP COLLATION"
+    expect: invalid
+    engines: { postgresql: {} }

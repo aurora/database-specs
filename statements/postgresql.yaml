@@ -277,7 +277,7 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
-    notes: ["The extension's scripts run inside the statement's transaction."]
+    notes: ["The extension's scripts run inside the statement's transaction: a rollback removes the member objects too."]
   - id: create-access-method
     class: ddl.create
     match: [[CREATE, ACCESS, METHOD]]

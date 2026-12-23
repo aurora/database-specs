@@ -127,16 +127,24 @@ def cmd_build(args) -> int:
 MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}
 
 
-def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str) -> tuple[list[str], Report]:
+def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
+                full: bool = False) -> tuple[list[str], Report]:
     """Run everything (or the --only selection) against one target; returns its output lines and results.
     Writes dist/verification/<target>.json (with the run id, for --resume): replaced on a full run, merged into on
-    a --only run."""
+    a --only run. A boundary target (role: boundary) runs only its boundary selection unless `full` (README,
+    "Testing")."""
     import time
 
     from .runner import Result, selected
 
     lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
     report, version, started = Report(), "", time.monotonic()
+    user_only = only
+    if target.get("role") == "boundary" and not full:
+        from .boundary import selection
+        patterns, summary = selection(specs, target)
+        lines.append(f"   {summary}")
+        only = (only, patterns) if only else patterns
     try:
         with running(target, run_id=run_id) as server:
             version = server.version
@@ -164,10 +172,10 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str)
     lines.append(f"   ({time.monotonic() - started:.0f}s)")
     path = VERIFICATION_DIR / f"{target['id']}.json"
     part = report_json(report)
-    old = read_json(path) if only else None
+    old = read_json(path) if user_only else None
     if old is not None:  # keep the stored results outside the selection
         kept = [r for r in old["results"]
-                if r["kind"] != "target" and not selected(only, r["kind"], r["id"])]
+                if r["kind"] != "target" and not selected(user_only, r["kind"], r["id"])]
         part["results"] = kept + part["results"]
         version = version or old.get("version", "")
     part.update({"target": target["id"], "engine": target["engine"], "version": version, "run": run_id})
@@ -226,11 +234,11 @@ def cmd_test(args) -> int:
             from .servers import build_image
             build_image(target)
     VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
-    run_id, targets = start_run(targets, only, args.extended, args.resume)
+    run_id, targets = start_run(targets, only, args.extended, args.resume, args.full)
     reports = []
     pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
     try:
-        futures = [pool.submit(test_target, specs, t, only, run_id) for t in targets]
+        futures = [pool.submit(test_target, specs, t, only, run_id, args.full) for t in targets]
         for future in as_completed(futures):
             lines, report = future.result()
             print("\n".join(lines), flush=True)
@@ -259,14 +267,17 @@ def cmd_test(args) -> int:
     return 1 if failed else 0
 
 
-def start_run(targets: list[dict], only: list[str] | None, extended: bool, resume: bool) -> tuple[str, list[dict]]:
+def start_run(targets: list[dict], only: list[str] | None, extended: bool, resume: bool,
+              full: bool = False) -> tuple[str, list[dict]]:
     """Run id and the targets still to test. A new run records its id and selection in dist/.test-run.json;
-    --resume continues the last run with the same selection (--only, --extended) and skips the targets whose
+    --resume continues the last run with the same selection (--only, --extended, --full) and skips the targets whose
     verification file it already wrote."""
     import datetime as dt
     import uuid
 
     selection = {"only": sorted(only) if only else None, "extended": bool(extended)}
+    if full:  # only when set: a run recorded before --full existed still resumes
+        selection["full"] = True
     if resume:
         last = read_json(TEST_RUN)
         if last is None:
@@ -274,7 +285,7 @@ def start_run(targets: list[dict], only: list[str] | None, extended: bool, resum
         if last.get("selection") != selection:
             raise SystemExit(f"--resume: the last run (started {last.get('started_at')}) had a different selection "
                              f"{json.dumps(last.get('selection'))}, this one is {json.dumps(selection)}; "
-                             "repeat its --only / --extended options or run without --resume")
+                             "repeat its --only / --extended / --full options or run without --resume")
         run_id = last["run"]
         from .servers import remove_run_containers
         if n := remove_run_containers(run_id):  # left by the interrupted run (killed before it could clean up)
@@ -638,7 +649,10 @@ def main(argv=None) -> int:
                         "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.add_argument("--resume", action="store_true",
-                   help="continue the last (interrupted) run with the same --only / --extended: skip targets it finished")
+                   help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")
+    p.add_argument("--full", action="store_true",
+                   help="run the whole suite on role: boundary targets too (default: only the specs with a version "
+                        "between their neighbouring targets, plus the generated lists)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
     p = sub.add_parser("keywords", help="generate keywords/<engine>/<version>.yaml from the test targets")

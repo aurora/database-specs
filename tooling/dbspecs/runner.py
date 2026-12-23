@@ -46,9 +46,12 @@ KIND_ALIASES = {"capability": "probe", "case": "test"}
 
 def selected(only: list[str] | None, kind: str, item_id: str | None = None) -> bool:
     """--only patterns: `kind` or `kind:id` (fnmatch, id without its `#...` suffix), e.g. `syntax:dml.update`,
-    `probe:dml.*`, `keywords`. Without an id, true when any pattern names the kind."""
+    `probe:dml.*`, `keywords`. Without an id, true when any pattern names the kind. A tuple of such lists is their
+    intersection (a boundary target's selection within --only)."""
     if not only:
         return True
+    if isinstance(only, tuple):
+        return all(selected(part, kind, item_id) for part in only)
     base = item_id.split("#", 1)[0] if item_id is not None else None
     for pattern in only:
         kind_pat, _, id_pat = pattern.partition(":")

@@ -58,8 +58,9 @@ cases:
   - { sql: "SET @a = 1", class: session.set-variable, rule: set, effect: "SELECT IFNULL(@a, 0)", effect_session: true }
   - { sql: "SET NAMES utf8mb4", class: session.set-variable, rule: set }
   - { sql: "SET SESSION sql_mode = DEFAULT", class: session.set-variable, rule: set }
-  - { sql: "SET PASSWORD FOR 'ecs_u'@'%' = 'x'", class: dcl.user, rule: set-password, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "5.7" } } }
-  - { sql: "SET DEFAULT ROLE NONE TO 'ecs_u'@'%'", class: dcl.user, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET PASSWORD FOR 'ecs_u'@'%' = 'x'", class: admin.user-management, rule: set-password, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "5.7" } } }
+  - { sql: "SET DEFAULT ROLE NONE TO 'ecs_u'@'%'", class: admin.user-management, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET ROLE NONE", class: admin.user-management, rule: set-role, engines: { mysql: { since: "8.0" } } }
   - { sql: "PREPARE ecs_st FROM 'SELECT 1'", class: session.prepare, rule: prepare }
   - { sql: "DEALLOCATE PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
   - { sql: "DROP PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
@@ -104,7 +105,7 @@ cases:
   - { sql: "DROP LIBRARY ecs_lib", class: ddl.create-routine, rule: create-routine, engines: { mysql: { since: "9.2" } }, setup: ["CREATE LIBRARY ecs_lib LANGUAGE JAVASCRIPT AS 'export function f() { return 1 }'"], cleanup: [DROP LIBRARY IF EXISTS ecs_lib], effect_gone: "SELECT COUNT(*) FROM information_schema.LIBRARIES WHERE LIBRARY_SCHEMA = DATABASE() AND LIBRARY_NAME = 'ecs_lib'" }
   - { sql: "CREATE DEFINER = CURRENT_USER PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
   - { sql: "CREATE DEFINER = CURRENT_USER() PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
-  - { sql: "CREATE USER 'ecs_u'@'%'", class: dcl.user, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "CREATE USER 'ecs_u'@'%'", class: admin.user-management, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "CREATE SERVER ecs_srv FOREIGN DATA WRAPPER mysql OPTIONS (HOST 'x')", class: ddl.create, rule: create, cleanup: [DROP SERVER ecs_srv] }
   - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
   - { sql: "ALTER IGNORE TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w], engines: { mysql: { until: "5.7" } } }
@@ -114,7 +115,7 @@ cases:
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a] }
   - { sql: "RENAME TABLE ecs_t TO ecs_t2", class: ddl.rename-table, rule: rename-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t2] }
   - { sql: "TRUNCATE TABLE ecs_d", class: ddl.truncate, rule: truncate, cleanup: ["INSERT IGNORE INTO ecs_d VALUES (1, 1), (2, 2)"] }
-  - { sql: "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'", class: dcl.grant, rule: grant, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "5.7" } } }
+  - { sql: "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'", class: admin.user-management, rule: grant, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "5.7" } } }
   # administration
   - { sql: "ANALYZE TABLE ecs_d", class: admin.maintenance, rule: maintenance }
   - { sql: "ANALYZE TABLE ecs_d UPDATE HISTOGRAM ON v", class: admin.maintenance, rule: analyze-histogram, engines: { mysql: { since: "8.0" } }, cleanup: [ANALYZE TABLE ecs_d DROP HISTOGRAM ON v], effect: "SELECT COUNT(*) FROM information_schema.column_statistics WHERE table_name = 'ecs_d'" }

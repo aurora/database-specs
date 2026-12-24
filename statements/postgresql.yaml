@@ -187,6 +187,13 @@ rules:
     transaction: transactional
     changes: [current-schema, settings]
     notes: ["SET ROLE / SET SESSION AUTHORIZATION change what \"$user\" in search_path names (rule set): the current schema can change too."]
+  - id: set-role
+    class: admin.user-management
+    match: [[SET, ROLE], [SET, [SESSION, LOCAL], ROLE], [RESET, ROLE], [SET, SESSION, AUTHORIZATION], [SET, [SESSION, LOCAL], SESSION, AUTHORIZATION], [RESET, SESSION, AUTHORIZATION]]
+    rows: "no"
+    writes: "no"
+    transaction: transactional
+    changes: [settings]
   - id: set
     class: session.set-variable
     match: [[SET], [RESET]]
@@ -355,8 +362,8 @@ rules:
     writes: schema
     transaction: transactional
   - id: account
-    class: dcl.user
-    match: [[[CREATE, ALTER, DROP], [ROLE, USER, GROUP]]]
+    class: admin.user-management
+    match: [[[CREATE, ALTER, DROP], [ROLE, USER, GROUP]], [ALTER, DEFAULT, PRIVILEGES], [DROP, OWNED]]
     rows: "no"
     writes: schema
     transaction: transactional
@@ -431,7 +438,7 @@ rules:
     writes: schema
     transaction: transactional
   - id: grant
-    class: dcl.grant
+    class: admin.user-management
     match: [[GRANT], [REVOKE], [REASSIGN, OWNED]]
     rows: "no"
     writes: schema

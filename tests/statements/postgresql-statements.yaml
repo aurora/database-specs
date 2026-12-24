@@ -104,7 +104,7 @@ cases:
   - { sql: "DROP FUNCTION ecs_rf", class: ddl.create-routine, rule: create-routine, setup: ["CREATE FUNCTION ecs_rf() RETURNS int LANGUAGE sql AS 'SELECT 1'"], cleanup: ["DROP FUNCTION IF EXISTS ecs_rf"], effect_gone: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_rf'" }
   - { sql: "CREATE AGGREGATE ecs_ra(int) (SFUNC = int4pl, STYPE = int)", class: ddl.create-routine, rule: create-routine, cleanup: ["DROP AGGREGATE IF EXISTS ecs_ra(int)"], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_ra'" }
   - { sql: "CREATE OR REPLACE FUNCTION ecs_f() RETURNS int LANGUAGE sql AS 'SELECT 1'", class: ddl.create-routine, rule: create-routine, cleanup: [DROP FUNCTION ecs_f], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_f'" }
-  - { sql: "CREATE ROLE ecs_u", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_u], effect: "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'ecs_u'" }
+  - { sql: "CREATE ROLE ecs_u", class: admin.user-management, rule: account, cleanup: [DROP ROLE ecs_u], effect: "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'ecs_u'" }
   - { sql: "CREATE SEQUENCE ecs_q", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_q'" }
   - { sql: "CREATE SUBSCRIPTION ecs_sub CONNECTION 'dbname=x' PUBLICATION p", class: admin.replication, rule: subscription, run: false }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
@@ -118,7 +118,11 @@ cases:
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_v'" }
   - { sql: "TRUNCATE ecs_d", class: ddl.truncate, rule: truncate, effect: "SELECT 2 - COUNT(*) FROM ecs_d WHERE id IN (1, 2)" }
   - { sql: "COMMENT ON TABLE ecs_d IS 'x'", class: ddl.comment-on, rule: comment, effect: "SELECT COUNT(*) FROM pg_description d JOIN pg_class c ON c.oid = d.objoid WHERE c.relname = 'ecs_d' AND d.description = 'x'" }
-  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'PUBLIC'" }
+  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: admin.user-management, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'PUBLIC'" }
+  - { sql: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO PUBLIC", class: admin.user-management, rule: account, cleanup: ["ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE SELECT ON TABLES FROM PUBLIC"], effect: "SELECT COUNT(*) FROM pg_default_acl WHERE defaclnamespace = 'public'::regnamespace" }
+  - { sql: "DROP OWNED BY ecs_u", class: admin.user-management, rule: account, setup: ["CREATE ROLE ecs_u", "GRANT SELECT ON ecs_d TO ecs_u"], cleanup: ["DROP ROLE IF EXISTS ecs_u"], effect_gone: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'ecs_u'" }
+  - { sql: "SET LOCAL ROLE NONE", class: admin.user-management, rule: set-role }
+  - { sql: "RESET SESSION AUTHORIZATION", class: admin.user-management, rule: set-role }
   - { sql: "REFRESH MATERIALIZED VIEW ecs_v", class: ddl.refresh, rule: refresh, setup: [CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a WITH NO DATA], cleanup: [DROP MATERIALIZED VIEW ecs_v], effect: "SELECT COUNT(*) FROM pg_matviews WHERE matviewname = 'ecs_v' AND ispopulated" }
   # administration
   - { sql: "VACUUM ecs_d", class: admin.maintenance, rule: vacuum }

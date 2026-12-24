@@ -91,7 +91,8 @@ cases:
   - { sql: "DROP TRIGGER IF EXISTS ecs_nosuch; SELECT 1 AS a", class: ddl.create-trigger, rule: drop-trigger, statements: [{ class: ddl.create-trigger, rule: drop-trigger }, { class: dml.select, rule: select }], notes: ["DROP TRIGGER does not take the rest of the batch."] }
   - { sql: "DISABLE TRIGGER ALL ON DATABASE; SELECT 1 AS a", class: ddl.create-trigger, rule: enable-trigger, statements: [{ class: ddl.create-trigger, rule: enable-trigger }, { class: dml.select, rule: select }] }
   - { sql: "CREATE PROCEDURE ecs_q AS SELECT 1 AS a", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q], effect: "SELECT COUNT(*) FROM sys.procedures WHERE name = 'ecs_q'" }
-  - { sql: "CREATE ROLE ecs_r", class: dcl.user, rule: account, cleanup: [DROP ROLE ecs_r], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_r'" }
+  - { sql: "CREATE ROLE ecs_r", class: admin.user-management, rule: account, cleanup: [DROP ROLE ecs_r], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_r'" }
+  - { sql: "CREATE APPLICATION ROLE ecs_a WITH PASSWORD = 'Str0ng!Passw0rd'", class: admin.user-management, rule: account, cleanup: [DROP APPLICATION ROLE ecs_a], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_a' AND type = 'A'" }
   - { sql: "CREATE SEQUENCE ecs_q2", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q2] }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
   - { sql: "BACKUP DATABASE dbspecs TO DISK = 'x.bak'", class: ddl.database, rule: database, run: false }
@@ -109,7 +110,7 @@ cases:
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM sys.tables WHERE name = 'ecs_t'" }
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM sys.views WHERE name = 'ecs_v'" }
   - { sql: "TRUNCATE TABLE ecs_d", class: ddl.truncate, rule: truncate, effect: "SELECT 2 - COUNT(*) FROM ecs_d WHERE id IN (1, 2)" }
-  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: dcl.grant, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM sys.database_permissions WHERE major_id = OBJECT_ID('ecs_d') AND grantee_principal_id = 0" }
+  - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: admin.user-management, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM sys.database_permissions WHERE major_id = OBJECT_ID('ecs_d') AND grantee_principal_id = 0" }
   # administration
   - { sql: "UPDATE STATISTICS ecs_d", class: admin.maintenance, rule: update-statistics }
   - { sql: "DBCC CHECKIDENT ('ecs_d', NORESEED)", class: admin.maintenance, rule: dbcc, run: false }

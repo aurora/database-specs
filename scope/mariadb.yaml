@@ -189,8 +189,8 @@ rules:
     specs: ["syntax:session.set-variable"]
   - match: ["help:Plugins: Authentication*", "help:Plugins: Pluggable Authentication Overview", "help:Plugins: *PAM*",
             "help:Plugins: *Password*", "help:Plugins: password_reuse_check_interval Variable"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
     reason: "Authentication plugin and password-check names used in CREATE USER ... IDENTIFIED VIA / password policies."
   - match: ["help:Functions / JSON Functions: *"]
     status: covered
@@ -332,8 +332,8 @@ rules:
             "sql:opt_with_admin: *", "sql:user_maybe_role: *", "sql:current_role: *", "sql:column_privilege: *",
             "sql:column_list_privilege: *", "sql:opt_for_user: *", "sql:user_name: *", "sql:set_param: SESSION AUTHORIZATION *",
             "help:Account Management: *", "help:Contents: OLD_PASSWORD", "help:Contents: PASSWORD"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
   - match: ["sql:create: <create_or_replace> <opt_temporary> TABLE *", "sql:create_body: *", "sql:create_like: *",
             "sql:create_or_replace: *", "sql:create_select_query_*", "sql:create_field_list_parens: *", "sql:field_list_item: *",
             "sql:field_type_*", "sql:field_options: *", "sql:field_length_str: *", "sql:qualified_field_type: *", "sql:binary: *",
@@ -451,8 +451,8 @@ rules:
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:option_value_no_option_type: ROLE *", "sql:option_value_no_option_type: DEFAULT ROLE *"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
   - match: ["sql:set_param: PATH *", "help:Administration: SET PATH"]
     status: open
     reason: "SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet."
@@ -686,8 +686,8 @@ rules:
     status: covered
     specs: ["syntax:session.set-variable"]
   - match: ["sql:option_value_no_option_type: PASSWORD *"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
   - match: ["sql:start_option_value_list: TRANSACTION *", "sql:start_option_value_list_following_option_type: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
             "sql:transaction_access_mode_types: *"]
     status: covered
@@ -713,15 +713,15 @@ rules:
 
   # --- planned: users and privileges ------------------------------------------------------------------------
   - match: ["sql:flush_option: PRIVILEGES", "priv:*"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
     reason: "FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords)."
   - match: ["sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:alter: ALTER <opt_if_exists> USER *", "sql:opt_account_locking: *", "sql:rename: RENAME USER *", "sql:rename_list: *",
             "sql:opt_and: *", "sql:opt_column_list: *", "sql:grant*", "sql:revoke*", "sql:deny: *", "sql:opt_*password*", "sql:require_*",
             "sql:opt_with_admin_option: *", "sql:opt_grant_*", "sql:object_privilege: *", "sql:opt_privileges: *",
             "sql:text_or_password: *", "help:Administration: SHOW GRANTS", "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
 
   # --- planned: SHOW ----------------------------------------------------------------------------------------
   - match: ["help:Administration: SHOW BINARY LOG*", "help:Administration: SHOW BINLOG EVENTS",

@@ -33,10 +33,12 @@ items:
     priority: medium
     engines: [postgresql]
     notes: ["ddl.create-routine describes the CREATE / ALTER / DROP statements; this is the body language (DECLARE / BEGIN / EXCEPTION / END, assignments, RAISE, loops, cursors, dynamic EXECUTE), wired up as an embedded language like the full-text query languages."]
-  - id: admin.user-management
+  - id: admin.row-security
     kind: syntax
-    title: CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD
-    priority: medium
+    title: Row-level security policies (CREATE / ALTER / DROP POLICY and ALTER TABLE ... ROW LEVEL SECURITY, SQL Server SECURITY POLICY)
+    priority: low
+    engines: [postgresql, sqlserver]
+    notes: ["Split off admin.user-management (syntax:admin.user-management): policies filter rows per role, they do not manage roles or privileges."]
   - id: syntax.show-statements
     kind: syntax
     title: SHOW statements (query-editor autocomplete; the object tree uses the introspection queries)

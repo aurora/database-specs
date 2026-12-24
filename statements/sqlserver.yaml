@@ -326,8 +326,8 @@ rules:
     transaction: transactional
     notes: ["Unlike CREATE / ALTER of a routine these do not take the rest of the batch: DROP PROCEDURE p; SELECT 1 runs both (observed)."]
   - id: account
-    class: dcl.user
-    match: [[[CREATE, ALTER, DROP], [USER, ROLE, LOGIN]]]
+    class: admin.user-management
+    match: [[[CREATE, ALTER, DROP], [USER, ROLE, LOGIN]], [[CREATE, ALTER, DROP], [APPLICATION, SERVER], ROLE]]
     rows: "no"
     writes: schema
     transaction: transactional
@@ -382,7 +382,7 @@ rules:
     writes: data
     transaction: transactional
   - id: grant
-    class: dcl.grant
+    class: admin.user-management
     match: [[GRANT], [REVOKE], [DENY]]
     rows: "no"
     writes: schema

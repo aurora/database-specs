@@ -282,9 +282,12 @@ rules:
     status: open
     reason: "Synonyms are object-tree objects (sys.synonyms) with no spec yet."
   - match: ["docs:statements: GRANT*", "docs:statements: DENY*", "docs:statements: REVOKE*", "docs:statements: *LOGIN", "docs:statements: *USER", "docs:statements: *ROLE", "docs:statements: *APPLICATION ROLE",
-            "docs:statements: *SECURITY POLICY", "docs:statements: SETUSER"]
+            "docs:statements: SETUSER"]
+    status: covered
+    specs: ["syntax:admin.user-management"]
+  - match: ["docs:statements: *SECURITY POLICY"]
     status: planned
-    roadmap: admin.user-management
+    roadmap: admin.row-security
   - match: ["docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT"]
     status: out-of-scope
     reason: "Graph-table MATCH and machine-learning PREDICT: special-purpose extensions outside the general query syntax."

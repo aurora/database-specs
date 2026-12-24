@@ -49,10 +49,14 @@ rules:
   - match: ["sql:drop_type_name_on_any_name: RULE", "sql:object_type_name_on_any_name: RULE"]
     status: covered
     specs: ["syntax:ddl.create-view"]
-  - match: ["sql:drop_type_name_on_any_name: POLICY", "sql:object_type_name_on_any_name: POLICY", "sql:RenameStmt: ALTER USER *",
-            "sql:object_type_name: ROLE", "sql:alter_table_cmd: *ROW LEVEL SECURITY"]
+  - match: ["sql:drop_type_name_on_any_name: POLICY", "sql:object_type_name_on_any_name: POLICY", "sql:alter_table_cmd: *ROW LEVEL SECURITY",
+            "sql:CreatePolicyStmt: *", "sql:AlterPolicyStmt: *", "sql:RowSecurity*", "sql:row_security_cmd: *", "sql:RenameStmt: ALTER POLICY *",
+            "docs:SQL Commands: *POLICY"]
     status: planned
-    roadmap: admin.user-management
+    roadmap: admin.row-security
+  - match: ["sql:RenameStmt: ALTER USER *", "sql:object_type_name: ROLE"]
+    status: covered
+    specs: ["syntax:admin.user-management"]
   - match: ["sql:object_type_name: DATABASE"]
     status: covered
     specs: ["syntax:ddl.comment-on"]
@@ -339,17 +343,16 @@ rules:
             "sql:CreateGroupStmt: *", "sql:AlterGroupStmt: *", "sql:CreateOptRoleElem: *", "sql:AlterOptRoleElem: *", "sql:RoleSpec: *",
             "sql:GrantStmt: *", "sql:RevokeStmt: *", "sql:GrantRoleStmt: *", "sql:RevokeRoleStmt: *", "sql:grant_role_opt_value: *",
             "sql:grantee: *", "sql:privilege*", "sql:opt_grant_*", "sql:opt_granted_by: *", "sql:AlterDefaultPrivilegesStmt: *",
-            "sql:DefACL*", "sql:defacl_privilege_target: *", "sql:DropOwnedStmt: *", "sql:ReassignOwnedStmt: *", "sql:CreatePolicyStmt: *",
-            "sql:AlterPolicyStmt: *", "sql:RowSecurity*", "sql:row_security_cmd: *", "sql:RenameStmt: ALTER ROLE *",
-            "sql:RenameStmt: ALTER GROUP *", "sql:RenameStmt: ALTER POLICY *", "sql:opt_in_database: *", "sql:opt_with: *",
+            "sql:DefACL*", "sql:defacl_privilege_target: *", "sql:DropOwnedStmt: *", "sql:ReassignOwnedStmt: *", "sql:RenameStmt: ALTER ROLE *",
+            "sql:RenameStmt: ALTER GROUP *", "sql:opt_in_database: *", "sql:opt_with: *",
             "sql:set_rest_more: ROLE *", "sql:set_rest_more: SESSION AUTHORIZATION *",
             "sql:VariableShowStmt: SHOW SESSION AUTHORIZATION", "sql:reset_rest: SESSION AUTHORIZATION",
             "docs:SQL Commands: *ROLE", "docs:SQL Commands: *USER", "docs:SQL Commands: *GROUP", "docs:SQL Commands: GRANT",
             "docs:SQL Commands: REVOKE", "docs:SQL Commands: ALTER DEFAULT PRIVILEGES", "docs:SQL Commands: *OWNED",
-            "docs:SQL Commands: *POLICY", "docs:SQL Commands: SET SESSION AUTHORIZATION", "sql:parameter_name: *"]
-    status: planned
-    roadmap: admin.user-management
-    reason: "Syntax planned; query:introspection.list-users / list-privileges already list roles and grants."
+            "docs:SQL Commands: SET SESSION AUTHORIZATION", "sql:parameter_name: *"]
+    status: covered
+    specs: ["syntax:admin.user-management"]
+    reason: "query:introspection.list-users / list-privileges list the roles and grants."
 
   # --- planned: DML / queries -------------------------------------------------------------------------
   - match: ["sql:InsertStmt: *", "sql:insert_rest: *", "sql:insert_target: *", "sql:override_kind: *", "docs:SQL Commands: INSERT"]

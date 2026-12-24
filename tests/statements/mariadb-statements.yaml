@@ -44,7 +44,10 @@ cases:
   - { sql: "START SLAVE", class: admin.replication, rule: replication, run: false, notes: ["No master is configured: it fails before committing, nothing to check."] }
   - { sql: "PURGE BINARY LOGS BEFORE '2000-01-01 00:00:00'", class: admin.replication, rule: purge }
   - { sql: "BINLOG 'AAAA'", class: admin.replication, rule: binlog, run: false, notes: ["An invalid event fails before committing: nothing to check."] }
-  - { sql: "SET DEFAULT ROLE NONE FOR 'ecs_u'@'%'", class: dcl.user, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "SET DEFAULT ROLE NONE FOR 'ecs_u'@'%'", class: admin.user-management, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "SET ROLE NONE", class: admin.user-management, rule: set-role }
+  - { sql: "SET SESSION AUTHORIZATION 'ecs_u'@'%'", class: admin.user-management, rule: set-role, engines: { mariadb: { since: "12.0" } }, run: false, notes: ["Not inside a transaction (1568), so the marker test cannot run it."] }
+  - { sql: "DENY SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'", class: admin.user-management, rule: grant, engines: { mariadb: { since: "13.1" } }, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "REPLACE INTO ecs_d VALUES (4, 4)", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM ecs_d WHERE id = 4" }
   - { sql: "UPDATE ecs_d SET v = 8 WHERE id = 1", class: dml.update, rule: update, effect: "SELECT COUNT(*) FROM ecs_d WHERE v = 8" }
   - { sql: "DELETE FROM ecs_d WHERE id = 2", class: dml.delete, rule: delete, effect: "SELECT 1 - COUNT(*) FROM ecs_d WHERE id = 2" }
@@ -61,7 +64,7 @@ cases:
   - { sql: "SET @a = 1", class: session.set-variable, rule: set, effect: "SELECT IFNULL(@a, 0)", effect_session: true }
   - { sql: "SET NAMES utf8mb4", class: session.set-variable, rule: set }
   - { sql: "SET SESSION sql_mode = DEFAULT", class: session.set-variable, rule: set }
-  - { sql: "SET PASSWORD FOR 'ecs_u'@'%' = PASSWORD('x')", class: dcl.user, rule: set-password, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "SET PASSWORD FOR 'ecs_u'@'%' = PASSWORD('x')", class: admin.user-management, rule: set-password, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "PREPARE ecs_st FROM 'SELECT 1'", class: session.prepare, rule: prepare }
   - { sql: "DEALLOCATE PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
   - { sql: "DROP PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
@@ -114,11 +117,11 @@ cases:
   - { sql: "DROP PROCEDURE ecs_rp", class: ddl.create-routine, rule: create-routine, setup: ["CREATE PROCEDURE ecs_rp() SELECT 1"], cleanup: [DROP PROCEDURE IF EXISTS ecs_rp], effect_gone: "SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'ecs_rp'" }
   - { sql: "CREATE PACKAGE ecs_pk PROCEDURE p1(); END", class: ddl.create-routine, rule: create-routine, engines: { mariadb: { since: "11.4" } }, cleanup: [DROP PACKAGE IF EXISTS ecs_pk], effect: "SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'ecs_pk'" }
   - { sql: "DROP PACKAGE ecs_pk", class: ddl.create-routine, rule: create-routine, engines: { mariadb: { since: "11.4" } }, setup: ["CREATE PACKAGE ecs_pk PROCEDURE p1(); END"], cleanup: [DROP PACKAGE IF EXISTS ecs_pk], effect_gone: "SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'ecs_pk'" }
-  - { sql: "CREATE ROLE function", class: dcl.user, rule: account, cleanup: [DROP ROLE IF EXISTS function] }
+  - { sql: "CREATE ROLE function", class: admin.user-management, rule: account, cleanup: [DROP ROLE IF EXISTS function] }
   - { sql: "CREATE DEFINER = CURRENT_USER PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
   - { sql: "CREATE DEFINER = CURRENT_USER() PROCEDURE ecs_q() SELECT 1", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q] }
-  - { sql: "CREATE USER 'ecs_u'@'%'", class: dcl.user, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
-  - { sql: "CREATE OR REPLACE USER 'ecs_u'@'%'", class: dcl.user, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "CREATE USER 'ecs_u'@'%'", class: admin.user-management, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "CREATE OR REPLACE USER 'ecs_u'@'%'", class: admin.user-management, rule: account, cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "CREATE SERVER ecs_srv FOREIGN DATA WRAPPER mysql OPTIONS (HOST 'x')", class: ddl.create, rule: create, cleanup: [DROP SERVER ecs_srv] }
   - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
   - { sql: "ALTER IGNORE TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w] }
@@ -128,7 +131,7 @@ cases:
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)] }
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a] }
   - { sql: "RENAME TABLE ecs_t TO ecs_t2", class: ddl.rename-table, rule: rename-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t2] }
-  - { sql: "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'", class: dcl.grant, rule: grant, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
+  - { sql: "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'", class: admin.user-management, rule: grant, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   # administration
   - { sql: "FLUSH TABLES", class: admin.cache, rule: cache }
   - { sql: "ANALYZE TABLE ecs_d", class: admin.maintenance, rule: maintenance }

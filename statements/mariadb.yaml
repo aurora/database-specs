@@ -146,13 +146,13 @@ rules:
     changes: [settings]
     notes: ["The session's (or the server's) default for later transactions; allowed while a transaction is open."]
   - id: set-password
-    class: dcl.user
+    class: admin.user-management
     match: [[SET, PASSWORD]]
     rows: "no"
     writes: schema
     transaction: implicit-commit
   - id: set-default-role
-    class: dcl.user
+    class: admin.user-management
     match: [[SET, DEFAULT, ROLE]]
     rows: "no"
     writes: schema
@@ -165,6 +165,13 @@ rules:
     transaction: depends
     changes: [settings]
     notes: ["SET autocommit = 1 commits the open transaction; = 0 does not."]
+  - id: set-role
+    class: admin.user-management
+    match: [[SET, ROLE], [SET, SESSION, AUTHORIZATION]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
   - id: set
     class: session.set-variable
     match: [[SET]]
@@ -331,7 +338,7 @@ rules:
     transaction: implicit-commit
     notes: ["The gap only follows DEFINER = ..., so CREATE USER / ROLE / SEQUENCE named function or package keep their class. The commit happens also when the statement fails (observed)."]
   - id: account
-    class: dcl.user
+    class: admin.user-management
     match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [CREATE, OR, REPLACE, [USER, ROLE]], [RENAME, USER]]
     rows: "no"
     writes: schema
@@ -386,8 +393,8 @@ rules:
     writes: data
     transaction: implicit-commit
   - id: grant
-    class: dcl.grant
-    match: [[GRANT], [REVOKE]]
+    class: admin.user-management
+    match: [[GRANT], [REVOKE], [DENY]]
     rows: "no"
     writes: schema
     transaction: implicit-commit

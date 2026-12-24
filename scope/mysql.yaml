@@ -271,8 +271,8 @@ rules:
     status: out-of-scope
     reason: "PROCEDURE ANALYSE (column type suggestions; 5.6 / 5.7 only, removed in 8.0): a diagnostic, not part of a query a client builds."
   - match: ["sql:factor: *"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
   - match: ["sql:opt_value: *"]
     status: covered
     specs: ["syntax:ddl.create-routine"]
@@ -327,8 +327,8 @@ rules:
     status: covered
     specs: ["syntax:session.set-variable"]
   - match: ["sql:set_role_stmt: *", "sql:option_value_no_option_type: PASSWORD *", "sql:start_option_value_list: PASSWORD *"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
   - match: ["sql:start_option_value_list: TRANSACTION *", "sql:start_option_value_list_following_option_type: TRANSACTION *", "sql:isolation_level: *", "sql:isolation_types: *",
             "sql:transaction_access_mode_types: *", "help:Transactions: SET TRANSACTION", "help:Transactions: ISOLATION"]
     status: covered
@@ -367,8 +367,8 @@ rules:
 
   # --- planned: users and privileges ------------------------------------------------------------------------
   - match: ["sql:flush_option: PRIVILEGES", "priv:*"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
     reason: "FLUSH PRIVILEGES appears in user-management scripts; priv: items are the privilege names GRANT / REVOKE take (dynamic ones are not keywords)."
   - match: ["sql:create: CREATE USER *", "sql:drop: DROP USER *", "sql:alter: ALTER USER *", "sql:alter: <alter_user_command> *",
             "sql:rename: RENAME USER *", "sql:rename_list: *", "sql:opt_and: *", "sql:opt_column_list: *", "sql:create_role_stmt: *", "sql:alter_user*", "sql:drop_user_stmt: *", "sql:drop_role_stmt: *",
@@ -381,8 +381,8 @@ rules:
             "help:Account Management: *USER", "help:Account Management: *ROLE", "help:Account Management: GRANT",
             "help:Account Management: REVOKE", "help:Account Management: SET PASSWORD", "help:Administration: SHOW GRANTS",
             "help:Administration: SHOW CREATE USER", "help:Administration: SHOW PRIVILEGES", "sql:create_or_alter_user: *", "sql:create_user: *"]
-    status: planned
-    roadmap: admin.user-management
+    status: covered
+    specs: ["syntax:admin.user-management"]
 
   # --- planned: SHOW ----------------------------------------------------------------------------------------
   - match: ["sql:show_binary_log*", "sql:show_binlog_events_stmt: *", "sql:show_master_status_stmt: *", "sql:show_relaylog_events_stmt: *",

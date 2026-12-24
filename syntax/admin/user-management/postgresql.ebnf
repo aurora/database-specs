@@ -1,0 +1,124 @@
+/* PostgreSQL - roles and privileges (11 - 18): CREATE / ALTER / DROP ROLE (USER and GROUP are spellings of ROLE; USER
+   defaults to LOGIN), GRANT / REVOKE of privileges and role memberships, ALTER DEFAULT PRIVILEGES, REASSIGN / DROP
+   OWNED, SET / RESET ROLE and SESSION AUTHORIZATION. Roles are cluster-wide. Row-level security policies are not
+   part of this grammar. Version annotations apply to the next item. Built-ins: identifier, unreserved_identifier,
+   text_string, integer, number, tokens. */
+
+statement ::= create_role | alter_role | drop_role | grant | revoke | grant_role | revoke_role
+            | alter_default_privileges | reassign_owned | drop_owned | set_role | set_session_authorization
+
+/* --- roles --------------------------------------------------------------------------------------------------- */
+
+/* an existing name is 42710; public, none and names starting with pg_ are reserved (42939) */
+create_role ::= 'CREATE' ( 'ROLE' | 'USER' | 'GROUP' ) role_name 'WITH'? ( role_option | create_only_option )*
+
+/* the options are words the parser checks after reading them (another word: 42601 'unrecognized role option');
+   UNENCRYPTED PASSWORD parses and is 0A000 */
+role_option ::= 'SUPERUSER' | 'NOSUPERUSER' | 'CREATEDB' | 'NOCREATEDB' | 'CREATEROLE' | 'NOCREATEROLE' | 'INHERIT'
+              | 'NOINHERIT' | 'LOGIN' | 'NOLOGIN' | 'REPLICATION' | 'NOREPLICATION' | 'BYPASSRLS' | 'NOBYPASSRLS'
+              | 'CONNECTION' 'LIMIT' '-'? integer | ( 'ENCRYPTED' | 'UNENCRYPTED' )? 'PASSWORD' ( text_string | 'NULL' )
+              | 'VALID' 'UNTIL' text_string
+
+/* IN ROLE / IN GROUP: the new role becomes a member; ROLE / USER: the listed roles become members; ADMIN: members
+   with ADMIN OPTION; SYSID is ignored */
+create_only_option ::= 'IN' ( 'ROLE' | 'GROUP' ) role_list | 'ROLE' role_list | 'USER' role_list | 'ADMIN' role_list
+                     | 'SYSID' integer
+
+/* an unknown role is 42704; ALL changes the defaults of every role (SET / RESET only) */
+alter_role ::= 'ALTER' ( 'ROLE' | 'USER' ) role_spec 'WITH'? role_option+
+             | 'ALTER' ( 'ROLE' | 'USER' ) ( role_spec | 'ALL' ) ( 'IN' 'DATABASE' identifier )? set_reset
+             | 'ALTER' ( 'ROLE' | 'USER' | 'GROUP' ) role_name 'RENAME' 'TO' role_name
+             | 'ALTER' 'GROUP' role_spec ( 'ADD' | 'DROP' ) 'USER' role_list
+
+/* a setting the role gets at login (in that database) */
+set_reset ::= 'SET' identifier ( '.' identifier )? ( ( 'TO' | '=' ) ( 'DEFAULT' | tokens ) | 'FROM' 'CURRENT' )
+            | 'RESET' ( identifier ( '.' identifier )? | 'ALL' )
+
+/* IF EXISTS skips missing roles (a notice); a role that owns objects or has privileges is 2BP01 */
+drop_role ::= 'DROP' ( 'ROLE' | 'USER' | 'GROUP' ) ( 'IF' 'EXISTS' )? role_name ( ',' role_name )*
+
+/* --- privileges on objects ----------------------------------------------------------------------------------- */
+
+/* PUBLIC is every role. WITH GRANT OPTION to PUBLIC is 0LP01; GRANTED BY since 14 (for privileges on objects) */
+grant ::= 'GRANT' privileges 'ON' target 'TO' grantee ( ',' grantee )* ( 'WITH' 'GRANT' 'OPTION' )?
+          /* @since 14 */ ( 'GRANTED' 'BY' role_spec )?
+
+revoke ::= 'REVOKE' ( 'GRANT' 'OPTION' 'FOR' )? privileges 'ON' target 'FROM' grantee ( ',' grantee )*
+           /* @since 14 */ ( 'GRANTED' 'BY' role_spec )? ( 'CASCADE' | 'RESTRICT' )?
+
+/* privilege names are words checked after the grammar (42601 'unrecognized privilege type'; MAINTAIN since 17), a
+   privilege the object type lacks is 0LP01; ALTER SYSTEM (on a parameter) since 15. Column lists for SELECT /
+   INSERT / UPDATE / REFERENCES on tables */
+privileges ::= 'ALL' 'PRIVILEGES'? ( '(' column_list ')' )? | privilege ( ',' privilege )*
+
+privilege ::= ( 'SELECT' | 'REFERENCES' | 'CREATE' | identifier ) ( '(' column_list ')' )? | /* @since 15 */ ( 'ALTER' 'SYSTEM' )
+
+column_list ::= identifier ( ',' identifier )*
+
+/* TABLE is the default; PARAMETER (configuration settings, for SET / ALTER SYSTEM) since 15. A missing table is
+   42P01, a missing function 42883 */
+target ::= 'TABLE'? qualified_name ( ',' qualified_name )*
+         | ( 'SEQUENCE' | 'DOMAIN' | 'TYPE' ) qualified_name ( ',' qualified_name )*
+         | ( 'DATABASE' | 'LANGUAGE' | 'SCHEMA' | 'TABLESPACE' | 'FOREIGN' 'DATA' 'WRAPPER' | 'FOREIGN' 'SERVER' ) name_list
+         | ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) routine ( ',' routine )*
+         | 'LARGE' 'OBJECT' integer ( ',' integer )*
+         | /* @since 15 */ ( 'PARAMETER' qualified_name ( ',' qualified_name )* )
+         | 'ALL' ( 'TABLES' | 'SEQUENCES' | 'FUNCTIONS' | 'PROCEDURES' | 'ROUTINES' ) 'IN' 'SCHEMA' name_list
+
+/* the argument types pick an overload (loose) */
+routine ::= qualified_name ( '(' tokens? ')' )?
+
+grantee ::= 'GROUP'? role_spec
+
+/* --- role memberships ---------------------------------------------------------------------------------------- */
+
+/* WITH ADMIN OPTION; since 16 WITH ADMIN / INHERIT / SET followed by OPTION / TRUE / FALSE (comma-separated) */
+grant_role ::= 'GRANT' role_name ( ',' role_name )* 'TO' role_spec ( ',' role_spec )*
+               ( 'WITH' ( /* @until 16 */ ( 'ADMIN' 'OPTION' ) | /* @since 16 */ ( membership_option ( ',' membership_option )* ) ) )?
+               ( 'GRANTED' 'BY' role_spec )?
+
+membership_option ::= ( 'ADMIN' | 'INHERIT' | 'SET' ) ( 'OPTION' | 'TRUE' | 'FALSE' )
+
+/* INHERIT / SET OPTION FOR since 16 */
+revoke_role ::= 'REVOKE' ( ( 'ADMIN' | /* @since 16 */ 'INHERIT' | /* @since 16 */ 'SET' ) 'OPTION' 'FOR' )?
+                role_name ( ',' role_name )* 'FROM' role_spec ( ',' role_spec )* ( 'GRANTED' 'BY' role_spec )?
+                ( 'CASCADE' | 'RESTRICT' )?
+
+/* --- default privileges and owned objects -------------------------------------------------------------------- */
+
+/* privileges for objects created later by these roles (default: the current one); LARGE OBJECTS since 18, IN SCHEMA
+   not with SCHEMAS (0LP01) */
+alter_default_privileges ::= 'ALTER' 'DEFAULT' 'PRIVILEGES' ( 'FOR' ( 'ROLE' | 'USER' ) role_list | 'IN' 'SCHEMA' name_list )*
+                             ( 'GRANT' privileges 'ON' default_target 'TO' grantee ( ',' grantee )* ( 'WITH' 'GRANT' 'OPTION' )?
+                             | 'REVOKE' ( 'GRANT' 'OPTION' 'FOR' )? privileges 'ON' default_target 'FROM' grantee ( ',' grantee )*
+                               ( 'CASCADE' | 'RESTRICT' )? )
+
+default_target ::= 'TABLES' | 'SEQUENCES' | 'FUNCTIONS' | 'ROUTINES' | 'TYPES' | 'SCHEMAS' | /* @since 18 */ ( 'LARGE' 'OBJECTS' )
+
+/* gives the objects of the roles (in the current database) to another role */
+reassign_owned ::= 'REASSIGN' 'OWNED' 'BY' role_list 'TO' role_spec
+
+/* drops the objects of the roles in the current database and revokes their privileges */
+drop_owned ::= 'DROP' 'OWNED' 'BY' role_list ( 'CASCADE' | 'RESTRICT' )?
+
+/* --- the session --------------------------------------------------------------------------------------------- */
+
+/* SET ROLE needs membership (42501); NONE / RESET go back to the session user */
+set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( 'NONE' | identifier | text_string ) | 'RESET' 'ROLE'
+
+/* superusers only (42501) */
+set_session_authorization ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'AUTHORIZATION' ( 'DEFAULT' | identifier | text_string )
+                            | 'RESET' 'SESSION' 'AUTHORIZATION' | 'SHOW' 'SESSION' 'AUTHORIZATION'
+
+/* --- names --------------------------------------------------------------------------------------------------- */
+
+role_list ::= role_spec ( ',' role_spec )*
+
+/* a role name, CURRENT_USER, SESSION_USER or since 14 CURRENT_ROLE; PUBLIC is a name here */
+role_spec ::= role_name | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+
+role_name ::= unreserved_identifier
+
+name_list ::= identifier ( ',' identifier )*
+
+qualified_name ::= identifier ( '.' identifier ( '.' identifier )? )?

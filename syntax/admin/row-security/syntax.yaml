@@ -13,9 +13,9 @@ grammars:
     start: statement
     since: "11"
     notes:
-      - "A policy belongs to one table (not to a view: 42809) and applies to the commands of FOR (default ALL) and the roles of TO (default PUBLIC). USING is the condition for rows a command reads (SELECT, the rows UPDATE and DELETE find), WITH CHECK for rows it writes (INSERT, the new rows of UPDATE; without it UPDATE uses USING). Permissive policies of a command are combined with OR, restrictive ones are ANDed with them; with row-level security on and no policy, the table shows no rows. Table owners and roles with BYPASSRLS are exempt unless the table has FORCE ROW LEVEL SECURITY (owner) - superusers always."
+      - "A policy belongs to one table (not to a view: 42809) and applies to the commands of FOR (default ALL) and the roles of TO (default PUBLIC). USING is the condition for rows a command reads (SELECT, the rows UPDATE and DELETE find), WITH CHECK for rows it writes (INSERT, the new rows of UPDATE; without it UPDATE uses USING). Permissive policies of a command are combined with OR, restrictive ones are ANDed with them; with row-level security on and no policy, the table shows no rows. Superusers and roles with BYPASSRLS are always exempt; the table owner too, unless the table has FORCE ROW LEVEL SECURITY. TO PUBLIC together with other roles is a warning (22023) and the policy is for PUBLIC only."
       - "The grammar is the same from 11 to 18 except CURRENT_ROLE as a role name (since 14). Policies are listed in pg_policy / pg_policies, the switch in pg_class.relrowsecurity / relforcerowsecurity; dropping the table drops its policies. The statements are transactional."
-      - "Errors: an existing policy name on the table or a rename to one 42710, a missing policy 42704 (also with ALTER POLICY IF EXISTS ... RENAME, observed 11 - 18), a missing table 42P01, an unknown role 42704, a reserved role name (none, pg_*) 42939, USING for INSERT or WITH CHECK for SELECT / DELETE 42601, an unknown AS word 42601, a non-boolean expression 42804, an aggregate 42803."
+      - "Errors: an existing policy name on the table or a rename to one 42710, a missing policy 42704 (also on a view, and also with ALTER POLICY IF EXISTS ... RENAME, where IF EXISTS has no effect: a missing table is 42P01 there too, observed 11 - 18), a missing table 42P01, a view 42809 (CREATE / ALTER), a system catalog or a table the role does not own 42501, another database 0A000, an unknown role 42704, the role name none 42939 (pg_ names of existing roles are fine), USING for INSERT or WITH CHECK for SELECT / DELETE 42601, an unknown AS word 42601 (also \"PERMISSIVE\" in upper case), a non-boolean expression 42804, an aggregate 42803, a window function 42P20, a set-returning function 0A000, an unknown column 42703."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createpolicy.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-alterpolicy.html" }
@@ -26,9 +26,9 @@ grammars:
     start: statement
     since: "14"
     notes:
-      - "A security policy is a schema object (sys.security_policies, its predicates in sys.security_predicates). Each predicate calls an inline table-valued function with columns of the table: a FILTER predicate silently hides rows from SELECT, UPDATE and DELETE, a BLOCK predicate refuses writes (AFTER INSERT / AFTER UPDATE check the new row, BEFORE UPDATE / BEFORE DELETE the existing one; without an operation all four). A table may have one FILTER predicate per policy and be in only one enabled policy (33264)."
-      - "CREATE takes WITH (STATE = ON | OFF, SCHEMABINDING = ON | OFF) and NOT FOR REPLICATION in that order; ALTER changes predicates or the STATE alone (observed 2017 - 2025: SCHEMABINDING and NOT FOR REPLICATION cannot be altered, WITH after predicates is a syntax error). With SCHEMABINDING = ON (the default) the function must be schema-bound and names two-part; the function and the table cannot be dropped or changed while the policy uses them (3729). The statements are transactional."
-      - "Errors: an existing name 2714, a missing table or policy 33268, a function that is no inline table-valued function 33270, a second FILTER predicate for a table 33262, a predicate to drop that does not exist 33261, an option given twice 1039, a function that is not schema-bound 4513, one-part names with schema binding 4512, DROP of a missing policy 3701. No CREATE OR ALTER and no IF NOT EXISTS."
+      - "A security policy is a schema object (sys.security_policies, its predicates in sys.security_predicates). Each predicate calls an inline table-valued function with columns of the table (FILTER predicates may also target a view, schema-bound when the policy is; BLOCK predicates user tables only, 33503): a FILTER predicate silently hides rows from SELECT, UPDATE and DELETE, a BLOCK predicate refuses writes (AFTER INSERT / AFTER UPDATE check the new row, BEFORE UPDATE / BEFORE DELETE the existing one; without an operation all four). A table may have one FILTER predicate and one BLOCK predicate per operation in a policy (a BLOCK predicate without an operation excludes the others; each table / operation once per ALTER: 33262) and be in only one enabled policy (33264, also with predicates that do not overlap, observed 2017 - 2025 although the row-level security page allows that)."
+      - "CREATE takes WITH (STATE = ON | OFF, SCHEMABINDING = ON | OFF) and NOT FOR REPLICATION in that order; ALTER changes predicates or the STATE alone (observed 2017 - 2025: SCHEMABINDING and NOT FOR REPLICATION cannot be altered, WITH after predicates is a syntax error). The reference pages show an optional comma between the CREATE options and NOT FOR REPLICATION for ALTER; both are syntax errors on 2017 - 2025. With SCHEMABINDING = ON (the default) the function must be schema-bound and its name and the table's two-part; with OFF the function may carry a database name, the table and the policy never (166). The table cannot be dropped while a policy uses it (3729); with SCHEMABINDING = ON the function cannot be dropped or altered either (3729) and a column used as an argument cannot be changed (5074). The statements are transactional."
+      - "Errors: a database name for a policy or table 166, an existing name 2714, a # name 33259, a missing table or policy 33268, a temporary table 33269, a BLOCK predicate on a view 33503, a function that is no inline table-valued function 33270, a second FILTER predicate for a table 33262, a predicate to drop or alter that does not exist 33261, a subquery argument 1046, a variable 137, an unknown column 207, a wrong number of arguments 313 / 8144, changing a bound column 5074, an option given twice 1039, a function that is not schema-bound 4513, one-part names with schema binding 4512, DROP of a missing policy 3701. No CREATE OR ALTER and no IF NOT EXISTS."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-security-policy-transact-sql" }
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-security-policy-transact-sql" }
@@ -39,7 +39,7 @@ not_applicable:
   mysql: "No row-level security: privileges end at tables and columns (a view with a WHERE clause or a definer routine is the usual substitute)."
   mariadb: "No row-level security: privileges end at tables and columns (a view with a WHERE clause or a definer routine is the usual substitute)."
   sqlite: "No users, so no per-user row filtering; an application can use views or the authorizer callback of the C API."
-  manticore: "No users or row-level security."
+  manticore: "No row-level security: permissions (since 27.x) are granted per action on a table or a table-name pattern, never per row."
   sphinx: "No users or row-level security."
 
 setup:
@@ -56,18 +56,19 @@ setup:
     - "CREATE FUNCTION dbo.rs_f(@a int) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @a > 0"
     - "CREATE FUNCTION dbo.rs_g(@a int) RETURNS TABLE AS RETURN SELECT 1 AS ok WHERE @a > 0"
     - "CREATE FUNCTION dbo.rs_h(@a int) RETURNS int WITH SCHEMABINDING AS BEGIN RETURN 1 END"
+    - "CREATE VIEW dbo.rs_v AS SELECT a FROM dbo.rs_u"
     - "CREATE SECURITY POLICY dbo.rs_base ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_t, ADD BLOCK PREDICATE dbo.rs_f(a) ON dbo.rs_t AFTER INSERT WITH (STATE = OFF)"
 cleanup:
   postgresql: ["DROP VIEW IF EXISTS rs_v", "DROP TABLE IF EXISTS rs_t, rs_p CASCADE", "DROP ROLE IF EXISTS rs_r"]
-  sqlserver: ["DROP SECURITY POLICY IF EXISTS dbo.rs_base, dbo.rs_a, dbo.rs_b, dbo.[rs x]", "DROP TABLE IF EXISTS dbo.rs_t, dbo.rs_u",
+  sqlserver: ["DROP SECURITY POLICY IF EXISTS dbo.rs_base, dbo.rs_a, dbo.rs_b, dbo.[rs x]", "DROP VIEW IF EXISTS dbo.rs_v", "DROP TABLE IF EXISTS dbo.rs_t, dbo.rs_u",
               "DROP FUNCTION IF EXISTS dbo.rs_f, dbo.rs_g, dbo.rs_h"]
 
 examples:
   # --- PostgreSQL ------------------------------------------------------------------------------------------------
   - { sql: "CREATE POLICY rs_a ON rs_t USING (owner = current_user)", expect: valid, engines: { postgresql: {} } }
-  - { sql: "CREATE POLICY rs_a ON public.rs_t AS PERMISSIVE FOR SELECT TO rs_r, PUBLIC USING (a > 0)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE POLICY rs_a ON public.rs_t AS PERMISSIVE FOR SELECT TO rs_r, PUBLIC USING (a > 0)", expect: valid, engines: { postgresql: {} }, notes: ["Warning 22023: with PUBLIC the other roles are ignored."] }
   - { sql: "CREATE POLICY rs_a ON rs_t AS RESTRICTIVE FOR UPDATE TO CURRENT_USER USING (a > 0) WITH CHECK (a > 1)", expect: valid, engines: { postgresql: {} } }
-  - { sql: "CREATE POLICY rs_a ON rs_t AS \"restrictive\" FOR DELETE TO SESSION_USER USING (true)", expect: valid, engines: { postgresql: {} }, notes: ["The AS word is an identifier checked after parsing."] }
+  - { sql: "CREATE POLICY rs_a ON rs_t AS \"restrictive\" FOR DELETE TO SESSION_USER USING (true)", expect: valid, engines: { postgresql: {} }, notes: ["The AS word is compared after case folding: quoted lowercase works."] }
   - { sql: "CREATE POLICY rs_a ON rs_t AS 'restrictive' USING (true)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE POLICY rs_a ON rs_t AS sometimes USING (true)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 unrecognized row security option."] }
   - { sql: "CREATE POLICY rs_a ON rs_t FOR INSERT TO rs_r WITH CHECK (a > 0 AND owner IN (SELECT current_user))", expect: valid, engines: { postgresql: {} } }
@@ -116,6 +117,17 @@ examples:
   - { sql: "DROP POLICY rs_ins ON public.rs_t RESTRICT", expect: valid, engines: { postgresql: {} } }
   - { sql: "DROP POLICY rs_nosuch ON rs_t", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
   - { sql: "DROP POLICY rs_base, rs_ins ON rs_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE POLICY left ON rs_t USING (true)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE POLICY rs_a ON table USING (true)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER POLICY rs_base ON rs_t RENAME TO left", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE POLICY int ON rs_t USING (true)", expect: valid, engines: { postgresql: {} }, notes: ["A type keyword that is a column-style name."] }
+  - { sql: "CREATE POLICY rs_a ON rs_t TO pg_monitor USING (true)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE POLICY rs_a ON rs_t TO left USING (true)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: a type / function keyword is a role name here."] }
+  - { sql: "CREATE POLICY rs_a ON rs_t AS \"PERMISSIVE\" USING (true)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: compared in lower case."] }
+  - { sql: "CREATE POLICY rs_a ON rs_t USING (row_number() OVER () > 0)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P20."] }
+  - { sql: "CREATE POLICY rs_a ON rs_t USING (generate_series(1, 2) > 0)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "ALTER POLICY IF EXISTS rs_base ON rs_nosuch RENAME TO rs_a", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01 despite IF EXISTS."] }
+  - { sql: "DROP POLICY rs_base ON rs_v", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
   # --- SQL Server ------------------------------------------------------------------------------------------------
   - { sql: "CREATE SECURITY POLICY dbo.rs_a ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_u", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_u, ADD BLOCK PREDICATE dbo.rs_f(a) ON dbo.rs_u AFTER INSERT, ADD BLOCK PREDICATE dbo.rs_f(a + 1) ON dbo.rs_u BEFORE DELETE WITH (STATE = OFF, SCHEMABINDING = ON) NOT FOR REPLICATION", expect: valid, engines: { sqlserver: {} } }
@@ -157,3 +169,28 @@ examples:
   - { sql: "DROP SECURITY POLICY rs_base", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DROP SECURITY POLICY IF EXISTS dbo.rs_base, rs_nosuch", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DROP SECURITY POLICY rs_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3701."] }
+  - { sql: "CREATE SECURITY POLICY dbspecs.dbo.rs_a", expect: invalid, engines: { sqlserver: {} }, notes: ["166: no database name."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_g(a) ON dbspecs.dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: invalid, engines: { sqlserver: {} }, notes: ["166."] }
+  - { sql: "DROP SECURITY POLICY dbspecs.dbo.rs_base", expect: invalid, engines: { sqlserver: {} }, notes: ["166."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbspecs.dbo.rs_g(a) ON dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbspecs..rs_g(a) ON dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbspecs.dbo.rs_f(a) ON dbo.rs_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4512."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_g(a) ON dbo.rs_v WITH (SCHEMABINDING = OFF)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_v", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4513: the view is not schema-bound."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD BLOCK PREDICATE dbo.rs_g(a) ON dbo.rs_v WITH (SCHEMABINDING = OFF)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33503: BLOCK predicates on user tables only."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_u WITH (STATE = ON SCHEMABINDING = ON)", expect: invalid, engines: { sqlserver: {} }, notes: ["102: the comma is required."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD BLOCK PREDICATE dbo.rs_f(a) ON dbo.rs_u AFTER DELETE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f ON dbo.rs_u", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_u,", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE OR ALTER SECURITY POLICY rs_a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD BLOCK PREDICATE dbo.rs_f(a) ON dbo.rs_u, ADD BLOCK PREDICATE dbo.rs_f(a) ON dbo.rs_u AFTER INSERT", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33262: a BLOCK predicate without an operation excludes the others."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f((SELECT 1)) ON dbo.rs_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1046."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_f(a, a) ON dbo.rs_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8144: too many arguments."] }
+  - { sql: "ALTER SECURITY POLICY rs_base ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_u NOT FOR REPLICATION", expect: invalid, engines: { sqlserver: {} }, notes: ["102 (the reference page lists NOT FOR REPLICATION for ALTER)."] }
+  - { sql: "ALTER SECURITY POLICY rs_base WITH (STATE = ON, STATE = OFF)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SECURITY POLICY rs_base DROP FILTER PREDICATE ON dbo.rs_t AFTER INSERT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SECURITY POLICY rs_base DROP FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_t", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SECURITY POLICY dbspecs.dbo.rs_base WITH (STATE = OFF)", expect: invalid, engines: { sqlserver: {} }, notes: ["166."] }
+  - { sql: "ALTER SECURITY POLICY rs_base ALTER BLOCK PREDICATE dbo.rs_f(b) ON dbo.rs_t", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33261: the existing BLOCK predicate is AFTER INSERT."] }
+  - { sql: "ALTER SECURITY POLICY rs_base DROP FILTER PREDICATE ON dbo.rs_t, ADD FILTER PREDICATE dbo.rs_f(b) ON dbo.rs_t", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33262: each table / operation once per statement."] }
+  - { sql: "DROP SECURITY POLICY rs_base, rs_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3701."] }

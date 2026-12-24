@@ -343,6 +343,7 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+    notes: ["Before create-index / create-view, whose gaps would take a policy named index or view."]
   - id: trigger
     class: ddl.create-trigger
     match: [[CREATE, [TRIGGER, CONSTRAINT]], [CREATE, OR, REPLACE, [TRIGGER, CONSTRAINT]], [CREATE, EVENT, TRIGGER], [[ALTER, DROP], [TRIGGER, EVENT]]]

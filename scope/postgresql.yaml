@@ -45,15 +45,15 @@ rules:
             "docs:SQL Commands: CREATE TRIGGER", "docs:SQL Commands: ALTER TRIGGER", "docs:SQL Commands: DROP TRIGGER",
             "docs:SQL Commands: *EVENT TRIGGER"]
     status: covered
-    specs: ["syntax:ddl.create-trigger"]
+    specs: ["syntax:ddl.create-trigger", "syntax:ddl.comment-on"]
   - match: ["sql:drop_type_name_on_any_name: RULE", "sql:object_type_name_on_any_name: RULE"]
     status: covered
-    specs: ["syntax:ddl.create-view"]
+    specs: ["syntax:ddl.create-view", "syntax:ddl.comment-on"]
   - match: ["sql:drop_type_name_on_any_name: POLICY", "sql:object_type_name_on_any_name: POLICY", "sql:alter_table_cmd: *ROW LEVEL SECURITY",
             "sql:CreatePolicyStmt: *", "sql:AlterPolicyStmt: *", "sql:RowSecurity*", "sql:row_security_cmd: *", "sql:RenameStmt: ALTER POLICY *",
             "docs:SQL Commands: *POLICY"]
     status: covered
-    specs: ["syntax:admin.row-security", "syntax:ddl.alter-table"]
+    specs: ["syntax:admin.row-security", "syntax:ddl.alter-table", "syntax:ddl.comment-on"]
   - match: ["sql:RenameStmt: ALTER USER *"]
     status: covered
     specs: ["syntax:admin.user-management"]

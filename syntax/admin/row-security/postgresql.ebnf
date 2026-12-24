@@ -6,14 +6,17 @@
 statement ::= create_policy | alter_policy | drop_policy
 
 /* the clauses in this order, each at most once. An existing name on the table is 42710, a missing table 42P01, a
-   view or other relation 42809, an unknown role 42704. USING filters the rows a command sees, WITH CHECK the rows it
-   writes: INSERT takes only WITH CHECK, SELECT and DELETE only USING (42601 otherwise). An expression must be boolean
-   (42804) and may not aggregate (42803) */
-create_policy ::= 'CREATE' 'POLICY' identifier 'ON' qualified_name ( 'AS' permissive )? ( 'FOR' command )?
+   view or other relation 42809, a system catalog or a table the role does not own 42501, another database 0A000, an
+   unknown role 42704. USING filters the rows a command sees, WITH CHECK the rows it writes: INSERT takes only WITH
+   CHECK, SELECT and DELETE only USING (42601 otherwise). An expression must be boolean (42804) and may not use an
+   aggregate (42803), a window function (42P20) or a set-returning function (0A000); an unknown column is 42703 */
+create_policy ::= 'CREATE' 'POLICY' policy_name 'ON' qualified_name ( 'AS' permissive )? ( 'FOR' command )?
                   ( 'TO' role_list )? using? with_check?
 
-/* PERMISSIVE (the default: policies of the same command are ORed) or RESTRICTIVE (ANDed with them); the word is
-   checked after the grammar ('unrecognized row security option', 42601), so a quoted "permissive" works too */
+/* PERMISSIVE (the default: policies of the same command are ORed) or RESTRICTIVE (ANDed with them). The server takes
+   a plain identifier here, no keyword (AS action is a syntax error; this grammar is looser), and compares it after
+   case folding in the parser: "permissive" in lowercase quotes works, "PERMISSIVE" or another word is 42601
+   'unrecognized row security option' */
 permissive ::= identifier
 
 /* ALL is the default; there is no TRUNCATE */
@@ -24,19 +27,30 @@ using ::= 'USING' '(' tokens ')'
 with_check ::= 'WITH' 'CHECK' '(' tokens ')'
 
 /* changes the roles and expressions (not the command or AS: 42601), or renames. IF EXISTS is accepted before RENAME
-   only and does not skip a missing policy (still 42704, observed 11 - 18). Without clauses it does nothing */
-alter_policy ::= 'ALTER' 'POLICY' identifier 'ON' qualified_name ( 'TO' role_list )? using? with_check?
-               | 'ALTER' 'POLICY' ( 'IF' 'EXISTS' )? identifier 'ON' qualified_name 'RENAME' 'TO' identifier
+   only and has no effect: a missing policy is still 42704, a missing table 42P01 (observed 11 - 18). Without clauses
+   it does nothing */
+alter_policy ::= 'ALTER' 'POLICY' policy_name 'ON' qualified_name ( 'TO' role_list )? using? with_check?
+               | 'ALTER' 'POLICY' ( 'IF' 'EXISTS' )? policy_name 'ON' qualified_name 'RENAME' 'TO' policy_name
 
-/* one policy per statement; IF EXISTS skips a missing policy and a missing table (a notice). CASCADE / RESTRICT do
-   nothing (no object depends on a policy) */
-drop_policy ::= 'DROP' 'POLICY' ( 'IF' 'EXISTS' )? identifier 'ON' qualified_name ( 'CASCADE' | 'RESTRICT' )?
+/* one policy per statement; IF EXISTS skips a missing policy and a missing table (a notice). A missing policy, also
+   on a view, is 42704. CASCADE / RESTRICT do nothing (no object depends on a policy) */
+drop_policy ::= 'DROP' 'POLICY' ( 'IF' 'EXISTS' )? policy_name 'ON' qualified_name ( 'CASCADE' | 'RESTRICT' )?
 
 /* --- names --------------------------------------------------------------------------------------------------- */
 
+/* a column-style name: no reserved word and no type / function keyword (left, cross, ...: 42601) */
+policy_name ::= unreserved_identifier
+
 role_list ::= role_spec ( ',' role_spec )*
 
-/* PUBLIC (every role) is a name here; CURRENT_ROLE since 14. none and the other reserved role names are 42939 */
-role_spec ::= unreserved_identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+/* PUBLIC (every role) is a name here; with other roles in the list it is a warning (22023) and the policy is for
+   PUBLIC only. none is 42939 (pg_ names of existing roles are fine); CURRENT_ROLE since 14 */
+role_spec ::= role_id | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
-qualified_name ::= identifier ( '.' identifier ( '.' identifier )? )?
+/* a role name: not a reserved word, but the type / function keywords (left, full, verbose, ...) are fine */
+role_id ::= unreserved_identifier | 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA'
+          | 'FREEZE' | 'FULL' | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL'
+          | 'OUTER' | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
+
+/* the first part a column-style name; a database other than the current one is 0A000, four parts 42601 */
+qualified_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?

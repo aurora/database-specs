@@ -1,0 +1,57 @@
+/* SQLite - CREATE / DROP TRIGGER (3.27 - 3.x). A trigger runs its statements for each row (FOR EACH ROW is the only
+   kind and may be left out) that an INSERT, UPDATE or DELETE changes, BEFORE or AFTER the change on a table, or
+   INSTEAD OF it on a view. NEW.col / OLD.col are the row's values; RAISE() in an expression ends the statement with an
+   error or skips the row. The body may only hold SELECT, INSERT, UPDATE and DELETE, each ended with ';'; they are
+   checked loosely (token runs) except for the restrictions of trigger bodies. Triggers cannot be altered: drop and
+   create them again. Version annotations apply to the next item. Built-ins: identifier, string_literal, expression,
+   token, tokens. */
+
+statement ::= create_trigger | drop_trigger
+
+/* without a time the trigger runs BEFORE; a TEMP trigger lives in the temp schema and may watch a table of another
+   schema, a trigger of another schema may not (error 'trigger ... cannot reference objects in database ...'). No
+   OR between events, no FOR EACH STATEMENT */
+create_trigger ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TRIGGER' ( 'IF' 'NOT' 'EXISTS' )? qualified_name trigger_time?
+                   trigger_event 'ON' qualified_name ( 'FOR' 'EACH' 'ROW' )? ( 'WHEN' when_expression )?
+                   'BEGIN' ( trigger_statement ';' )+ 'END'
+
+/* INSTEAD OF on views only, BEFORE / AFTER on tables only (errors after the grammar) */
+trigger_time ::= 'BEFORE' | 'AFTER' | 'INSTEAD' 'OF'
+
+/* the columns of UPDATE OF are not checked */
+trigger_event ::= 'DELETE' | 'INSERT' | 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
+
+/* one name per statement */
+drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? qualified_name
+
+qualified_name ::= ( identifier '.' )? identifier
+
+when_expression ::= ( ( token - ( 'BEGIN' | 'RAISE' ) ) | '(' tokens? ')' | raise )+
+
+/* --- the statements of a trigger body ------------------------------------------------------------------------- */
+
+/* no CREATE / DROP / PRAGMA / BEGIN ...; no RETURNING, no INSERT ... DEFAULT VALUES; the target table is not
+   schema-qualified ('qualified table names are not allowed ...') and has no INDEXED BY / NOT INDEXED. Common table
+   expressions only for SELECT */
+trigger_statement ::= ( 'SELECT' | 'WITH' | 'VALUES' ) run
+                    | ( 'INSERT' ( 'OR' conflict )? | 'REPLACE' ) 'INTO' target ( '(' identifier ( ',' identifier )* ')' )?
+                      ( 'SELECT' | 'WITH' | 'VALUES' ) run
+                    | 'UPDATE' ( 'OR' conflict )? target 'SET' update_run
+                    | 'DELETE' 'FROM' target ( 'WHERE' run )?
+
+conflict ::= 'ROLLBACK' | 'ABORT' | 'REPLACE' | 'FAIL' | 'IGNORE'
+
+/* an alias (AS a) since 3.53 (observed 3.53.1; 3.46 rejects it, the releases between have no target) */
+target ::= identifier /* @since 3.53 */ ( 'AS' identifier )?
+
+run ::= ( ( token - ( 'RETURNING' | 'RAISE' ) ) | '(' tokens? ')' | ',' | raise )*
+
+/* UPDATE ... FROM since 3.34 (3.27 rejects it) */
+update_run ::= ( ( token - ( 'RETURNING' | 'RAISE' | /* @until 3.34 */ 'FROM' ) ) | '(' tokens? ')' | ',' | raise )*
+
+/* RAISE(IGNORE) skips the row; ROLLBACK / ABORT / FAIL end the statement with the message, which is a string or name
+   until 3.53 and any expression since (observed 3.53.1, 3.46 rejects 'x' || NEW.a). Inside parentheses RAISE is not
+   checked here */
+raise ::= 'RAISE' '(' ( 'IGNORE' | ( 'ROLLBACK' | 'ABORT' | 'FAIL' ) ',' raise_message ) ')'
+
+raise_message ::= /* @until 3.53 */ ( string_literal | identifier ) | /* @since 3.53 */ expression

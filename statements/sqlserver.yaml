@@ -338,7 +338,7 @@ rules:
     writes: schema
     transaction: transactional
   - id: enable-trigger
-    class: ddl.alter
+    class: ddl.create-trigger
     match: [[[ENABLE, DISABLE], TRIGGER]]
     rows: "no"
     writes: schema

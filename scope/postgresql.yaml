@@ -36,9 +36,15 @@ rules:
     status: planned
     roadmap: query.expressions
     reason: "x = ANY / ALL / SOME (subquery) in expressions."
-  - match: ["sql:drop_type_name_on_any_name: TRIGGER", "sql:object_type_name_on_any_name: TRIGGER"]
-    status: planned
-    roadmap: ddl.create-trigger
+  - match: ["sql:drop_type_name_on_any_name: TRIGGER", "sql:object_type_name_on_any_name: TRIGGER",
+            "sql:CreateTrigStmt: *", "sql:FUNCTION_or_PROCEDURE: *", "sql:Trigger*", "sql:TransitionOldOrNew: *", "sql:TransitionRowOrTable: *",
+            "sql:RenameStmt: ALTER TRIGGER *", "sql:AlterObjectDependsStmt: ALTER TRIGGER *",
+            "sql:CreateEventTrigStmt: *", "sql:AlterEventTrigStmt: *", "sql:event_trigger_when_*", "sql:RenameStmt: ALTER EVENT TRIGGER *",
+            "sql:AlterOwnerStmt: ALTER EVENT TRIGGER *", "sql:drop_type_name: EVENT TRIGGER",
+            "docs:SQL Commands: CREATE TRIGGER", "docs:SQL Commands: ALTER TRIGGER", "docs:SQL Commands: DROP TRIGGER",
+            "docs:SQL Commands: *EVENT TRIGGER"]
+    status: covered
+    specs: ["syntax:ddl.create-trigger"]
   - match: ["sql:drop_type_name_on_any_name: RULE", "sql:object_type_name_on_any_name: RULE"]
     status: covered
     specs: ["syntax:ddl.create-view"]
@@ -139,7 +145,7 @@ rules:
     specs: ["syntax:ddl.extension"]
   - match: ["sql:AlterOwnerStmt: ALTER LARGE OBJECT *", "sql:AlterOwnerStmt: ALTER OPERATOR *", "sql:AlterOwnerStmt: ALTER TEXT SEARCH *",
             "sql:AlterOwnerStmt: ALTER PUBLICATION *", "sql:AlterOwnerStmt: ALTER SUBSCRIPTION *", "sql:AlterOwnerStmt: ALTER TABLESPACE *",
-            "sql:AlterOwnerStmt: ALTER SERVER *", "sql:AlterOwnerStmt: ALTER FOREIGN DATA WRAPPER *", "sql:AlterOwnerStmt: ALTER EVENT TRIGGER *",
+            "sql:AlterOwnerStmt: ALTER SERVER *", "sql:AlterOwnerStmt: ALTER FOREIGN DATA WRAPPER *",
             "sql:AlterOwnerStmt: ALTER CONVERSION *", "sql:AlterOwnerStmt: ALTER STATISTICS *",
             "sql:AlterOwnerStmt: ALTER <opt_procedural> LANGUAGE *", "sql:AlterObjectSchemaStmt: ALTER OPERATOR *",
             "sql:AlterObjectSchemaStmt: ALTER TEXT SEARCH *",
@@ -286,11 +292,6 @@ rules:
             "sql:RenameStmt: ALTER RULE *", "docs:SQL Commands: *VIEW", "docs:SQL Commands: *RULE"]
     status: covered
     specs: ["syntax:ddl.create-view"]
-  - match: ["sql:CreateTrigStmt: *", "sql:FUNCTION_or_PROCEDURE: *", "sql:Trigger*", "sql:TransitionOldOrNew: *", "sql:TransitionRowOrTable: *", "sql:RenameStmt: ALTER TRIGGER *",
-            "docs:SQL Commands: CREATE TRIGGER", "docs:SQL Commands: ALTER TRIGGER", "docs:SQL Commands: DROP TRIGGER"]
-    status: planned
-    roadmap: ddl.create-trigger
-    reason: "Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects."
   - match: ["sql:CreateFunctionStmt: *", "sql:AlterFunctionStmt: *", "sql:RemoveFuncStmt: *", "sql:RemoveAggrStmt: *", "sql:DefineStmt: CREATE <opt_or_replace> AGGREGATE *",
             "sql:func_arg*", "sql:func_args*", "sql:func_type: *", "sql:arg_class: *", "sql:transform_type_list: *",
             "sql:createfunc_opt_item: *", "sql:common_func_opt_item: *", "sql:FunctionSetResetClause: *",
@@ -494,18 +495,18 @@ rules:
             "sql:AlterOperatorStmt: *", "sql:operator_def_elem: *", "sql:oper_argtypes: *", "sql:RemoveOperStmt: *", "sql:CreateCastStmt: *",
             "sql:cast_context: *", "sql:DropCastStmt: *", "sql:CreateConversionStmt: *", "sql:CreateTransformStmt: *", "sql:transform_*",
             "sql:DropTransformStmt: *", "sql:CreatePLangStmt: *", "sql:DropPLangStmt: *", "sql:opt_trusted: *", "sql:opt_procedural: *",
-            "sql:CreateEventTrigStmt: *", "sql:AlterEventTrigStmt: *", "sql:event_trigger_when_*", "sql:CreateStatsStmt: *", "sql:AlterStatsStmt: *",
+            "sql:CreateStatsStmt: *", "sql:AlterStatsStmt: *",
             "sql:stats_param: *", "sql:AlterTSConfigurationStmt: *", "sql:AlterTSDictionaryStmt: *",
             "sql:any_with: *", "sql:SecLabelStmt: *", "sql:security_label*", "sql:opt_provider: *", "sql:CreateAssertStmt: *",
             "sql:CreateAssertionStmt: *", "sql:DropAssertStmt: *", "sql:drop_type_name: *", "sql:drop_type_any_name: *",
             "sql:object_type_*", "sql:RenameStmt: *", "sql:DropStmt: *", "sql:opt_restrict: *",
             "sql:opt_type: *",
             "docs:SQL Commands: *ACCESS METHOD", "docs:SQL Commands: *OPERATOR*", "docs:SQL Commands: *CAST", "docs:SQL Commands: *CONVERSION",
-            "docs:SQL Commands: *TRANSFORM", "docs:SQL Commands: *LANGUAGE", "docs:SQL Commands: *EVENT TRIGGER", "docs:SQL Commands: *STATISTICS",
+            "docs:SQL Commands: *TRANSFORM", "docs:SQL Commands: *LANGUAGE", "docs:SQL Commands: *STATISTICS",
             "docs:SQL Commands: *TEXT SEARCH*", "docs:SQL Commands: SECURITY LABEL",
             "docs:SQL Commands: ALTER LARGE OBJECT"]
     status: out-of-scope
-    reason: "Catalog extension objects for extension authors (access methods, operator classes, casts, conversions, transforms, languages, event triggers, extended statistics, text search configuration, security labels); DROP / RENAME of them uses the generic productions."
+    reason: "Catalog extension objects for extension authors (access methods, operator classes, casts, conversions, transforms, languages, extended statistics, text search configuration, security labels); DROP / RENAME of them uses the generic productions."
   - match: ["sql:PrepareStmt: *", "sql:prep_type_clause: *", "sql:ExecuteStmt: *", "sql:execute_param_clause: *", "sql:DeallocateStmt: *",
             "docs:SQL Commands: PREPARE", "docs:SQL Commands: EXECUTE", "docs:SQL Commands: DEALLOCATE"]
     status: open

@@ -40,7 +40,8 @@ cases:
   - { sql: "CREATE TEMP TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t] }
   - { sql: "CREATE UNIQUE INDEX ecs_i ON ecs_d (v)", class: ddl.create-index, rule: create-index, cleanup: [DROP INDEX ecs_i], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_i'" }
   - { sql: "CREATE VIEW ecs_v AS SELECT 1 AS a", class: ddl.create-view, rule: create-view, cleanup: [DROP VIEW ecs_v], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_v'" }
-  - { sql: "CREATE TRIGGER ecs_tr AFTER INSERT ON ecs_d BEGIN SELECT 1; END", class: ddl.create-routine, rule: create-trigger, cleanup: [DROP TRIGGER ecs_tr], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_tr'" }
+  - { sql: "CREATE TRIGGER ecs_tr AFTER INSERT ON ecs_d BEGIN SELECT 1; END", class: ddl.create-trigger, rule: create-trigger, cleanup: [DROP TRIGGER ecs_tr], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_tr'" }
+  - { sql: "DROP TRIGGER ecs_tr", class: ddl.create-trigger, rule: drop-trigger, setup: ["CREATE TRIGGER ecs_tr AFTER INSERT ON ecs_d BEGIN SELECT 1; END"], cleanup: ["DROP TRIGGER IF EXISTS ecs_tr"], effect_gone: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_tr'" }
   - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, effect: "SELECT COUNT(*) FROM pragma_table_info('ecs_d') WHERE name = 'w'", cleanup: [ALTER TABLE ecs_d DROP COLUMN w], engines: { sqlite: { since: 3.35.0 } } }
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM sqlite_master WHERE name = 'ecs_t'" }
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_v'" }

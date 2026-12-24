@@ -27,10 +27,6 @@ items:
     kind: operation
     title: Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, UPDATE STATISTICS)
     priority: low
-  - id: ddl.create-trigger
-    kind: syntax
-    title: CREATE / DROP TRIGGER
-    priority: low
   - id: procedural.plpgsql
     kind: syntax
     title: PL/pgSQL, the language of function / procedure / DO bodies (an embedded language in the AS string)

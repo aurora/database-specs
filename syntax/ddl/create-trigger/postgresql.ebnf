@@ -1,0 +1,87 @@
+/* PostgreSQL - CREATE / ALTER / DROP TRIGGER, CREATE CONSTRAINT TRIGGER and event triggers (11 - 18). A trigger calls a
+   function (RETURNS trigger, written in PL/pgSQL or another language: syntax ddl.create-routine) before, after or
+   instead of an INSERT, UPDATE, DELETE or TRUNCATE on a table, view or foreign table, once per row or once per
+   statement. An event trigger calls a function (RETURNS event_trigger) on DDL events of the whole database.
+   ENABLE / DISABLE TRIGGER of one table belongs to syntax ddl.alter-table, COMMENT ON TRIGGER to ddl.comment-on.
+   Built-ins: identifier, unreserved_identifier, word, string_literal, number, tokens. */
+
+statement ::= create_trigger | create_constraint_trigger | alter_trigger | drop_trigger
+            | create_event_trigger | alter_event_trigger | drop_event_trigger
+
+/* OR REPLACE since 14 (not for constraint triggers: 0A000). The clauses after ON come in this order; FOR EACH
+   STATEMENT is the default */
+create_trigger ::= 'CREATE' /* @since 14 */ ( 'OR' 'REPLACE' )? 'TRIGGER' trigger_name trigger_time trigger_events
+                   'ON' table_name referencing? for_each? when? execute
+
+/* INSTEAD OF: row triggers on views only (42809 on a table, 0A000 FOR EACH STATEMENT or UPDATE OF); BEFORE / AFTER
+   row triggers on a view: 42809 */
+trigger_time ::= 'BEFORE' | 'AFTER' | 'INSTEAD' 'OF'
+
+/* each event at most once (INSERT OR INSERT: 42601); TRUNCATE only FOR EACH STATEMENT (0A000) */
+trigger_events ::= trigger_event ( 'OR' trigger_event )*
+
+trigger_event ::= 'INSERT' | 'DELETE' | 'TRUNCATE' | 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
+
+/* transition tables of AFTER triggers with one event (several: 0A000, so does UPDATE OF), named once each; OLD for
+   UPDATE / DELETE, NEW for INSERT / UPDATE (otherwise 42P17); ROW instead of TABLE parses, 0A000 */
+referencing ::= 'REFERENCING' transition+
+
+transition ::= ( 'OLD' | 'NEW' ) ( 'TABLE' | 'ROW' ) 'AS'? identifier
+
+for_each ::= 'FOR' 'EACH'? ( 'ROW' | 'STATEMENT' )
+
+/* a condition in parentheses, without subqueries (0A000); NEW / OLD only in row triggers whose events have them
+   (42P17) */
+when ::= 'WHEN' '(' tokens ')'
+
+/* EXECUTE PROCEDURE is the older spelling of EXECUTE FUNCTION (both call a function). The arguments are constants
+   that the function reads as text from TG_ARGV: unsigned numbers, strings or single words - no expressions, no
+   signs */
+execute ::= 'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ( trigger_arg ( ',' trigger_arg )* )? ')'
+
+trigger_arg ::= number | string_literal | word
+
+/* constraint triggers: AFTER ... FOR EACH ROW only, deferrable like a constraint. FROM names the referenced table of
+   a foreign-key-like check. NOT VALID / NO INHERIT (and since 18 [NOT] ENFORCED) parse, 0A000; conflicting
+   attributes (NOT DEFERRABLE INITIALLY DEFERRED, DEFERRABLE NOT DEFERRABLE) are 42601 from a check after the
+   grammar */
+create_constraint_trigger ::= 'CREATE' /* @since 14 */ ( 'OR' 'REPLACE' )? 'CONSTRAINT' 'TRIGGER' trigger_name 'AFTER'
+                              trigger_events 'ON' table_name ( 'FROM' table_name )? constraint_attribute*
+                              'FOR' 'EACH' 'ROW' when? execute
+
+constraint_attribute ::= 'DEFERRABLE' | 'NOT' 'DEFERRABLE' | 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' )
+                       | 'NOT' 'VALID' | 'NO' 'INHERIT' | /* @since 18 */ ( 'NOT'? 'ENFORCED' )
+
+/* DEPENDS ON EXTENSION marks the trigger to be dropped with the extension; NO DEPENDS since 13 */
+alter_trigger ::= 'ALTER' 'TRIGGER' trigger_name 'ON' table_name
+                  ( 'RENAME' 'TO' trigger_name | ( /* @since 13 */ 'NO' )? 'DEPENDS' 'ON' 'EXTENSION' identifier )
+
+/* one trigger of one table per statement */
+drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name 'ON' table_name ( 'CASCADE' | 'RESTRICT' )?
+
+/* the event is a word (ddl_command_start, ddl_command_end, sql_drop, table_rewrite; login since 17); another word is
+   42601 from a check after the grammar, so is an unknown command tag or filter variable or the same filter twice.
+   The function takes no arguments. Event triggers need a superuser */
+create_event_trigger ::= 'CREATE' 'EVENT' 'TRIGGER' trigger_name 'ON' word
+                         ( 'WHEN' event_filter ( 'AND' event_filter )* )?
+                         'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ')'
+
+/* TAG IN ('CREATE TABLE', ...): the command tags the trigger fires for (case-insensitive) */
+event_filter ::= identifier 'IN' '(' string_literal ( ',' string_literal )* ')'
+
+alter_event_trigger ::= 'ALTER' 'EVENT' 'TRIGGER' trigger_name
+                        ( 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? | 'DISABLE' | 'OWNER' 'TO' role | 'RENAME' 'TO' trigger_name )
+
+drop_event_trigger ::= 'DROP' 'EVENT' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name ( ',' trigger_name )*
+                       ( 'CASCADE' | 'RESTRICT' )?
+
+/* a plain name: the trigger lives in its table's schema (a schema prefix is 42601); TRIGGER itself is fine as a name,
+   reserved words are not */
+trigger_name ::= unreserved_identifier
+
+/* at most database.schema.table; ONLY and * are syntax errors */
+table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+function_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

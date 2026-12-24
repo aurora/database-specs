@@ -1,0 +1,172 @@
+/* MariaDB - CREATE / DROP TRIGGER (10.2 - 13.x, default sql_mode). A trigger runs its body for each row that an
+   INSERT, UPDATE or DELETE (also LOAD DATA, REPLACE, INSERT ... ON DUPLICATE KEY UPDATE) changes in one base table,
+   BEFORE or AFTER the change; NEW.col / OLD.col are the row's values. There is no ALTER TRIGGER: CREATE OR REPLACE or
+   drop and create it again. The body is one statement of the stored-program language (BEGIN ... END for several), the
+   same as in syntax ddl.create-routine, from which the part below is taken. Plain SQL statements inside the body and
+   expressions are loose token runs. Version annotations apply to the next item. Built-ins: identifier,
+   unreserved_identifier, string_literal, text_string, integer, token, tokens. */
+
+statement ::= create_trigger | drop_trigger
+
+/* OR REPLACE and IF NOT EXISTS together: 1221 */
+create_trigger ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'TRIGGER' ( 'IF' 'NOT' 'EXISTS' )? trigger_name
+                   trigger_time trigger_events 'ON' table_name 'FOR' 'EACH' 'ROW' trigger_order? sp_statement
+
+/* one name per statement */
+drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name
+
+trigger_time ::= 'BEFORE' | 'AFTER'
+
+/* several events joined with OR since 12.2 (12.0 / 12.1 have no target; the same event twice is accepted); INSTEAD OF
+   and FOR EACH STATEMENT are syntax errors */
+trigger_events ::= trigger_event /* @since 12.2 */ ( 'OR' trigger_event )*
+
+/* UPDATE OF columns since 11.8: the trigger fires only when the UPDATE names one of them (unknown columns are not
+   checked); OF after INSERT / DELETE is a syntax error */
+trigger_event ::= 'INSERT' | 'DELETE' | 'UPDATE' /* @since 11.8 */ ( 'OF' identifier ( ',' identifier )* )?
+
+/* the other trigger must have the same time and event on the same table (4031 otherwise) */
+trigger_order ::= ( 'FOLLOWS' | 'PRECEDES' ) ( identifier | text_string )
+
+definer ::= 'DEFINER' '=' user
+
+/* 'user'@'host', CURRENT_USER, CURRENT_USER(), CURRENT_ROLE */
+user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+       | 'CURRENT_ROLE' ( '(' ')' )?
+
+/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema */
+trigger_name ::= unreserved_identifier ( '.' identifier )?
+
+table_name ::= identifier ( '.' identifier )?
+
+param_type ::= data_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
+
+row_type ::= 'ROW' '(' identifier data_type ( ',' identifier data_type )* ')'
+
+/* TYPE OF table.column / ROW TYPE OF table (10.3+) */
+anchored_type ::= 'TYPE' 'OF' identifier ( '.' identifier ( '.' identifier )? )?
+                | 'ROW' 'TYPE' 'OF' identifier ( '.' identifier )?
+
+/* a data type with length, attributes, CHARACTER SET / COLLATE (loose); stops before the next parameter */
+data_type ::= ( ( identifier - ( 'TYPE' | 'ROW' ) ) | 'SET' ) ( ( token - characteristic_word )
+                                                          | ( 'CHARACTER' | 'CHAR' ) 'SET' identifier | '(' tokens? ')' )*
+
+characteristic_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES'
+                      | 'SQL' | 'DEFAULT' | 'BEGIN' | 'RETURN' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'SET'
+                      | 'IF' | 'CASE' | 'WHILE' | 'LOOP' | 'REPEAT' | 'FOR' | 'DECLARE' | 'CALL'
+
+/* --- the stored-program language ------------------------------------------------------------------------------ */
+
+sp_statement ::= block | if_statement | case_statement | loop_statement | leave_iterate | return_statement
+               | cursor_statement | signal_statement | get_diagnostics | dynamic_sql | simple_statement
+
+/* label: BEGIN [NOT ATOMIC] ... END label; declarations first: variables and conditions, then cursors, then handlers
+   (another order is 1337 / 1338 after parsing) */
+block ::= label ':' 'BEGIN' block_content 'END' label? | 'BEGIN' block_content 'END'
+
+block_content ::= ( 'NOT' 'ATOMIC' )? ( declaration ';' )* ( sp_statement ';' )*
+
+label ::= unreserved_identifier
+
+declaration ::= 'DECLARE' identifier ( ',' identifier )* declared_type ( 'DEFAULT' expression )?
+              | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
+              | 'DECLARE' identifier 'CURSOR' /* @since 10.3 */ ( '(' ( cursor_param ( ',' cursor_param )* )? ')' )?
+                'FOR' ( query | /* @since 12.3 */ identifier )
+              | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
+
+/* ROW (field type, ...) since 10.3; SYS_REFCURSOR (a cursor variable for OPEN ... FOR) since 12.2 */
+declared_type ::= data_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
+
+/* IN since 10.8 */
+cursor_param ::= /* @since 10.8 */ 'IN'? identifier param_type
+
+condition_value ::= integer | sqlstate
+
+sqlstate ::= 'SQLSTATE' 'VALUE'? text_string
+
+handler_condition ::= condition_value | identifier | 'SQLWARNING' | 'NOT' 'FOUND' | 'SQLEXCEPTION'
+
+statements ::= ( sp_statement ';' )+
+
+if_statement ::= 'IF' condition 'THEN' statements ( 'ELSEIF' condition 'THEN' statements )* ( 'ELSE' statements )?
+                 'END' 'IF'
+
+case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
+
+/* FOR (10.3+): an integer range (lower .. upper, REVERSE counts down), a cursor (with arguments) or a query in
+   parentheses. The server's lexer has '..' as one token; the reference lexer reads 1..3 as the numbers 1. and .3, so
+   the grammar takes the range only as two '.' tokens: write it with spaces (1 .. 3) to check it here */
+loop_statement ::= label ':' loop_body label? | loop_body
+
+loop_body ::= 'LOOP' statements 'END' 'LOOP'
+            | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
+            | 'WHILE' condition 'DO' statements 'END' 'WHILE'
+            | /* @since 10.3 */ ( 'FOR' identifier 'IN' 'REVERSE'? for_bounds 'DO' statements 'END' 'FOR' )
+
+for_bounds ::= range_bound '.' '.' range_bound | identifier ( '(' tokens? ')' )? | '(' query ')'
+
+range_bound ::= ( ( token - ( '.' | 'DO' ) ) | '(' tokens? ')' )+
+
+leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
+
+return_statement ::= 'RETURN' expression
+
+/* OPEN c USING (a cursor over a prepared statement) since 12.3; OPEN c FOR query since 12.2, FOR expression / 'string'
+   [USING ...] since 12.3, FOR PREPARE s / FOR LOCAL v since 13.1 */
+cursor_statement ::= 'OPEN' identifier /* @since 10.3 */ ( '(' tokens? ')' )?
+                   | /* @since 12.3 */ ( 'OPEN' identifier 'USING' expression ( ',' expression )* )
+                   | /* @since 12.2 */ ( 'OPEN' identifier 'FOR' query )
+                   | /* @since 12.3 */ ( 'OPEN' identifier 'FOR' expression ( 'USING' expression ( ',' expression )* )? )
+                   | /* @since 13.1 */ ( 'OPEN' identifier 'FOR' ( 'PREPARE' | 'LOCAL' ) identifier
+                                         ( 'USING' expression ( ',' expression )* )? )
+                   | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
+                   | /* @since 10.3 */ ( 'FETCH' 'GROUP' 'NEXT' 'ROW' )
+                   | 'CLOSE' identifier
+
+signal_statement ::= 'SIGNAL' ( identifier | sqlstate ) signal_set?
+                   | 'RESIGNAL' ( identifier | sqlstate )? signal_set?
+
+signal_set ::= 'SET' signal_item '=' signal_value ( ',' signal_item '=' signal_value )*
+
+signal_item ::= 'CLASS_ORIGIN' | 'SUBCLASS_ORIGIN' | 'MESSAGE_TEXT' | 'MYSQL_ERRNO' | 'CONSTRAINT_CATALOG'
+              | 'CONSTRAINT_SCHEMA' | 'CONSTRAINT_NAME' | 'CATALOG_NAME' | 'SCHEMA_NAME' | 'TABLE_NAME' | 'COLUMN_NAME'
+              | 'CURSOR_NAME'
+
+/* a literal, a variable or a routine parameter (a function call is taken as an undeclared variable: 1327) */
+signal_value ::= string_literal | ( '-' | '+' )? token | '@' identifier | '@' '@' identifier
+
+/* no STACKED in MariaDB */
+get_diagnostics ::= 'GET' 'CURRENT'? 'DIAGNOSTICS'
+                    ( diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) ( ',' diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) )*
+                    | 'CONDITION' signal_value diag_target '=' signal_item_name ( ',' diag_target '=' signal_item_name )* )
+
+diag_target ::= identifier | '@' identifier
+
+signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
+
+/* PREPARE takes any expression as the statement text; EXECUTE IMMEDIATE prepares, runs and deallocates at once */
+/* LOCAL statement names (a variable holding the name) since 13.1 */
+dynamic_sql ::= 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier 'FROM' expression
+              | 'EXECUTE' /* @since 13.1 */ 'LOCAL'? identifier ( 'USING' expression ( ',' expression )* )?
+              | 'EXECUTE' 'IMMEDIATE' expression ( 'USING' expression ( ',' expression )* )?
+              | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier
+
+/* any other statement, up to the ';' of the enclosing block (loose) */
+simple_statement ::= ( token - ( statement_word | head_word ) ) ( token | '(' tokens? ')' | ',' )*
+                   | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
+
+statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'FOR' | 'LEAVE' | 'ITERATE' | 'RETURN'
+                 | 'OPEN' | 'FETCH' | 'CLOSE' | 'SIGNAL' | 'RESIGNAL' | 'GET' | 'PREPARE' | 'EXECUTE' | 'DEALLOCATE'
+                 | 'DECLARE' | 'END' | 'ELSE' | 'ELSEIF' | 'WHEN' | 'UNTIL' | 'THEN'
+
+head_word ::= 'FOLLOWS' | 'PRECEDES'
+
+/* a query up to the ';' of the declaration; VALUES since 10.3 */
+query ::= ( 'SELECT' | 'WITH' | /* @since 10.3 */ 'VALUES' ) ( token | '(' tokens? ')' | ',' )*
+        | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
+
+condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | 'ELSEIF' ) ) | '(' tokens? ')' | case_expression )+
+
+case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
+
+expression ::= ( token | '(' tokens? ')' | case_expression )+

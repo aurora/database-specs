@@ -1,0 +1,377 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.create-trigger
+title: CREATE / ALTER / DROP TRIGGER
+description: >
+  Triggers: code the server runs when rows of a table (or view) are inserted, updated or deleted - before, after or
+  instead of the change, per row or per statement - and, where the engine has them, DDL / event triggers that run on
+  schema changes or logons. The trigger body uses the stored-program language of syntax ddl.create-routine (MySQL,
+  MariaDB, SQL Server), calls a trigger function (PostgreSQL) or is a list of DML statements (SQLite). Query
+  introspection.list-triggers lists the triggers of a table, operation introspection.trigger-ddl returns the CREATE
+  statement of one.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: statement
+    since: "5.6"
+    notes:
+      - "One base table, one time (BEFORE / AFTER) and one event (INSERT / UPDATE / DELETE) per trigger, always FOR EACH ROW. LOAD DATA and REPLACE fire the INSERT triggers, INSERT ... ON DUPLICATE KEY UPDATE the INSERT and the UPDATE ones; changes by foreign-key actions (ON DELETE CASCADE) fire no triggers. Several triggers for one table, time and event since 5.7, run in creation order unless FOLLOWS / PRECEDES name another trigger of the same table, time and event (3011 otherwise); 5.6 allows only one (1235). No ALTER TRIGGER: DROP and CREATE again."
+      - "NEW.col is the new row (INSERT / UPDATE), OLD.col the old one (UPDATE / DELETE); the other one is 1363. Only a BEFORE trigger may SET NEW.col (1362; OLD is read-only). The body is one statement of the stored-program language (BEGIN ... END for several; a client needs a delimiter for those, as for routines). Inside it: no result sets (1415; SELECT ... INTO is fine), no RETURN (1313), no dynamic SQL (1336), no COMMIT / ROLLBACK or statements that commit implicitly, including DROP TRIGGER (1422), no CREATE TRIGGER / routines (1303), no LOCK TABLES (1314). Names in the body are resolved when it runs: a trigger changing its own table fails then (1442)."
+      - "Errors at CREATE: an existing name in the schema 1359 (IF NOT EXISTS since 8.0.29: note 1359), a missing table 1146 (also for a temporary table, which cannot have triggers), a view 1347, a schema prefix other than the table's 1435. Trigger names are unique per schema; DROP TRIGGER without a schema uses the default database, an unknown trigger is 1360 (IF EXISTS: note 1360). DROP TABLE drops the table's triggers."
+      - "Privileges: TRIGGER on the table; another user as DEFINER needs SUPER / SET_USER_ID / SET_ANY_DEFINER as for routines (1227), a definer that does not exist is a note (1449) and the trigger then fails when it fires. The body runs with the definer's rights. CREATE / DROP TRIGGER commit implicitly."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/create-trigger.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/drop-trigger.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/stored-program-restrictions.html" }
+  mariadb:
+    file: mariadb.ebnf
+    start: statement
+    since: "10.2"
+    notes:
+      - "One base table and one time (BEFORE / AFTER) per trigger, always FOR EACH ROW. Several events joined with OR since 12.2 (INSERT OR UPDATE OR DELETE; 12.0 / 12.1 have no target), UPDATE OF col, ... since 11.8 (fires only when the UPDATE sets one of the columns; unknown columns are not checked). Several triggers per table, time and event, ordered with FOLLOWS / PRECEDES (another table, time or event: 4031). CREATE OR REPLACE replaces a trigger (with IF NOT EXISTS: 1221). No ALTER TRIGGER."
+      - "NEW / OLD, the body and its restrictions are those of MySQL: 1363 (NEW / OLD that the event lacks), 1362 (SET NEW in an AFTER trigger or SET OLD), 1415, 1313, 1336, 1422, 1303, 1314; names in the body are resolved when it runs. Errors at CREATE: 1359 (an existing name; IF NOT EXISTS: note), 1146 (no such table, also a temporary table), 1347 (a view), 1435 (another schema than the table's); DROP of an unknown trigger 1360 (IF EXISTS: note). A definer that does not exist is a note (1449)."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/docs/server/server-usage/triggers-events/triggers/create-trigger" }
+      - { evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/data-definition/drop/drop-trigger" }
+  postgresql:
+    file: postgresql.ebnf
+    start: statement
+    since: "11"
+    notes:
+      - "A trigger calls a function that RETURNS trigger (otherwise 42P17; a missing one 42883) with the constant arguments as text in TG_ARGV. Row-level BEFORE triggers return the row to use (NULL skips it), AFTER and statement-level triggers' results are ignored. FOR EACH STATEMENT is the default and also fires when no row changes. Events: INSERT, UPDATE [OF columns], DELETE, TRUNCATE (statement-level only: 0A000), joined with OR, each once (42601 after the grammar). Several triggers of one table and event fire in name order."
+      - "INSTEAD OF: row-level triggers on views only (42809 on tables; FOR EACH STATEMENT or UPDATE OF: 0A000); BEFORE / AFTER row triggers on a view are 42809, statement triggers are allowed. Row triggers on partitioned tables are cloned to the partitions; BEFORE row triggers there since 13 (42809 before). WHEN (condition) needs parentheses, has no subqueries (0A000) and may use NEW / OLD only in row triggers whose events have them (42P17)."
+      - "REFERENCING OLD / NEW TABLE AS name gives AFTER triggers the changed rows as a relation: not for BEFORE / INSTEAD OF (42P17), OLD only for UPDATE / DELETE and NEW only for INSERT / UPDATE (42P17), not with several events, UPDATE OF or on partitioned tables for row triggers (0A000); ROW instead of TABLE is 0A000. Constraint triggers (CREATE CONSTRAINT TRIGGER) are AFTER ... FOR EACH ROW triggers that can be DEFERRABLE INITIALLY DEFERRED (run at commit) - an attribute pair that contradicts itself is 42601 after the grammar, NOT VALID / NO INHERIT parse and are 0A000."
+      - "CREATE OR REPLACE TRIGGER since 14 (not for constraint triggers: 0A000); without it an existing name on the table is 42710. Trigger names are unique per table, not per schema, and have no schema prefix (42601). ALTER TRIGGER renames a trigger or marks it as depending on an extension (NO DEPENDS since 13); ENABLE / DISABLE belong to ALTER TABLE (syntax ddl.alter-table). DROP TRIGGER takes one name and its table: an unknown trigger is 42704, an unknown table 42P01 (with IF EXISTS both are notices). Triggers on a partition that were cloned from the partitioned table cannot be dropped or renamed on their own."
+      - "Event triggers (CREATE EVENT TRIGGER, superusers only) call a function RETURNS event_trigger (42P17) without arguments on ddl_command_start, ddl_command_end, sql_drop, table_rewrite and since 17 login (another event: 42601 after the grammar), optionally only for the command tags of WHEN TAG IN (...) (an unknown tag, another filter variable or TAG twice: 42601; event-trigger commands themselves: 0A000). ALTER EVENT TRIGGER enables (also REPLICA / ALWAYS, for session_replication_role) or disables one, changes its owner or name; DROP EVENT TRIGGER takes several names. An event trigger whose function fails blocks the DDL it fires on: disable it, or run the server in single-user mode, where event triggers do not fire."
+      - "Trigger and event-trigger DDL is transactional (rolls back with the transaction). Privileges: TRIGGER on the table and EXECUTE on the function."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createtrigger.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-altertrigger.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-droptrigger.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createeventtrigger.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/event-trigger-matrix.html" }
+  sqlserver:
+    file: sqlserver.ebnf
+    start: statement
+    since: "14"
+    notes:
+      - "CREATE / ALTER / CREATE OR ALTER TRIGGER must be the first statement of a batch and the body takes the rest of the batch up to GO (statements/sqlserver.yaml, rule trigger); ENABLE / DISABLE / DROP TRIGGER are ordinary statements. The body holds the T-SQL statements of routines (syntax ddl.create-routine): at least one (102), RETURN without a value only (178), no CREATE / ALTER of views, routines or triggers (156), no ALTER / CREATE / DROP DATABASE and a few other statements (287)."
+      - "DML triggers fire once per statement, also when no row changes; the rows are in the pseudo tables inserted and deleted, UPDATE(col) and COLUMNS_UPDATED() tell which columns an UPDATE set (an unknown column in UPDATE(): 207). FOR and AFTER are the same: after the change and the constraint checks, on tables only (a view: 8197, also for a missing object). INSTEAD OF replaces the change, at most one per event and table or view (2111). Each event once (1034). The order of AFTER triggers is set with sys.sp_settriggerorder (first / last). A trigger lives in its table's schema (another schema: 2103) and cannot be on a temporary table (167)."
+      - "Options: ENCRYPTION, EXECUTE AS CALLER | SELF | OWNER | 'user', NOT FOR REPLICATION (not fired by replication agents); NATIVE_COMPILATION with SCHEMABINDING and a BEGIN ATOMIC body for memory-optimized tables only (41809; SCHEMABINDING alone: 10796); WITH APPEND is not accepted (195). EXTERNAL NAME assembly.class.method makes a CLR trigger (a missing assembly: 6528). Nested triggers (a trigger's change firing other triggers) are on by default ('nested triggers' server option, 32 levels); recursion on the same table needs the database option RECURSIVE_TRIGGERS."
+      - "DDL triggers fire after DDL events of the database (ON DATABASE) or the server (ON ALL SERVER), named by event type or group (CREATE_TABLE, DDL_TABLE_EVENTS, DDL_DATABASE_LEVEL_EVENTS, ...; an unknown name 1084, a server event ON DATABASE 1098); EVENTDATA() describes the event as XML. They have no schema (1094) and no INSTEAD OF. LOGON triggers (ON ALL SERVER FOR LOGON) run at every login and can refuse it with ROLLBACK - a failing one locks everybody out except through the dedicated admin connection. DROP / ENABLE / DISABLE TRIGGER of a DDL trigger need ON DATABASE / ON ALL SERVER; DROP TRIGGER takes several names (an unknown one: 3701; IF EXISTS skips it), DROP TRIGGER ... ON a table is a syntax error."
+    sources:
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-trigger-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-trigger-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/enable-trigger-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/relational-databases/triggers/ddl-event-groups" }
+  sqlite:
+    file: sqlite.ebnf
+    start: statement
+    since: "3.27"
+    notes:
+      - "Triggers are always FOR EACH ROW and fire BEFORE (the default), AFTER or INSTEAD OF (views only; BEFORE / AFTER on a view and INSTEAD OF on a table are errors) one event: DELETE, INSERT or UPDATE [OF columns] (the columns are not checked). WHEN expr is checked per row. NEW / OLD are the row's values (the other one is an error when the trigger is created). A TEMP trigger lives in the temp schema and may watch a table of another attached schema; other triggers only tables of their own schema. No ALTER TRIGGER; DROP TABLE drops the table's triggers."
+      - "The body is a list of SELECT, INSERT, REPLACE, UPDATE and DELETE statements, each ended with ';' (at least one; an empty statement is a syntax error). Restrictions: the target table without a schema prefix, no INDEXED BY / NOT INDEXED, no RETURNING, no INSERT ... DEFAULT VALUES, common table expressions only in SELECT; UPDATE ... FROM since 3.34 (3.27 rejects it); a table alias (UPDATE t AS a) and RAISE with any expression as message since 3.53 (observed 3.53.1; 3.46 rejects both, the releases between have no target). Names in the body are resolved when it runs (a missing table is not an error at CREATE)."
+      - "RAISE(IGNORE) skips the rest of the trigger and the row; RAISE(ROLLBACK | ABORT | FAIL, message) ends the statement with that error (ROLLBACK also ends the transaction, FAIL keeps the changes made so far). Outside a trigger RAISE is an error when the statement runs. Recursive triggers (a trigger firing itself) need PRAGMA recursive_triggers = ON."
+      - "Errors: an existing name ('trigger ... already exists'; IF NOT EXISTS skips it), a missing table, a system table ('cannot create trigger on system table'), an unknown trigger in DROP ('no such trigger'; IF EXISTS skips it)."
+    sources:
+      - { evidence: tested, url: "https://www.sqlite.org/lang_createtrigger.html" }
+      - { evidence: tested, url: "https://www.sqlite.org/lang_droptrigger.html" }
+
+not_applicable:
+  manticore: "No triggers."
+  sphinx: "No triggers."
+
+setup:
+  mysql:
+    - "CREATE TABLE tg_t (a INT, b INT)"
+    - "CREATE TABLE tg_log (x INT)"
+    - "CREATE VIEW tg_v AS SELECT a FROM tg_t"
+    - "CREATE TRIGGER tg_base BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a"
+  mariadb:
+    - "CREATE TABLE tg_t (a INT, b INT)"
+    - "CREATE TABLE tg_log (x INT)"
+    - "CREATE VIEW tg_v AS SELECT a FROM tg_t"
+    - "CREATE TRIGGER tg_base BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a"
+  postgresql:
+    - "CREATE TABLE tg_t (a int, b int)"
+    - "CREATE TABLE tg_log (x int PRIMARY KEY)"
+    - "CREATE TABLE tg_p (a int) PARTITION BY RANGE (a)"
+    - "CREATE VIEW tg_v AS SELECT a, b FROM tg_t"
+    - "CREATE FUNCTION tg_f() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"
+    - "CREATE FUNCTION tg_nf() RETURNS int LANGUAGE sql AS 'SELECT 1'"
+    - "CREATE FUNCTION tg_ef() RETURNS event_trigger LANGUAGE plpgsql AS $$BEGIN NULL; END$$"
+    - "CREATE TRIGGER tg_base AFTER INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()"
+  sqlserver:
+    - "CREATE TABLE tg_t (a int, b int)"
+    - "CREATE TABLE tg_log (x int)"
+    - "CREATE VIEW tg_v AS SELECT a, b FROM tg_t"
+    - "CREATE TRIGGER tg_base ON tg_t AFTER DELETE AS SET NOCOUNT ON"
+  sqlite:
+    - "CREATE TABLE tg_t (a INT, b INT)"
+    - "CREATE TABLE tg_log (x INT UNIQUE)"
+    - "CREATE VIEW tg_v AS SELECT a, b FROM tg_t"
+    - "CREATE TRIGGER tg_base AFTER DELETE ON tg_t BEGIN SELECT 1; END"
+cleanup:
+  mysql: ["DROP TABLE IF EXISTS tg_t, tg_log", "DROP VIEW IF EXISTS tg_v"]
+  mariadb: ["DROP TABLE IF EXISTS tg_t, tg_log", "DROP VIEW IF EXISTS tg_v"]
+  postgresql: ["DROP EVENT TRIGGER IF EXISTS tg_et, tg_etr", "DROP TABLE IF EXISTS tg_t, tg_log, tg_p CASCADE", "DROP VIEW IF EXISTS tg_v", "DROP FUNCTION IF EXISTS tg_f(), tg_nf(), tg_ef()"]
+  sqlserver: ["DROP TRIGGER IF EXISTS tg_d ON DATABASE", "DROP TRIGGER IF EXISTS tg_s ON ALL SERVER", "DROP VIEW IF EXISTS tg_v", "DROP TABLE IF EXISTS tg_t, tg_log, tg_x"]
+  sqlite: ["DROP VIEW IF EXISTS tg_v", "DROP TABLE IF EXISTS tg_t", "DROP TABLE IF EXISTS tg_log"]
+
+examples:
+  # --- MySQL / MariaDB -------------------------------------------------------------------------------------------
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW INSERT INTO tg_log VALUES (NEW.a)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE UPDATE ON tg_t FOR EACH ROW BEGIN IF NEW.a < 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'negative'; END IF; SET NEW.b = OLD.b + 1; END", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER = CURRENT_USER TRIGGER dbspecs.tg_a AFTER DELETE ON dbspecs.tg_t FOR EACH ROW INSERT INTO tg_log VALUES (OLD.a)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER = 'tg_nosuch'@'%' TRIGGER tg_a AFTER DELETE ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Note 1449: the definer does not exist; the trigger fails when it fires."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH ROW lbl: BEGIN DECLARE v INT DEFAULT NEW.a; IF v IS NULL THEN LEAVE lbl; END IF; INSERT INTO tg_log VALUES (v); END lbl", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH ROW SELECT a INTO @x FROM tg_log LIMIT 1", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["SELECT ... INTO returns no result set; the missing column a is found only when the trigger fires."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH ROW CALL tg_nosuch()", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER `select` AFTER UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER trigger AFTER UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = 1", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = 1", expect: semantic-error, engines: { mysql: { until: "5.7" } }, notes: ["1235: one trigger per table, time and event."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW FOLLOWS tg_base SET NEW.b = NEW.b + 1", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW PRECEDES 'tg_base' SET NEW.b = NEW.b + 1", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW FOLLOWS tg_base SET NEW.b = NEW.b + 1", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW FOLLOWS tg_nosuch SET NEW.b = 1", expect: semantic-error, engines: { mysql: { since: "5.7" }, mariadb: {} }, notes: ["MySQL 3011, MariaDB 4031: no such trigger."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW FOLLOWS tg_base SET @x = 1", expect: semantic-error, engines: { mysql: { since: "5.7" }, mariadb: {} }, notes: ["3011 / 4031: tg_base is a BEFORE trigger."] }
+  - { sql: "CREATE TRIGGER tg_base AFTER UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1359: the name exists in the schema."] }
+  - { sql: "CREATE TRIGGER IF NOT EXISTS tg_base AFTER UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mysql: { since: "8.0.29" }, mariadb: {} }, notes: ["Note 1359."] }
+  - { sql: "CREATE TRIGGER IF NOT EXISTS tg_base AFTER UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: invalid, engines: { mysql: { until: "8.0.29" } } }
+  - { sql: "CREATE OR REPLACE TRIGGER tg_base BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a * 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE OR REPLACE TRIGGER tg_base BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a * 2", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE OR REPLACE TRIGGER IF NOT EXISTS tg_base BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["1221: OR REPLACE and IF NOT EXISTS together."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE UPDATE ON tg_t FOR EACH ROW SET NEW.b = OLD.a", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW SET @x = OLD.a", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1363: no OLD row in an INSERT trigger."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE DELETE ON tg_t FOR EACH ROW SET @x = NEW.a", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1363: no NEW row in a DELETE trigger."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH ROW SET NEW.b = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1362: NEW is read-only in an AFTER trigger."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE UPDATE ON tg_t FOR EACH ROW SET OLD.b = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1362: OLD is read-only."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH STATEMENT SET @x = 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t SET @x = 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a INSTEAD OF INSERT ON tg_v FOR EACH ROW SET @x = 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT OR UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: { since: "12.2" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT OR UPDATE ON tg_t FOR EACH ROW SET @x = 1", expect: invalid, engines: { mysql: {}, mariadb: { until: "12.2" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT OR INSERT ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: { since: "12.2" } }, notes: ["The same event twice is accepted."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE OF a, b ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: { since: "11.8" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE OF a, b ON tg_t FOR EACH ROW SET @x = 1", expect: invalid, engines: { mysql: {}, mariadb: { until: "11.8" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE OF tg_nosuch ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: { since: "11.8" } }, notes: ["The columns are not checked."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER DELETE OR UPDATE OF a ON tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: { since: "12.2" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT OF a ON tg_t FOR EACH ROW SET @x = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_nosuch FOR EACH ROW SET @x = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_v FOR EACH ROW SET @x = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1347: not a base table."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW RETURN 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1313."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW PREPARE s FROM 'SELECT 1'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1336: no dynamic SQL in triggers."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW COMMIT", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1422."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW DROP TRIGGER tg_base", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1422: DROP TRIGGER commits implicitly."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1415: no result sets."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW LOCK TABLES tg_log WRITE", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1314."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW CREATE TRIGGER tg_b AFTER INSERT ON tg_log FOR EACH ROW SET @y = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1303."] }
+  - { sql: "DROP TRIGGER tg_base", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS dbspecs.tg_base", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_nosuch", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Note 1360."] }
+  - { sql: "DROP TRIGGER tg_nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1360."] }
+  - { sql: "DROP TRIGGER tg_base, tg_a", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DROP TRIGGER tg_base ON tg_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+
+  # --- PostgreSQL ------------------------------------------------------------------------------------------------
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT OR UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW EXECUTE PROCEDURE public.tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE OF a, b OR DELETE ON public.tg_t FOR ROW WHEN (OLD.a > 0) EXECUTE FUNCTION tg_f('x', 1, 1.5, ident, select)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} }, notes: ["FOR EACH STATEMENT is the default."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH STATEMENT WHEN (current_user <> 'x') EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER trigger BEFORE UPDATE ON tg_t FOR EACH ROW WHEN (OLD.* IS DISTINCT FROM NEW.*) EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER select BEFORE UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t EXECUTE FUNCTION tg_f(-2)", expect: invalid, engines: { postgresql: {} }, notes: ["Arguments are constants without a sign."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t EXECUTE FUNCTION tg_f(1 + 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t EXECUTE FUNCTION tg_f(a.b)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t EXECUTE tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t EXECUTE FUNCTION tg_f", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER public.tg_a AFTER INSERT ON tg_t EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} }, notes: ["Trigger names have no schema."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON ONLY tg_t EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f() WHEN (true)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE SELECT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT OR INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'duplicate trigger events specified', from a check after the grammar."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW WHEN NEW.a > 0 EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE OR REPLACE TRIGGER tg_base AFTER INSERT OR UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE OR REPLACE TRIGGER tg_base AFTER INSERT OR UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE TRIGGER tg_base AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "CREATE TRIGGER tg_base AFTER UPDATE ON tg_log FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} }, notes: ["Trigger names are unique per table."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_nf()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: the function must return trigger."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_nosuch()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_nosuch FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER TRUNCATE ON tg_t EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER TRUNCATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: TRUNCATE triggers are statement-level."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER DELETE ON tg_t FOR EACH ROW WHEN (NEW.a > 0) EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: no NEW row for DELETE."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH STATEMENT WHEN (NEW.a > 0) EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: no NEW row in a statement trigger."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW WHEN (NEW.a > (SELECT 1)) EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: no subqueries in WHEN."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t REFERENCING OLD TABLE ot NEW TABLE AS nt FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: transition tables only for AFTER triggers."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: no OLD TABLE for INSERT."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t REFERENCING NEW ROW AS nr FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT OR UPDATE ON tg_t REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: transition tables with several events."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t REFERENCING NEW TABLE AS n1 NEW TABLE AS n2 FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: NEW TABLE twice."] }
+  - { sql: "CREATE TRIGGER tg_a INSTEAD OF INSERT ON tg_v FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_v FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_a INSTEAD OF INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809: INSTEAD OF on a table."] }
+  - { sql: "CREATE TRIGGER tg_a INSTEAD OF INSERT ON tg_v FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE TRIGGER tg_a INSTEAD OF UPDATE OF a ON tg_v FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_v FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809: row-level BEFORE trigger on a view."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_p FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_p FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: { until: "13" } }, notes: ["42809: BEFORE row triggers on partitioned tables since 13."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_p REFERENCING NEW TABLE AS nt FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t FROM tg_log DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t INITIALLY DEFERRED DEFERRABLE FOR EACH ROW WHEN (NEW.a IS NULL) EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH STATEMENT EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t NOT DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 from the attribute check after the grammar."] }
+  - { sql: "CREATE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t NOT VALID FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE OR REPLACE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["0A000: OR REPLACE is not for constraint triggers."] }
+  - { sql: "CREATE OR REPLACE CONSTRAINT TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "ALTER TRIGGER tg_base ON tg_t RENAME TO tg_b2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TRIGGER tg_nosuch ON tg_t RENAME TO tg_b2", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER TRIGGER tg_base ON tg_t DEPENDS ON EXTENSION plpgsql", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TRIGGER tg_base ON tg_t NO DEPENDS ON EXTENSION plpgsql", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER TRIGGER tg_base ON tg_t NO DEPENDS ON EXTENSION plpgsql", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TRIGGER tg_base RENAME TO tg_b2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TRIGGER tg_base ON tg_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_base ON public.tg_t CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_nosuch ON tg_t RESTRICT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_base ON tg_nosuch", expect: valid, engines: { postgresql: {} }, notes: ["A notice for the missing table."] }
+  - { sql: "DROP TRIGGER tg_base ON tg_nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01."] }
+  - { sql: "DROP TRIGGER tg_nosuch ON tg_t", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "DROP TRIGGER tg_base", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TRIGGER tg_base, tg_a ON tg_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_start WHEN TAG IN ('CREATE TABLE', 'drop table') EXECUTE FUNCTION tg_ef()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE PROCEDURE tg_ef()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON table_rewrite EXECUTE FUNCTION tg_ef()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON login EXECUTE FUNCTION tg_ef()", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON login EXECUTE FUNCTION tg_ef()", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601 'unrecognized event name', after the grammar."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON tg_nosuch EXECUTE FUNCTION tg_ef()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'unrecognized event name'."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_end WHEN TAG IN ('NO SUCH') EXECUTE FUNCTION tg_ef()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: unknown command tag."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_end WHEN context IN ('x') EXECUTE FUNCTION tg_ef()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: TAG is the only filter variable."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON table_rewrite WHEN TAG IN ('ALTER TABLE') AND TAG IN ('ALTER TYPE') EXECUTE FUNCTION tg_ef()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: the filter twice."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_start WHEN TAG IN ('CREATE EVENT TRIGGER') EXECUTE FUNCTION tg_ef()", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: event triggers do not fire on event-trigger commands."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_end EXECUTE FUNCTION tg_f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: the function must return event_trigger."] }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_end EXECUTE FUNCTION tg_ef(1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE EVENT TRIGGER tg_et ON ddl_command_end WHEN TAG IN (CREATE) EXECUTE FUNCTION tg_ef()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER EVENT TRIGGER tg_et DISABLE", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et ENABLE REPLICA", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et ENABLE ALWAYS", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et OWNER TO CURRENT_USER", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et OWNER TO CURRENT_ROLE", expect: valid, engines: { postgresql: { since: "14" } }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et OWNER TO CURRENT_ROLE", expect: invalid, engines: { postgresql: { until: "14" } }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et RENAME TO tg_etr", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "ALTER EVENT TRIGGER tg_et ENABLE ON", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP EVENT TRIGGER IF EXISTS tg_et, tg_etr CASCADE", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE EVENT TRIGGER tg_et ON sql_drop EXECUTE FUNCTION tg_ef()"] } }
+  - { sql: "DROP EVENT TRIGGER tg_nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+
+  # --- SQL Server ------------------------------------------------------------------------------------------------
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; INSERT INTO tg_log SELECT a FROM inserted; END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER dbo.tg_a ON dbo.tg_t FOR INSERT, UPDATE, DELETE AS IF UPDATE(a) PRINT 'a'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS SELECT * FROM inserted; SELECT * FROM deleted", expect: valid, engines: { sqlserver: {} }, notes: ["The body takes the rest of the batch."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER UPDATE AS IF COLUMNS_UPDATED() & 1 = 1 ROLLBACK", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS DECLARE @n int = (SELECT COUNT(*) FROM inserted); IF @n > 1 THROW 50001, 'one row at a time', 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS SELECT * FROM tg_nosuch", expect: valid, engines: { sqlserver: {} }, notes: ["Deferred name resolution."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS CREATE TABLE tg_x (a int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS RETURN", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER [tg a] ON tg_t AFTER INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE OR ALTER TRIGGER tg_base ON tg_t FOR DELETE AS PRINT 'deleted'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TRIGGER tg_base ON tg_t AFTER UPDATE AS IF UPDATE(b) PRINT 'b'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_base ON tg_t AFTER UPDATE AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2714: the name exists."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t WITH ENCRYPTION AFTER INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t WITH EXECUTE AS OWNER, ENCRYPTION AFTER INSERT NOT FOR REPLICATION AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t WITH EXECUTE AS 'dbo' AFTER INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t WITH EXECUTE AS SELF AFTER INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT WITH APPEND AS PRINT 1", expect: invalid, engines: { sqlserver: {} }, notes: ["195."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t WITH SCHEMABINDING AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10796: SCHEMABINDING only for natively compiled triggers."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t WITH NATIVE_COMPILATION, SCHEMABINDING AFTER INSERT AS BEGIN ATOMIC WITH (TRANSACTION ISOLATION LEVEL = SNAPSHOT, LANGUAGE = N'us_english') SELECT 1 END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["41809: natively compiled triggers need a memory-optimized table."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS EXTERNAL NAME tg_asm.tg_class.tg_method", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6528: no such assembly."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t FOR INSERT, INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1034."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT UPDATE AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t BEFORE INSERT AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER TRUNCATE AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT FOR EACH ROW AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS BEGIN END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS PRINT 1 WITH APPEND", expect: semantic-error, engines: { sqlserver: {} }, notes: ["319: the loose body takes WITH APPEND; the server reads WITH as the start of a common table expression."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS RETURN 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["178."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS CREATE VIEW tg_xv AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS ALTER DATABASE CURRENT SET RECOVERY FULL", expect: semantic-error, engines: { sqlserver: {} }, notes: ["287."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS IF UPDATE(tg_nosuch) PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["207."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t INSTEAD OF INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t INSTEAD OF INSERT AS PRINT 2", expect: semantic-error, engines: { sqlserver: {} }, setup: { sqlserver: ["CREATE TRIGGER tg_b ON tg_t INSTEAD OF INSERT AS PRINT 1"] }, notes: ["2111: one INSTEAD OF trigger per event."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_v INSTEAD OF UPDATE, DELETE NOT FOR REPLICATION AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_v AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8197: AFTER triggers on tables only."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_nosuch AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8197."] }
+  - { sql: "CREATE TRIGGER tg_other.tg_a ON tg_t AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2103: the trigger's schema must be the table's."] }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE FOR CREATE_TABLE, DROP_TABLE AS PRINT 'ddl'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE WITH ENCRYPTION, EXECUTE AS CALLER AFTER DDL_TABLE_EVENTS AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE OR ALTER TRIGGER tg_d ON DATABASE FOR CREATE_VIEW AS PRINT 'v'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_s ON ALL SERVER FOR CREATE_DATABASE AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE INSTEAD OF CREATE_TABLE AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE FOR TG_NOSUCH_EVENT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1084."] }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE FOR LOGON AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1098: a server-level event."] }
+  - { sql: "CREATE TRIGGER dbo.tg_d ON DATABASE FOR CREATE_TABLE AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1094: DDL triggers have no schema."] }
+  - { sql: "DISABLE TRIGGER tg_base ON tg_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ENABLE TRIGGER tg_base, dbo.tg_base ON dbo.tg_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DISABLE TRIGGER ALL ON tg_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ENABLE TRIGGER ALL ON DATABASE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ENABLE TRIGGER ALL ON ALL SERVER", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DISABLE TRIGGER tg_d ON DATABASE", expect: valid, engines: { sqlserver: {} }, setup: { sqlserver: ["CREATE TRIGGER tg_d ON DATABASE FOR CREATE_TABLE AS PRINT 1"] } }
+  - { sql: "ENABLE TRIGGER tg_nosuch ON tg_t", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1088."] }
+  - { sql: "ENABLE TRIGGER tg_base", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TRIGGER tg_base", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_nosuch, dbo.tg_base", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TRIGGER tg_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3701."] }
+  - { sql: "DROP TRIGGER tg_base ON tg_t", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TRIGGER tg_d ON DATABASE", expect: valid, engines: { sqlserver: {} }, setup: { sqlserver: ["CREATE TRIGGER tg_d ON DATABASE FOR CREATE_TABLE AS PRINT 1"] } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_d, tg_nosuch ON DATABASE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_s ON ALL SERVER", expect: valid, engines: { sqlserver: {} } }
+
+  # --- SQLite ----------------------------------------------------------------------------------------------------
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log VALUES (NEW.a); END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP TRIGGER IF NOT EXISTS tg_a BEFORE UPDATE OF a, b ON main.tg_t FOR EACH ROW WHEN NEW.a < 0 BEGIN SELECT RAISE(ABORT, 'negative'); END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMPORARY TRIGGER tg_a BEFORE DELETE ON tg_t BEGIN SELECT RAISE(IGNORE); DELETE FROM tg_log WHERE x = OLD.a; UPDATE OR REPLACE tg_log SET x = 1; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER main.tg_a INSTEAD OF INSERT ON tg_v BEGIN INSERT INTO tg_t VALUES (NEW.a, NEW.b); END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a INSERT ON tg_t BEGIN SELECT 1; SELECT 2; END", expect: valid, engines: { sqlite: {} }, notes: ["Without a time: BEFORE."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t WHEN (SELECT COUNT(*) FROM tg_log) > 0 BEGIN VALUES (1); END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN WITH c AS (SELECT 1) SELECT * FROM c; INSERT OR IGNORE INTO tg_log SELECT a FROM tg_t; REPLACE INTO tg_log (x) VALUES (2); END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER DELETE ON tg_t BEGIN INSERT INTO tg_log (x) VALUES (OLD.a) ON CONFLICT (x) DO UPDATE SET x = excluded.x; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_nosuch VALUES (1); END", expect: valid, engines: { sqlite: {} }, notes: ["Names in the body are resolved when it runs."] }
+  - { sql: "CREATE TRIGGER temp.tg_a AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER \"select\" AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_base AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: semantic-error, engines: { sqlite: {} }, notes: ["'trigger tg_base already exists'."] }
+  - { sql: "CREATE TRIGGER IF NOT EXISTS tg_base AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a INSTEAD OF INSERT ON tg_t BEGIN SELECT 1; END", expect: semantic-error, engines: { sqlite: {} }, notes: ["'cannot create INSTEAD OF trigger on table'."] }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_v BEGIN SELECT 1; END", expect: semantic-error, engines: { sqlite: {} }, notes: ["'cannot create BEFORE trigger on view'."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_nosuch BEGIN SELECT 1; END", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON sqlite_master BEGIN SELECT 1; END", expect: semantic-error, engines: { sqlite: {} }, notes: ["'cannot create trigger on system table'."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT 1 END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT 1;; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH STATEMENT BEGIN SELECT 1; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT OR UPDATE ON tg_t BEGIN SELECT 1; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO main.tg_log VALUES (1); END", expect: invalid, engines: { sqlite: {} }, notes: ["'qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers'."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM tg_log INDEXED BY x; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM tg_log NOT INDEXED; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log DEFAULT VALUES; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM tg_log RETURNING *; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN CREATE TABLE tg_z (a); END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log SET x = 1 FROM tg_t WHERE tg_log.x = tg_t.a; END", expect: valid, engines: { sqlite: { since: "3.34" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log SET x = 1 FROM tg_t WHERE tg_log.x = tg_t.a; END", expect: invalid, engines: { sqlite: { until: "3.34" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log AS l SET x = 1; DELETE FROM tg_log AS l WHERE l.x = 2; END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log AS l SET x = 1; DELETE FROM tg_log AS l WHERE l.x = 2; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(FAIL, 'bad value ' || NEW.a); END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(FAIL, 'bad value ' || NEW.a); END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(IGNORE, 'x'); END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(ABORT); END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DROP TRIGGER tg_base", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS main.tg_base", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DROP TRIGGER IF EXISTS tg_nosuch", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DROP TRIGGER tg_nosuch", expect: semantic-error, engines: { sqlite: {} }, notes: ["'no such trigger'."] }
+  - { sql: "DROP TRIGGER tg_base, tg_a", expect: invalid, engines: { sqlite: {} } }

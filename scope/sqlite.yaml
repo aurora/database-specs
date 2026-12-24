@@ -126,9 +126,8 @@ rules:
   - match: ["sql:cmd: <createkw> <trigger_decl> *", "sql:cmd: DROP TRIGGER *", "sql:trigger_*", "sql:trnm: *", "sql:tridxby: *",
             "sql:foreach_clause: *", "sql:when_clause: *", "sql:raisetype: *", "sql:expr: RAISE *",
             "docs:SQL language: CREATE TRIGGER", "docs:SQL language: DROP TRIGGER"]
-    status: planned
-    roadmap: ddl.create-trigger
-    reason: "Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects."
+    status: covered
+    specs: ["syntax:ddl.create-trigger"]
   - match: ["sql:cmd: <with> <insert_cmd> *", "sql:insert_cmd: *", "sql:idlist_opt: *", "sql:values: *", "sql:mvalues: *",
             "docs:SQL language: INSERT", "docs:SQL language: REPLACE"]
     status: covered

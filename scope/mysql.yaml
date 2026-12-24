@@ -203,8 +203,8 @@ rules:
     specs: ["syntax:ddl.create-view", "syntax:ddl.create-event"]
   - match: ["sql:trigger_tail: *", "sql:trg_*", "sql:trigger_follows_precedes_clause: *", "sql:trigger_action_order: *", "sql:drop_trigger_stmt: *", "sql:drop: DROP TRIGGER *",
             "help:Data Definition: *TRIGGER"]
-    status: planned
-    roadmap: ddl.create-trigger
+    status: covered
+    specs: ["syntax:ddl.create-trigger"]
   - match: ["sql:event_tail: *", "sql:ev_*", "sql:opt_ev_*", "sql:alter_event_stmt: *", "sql:drop_event_stmt: *", "sql:drop: DROP EVENT *",
             "sql:alter: ALTER <definer_opt> EVENT *", "help:Data Definition: *EVENT"]
     status: covered

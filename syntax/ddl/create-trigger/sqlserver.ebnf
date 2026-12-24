@@ -1,0 +1,125 @@
+/* SQL Server - CREATE / ALTER / CREATE OR ALTER / DROP TRIGGER and ENABLE / DISABLE TRIGGER (2017 - 2025). A DML
+   trigger runs once per INSERT, UPDATE or DELETE statement on a table or view (not per row: the changed rows are in
+   the pseudo tables inserted and deleted), AFTER the change or INSTEAD OF it. A DDL trigger runs on DDL events of the
+   database (ON DATABASE) or the server (ON ALL SERVER), a logon trigger on LOGON. A CREATE / ALTER of a trigger must be
+   the first statement of its batch and its body extends to the end of the batch (GO); the T-SQL statements of the
+   body are the same as in syntax ddl.create-routine, from which the part below is taken. Plain statements and
+   expressions are loose token runs. Built-ins: identifier, unreserved_identifier, string_literal, number, integer,
+   token, tokens. */
+
+statement ::= create_dml_trigger | create_ddl_trigger | enable_disable | drop_trigger
+
+/* FOR is the same as AFTER; INSTEAD OF: at most one per event and object (2111), AFTER triggers on views are 8197.
+   Each event at most once (1034). WITH APPEND is not accepted (195); BEFORE, TRUNCATE and FOR EACH ROW are syntax
+   errors */
+create_dml_trigger ::= create_or_alter 'TRIGGER' trigger_name 'ON' table_name
+                       ( 'WITH' dml_option ( ',' dml_option )* )?
+                       ( 'FOR' | 'AFTER' | 'INSTEAD' 'OF' ) dml_event ( ',' dml_event )*
+                       ( 'NOT' 'FOR' 'REPLICATION' )? 'AS' trigger_body
+
+create_or_alter ::= 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER'
+
+dml_event ::= 'INSERT' | 'UPDATE' | 'DELETE'
+
+/* SCHEMABINDING only with NATIVE_COMPILATION (10796), which needs a memory-optimized table (41809) and a
+   BEGIN ATOMIC body */
+dml_option ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'NATIVE_COMPILATION' | execute_as_clause
+
+/* the event types (CREATE_TABLE, ALTER_PROCEDURE, ...) and groups (DDL_TABLE_EVENTS, DDL_DATABASE_LEVEL_EVENTS, ...)
+   are words: an unknown one is 1084, a server-level event ON DATABASE 1098 (LOGON, CREATE_DATABASE). No INSTEAD OF,
+   no schema prefix (1094) */
+create_ddl_trigger ::= create_or_alter 'TRIGGER' trigger_name 'ON' ( 'DATABASE' | 'ALL' 'SERVER' )
+                       ( 'WITH' ddl_option ( ',' ddl_option )* )?
+                       ( 'FOR' | 'AFTER' ) identifier ( ',' identifier )* 'AS' trigger_body
+
+ddl_option ::= 'ENCRYPTION' | execute_as_clause
+
+/* the body must not be empty (102); a CLR trigger names an assembly method */
+trigger_body ::= statement_list
+               | 'BEGIN' 'ATOMIC' 'WITH' '(' tokens ')' statement_list 'END' ';'?
+               | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier
+
+execute_as_clause ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | 'OWNER' | string_literal )
+
+/* several triggers of one object, or ALL of them */
+enable_disable ::= ( 'ENABLE' | 'DISABLE' ) 'TRIGGER' ( trigger_name ( ',' trigger_name )* | 'ALL' )
+                   'ON' ( table_name | 'DATABASE' | 'ALL' 'SERVER' )
+
+/* several names in one statement; ON DATABASE / ALL SERVER for DDL triggers (ON a table is a syntax error) */
+drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name ( ',' trigger_name )*
+                 ( 'ON' ( 'DATABASE' | 'ALL' 'SERVER' ) )?
+
+/* a DML trigger lives in its table's schema (another schema prefix: 2103) */
+trigger_name ::= unreserved_identifier ( '.' identifier )?
+
+/* a temporary table (#t) is 167 */
+table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+
+/* a type with length / precision, schema-qualified (loose) */
+type ::= identifier ( '.' identifier )? ( '(' tokens ')' )?
+
+/* --- T-SQL statements of a body -------------------------------------------------------------------------------- */
+
+/* a block needs at least one statement (BEGIN END is error 102) */
+statement_list ::= ( tsql_statement ';'? )+
+
+tsql_statement ::= block | try_catch | if_statement | while_statement | 'BREAK' | 'CONTINUE' | return_statement
+                 | label ':' | 'GOTO' label | throw_statement | raiserror | print | waitfor | declare | set_variable
+                 | simple_statement
+
+block ::= 'BEGIN' ';'? statement_list 'END'
+
+try_catch ::= 'BEGIN' 'TRY' statement_list 'END' 'TRY' 'BEGIN' 'CATCH' statement_list 'END' 'CATCH'
+
+/* ELSE belongs to the nearest IF; each branch is one statement (a block for several) */
+if_statement ::= 'IF' condition tsql_statement ';'? ( 'ELSE' tsql_statement )?
+
+while_statement ::= 'WHILE' condition tsql_statement
+
+/* in a trigger without a value (RETURN 1 is 178) */
+return_statement ::= 'RETURN' expression?
+
+label ::= unreserved_identifier
+
+/* THROW without arguments re-throws inside CATCH; with arguments: number (50000+), message, state */
+throw_statement ::= 'THROW' ( value ',' value ',' value )?
+
+raiserror ::= 'RAISERROR' '(' tokens ')' ( 'WITH' identifier ( ',' identifier )* )?
+
+print ::= 'PRINT' expression
+
+waitfor ::= 'WAITFOR' ( 'DELAY' | 'TIME' ) value
+
+/* variables (a TABLE variable with its columns), cursors */
+declare ::= 'DECLARE' '@' identifier 'AS'? ( 'CURSOR' | 'TABLE' '(' tokens ')' | type ( '=' expression )? )
+            ( ',' '@' identifier 'AS'? ( 'CURSOR' | type ( '=' expression )? ) )*
+          | 'DECLARE' identifier 'CURSOR' ( token | '(' tokens? ')' | ',' )*
+
+value ::= '-'? number | string_literal | '@' identifier | identifier
+
+/* SET @var = expr (also += -= ...), SET @cursor_var = CURSOR ... FOR query */
+set_variable ::= 'SET' '@' identifier ( '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=' )
+                 ( 'CURSOR' ( token | '(' tokens? ')' | ',' )* | expression )
+
+/* any other statement (SET, SELECT, INSERT, EXEC, BEGIN TRAN, ...), up to the next statement word or ';' (loose) */
+/* CREATE / ALTER of views, routines and triggers cannot be part of a body (156) */
+simple_statement ::= ( token - ( statement_word | 'CREATE' | 'ALTER' ) ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+                   | ( 'CREATE' | 'ALTER' ) ( token - module_word ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+                   | 'BEGIN' ( 'TRAN' | 'TRANSACTION' | 'DISTRIBUTED' ) ( token - inner_stop )*
+
+module_word ::= 'VIEW' | 'PROCEDURE' | 'PROC' | 'FUNCTION' | 'TRIGGER' | 'OR'
+
+statement_word ::= 'BEGIN' | 'END' | 'IF' | 'ELSE' | 'WHILE' | 'BREAK' | 'CONTINUE' | 'RETURN' | 'GOTO' | 'THROW'
+                 | 'RAISERROR' | 'PRINT' | 'WAITFOR' | 'DECLARE' | 'TRY' | 'CATCH'
+
+inner_stop ::= 'BEGIN' | 'END' | 'ELSE' | 'WHILE' | 'BREAK' | 'CONTINUE' | 'RETURN' | 'GOTO' | 'THROW' | 'RAISERROR'
+             | 'PRINT' | 'WAITFOR' | 'DECLARE' | 'CASE'
+
+query ::= ( 'SELECT' | 'WITH' ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+
+/* a condition up to the statement it guards (loose) */
+condition ::= ( ( token - statement_word ) | '(' tokens? ')' | case_expression )+
+
+case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
+
+expression ::= ( ( token - inner_stop ) | '(' tokens? ')' | case_expression )+

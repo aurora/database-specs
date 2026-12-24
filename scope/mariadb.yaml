@@ -310,8 +310,8 @@ rules:
     status: out-of-scope
     reason: "Loadable (C) functions and FEDERATED / CONNECT server definitions: server extensions."
   - match: ["sql:create: <create_or_replace> <definer_opt> TRIGGER *"]
-    status: planned
-    roadmap: ddl.create-trigger
+    status: covered
+    specs: ["syntax:ddl.create-trigger"]
   - match: ["sql:create: <create_or_replace> <definer_opt> EVENT *", "sql:alter: ALTER <definer_opt> <remember_name> EVENT *"]
     status: covered
     specs: ["syntax:ddl.create-event"]
@@ -600,8 +600,8 @@ rules:
     specs: ["syntax:ddl.create-view"]
   - match: ["sql:trigger_tail: *", "sql:trg_*", "sql:trigger_follows_precedes_clause: *", "sql:trigger_action_order: *",
             "sql:drop: DROP TRIGGER *", "help:Data Definition: *TRIGGER"]
-    status: planned
-    roadmap: ddl.create-trigger
+    status: covered
+    specs: ["syntax:ddl.create-trigger"]
   - match: ["sql:event_tail: *", "sql:ev_*", "sql:opt_ev_*", "sql:drop: DROP EVENT *", "help:Data Definition: *EVENT"]
     status: covered
     specs: ["syntax:ddl.create-event"]

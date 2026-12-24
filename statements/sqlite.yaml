@@ -124,7 +124,7 @@ rules:
     writes: schema
     transaction: transactional
   - id: create-trigger
-    class: ddl.create-routine
+    class: ddl.create-trigger
     match: [[CREATE, TRIGGER], [CREATE, [TEMP, TEMPORARY], TRIGGER]]
     rows: "no"
     writes: schema
@@ -138,6 +138,12 @@ rules:
   - id: drop-table
     class: ddl.drop-table
     match: [[DROP, TABLE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: drop-trigger
+    class: ddl.create-trigger
+    match: [[DROP, TRIGGER]]
     rows: "no"
     writes: schema
     transaction: transactional

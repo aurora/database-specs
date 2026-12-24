@@ -260,9 +260,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-view"]
   - match: ["docs:statements: *TRIGGER"]
-    status: planned
-    roadmap: ddl.create-trigger
-    reason: "Syntax planned; query:introspection.list-triggers and operation:introspection.trigger-ddl already describe the objects."
+    status: covered
+    specs: ["syntax:ddl.create-trigger"]
   - match: ["docs:language-elements: EXECUTE"]
     status: covered
     specs: ["syntax:dml.call"]

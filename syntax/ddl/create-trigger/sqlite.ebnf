@@ -3,14 +3,15 @@
    INSTEAD OF it on a view. NEW.col / OLD.col are the row's values; RAISE() in an expression ends the statement with an
    error or skips the row. The body may only hold SELECT, INSERT, UPDATE and DELETE, each ended with ';'; they are
    checked loosely (token runs) except for the restrictions of trigger bodies. Triggers cannot be altered: drop and
-   create them again. Version annotations apply to the next item. Built-ins: identifier, string_literal, expression,
-   token, tokens. */
+   create them again. Version annotations apply to the next item. Built-ins: identifier, string_literal, text_string,
+   expression, token, tokens. */
 
 statement ::= create_trigger | drop_trigger
 
 /* without a time the trigger runs BEFORE; a TEMP trigger lives in the temp schema and may watch a table of another
-   schema, a trigger of another schema may not (error 'trigger ... cannot reference objects in database ...'). No
-   OR between events, no FOR EACH STATEMENT */
+   schema, a trigger of another schema may not (error 'trigger ... cannot reference objects in database ...'); a
+   TEMP trigger with a schema prefix is an error ('temporary trigger may not have qualified name'). No OR between
+   events, no FOR EACH STATEMENT */
 create_trigger ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TRIGGER' ( 'IF' 'NOT' 'EXISTS' )? qualified_name trigger_time?
                    trigger_event 'ON' qualified_name ( 'FOR' 'EACH' 'ROW' )? ( 'WHEN' when_expression )?
                    'BEGIN' ( trigger_statement ';' )+ 'END'
@@ -19,25 +20,28 @@ create_trigger ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TRIGGER' ( 'IF' 'NOT' 'EX
 trigger_time ::= 'BEFORE' | 'AFTER' | 'INSTEAD' 'OF'
 
 /* the columns of UPDATE OF are not checked */
-trigger_event ::= 'DELETE' | 'INSERT' | 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
+trigger_event ::= 'DELETE' | 'INSERT' | 'UPDATE' ( 'OF' name ( ',' name )* )?
 
 /* one name per statement */
 drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? qualified_name
 
-qualified_name ::= ( identifier '.' )? identifier
+qualified_name ::= ( name '.' )? name
+
+/* a name may also be written as a string ('tg_t'), a compatibility quirk of SQLite */
+name ::= identifier | text_string
 
 when_expression ::= ( ( token - ( 'BEGIN' | 'RAISE' ) ) | '(' tokens? ')' | raise )+
 
 /* --- the statements of a trigger body ------------------------------------------------------------------------- */
 
 /* no CREATE / DROP / PRAGMA / BEGIN ...; no RETURNING, no INSERT ... DEFAULT VALUES; the target table is not
-   schema-qualified ('qualified table names are not allowed ...') and has no INDEXED BY / NOT INDEXED. Common table
-   expressions only for SELECT */
+   schema-qualified ('qualified table names are not allowed ...') and has no INDEXED BY / NOT INDEXED; UPDATE and
+   DELETE have no ORDER BY / LIMIT (syntax errors). Common table expressions only for SELECT */
 trigger_statement ::= ( 'SELECT' | 'WITH' | 'VALUES' ) run
                     | ( 'INSERT' ( 'OR' conflict )? | 'REPLACE' ) 'INTO' target ( '(' identifier ( ',' identifier )* ')' )?
                       ( 'SELECT' | 'WITH' | 'VALUES' ) run
                     | 'UPDATE' ( 'OR' conflict )? target 'SET' update_run
-                    | 'DELETE' 'FROM' target ( 'WHERE' run )?
+                    | 'DELETE' 'FROM' target ( 'WHERE' dml_run )?
 
 conflict ::= 'ROLLBACK' | 'ABORT' | 'REPLACE' | 'FAIL' | 'IGNORE'
 
@@ -46,8 +50,12 @@ target ::= identifier /* @since 3.53 */ ( 'AS' identifier )?
 
 run ::= ( ( token - ( 'RETURNING' | 'RAISE' ) ) | '(' tokens? ')' | ',' | raise )*
 
-/* UPDATE ... FROM since 3.34 (3.27 rejects it) */
-update_run ::= ( ( token - ( 'RETURNING' | 'RAISE' | /* @until 3.34 */ 'FROM' ) ) | '(' tokens? ')' | ',' | raise )*
+/* the WHERE of a DELETE: no ORDER BY / LIMIT */
+dml_run ::= ( ( token - ( 'RETURNING' | 'RAISE' | 'ORDER' | 'LIMIT' ) ) | '(' tokens? ')' | ',' | raise )*
+
+/* UPDATE ... FROM since 3.34 (3.27 rejects it); no ORDER BY / LIMIT */
+update_run ::= ( ( token - ( 'RETURNING' | 'RAISE' | 'ORDER' | 'LIMIT' | /* @until 3.34 */ 'FROM' ) ) | '(' tokens? ')' | ','
+               | raise )*
 
 /* RAISE(IGNORE) skips the row; ROLLBACK / ABORT / FAIL end the statement with the message, which is a string or name
    until 3.53 and any expression since (observed 3.53.1, 3.46 rejects 'x' || NEW.a). Inside parentheses RAISE is not

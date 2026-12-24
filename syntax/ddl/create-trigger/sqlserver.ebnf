@@ -4,7 +4,7 @@
    database (ON DATABASE) or the server (ON ALL SERVER), a logon trigger on LOGON. A CREATE / ALTER of a trigger must be
    the first statement of its batch and its body extends to the end of the batch (GO); the T-SQL statements of the
    body are the same as in syntax ddl.create-routine, from which the part below is taken. Plain statements and
-   expressions are loose token runs. Built-ins: identifier, unreserved_identifier, string_literal, number, integer,
+   expressions are loose token runs. Built-ins: identifier, unreserved_identifier, word, string_literal, number, integer,
    token, tokens. */
 
 statement ::= create_dml_trigger | create_ddl_trigger | enable_disable | drop_trigger
@@ -23,25 +23,28 @@ dml_event ::= 'INSERT' | 'UPDATE' | 'DELETE'
 
 /* SCHEMABINDING only with NATIVE_COMPILATION (10796), which needs a memory-optimized table (41809) and a
    BEGIN ATOMIC body */
+/* each option at most once (1039) */
 dml_option ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'NATIVE_COMPILATION' | execute_as_clause
 
 /* the event types (CREATE_TABLE, ALTER_PROCEDURE, ...) and groups (DDL_TABLE_EVENTS, DDL_DATABASE_LEVEL_EVENTS, ...)
-   are words: an unknown one is 1084, a server-level event ON DATABASE 1098 (LOGON, CREATE_DATABASE). No INSTEAD OF,
-   no schema prefix (1094) */
+   are plain words (in brackets: 102): an unknown one is 1084, a server-level event ON DATABASE 1098 (LOGON,
+   CREATE_DATABASE), the same event twice 1095. No INSTEAD OF, no NOT FOR REPLICATION (195), no schema prefix (1094) */
 create_ddl_trigger ::= create_or_alter 'TRIGGER' trigger_name 'ON' ( 'DATABASE' | 'ALL' 'SERVER' )
                        ( 'WITH' ddl_option ( ',' ddl_option )* )?
-                       ( 'FOR' | 'AFTER' ) identifier ( ',' identifier )* 'AS' trigger_body
+                       ( 'FOR' | 'AFTER' ) word ( ',' word )* 'AS' trigger_body
 
-ddl_option ::= 'ENCRYPTION' | execute_as_clause
+/* EXECUTE AS OWNER is not allowed for database and server triggers (1083) */
+ddl_option ::= 'ENCRYPTION' | ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | string_literal )
 
-/* the body must not be empty (102); a CLR trigger names an assembly method */
+/* the body must not be empty (102); a CLR trigger names an assembly method with three parts (a.b: 102) */
 trigger_body ::= statement_list
                | 'BEGIN' 'ATOMIC' 'WITH' '(' tokens ')' statement_list 'END' ';'?
                | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier
 
 execute_as_clause ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | 'OWNER' | string_literal )
 
-/* several triggers of one object, or ALL of them */
+/* several triggers of one object, or ALL of them. A statement before ENABLE / DISABLE in the batch must end with ';'
+   (102 otherwise) */
 enable_disable ::= ( 'ENABLE' | 'DISABLE' ) 'TRIGGER' ( trigger_name ( ',' trigger_name )* | 'ALL' )
                    'ON' ( table_name | 'DATABASE' | 'ALL' 'SERVER' )
 
@@ -49,10 +52,11 @@ enable_disable ::= ( 'ENABLE' | 'DISABLE' ) 'TRIGGER' ( trigger_name ( ',' trigg
 drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name ( ',' trigger_name )*
                  ( 'ON' ( 'DATABASE' | 'ALL' 'SERVER' ) )?
 
-/* a DML trigger lives in its table's schema (another schema prefix: 2103) */
+/* a DML trigger lives in its table's schema (another schema prefix: 2103); a database prefix is 166, a temporary
+   name (#tg) 208 */
 trigger_name ::= unreserved_identifier ( '.' identifier )?
 
-/* a temporary table (#t) is 167 */
+/* a temporary table (#t) is 167; the current database may prefix the table (dbspecs.dbo.tg_t) */
 table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
 /* a type with length / precision, schema-qualified (loose) */
@@ -103,7 +107,7 @@ set_variable ::= 'SET' '@' identifier ( '=' | '+=' | '-=' | '*=' | '/=' | '%=' |
 
 /* any other statement (SET, SELECT, INSERT, EXEC, BEGIN TRAN, ...), up to the next statement word or ';' (loose) */
 /* CREATE / ALTER of views, routines and triggers cannot be part of a body (156) */
-simple_statement ::= ( token - ( statement_word | 'CREATE' | 'ALTER' ) ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
+simple_statement ::= ( token - ( statement_word | 'CREATE' | 'ALTER' | 'EXTERNAL' ) ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
                    | ( 'CREATE' | 'ALTER' ) ( token - module_word ) ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expression )*
                    | 'BEGIN' ( 'TRAN' | 'TRANSACTION' | 'DISTRIBUTED' ) ( token - inner_stop )*
 

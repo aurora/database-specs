@@ -3,7 +3,7 @@
    instead of an INSERT, UPDATE, DELETE or TRUNCATE on a table, view or foreign table, once per row or once per
    statement. An event trigger calls a function (RETURNS event_trigger) on DDL events of the whole database.
    ENABLE / DISABLE TRIGGER of one table belongs to syntax ddl.alter-table, COMMENT ON TRIGGER to ddl.comment-on.
-   Built-ins: identifier, unreserved_identifier, word, string_literal, number, tokens. */
+   Built-ins: identifier, unreserved_identifier, text_string, number, tokens. */
 
 statement ::= create_trigger | create_constraint_trigger | alter_trigger | drop_trigger
             | create_event_trigger | alter_event_trigger | drop_event_trigger
@@ -17,34 +17,45 @@ create_trigger ::= 'CREATE' /* @since 14 */ ( 'OR' 'REPLACE' )? 'TRIGGER' trigge
    row triggers on a view: 42809 */
 trigger_time ::= 'BEFORE' | 'AFTER' | 'INSTEAD' 'OF'
 
-/* each event at most once (INSERT OR INSERT: 42601); TRUNCATE only FOR EACH STATEMENT (0A000) */
+/* each event at most once (INSERT OR INSERT: 42601, raised by the parser's action code with a position); TRUNCATE
+   only FOR EACH STATEMENT (0A000) */
 trigger_events ::= trigger_event ( 'OR' trigger_event )*
 
-trigger_event ::= 'INSERT' | 'DELETE' | 'TRUNCATE' | 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
+/* a column twice 42701, an unknown one 42703 */
+trigger_event ::= 'INSERT' | 'DELETE' | 'TRUNCATE' | 'UPDATE' ( 'OF' unreserved_identifier ( ',' unreserved_identifier )* )?
 
 /* transition tables of AFTER triggers with one event (several: 0A000, so does UPDATE OF), named once each; OLD for
    UPDATE / DELETE, NEW for INSERT / UPDATE (otherwise 42P17); ROW instead of TABLE parses, 0A000 */
 referencing ::= 'REFERENCING' transition+
 
-transition ::= ( 'OLD' | 'NEW' ) ( 'TABLE' | 'ROW' ) 'AS'? identifier
+transition ::= ( 'OLD' | 'NEW' ) ( 'TABLE' | 'ROW' ) 'AS'? unreserved_identifier
 
 for_each ::= 'FOR' 'EACH'? ( 'ROW' | 'STATEMENT' )
 
-/* a condition in parentheses, without subqueries (0A000); NEW / OLD only in row triggers whose events have them
-   (42P17) */
+/* a condition in parentheses, without subqueries (0A000) or aggregates (42803); NEW / OLD only in row triggers whose
+   events have them (42P17), NEW system columns (NEW.tableoid) not in BEFORE triggers (0A000); INSTEAD OF triggers
+   have no WHEN (0A000) */
 when ::= 'WHEN' '(' tokens ')'
 
 /* EXECUTE PROCEDURE is the older spelling of EXECUTE FUNCTION (both call a function). The arguments are constants
-   that the function reads as text from TG_ARGV: unsigned numbers, strings or single words - no expressions, no
-   signs */
+   that the function reads as text from TG_ARGV: unsigned numbers, strings (not B'' / X''), single words (any
+   keyword too: row, on) or quoted names - no expressions, no signs */
 execute ::= 'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ( trigger_arg ( ',' trigger_arg )* )? ')'
 
-trigger_arg ::= number | string_literal | word
+trigger_arg ::= number | text_string | identifier | grammar_keyword
+
+grammar_keyword ::= 'AFTER' | 'ALTER' | 'ALWAYS' | 'AND' | 'AS' | 'BEFORE' | 'CASCADE' | 'CONSTRAINT' | 'CREATE'
+                  | 'CURRENT_ROLE' | 'CURRENT_USER' | 'DEFERRABLE' | 'DEFERRED' | 'DELETE' | 'DEPENDS' | 'DISABLE'
+                  | 'DROP' | 'EACH' | 'ENABLE' | 'ENFORCED' | 'EVENT' | 'EXECUTE' | 'EXISTS' | 'EXTENSION' | 'FOR'
+                  | 'FROM' | 'FUNCTION' | 'IF' | 'IMMEDIATE' | 'IN' | 'INHERIT' | 'INITIALLY' | 'INSERT' | 'INSTEAD'
+                  | 'NEW' | 'NO' | 'NOT' | 'OF' | 'OLD' | 'ON' | 'OR' | 'OWNER' | 'PROCEDURE' | 'REFERENCING'
+                  | 'RENAME' | 'REPLACE' | 'REPLICA' | 'RESTRICT' | 'ROW' | 'SESSION_USER' | 'STATEMENT' | 'TABLE'
+                  | 'TO' | 'TRIGGER' | 'TRUNCATE' | 'UPDATE' | 'VALID' | 'WHEN'
 
 /* constraint triggers: AFTER ... FOR EACH ROW only, deferrable like a constraint. FROM names the referenced table of
    a foreign-key-like check. NOT VALID / NO INHERIT (and since 18 [NOT] ENFORCED) parse, 0A000; conflicting
-   attributes (NOT DEFERRABLE INITIALLY DEFERRED, DEFERRABLE NOT DEFERRABLE) are 42601 from a check after the
-   grammar */
+   attributes (NOT DEFERRABLE INITIALLY DEFERRED, DEFERRABLE NOT DEFERRABLE) are 42601. Both are raised by the parser's
+   action code with a position (a parser-only client reports them as syntax errors) */
 create_constraint_trigger ::= 'CREATE' /* @since 14 */ ( 'OR' 'REPLACE' )? 'CONSTRAINT' 'TRIGGER' trigger_name 'AFTER'
                               trigger_events 'ON' table_name ( 'FROM' table_name )? constraint_attribute*
                               'FOR' 'EACH' 'ROW' when? execute
@@ -54,20 +65,21 @@ constraint_attribute ::= 'DEFERRABLE' | 'NOT' 'DEFERRABLE' | 'INITIALLY' ( 'DEFE
 
 /* DEPENDS ON EXTENSION marks the trigger to be dropped with the extension; NO DEPENDS since 13 */
 alter_trigger ::= 'ALTER' 'TRIGGER' trigger_name 'ON' table_name
-                  ( 'RENAME' 'TO' trigger_name | ( /* @since 13 */ 'NO' )? 'DEPENDS' 'ON' 'EXTENSION' identifier )
+                  ( 'RENAME' 'TO' trigger_name | ( /* @since 13 */ 'NO' )? 'DEPENDS' 'ON' 'EXTENSION' unreserved_identifier )
 
 /* one trigger of one table per statement */
 drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name 'ON' table_name ( 'CASCADE' | 'RESTRICT' )?
 
-/* the event is a word (ddl_command_start, ddl_command_end, sql_drop, table_rewrite; login since 17); another word is
-   42601 from a check after the grammar, so is an unknown command tag or filter variable or the same filter twice.
-   The function takes no arguments. Event triggers need a superuser */
-create_event_trigger ::= 'CREATE' 'EVENT' 'TRIGGER' trigger_name 'ON' word
+/* the event is a name, also quoted (ddl_command_start, ddl_command_end, sql_drop, table_rewrite; login since 17, which
+   takes no TAG filter: 0A000); another name is 42601 from the command (not the parser), so is another filter variable
+   or the same filter twice. The function takes no arguments. Event triggers need a superuser */
+create_event_trigger ::= 'CREATE' 'EVENT' 'TRIGGER' trigger_name 'ON' identifier
                          ( 'WHEN' event_filter ( 'AND' event_filter )* )?
                          'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ')'
 
-/* TAG IN ('CREATE TABLE', ...): the command tags the trigger fires for (case-insensitive) */
-event_filter ::= identifier 'IN' '(' string_literal ( ',' string_literal )* ')'
+/* TAG IN ('CREATE TABLE', ...): the command tags the trigger fires for (case-insensitive); a tag of a command without
+   event triggers (SELECT) is 42601 in 11, 0A000 in 17 / 18 */
+event_filter ::= unreserved_identifier 'IN' '(' string_literal ( ',' string_literal )* ')'
 
 alter_event_trigger ::= 'ALTER' 'EVENT' 'TRIGGER' trigger_name
                         ( 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? | 'DISABLE' | 'OWNER' 'TO' role | 'RENAME' 'TO' trigger_name )
@@ -79,9 +91,12 @@ drop_event_trigger ::= 'DROP' 'EVENT' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name 
    reserved words are not */
 trigger_name ::= unreserved_identifier
 
-/* at most database.schema.table; ONLY and * are syntax errors */
+/* at most database.schema.table (four parts: 42601 improper relation name, without a position in DROP TRIGGER); ONLY
+   and * are syntax errors. Triggers on system catalogs are 42501 */
 table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
+/* loose: unqualified the server takes type_func_name keywords (left()) but not col_name keywords (int()); the grammar
+   rejects left() and accepts int() */
 function_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
-role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+role ::= unreserved_identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

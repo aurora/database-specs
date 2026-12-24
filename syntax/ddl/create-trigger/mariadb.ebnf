@@ -17,15 +17,20 @@ drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name
 
 trigger_time ::= 'BEFORE' | 'AFTER'
 
-/* several events joined with OR since 12.2 (12.0 / 12.1 have no target; the same event twice is accepted); INSTEAD OF
-   and FOR EACH STATEMENT are syntax errors */
-trigger_events ::= trigger_event /* @since 12.2 */ ( 'OR' trigger_event )*
+/* several events joined with OR since 12.0 (observed 12.0.2; the same event twice is accepted). UPDATE OF columns
+   (since 11.8; the trigger fires only when the UPDATE names one of them, unknown columns are not checked) follows the
+   whole event list and needs UPDATE among the events: UPDATE OR DELETE OF a, not UPDATE OF a OR DELETE; INSERT OF a is
+   a syntax error. INSTEAD OF and FOR EACH STATEMENT are syntax errors */
+trigger_events ::= trigger_event /* @since 12.0 */ ( 'OR' trigger_event )*
+                 | /* @since 11.8 */ update_of_events
 
-/* UPDATE OF columns since 11.8: the trigger fires only when the UPDATE names one of them (unknown columns are not
-   checked); OF after INSERT / DELETE is a syntax error */
-trigger_event ::= 'INSERT' | 'DELETE' | 'UPDATE' /* @since 11.8 */ ( 'OF' identifier ( ',' identifier )* )?
+update_of_events ::= /* @since 12.0 */ ( ( 'INSERT' | 'DELETE' ) 'OR' )* 'UPDATE' /* @since 12.0 */ ( 'OR' trigger_event )*
+                     'OF' identifier ( ',' identifier )*
 
-/* the other trigger must have the same time and event on the same table (4031 otherwise) */
+trigger_event ::= 'INSERT' | 'DELETE' | 'UPDATE'
+
+/* the other trigger must have the same time and event on the same table (4031 otherwise); with several events it
+   must cover all events of the new trigger (4031) */
 trigger_order ::= ( 'FOLLOWS' | 'PRECEDES' ) ( identifier | text_string )
 
 definer ::= 'DEFINER' '=' user
@@ -34,7 +39,8 @@ definer ::= 'DEFINER' '=' user
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
        | 'CURRENT_ROLE' ( '(' ')' )?
 
-/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema */
+/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' the
+   server also takes reserved words (dbspecs.select), the grammar does not */
 trigger_name ::= unreserved_identifier ( '.' identifier )?
 
 table_name ::= identifier ( '.' identifier )?

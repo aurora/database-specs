@@ -111,7 +111,7 @@ declaration ::= 'DECLARE' identifier ( ',' identifier )* declared_type ( 'DEFAUL
                 'FOR' ( query | /* @since 12.3 */ identifier )
               | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
 
-/* ROW (field type, ...) since 10.3; SYS_REFCURSOR (a cursor variable for OPEN ... FOR) since 12.2 */
+/* ROW (field type, ...) since 10.3; SYS_REFCURSOR (a cursor variable for OPEN ... FOR) since 12.0 */
 declared_type ::= data_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
 
 /* IN since 10.8 */
@@ -148,11 +148,11 @@ leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
 
 return_statement ::= 'RETURN' expression
 
-/* OPEN c USING (a cursor over a prepared statement) since 12.3; OPEN c FOR query since 12.2, FOR expression / 'string'
+/* OPEN c USING (a cursor over a prepared statement) since 12.3; OPEN c FOR query since 12.0, FOR expression / 'string'
    [USING ...] since 12.3, FOR PREPARE s / FOR LOCAL v since 13.1 */
 cursor_statement ::= 'OPEN' identifier /* @since 10.3 */ ( '(' tokens? ')' )?
                    | /* @since 12.3 */ ( 'OPEN' identifier 'USING' expression ( ',' expression )* )
-                   | /* @since 12.2 */ ( 'OPEN' identifier 'FOR' query )
+                   | /* @since 12.0 */ ( 'OPEN' identifier 'FOR' query )
                    | /* @since 12.3 */ ( 'OPEN' identifier 'FOR' expression ( 'USING' expression ( ',' expression )* )? )
                    | /* @since 13.1 */ ( 'OPEN' identifier 'FOR' ( 'PREPARE' | 'LOCAL' ) identifier
                                          ( 'USING' expression ( ',' expression )* )? )

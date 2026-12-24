@@ -328,6 +328,13 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: trigger
+    class: ddl.create-trigger
+    match: [[CREATE, [TRIGGER, CONSTRAINT]], [CREATE, OR, REPLACE, [TRIGGER, CONSTRAINT]], [CREATE, EVENT, TRIGGER], [[ALTER, DROP], [TRIGGER, EVENT]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["Before create-index / create-view, whose gaps would take a trigger on a table or column named index or view."]
   - id: create-index
     class: ddl.create-index
     match: [[CREATE, "*", INDEX]]
@@ -337,12 +344,6 @@ rules:
   - id: create-view
     class: ddl.create-view
     match: [[CREATE, "*", VIEW]]
-    rows: "no"
-    writes: schema
-    transaction: transactional
-  - id: trigger
-    class: ddl.create-trigger
-    match: [[CREATE, [TRIGGER, CONSTRAINT]], [CREATE, OR, REPLACE, [TRIGGER, CONSTRAINT]], [CREATE, EVENT, TRIGGER], [[ALTER, DROP], [TRIGGER, EVENT]]]
     rows: "no"
     writes: schema
     transaction: transactional

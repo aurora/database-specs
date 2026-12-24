@@ -40,7 +40,8 @@ rules:
             "sql:CreateTrigStmt: *", "sql:FUNCTION_or_PROCEDURE: *", "sql:Trigger*", "sql:TransitionOldOrNew: *", "sql:TransitionRowOrTable: *",
             "sql:RenameStmt: ALTER TRIGGER *", "sql:AlterObjectDependsStmt: ALTER TRIGGER *",
             "sql:CreateEventTrigStmt: *", "sql:AlterEventTrigStmt: *", "sql:event_trigger_when_*", "sql:RenameStmt: ALTER EVENT TRIGGER *",
-            "sql:AlterOwnerStmt: ALTER EVENT TRIGGER *", "sql:drop_type_name: EVENT TRIGGER",
+            "sql:AlterOwnerStmt: ALTER EVENT TRIGGER *", "sql:drop_type_name: EVENT TRIGGER", "sql:enable_trigger: *",
+            "sql:OptConstrFromTable: *",
             "docs:SQL Commands: CREATE TRIGGER", "docs:SQL Commands: ALTER TRIGGER", "docs:SQL Commands: DROP TRIGGER",
             "docs:SQL Commands: *EVENT TRIGGER"]
     status: covered
@@ -240,7 +241,7 @@ rules:
     status: open
     reason: "Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither."
   - match: ["sql:AlterTableStmt: ALTER TABLE *", "sql:alter_table_cmd: *", "sql:alter_identity_column_option*",
-            "sql:replica_identity: *", "sql:partition_cmd: *", "sql:enable_trigger: *",
+            "sql:replica_identity: *", "sql:partition_cmd: *",
             "sql:set_access_method_name: *", "sql:set_statistics_value: *", "sql:column_storage: *", "sql:column_compression: *",
             "sql:RenameStmt: ALTER TABLE *", "sql:AlterObjectSchemaStmt: ALTER TABLE *", "sql:opt_no: *", "sql:opt_if_exists: *",
             "docs:SQL Commands: ALTER TABLE"]
@@ -257,7 +258,7 @@ rules:
             "sql:OnCommitOption: *", "sql:OptTableSpace: *", "sql:OptTypedTableElementList: *", "sql:table_access_method_clause: *",
             "sql:PartitionSpec: *", "sql:part_elem: *", "sql:PartitionBoundSpec: *", "sql:PartitionRangeDatum: *", "sql:partbound_datum: *",
             "sql:ColConstraint: *", "sql:ColConstraintElem: *", "sql:ConstraintElem: *", "sql:ConstraintAttr: *", "sql:ConstraintAttributeElem: *",
-            "sql:ExclusionConstraintElem: *", "sql:ExclusionWhereClause: *", "sql:ExistingIndex: *", "sql:OptConstrFromTable: *",
+            "sql:ExclusionConstraintElem: *", "sql:ExclusionWhereClause: *", "sql:ExistingIndex: *",
             "sql:opt_no_inherit: *", "sql:generated_when: *", "sql:opt_virtual_or_stored: *", "sql:TableLikeClause: *",
             "sql:TableLikeOption*", "sql:columnOptions: *", "sql:opt_column_list: *", "sql:opt_column_and_period_list: *",
             "sql:optionalPeriodName: *", "sql:opt_without_overlaps: *", "sql:opt_c_include: *", "sql:opt_name_list: *", "sql:opt_with_data: *", "sql:OptNoLog: *", "sql:opt_if_not_exists: *",

@@ -341,7 +341,7 @@ rules:
             "sql:vcol_*", "sql:virtual_column_func: *", "sql:parse_vcol_expr: *", "sql:srid_option: *", "sql:opt_enable: *",
             "sql:engine_defined_option: *", "sql:server_part_option: *", "sql:opt_constraint_no_id: *", "sql:opt_if_not_exists_table_element: *",
             "sql:opt_if_exists_table_element: *", "sql:opt_default_time_precision: *", "sql:opt_time_precision: *",
-            "sql:json_type_constraint: *", "sql:json_key_unique_constraint: *", "sql:opt_on_update_cols: *", "sql:alter_option: *",
+            "sql:json_type_constraint: *", "sql:json_key_unique_constraint: *", "sql:alter_option: *",
             "sql:opt_without_validation: *", "sql:opt_persistent_stat_clause: *", "sql:persistent_*", "sql:opt_if_exists: *",
             "sql:alter: ALTER <alter_options> TABLE *", "sql:table_index_name: *", "sql:optionally_qualified_column_ident: *",
             "sql:uint32_or_default: *", "sql:uint64_or_default: *", "sql:num_or_default: *", "sql:bool_or_default: *", "sql:path_or_default: *",
@@ -522,8 +522,8 @@ rules:
   - match: ["sql:create: <create_or_replace> <view_or_trigger_or_sp_or_event>", "sql:alter: ALTER <definer_opt> <view_tail>",
             "sql:view_tail: *"]
     status: covered
-    specs: ["syntax:ddl.create-view", "syntax:ddl.create-event"]
-    reason: "10.2 dispatches CREATE VIEW / TRIGGER / PROCEDURE / FUNCTION / EVENT through one rule (the tails are classified on their own); syntax:ddl.create-view describes 10.3+, syntax:ddl.create-event 10.2+."
+    specs: ["syntax:ddl.create-view", "syntax:ddl.create-event", "syntax:ddl.create-trigger"]
+    reason: "10.2 dispatches CREATE VIEW / TRIGGER / PROCEDURE / FUNCTION / EVENT through one rule (the tails are classified on their own); syntax:ddl.create-view describes 10.3+, syntax:ddl.create-event and syntax:ddl.create-trigger 10.2+."
   - match: ["sql:begin: BEGIN <opt_work>"]
     status: covered
     specs: ["syntax:transactions.control"]
@@ -599,7 +599,7 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-view"]
   - match: ["sql:trigger_tail: *", "sql:trg_*", "sql:trigger_follows_precedes_clause: *", "sql:trigger_action_order: *",
-            "sql:drop: DROP TRIGGER *", "help:Data Definition: *TRIGGER"]
+            "sql:opt_on_update_cols: *", "sql:drop: DROP TRIGGER *", "help:Data Definition: *TRIGGER"]
     status: covered
     specs: ["syntax:ddl.create-trigger"]
   - match: ["sql:event_tail: *", "sql:ev_*", "sql:opt_ev_*", "sql:drop: DROP EVENT *", "help:Data Definition: *EVENT"]

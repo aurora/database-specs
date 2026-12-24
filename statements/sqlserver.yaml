@@ -343,6 +343,7 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+    notes: ["A statement before ENABLE / DISABLE TRIGGER in the batch must end with ';' (102 otherwise, observed 2022)."]
   - id: add-signature
     class: ddl.alter
     match: [[ADD, SIGNATURE], [ADD, COUNTER, SIGNATURE], [ADD, SENSITIVITY, CLASSIFICATION]]

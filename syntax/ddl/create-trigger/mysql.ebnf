@@ -30,7 +30,8 @@ definer ::= 'DEFINER' '=' user
 /* 'user'@'host', CURRENT_USER, CURRENT_USER() */
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
 
-/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema */
+/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' the
+   server also takes reserved words (dbspecs.select), the grammar does not */
 trigger_name ::= unreserved_identifier ( '.' identifier )?
 
 table_name ::= identifier ( '.' identifier )?

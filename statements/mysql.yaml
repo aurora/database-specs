@@ -251,6 +251,19 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
+  - id: trigger
+    class: ddl.create-trigger
+    match:
+      - [CREATE, TRIGGER]
+      - [DROP, TRIGGER]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], "<name>", [BEFORE, AFTER]]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], "<name>", ".", "<name>", [BEFORE, AFTER]]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], IF, NOT, EXISTS, "<name>", [BEFORE, AFTER]]
+      - [CREATE, DEFINER, "*", [EVENT, TRIGGER, PROCEDURE, FUNCTION, VIEW, AGGREGATE, PACKAGE, LIBRARY], IF, NOT, EXISTS, "<name>", ".", "<name>", [BEFORE, AFTER]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["Before create-index / create-view, whose gaps would take a trigger on a table named view or index. With DEFINER the gap stops at the first object keyword and a trigger shape must follow (name, then BEFORE / AFTER), so a routine whose body names TRIGGER keeps its class."]
   - id: create-index
     class: ddl.create-index
     match: [[CREATE, "*", INDEX]]
@@ -285,12 +298,6 @@ rules:
     writes: schema
     transaction: implicit-commit
     notes: ["With DEFINER the gap stops at the first object keyword and the event shape must follow (name ON SCHEDULE, or for ALTER a clause keyword), so a trigger, routine or view named event, or on a table named event, keeps its own class. The commit happens also when the statement fails (an existing or unknown event, an invalid interval: observed)."]
-  - id: trigger
-    class: ddl.create-trigger
-    match: [[CREATE, TRIGGER], [CREATE, DEFINER, "*", TRIGGER], [DROP, TRIGGER]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
   - id: create-routine
     class: ddl.create-routine
     match: [[CREATE, [PROCEDURE, FUNCTION, LIBRARY]], [CREATE, DEFINER, "*", [PROCEDURE, FUNCTION]], [CREATE, AGGREGATE, FUNCTION],

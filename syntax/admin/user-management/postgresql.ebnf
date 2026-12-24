@@ -10,32 +10,38 @@ statement ::= create_role | alter_role | drop_role | grant | revoke | grant_role
 /* --- roles --------------------------------------------------------------------------------------------------- */
 
 /* an existing name is 42710; public, none and names starting with pg_ are reserved (42939) */
-create_role ::= 'CREATE' ( 'ROLE' | 'USER' | 'GROUP' ) role_name 'WITH'? ( role_option | create_only_option )*
+/* CURRENT_USER and the other special names parse here and are 42939 */
+create_role ::= 'CREATE' ( 'ROLE' | 'USER' | 'GROUP' ) role_spec 'WITH'? ( role_option | create_only_option )*
 
 /* the options are words the parser checks after reading them (another word: 42601 'unrecognized role option');
    UNENCRYPTED PASSWORD parses and is 0A000 */
 role_option ::= 'SUPERUSER' | 'NOSUPERUSER' | 'CREATEDB' | 'NOCREATEDB' | 'CREATEROLE' | 'NOCREATEROLE' | 'INHERIT'
               | 'NOINHERIT' | 'LOGIN' | 'NOLOGIN' | 'REPLICATION' | 'NOREPLICATION' | 'BYPASSRLS' | 'NOBYPASSRLS'
-              | 'CONNECTION' 'LIMIT' '-'? integer | ( 'ENCRYPTED' | 'UNENCRYPTED' )? 'PASSWORD' ( text_string | 'NULL' )
-              | 'VALID' 'UNTIL' text_string
+              | 'CONNECTION' 'LIMIT' ( '+' | '-' )? integer | 'PASSWORD' ( text_string | 'NULL' )
+              | ( 'ENCRYPTED' | 'UNENCRYPTED' ) 'PASSWORD' text_string | 'VALID' 'UNTIL' text_string
 
 /* IN ROLE / IN GROUP: the new role becomes a member; ROLE / USER: the listed roles become members; ADMIN: members
    with ADMIN OPTION; SYSID is ignored */
 create_only_option ::= 'IN' ( 'ROLE' | 'GROUP' ) role_list | 'ROLE' role_list | 'USER' role_list | 'ADMIN' role_list
                      | 'SYSID' integer
 
-/* an unknown role is 42704; ALL changes the defaults of every role (SET / RESET only) */
-alter_role ::= 'ALTER' ( 'ROLE' | 'USER' ) role_spec 'WITH'? role_option+
+/* an unknown role is 42704; ALL changes the defaults of every role (SET / RESET only). Without options it does
+   nothing; USER role_list (undocumented) adds members. A non-superuser may change only its own password and settings
+   (42501) */
+alter_role ::= 'ALTER' ( 'ROLE' | 'USER' ) role_spec 'WITH'? ( role_option | 'USER' role_list )*
              | 'ALTER' ( 'ROLE' | 'USER' ) ( role_spec | 'ALL' ) ( 'IN' 'DATABASE' identifier )? set_reset
-             | 'ALTER' ( 'ROLE' | 'USER' | 'GROUP' ) role_name 'RENAME' 'TO' role_name
+             | 'ALTER' ( 'ROLE' | 'USER' | 'GROUP' ) role_spec 'RENAME' 'TO' role_spec
              | 'ALTER' 'GROUP' role_spec ( 'ADD' | 'DROP' ) 'USER' role_list
 
-/* a setting the role gets at login (in that database) */
-set_reset ::= 'SET' identifier ( '.' identifier )? ( ( 'TO' | '=' ) ( 'DEFAULT' | tokens ) | 'FROM' 'CURRENT' )
-            | 'RESET' ( identifier ( '.' identifier )? | 'ALL' )
+/* a setting the role gets at login (in that database): the forms of SET (syntax session.set-variable), loosely */
+set_reset ::= 'SET' ( setting_name ( ( 'TO' | '=' ) ( 'DEFAULT' | tokens ) | 'FROM' 'CURRENT' ) | 'TIME' 'ZONE' tokens
+                    | 'ROLE' tokens | 'SESSION' 'AUTHORIZATION' tokens )
+            | 'RESET' ( setting_name | 'TIME' 'ZONE' | 'ALL' )
+
+setting_name ::= identifier ( '.' identifier )*
 
 /* IF EXISTS skips missing roles (a notice); a role that owns objects or has privileges is 2BP01 */
-drop_role ::= 'DROP' ( 'ROLE' | 'USER' | 'GROUP' ) ( 'IF' 'EXISTS' )? role_name ( ',' role_name )*
+drop_role ::= 'DROP' ( 'ROLE' | 'USER' | 'GROUP' ) ( 'IF' 'EXISTS' )? role_list
 
 /* --- privileges on objects ----------------------------------------------------------------------------------- */
 
@@ -98,15 +104,18 @@ default_target ::= 'TABLES' | 'SEQUENCES' | 'FUNCTIONS' | 'ROUTINES' | 'TYPES' |
 /* gives the objects of the roles (in the current database) to another role */
 reassign_owned ::= 'REASSIGN' 'OWNED' 'BY' role_list 'TO' role_spec
 
-/* drops the objects of the roles in the current database and revokes their privileges */
+/* drops the objects of the roles in the current database and revokes their privileges. Several roles at once fail
+   with XX000 when one has default privileges that grant to another (observed 11, 17, 18): drop one role at a time */
 drop_owned ::= 'DROP' 'OWNED' 'BY' role_list ( 'CASCADE' | 'RESTRICT' )?
 
 /* --- the session --------------------------------------------------------------------------------------------- */
 
-/* SET ROLE needs membership (42501); NONE / RESET go back to the session user */
-set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( 'NONE' | identifier | text_string ) | 'RESET' 'ROLE'
+/* SET ROLE needs membership (42501), an unknown role is 22023; NONE / RESET go back to the session user. role is
+   also a setting: SET ROLE TO / = x, SHOW ROLE */
+set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( 'TO' | '=' )? ( 'NONE' | identifier | text_string ) | 'RESET' 'ROLE'
+           | 'SHOW' 'ROLE'
 
-/* superusers only (42501) */
+/* superusers only (42501); an unknown role is 22023 */
 set_session_authorization ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'AUTHORIZATION' ( 'DEFAULT' | identifier | text_string )
                             | 'RESET' 'SESSION' 'AUTHORIZATION' | 'SHOW' 'SESSION' 'AUTHORIZATION'
 
@@ -114,9 +123,17 @@ set_session_authorization ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'AUTHORIZ
 
 role_list ::= role_spec ( ',' role_spec )*
 
-/* a role name, CURRENT_USER, SESSION_USER or since 14 CURRENT_ROLE; PUBLIC is a name here */
-role_spec ::= role_name | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+/* a role name, CURRENT_USER, SESSION_USER or since 14 CURRENT_ROLE; PUBLIC is a name here. These special names are
+   no role to create, drop (22023) or rename (42939) */
+role_spec ::= role_id | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
+/* a role name where it is defined or granted to: not a reserved word, but the type / function keywords (left, full,
+   verbose, ...) are fine */
+role_id ::= unreserved_identifier | 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA'
+          | 'FREEZE' | 'FULL' | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL'
+          | 'OUTER' | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
+
+/* a granted role (GRANT role TO ...): a column-style name, without the type / function keywords */
 role_name ::= unreserved_identifier
 
 name_list ::= identifier ( ',' identifier )*

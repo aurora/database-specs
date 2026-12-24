@@ -189,7 +189,9 @@ rules:
     notes: ["SET ROLE / SET SESSION AUTHORIZATION change what \"$user\" in search_path names (rule set): the current schema can change too."]
   - id: set-role
     class: admin.user-management
-    match: [[SET, ROLE], [SET, [SESSION, LOCAL], ROLE], [RESET, ROLE], [SET, SESSION, AUTHORIZATION], [SET, [SESSION, LOCAL], SESSION, AUTHORIZATION], [RESET, SESSION, AUTHORIZATION]]
+    match: [[SET, ROLE], [SET, [SESSION, LOCAL], ROLE], [RESET, ROLE], [SET, SESSION, AUTHORIZATION], [SET, [SESSION, LOCAL], SESSION, AUTHORIZATION], [RESET, SESSION, AUTHORIZATION],
+            [SET, SESSION_AUTHORIZATION], [SET, [SESSION, LOCAL], SESSION_AUTHORIZATION], [RESET, SESSION_AUTHORIZATION]]
+    notes: ["role and session_authorization are also settings: SET role = x, SET session_authorization = 'u'."]
     rows: "no"
     writes: "no"
     transaction: transactional
@@ -358,6 +360,25 @@ rules:
     class: ddl.create-routine
     match: [[CREATE, [FUNCTION, PROCEDURE, AGGREGATE]], [CREATE, OR, REPLACE, [FUNCTION, PROCEDURE, AGGREGATE]],
             [ALTER, [FUNCTION, PROCEDURE, ROUTINE, AGGREGATE]], [DROP, [FUNCTION, PROCEDURE, ROUTINE, AGGREGATE]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: user-mapping-create
+    class: ddl.create
+    match: [[CREATE, USER, MAPPING]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["A foreign-data-wrapper object, not a role: before rule account."]
+  - id: user-mapping-alter
+    class: ddl.alter
+    match: [[ALTER, USER, MAPPING]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+  - id: user-mapping-drop
+    class: ddl.drop
+    match: [[DROP, USER, MAPPING]]
     rows: "no"
     writes: schema
     transaction: transactional

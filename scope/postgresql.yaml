@@ -54,9 +54,13 @@ rules:
             "docs:SQL Commands: *POLICY"]
     status: planned
     roadmap: admin.row-security
-  - match: ["sql:RenameStmt: ALTER USER *", "sql:object_type_name: ROLE"]
+  - match: ["sql:RenameStmt: ALTER USER *"]
     status: covered
     specs: ["syntax:admin.user-management"]
+  - match: ["sql:object_type_name: ROLE"]
+    status: covered
+    specs: ["syntax:ddl.comment-on"]
+    reason: "COMMENT ON ROLE / SECURITY LABEL ON ROLE."
   - match: ["sql:object_type_name: DATABASE"]
     status: covered
     specs: ["syntax:ddl.comment-on"]

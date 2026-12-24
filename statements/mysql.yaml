@@ -130,6 +130,15 @@ rules:
     transaction: non-transactional
     changes: [settings]
     notes: ["The session's (or the server's) default for later transactions; allowed while a transaction is open, which keeps its characteristics."]
+  - id: set-password-random
+    class: admin.user-management
+    match: [[SET, PASSWORD]]
+    contains: [RANDOM]
+    since: "8.0.18"
+    rows: "yes"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["TO RANDOM returns the generated password as a row (user, host, password, factor): its only copy."]
   - id: set-password
     class: admin.user-management
     match: [[SET, PASSWORD]]
@@ -313,6 +322,15 @@ rules:
     writes: schema
     transaction: implicit-commit
     notes: ["The commit happens also when the statement fails (an existing routine, DROP IF EXISTS of a missing one: observed)."]
+  - id: account-random-password
+    class: admin.user-management
+    match: [[[CREATE, ALTER], USER]]
+    contains: [RANDOM]
+    since: "8.0.18"
+    rows: "yes"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["IDENTIFIED BY RANDOM PASSWORD returns one row per account with the generated password (user, host, password, factor): its only copy."]
   - id: account
     class: admin.user-management
     match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [RENAME, USER]]

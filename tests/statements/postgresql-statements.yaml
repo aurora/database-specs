@@ -120,8 +120,15 @@ cases:
   - { sql: "COMMENT ON TABLE ecs_d IS 'x'", class: ddl.comment-on, rule: comment, effect: "SELECT COUNT(*) FROM pg_description d JOIN pg_class c ON c.oid = d.objoid WHERE c.relname = 'ecs_d' AND d.description = 'x'" }
   - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: admin.user-management, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'PUBLIC'" }
   - { sql: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO PUBLIC", class: admin.user-management, rule: account, cleanup: ["ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE SELECT ON TABLES FROM PUBLIC"], effect: "SELECT COUNT(*) FROM pg_default_acl WHERE defaclnamespace = 'public'::regnamespace" }
-  - { sql: "DROP OWNED BY ecs_u", class: admin.user-management, rule: account, setup: ["CREATE ROLE ecs_u", "GRANT SELECT ON ecs_d TO ecs_u"], cleanup: ["DROP ROLE IF EXISTS ecs_u"], effect_gone: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'ecs_u'" }
+  - { sql: "DROP OWNED BY ecs_u", class: admin.user-management, rule: account, setup: ["CREATE ROLE ecs_u", "GRANT SELECT ON ecs_d TO ecs_u"], cleanup: ["REVOKE ALL ON ecs_d FROM ecs_u", "DROP ROLE IF EXISTS ecs_u"], effect_gone: "SELECT COUNT(*) FROM information_schema.role_table_grants WHERE table_name = 'ecs_d' AND grantee = 'ecs_u'" }
   - { sql: "SET LOCAL ROLE NONE", class: admin.user-management, rule: set-role }
+  - { sql: "GRANT ecs_r TO ecs_u", class: admin.user-management, rule: grant, setup: ["CREATE ROLE ecs_r", "CREATE ROLE ecs_u"], cleanup: ["DROP ROLE IF EXISTS ecs_u", "DROP ROLE IF EXISTS ecs_r"], effect: "SELECT COUNT(*) FROM pg_auth_members WHERE roleid = 'ecs_r'::regrole" }
+  - { sql: "ALTER ROLE ecs_u SET work_mem = '4MB'", class: admin.user-management, rule: account, setup: ["CREATE ROLE ecs_u"], cleanup: ["DROP ROLE IF EXISTS ecs_u"], effect: "SELECT COUNT(*) FROM pg_db_role_setting WHERE setrole = 'ecs_u'::regrole" }
+  - { sql: "REASSIGN OWNED BY ecs_u TO CURRENT_USER", class: admin.user-management, rule: grant, setup: ["CREATE ROLE ecs_u"], cleanup: ["DROP ROLE IF EXISTS ecs_u"] }
+  - { sql: "CREATE USER MAPPING FOR CURRENT_USER SERVER ecs_srv", class: ddl.create, rule: user-mapping-create, run: false, notes: ["Needs a foreign server; only the class is checked."] }
+  - { sql: "ALTER USER MAPPING FOR CURRENT_USER SERVER ecs_srv OPTIONS (SET user 'x')", class: ddl.alter, rule: user-mapping-alter, run: false }
+  - { sql: "DROP USER MAPPING IF EXISTS FOR CURRENT_USER SERVER ecs_srv", class: ddl.drop, rule: user-mapping-drop, run: false }
+  - { sql: "SET session_authorization = DEFAULT", class: admin.user-management, rule: set-role }
   - { sql: "RESET SESSION AUTHORIZATION", class: admin.user-management, rule: set-role }
   - { sql: "REFRESH MATERIALIZED VIEW ecs_v", class: ddl.refresh, rule: refresh, setup: [CREATE MATERIALIZED VIEW ecs_v AS SELECT 1 AS a WITH NO DATA], cleanup: [DROP MATERIALIZED VIEW ecs_v], effect: "SELECT COUNT(*) FROM pg_matviews WHERE matviewname = 'ecs_v' AND ispopulated" }
   # administration

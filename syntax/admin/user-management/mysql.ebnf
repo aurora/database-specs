@@ -14,16 +14,19 @@ statement ::= create_user | alter_user | drop_user | rename_user | create_role |
 create_user ::= 'CREATE' 'USER' /* @since 5.7 */ ( 'IF' 'NOT' 'EXISTS' )? new_account ( ',' new_account )*
                 /* @since 8.0 */ ( 'DEFAULT' 'ROLE' role ( ',' role )* )? /* @since 5.7 */ account_options
 
-/* several authentication factors (AND ...) since 8.0.27 */
-new_account ::= user ( auth /* @since 8.0.27 */ ( 'AND' auth ( 'AND' auth )? )? )?
+/* several authentication factors (AND ...) since 8.0.27 (observed 8.0.27; 8.0.26 rejects them). INITIAL
+   AUTHENTICATION (8.0.27+) only for an account with one factor (with AND factors: 1064); a plugin that cannot take it
+   is 4054 */
+new_account ::= user ( auth /* @since 8.0.27 */ ( 'AND' auth ( 'AND' auth )? )?
+                     | /* @since 8.0.27 */ ( 'IDENTIFIED' 'WITH' plugin 'INITIAL' 'AUTHENTICATION' initial_auth ) )?
 
 /* IDENTIFIED BY PASSWORD 'hash' until 5.7; WITH plugin BY 'password' since 5.7; RANDOM PASSWORD (a generated
-   password returned as a result row) since 8.0.18; INITIAL AUTHENTICATION since 8.0.27. An unknown plugin is 1524 */
-auth ::= 'IDENTIFIED' 'BY' ( text_string | /* @until 8.0 */ ( 'PASSWORD' text_string )
-                           | /* @since 8.0.18 */ ( 'RANDOM' 'PASSWORD' ) )
-       | 'IDENTIFIED' 'WITH' plugin ( /* @since 5.7 */ ( 'BY' ( text_string | /* @since 8.0.18 */ ( 'RANDOM' 'PASSWORD' ) ) )
-                                    | 'AS' text_string
-                                    | /* @since 8.0.27 */ ( 'INITIAL' 'AUTHENTICATION' initial_auth ) )?
+   password returned as a result row) since 8.0.18. An unknown plugin is 1524 */
+auth ::= 'IDENTIFIED' 'BY' password | 'IDENTIFIED' 'WITH' plugin ( /* @since 5.7 */ ( 'BY' new_password ) | 'AS' text_string )?
+
+password ::= new_password | /* @until 8.0 */ ( 'PASSWORD' text_string )
+
+new_password ::= text_string | /* @since 8.0.18 */ ( 'RANDOM' 'PASSWORD' )
 
 initial_auth ::= 'IDENTIFIED' 'BY' ( text_string | 'RANDOM' 'PASSWORD' ) | 'IDENTIFIED' 'WITH' plugin 'AS' text_string
 
@@ -55,14 +58,24 @@ alter_user ::= 'ALTER' 'USER' ( /* @until 5.7 */ ( user 'PASSWORD' 'EXPIRE' ( ',
                               | /* @since 5.7 */ alter_user_body )
 
 alter_user_body ::= ( 'IF' 'EXISTS' )? ( changed_account ( ',' changed_account )* account_options
-                                       | /* @since 8.0 */ ( user 'DEFAULT' 'ROLE' ( 'NONE' | 'ALL' | role ( ',' role )* ) ) )
+                                       | /* @since 8.0 */ ( user 'DEFAULT' 'ROLE' ( 'NONE' | 'ALL' | role ( ',' role )* ) )
+                                       | current_account )
 
-/* REPLACE 'current password' since 8.0.13, RETAIN CURRENT PASSWORD (dual passwords) and DISCARD OLD PASSWORD since
-   8.0.14, adding / changing / dropping authentication factors since 8.0.27 */
-changed_account ::= ( user | 'USER' '(' ')' ) ( auth /* @since 8.0.13 */ ( 'REPLACE' text_string )?
-                                                /* @since 8.0.14 */ ( 'RETAIN' 'CURRENT' 'PASSWORD' )?
-                                              | /* @since 8.0.14 */ ( 'DISCARD' 'OLD' 'PASSWORD' )
-                                              | /* @since 8.0.27 */ factor_change )?
+/* REPLACE 'current password' since 8.0.13 (only after BY, and only for the own account: 3893), RETAIN CURRENT
+   PASSWORD (dual passwords) and DISCARD OLD PASSWORD since 8.0.14, adding / changing / dropping authentication factors
+   since 8.0.27 */
+changed_account ::= user ( changed_auth | /* @since 8.0.14 */ ( 'DISCARD' 'OLD' 'PASSWORD' ) | /* @since 8.0.27 */ factor_change )?
+
+changed_auth ::= ( 'IDENTIFIED' 'BY' password | 'IDENTIFIED' 'WITH' plugin /* @since 5.7 */ ( 'BY' new_password ) )
+                 /* @since 8.0.13 */ ( 'REPLACE' text_string )? /* @since 8.0.14 */ ( 'RETAIN' 'CURRENT' 'PASSWORD' )?
+               | 'IDENTIFIED' 'WITH' plugin ( 'AS' text_string /* @since 8.0.14 */ ( 'RETAIN' 'CURRENT' 'PASSWORD' )? )?
+
+/* USER() is the current account, alone and without account options or a plugin */
+current_account ::= 'USER' '(' ')' ( 'IDENTIFIED' 'BY' new_password /* @since 8.0.13 */ ( 'REPLACE' text_string )?
+                                     /* @since 8.0.14 */ ( 'RETAIN' 'CURRENT' 'PASSWORD' )?
+                                   | /* @since 8.0.14 */ ( 'DISCARD' 'OLD' 'PASSWORD' )
+                                   | /* @since 8.0.27 */ ( factor ( 'INITIATE' 'REGISTRATION' | 'UNREGISTER'
+                                                         | 'FINISH' 'REGISTRATION' 'SET' 'CHALLENGE_RESPONSE' 'AS' text_string ) ) )
 
 factor_change ::= ( 'ADD' | 'MODIFY' ) factor auth ( ( 'ADD' | 'MODIFY' ) factor auth )?
                 | 'DROP' factor ( 'DROP' factor )?
@@ -87,7 +100,7 @@ drop_role ::= /* @since 8.0 */ ( 'DROP' 'ROLE' ( 'IF' 'EXISTS' )? role ( ',' rol
 /* privileges ON a level; until 8.0 GRANT also creates missing accounts (5.6; 5.7 with NO_AUTO_CREATE_USER: 1133,
    8.0: 1410), sets passwords and takes REQUIRE / resource options. AS user [WITH ROLE ...] since 8.0.16 restricts
    the grant to what that account may grant */
-grant ::= 'GRANT' privilege_list 'ON' object_type? level 'TO' grantee ( ',' grantee )*
+grant ::= 'GRANT' privileges 'ON' object_type? level 'TO' grantee ( ',' grantee )*
           ( /* @until 8.0 */ ( require? ( 'WITH' ( 'GRANT' 'OPTION' | resource_option )+ )? )
           | /* @since 8.0 */ ( ( 'WITH' 'GRANT' 'OPTION' )? /* @since 8.0.16 */ grant_as? ) )
         | 'GRANT' 'PROXY' 'ON' user 'TO' user ( ',' user )* ( 'WITH' 'GRANT' 'OPTION' )?
@@ -100,23 +113,24 @@ grant_as ::= 'AS' user ( 'WITH' 'ROLE' ( 'DEFAULT' | 'NONE' | 'ALL' ( 'EXCEPT' r
 /* IF EXISTS / IGNORE UNKNOWN USER since 8.0.30 (missing grants and accounts become warnings); without them a grant that
    does not exist is 1141 */
 revoke ::= 'REVOKE' /* @since 8.0.30 */ ( 'IF' 'EXISTS' )?
-           ( privilege_list 'ON' object_type? level 'FROM' user ( ',' user )*
+           ( privileges 'ON' object_type? level 'FROM' user ( ',' user )*
            | 'ALL' 'PRIVILEGES'? ',' 'GRANT' 'OPTION' 'FROM' user ( ',' user )*
            | 'PROXY' 'ON' user 'FROM' user ( ',' user )*
            | /* @since 8.0 */ ( role ( ',' role )* 'FROM' user ( ',' user )* ) )
            /* @since 8.0.30 */ ( 'IGNORE' 'UNKNOWN' 'USER' )?
 
-privilege_list ::= privilege ( ',' privilege )*
+/* ALL [PRIVILEGES] stands alone (ALL in a list: 1064) */
+privileges ::= 'ALL' 'PRIVILEGES'? | privilege ( ',' privilege )*
 
 /* the static privileges; column lists for SELECT / INSERT / UPDATE / REFERENCES on a table (1144 on other levels).
-   Since 8.0 a name is a dynamic privilege (BACKUP_ADMIN, ...; an unknown one: 1149) */
-privilege ::= 'ALL' 'PRIVILEGES'?
-            | ( 'SELECT' | 'INSERT' | 'UPDATE' | 'REFERENCES' ) ( '(' identifier ( ',' identifier )* ')' )?
+   Since 8.0 a name is a dynamic privilege (BACKUP_ADMIN, ...; an unknown one: 1149 on *.*, 3619 on another level, as
+   is a dynamic privilege on another level); PROXY is no list item (1064) */
+privilege ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'REFERENCES' ) ( '(' identifier ( ',' identifier )* ')' )?
             | 'ALTER' 'ROUTINE'? | 'DELETE' | 'EVENT' | 'EXECUTE' | 'FILE' | 'GRANT' 'OPTION' | 'INDEX'
             | 'CREATE' ( 'ROUTINE' | 'TABLESPACE' | 'TEMPORARY' 'TABLES' | 'USER' | 'VIEW' | /* @since 8.0 */ 'ROLE' )?
             | 'DROP' /* @since 8.0 */ 'ROLE'? | 'LOCK' 'TABLES' | 'PROCESS' | 'RELOAD'
             | 'REPLICATION' ( 'CLIENT' | 'SLAVE' ) | 'SHOW' ( 'DATABASES' | 'VIEW' ) | 'SHUTDOWN' | 'SUPER' | 'TRIGGER'
-            | 'USAGE' | /* @since 8.0 */ identifier
+            | 'USAGE' | /* @since 8.0 */ ( identifier - 'PROXY' )
 
 /* LIBRARY since 9.2 */
 object_type ::= 'TABLE' | 'FUNCTION' | 'PROCEDURE' | /* @since 9.2 */ 'LIBRARY'
@@ -154,8 +168,7 @@ flush_privileges ::= 'FLUSH' ( 'NO_WRITE_TO_BINLOG' | 'LOCAL' )? 'PRIVILEGES'
 
 /* --- names --------------------------------------------------------------------------------------------------- */
 
-/* 'name'@'host' or name@'host'; an unquoted host right after @ (name@localhost) reads as a user variable in the
-   lexer, so the grammar needs the host quoted. CURRENT_USER [()] is the current account */
+/* 'name'@'host', name@host or name alone (host %); CURRENT_USER [()] is the current account */
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
 
 role ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )?

@@ -11,38 +11,41 @@ statement ::= create_login | alter_login | drop_login | create_user | alter_user
 /* --- logins -------------------------------------------------------------------------------------------------- */
 
 /* the password must meet the Windows password policy unless CHECK_POLICY = OFF (33062 otherwise); MUST_CHANGE needs
-   CHECK_EXPIRATION = ON. FROM WINDOWS takes DOMAIN\name (15407 otherwise) */
+   CHECK_EXPIRATION = ON. FROM WINDOWS takes DOMAIN\name (15407 otherwise); FROM EXTERNAL PROVIDER (Microsoft Entra
+   logins) since 2022, 37525 without Entra configured */
 create_login ::= 'CREATE' 'LOGIN' name ( 'WITH' 'PASSWORD' '=' password_value ( ',' login_option )*
                                        | 'FROM' login_source )
 
-password_value ::= ( text_string | number ) 'HASHED'? 'MUST_CHANGE'?
+/* a string (N'...' too) or a hash (0x... HASHED) */
+password_value ::= ( string_literal | number ) 'HASHED'? 'MUST_CHANGE'?
 
 login_option ::= ( 'SID' '=' number | ( 'DEFAULT_DATABASE' | 'DEFAULT_LANGUAGE' | 'CREDENTIAL' ) '=' name
                  | ( 'CHECK_EXPIRATION' | 'CHECK_POLICY' ) '=' ( 'ON' | 'OFF' ) )
 
 login_source ::= 'WINDOWS' ( 'WITH' tokens )? | 'CERTIFICATE' name | 'ASYMMETRIC' 'KEY' name
-               | 'EXTERNAL' 'PROVIDER' ( 'WITH' tokens )?
+               | /* @since 16 */ ( 'EXTERNAL' 'PROVIDER' ( 'WITH' tokens )? )
 
 /* WITH PASSWORD may name the old one (OLD_PASSWORD) and reset the lockout (UNLOCK); NAME renames the login */
 alter_login ::= 'ALTER' 'LOGIN' name ( 'ENABLE' | 'DISABLE' | 'WITH' alter_login_option ( ',' alter_login_option )*
                                      | ( 'ADD' | 'DROP' ) 'CREDENTIAL' name )
 
-alter_login_option ::= 'PASSWORD' '=' ( text_string | number ) ( 'HASHED' | 'OLD_PASSWORD' '=' text_string | 'MUST_CHANGE' | 'UNLOCK' )*
+alter_login_option ::= 'PASSWORD' '=' ( string_literal | number ) ( 'HASHED' | 'OLD_PASSWORD' '=' string_literal | 'MUST_CHANGE' | 'UNLOCK' )*
                      | ( 'DEFAULT_DATABASE' | 'DEFAULT_LANGUAGE' | 'NAME' | 'CREDENTIAL' ) '=' name | 'NO' 'CREDENTIAL'
                      | ( 'CHECK_EXPIRATION' | 'CHECK_POLICY' ) '=' ( 'ON' | 'OFF' )
 
-/* an unknown login is 15151 */
+/* an unknown login is 15151; no IF EXISTS (156), as for DROP SERVER / APPLICATION ROLE */
 drop_login ::= 'DROP' 'LOGIN' name
 
 /* --- database users and roles -------------------------------------------------------------------------------- */
 
 /* without FOR / FROM the user maps the login of the same name; WITH PASSWORD only in a contained database (33233) */
 create_user ::= 'CREATE' 'USER' name ( ( 'FOR' | 'FROM' ) ( 'LOGIN' name | 'CERTIFICATE' name | 'ASYMMETRIC' 'KEY' name
-                                                      | 'EXTERNAL' 'PROVIDER' ) | 'WITHOUT' 'LOGIN' )?
+                                                      | /* @since 16 */ ( 'EXTERNAL' 'PROVIDER' ) ) | 'WITHOUT' 'LOGIN' )?
                 ( 'WITH' user_option ( ',' user_option )* )?
 
 user_option ::= 'DEFAULT_SCHEMA' '=' ( name | 'NULL' ) | ( 'DEFAULT_LANGUAGE' | 'LOGIN' | 'NAME' ) '=' name
-              | 'PASSWORD' '=' text_string ( 'OLD_PASSWORD' '=' text_string )? | 'SID' '=' number
+              | 'PASSWORD' '=' string_literal ( 'OLD_PASSWORD' '=' string_literal )? | 'SID' '=' number
+              | /* @since 16 */ ( 'OBJECT_ID' '=' string_literal )
               | 'ALLOW_ENCRYPTED_VALUE_MODIFICATIONS' '=' ( 'ON' | 'OFF' )
 
 alter_user ::= 'ALTER' 'USER' name 'WITH' user_option ( ',' user_option )*
@@ -61,7 +64,7 @@ create_application_role ::= 'CREATE' 'APPLICATION' 'ROLE' name 'WITH' app_role_o
 
 alter_application_role ::= 'ALTER' 'APPLICATION' 'ROLE' name 'WITH' app_role_option ( ',' app_role_option )*
 
-app_role_option ::= ( 'PASSWORD' '=' text_string | ( 'DEFAULT_SCHEMA' | 'NAME' ) '=' name )
+app_role_option ::= ( 'PASSWORD' '=' string_literal | ( 'DEFAULT_SCHEMA' | 'NAME' ) '=' name )
 
 drop_application_role ::= 'DROP' 'APPLICATION' 'ROLE' name
 
@@ -96,18 +99,22 @@ permission_word ::= identifier | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'EX
                   | 'VIEW' | 'TABLE' | 'PROCEDURE' | 'FUNCTION' | 'DATABASE' | 'SCHEMA' | 'USER' | 'ROLE' | 'LOGIN'
                   | 'ANY' | 'CONTROL' | 'TAKE' | 'OWNERSHIP' | 'IMPERSONATE' | 'BACKUP' | 'CONNECT' | 'SHUTDOWN'
                   | 'EXTERNAL' | 'SERVER' | 'STATE' | 'DEFINITION' | 'KEY' | 'CERTIFICATE' | 'ASYMMETRIC' | 'APPLICATION'
-                  | 'CREDENTIAL' | 'TRIGGER' | 'PROVIDER'
+                  | 'CREDENTIAL' | 'TRIGGER' | 'PROVIDER' | 'ALL' | 'ADD' | 'DROP' | 'OPTION'
 
 on ::= 'ON' ( class '::' )? qualified_name ( '(' identifier ( ',' identifier )* ')' )?
 
-class ::= identifier | 'OBJECT' | 'SCHEMA' | 'USER' | 'ROLE' | 'LOGIN' | 'DATABASE' | 'SERVER' | 'CERTIFICATE'
-        | 'APPLICATION' 'ROLE' | 'ASYMMETRIC' 'KEY' | 'EXTERNAL' 'PROVIDER' | 'TYPE'
+/* the securable classes; EXTERNAL LANGUAGE since 2019, EXTERNAL MODEL since 2025 (102 before) */
+class ::= identifier | 'OBJECT' | 'SCHEMA' | 'USER' | 'ROLE' | 'LOGIN' | 'DATABASE' | 'SERVER' | 'CERTIFICATE' | 'TYPE'
+        | 'APPLICATION' 'ROLE' | 'SERVER' 'ROLE' | 'ASYMMETRIC' 'KEY' | 'SYMMETRIC' 'KEY' | 'XML' 'SCHEMA' 'COLLECTION'
+        | 'FULLTEXT' ( 'CATALOG' | 'STOPLIST' ) | 'MESSAGE' 'TYPE' | 'REMOTE' 'SERVICE' 'BINDING'
+        | 'SEARCH' 'PROPERTY' 'LIST' | 'AVAILABILITY' 'GROUP' | 'DATABASE' 'SCOPED' 'CREDENTIAL'
+        | /* @since 15 */ ( 'EXTERNAL' 'LANGUAGE' ) | /* @since 17 */ ( 'EXTERNAL' 'MODEL' )
 
 /* a principal: user, role, application role or login (server permissions); public is every user */
 principal ::= name
 
 /* SETUSER 'user' impersonates a user (sysadmin / db_owner, deprecated); SETUSER alone goes back */
-setuser ::= 'SETUSER' ( text_string ( 'WITH' 'NORESET' )? )?
+setuser ::= 'SETUSER' ( string_literal ( 'WITH' 'NORESET' )? )?
 
 /* --- names --------------------------------------------------------------------------------------------------- */
 

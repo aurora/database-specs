@@ -93,6 +93,12 @@ cases:
   - { sql: "CREATE PROCEDURE ecs_q AS SELECT 1 AS a", class: ddl.create-routine, rule: create-routine, cleanup: [DROP PROCEDURE ecs_q], effect: "SELECT COUNT(*) FROM sys.procedures WHERE name = 'ecs_q'" }
   - { sql: "CREATE ROLE ecs_r", class: admin.user-management, rule: account, cleanup: [DROP ROLE ecs_r], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_r'" }
   - { sql: "CREATE APPLICATION ROLE ecs_a WITH PASSWORD = 'Str0ng!Passw0rd'", class: admin.user-management, rule: account, cleanup: [DROP APPLICATION ROLE ecs_a], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_a' AND type = 'A'" }
+  - { sql: "CREATE LOGIN ecs_l WITH PASSWORD = 'Str0ng!Passw0rd'", class: admin.user-management, rule: account, cleanup: ["IF SUSER_ID('ecs_l') IS NOT NULL DROP LOGIN ecs_l"], effect: "SELECT COUNT(*) FROM sys.server_principals WHERE name = 'ecs_l'" }
+  - { sql: "CREATE SERVER ROLE ecs_sr", class: admin.user-management, rule: account, cleanup: ["DROP SERVER ROLE ecs_sr"], effect: "SELECT COUNT(*) FROM sys.server_principals WHERE name = 'ecs_sr'" }
+  - { sql: "CREATE USER ecs_v WITHOUT LOGIN", class: admin.user-management, rule: account, cleanup: ["DROP USER IF EXISTS ecs_v"], effect: "SELECT COUNT(*) FROM sys.database_principals WHERE name = 'ecs_v'" }
+  - { sql: "DENY DELETE ON ecs_d TO ecs_v", class: admin.user-management, rule: grant, setup: ["CREATE USER ecs_v WITHOUT LOGIN"], cleanup: ["DROP USER IF EXISTS ecs_v"], effect: "SELECT COUNT(*) FROM sys.database_permissions WHERE major_id = OBJECT_ID('ecs_d') AND state = 'D'" }
+  - { sql: "REVOKE SELECT ON ecs_d FROM PUBLIC", class: admin.user-management, rule: grant, setup: ["GRANT SELECT ON ecs_d TO PUBLIC"], cleanup: ["REVOKE SELECT ON ecs_d FROM PUBLIC"], effect_gone: "SELECT COUNT(*) FROM sys.database_permissions WHERE major_id = OBJECT_ID('ecs_d') AND grantee_principal_id = 0" }
+  - { sql: "SETUSER", class: admin.user-management, rule: setuser }
   - { sql: "CREATE SEQUENCE ecs_q2", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q2] }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
   - { sql: "BACKUP DATABASE dbspecs TO DISK = 'x.bak'", class: ddl.database, rule: database, run: false }

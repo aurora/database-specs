@@ -15,8 +15,8 @@ grammars:
       - "An account is 'name'@'host' (host % when left out); privileges are granted to accounts on a level: *.* (global), db.*, db.table (with column lists) or a routine. Roles (8.0+) are accounts without login that are granted like privileges and switched on with SET ROLE or by DEFAULT ROLE at login."
       - "Version boundaries (from the grammar sources, observed on the servers): CREATE / DROP USER IF [NOT] EXISTS, ALTER USER with all account options, SHOW CREATE USER and CREATE USER ... REQUIRE / WITH / PASSWORD EXPIRE / ACCOUNT LOCK since 5.7 (5.6 ALTER USER only expires passwords); roles, dynamic privileges (BACKUP_ADMIN, ...), PASSWORD HISTORY / REUSE INTERVAL since 8.0; PASSWORD REQUIRE CURRENT and REPLACE since 8.0.13; RETAIN CURRENT PASSWORD / DISCARD OLD PASSWORD since 8.0.14; GRANT ... AS since 8.0.16; RANDOM PASSWORD since 8.0.18; FAILED_LOGIN_ATTEMPTS / PASSWORD_LOCK_TIME since 8.0.19; COMMENT / ATTRIBUTE since 8.0.21; multi-factor authentication since 8.0.27; REVOKE IF EXISTS / IGNORE UNKNOWN USER since 8.0.30; ON LIBRARY since 9.2."
       - "Removed in 8.0: GRANT creating accounts or setting passwords (IDENTIFIED BY) and taking REQUIRE / resource options, IDENTIFIED BY PASSWORD 'hash', SET PASSWORD = PASSWORD('x'). GRANT to a missing account creates it in 5.6, is 1133 in 5.7 (NO_AUTO_CREATE_USER) and 1410 in 8.0+. SET PASSWORD = 'x' takes a hash in 5.6 (1372) and the plain password since 5.7."
-      - "Errors: an existing or missing account 1396 (IF [NOT] EXISTS: notes 3163 / 3162), an unknown plugin 1524, a missing table 1146, a missing routine 1305, a grant that does not exist 1141 (REVOKE, SHOW GRANTS FOR), an unknown role 3523, a role not granted 3530 (SET ROLE, SET DEFAULT ROLE, SHOW GRANTS ... USING), an unknown dynamic privilege 1149, ATTRIBUTE that is no JSON object 3982. All of these statements commit implicitly; changes take effect at once (FLUSH PRIVILEGES only after editing the grant tables directly)."
-      - "The grammar needs the host quoted or the account without host: name@localhost lexes as a name followed by a user variable."
+      - "Errors: an existing or missing account 1396 (IF [NOT] EXISTS: notes 3163 / 3162), an unknown plugin 1524, a missing table 1146, a missing routine 1305, a grant that does not exist 1141 (REVOKE, SHOW GRANTS FOR), an unknown role 3523, a role not granted 3530 (SET ROLE, SET DEFAULT ROLE, SHOW GRANTS ... USING), an unknown dynamic privilege 1149, ATTRIBUTE that is no JSON object 3982, a dynamic privilege (or an unknown name) on a level other than *.* 3619, REPLACE 'current' for another account 3893, GRANT ... AS an account that may not grant it 3836, INITIAL AUTHENTICATION with a plugin that cannot take it 4054, a missing library 1305. DROP ROLE also drops an ordinary account (roles and accounts are the same objects). FLUSH PRIVILEGES warns that it is deprecated (1681) in 9.7 but not in 8.4 (the first version is not pinned)."
+      - "Account, role and privilege changes (CREATE / ALTER / DROP / RENAME USER, CREATE / DROP ROLE, GRANT, REVOKE, SET PASSWORD, SET DEFAULT ROLE, FLUSH PRIVILEGES) commit implicitly, also when they fail; SET ROLE and SHOW do not. Changes take effect at once (FLUSH PRIVILEGES only after editing the grant tables directly). IDENTIFIED BY RANDOM PASSWORD and SET PASSWORD ... TO RANDOM return the generated passwords as rows."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/account-management-statements.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/grant.html" }
@@ -27,8 +27,9 @@ grammars:
     since: "10.2"
     notes:
       - "Accounts are 'name'@'host', roles plain names (a host part is 1064). CREATE ROLE grants the new role to its creator WITH ADMIN OPTION (WITH ADMIN names another account); SET ROLE switches one role on, SET DEFAULT ROLE sets the role at login. GRANT still sets passwords (IDENTIFIED ...) and takes REQUIRE / resource options; a missing account is 1133. No dynamic privileges: an unknown privilege word is a syntax error."
-      - "Version boundaries (from the grammar sources, observed on the servers): DELETE HISTORY since 10.3; IDENTIFIED VIA plugin OR plugin (several ways to log in), USING PASSWORD('x'), ACCOUNT LOCK / UNLOCK and PASSWORD EXPIRE since 10.4 (PASSWORD EXPIRE before ACCOUNT only in 10.4.25 and since 10.5.16; observed); ALTER IF EXISTS USER instead of ALTER USER IF EXISTS in 10.3.7 - 10.3.18 and 10.4.6 - 10.4.8 (observed; fixed by 10.3.35 / 10.4.25); the split SUPER privileges (BINLOG ADMIN / MONITOR / REPLAY, CONNECTION ADMIN, FEDERATED ADMIN, READ_ONLY ADMIN, REPLICATION MASTER / REPLICA ADMIN, SET USER), REPLICATION REPLICA and grants ON PACKAGE [BODY] since 10.5; REPLICA MONITOR since 10.5.16 (observed; 10.5.4 rejects it, the releases between have no target); SHOW CREATE ROUTINE since 11.3; SET SESSION AUTHORIZATION since 12.0; DENY and REVOKE DENY since 13.1."
-      - "Errors: an existing or missing account / role 1396 (IF [NOT] EXISTS: a note), OR REPLACE with IF NOT EXISTS 1221, a password hash that is not '*' and 40 hex digits 1372, an unknown role 1959 (also a role the current account lacks: SET ROLE, SET DEFAULT ROLE), column privileges on db.* or *.* 1144, a grant that does not exist 1141, a missing routine / package 1305. All of these statements commit implicitly."
+      - "Version boundaries (from the grammar sources, observed on the servers): DELETE HISTORY since 10.3; IDENTIFIED VIA plugin OR plugin (several ways to log in), USING PASSWORD('x'), ACCOUNT LOCK / UNLOCK and PASSWORD EXPIRE since 10.4 (PASSWORD EXPIRE before ACCOUNT since 10.4.18 and 10.5.9); ALTER IF EXISTS USER instead of ALTER USER IF EXISTS in 10.3.x until 10.3.22 and 10.4.x until 10.4.12 (all bisected); the split SUPER privileges (BINLOG ADMIN / MONITOR / REPLAY, CONNECTION ADMIN, FEDERATED ADMIN, READ_ONLY ADMIN, REPLICATION MASTER / REPLICA ADMIN, SET USER), REPLICATION REPLICA and grants ON PACKAGE [BODY] since 10.5; REPLICA MONITOR / SLAVE MONITOR since 10.5.9 (bisected); SHOW CREATE ROUTINE since 11.3; SET SESSION AUTHORIZATION since 12.0; DENY and REVOKE DENY since 13.1."
+      - "Errors: an existing or missing account / role 1396 (IF [NOT] EXISTS: a note), OR REPLACE with IF NOT EXISTS 1221, a password hash that is not '*' and 40 hex digits 1372, an unknown role 1959 (also a role the current account lacks: SET ROLE, SET DEFAULT ROLE), column privileges on db.* or *.* 1144, a grant that does not exist 1141, a missing routine / package 1305, DENY to a missing account 1133, REVOKE DENY without a DENY 1141. IF [NOT] EXISTS turn the errors into notes 1973 (CREATE USER), 1974 (DROP USER) and 1976 (DROP ROLE); CREATE ROLE ... WITH ADMIN an unknown account is a warning (1449 until 11.8, 1446 since 12.0), WITH ADMIN CURRENT_ROLE without an active role 1959."
+      - "Account, role and privilege changes (CREATE / ALTER / DROP / RENAME USER, CREATE / DROP ROLE, GRANT, REVOKE, DENY, SET PASSWORD, SET DEFAULT ROLE, FLUSH PRIVILEGES) commit implicitly; SET ROLE and SHOW do not. SET SESSION AUTHORIZATION is refused inside a transaction (1568) and starts the session anew as the other account: no default database, user variables and session settings reset; switching back needs the right to do so (1873)."
     sources:
       - { evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/account-management-sql-statements" }
       - { evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/account-management-sql-statements/grant" }
@@ -39,7 +40,7 @@ grammars:
     notes:
       - "Users and groups are roles: CREATE USER is CREATE ROLE ... LOGIN, CREATE GROUP is CREATE ROLE. Roles are cluster-wide; membership (GRANT role TO role) gives the member the role's privileges (INHERIT) and lets it SET ROLE to it. PUBLIC stands for every role. Privileges on objects are granted per object type (TABLE is the default); ALTER DEFAULT PRIVILEGES sets the privileges of objects created later."
       - "Version boundaries (from gram.y, observed): CURRENT_ROLE as a role and GRANTED BY for privileges on objects since 14; ALTER SYSTEM and ON PARAMETER (privileges on configuration settings) since 15; GRANT role ... WITH ADMIN / INHERIT / SET OPTION | TRUE | FALSE and REVOKE INHERIT / SET OPTION FOR since 16; the MAINTAIN privilege since 17 (a privilege word, 42601 'unrecognized privilege type' before); default privileges ON LARGE OBJECTS since 18."
-      - "Errors: an existing role 42710, a reserved role name (public, none, pg_...) 42939, an unknown role 42704, an unknown role option or privilege 42601 (both are words checked after the grammar), UNENCRYPTED PASSWORD 0A000, a privilege the object type lacks or WITH GRANT OPTION to PUBLIC 0LP01, a missing table 42P01, a missing function 42883, a role that still owns objects or holds privileges 2BP01 (REASSIGN OWNED / DROP OWNED first). All of these statements are transactional; CREATE / DROP ROLE affect the whole cluster."
+      - "Errors: an existing role 42710, a reserved role name (public, none, pg_...) or CURRENT_USER and its kin as a new name or in RENAME 42939, an unknown role 42704 (SET ROLE / SET SESSION AUTHORIZATION: 22023), CURRENT_USER in DROP ROLE 22023, SET ROLE without membership or SET SESSION AUTHORIZATION by a non-superuser 42501, an unknown role option or privilege 42601 (both are words checked after the grammar), UNENCRYPTED PASSWORD 0A000, a privilege the object type lacks, WITH GRANT OPTION to PUBLIC or default privileges IN SCHEMA ... ON SCHEMAS 0LP01, a missing table 42P01, a missing function 42883, a role that still owns objects or holds privileges 2BP01 (REASSIGN OWNED / DROP OWNED first; DROP OWNED BY several roles fails with XX000 when one has default privileges granting to another - observed 11, 17, 18 - so drop them one at a time). All of these statements are transactional; CREATE / DROP ROLE affect the whole cluster."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createrole.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-grant.html" }
@@ -51,7 +52,7 @@ grammars:
     since: "14"
     notes:
       - "A login (CREATE LOGIN, server level) authenticates; a database user maps a login into one database (CREATE USER ... FOR LOGIN; without login: WITHOUT LOGIN; with its own password only in a contained database: 33233). Roles are database roles (ALTER ROLE ... ADD MEMBER), application roles (activated with sp_setapprole) and server roles (logins). GRANT / DENY / REVOKE take permission names of one or more words on a securable with an optional class (OBJECT::, SCHEMA::, USER::, ...); a DENY overrides every GRANT, REVOKE removes either."
-      - "Errors: a password that fails the policy 33062 (CHECK_POLICY = OFF skips it), an existing login 15025, a Windows name without domain 15407, an unknown login, user, object or principal 15151, a login already mapped to a user 15063, server permissions outside master 4621, an unknown permission 102 (the grammar takes any words), DROP USER with several names 102."
+      - "Errors: a password that fails the policy 33062 (CHECK_POLICY = OFF skips it), an existing login 15025, a Windows name without domain 15407, an unknown login, user, object or principal 15151 (CREATE USER for a login that does not exist: 15007), a login already mapped to a user 15063, an application role without password 33062, server permissions outside master 4621, an unknown permission or one the securable class lacks 102 (the grammar takes any words), DROP USER with several names 102, IF EXISTS in DROP LOGIN / SERVER ROLE / APPLICATION ROLE 156. FROM EXTERNAL PROVIDER (Microsoft Entra principals) since 2022: 37525 without Entra configured. All of these statements are transactional (CREATE LOGIN and server-level GRANT too); SETUSER is not undone by ROLLBACK."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-login-transact-sql" }
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-user-transact-sql" }
@@ -83,10 +84,10 @@ setup:
     - "CREATE ROLE um_r"
 cleanup:
   mysql: ["DROP TABLE IF EXISTS um_t", "DROP USER 'um_u'@'%'", "DROP USER 'um_v'@'%'", "DROP USER 'um_w'@'%'", "DROP USER 'um_w'@'localhost'",
-          "DROP USER 'um_r'@'%'", "DROP USER 'um_r2'@'%'", "DROP USER 'um_r3'@'h'", "DROP USER 'um_nosuch'@'%'"]
-  mariadb: ["DROP TABLE IF EXISTS um_t", "DROP USER IF EXISTS um_u, um_v, um_w, um_nosuch", "DROP ROLE IF EXISTS um_r, um_r2"]
+          "DROP USER 'um_r'@'%'", "DROP USER 'um_r2'@'%'", "DROP USER 'um_r3'@'h'", "DROP USER 'um_nosuch'@'%'", "DROP USER 'um_v'@'localhost'", "DROP USER 'um_r3'@'%'"]
+  mariadb: ["DROP TABLE IF EXISTS um_t", "DROP USER IF EXISTS um_u, um_v, um_w, um_nosuch, 'um_v'@'localhost'", "DROP ROLE IF EXISTS um_r, um_r2, um_r3"]
   postgresql: ["DROP TABLE IF EXISTS um_t", "DROP SEQUENCE IF EXISTS um_s", "DROP OWNED BY um_u", "DROP OWNED BY um_v", "DROP OWNED BY um_w", "DROP OWNED BY um_r",
-               "DROP ROLE IF EXISTS um_u, um_v, um_w, um_r, um_r2, \"current_user\""]
+               "DROP ROLE IF EXISTS um_u, um_v, um_w, um_r, um_r2, \"current_user\", \"left\""]
   sqlserver: ["DROP TABLE IF EXISTS um_t", "REVOKE IMPERSONATE ON USER::um_u FROM um_r", "DROP USER IF EXISTS um_u", "DROP USER IF EXISTS um_v",
               "DROP ROLE IF EXISTS um_r", "DROP ROLE IF EXISTS um_r2", "DROP APPLICATION ROLE um_a", "DROP APPLICATION ROLE um_a2",
               "IF SUSER_ID('um_l') IS NOT NULL DROP LOGIN um_l", "IF SUSER_ID('um_l2') IS NOT NULL DROP LOGIN um_l2", "DROP SERVER ROLE um_sr"]
@@ -98,7 +99,7 @@ examples:
   - { sql: "CREATE USER um_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1396: the account exists."] }
   - { sql: "CREATE USER IF NOT EXISTS um_u", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} }, notes: ["A note: the account exists."] }
   - { sql: "CREATE USER IF NOT EXISTS um_u", expect: invalid, engines: { mysql: { until: "5.7" } } }
-  - { sql: "CREATE USER um_v IDENTIFIED BY 'x' REQUIRE SSL WITH MAX_QUERIES_PER_HOUR 10 MAX_USER_CONNECTIONS 2 PASSWORD EXPIRE INTERVAL 30 DAY ACCOUNT LOCK", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.5.16" } } }
+  - { sql: "CREATE USER um_v IDENTIFIED BY 'x' REQUIRE SSL WITH MAX_QUERIES_PER_HOUR 10 MAX_USER_CONNECTIONS 2 PASSWORD EXPIRE INTERVAL 30 DAY ACCOUNT LOCK", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.5.9" } } }
   - { sql: "CREATE USER um_v IDENTIFIED BY 'x' REQUIRE SSL WITH MAX_QUERIES_PER_HOUR 10 MAX_USER_CONNECTIONS 2 PASSWORD EXPIRE INTERVAL 30 DAY ACCOUNT LOCK", expect: invalid, engines: { mysql: { until: "5.7" }, mariadb: { until: "10.4" } } }
   - { sql: "CREATE USER um_v REQUIRE ISSUER '/C=SE' AND SUBJECT '/CN=um' CIPHER 'EDH-RSA-DES-CBC3-SHA'", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} } }
   - { sql: "CREATE USER um_v IDENTIFIED WITH caching_sha2_password BY 'x'", expect: valid, engines: { mysql: { since: "8.0" } } }
@@ -123,7 +124,7 @@ examples:
   - { sql: "ALTER USER um_u PASSWORD EXPIRE", expect: valid, engines: { mysql: {}, mariadb: { since: "10.4" } } }
   - { sql: "ALTER USER um_u IDENTIFIED BY 'Um_pass_2'", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} } }
   - { sql: "ALTER USER um_u IDENTIFIED BY 'Um_pass_2'", expect: invalid, engines: { mysql: { until: "5.7" } } }
-  - { sql: "ALTER USER IF EXISTS um_nosuch ACCOUNT LOCK", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.4.25" } } }
+  - { sql: "ALTER USER IF EXISTS um_nosuch ACCOUNT LOCK", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.4.13" } } }
   - { sql: "ALTER USER um_nosuch ACCOUNT LOCK", expect: semantic-error, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.4" } }, notes: ["1396."] }
   - { sql: "ALTER USER um_u ACCOUNT UNLOCK", expect: invalid, engines: { mariadb: { until: "10.4" } } }
   - { sql: "ALTER USER um_u DEFAULT ROLE ALL", expect: valid, engines: { mysql: { since: "8.0" } } }
@@ -149,7 +150,7 @@ examples:
   - { sql: "GRANT SELECT ON TABLE um_t TO um_u", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "GRANT CREATE TEMPORARY TABLES, LOCK TABLES, SHOW VIEW, CREATE ROUTINE, ALTER ROUTINE, EVENT, TRIGGER ON dbspecs.* TO um_u", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "GRANT PROCESS, RELOAD, REPLICATION CLIENT, REPLICATION SLAVE, SHOW DATABASES, CREATE USER, FILE ON *.* TO um_u", expect: valid, engines: { mysql: {}, mariadb: {} } }
-  - { sql: "GRANT SELECT (a) ON dbspecs.* TO um_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Column privileges only on a table (1144 / 1221)."] }
+  - { sql: "GRANT SELECT (a) ON dbspecs.* TO um_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1144: column privileges only on a table."] }
   - { sql: "GRANT EXECUTE ON PROCEDURE dbspecs.um_nosuch TO um_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1305."] }
   - { sql: "GRANT SELECT ON dbspecs.um_nosuch TO um_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
   - { sql: "GRANT SELECT ON *.* TO um_nosuch", expect: valid, engines: { mysql: { until: "5.7" } }, notes: ["5.6 creates the account."] }
@@ -195,6 +196,19 @@ examples:
   - { sql: "SHOW PRIVILEGES", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "FLUSH PRIVILEGES", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "FLUSH LOCAL PRIVILEGES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE USER um_v@localhost", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["An unquoted host."] }
+  - { sql: "GRANT ALL, SELECT ON *.* TO um_u", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["ALL stands alone."] }
+  - { sql: "GRANT PROXY, SELECT ON *.* TO um_u", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "GRANT BACKUP_ADMIN ON dbspecs.* TO um_u", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["3619: dynamic privileges are global."] }
+  - { sql: "ALTER USER USER() ACCOUNT LOCK", expect: invalid, engines: { mysql: {} }, notes: ["USER() takes only a password change."] }
+  - { sql: "ALTER USER USER() IDENTIFIED WITH caching_sha2_password BY 'x'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ALTER USER um_u IDENTIFIED WITH caching_sha2_password AS 'x' REPLACE 'y'", expect: invalid, engines: { mysql: {} }, notes: ["REPLACE only after BY."] }
+  - { sql: "ALTER USER um_u IDENTIFIED BY 'Um_pass_2' REPLACE 'Um_pass_1'", expect: semantic-error, engines: { mysql: { since: "8.0.13" } }, notes: ["3893: REPLACE only for the own account."] }
+  - { sql: "CREATE USER um_v IDENTIFIED WITH caching_sha2_password INITIAL AUTHENTICATION IDENTIFIED BY 'x'", expect: semantic-error, engines: { mysql: { since: "8.0.27" } }, notes: ["4054: the plugin takes no initial authentication."] }
+  - { sql: "CREATE USER um_v IDENTIFIED WITH caching_sha2_password INITIAL AUTHENTICATION IDENTIFIED BY 'x'", expect: invalid, engines: { mysql: { until: "8.0.27" } } }
+  - { sql: "CREATE USER um_v IDENTIFIED BY 'x' AND IDENTIFIED WITH caching_sha2_password INITIAL AUTHENTICATION IDENTIFIED BY 'y'", expect: invalid, engines: { mysql: {} }, notes: ["INITIAL AUTHENTICATION only with one factor."] }
+  - { sql: "ALTER USER um_u IDENTIFIED WITH caching_sha2_password INITIAL AUTHENTICATION IDENTIFIED BY 'x'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "DROP ROLE um_u", expect: valid, engines: { mysql: { since: "8.0" } }, notes: ["DROP ROLE also drops an ordinary account."] }
 
   # --- MariaDB -------------------------------------------------------------------------------------------------
   - { sql: "CREATE OR REPLACE USER um_u IDENTIFIED BY 'Um_pass_2'", expect: valid, engines: { mariadb: {} } }
@@ -205,12 +219,12 @@ examples:
   - { sql: "CREATE USER um_v IDENTIFIED VIA mysql_native_password USING PASSWORD('x') OR unix_socket", expect: invalid, engines: { mariadb: { until: "10.4" } } }
   - { sql: "CREATE USER um_v REQUIRE SSL WITH MAX_STATEMENT_TIME 1.5 MAX_USER_CONNECTIONS 2", expect: valid, engines: { mariadb: {} } }
   - { sql: "CREATE USER um_v ACCOUNT LOCK PASSWORD EXPIRE NEVER", expect: valid, engines: { mariadb: { since: "10.4" } } }
-  - { sql: "CREATE USER um_v PASSWORD EXPIRE NEVER ACCOUNT LOCK", expect: valid, engines: { mariadb: { since: "10.5.16" } } }
-  - { sql: "CREATE USER um_v PASSWORD EXPIRE NEVER ACCOUNT LOCK", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.16" } }, notes: ["Observed 10.5.4: ACCOUNT must come first (also 10.4.6 - 10.4.8)."] }
+  - { sql: "CREATE USER um_v PASSWORD EXPIRE NEVER ACCOUNT LOCK", expect: valid, engines: { mariadb: { since: "10.5.9" } } }
+  - { sql: "CREATE USER um_v PASSWORD EXPIRE NEVER ACCOUNT LOCK", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.9" } }, notes: ["ACCOUNT must come first in 10.5.0 - 10.5.8 and until 10.4.17 (bisected)."] }
   - { sql: "CREATE USER um_v IDENTIFIED BY PASSWORD 'bad'", expect: semantic-error, engines: { mariadb: {}, mysql: { until: "8.0" } }, notes: ["1372: not a hash."] }
-  - { sql: "ALTER USER IF EXISTS um_nosuch IDENTIFIED BY 'x'", expect: valid, engines: { mariadb: { since: "10.4.25" }, mysql: { since: "5.7" } } }
-  - { sql: "ALTER USER IF EXISTS um_nosuch IDENTIFIED BY 'x'", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.35" } }, notes: ["10.3.7 - 10.3.18 take IF EXISTS before USER."] }
-  - { sql: "ALTER IF EXISTS USER um_nosuch IDENTIFIED BY 'x'", expect: valid, engines: { mariadb: { since: "10.3", until: "10.3.35" } } }
+  - { sql: "ALTER USER IF EXISTS um_nosuch IDENTIFIED BY 'x'", expect: valid, engines: { mariadb: { since: "10.4.13" }, mysql: { since: "5.7" } } }
+  - { sql: "ALTER USER IF EXISTS um_nosuch IDENTIFIED BY 'x'", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.23" } }, notes: ["Until 10.3.22 IF EXISTS goes before USER."] }
+  - { sql: "ALTER IF EXISTS USER um_nosuch IDENTIFIED BY 'x'", expect: valid, engines: { mariadb: { since: "10.3", until: "10.3.23" } } }
   - { sql: "ALTER USER um_nosuch IDENTIFIED BY 'x'", expect: semantic-error, engines: { mariadb: {}, mysql: { since: "5.7" } }, notes: ["1396."] }
   - { sql: "CREATE ROLE um_r2 WITH ADMIN CURRENT_USER", expect: valid, engines: { mariadb: {} } }
   - { sql: "CREATE ROLE um_r2 WITH ADMIN um_u", expect: valid, engines: { mariadb: {} } }
@@ -222,8 +236,8 @@ examples:
   - { sql: "GRANT BINLOG ADMIN, BINLOG MONITOR, CONNECTION ADMIN, READ_ONLY ADMIN, SET USER, REPLICATION REPLICA ADMIN ON *.* TO um_u", expect: valid, engines: { mariadb: { since: "10.5" } } }
   - { sql: "GRANT BINLOG ADMIN ON *.* TO um_u", expect: invalid, engines: { mariadb: { until: "10.5" } } }
   - { sql: "GRANT REPLICATION REPLICA ON *.* TO um_u", expect: valid, engines: { mariadb: { since: "10.5" } } }
-  - { sql: "GRANT REPLICA MONITOR ON *.* TO um_u", expect: valid, engines: { mariadb: { since: "10.5.16" } } }
-  - { sql: "GRANT REPLICA MONITOR ON *.* TO um_u", expect: invalid, engines: { mariadb: { until: "10.5.16" } } }
+  - { sql: "GRANT REPLICA MONITOR ON *.* TO um_u", expect: valid, engines: { mariadb: { since: "10.5.9" } } }
+  - { sql: "GRANT REPLICA MONITOR ON *.* TO um_u", expect: invalid, engines: { mariadb: { until: "10.5.9" } } }
   - { sql: "GRANT SHOW CREATE ROUTINE ON dbspecs.* TO um_u", expect: valid, engines: { mariadb: { since: "11.3" } } }
   - { sql: "GRANT SHOW CREATE ROUTINE ON dbspecs.* TO um_u", expect: invalid, engines: { mariadb: { until: "11.3" } } }
   - { sql: "GRANT EXECUTE ON PACKAGE BODY dbspecs.um_nosuch TO um_u", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["1305."] }
@@ -244,6 +258,16 @@ examples:
   - { sql: "SET SESSION AUTHORIZATION um_u", expect: invalid, engines: { mariadb: {} }, notes: ["The host part is required."] }
   - { sql: "SHOW GRANTS FOR um_r", expect: valid, engines: { mariadb: {} } }
   - { sql: "SHOW GRANTS FOR CURRENT_ROLE", expect: semantic-error, engines: { mariadb: {} }, notes: ["1141: no role is set."] }
+  - { sql: "GRANT SLAVE MONITOR ON *.* TO um_u", expect: valid, engines: { mariadb: { since: "10.5.9" } }, notes: ["SHOW GRANTS prints this spelling."] }
+  - { sql: "CREATE ROLE um_r2, um_r3", expect: valid, engines: { mariadb: {}, mysql: { since: "8.0" } } }
+  - { sql: "CREATE ROLE um_r2 WITH ADMIN um_nosuch", expect: valid, engines: { mariadb: {} }, notes: ["A warning: 1449 until 11.8, 1446 since 12.0."] }
+  - { sql: "SHOW CREATE USER", expect: valid, engines: { mariadb: {} }, notes: ["The current account."] }
+  - { sql: "SHOW CREATE USER", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SET PASSWORD FOR um_u := PASSWORD('Um_pass_3')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET ROLE = um_r", expect: invalid, engines: { mariadb: {} }, notes: ["1193: ROLE is no variable."] }
+  - { sql: "DENY SELECT ON *.* TO um_u WITH GRANT OPTION", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "DENY SELECT ON *.* TO um_nosuch", expect: semantic-error, engines: { mariadb: { since: "13.1" } }, notes: ["1133."] }
+  - { sql: "REVOKE DENY SELECT ON dbspecs.* FROM um_u", expect: semantic-error, engines: { mariadb: { since: "13.1" } }, notes: ["1141: no such DENY."] }
 
   # --- PostgreSQL ----------------------------------------------------------------------------------------------
   - { sql: "CREATE ROLE um_v", expect: valid, engines: { postgresql: {} } }
@@ -311,7 +335,7 @@ examples:
   - { sql: "ALTER DEFAULT PRIVILEGES FOR USER um_u REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC", expect: valid, engines: { postgresql: {} } }
   - { sql: "ALTER DEFAULT PRIVILEGES FOR ROLE um_u GRANT SELECT ON LARGE OBJECTS TO um_r", expect: valid, engines: { postgresql: { since: "18" } } }
   - { sql: "ALTER DEFAULT PRIVILEGES FOR ROLE um_u GRANT SELECT ON LARGE OBJECTS TO um_r", expect: invalid, engines: { postgresql: { until: "18" } } }
-  - { sql: "ALTER DEFAULT PRIVILEGES FOR ROLE um_u IN SCHEMA public GRANT USAGE ON SCHEMAS TO um_r", expect: semantic-error, engines: { postgresql: {} }, notes: ["IN SCHEMA is not allowed with SCHEMAS."] }
+  - { sql: "ALTER DEFAULT PRIVILEGES FOR ROLE um_u IN SCHEMA public GRANT USAGE ON SCHEMAS TO um_r", expect: semantic-error, engines: { postgresql: {} }, notes: ["0LP01: IN SCHEMA is not allowed with SCHEMAS."] }
   - { sql: "REASSIGN OWNED BY um_u TO CURRENT_USER", expect: valid, engines: { postgresql: {} } }
   - { sql: "DROP OWNED BY um_u, um_r CASCADE", expect: valid, engines: { postgresql: {} } }
   - { sql: "SET ROLE um_r", expect: valid, engines: { postgresql: {} } }
@@ -322,6 +346,21 @@ examples:
   - { sql: "SET SESSION AUTHORIZATION DEFAULT", expect: valid, engines: { postgresql: {} } }
   - { sql: "RESET SESSION AUTHORIZATION", expect: valid, engines: { postgresql: {} } }
   - { sql: "SHOW SESSION AUTHORIZATION", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE ROLE left", expect: valid, engines: { postgresql: {} }, notes: ["A type / function keyword is a role name."] }
+  - { sql: "CREATE ROLE CURRENT_USER", expect: semantic-error, engines: { postgresql: {} }, notes: ["42939."] }
+  - { sql: "ALTER ROLE um_u", expect: valid, engines: { postgresql: {} }, notes: ["Nothing to change."] }
+  - { sql: "ALTER ROLE um_r USER um_u", expect: valid, engines: { postgresql: {} }, notes: ["Makes um_u a member of um_r (undocumented)."] }
+  - { sql: "ALTER ROLE um_u ENCRYPTED PASSWORD NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROLE um_u CONNECTION LIMIT +1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROLE um_u SET TIME ZONE 'UTC'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROLE um_u SET um.custom.x = 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROLE um_u RESET TIME ZONE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROLE um_u RENAME TO CURRENT_USER", expect: semantic-error, engines: { postgresql: {} }, notes: ["42939."] }
+  - { sql: "DROP ROLE CURRENT_USER", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023: a special role name."] }
+  - { sql: "SET ROLE TO um_r", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET role = um_r", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW ROLE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET SESSION AUTHORIZATION um_nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
 
   # --- SQL Server ----------------------------------------------------------------------------------------------
   - { sql: "CREATE LOGIN um_l2 WITH PASSWORD = 'Str0ng!Passw0rd', CHECK_POLICY = OFF, DEFAULT_DATABASE = dbspecs", expect: valid, engines: { sqlserver: {} } }
@@ -339,7 +378,7 @@ examples:
   - { sql: "DROP LOGIN um_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15151."] }
   - { sql: "CREATE USER um_v WITHOUT LOGIN WITH DEFAULT_SCHEMA = dbo", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE USER um_v WITH PASSWORD = 'Str0ng!Passw0rd'", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33233: only in a contained database."] }
-  - { sql: "CREATE USER um_v FOR LOGIN um_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15007."] }
+  - { sql: "CREATE USER um_v FOR LOGIN um_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15007: no such login."] }
   - { sql: "CREATE USER um_v FROM LOGIN um_l", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15063: the login has a user in this database."] }
   - { sql: "ALTER USER um_u WITH NAME = um_v, DEFAULT_SCHEMA = dbo", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DROP USER um_u", expect: valid, engines: { sqlserver: {} } }
@@ -374,3 +413,21 @@ examples:
   - { sql: "REVOKE SELECT ON um_t TO um_u", expect: valid, engines: { sqlserver: {} } }
   - { sql: "SETUSER 'um_u'", expect: valid, engines: { sqlserver: {} } }
   - { sql: "SETUSER", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE LOGIN um_l2 WITH PASSWORD = N'Str0ng!Passw0rd'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SETUSER N'um_u'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE LOGIN um_l2 FROM EXTERNAL PROVIDER", expect: semantic-error, engines: { sqlserver: { since: "16" } }, notes: ["37525: Microsoft Entra is not configured."] }
+  - { sql: "CREATE LOGIN um_l2 FROM EXTERNAL PROVIDER", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE USER um_v FROM EXTERNAL PROVIDER", expect: semantic-error, engines: { sqlserver: { since: "16" } }, notes: ["37525."] }
+  - { sql: "CREATE USER um_v FROM EXTERNAL PROVIDER", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "DROP LOGIN IF EXISTS um_l", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP SERVER ROLE IF EXISTS um_sr", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE APPLICATION ROLE um_a WITH DEFAULT_SCHEMA = dbo", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33062: no password."] }
+  - { sql: "GRANT ALTER ON SERVER ROLE::um_sr TO um_l", expect: semantic-error, engines: { sqlserver: {} }, setup: { sqlserver: ["CREATE SERVER ROLE um_sr"] }, notes: ["4621 outside master."] }
+  - { sql: "GRANT CONTROL ON SYMMETRIC KEY::um_nosuch TO um_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15151."] }
+  - { sql: "GRANT ALTER ON XML SCHEMA COLLECTION::um_nosuch TO um_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15151."] }
+  - { sql: "GRANT REFERENCES ON MESSAGE TYPE::um_nosuch TO um_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15151."] }
+  - { sql: "GRANT EXECUTE ON EXTERNAL LANGUAGE::um_nosuch TO um_u", expect: semantic-error, engines: { sqlserver: { since: "15" } }, notes: ["15151."] }
+  - { sql: "GRANT EXECUTE ON EXTERNAL LANGUAGE::um_nosuch TO um_u", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "GRANT CONTROL ON EXTERNAL PROVIDER::um_x TO um_u", expect: invalid, engines: { sqlserver: {} }, notes: ["No such securable class."] }
+  - { sql: "GRANT SELECT ALL USER SECURABLES TO um_l", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4621: a server permission, granted in master."] }
+  - { sql: "GRANT CREATE TABLE ON SCHEMA::dbo TO um_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["102: the class has no such permission."] }

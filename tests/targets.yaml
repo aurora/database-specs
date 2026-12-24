@@ -23,6 +23,8 @@ targets:
   - { id: mysql-8.0.22,   engine: mysql,      image: docker.io/library/mysql:8.0.22, tier: extended, role: boundary }
   - { id: mysql-8.0.23,   engine: mysql,      image: docker.io/library/mysql:8.0.23, tier: extended, role: boundary }
   - { id: mysql-8.0.24,   engine: mysql,      image: docker.io/library/mysql:8.0.24, tier: extended, role: boundary }
+  - { id: mysql-8.0.25,   engine: mysql,      image: docker.io/library/mysql:8.0.25, tier: extended, role: boundary }
+  - { id: mysql-8.0.26,   engine: mysql,      image: docker.io/library/mysql:8.0.26, tier: extended, role: boundary }
   - { id: mysql-8.0.27,   engine: mysql,      image: docker.io/library/mysql:8.0.27, tier: extended, role: boundary }
   - { id: mysql-8.0.28,   engine: mysql,      image: docker.io/library/mysql:8.0.28, tier: extended, role: boundary }
   - { id: mysql-8.0.29,   engine: mysql,      image: docker.io/library/mysql:8.0.29, tier: extended, role: boundary }
@@ -56,14 +58,28 @@ targets:
   - { id: mariadb-10.3.14, engine: mariadb,    image: docker.io/library/mariadb:10.3.14, tier: extended, role: boundary }
   - { id: mariadb-10.3.17, engine: mariadb,    image: docker.io/library/mariadb:10.3.17, tier: extended, role: boundary }
   - { id: mariadb-10.3.18, engine: mariadb,    image: docker.io/library/mariadb:10.3.18, tier: extended, role: boundary }
+  - { id: mariadb-10.3.22, engine: mariadb,    image: docker.io/library/mariadb:10.3.22, tier: extended, role: boundary }
+  - { id: mariadb-10.3.23, engine: mariadb,    image: docker.io/library/mariadb:10.3.23, tier: extended, role: boundary }
+  - { id: mariadb-10.3.25, engine: mariadb,    image: docker.io/library/mariadb:10.3.25, tier: extended, role: boundary }
+  - { id: mariadb-10.3.26, engine: mariadb,    image: docker.io/library/mariadb:10.3.26, tier: extended, role: boundary }
   - { id: mariadb-10.3.35, engine: mariadb,    image: docker.io/library/mariadb:10.3.35, tier: extended, role: boundary }
   - { id: mariadb-10.4,   engine: mariadb,    image: docker.io/library/mariadb:10.4, tier: extended }
   - { id: mariadb-10.4.6,  engine: mariadb,    image: docker.io/library/mariadb:10.4.6, tier: extended }
   - { id: mariadb-10.4.7,  engine: mariadb,    image: docker.io/library/mariadb:10.4.7, tier: extended, role: boundary }
   - { id: mariadb-10.4.8,  engine: mariadb,    image: docker.io/library/mariadb:10.4.8, tier: extended, role: boundary }
+  - { id: mariadb-10.4.12, engine: mariadb,    image: docker.io/library/mariadb:10.4.12, tier: extended, role: boundary }
+  - { id: mariadb-10.4.13, engine: mariadb,    image: docker.io/library/mariadb:10.4.13, tier: extended, role: boundary }
+  - { id: mariadb-10.4.15, engine: mariadb,    image: docker.io/library/mariadb:10.4.15, tier: extended, role: boundary }
+  - { id: mariadb-10.4.16, engine: mariadb,    image: docker.io/library/mariadb:10.4.16, tier: extended, role: boundary }
+  - { id: mariadb-10.4.17, engine: mariadb,    image: docker.io/library/mariadb:10.4.17, tier: extended, role: boundary }
+  - { id: mariadb-10.4.18, engine: mariadb,    image: docker.io/library/mariadb:10.4.18, tier: extended, role: boundary }
   - { id: mariadb-10.4.25, engine: mariadb,    image: docker.io/library/mariadb:10.4.25, tier: extended, role: boundary }
   - { id: mariadb-10.5,   engine: mariadb,    image: docker.io/library/mariadb:10.5, tier: extended }
   - { id: mariadb-10.5.4,  engine: mariadb,    image: docker.io/library/mariadb:10.5.4, tier: extended }
+  - { id: mariadb-10.5.6, engine: mariadb,    image: docker.io/library/mariadb:10.5.6, tier: extended, role: boundary }
+  - { id: mariadb-10.5.7, engine: mariadb,    image: docker.io/library/mariadb:10.5.7, tier: extended, role: boundary }
+  - { id: mariadb-10.5.8, engine: mariadb,    image: docker.io/library/mariadb:10.5.8, tier: extended, role: boundary }
+  - { id: mariadb-10.5.9, engine: mariadb,    image: docker.io/library/mariadb:10.5.9, tier: extended, role: boundary }
   - { id: mariadb-10.5.16, engine: mariadb,    image: docker.io/library/mariadb:10.5.16, tier: extended, role: boundary }
   - { id: mariadb-10.6,   engine: mariadb,    image: docker.io/library/mariadb:10.6 }
   - { id: mariadb-10.6.3,  engine: mariadb,    image: docker.io/library/mariadb:10.6.3, tier: extended }

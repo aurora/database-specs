@@ -14,13 +14,13 @@ statement ::= create_user | alter_user | drop_user | rename_user | create_role |
 create_user ::= 'CREATE' ( 'OR' 'REPLACE' )? 'USER' ( 'IF' 'NOT' 'EXISTS' )? account ( ',' account )* account_options
 
 /* an unknown account is 1396 (IF EXISTS: a note). IF EXISTS goes after USER, except in 10.3.7 - 10.3.18 and 10.4.6 -
-   10.4.8, whose grammar has it before USER (ALTER IF EXISTS USER; observed); 10.3.35 and 10.4.25 have it after USER
-   again (the releases between have no target) */
+   10.4.8 (and up to 10.3.22 / 10.4.12), whose grammar has it before USER (ALTER IF EXISTS USER); since 10.3.23 and
+   10.4.13 it is after USER again (bisected) */
 alter_user ::= 'ALTER' ( /* @until 10.3 */ ( 'USER' ( 'IF' 'EXISTS' )? )
-                       | /* @since 10.3 @until 10.3.35 */ ( ( 'IF' 'EXISTS' )? 'USER' )
-                       | /* @since 10.3.35 @until 10.4 */ ( 'USER' ( 'IF' 'EXISTS' )? )
-                       | /* @since 10.4 @until 10.4.25 */ ( ( 'IF' 'EXISTS' )? 'USER' )
-                       | /* @since 10.4.25 */ ( 'USER' ( 'IF' 'EXISTS' )? ) )
+                       | /* @since 10.3 @until 10.3.23 */ ( ( 'IF' 'EXISTS' )? 'USER' )
+                       | /* @since 10.3.23 @until 10.4 */ ( 'USER' ( 'IF' 'EXISTS' )? )
+                       | /* @since 10.4 @until 10.4.13 */ ( ( 'IF' 'EXISTS' )? 'USER' )
+                       | /* @since 10.4.13 */ ( 'USER' ( 'IF' 'EXISTS' )? ) )
                account ( ',' account )* account_options
 
 /* IDENTIFIED BY PASSWORD takes a hash ('*' and 40 hex digits: 1372 otherwise). VIA / WITH names an authentication
@@ -33,12 +33,12 @@ auth_plugin ::= plugin ( ( 'USING' | 'AS' ) ( text_string | /* @since 10.4 */ ( 
 plugin ::= identifier | string_literal
 
 /* REQUIRE, then WITH resource limits, then since 10.4 ACCOUNT LOCK / UNLOCK and PASSWORD EXPIRE (each at most once).
-   PASSWORD EXPIRE before ACCOUNT is a syntax error in 10.4.6 - 10.4.8 and 10.5.4 (observed) and fine in 10.4.25 and
-   since 10.5.16 (the releases between have no target) */
+   PASSWORD EXPIRE before ACCOUNT is a syntax error until 10.4.17 and in 10.5.0 - 10.5.8, fine since 10.4.18 and 10.5.9
+   (bisected) */
 account_options ::= require? ( 'WITH' resource_option+ )?
                     /* @since 10.4 */ ( account_lock password_expire?
-                                      | password_expire ( /* @since 10.4.25 @until 10.5 */ account_lock
-                                                        | /* @since 10.5.16 */ account_lock )? )?
+                                      | password_expire ( /* @since 10.4.18 @until 10.5 */ account_lock
+                                                        | /* @since 10.5.9 */ account_lock )? )?
 
 require ::= 'REQUIRE' ( 'NONE' | 'SSL' | 'X509' | require_item ( 'AND'? require_item )* )
 
@@ -59,7 +59,7 @@ rename_user ::= 'RENAME' 'USER' user 'TO' user ( ',' user 'TO' user )*
 /* --- roles --------------------------------------------------------------------------------------------------- */
 
 /* WITH ADMIN names who may grant the role (default: the current account). A role has no host part (1064) */
-create_role ::= 'CREATE' ( 'OR' 'REPLACE' )? 'ROLE' ( 'IF' 'NOT' 'EXISTS' )? role
+create_role ::= 'CREATE' ( 'OR' 'REPLACE' )? 'ROLE' ( 'IF' 'NOT' 'EXISTS' )? role ( ',' role )*
                 ( 'WITH' 'ADMIN' ( user | 'CURRENT_ROLE' ( '(' ')' )? ) )?
 
 /* an unknown role is 1396 (IF EXISTS: a note) */
@@ -69,33 +69,35 @@ drop_role ::= 'DROP' 'ROLE' ( 'IF' 'EXISTS' )? role ( ',' role )*
 
 /* GRANT also sets a password (IDENTIFIED ...) of an existing account; a missing account is 1133. WITH takes GRANT
    OPTION and resource limits */
-grant ::= 'GRANT' privilege_list 'ON' object_type? level 'TO' grantee ( ',' grantee )* require?
-          ( 'WITH' ( 'GRANT' 'OPTION' | resource_option )+ )?
+grant ::= 'GRANT' privileges 'ON' object_type? level 'TO' grantee ( ',' grantee )* grant_tail
         | 'GRANT' 'PROXY' 'ON' user 'TO' grantee ( ',' grantee )* ( 'WITH' 'GRANT' 'OPTION' )?
         | 'GRANT' role 'TO' grantee ( ',' grantee )* ( 'WITH' 'ADMIN' 'OPTION' )?
+
+grant_tail ::= require? ( 'WITH' ( 'GRANT' 'OPTION' | resource_option )+ )?
 
 grantee ::= account | role
 
 /* an unknown role is 1959; a grant that does not exist 1141 */
-revoke ::= 'REVOKE' ( privilege_list 'ON' object_type? level 'FROM' grantee_name ( ',' grantee_name )*
+revoke ::= 'REVOKE' ( privileges 'ON' object_type? level 'FROM' grantee_name ( ',' grantee_name )*
                     | 'ALL' 'PRIVILEGES'? ',' 'GRANT' 'OPTION' 'FROM' grantee_name ( ',' grantee_name )*
                     | 'PROXY' 'ON' user 'FROM' user ( ',' user )*
                     | ( 'ADMIN' 'OPTION' 'FOR' )? role 'FROM' grantee_name ( ',' grantee_name )*
-                    | /* @since 13.1 */ ( 'DENY' privilege_list 'ON' object_type? level 'FROM' grantee_name ( ',' grantee_name )* ) )
+                    | /* @since 13.1 */ ( 'DENY' privileges 'ON' object_type? level 'FROM' grantee_name ( ',' grantee_name )* ) )
 
-/* DENY (13.1+) takes a privilege away from an account or role even when another grant gives it */
-deny ::= /* @since 13.1 */ ( 'DENY' privilege_list 'ON' object_type? level 'TO' grantee_name ( ',' grantee_name )* )
+/* DENY (13.1+) takes a privilege away from an account or role even when another grant gives it; it takes the tail of
+   GRANT (IDENTIFIED BY, REQUIRE, WITH ...). A missing account is 1133, REVOKE DENY without a DENY 1141 */
+deny ::= /* @since 13.1 */ ( 'DENY' privileges 'ON' object_type? level 'TO' grantee ( ',' grantee )* grant_tail )
 
 grantee_name ::= user | role
 
-privilege_list ::= privilege ( ',' privilege )*
+/* ALL [PRIVILEGES] stands alone (ALL in a list: 1064) */
+privileges ::= 'ALL' 'PRIVILEGES'? | privilege ( ',' privilege )*
 
 /* no dynamic privileges: an unknown word is a syntax error. Column lists for SELECT / INSERT / UPDATE / REFERENCES
    on a table only (1144 on db.* or *.*). The ... ADMIN privileges, SET USER and REPLICATION REPLICA / MASTER ADMIN
-   since 10.5, REPLICA MONITOR since 10.5.16 (observed; 10.5.4 rejects it, the releases between have no target),
+   since 10.5, REPLICA MONITOR / SLAVE MONITOR since 10.5.9 (bisected),
    SHOW CREATE ROUTINE since 11.3 */
-privilege ::= 'ALL' 'PRIVILEGES'?
-            | ( 'SELECT' | 'INSERT' | 'UPDATE' | 'REFERENCES' ) ( '(' identifier ( ',' identifier )* ')' )?
+privilege ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'REFERENCES' ) ( '(' identifier ( ',' identifier )* ')' )?
             | 'ALTER' 'ROUTINE'? | 'DELETE' /* @since 10.3 */ 'HISTORY'? | 'EVENT' | 'EXECUTE' | 'FILE'
             | 'GRANT' 'OPTION' | 'INDEX' | 'LOCK' 'TABLES' | 'PROCESS' | 'RELOAD' | 'SUPER' | 'TRIGGER' | 'USAGE'
             | 'CREATE' ( 'ROUTINE' | 'TABLESPACE' | 'TEMPORARY' 'TABLES' | 'USER' | 'VIEW' )? | 'DROP' | 'SHUTDOWN'
@@ -105,7 +107,7 @@ privilege ::= 'ALL' 'PRIVILEGES'?
             /* REPLICATION SLAVE is also REPLICATION REPLICA since 10.5 */
             | /* @since 10.5 */ ( ( 'BINLOG' | 'CONNECTION' | 'FEDERATED' | 'READ_ONLY' ) 'ADMIN' )
             | /* @since 10.5 */ ( 'BINLOG' ( 'MONITOR' | 'REPLAY' ) ) | /* @since 10.5 */ ( 'READ' 'ONLY' 'ADMIN' )
-            | /* @since 10.5 */ ( 'SET' 'USER' ) | /* @since 10.5.16 */ ( 'REPLICA' 'MONITOR' )
+            | /* @since 10.5 */ ( 'SET' 'USER' ) | /* @since 10.5.9 */ ( ( 'REPLICA' | 'SLAVE' ) 'MONITOR' )
 
 /* PACKAGE / PACKAGE BODY since 10.5 */
 object_type ::= 'TABLE' | 'FUNCTION' | 'PROCEDURE' | /* @since 10.5 */ ( 'PACKAGE' 'BODY'? )
@@ -121,7 +123,7 @@ set_role ::= 'SET' 'ROLE' ( 'NONE' | role )
 set_default_role ::= 'SET' 'DEFAULT' 'ROLE' ( 'NONE' | role ) ( 'FOR' user )?
 
 /* the plain string is a hash (1372 otherwise); PASSWORD('x') and OLD_PASSWORD('x') hash the password */
-set_password ::= 'SET' 'PASSWORD' ( 'FOR' user )? '=' ( text_string | ( 'PASSWORD' | 'OLD_PASSWORD' ) '(' text_string ')' )
+set_password ::= 'SET' 'PASSWORD' ( 'FOR' user )? ( '=' | ':=' ) ( text_string | ( 'PASSWORD' | 'OLD_PASSWORD' ) '(' text_string ')' )
 
 /* since 12.0; the account needs its host part */
 set_session_authorization ::= /* @since 12.0 */ ( 'SET' 'SESSION' 'AUTHORIZATION' ( identifier | string_literal ) '@' ( identifier | string_literal ) )
@@ -129,7 +131,8 @@ set_session_authorization ::= /* @since 12.0 */ ( 'SET' 'SESSION' 'AUTHORIZATION
 /* SHOW GRANTS FOR an account or role without grants is 1141 */
 show_grants ::= 'SHOW' 'GRANTS' ( 'FOR' ( user | 'CURRENT_ROLE' ( '(' ')' )? | role ) )?
 
-show_create_user ::= 'SHOW' 'CREATE' 'USER' user
+/* without an account: the current one */
+show_create_user ::= 'SHOW' 'CREATE' 'USER' user?
 
 show_privileges ::= 'SHOW' 'PRIVILEGES'
 
@@ -137,8 +140,7 @@ flush_privileges ::= 'FLUSH' ( 'NO_WRITE_TO_BINLOG' | 'LOCAL' )? 'PRIVILEGES'
 
 /* --- names --------------------------------------------------------------------------------------------------- */
 
-/* 'name'@'host' or name@'host' (an unquoted host right after @ reads as a user variable in the lexer, so the grammar
-   needs it quoted); CURRENT_USER [()] is the current account */
+/* 'name'@'host', name@host or name alone (host %); CURRENT_USER [()] is the current account */
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
 
 role ::= identifier | string_literal

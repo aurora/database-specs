@@ -106,12 +106,20 @@ rules:
     transaction: transactional
   - id: execute-as
     class: session.execute-as
-    match: [[[EXEC, EXECUTE], AS], [REVERT], [SETUSER]]
+    match: [[[EXEC, EXECUTE], AS], [REVERT]]
     rows: "no"
     writes: "no"
     transaction: non-transactional
     changes: [settings]
     notes: ["Switches the security context of the session (REVERT switches back). Grammar: syntax ddl.create-routine (T-SQL statements)."]
+  - id: setuser
+    class: admin.user-management
+    match: [[SETUSER]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["Impersonates a database user (deprecated; SETUSER alone switches back); not undone by ROLLBACK (observed 2017, 2025)."]
   - id: execute
     class: dml.call
     match: [[[EXEC, EXECUTE]]]

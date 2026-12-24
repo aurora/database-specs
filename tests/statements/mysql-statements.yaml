@@ -61,6 +61,13 @@ cases:
   - { sql: "SET PASSWORD FOR 'ecs_u'@'%' = 'x'", class: admin.user-management, rule: set-password, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "5.7" } } }
   - { sql: "SET DEFAULT ROLE NONE TO 'ecs_u'@'%'", class: admin.user-management, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "8.0" } } }
   - { sql: "SET ROLE NONE", class: admin.user-management, rule: set-role, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE USER 'ecs_v'@'%' IDENTIFIED BY RANDOM PASSWORD", class: admin.user-management, rule: account-random-password, engines: { mysql: { since: "8.0.18" } }, cleanup: ["DROP USER IF EXISTS 'ecs_v'@'%'"], effect: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_v'" }
+  - { sql: "SET PASSWORD FOR 'ecs_u'@'%' TO RANDOM", class: admin.user-management, rule: set-password-random, engines: { mysql: { since: "8.0.18" } }, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%'"] }
+  - { sql: "ALTER USER 'ecs_u'@'%' ACCOUNT LOCK", class: admin.user-management, rule: account, engines: { mysql: { since: "5.7" } }, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%'"], effect: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_u' AND account_locked = 'Y'" }
+  - { sql: "RENAME USER 'ecs_u'@'%' TO 'ecs_v'@'%'", class: admin.user-management, rule: account, engines: { mysql: { since: "5.7" } }, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%', 'ecs_v'@'%'"], effect: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_v'" }
+  - { sql: "DROP USER 'ecs_u'@'%'", class: admin.user-management, rule: account, engines: { mysql: { since: "5.7" } }, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%'"], effect_gone: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_u'" }
+  - { sql: "CREATE ROLE ecs_r", class: admin.user-management, rule: account, engines: { mysql: { since: "8.0" } }, cleanup: ["DROP ROLE IF EXISTS ecs_r"], effect: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_r'" }
+  - { sql: "REVOKE SELECT ON dbspecs.ecs_d FROM 'ecs_u'@'%'", class: admin.user-management, rule: grant, engines: { mysql: { since: "5.7" } }, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'", "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%'"], effect_gone: "SELECT COUNT(*) FROM mysql.tables_priv WHERE user = 'ecs_u'" }
   - { sql: "PREPARE ecs_st FROM 'SELECT 1'", class: session.prepare, rule: prepare }
   - { sql: "DEALLOCATE PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
   - { sql: "DROP PREPARE ecs_st", class: session.prepare, rule: prepare, setup: ["PREPARE ecs_st FROM 'SELECT 1'"] }
@@ -116,6 +123,7 @@ cases:
   - { sql: "RENAME TABLE ecs_t TO ecs_t2", class: ddl.rename-table, rule: rename-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t2] }
   - { sql: "TRUNCATE TABLE ecs_d", class: ddl.truncate, rule: truncate, cleanup: ["INSERT IGNORE INTO ecs_d VALUES (1, 1), (2, 2)"] }
   - { sql: "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_u'@'%'", class: admin.user-management, rule: grant, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"], engines: { mysql: { since: "5.7" } } }
+  - { sql: "GRANT SELECT ON dbspecs.ecs_d TO 'ecs_w'@'%'", class: admin.user-management, rule: grant, setup: ["CREATE USER 'ecs_w'@'%'"], cleanup: ["DROP USER 'ecs_w'@'%'"], engines: { mysql: { until: "5.7" } }, notes: ["5.6 has no IF NOT EXISTS for the setup."] }
   # administration
   - { sql: "ANALYZE TABLE ecs_d", class: admin.maintenance, rule: maintenance }
   - { sql: "ANALYZE TABLE ecs_d UPDATE HISTOGRAM ON v", class: admin.maintenance, rule: analyze-histogram, engines: { mysql: { since: "8.0" } }, cleanup: [ANALYZE TABLE ecs_d DROP HISTOGRAM ON v], effect: "SELECT COUNT(*) FROM information_schema.column_statistics WHERE table_name = 'ecs_d'" }

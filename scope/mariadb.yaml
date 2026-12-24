@@ -450,6 +450,10 @@ rules:
             "help:Transactions: SERIALIZABLE"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
+  - match: ["sql:option_value_no_option_type: ROLE <equal> *"]
+    status: covered
+    specs: ["syntax:session.set-variable"]
+    reason: "SET role = x is the system-variable path (1193: no such variable), not SET ROLE."
   - match: ["sql:option_value_no_option_type: ROLE *", "sql:option_value_no_option_type: DEFAULT ROLE *"]
     status: covered
     specs: ["syntax:admin.user-management"]
@@ -723,6 +727,9 @@ rules:
     status: covered
     specs: ["syntax:admin.user-management"]
 
+  - match: ["sql:show_param: GRANTS*", "sql:show_param: CREATE USER*", "sql:show_param: PRIVILEGES"]
+    status: covered
+    specs: ["syntax:admin.user-management"]
   # --- planned: SHOW ----------------------------------------------------------------------------------------
   - match: ["help:Administration: SHOW BINARY LOG*", "help:Administration: SHOW BINLOG EVENTS",
             "help:Administration: SHOW RELAYLOG EVENTS"]

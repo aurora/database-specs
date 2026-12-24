@@ -165,9 +165,18 @@ rules:
     transaction: depends
     changes: [settings]
     notes: ["SET autocommit = 1 commits the open transaction; = 0 does not."]
+  - id: set-session-authorization
+    class: admin.user-management
+    match: [[SET, SESSION, AUTHORIZATION]]
+    since: "12.0"
+    rows: "no"
+    writes: "no"
+    transaction: not-allowed
+    changes: [current-schema, settings]
+    notes: ["Refused inside a transaction (1568). Starts the session anew as the other account: no default database, user variables and session settings (sql_mode) reset, temporary tables unusable; switching back needs the right to do so (1873). Observed 12.0.2, 13.1.2."]
   - id: set-role
     class: admin.user-management
-    match: [[SET, ROLE], [SET, SESSION, AUTHORIZATION]]
+    match: [[SET, ROLE]]
     rows: "no"
     writes: "no"
     transaction: non-transactional
@@ -179,7 +188,7 @@ rules:
     writes: "no"
     transaction: non-transactional
     changes: [settings]
-    notes: ["Also SET NAMES, SET CHARACTER SET, SET ROLE, SET RESOURCE GROUP and user variables."]
+    notes: ["Also SET NAMES, SET CHARACTER SET, SET RESOURCE GROUP and user variables."]
   - id: prepare
     class: session.prepare
     match: [[PREPARE], [DEALLOCATE], [DROP, PREPARE]]
@@ -339,7 +348,8 @@ rules:
     notes: ["The gap only follows DEFINER = ..., so CREATE USER / ROLE / SEQUENCE named function or package keep their class. The commit happens also when the statement fails (observed)."]
   - id: account
     class: admin.user-management
-    match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [CREATE, OR, REPLACE, [USER, ROLE]], [RENAME, USER]]
+    match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [CREATE, OR, REPLACE, [USER, ROLE]], [RENAME, USER], [ALTER, IF, EXISTS, USER]]
+    notes: ["ALTER IF EXISTS USER is the spelling until 10.3.22 and 10.4.12 (syntax admin.user-management)."]
     rows: "no"
     writes: schema
     transaction: implicit-commit

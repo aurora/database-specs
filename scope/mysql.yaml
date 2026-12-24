@@ -384,6 +384,9 @@ rules:
     status: covered
     specs: ["syntax:admin.user-management"]
 
+  - match: ["sql:show_param: GRANTS*", "sql:show_param: CREATE USER*", "sql:show_param: PRIVILEGES"]
+    status: covered
+    specs: ["syntax:admin.user-management"]
   # --- planned: SHOW ----------------------------------------------------------------------------------------
   - match: ["sql:show_binary_log*", "sql:show_binlog_events_stmt: *", "sql:show_master_status_stmt: *", "sql:show_relaylog_events_stmt: *",
             "sql:show_replica*", "help:Administration: SHOW BINARY LOG*", "help:Administration: SHOW BINLOG EVENTS",

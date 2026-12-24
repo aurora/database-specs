@@ -286,8 +286,8 @@ rules:
     status: covered
     specs: ["syntax:admin.user-management"]
   - match: ["docs:statements: *SECURITY POLICY"]
-    status: planned
-    roadmap: admin.row-security
+    status: covered
+    specs: ["syntax:admin.row-security"]
   - match: ["docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT"]
     status: out-of-scope
     reason: "Graph-table MATCH and machine-learning PREDICT: special-purpose extensions outside the general query syntax."

@@ -4,7 +4,7 @@ title: Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT /
 description: >
   The statements that manage who may connect and what they may do: accounts / logins and users, roles and their
   members, privileges granted on objects (GRANT, REVOKE and SQL Server's DENY), the role of the current session and
-  passwords. Row-level security policies are a separate topic (roadmap admin.row-security).
+  passwords. Row-level security policies are syntax admin.row-security.
 
 grammars:
   mysql:

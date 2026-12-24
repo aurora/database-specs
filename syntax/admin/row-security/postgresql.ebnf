@@ -1,0 +1,42 @@
+/* PostgreSQL - row-level security policies (11 - 18): CREATE / ALTER / DROP POLICY. A policy belongs to one table
+   and filters its rows per role and command; it takes effect once the table has row-level security switched on
+   (ALTER TABLE ... ENABLE / FORCE ROW LEVEL SECURITY: syntax ddl.alter-table). Version annotations apply to the next
+   item. Built-ins: identifier, unreserved_identifier, tokens. */
+
+statement ::= create_policy | alter_policy | drop_policy
+
+/* the clauses in this order, each at most once. An existing name on the table is 42710, a missing table 42P01, a
+   view or other relation 42809, an unknown role 42704. USING filters the rows a command sees, WITH CHECK the rows it
+   writes: INSERT takes only WITH CHECK, SELECT and DELETE only USING (42601 otherwise). An expression must be boolean
+   (42804) and may not aggregate (42803) */
+create_policy ::= 'CREATE' 'POLICY' identifier 'ON' qualified_name ( 'AS' permissive )? ( 'FOR' command )?
+                  ( 'TO' role_list )? using? with_check?
+
+/* PERMISSIVE (the default: policies of the same command are ORed) or RESTRICTIVE (ANDed with them); the word is
+   checked after the grammar ('unrecognized row security option', 42601), so a quoted "permissive" works too */
+permissive ::= identifier
+
+/* ALL is the default; there is no TRUNCATE */
+command ::= 'ALL' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE'
+
+using ::= 'USING' '(' tokens ')'
+
+with_check ::= 'WITH' 'CHECK' '(' tokens ')'
+
+/* changes the roles and expressions (not the command or AS: 42601), or renames. IF EXISTS is accepted before RENAME
+   only and does not skip a missing policy (still 42704, observed 11 - 18). Without clauses it does nothing */
+alter_policy ::= 'ALTER' 'POLICY' identifier 'ON' qualified_name ( 'TO' role_list )? using? with_check?
+               | 'ALTER' 'POLICY' ( 'IF' 'EXISTS' )? identifier 'ON' qualified_name 'RENAME' 'TO' identifier
+
+/* one policy per statement; IF EXISTS skips a missing policy and a missing table (a notice). CASCADE / RESTRICT do
+   nothing (no object depends on a policy) */
+drop_policy ::= 'DROP' 'POLICY' ( 'IF' 'EXISTS' )? identifier 'ON' qualified_name ( 'CASCADE' | 'RESTRICT' )?
+
+/* --- names --------------------------------------------------------------------------------------------------- */
+
+role_list ::= role_spec ( ',' role_spec )*
+
+/* PUBLIC (every role) is a name here; CURRENT_ROLE since 14. none and the other reserved role names are 42939 */
+role_spec ::= unreserved_identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+
+qualified_name ::= identifier ( '.' identifier ( '.' identifier )? )?

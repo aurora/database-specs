@@ -52,8 +52,8 @@ rules:
   - match: ["sql:drop_type_name_on_any_name: POLICY", "sql:object_type_name_on_any_name: POLICY", "sql:alter_table_cmd: *ROW LEVEL SECURITY",
             "sql:CreatePolicyStmt: *", "sql:AlterPolicyStmt: *", "sql:RowSecurity*", "sql:row_security_cmd: *", "sql:RenameStmt: ALTER POLICY *",
             "docs:SQL Commands: *POLICY"]
-    status: planned
-    roadmap: admin.row-security
+    status: covered
+    specs: ["syntax:admin.row-security", "syntax:ddl.alter-table"]
   - match: ["sql:RenameStmt: ALTER USER *"]
     status: covered
     specs: ["syntax:admin.user-management"]

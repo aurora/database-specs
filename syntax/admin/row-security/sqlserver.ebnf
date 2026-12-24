@@ -1,0 +1,43 @@
+/* SQL Server - row-level security (2017 - 2025): CREATE / ALTER / DROP SECURITY POLICY. A policy is a schema object
+   that binds predicates to tables: a FILTER predicate hides rows from reads, UPDATE and DELETE, a BLOCK predicate
+   refuses writes. A predicate is an inline table-valued function called with columns of the table (a row is visible
+   or allowed when the function returns a row). Built-ins: identifier, tokens. */
+
+statement ::= create_security_policy | alter_security_policy | drop_security_policy
+
+/* without predicates the policy is empty; the options go before NOT FOR REPLICATION (319 otherwise). An existing name
+   is 2714, a missing table 33268, a function that is no inline table-valued function 33270, a second FILTER predicate
+   (or BLOCK predicate of the same operation) for one table 33262, an option given twice 1039, a table already in
+   another enabled policy 33264. SCHEMABINDING = ON (the default) needs a schema-bound function (4513) and two-part
+   names (4512) */
+create_security_policy ::= 'CREATE' 'SECURITY' 'POLICY' qualified_name ( add_predicate ( ',' add_predicate )* )?
+                           ( 'WITH' '(' policy_option ( ',' policy_option )* ')' )? ( 'NOT' 'FOR' 'REPLICATION' )?
+
+policy_option ::= ( 'STATE' | 'SCHEMABINDING' ) '=' ( 'ON' | 'OFF' )
+
+add_predicate ::= 'ADD' predicate
+
+/* a BLOCK predicate without an operation blocks all four; a FILTER predicate takes none (102) */
+predicate ::= 'FILTER' 'PREDICATE' function_call 'ON' qualified_name
+            | 'BLOCK' 'PREDICATE' function_call 'ON' qualified_name block_operation?
+
+block_operation ::= 'AFTER' ( 'INSERT' | 'UPDATE' ) | 'BEFORE' ( 'UPDATE' | 'DELETE' )
+
+/* columns of the table, constants or expressions as arguments */
+function_call ::= qualified_name '(' tokens? ')'
+
+/* either changes predicates or switches the policy on / off: WITH (STATE = ...) stands alone, SCHEMABINDING and NOT
+   FOR REPLICATION cannot be changed (102 / 319 observed, 2017 - 2025). A missing policy is 33268, dropping a predicate
+   the policy lacks 33261 */
+alter_security_policy ::= 'ALTER' 'SECURITY' 'POLICY' qualified_name
+                          ( change_predicate ( ',' change_predicate )* | 'WITH' '(' 'STATE' '=' ( 'ON' | 'OFF' ) ')' )
+
+change_predicate ::= ( 'ADD' | 'ALTER' ) predicate
+                   | 'DROP' ( 'FILTER' 'PREDICATE' 'ON' qualified_name | 'BLOCK' 'PREDICATE' 'ON' qualified_name block_operation? )
+
+/* a list of policies; a missing one is 3701 (IF EXISTS skips it). A function a policy uses cannot be dropped (3729) */
+drop_security_policy ::= 'DROP' 'SECURITY' 'POLICY' ( 'IF' 'EXISTS' )? qualified_name ( ',' qualified_name )*
+
+/* --- names --------------------------------------------------------------------------------------------------- */
+
+qualified_name ::= identifier ( '.' identifier ( '.' identifier )? )?

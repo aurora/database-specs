@@ -307,6 +307,12 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: security-policy
+    class: admin.row-security
+    match: [[[CREATE, ALTER, DROP], SECURITY, POLICY]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
   - id: trigger
     class: ddl.create-trigger
     match: [[[CREATE, ALTER], TRIGGER], [CREATE, OR, ALTER, TRIGGER]]

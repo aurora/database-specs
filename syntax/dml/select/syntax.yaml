@@ -41,8 +41,8 @@ grammars:
     notes:
       - "The select list may be empty (SELECT FROM t returns rows without columns); * may stand anywhere in it. DISTINCT ON (exprs) keeps the first row per group (by ORDER BY)."
       - "Paging: LIMIT n | ALL and OFFSET n in either order, or the standard OFFSET n ROWS FETCH FIRST n ROWS ONLY | WITH TIES (WITH TIES since 13); the values may be expressions."
-      - "Locking: FOR UPDATE / NO KEY UPDATE / SHARE / KEY SHARE [OF table] [NOWAIT | SKIP LOCKED], several clauses allowed. FULL JOIN, LATERAL, functions in FROM (WITH ORDINALITY), ONLY (no child tables), TABLESAMPLE. SELECT INTO creates a table."
-      - "Paging and locking clauses may come in either order (FOR UPDATE LIMIT 1, FETCH ... OFFSET ...); FOR READ ONLY locks nothing. After AS any word works as an alias, keywords included; without AS keywords are refused until 13 and mostly accepted since 14 (not described by the grammar)."
+      - "Locking: FOR UPDATE / NO KEY UPDATE / SHARE / KEY SHARE [OF table] [NOWAIT | SKIP LOCKED], several clauses allowed. FULL JOIN, LATERAL, functions in FROM (WITH ORDINALITY, ROWS FROM (...), column definition lists AS x (a int) for functions returning record; no OVER / FILTER / WITHIN GROUP there), ONLY (no child tables), TABLESAMPLE. SELECT INTO creates a table; only the outermost query may have INTO (42601 after parsing in a subquery, a CTE or INSERT ... SELECT - the grammar takes it everywhere)."
+      - "Paging and locking clauses may come in either order (FOR UPDATE LIMIT 1, FETCH ... OFFSET ...); FOR READ ONLY locks nothing. After AS any word works as an alias, keywords included; without AS keywords are refused until 13 and accepted since 14 except the barelabel = false list of pg_get_keywords()."
       - "Boundaries from the grammar: [NOT] MATERIALIZED CTEs since 12, FETCH ... WITH TIES since 13, GROUP BY DISTINCT since 14, USING (...) AS alias since 14, derived tables without an alias since 16."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-select.html" }]
   sqlserver:
@@ -899,3 +899,17 @@ examples:
   - { sql: "SELECT 1 day", expect: invalid, engines: { postgresql: {} }, notes: ["DAY is no label without AS (pg_get_keywords barelabel = false); 1 AS day works."] }
   - { sql: "SELECT 1 name, 2 select", expect: invalid, engines: { postgresql: { until: "14" } }, notes: ["Up to 13 no keyword is a label without AS."] }
   - { sql: "SELECT 1 name, 2 select", expect: valid, engines: { postgresql: { since: "14" } } }
+  # functions in FROM: column definition lists, ROWS FROM, no window / FILTER clauses
+  - { sql: "SELECT * FROM json_to_record('{\"a\":1}') AS x (a int, b text)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM json_to_record('{\"a\":1}') AS (a int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM ROWS FROM (json_to_record('{\"a\":1}') AS (a int), generate_series(1, 2)) WITH ORDINALITY AS r", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM LATERAL ROWS FROM (generate_series(1, 2)) AS g", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM ROWS FROM (json_to_record('{\"a\":1}'), generate_series(1, 2)) AS r (a int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'ROWS FROM() with multiple functions cannot have a column definition list', after parsing."] }
+  - { sql: "SELECT * FROM json_to_record('{\"a\":1}') WITH ORDINALITY AS r (a int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'WITH ORDINALITY cannot be used with a column definition list', after parsing."] }
+  - { sql: "SELECT * FROM generate_series(1, 2) AS (a int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a column definition list only for functions returning record."] }
+  - { sql: "SELECT * FROM coalesce(1, 2), CAST(1 AS int) AS c, current_date", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM sum(1) OVER ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM count(*) FILTER (WHERE true)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM count(*)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42803: aggregate functions are not allowed in functions in FROM."] }
+  - { sql: "SELECT * FROM int(1)", expect: invalid, engines: { postgresql: {} }, notes: ["INT is a column-name keyword, no function name unless qualified."] }
+  - { sql: "SELECT (SELECT 1 INTO x)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'SELECT ... INTO is not allowed here', after parsing; the grammar takes INTO in every query."] }

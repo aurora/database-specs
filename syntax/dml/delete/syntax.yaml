@@ -31,6 +31,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/delete/" }]
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -709,3 +711,9 @@ examples:
   - sql: DELETE t1 FROM t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id
     expect: invalid
     engines: { mariadb: { since: "10.4", until: "10.4.7" } }
+  # PostgreSQL: strict expressions (query.expressions through dml.select)
+  - { sql: "DELETE FROM t1 WHERE id = = 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DELETE FROM t1 USING t2 JOIN t1 AS x ON x.id = t2.t1_id WHERE t1.id = x.id AND false", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DELETE FROM t1 USING sum(1) OVER () AS g WHERE false", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DELETE FROM t1 WHERE id < 0 RETURNING id IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DELETE FROM t1 WHERE a IN (SELECT t1_id FROM t2 WHERE c > 100)", expect: valid, engines: { postgresql: {} } }

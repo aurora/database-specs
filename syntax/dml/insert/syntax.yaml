@@ -29,6 +29,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/insert/" }]
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -573,3 +575,17 @@ examples:
   - sql: INSERT INTO probe_rt (id, title, n) VALUES (5, 'x', 5) OPTION token_filter_options = 'a'
     expect: invalid
     engines: { sphinx: { since: "3" } }
+  # PostgreSQL: strict expressions (query.expressions through dml.select)
+  - { sql: "INSERT INTO t1 (id, a) VALUES (201, 1 + )", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (202, 1 = = 2)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (203, (SELECT max(a) FROM t2))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (204) ON CONFLICT ((id)) DO NOTHING", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (205) ON CONFLICT (id DESC) DO NOTHING", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P10: the conflict target takes index elements, but no ASC / DESC / NULLS."] }
+  - { sql: "INSERT INTO t1 (id) VALUES (206) ON CONFLICT (id) DO UPDATE SET a = a < 1 < 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (207) ON CONFLICT (id) DO UPDATE SET (a, b) = (SELECT 7, 'y')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) SELECT 208 INTO x", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'SELECT ... INTO is not allowed here', after parsing."] }
+  - { sql: "INSERT INTO t1 (id) (SELECT 209) RETURNING id", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (210) RETURNING id + 1 AS n, t1.*, *", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (211) RETURNING id name", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "INSERT INTO t1 (id) VALUES (211) RETURNING id name", expect: valid, engines: { postgresql: { since: "14" } }, notes: ["RETURNING takes a select list: bare keyword labels as in SELECT."] }
+  - { sql: "INSERT INTO t1 (id) VALUES (212) RETURNING id day", expect: invalid, engines: { postgresql: {} } }

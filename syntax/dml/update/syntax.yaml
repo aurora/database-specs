@@ -31,6 +31,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/update/" }]
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -639,3 +641,16 @@ examples:
   - sql: UPDATE t1 JOIN t2 JOIN t2 AS y ON y.id = t2.id ON t1.id = t2.t1_id SET t1.a = 5
     expect: invalid
     engines: { mariadb: { since: "10.4", until: "10.4.7" } }
+  # PostgreSQL: strict expressions (query.expressions through dml.select)
+  - { sql: "UPDATE t1 SET (a, b) = 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: the source of a multi-column assignment must be a sub-select or ROW()."] }
+  - { sql: "UPDATE t1 SET (a) = (1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: (1) is no row constructor."] }
+  - { sql: "UPDATE t1 SET (a, b) = ROW(1, 'x') WHERE id = 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 WHERE a < 1 < 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = = 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t2 JOIN t1 AS x ON x.id = t2.t1_id WHERE t1.id = t2.id", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 FROM generate_series(1, 2) AS g WHERE t1.id = g", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 FROM sum(1) OVER () AS g", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = CASE WHEN a > 1 THEN 1 ELSE 2 END RETURNING a IS NULL AS n", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING a day", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING a name", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING a name", expect: valid, engines: { postgresql: { since: "14" } } }

@@ -2,8 +2,9 @@
    the query specification (DISTINCT ON, select list, INTO a new table, FROM with ONLY, joins, LATERAL, derived tables,
    functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
    clauses. Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills
-   with its query expression. Not covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive
-   WITH, ROWS FROM (...), column definition lists of record-returning functions (AS x (a int)). Built-ins: identifier, unreserved_identifier, plain_identifier, label, number, tokens. */
+   with its query expression; the DML statements use this grammar for their queries and table references. Not
+   covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive WITH, the bodies of CTEs (loose: they may also hold
+   INSERT / UPDATE / DELETE ... RETURNING). Built-ins: identifier, unreserved_identifier, plain_identifier, label, number, tokens. */
 
 statement ::= query_expression
 
@@ -45,7 +46,8 @@ non_bare_label ::= 'ARRAY' | 'AS' | 'CHAR' | 'CHARACTER' | 'CREATE' | 'DAY' | 'E
                  | 'RETURNING' | 'SECOND' | 'TO' | 'UNION' | 'VARYING' | 'WHERE' | 'WINDOW' | 'WITH' | 'WITHIN'
                  | 'WITHOUT' | 'YEAR'
 
-/* SELECT INTO creates a table (as CREATE TABLE AS) */
+/* SELECT INTO creates a table (as CREATE TABLE AS); only in the outermost query - in a subquery, a CTE or the query of
+   INSERT the server reports 42601 after parsing (this grammar takes it everywhere) */
 into_clause ::= 'INTO' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )? 'TABLE'? table_name
 
 from_clause ::= 'FROM' table_reference ( ',' table_reference )*
@@ -56,12 +58,26 @@ table_reference ::= table_factor join*
 table_factor ::= ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? ) table_alias? tablesample?
                | 'LATERAL'? '(' query_expression ')' /* @until 16 */ table_alias
                | /* @since 16 */ ( 'LATERAL'? '(' query_expression ')' table_alias? )
-               | 'LATERAL'? function_call ( 'WITH' 'ORDINALITY' )? table_alias?
+               | 'LATERAL'? function_table ( 'WITH' 'ORDINALITY' )? function_alias?
                | '(' table_reference ')' table_alias?
 
 table_alias ::= 'AS'? unreserved_identifier column_list?
 
-function_call ::= unreserved_identifier ( '.' label )? '(' tokens? ')'
+/* a function in FROM: a call without WITHIN GROUP / FILTER / OVER (gram.y func_expr_windowless: 42601), or ROWS FROM
+   (several functions side by side, each with its own column definition list). Aggregates parse (42803 after parsing) */
+function_table ::= function_call | 'ROWS' 'FROM' '(' rows_from_item ( ',' rows_from_item )* ')'
+
+function_call ::= func_name '(' ( '*' | func_args )? ')' | special_function | /* @since 16 */ json_aggregate
+
+rows_from_item ::= function_call ( 'AS' column_definitions )?
+
+/* a record-returning function needs a column definition list: AS (a int), AS x (a int), x (a int); after parsing the
+   server refuses one for other functions, with WITH ORDINALITY and after a ROWS FROM of several functions (42601) */
+function_alias ::= table_alias | 'AS'? unreserved_identifier? column_definitions
+
+column_definitions ::= '(' column_definition ( ',' column_definition )* ')'
+
+column_definition ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
 
 tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 

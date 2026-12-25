@@ -25,6 +25,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/call/" }]
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -470,3 +472,12 @@ examples:
   - sql: CALL nodb.nopkg.p()
     expect: invalid
     engines: { mariadb: { since: "10.7", until: "10.7.4" } }
+  # PostgreSQL: the argument list of a function call (query.expressions)
+  - { sql: "CALL p1(1 + 2 * 3, NULL)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CALL p1(1 2)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CALL p1(1 = = 2)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CALL int(1)", expect: invalid, engines: { postgresql: {} }, notes: ["INT is a column-name keyword, no routine name unless qualified."] }
+  - { sql: "CALL p1(DISTINCT 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809: DISTINCT / ORDER BY parse (any function call form), then p1 is no aggregate."] }
+  - { sql: "CALL p1(1 ORDER BY 1)", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "CALL p1(*)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: p1() without arguments does not exist."] }
+  - { sql: "CALL p1((SELECT 1))", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: no subqueries in CALL arguments."] }

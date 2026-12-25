@@ -1,21 +1,7 @@
 /* PostgreSQL - CALL (11 - 18): calls a procedure (not a function); positional and named arguments (name => value,
-   name := value), INOUT (and since 14 OUT) parameters return a result row. Expressions are loose.
-   Built-ins: identifier, unreserved_identifier, token, tokens. */
+   name := value), INOUT (and since 14 OUT) parameters return a result row. The argument list is that of a function
+   call in syntax query.expressions (entry `uses`, through dml.select for subqueries). Built-ins: none of its own. */
 
-/* the parentheses are required; VARIADIC only before the last argument */
-statement ::= 'CALL' procedure_name '(' ( argument ( ',' argument )* ( ',' variadic_argument )? | variadic_argument )? ')'
-
-procedure_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
-
-/* named arguments after the positional ones (semantic check); no subqueries and no DEFAULT (semantic checks); for an
-   OUT parameter pass NULL */
-argument ::= named? expr
-
-/* VARIADIC comes before the name */
-variadic_argument ::= 'VARIADIC' named? expr
-
-named ::= identifier ( '=>' | ':=' )
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | token - 'VARIADIC'
+/* the parentheses are required. The parser takes any function call form here: DISTINCT / ORDER BY / *, subqueries,
+   DEFAULT and named arguments before positional ones are rejected after parsing */
+statement ::= 'CALL' func_name '(' ( '*' | func_args )? ')'

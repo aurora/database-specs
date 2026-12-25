@@ -4,8 +4,9 @@ title: SELECT
 description: >
   The structure of a query: WITH, set operations, the select list, FROM with joins and derived tables, WHERE,
   GROUP BY / HAVING, WINDOW, ORDER BY, paging (LIMIT / OFFSET / FETCH / TOP) and row locking - what a client needs to
-  generate, complete and check queries. Expressions are deliberately loose (any tokens up to the next clause
-  keyword); the expression grammar is a separate item. Manticore and Sphinx share the grammar of
+  generate, complete and check queries. PostgreSQL takes its expressions from syntax query.expressions (entry
+  `uses`); for the other engines expressions are still loose (any tokens up to the next clause keyword) until
+  their expression grammar exists. Manticore and Sphinx share the grammar of
   query.fulltext-select (their SELECT is built around MATCH()); the examples here cover the skeleton only.
 
 grammars:

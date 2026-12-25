@@ -1,15 +1,15 @@
 /* PostgreSQL - COPY (11 - 18). A file name is read or written by the server process (superuser or the
    pg_read_server_files / pg_write_server_files roles; PROGRAM: pg_execute_server_program); STDIN / STDOUT run the copy
    sub-protocol, which the client driver must handle (psql's \copy is a client command built on it). The query of
-   COPY (...) TO is dml.select / a DML statement with RETURNING, and the WHERE condition is an expression (loose here:
-   WHERE also swallows a following option list, which the server rejects). Built-ins: identifier,
-   unreserved_identifier, word, string_literal, number, tokens. */
+   COPY (...) TO is dml.select / a DML statement with RETURNING (loose here), the WHERE condition an expression of
+   syntax query.expressions (entry `uses`, through dml.select). Built-ins: identifier, unreserved_identifier, word,
+   string_literal, number, tokens. */
 
 statement ::= copy_from | copy_to
 
 /* WHERE filters the rows read (since 12) */
 copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' file
-              legacy_delimiter? options? /* @since 12 */ ( 'WHERE' tokens )?
+              legacy_delimiter? options? /* @since 12 */ ( 'WHERE' expr )?
 
 copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? | '(' tokens ')' )
             'TO' file legacy_delimiter? options?
@@ -18,7 +18,6 @@ copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 
 file ::= 'PROGRAM'? string_literal | 'STDIN' | 'STDOUT'
 
 /* database.schema.table: the database must be the current one */
-table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
@@ -30,10 +29,15 @@ options ::= 'WITH' ( option_list | legacy_option* ) | option_list | legacy_optio
 
 option_list ::= '(' option ( ',' option )* ')'
 
-option ::= ( identifier | 'NULL' | 'DEFAULT' | 'FREEZE' ) option_value?
+/* the name is any word; a word as value is any but a reserved keyword (the type / function keywords such as verbose
+   count as names here) */
+option ::= label option_value?
 
-option_value ::= 'TRUE' | 'FALSE' | 'ON' | 'BINARY' | identifier | string_literal | ( '+' | '-' )? number | '*'
-               | '(' ( identifier | string_literal ) ( ',' ( identifier | string_literal ) )* ')' | /* @since 17 */ 'DEFAULT'
+option_value ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word | string_literal | ( '+' | '-' )? number | '*'
+               | '(' ( non_reserved_word | string_literal ) ( ',' ( non_reserved_word | string_literal ) )* ')'
+               | /* @since 17 */ 'DEFAULT'
+
+non_reserved_word ::= type_func_word | col_name_keyword
 
 /* the pre-9.0 option syntax, still accepted */
 legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE'

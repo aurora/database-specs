@@ -34,6 +34,7 @@ grammars:
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
     start: create_table
     since: "11"
     notes:
@@ -96,13 +97,15 @@ setup:
     - "CREATE TABLE t_ct_ref2 (x int, y int, PRIMARY KEY (x, y))"
     - "CREATE TYPE t_ct_type AS (a int, b text)"
     - "CREATE TABLE t_ct_parts (id int) PARTITION BY HASH (id)"
+    - "CREATE TABLE t_ct_list (a text) PARTITION BY LIST (a)"
+    - "CREATE TABLE t_ct_range (a int, b int) PARTITION BY RANGE (a, b)"
   sqlserver: ["CREATE TABLE t_ct_ref (id int PRIMARY KEY)"]
   sqlite: ["CREATE TABLE t_ct_ref (id INTEGER PRIMARY KEY)"]
   manticore: ["CREATE TABLE t_ct_ref (title TEXT)"]
 cleanup:
   mysql: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
   mariadb: [DROP TEMPORARY TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref, { sql: DROP SEQUENCE IF EXISTS s_ct, since: "10.3" }]
-  postgresql: [DROP TABLE IF EXISTS t_ct CASCADE, DROP TABLE IF EXISTS t_ct_parts, DROP TABLE IF EXISTS t_ct_ref CASCADE, DROP TABLE IF EXISTS t_ct_ref2, DROP TYPE IF EXISTS t_ct_type]
+  postgresql: [DROP TABLE IF EXISTS t_ct CASCADE, DROP TABLE IF EXISTS t_ct_parts, "DROP TABLE IF EXISTS t_ct_list, t_ct_range CASCADE", DROP TABLE IF EXISTS t_ct_ref CASCADE, DROP TABLE IF EXISTS t_ct_ref2, DROP TYPE IF EXISTS t_ct_type]
   sqlserver:
     - "IF OBJECTPROPERTY(OBJECT_ID('t_ct'), 'TableTemporalType') = 2 ALTER TABLE t_ct SET (SYSTEM_VERSIONING = OFF)"
     - DROP TABLE IF EXISTS t_ct
@@ -775,3 +778,41 @@ examples:
     expect: semantic-error
     engines: { mariadb: { since: "10.6", until: "10.6.6" } }
     notes: ["innodb_read_only_compressed is ON by default in 10.6 before 10.6.6: InnoDB refuses to write ROW_FORMAT=COMPRESSED tables (error 4047). Observed 10.6.5 refusing and 10.6.7 accepting; there is no 10.6.6 image."]
+  # PostgreSQL: strict expressions and types (query.expressions through dml.select)
+  - { sql: "CREATE TABLE t_ct (a boolean DEFAULT true AND false)", expect: invalid, engines: { postgresql: {} }, notes: ["DEFAULT takes a restricted expression (b_expr): no AND / OR / NOT, IS NULL, IN, LIKE, BETWEEN unless parenthesized."] }
+  - { sql: "CREATE TABLE t_ct (a boolean DEFAULT (true AND false))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (a boolean DEFAULT 1 IS NULL)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (b int DEFAULT 1 BETWEEN 0 AND 2)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (b int DEFAULT 1 < 2)", expect: semantic-error, engines: { postgresql: {} }, notes: ["Comparisons are part of b_expr; 42804 (boolean default for an int column)."] }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT 1 + 2 * 3 NOT NULL, b int DEFAULT -1, c int[] DEFAULT ARRAY[1], d timestamptz DEFAULT now())", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (b text DEFAULT 'x' COLLATE \"C\")", expect: valid, engines: { postgresql: {} }, notes: ["COLLATE is a column constraint here (DEFAULT 'x' plus a collation), not part of the default."] }
+  - { sql: "CREATE TABLE t_ct (b text NOT NULL COLLATE \"C\" DEFAULT 'x' || 'y')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (b text COLLATE \"C\" COLLATE \"C\")", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'multiple COLLATE clauses not allowed', from the parser's action code."] }
+  - { sql: "CREATE TABLE t_ct (b text CONSTRAINT x COLLATE \"C\")", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int CHECK (a = = 1))", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, CONSTRAINT c CHECK (a IN (SELECT 1)))", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: no subqueries in check constraints."] }
+  - { sql: "CREATE TABLE t_ct (a int, b int GENERATED ALWAYS AS (a * ) STORED)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (r int4range, EXCLUDE USING gist (r WITH OPERATOR(pg_catalog.&&)))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (r int4range, EXCLUDE USING gist (r WITH pg_catalog.&&))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b text) PARTITION BY RANGE ((a + 1), lower(b) COLLATE \"C\" text_pattern_ops)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_list FOR VALUES IN (NULL, 'x', 1.5)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_list FOR VALUES IN (text 'z')", expect: invalid, engines: { postgresql: { until: "12" } }, notes: ["Up to 11 a bound is a constant: a string, a signed number, TRUE / FALSE / NULL (MINVALUE / MAXVALUE in a range)."] }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_list FOR VALUES IN (text 'z')", expect: valid, engines: { postgresql: { since: "12" } }, notes: ["Since 12 bounds are expressions."] }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_list FOR VALUES IN (zz)", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_list FOR VALUES IN (zz)", expect: semantic-error, engines: { postgresql: { since: "12" } }, notes: ["0A000: a column reference in a partition bound."] }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_list FOR VALUES IN (5, 'x' = = 'y')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_range FOR VALUES FROM (MINVALUE, MINVALUE) TO (0, MAXVALUE)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_range FOR VALUES FROM (0, MAXVALUE) TO (-5 + 10, 0)", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "CREATE TABLE t_ct PARTITION OF t_ct_range FOR VALUES FROM (0, MAXVALUE) TO (-5 + 10, 0)", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "CREATE TABLE t_ct (key int, value text, name text, json json, year int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (verbose int)", expect: invalid, engines: { postgresql: {} }, notes: ["VERBOSE is a type / function keyword (pg_get_keywords catcode T): no column name unless quoted."] }
+  - { sql: "CREATE TABLE t_ct (a interval day to second(3), b numeric(10,2)[], c double precision, d character varying(5), e pg_catalog.int4, f bit varying(3), g timestamp(3) with time zone, h int ARRAY[2])", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (a setof int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["SETOF parses in a type name; 42P16 for a column."] }
+  - { sql: "CREATE TABLE t_ct (a int GENERATED BY DEFAULT AS IDENTITY (AS int))", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'conflicting or redundant options': the type of an identity sequence is the column's."] }
+  - { sql: "CREATE TABLE t_ct AS SELECT 1 + = 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct AS (SELECT 1 AS a) UNION SELECT 2 WITH NO DATA", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TABLE t_ct (LIKE t_ct_ref INCLUDING GENERATED)", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "CREATE TABLE t_ct (LIKE t_ct_ref INCLUDING GENERATED)", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "CREATE TABLE t_ct (LIKE t_ct_ref INCLUDING COMPRESSION)", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE TABLE t_ct (LIKE t_ct_ref INCLUDING COMPRESSION)", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE TABLE t_ct (LIKE t_ct_ref INCLUDING foo)", expect: invalid, engines: { postgresql: {} } }

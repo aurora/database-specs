@@ -3,7 +3,8 @@
    instead of an INSERT, UPDATE, DELETE or TRUNCATE on a table, view or foreign table, once per row or once per
    statement. An event trigger calls a function (RETURNS event_trigger) on DDL events of the whole database.
    ENABLE / DISABLE TRIGGER of one table belongs to syntax ddl.alter-table, COMMENT ON TRIGGER to ddl.comment-on.
-   Built-ins: identifier, unreserved_identifier, text_string, number, tokens. */
+   The WHEN condition is an expression of syntax query.expressions (entry `uses`, through dml.select).
+   Built-ins: identifier, unreserved_identifier, label, text_string, number. */
 
 statement ::= create_trigger | create_constraint_trigger | alter_trigger | drop_trigger
             | create_event_trigger | alter_event_trigger | drop_event_trigger
@@ -35,22 +36,14 @@ for_each ::= 'FOR' 'EACH'? ( 'ROW' | 'STATEMENT' )
 /* a condition in parentheses, without subqueries (0A000) or aggregates (42803); NEW / OLD only in row triggers whose
    events have them (42P17), NEW system columns (NEW.tableoid) not in BEFORE triggers (0A000); INSTEAD OF triggers
    have no WHEN (0A000) */
-when ::= 'WHEN' '(' tokens ')'
+when ::= 'WHEN' '(' expr ')'
 
 /* EXECUTE PROCEDURE is the older spelling of EXECUTE FUNCTION (both call a function). The arguments are constants
    that the function reads as text from TG_ARGV: unsigned numbers, strings (not B'' / X''), single words (any
    keyword too: row, on) or quoted names - no expressions, no signs */
 execute ::= 'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ( trigger_arg ( ',' trigger_arg )* )? ')'
 
-trigger_arg ::= number | text_string | identifier | grammar_keyword
-
-grammar_keyword ::= 'AFTER' | 'ALTER' | 'ALWAYS' | 'AND' | 'AS' | 'BEFORE' | 'CASCADE' | 'CONSTRAINT' | 'CREATE'
-                  | 'CURRENT_ROLE' | 'CURRENT_USER' | 'DEFERRABLE' | 'DEFERRED' | 'DELETE' | 'DEPENDS' | 'DISABLE'
-                  | 'DROP' | 'EACH' | 'ENABLE' | 'ENFORCED' | 'EVENT' | 'EXECUTE' | 'EXISTS' | 'EXTENSION' | 'FOR'
-                  | 'FROM' | 'FUNCTION' | 'IF' | 'IMMEDIATE' | 'IN' | 'INHERIT' | 'INITIALLY' | 'INSERT' | 'INSTEAD'
-                  | 'NEW' | 'NO' | 'NOT' | 'OF' | 'OLD' | 'ON' | 'OR' | 'OWNER' | 'PROCEDURE' | 'REFERENCING'
-                  | 'RENAME' | 'REPLACE' | 'REPLICA' | 'RESTRICT' | 'ROW' | 'SESSION_USER' | 'STATEMENT' | 'TABLE'
-                  | 'TO' | 'TRIGGER' | 'TRUNCATE' | 'UPDATE' | 'VALID' | 'WHEN'
+trigger_arg ::= number | text_string | label
 
 /* constraint triggers: AFTER ... FOR EACH ROW only, deferrable like a constraint. FROM names the referenced table of
    a foreign-key-like check. NOT VALID / NO INHERIT (and since 18 [NOT] ENFORCED) parse, 0A000; conflicting
@@ -93,7 +86,6 @@ trigger_name ::= unreserved_identifier
 
 /* at most database.schema.table (four parts: 42601 improper relation name, without a position in DROP TRIGGER); ONLY
    and * are syntax errors. Triggers on system catalogs are 42501 */
-table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
 /* loose: unqualified the server takes type_func_name keywords (left()) but not col_name keywords (int()); the grammar
    rejects left() and accepts int() */

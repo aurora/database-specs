@@ -4,7 +4,8 @@ title: CALL / EXECUTE
 description: >
   Calling stored procedures (CALL; SQL Server: EXECUTE, also for dynamic SQL) and the built-in procedures of Manticore
   and Sphinx (CALL SUGGEST / QSUGGEST / SNIPPETS / KEYWORDS / PQ / AUTOCOMPLETE), which a client uses for spelling
-  corrections, autocompletion, highlighted excerpts and percolate queries. Argument expressions are loose. Creating
+  corrections, autocompletion, highlighted excerpts and percolate queries. Argument expressions are loose, except in PostgreSQL
+  (the argument list of a function call in query.expressions). Creating
   procedures is ddl.create-routine; the routines themselves are listed by query introspection.list-routines.
 
 grammars:

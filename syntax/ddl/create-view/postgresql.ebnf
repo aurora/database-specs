@@ -1,6 +1,7 @@
 /* PostgreSQL - views, materialized views and rules (11 - 18): CREATE / ALTER / DROP VIEW, CREATE / ALTER /
    REFRESH / DROP MATERIALIZED VIEW, CREATE / ALTER / DROP RULE.
-   Built-ins: identifier, string_literal, integer, number, expression, tokens.
+   The query and the expressions come from syntax dml.select and query.expressions (entry `uses`); rule actions stay
+   loose token runs. Built-ins: identifier, string_literal, integer, number, tokens.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_view | alter_view | create_matview | alter_matview | refresh_matview | drop_view
@@ -22,9 +23,6 @@ options ::= '(' option ( ',' option )* ')'
 
 option ::= identifier ( '.' identifier )? ( '=' ( identifier | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'LOCAL' | 'CASCADED' | '-'? number | string_literal ) )?
 
-query ::= ( 'SELECT' | 'VALUES' | 'TABLE' | 'WITH' ) tokens
-        | '(' tokens ')' tokens?
-
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'
 
 /* actions can be combined with commas; RENAME / SET SCHEMA stand alone. RENAME COLUMN since 13 */
@@ -34,7 +32,7 @@ alter_view ::= 'ALTER' 'VIEW' ( 'IF' 'EXISTS' )? view_name
                | /* @since 13 */ ( 'RENAME' 'COLUMN'? identifier 'TO' identifier )
                | 'SET' 'SCHEMA' identifier )
 
-view_action ::= 'ALTER' 'COLUMN'? identifier ( 'SET' 'DEFAULT' expression | 'DROP' 'DEFAULT' )
+view_action ::= 'ALTER' 'COLUMN'? identifier ( 'SET' 'DEFAULT' expr | 'DROP' 'DEFAULT' )
               | 'OWNER' 'TO' role
               | 'SET' options
               | 'RESET' '(' identifier ( ',' identifier )* ')'
@@ -75,9 +73,10 @@ refresh_matview ::= 'REFRESH' 'MATERIALIZED' 'VIEW' 'CONCURRENTLY'? view_name ( 
 drop_view ::= 'DROP' 'MATERIALIZED'? 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'CASCADE' | 'RESTRICT' )?
 
 /* rules rewrite queries on a table or view: DO INSTEAD NOTHING, or actions in parentheses separated by semicolons
-   (empty actions allowed, () is the same as NOTHING) */
+   (empty actions allowed, () is the same as NOTHING); the actions are loose (the statement grammars of dml.insert /
+   update / delete cannot be imported side by side: each defines its own start rule) */
 create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' identifier 'AS' 'ON' ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' )
-                'TO' view_name ( 'WHERE' expression )? 'DO' ( 'ALSO' | 'INSTEAD' )?
+                'TO' view_name ( 'WHERE' expr )? 'DO' ( 'ALSO' | 'INSTEAD' )?
                 ( 'NOTHING' | rule_action | '(' rule_action? ( ';' rule_action? )* ')' )
 
 rule_action ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'NOTIFY' | 'VALUES' | 'WITH' | 'TABLE' ) tokens

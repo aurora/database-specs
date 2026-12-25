@@ -3,9 +3,10 @@ id: dml.delete
 title: DELETE
 description: >
   Removing rows: single-table DELETE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table deletes over
-  joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. Expressions
-  are loose (any tokens up to the next clause keyword); the table references of multi-table forms follow dml.select
-  (derived tables loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
+  joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. The table
+  references of multi-table forms follow dml.select; PostgreSQL uses that grammar (entry `uses`) with the expressions
+  of query.expressions, the other engines loose expressions (any tokens up to the next clause keyword, derived tables
+  loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
   emptying a whole table is ddl.truncate-table; RETURNING / OUTPUT are also the capabilities dml.returning /
   dml.output-clause.
 

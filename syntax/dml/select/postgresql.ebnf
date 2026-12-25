@@ -69,15 +69,15 @@ function_table ::= function_call | 'ROWS' 'FROM' '(' rows_from_item ( ',' rows_f
 
 function_call ::= func_name '(' ( '*' | func_args )? ')' | special_function | /* @since 16 */ json_aggregate
 
-rows_from_item ::= function_call ( 'AS' column_definitions )?
+rows_from_item ::= function_call ( 'AS' coldef_list )?
 
 /* a record-returning function needs a column definition list: AS (a int), AS x (a int), x (a int); after parsing the
    server refuses one for other functions, with WITH ORDINALITY and after a ROWS FROM of several functions (42601) */
-function_alias ::= table_alias | 'AS'? unreserved_identifier? column_definitions
+function_alias ::= table_alias | 'AS'? unreserved_identifier? coldef_list
 
-column_definitions ::= '(' column_definition ( ',' column_definition )* ')'
+coldef_list ::= '(' coldef ( ',' coldef )* ')'
 
-column_definition ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
+coldef ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
 
 tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 

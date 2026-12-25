@@ -35,6 +35,8 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/data-definition/drop/drop-trigger" }
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -429,3 +431,7 @@ examples:
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM tg_log WHERE x = 1 ORDER BY x LIMIT 1; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log SET x = 1 LIMIT 1; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log VALUES (1) RETURNING x; END", expect: invalid, engines: { sqlite: {} } }
+  # PostgreSQL: the WHEN condition is a strict expression; arguments are any word
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW WHEN (OLD.a IS DISTINCT FROM NEW.a AND NEW.a > 0) EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW WHEN (OLD.a = = 1) EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f(verbose, left, 1.5, 'x')", expect: valid, engines: { postgresql: {} } }

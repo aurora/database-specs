@@ -28,6 +28,7 @@ grammars:
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
+    uses: [ddl.create-table]
     start: create_index
     since: "11"
     notes:
@@ -337,3 +338,11 @@ examples:
   - sql: CREATE INDEX TYPE BTREE ON t_idx (a)
     expect: invalid
     engines: { mysql: {} }
+  # PostgreSQL: strict expressions (index elements of ddl.create-table, query.expressions)
+  - { sql: "CREATE INDEX ON t_idx ((a + d))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE INDEX ON t_idx ((a + ))", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE INDEX ON t_idx (abs(a) DESC NULLS LAST)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE INDEX ON t_idx (coalesce(a, 0))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE INDEX ON t_idx (sum(a) OVER ())", expect: invalid, engines: { postgresql: {} }, notes: ["A function element is a call without OVER / FILTER / WITHIN GROUP."] }
+  - { sql: "CREATE INDEX ON t_idx (a) WHERE a > 0 AND b IS NOT NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE INDEX ON t_idx (a) WHERE a = = 1", expect: invalid, engines: { postgresql: {} } }

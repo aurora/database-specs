@@ -4,8 +4,9 @@ title: UPDATE
 description: >
   Changing rows: single-table UPDATE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table updates over
   joins, FROM, TOP, OUTPUT / RETURNING, conflict resolution) and the literal-only attribute updates of Manticore and
-  Sphinx. Expressions are loose (any tokens up to the next clause keyword); the table references after FROM / in a join
-  follow dml.select (derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
+  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL uses that grammar (entry `uses`)
+  with the expressions of query.expressions, the other engines loose expressions (any tokens up to the next clause
+  keyword, derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
   RETURNING / OUTPUT are also the capabilities dml.returning / dml.output-clause.
 
 grammars:

@@ -37,6 +37,8 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/select-into-outfile/" }
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -543,3 +545,9 @@ examples:
     expect: invalid
     engines: { manticore: {} }
     notes: ["The server parses any word as the PURGE target and rejects all but BULK_IMPORT (P02)."]
+  # PostgreSQL: WHERE is a strict expression; option values are non-reserved words
+  - { sql: "COPY ld_in FROM '/nonexistent/x' WHERE id = = 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "COPY ld_in FROM '/nonexistent/x' WHERE id > 0 AND name IS NOT NULL", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "COPY ld_in FROM '/nonexistent/x' WHERE id > 0 AND name IS NOT NULL", expect: semantic-error, engines: { postgresql: { since: "12" } }, notes: ["58P01: the file does not exist."] }
+  - { sql: "COPY ld_in FROM '/nonexistent/x' (FORMAT select)", expect: invalid, engines: { postgresql: {} }, notes: ["An option value may be any word but a reserved keyword."] }
+  - { sql: "COPY ld_in TO '/nonexistent/x' (FORMAT verbose)", expect: semantic-error, engines: { postgresql: {} }, notes: ["The type / function keywords are values here (22023: unknown format)."] }

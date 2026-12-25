@@ -32,6 +32,7 @@ grammars:
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
+    uses: [ddl.create-table]
     start: alter_table
     since: "11"
     notes:
@@ -833,3 +834,12 @@ examples:
   - sql: ALTER TABLE t_at DROP CONSTRAINT PRIMARY KEY
     expect: invalid
     engines: { mariadb: { since: "10.3", until: "10.3.13" } }
+  # PostgreSQL: strict expressions and types (query.expressions, rules of ddl.create-table)
+  - { sql: "ALTER TABLE t_at ALTER n TYPE bigint USING n + 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ALTER n TYPE text USING n = = 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN z boolean, ALTER COLUMN z SET DEFAULT 1 > 0 AND true", expect: valid, engines: { postgresql: {} }, notes: ["SET DEFAULT takes any expression, ADD COLUMN ... DEFAULT the restricted b_expr of CREATE TABLE."] }
+  - { sql: "ALTER TABLE t_at ADD COLUMN z boolean DEFAULT 1 IS NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN z boolean DEFAULT (1 IS NULL)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT ck_at2 CHECK (a BETWEEN 0 AND 10) NOT VALID", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_atp ATTACH PARTITION t_atp1 FOR VALUES FROM (10) TO (10 + 10)", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "ALTER TABLE t_atp ATTACH PARTITION t_atp1 FOR VALUES FROM (10) TO (10 + 10)", expect: valid, engines: { postgresql: { since: "12" } } }

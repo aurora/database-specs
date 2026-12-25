@@ -32,6 +32,8 @@ grammars:
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -588,3 +590,9 @@ examples:
   - sql: DROP VIEW v_cv, t_cv
     expect: invalid
     engines: { sqlite: {} }
+  # PostgreSQL: the query of dml.select, strict expressions
+  - { sql: "CREATE VIEW v_cv2 AS SELECT a + = 1 FROM t_cv", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 AS x) UNION ALL SELECT 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER VIEW v_cv ALTER COLUMN a SET DEFAULT 1 + 1 * 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv WHERE 1 = = 1 DO INSTEAD NOTHING", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv WHERE new.a > 0 AND true DO INSTEAD NOTHING", expect: valid, engines: { postgresql: {} } }

@@ -4,8 +4,8 @@ title: MERGE
 description: >
   Synchronizing a target table with a source in one statement: the source rows are joined to the target with ON, and
   WHEN MATCHED / WHEN NOT MATCHED [BY TARGET | BY SOURCE] clauses decide per row whether to update, delete or insert.
-  Expressions are loose (any tokens up to the next clause keyword); the source is a table reference as in dml.select
-  (subqueries loose). The engines without MERGE have other forms of "insert or update": INSERT ... ON DUPLICATE KEY
+  The source is a table reference as in dml.select. PostgreSQL uses the grammar of dml.select (and its expressions
+  from query.expressions); for SQL Server expressions are loose (any tokens up to the next clause keyword). The engines without MERGE have other forms of "insert or update": INSERT ... ON DUPLICATE KEY
   UPDATE / ON CONFLICT and REPLACE (dml.insert, capability dml.upsert).
 
 grammars:

@@ -4,7 +4,8 @@ title: INSERT and REPLACE
 description: >
   Adding rows: INSERT with VALUES rows, SET assignments, DEFAULT VALUES or a query, the engines' conflict clauses
   (ON DUPLICATE KEY UPDATE, ON CONFLICT, INSERT OR ..., REPLACE), RETURNING / OUTPUT and the engine-specific options.
-  Expressions are loose (any tokens up to the next clause keyword); the query after INSERT is dml.select. Whether an
+  The query after INSERT is dml.select; PostgreSQL uses that grammar (entry `uses`) with the expressions of
+  query.expressions, the other engines loose expressions (any tokens up to the next clause keyword). Whether an
   upsert works atomically is the capability dml.upsert, RETURNING / OUTPUT are dml.returning / dml.output-clause, and
   the single-row INSERT a client generates is the operation dml.insert-row.
 

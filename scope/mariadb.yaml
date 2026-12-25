@@ -21,14 +21,16 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-schema", "syntax:ddl.comment-on"]
   # --- keywords that are not SQL keywords (group in the inventory) ------------------------------------
-  - match: ["kw:&&", "kw:<<", "kw:<=", "kw:<=>", "kw:<>", "kw:>=", "kw:>>", "kw:||"]
+  - match: ["kw:&&", "kw:<<", "kw:<=", "kw:<=>", "kw:<>", "kw:>=", "kw:>>", "kw:||", "kw:!="]
     status: covered
     specs: ["lexical:mariadb"]
     reason: "Operators listed in sql/lex.h."
   - match: ["kw:ADDDATE", "kw:ADD_MONTHS", "kw:BIT_AND", "kw:BIT_OR", "kw:BIT_XOR", "kw:CAST", "kw:COUNT", "kw:DATE_ADD", "kw:DATE_SUB",
             "kw:EXTRACT", "kw:GROUP_CONCAT", "kw:JSON_ARRAYAGG", "kw:JSON_OBJECTAGG", "kw:MAX", "kw:MID", "kw:MIN",
             "kw:POSITION", "kw:STD", "kw:STDDEV_SAMP", "kw:ST_COLLECT", "kw:SUBDATE", "kw:SUM", "kw:SYSDATE", "kw:TRIM",
-            "kw:VARIANCE", "kw:VAR_SAMP"]
+            "kw:VARIANCE", "kw:VAR_SAMP",
+            "kw:CURDATE", "kw:CURTIME", "kw:NOW", "kw:SYSTEM_USER", "kw:STDDEV", "kw:STDDEV_POP",
+            "kw:SUBSTR", "kw:SUBSTRING", "kw:VAR_POP"]
     status: covered
     specs: ["functions:mariadb"]
     reason: "Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS."

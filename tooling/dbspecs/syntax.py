@@ -110,13 +110,29 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
     g = versioned_grammar(specs, syn_id, engine, version)
     try:
         lexical = specs.get("lexical", entry["lexical"]) if entry.get("lexical") else lexical_for(specs, engine)
-        tokens = tokenize(sql, lexical, entry.get("word_pattern"), version)
+        tokens = _fragment_tokens(entry, sql, lexical, version)
     except ValueError:  # e.g. unterminated string: not a valid statement
         return False
     # embedded languages (own lexical) have no reserved-word list: all their keywords stay keywords
     reserved = None if entry.get("lexical") else reserved_words(engine, version)
     every = None if entry.get("lexical") else engine_keywords(engine, version)
     return matches(g, entry["start"], tokens, reserved, every)
+
+
+def _fragment_tokens(entry: dict, sql: str, lexical: dict, version: str) -> list:
+    """The grammar tokens of an example. A fragment with a {{sql}} wrap is tokenized inside its wrap, as the server
+    sees it (a fragment alone may lex differently: a leading word such as system is a mysql client command), and the
+    wrap's own tokens are cut off again."""
+    wrap = entry.get("wrap") or ""
+    word_pattern = entry.get("word_pattern")
+    if "{{sql}}" not in wrap or "{{literal}}" in wrap or entry.get("lexical"):
+        return tokenize(sql, lexical, word_pattern, version)
+    prefix, suffix = wrap.split("{{sql}}", 1)
+    pre, suf = tokenize(prefix, lexical, word_pattern, version), tokenize(suffix, lexical, word_pattern, version)
+    full = tokenize(prefix + sql + suffix, lexical, word_pattern, version)
+    if len(full) >= len(pre) + len(suf) and full[:len(pre)] == pre and (not suf or full[len(full) - len(suf):] == suf):
+        return full[len(pre):len(full) - len(suf)]
+    return tokenize(sql, lexical, word_pattern, version)
 
 
 @lru_cache(maxsize=None)

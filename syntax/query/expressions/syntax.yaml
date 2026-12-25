@@ -35,9 +35,9 @@ grammars:
     wrap: "SELECT {{sql}} FROM ex_t AS t"
     notes:
       - "Precedence from loosest to tightest (default sql_mode): := (in @var := ...), OR / ||, XOR, AND / &&, NOT, IS TRUE / FALSE / UNKNOWN, comparison = <=> >= > <= < <> != and IS NULL, BETWEEN / IN / LIKE / REGEXP / RLIKE / SOUNDS LIKE / MEMBER OF, |, &, << >>, + -, * / % DIV MOD, ^, unary - ~ ! and BINARY, COLLATE. Comparisons chain (1 = 1 = 1, 1 < 2 < 3 parse) and IS NULL may follow them; IS TRUE / FALSE / UNKNOWN and the predicates do not chain (1064). sql_mode PIPES_AS_CONCAT makes || concatenation, HIGH_NOT_PRECEDENCE makes NOT bind like !, ANSI_QUOTES makes \" a name quote: the grammar describes the default mode."
-      - "Version boundaries (sql_yacc.yy of each release, observed 5.6 - 9.x): JSON column operators -> / ->>, CAST(... AS JSON) and the JSON aggregates since 5.7; window functions, OVER and GROUPING() since 8.0; MEMBER OF, CAST(... AS ... ARRAY) and CAST AS DOUBLE / REAL / FLOAT since 8.0.17; JSON_VALUE() since 8.0.21; CAST(... AT TIME ZONE / AT LOCAL ...) and CAST AS YEAR since 8.0.22 (AT TIME ZONE then 3998 for a zone other than UTC); CAST AS the spatial types and ST_COLLECT() since 8.0.24; JSON_ARRAYAGG(... NULL ON NULL) since 9.4. PASSWORD() up to 5.7, OLD_PASSWORD() and CONTAINS() up to 5.7 (in 5.x the grammar of the server)."
-      - "Function words of the lexer (COUNT, SUM, MIN, MAX, AVG-like aggregates, SUBSTRING / SUBSTR / MID, TRIM, POSITION, EXTRACT, CAST, NOW, CURDATE, CURTIME, SYSDATE, DATE_ADD / DATE_SUB / ADDDATE / SUBDATE, GROUP_CONCAT, ...) are tokens only when ( follows directly, otherwise names (SELECT count FROM t is a column); with a space before ( the server reads a plain call (count (*) is 1064), which the grammar cannot see. Other names followed by ( are calls of native or stored functions; their arguments may carry an alias (UDF arguments, 1583 for a native function)."
-      - "Not described: ? (a placeholder of prepared statements; 1064 in a plain query), _charset 0x41 (an introducer before a hex number; _charset'x' is described), JSON_DUALITY_OBJECT() (9.4+), the sql_mode variants. Errors after parsing a client may meet: an unknown column 1054, an unknown function 1305, wrong arguments of a native function 1583 / 1582, a collation that does not fit the character set 1253, an aggregate where none is allowed 1111, features not supported in this context 1235."
+      - "Version boundaries (sql_yacc.yy of each release, observed 5.6 - 9.x): JSON column operators -> / ->>, CAST(... AS JSON) and the JSON aggregates since 5.7 (observed on 5.7.44; the 5.7 series added them between 5.7.8 and 5.7.22, not pinned); window functions, OVER and GROUPING() since 8.0; MEMBER OF, CAST(... AS ... ARRAY) and CAST AS DOUBLE / REAL / FLOAT since 8.0.17; JSON_VALUE() since 8.0.21; CAST(... AT TIME ZONE / AT LOCAL ...) and CAST AS YEAR since 8.0.22 (AT TIME ZONE then 3998 for a zone other than UTC); CAST AS the spatial types and ST_COLLECT() since 8.0.24; JSON_ARRAYAGG(... NULL ON NULL) since 9.4. PASSWORD(), CONTAINS() and WEIGHT_STRING(... LEVEL ...) up to 5.7, OLD_PASSWORD() and GEOMETRYCOLLECTION() needing arguments in 5.6 only; LEAD / LAG offsets were a number or ? up to 8.0.21; LOG() became a keyword call in 8.2 (the same syntax as the plain call before)."
+      - "Function words of the lexer (COUNT, SUM, MIN, MAX, STD / STDDEV / VARIANCE and their variants, BIT_AND / OR / XOR, GROUP_CONCAT, the JSON aggregates, ST_COLLECT, SUBSTRING / SUBSTR / MID, TRIM, POSITION, EXTRACT, CAST, NOW, CURDATE, CURTIME, SYSDATE, DATE_ADD / DATE_SUB / ADDDATE / SUBDATE, SESSION_USER / SYSTEM_USER; not AVG, which is an ordinary keyword) are tokens only when ( follows directly, otherwise names (SELECT count FROM t is a column); with a space before ( the server reads a plain call (count (*) is 1064), which the grammar cannot see. Other names followed by ( are calls of native or stored functions; their arguments may carry an alias (UDF arguments, 1583 for a native function)."
+      - "The grammar takes ? (a placeholder of prepared statements; 1064 in a plain query, so no example). Not described: an introducer before a hex number or after a space (_binary 0x41, _utf8mb4 'x'; _utf8mb4'x' is described), \\N for NULL (5.x), JSON_DUALITY_OBJECT() (9.4+), the sql_mode variants. Looser than the server: a hex string as JSON_VALUE path or frame bound, the WEIGHT_STRING levels after AS BINARY(n) (5.x). Errors after parsing a client may meet: an unknown column 1054, an unknown function 1305, wrong arguments of a native function 1583 / 1582, a collation that does not fit the character set 1253, an aggregate where none is allowed 1111, features not supported in this context 1235."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/operator-precedence.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/expressions.html" }
@@ -365,7 +365,7 @@ examples:
   - { sql: "b IS JSON IS TRUE", expect: valid, engines: { postgresql: { since: "16" } } }
   - { sql: "JSON_QUERY(j, '$' KEEP QUOTES WITH WRAPPER)", expect: invalid, engines: { postgresql: { since: "17" } }, notes: ["The wrapper clause comes before the quotes clause."] }
   - { sql: "JSON_EXISTS(j, '$' ERROR ON EMPTY)", expect: invalid, engines: { postgresql: { since: "17" } }, notes: ["JSON_EXISTS takes ON ERROR only."] }
-  # --- MySQL (observed 5.6, 5.7, 8.0.16, 8.0.17, 8.0.21, 8.0.22, 8.0.24, 8.4, 9.x) ---------------------------------
+  # --- MySQL (observed on 5.6, 5.7, 8.0.16, 8.0.17, 8.0.21, 8.0.22, 8.0.24, 8.4 and 9.x; the test runs cover every target) ---
   - { sql: "1", expect: valid, engines: { mysql: {} } }
   - { sql: "1.5e3", expect: valid, engines: { mysql: {} } }
   - { sql: ".5", expect: valid, engines: { mysql: {} } }
@@ -505,14 +505,14 @@ examples:
   - { sql: "NTILE(2) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
   - { sql: "NTILE(2) OVER ()", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "NTILE(a) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
-  - { sql: "NTILE(a) OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1210 incorrect arguments."] }
+  - { sql: "NTILE(a) OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1210 incorrect arguments (8.0.11 - 8.0.21), 1327 undeclared variable a (8.0.22+): a is a name there."] }
   - { sql: "LAG(a, 1, 0) OVER (ORDER BY a)", expect: invalid, engines: { mysql: { until: "8.0" } } }
   - { sql: "LAG(a, 1, 0) OVER (ORDER BY a)", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "FIRST_VALUE(a) IGNORE NULLS OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
   - { sql: "FIRST_VALUE(a) IGNORE NULLS OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1235 not supported in this version."] }
   - { sql: "NTH_VALUE(a, 1) FROM LAST OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
   - { sql: "NTH_VALUE(a, 1) FROM LAST OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1235 not supported in this version."] }
-  - { sql: "GROUPING(a)", expect: semantic-error, engines: { mysql: {} }, notes: ["1305 function does not exist (parsed as a call)."] }
+  - { sql: "GROUPING(a)", expect: semantic-error, engines: { mysql: {} }, notes: ["1305 function does not exist (a plain call) until 5.7, 1111 invalid use of group function since 8.0."] }
   - { sql: "count", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
   - { sql: "sum + 1", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
   - { sql: "now", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
@@ -571,3 +571,72 @@ examples:
   - { sql: "test.nosuchfunc(1)", expect: semantic-error, engines: { mysql: {} }, notes: ["1305 function does not exist (parsed as a call)."] }
   - { sql: "1 +", expect: invalid, engines: { mysql: {} } }
   - { sql: "a = = 1", expect: invalid, engines: { mysql: {} } }
+  # MySQL: audit cases (observed 5.6, 5.7, 8.0.21, 8.0.22, 8.0.46, 8.2, 8.4, 9.7)
+  - { sql: "LOG(10)", expect: valid, engines: { mysql: {} } }
+  - { sql: "LOG(2, 8)", expect: valid, engines: { mysql: {} }, notes: ["A keyword call since 8.2, a plain call before."] }
+  - { sql: "CAST(a AS SIGNED INTEGER)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS UNSIGNED INT4)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CONVERT(a, SIGNED INTEGER)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS FLOAT8)", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "CAST(a AS FLOAT8)", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "CAST(a AS FLOAT4)", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "DATE_ADD(d, INTERVAL 1 SQL_TSI_DAY)", expect: valid, engines: { mysql: {} } }
+  - { sql: "TIMESTAMPADD(SQL_TSI_HOUR, 1, d)", expect: valid, engines: { mysql: {} } }
+  - { sql: "EXTRACT(SQL_TSI_MONTH FROM d)", expect: valid, engines: { mysql: {} } }
+  - { sql: "LAG(a, a) OVER (ORDER BY a)", expect: invalid, engines: { mysql: { until: "8.0.22" } }, notes: ["Up to 8.0.21 the offset is a number or ?."] }
+  - { sql: "LAG(a, a) OVER (ORDER BY a)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["1327 undeclared variable a."] }
+  - { sql: "LAG(a, @x) OVER (ORDER BY a)", expect: invalid, engines: { mysql: { until: "8.0.22" } } }
+  - { sql: "LAG(a, @x) OVER (ORDER BY a)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["1210 incorrect arguments (the variable is NULL)."] }
+  - { sql: "LAG(a, -1) OVER (ORDER BY a)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "NTILE((2)) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "NTILE((2)) OVER ()", expect: valid, engines: { mysql: { since: "8.0", until: "8.0.22" } } }
+  - { sql: "NTILE((2)) OVER ()", expect: invalid, engines: { mysql: { since: "8.0.22" } }, notes: ["Since 8.0.22 an integer, ?, a name or a user variable."] }
+  - { sql: "NTILE(@x) OVER ()", expect: valid, engines: { mysql: { since: "8.0", until: "8.0.22" } } }
+  - { sql: "NTILE(@x) OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["1210 incorrect arguments (the variable is NULL)."] }
+  - { sql: "a <=> ANY (SELECT 1)", expect: invalid, engines: { mysql: {} }, notes: ["No quantified comparison with <=>."] }
+  - { sql: "CHARACTER(65)", expect: valid, engines: { mysql: {} } }
+  - { sql: "@a.b", expect: valid, engines: { mysql: {} } }
+  - { sql: "GROUP_CONCAT(b SEPARATOR 0x2C)", expect: valid, engines: { mysql: {} } }
+  - { sql: "GROUP_CONCAT(a, b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "GEOMETRYCOLLECTION()", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "GEOMETRYCOLLECTION()", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "GEOMCOLLECTION()", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1305: a plain call before the keyword."] }
+  - { sql: "GEOMCOLLECTION()", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "WEIGHT_STRING(b LEVEL 1)", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "WEIGHT_STRING(b LEVEL 1)", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "WEIGHT_STRING(b AS CHAR(3) LEVEL 1-2)", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "WEIGHT_STRING(b, 1, 2, 3)", expect: valid, engines: { mysql: {} } }
+  - { sql: "WEIGHT_STRING(b AS BINARY(3))", expect: valid, engines: { mysql: {} } }
+  - { sql: "a COLLATE select", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CONVERT(b USING select)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CONVERT(b USING latin1) COLLATE latin1_bin", expect: valid, engines: { mysql: {} } }
+  - { sql: "OLD_PASSWORD('x')", expect: valid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "OLD_PASSWORD('x')", expect: semantic-error, engines: { mysql: { since: "5.7" } }, notes: ["1305: a plain call since 5.7."] }
+  - { sql: "CONTAINS(g, g)", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CONTAINS(g, g)", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "JSON_ARRAYAGG(a NULL ON NULL)", expect: invalid, engines: { mysql: { until: "9.4" } } }
+  - { sql: "JSON_ARRAYAGG(a NULL ON NULL)", expect: valid, engines: { mysql: { since: "9.4" } } }
+  - { sql: "JSON_ARRAYAGG(a ABSENT ON NULL)", expect: semantic-error, engines: { mysql: { since: "9.4" } }, notes: ["1235 not supported."] }
+  - { sql: "CAST(d AT LOCAL AS DATETIME)", expect: invalid, engines: { mysql: { until: "8.0.22" } } }
+  - { sql: "CAST(d AT LOCAL AS DATETIME)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["1235 not supported."] }
+  - { sql: "JSON_VALUE(j, '$.k' DEFAULT NULL ON EMPTY)", expect: invalid, engines: { mysql: {} }, notes: ["DEFAULT takes a literal other than NULL."] }
+  - { sql: "JSON_VALUE(j, '$.k' DEFAULT -1 ON EMPTY)", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "JSON_VALUE(j, '$.k' DEFAULT -1 ON EMPTY)", expect: valid, engines: { mysql: { since: "8.0.21" } } }
+  - { sql: "JSON_VALUE(j, '$.k' ERROR ON ERROR NULL ON EMPTY)", expect: invalid, engines: { mysql: {} }, notes: ["ON EMPTY comes before ON ERROR."] }
+  - { sql: "a = NOT 1", expect: invalid, engines: { mysql: {} }, notes: ["NOT is no operand of a comparison (! is: a = !1)."] }
+  - { sql: "1 IS TRUE = 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ROW(1)", expect: invalid, engines: { mysql: {} }, notes: ["ROW() needs two or more values."] }
+  - { sql: "a NOT SOUNDS LIKE b", expect: invalid, engines: { mysql: {} } }
+  - { sql: "1 NOT MEMBER OF (j)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CURRENT_DATE(3)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "INTERVAL 1 DAY - d", expect: invalid, engines: { mysql: {} } }
+  - { sql: "NOT a BETWEEN 1 AND 2", expect: valid, engines: { mysql: {} } }
+  - { sql: "- a COLLATE utf8mb4_bin", expect: semantic-error, engines: { mysql: { until: "5.7" } }, notes: ["1253: latin1 is the default character set in 5.6."] }
+  - { sql: "- a COLLATE utf8mb4_bin", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "@x := 1 OR 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "GROUP_CONCAT(b) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "GROUP_CONCAT(b) OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1235: GROUP_CONCAT is no window function (the parser takes OVER)."] }
+  - { sql: "SUM(a) OVER (ORDER BY a GROUPS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE TIES)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SUM(a) OVER (ORDER BY a GROUPS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE TIES)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1235: GROUPS and EXCLUDE parse but are not supported."] }
+  - { sql: "system", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1054 unknown column: SYSTEM is a name up to 5.7 (and a mysql client command word at the start of a line - the offline check tokenizes the example inside its wrap)."] }
+  - { sql: "system", expect: invalid, engines: { mysql: { since: "8.0" } }, notes: ["SYSTEM is reserved since 8.0."] }

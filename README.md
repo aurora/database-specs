@@ -123,7 +123,8 @@ independent completeness review). See the [tutorial](docs/skills.md).
   matched with the using entry's settings, which `validate` requires to equal the used entries' `lexical`,
   `word_pattern` and `case_sensitive_keywords` (a used grammar's `since` must not be later). Fragment specs such as
   `query.expressions` start at a non-statement rule; their examples run through `wrap` (`{{sql}}`: the example as
-  it is, `{{literal}}`: quoted as a string literal).
+  it is, `{{literal}}`: quoted as a string literal). The offline check tokenizes a `{{sql}}` fragment inside its wrap
+  and drops the wrap's tokens again, so the fragment lexes as on the server (a leading `system` is no client command).
   This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers

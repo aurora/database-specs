@@ -52,11 +52,20 @@ def fetch(repo: str, commit: str, path: str) -> str:
 
 
 def resolve_commit(repo: str, short: str) -> str:
+    """The commit of a tag or branch. A release tag does not move, so it is cached under dist/cache (the GitHub API
+    allows 60 unauthenticated requests an hour); "live" refs (branches) are asked every time."""
+    import json
+    target = CACHE_DIR / repo.replace("/", "_") / "refs" / f"{short}.sha"
+    if target.exists() and short != "live":
+        return target.read_text().strip()
     url = f"https://api.github.com/repos/{repo}/commits/{short}"
     req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
-        import json
-        return json.load(resp)["sha"]
+        sha = json.load(resp)["sha"]
+    if re.fullmatch(r"[A-Za-z_-]+-[0-9][0-9.]*", short):  # a release tag (mysql-8.4.13, mariadb-10.6.28)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(sha + "\n")
+    return sha
 
 
 # --- Bison / Flex ----------------------------------------------------------------------
@@ -468,6 +477,17 @@ def parse_lex_h(text: str) -> dict[str, tuple[str, str | None]]:
     return out
 
 
+def lex_h_words(text: str) -> list[tuple[str, str | None]]:
+    """Every (word, group) of sql/lex.h, synonyms included (parse_lex_h keeps one spelling per token)."""
+    groups = {"_FN": "function", "_H": "hint", "_HK": None, "": None}
+    out = [(m.group(2), groups[m.group(1) or ""])
+           for m in re.finditer(r'SYM(_FN|_HK|_H)?\(\s*"([^"]+)"\s*,\s*[A-Za-z0-9_]+\s*\)', text)]
+    funcs_at = text.find("sql_functions[]")
+    for m in re.finditer(r'\{\s*"([^"]+)"\s*,\s*SYM(_FN|_HK|_H)?\(\s*[A-Za-z0-9_]+', text):
+        out.append((m.group(1), "function" if 0 <= funcs_at < m.start() else groups[m.group(2) or ""]))
+    return out
+
+
 HELP_CATEGORIES_SQL = "SELECT help_category_id, name, parent_category_id FROM mysql.help_category"
 HELP_TOPICS_SQL = "SELECT help_category_id, name, url FROM mysql.help_topic ORDER BY help_topic_id"
 
@@ -531,10 +551,12 @@ def generate_mysql(version: str, help_categories: list[tuple], help_topics: list
     maria = engine == "mariadb"
     repo = MARIADB_REPO if maria else MYSQL_REPO
     commit = resolve_commit(repo, f"{engine}-{version}")
-    lex = parse_lex_h(fetch(repo, commit, MYSQL_KEYWORDS))
+    lex_text = fetch(repo, commit, MYSQL_KEYWORDS)
+    lex = parse_lex_h(lex_text)
     keywords = {tok: text for tok, (text, _g) in lex.items()}
     word_group = {}
-    for text, group in lex.values():  # a word listed both ways counts as a keyword
+    # every spelling, also the synonyms of a token (FIELDS = COLUMNS, SOME = ANY, SQL_TSI_DAY = DAY)
+    for text, group in lex_h_words(lex_text):  # a word listed both ways counts as a keyword
         word_group[text] = None if text in word_group and word_group[text] is None else group
     hint_source = None
     if maria:  # 12.x: hand-written hint parser, its keywords are TokenID::keyword_<NAME>

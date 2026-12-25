@@ -935,3 +935,12 @@ examples:
   - { sql: "SELECT * FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY 1)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT * FROM JSON_ARRAYAGG(1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["16+: 42803, an aggregate in FROM; before 16 an unknown function (42883)."] }
   - { sql: "SELECT * FROM t1 AS x (column)", expect: invalid, engines: { postgresql: {} }, notes: ["Alias column names are ColId: no reserved keyword."] }
+  # MySQL: subqueries with locking clauses, TABLE / VALUES subqueries
+  - { sql: "SELECT * FROM t1 WHERE a IN (SELECT a FROM t1 FOR UPDATE)", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT 1 + (SELECT 1 FOR UPDATE)", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT EXISTS (SELECT 1 FROM t1 LOCK IN SHARE MODE)", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 FOR UPDATE) AS dt", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT a IN (TABLE t1) FROM t1", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT a IN (TABLE t1) FROM t1", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["1241: t1 has more than one column."] }
+  - { sql: "SELECT a = (VALUES ROW(1)) FROM t1", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT a = (VALUES ROW(1)) FROM t1", expect: valid, engines: { mysql: { since: "8.0.19" } } }

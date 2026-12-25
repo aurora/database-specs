@@ -75,7 +75,7 @@ table_reference ::= table_factor join*
 /* until 5.7 also FROM .t; FROM t = alias until 8.0.15 */
 table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unreserved_identifier )? index_hint*
                  /* @since 8.4 */ tablesample?
-               | /* @since 8.0.14 */ 'LATERAL'? '(' query_expression ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
+               | /* @since 8.0.14 */ 'LATERAL'? '(' query_expression locking_clause* ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' ( 'OJ' | /* @until 8.0 */ unreserved_identifier ) table_reference '}'
 
@@ -141,7 +141,8 @@ locking_clause ::= 'FOR' 'UPDATE' lock_options
 
 lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )? )
 
-/* the hooks of query.expressions: a subquery is a full query expression */
-subquery ::= '(' query_expression ')'
+/* the hooks of query.expressions: a subquery is a full query expression, with locking clauses (a IN (SELECT ... FOR
+   UPDATE)) */
+subquery ::= '(' query_expression locking_clause* ')'
 
 query ::= query_expression

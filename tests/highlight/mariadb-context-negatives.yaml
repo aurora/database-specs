@@ -68,7 +68,7 @@ tokens:
   - ["SELECT", keyword.reserved]
   - ["EXTRACT", function]
   - ["(", punctuation]
-  - { text: "YEAR", class: identifier, by_version: [{ since: "10.6", class: keyword.nonreserved }] }
+  - ["YEAR", keyword.nonreserved]
   - ["FROM", keyword.reserved]
   - ["now", function]
   - ["(", punctuation]

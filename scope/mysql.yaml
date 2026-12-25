@@ -23,14 +23,16 @@ rules:
     status: covered
     specs: ["syntax:ddl.comment-on"]
   # --- keywords that are not SQL keywords (group in the inventory) ------------------------------------
-  - match: ["kw:&&", "kw:<", "kw:<<", "kw:<=", "kw:<=>", "kw:<>", "kw:=", "kw:>", "kw:>=", "kw:>>", "kw:||"]
+  - match: ["kw:&&", "kw:<", "kw:<<", "kw:<=", "kw:<=>", "kw:<>", "kw:=", "kw:>", "kw:>=", "kw:>>", "kw:||", "kw:!="]
     status: covered
     specs: ["lexical:mysql"]
     reason: "Operators listed in sql/lex.h."
   - match: ["kw:ADDDATE", "kw:BIT_AND", "kw:BIT_OR", "kw:BIT_XOR", "kw:CAST", "kw:COUNT", "kw:DATE_ADD", "kw:DATE_SUB", "kw:EXTRACT",
             "kw:GROUP_CONCAT", "kw:JSON_ARRAYAGG", "kw:JSON_OBJECTAGG", "kw:MAX", "kw:MID", "kw:MIN",
             "kw:POSITION", "kw:STD", "kw:STDDEV_SAMP", "kw:ST_COLLECT", "kw:SUBDATE", "kw:SUM", "kw:SYSDATE", "kw:TRIM",
-            "kw:VARIANCE", "kw:VAR_SAMP"]
+            "kw:VARIANCE", "kw:VAR_SAMP",
+            "kw:CURDATE", "kw:CURTIME", "kw:NOW", "kw:SESSION_USER", "kw:SYSTEM_USER", "kw:STDDEV", "kw:STDDEV_POP",
+            "kw:SUBSTR", "kw:SUBSTRING", "kw:VAR_POP"]
     status: covered
     specs: ["functions:mysql"]
     reason: "Function-like words (SYM_FN in sql/lex.h): keywords only directly before '('; not in information_schema.KEYWORDS."
@@ -216,7 +218,7 @@ rules:
             "sql:drop: DROP PROCEDURE *", "sql:alter: ALTER FUNCTION *", "sql:alter: ALTER PROCEDURE *",
             "sql:create_library_stmt: *", "sql:drop_library_stmt: *", "sql:opt_library_alias: *",
             "sql:signal_*", "sql:resignal_stmt: *", "sql:opt_set_signal_information: *", "sql:condition_information_item*",
-            "sql:statement_information_item*", "sql:get_diagnostics: *", "sql:which_area: *", "sql:diagnostics_information: *",
+            "sql:statement_information_item*", "sql:get_diagnostics: *", "sql:simple_target_specification: *", "sql:which_area: *", "sql:diagnostics_information: *",
             "sql:sqlstate: *", "sql:searched_case_stmt: *", "sql:simple_case_stmt: *", "sql:searched_when_clause: *",
             "sql:simple_when_clause: *", "sql:else_clause_opt: *", "sql:definer: *",
             "help:Data Definition: *FUNCTION", "help:Data Definition: *PROCEDURE", "help:Compound Statements: *"]
@@ -293,8 +295,8 @@ rules:
             "sql:opt_not: *", "sql:opt_escape: *", "sql:literal: *", "sql:signed_literal*", "sql:temporal_literal: *",
             "sql:null_as_literal: *", "sql:interval_time_stamp: *", "sql:opt_interval: *", "sql:cast_type: *",
             "sql:when_list: *", "sql:opt_else: *", "sql:variable: *", "sql:variable_aux: *",
-            "sql:in_expression_user_variable_assignment: *", "sql:param_or_var: *", "sql:signed_num: *",
-            "sql:simple_ident_q: *", "sql:equal: *", "sql:simple_target_specification: *"]
+            "sql:in_expression_user_variable_assignment: *", "sql:param_or_var: *",
+            "sql:simple_ident_q: *"]
     status: covered
     specs: ["syntax:query.expressions"]
   - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:joined_table*",
@@ -323,7 +325,7 @@ rules:
   - match: ["sql:use: *", "help:Utility: USE"]
     status: covered
     specs: ["operation:session.use-schema"]
-  - match: ["sql:option_value_no_option_type: NAMES *", "help:Administration: SET NAMES", "help:Administration: SET CHARACTER SET", "help:Administration: SET CHARSET"]
+  - match: ["sql:equal: *", "sql:option_value_no_option_type: NAMES *", "help:Administration: SET NAMES", "help:Administration: SET CHARACTER SET", "help:Administration: SET CHARSET"]
     status: covered
     specs: ["syntax:session.set-variable"]
   - match: ["sql:set_role_stmt: *", "sql:option_value_no_option_type: PASSWORD *", "sql:start_option_value_list: PASSWORD *"]
@@ -424,7 +426,7 @@ rules:
     status: out-of-scope
     reason: "Tablespaces, undo tablespaces and NDB logfile groups: storage administration."
   - match: ["sql:create_resource_group_stmt: *", "sql:alter_resource_group_stmt: *", "sql:drop_resource_group_stmt: *",
-            "sql:set_resource_group_stmt: *", "sql:opt_force: *", "sql:resource_group_types: *", "sql:opt_resource_group_*", "sql:vcpu_num_or_range: *",
+            "sql:set_resource_group_stmt: *", "sql:opt_force: *", "sql:resource_group_types: *", "sql:opt_resource_group_*", "sql:vcpu_num_or_range: *", "sql:signed_num: *",
             "help:Account Management: *RESOURCE GROUP"]
     status: out-of-scope
     reason: "Resource groups (thread CPU affinity / priority): server administration."

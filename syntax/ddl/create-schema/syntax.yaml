@@ -29,14 +29,14 @@ grammars:
   postgresql:
     file: postgresql.ebnf
     uses: [ddl.create-index, ddl.create-view, ddl.create-trigger, admin.user-management]
-    overrides: [statement, role]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
       - "A database is a separate catalog: a connection reaches one database, cross-database queries need extensions. CREATE / DROP DATABASE cannot run inside a transaction block."
       - "Database options: LOCALE since 13; LOCALE_PROVIDER, ICU_LOCALE, COLLATION_VERSION, STRATEGY, OID since 15; ICU_RULES since 16; BUILTIN_LOCALE since 17. The parser takes any option name, the server rejects unknown ones; the grammar lists the known names per version. ALTER DATABASE takes only ALLOW_CONNECTIONS, CONNECTION LIMIT, IS_TEMPLATE and TABLESPACE."
       - "DROP DATABASE ... WITH (FORCE) since 13, ALTER DATABASE ... REFRESH COLLATION VERSION since 15, OWNER TO CURRENT_ROLE since 14. ALTER DATABASE SET / RESET stores per-database defaults of settings (also SET TIME ZONE / SCHEMA / NAMES / XML OPTION)."
-      - "CREATE SCHEMA may create tables, views, indexes, sequences, triggers and grants in the same statement (no separators between the elements); not together with IF NOT EXISTS."
+      - "CREATE SCHEMA may create tables, views, indexes, sequences, triggers and grants in the same statement (no separators between the elements); not together with IF NOT EXISTS. The server creates the elements grouped by kind, so a view or index may come before its table. CREATE TABLE ... AS, role grants and materialized views are no elements (42601); a qualified name of another schema is 42P15, a TEMP element 42P16."
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
@@ -79,7 +79,7 @@ cleanup:
   mariadb: *mysql_cleanup
   postgresql: [DROP DATABASE IF EXISTS db_cs, DROP DATABASE IF EXISTS db_cs2, DROP DATABASE IF EXISTS db_cs_new,
                DROP SCHEMA IF EXISTS s_cs CASCADE, DROP SCHEMA IF EXISTS s_cs2 CASCADE, DROP SCHEMA IF EXISTS s_cs_new CASCADE,
-               DROP SCHEMA IF EXISTS postgres CASCADE]
+               DROP SCHEMA IF EXISTS postgres CASCADE, "DROP FUNCTION IF EXISTS public.cs_tf()"]
   sqlserver:
     - DROP DATABASE IF EXISTS db_cs_snap
     - DROP DATABASE IF EXISTS db_cs
@@ -465,4 +465,17 @@ examples:
   - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 (a int CHECK (a = = 0))", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW v2 AS SELECT 1 + = 2", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE SCHEMA s_cs2 CREATE SEQUENCE sq2 CREATE TABLE t2 (a int)", expect: valid, engines: { postgresql: {} } }
-  - { sql: "CREATE SCHEMA s_cs2 CREATE TRIGGER tg2 AFTER INSERT ON s_cs2.x FOR EACH ROW EXECUTE FUNCTION f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01: the table does not exist (yet)."] }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TRIGGER tg2 AFTER INSERT ON s_cs2.x FOR EACH ROW EXECUTE FUNCTION f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01: the table does not exist."] }
+  # PostgreSQL: element kinds and order, sequences, settings (audit)
+  - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW v2 AS SELECT a FROM t2 CREATE INDEX ON t2 (a) GRANT SELECT ON t2 TO PUBLIC CREATE TABLE t2 (a int)", expect: valid, engines: { postgresql: {} }, notes: ["The elements are created grouped by kind: a view, index or grant may come before its table."] }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 (a int DEFAULT nextval('s_cs2.sq')) CREATE SEQUENCE sq START 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE SEQUENCE sq CREATE TABLE t2 (a int CHECK (a = = 0))", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE SEQUENCE sq START WITH 'x'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE LOCAL TEMP SEQUENCE sq", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P16: no temporary objects in CREATE SCHEMA."] }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TEMP TABLE t2 (a int)", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 AS SELECT 1 AS a", expect: invalid, engines: { postgresql: {} }, notes: ["CREATE TABLE ... AS is no schema element."] }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE MATERIALIZED VIEW mv2 AS SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE s_cs2.t (a int) CREATE TABLE public.t2 (a int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P15: an element in another schema."] }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 (a int) CREATE CONSTRAINT TRIGGER tg2 AFTER INSERT ON t2 FOR EACH ROW EXECUTE PROCEDURE public.cs_tf()", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE OR REPLACE FUNCTION public.cs_tf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"] } }
+  - { sql: "ALTER DATABASE db_cs SET TIME ZONE INTERVAL '+02:00' HOUR TO MINUTE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DATABASE db_cs RESET TIME ZONE", expect: valid, engines: { postgresql: {} } }

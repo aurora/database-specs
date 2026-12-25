@@ -42,7 +42,7 @@ grammars:
     start: statement
     since: "11"
     notes:
-      - "COPY table [(columns)] FROM / TO a server file, PROGRAM 'shell command', or STDIN / STDOUT (the copy sub-protocol: the driver must offer it, an ordinary execute fails or leaves the connection busy). COPY (query) TO exports a query; COPY (query) FROM is a syntax error. Server files need superuser or pg_read_server_files / pg_write_server_files, PROGRAM pg_execute_server_program; the path is relative to the data directory when not absolute."
+      - "COPY table [(columns)] FROM / TO a server file, PROGRAM 'shell command', or STDIN / STDOUT (the copy sub-protocol: the driver must offer it, an ordinary execute fails or leaves the connection busy). COPY (query) TO exports a query, or INSERT / UPDATE / DELETE with RETURNING (without: 0A000); MERGE parses since 15 (0A000 on 15 / 16, with RETURNING since 17). COPY (query) FROM is a syntax error. Server files need superuser or pg_read_server_files / pg_write_server_files, PROGRAM pg_execute_server_program; the path is relative to the data directory when not absolute."
       - "Options in parentheses: FORMAT text | csv | binary, DELIMITER, NULL, HEADER (true / false, MATCH since 15), QUOTE, ESCAPE, FORCE_QUOTE, FORCE_NOT_NULL, FORCE_NULL, ENCODING, FREEZE; DEFAULT since 16, ON_ERROR and LOG_VERBOSITY since 17, REJECT_LIMIT since 18. An unknown option is rejected after parsing (SQLSTATE 42601 'option ... not recognized', like a syntax error but not by the grammar); an unknown value is 22023. The pre-9.0 form without parentheses (CSV HEADER, DELIMITER '|') still works. WHERE on COPY FROM since 12 (after the options). WITH OIDS / OIDS until 12. Legacy FORCE QUOTE * in every version, FORCE NOT NULL * / FORCE NULL * and the value DEFAULT (LOG_VERBOSITY default) since 17. STDIN and STDOUT are accepted in both directions; table names may be database.schema.table with the current database."
       - "FREEZE needs a table created or truncated in the same transaction. COPY FROM is one statement: by default the first bad row aborts it (ON_ERROR ignore skips bad rows since 17)."
     sources:
@@ -565,3 +565,11 @@ examples:
   - { sql: "COPY (VALUES (1), (2) ORDER BY 1) TO '/tmp/p23.csv'", expect: valid, engines: { postgresql: {} } }
   - { sql: "COPY (SELECT 1 + = 2) TO '/tmp/p24.csv'", expect: invalid, engines: { postgresql: {} } }
   - { sql: "COPY (INSERT INTO ld_in (id) VALUES (1 + ) RETURNING id) TO '/tmp/p25.csv'", expect: invalid, engines: { postgresql: {} } }
+  # PostgreSQL: COPY (MERGE) TO, the query form (audit)
+  - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE) TO '/tmp/p26.csv'", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE) TO '/tmp/p26.csv'", expect: semantic-error, engines: { postgresql: { since: "15" } }, notes: ["0A000: MERGE not supported in COPY (15 / 16), needs RETURNING (17+)."] }
+  - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE RETURNING ld_in.id) TO '/tmp/p27.csv'", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "COPY (SELECT 1) TO '/tmp/p28.csv' USING DELIMITERS ','", expect: invalid, engines: { postgresql: {} }, notes: ["USING DELIMITERS belongs to the table form."] }
+  - { sql: "COPY (WITH x AS (SELECT 8 AS a) INSERT INTO ld_in (id) SELECT a FROM x RETURNING id) TO '/tmp/p29.csv'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COPY ((SELECT 1) UNION (SELECT 2)) TO '/tmp/p30.csv'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COPY (TABLE ld_t) TO '/tmp/p31.csv'", expect: valid, engines: { postgresql: {} } }

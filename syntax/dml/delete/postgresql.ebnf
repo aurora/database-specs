@@ -5,8 +5,8 @@
 statement ::= delete_statement
 
 delete_statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-              target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
-              returning?
+                     target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
+                     returning?
 
 /* further tables joined to the target (the join condition goes into WHERE); the target itself may appear only under
    another alias */

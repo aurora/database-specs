@@ -431,3 +431,6 @@ examples:
   - { sql: "GRANT CONTROL ON EXTERNAL PROVIDER::um_x TO um_u", expect: invalid, engines: { sqlserver: {} }, notes: ["No such securable class."] }
   - { sql: "GRANT SELECT ALL USER SECURABLES TO um_l", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4621: a server permission, granted in master."] }
   - { sql: "GRANT CREATE TABLE ON SCHEMA::dbo TO um_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["102: the class has no such permission."] }
+  - { sql: "ALTER ROLE um_norole SET verbose = 1", expect: invalid, engines: { postgresql: {} }, notes: ["Setting names are ColId: no type / function keyword."] }
+  - { sql: "ALTER ROLE um_norole SET um.select = 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER ROLE um_norole SET int = 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: the role does not exist."] }

@@ -3,12 +3,12 @@
    No MERGE before 15. WITH, the source, the select list of RETURNING and the expressions come from syntax dml.select
    and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
-/* one source (no comma list): a table, a subquery or VALUES (no alias needed since 16), a function (also ROWS FROM),
-   or tables joined; LATERAL cannot refer to the target. WITH RECURSIVE is parsed but refused for MERGE */
 statement ::= merge_statement
 
+/* one source (no comma list): a table, a subquery or VALUES (no alias needed since 16), a function (also ROWS FROM),
+   or tables joined; LATERAL cannot refer to the target. WITH RECURSIVE is parsed but refused for MERGE */
 merge_statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-              target_alias? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
+                    target_alias? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
 
 /* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING (the condition and the
    values cannot refer to the target); WHEN NOT MATCHED BY SOURCE (17+): target rows without a source row, UPDATE /

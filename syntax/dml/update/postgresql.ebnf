@@ -2,12 +2,12 @@
    WHERE or WHERE CURRENT OF, RETURNING. No ORDER BY / LIMIT. WITH, the FROM list, the select list of RETURNING and
    the expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
-/* further tables in FROM are joined to the target (the join condition goes into WHERE) */
 statement ::= update_statement
 
+/* further tables in FROM are joined to the target (the join condition goes into WHERE) */
 update_statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-              target_alias? set_clause from_clause?
-              ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
+                     target_alias? set_clause from_clause?
+                     ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
 
 /* the target column is never qualified with the table (SET t.a = 1 means field a of a column t); a column may be
    assigned once only; generated columns only to DEFAULT */

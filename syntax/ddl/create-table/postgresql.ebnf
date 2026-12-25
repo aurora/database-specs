@@ -10,12 +10,19 @@
    COLLATE clauses, constraint attributes that do not fit the constraint kind, unknown hash bound names) count as
    semantic errors here: the grammar takes the forms gram.y takes. */
 
-create_table ::= 'CREATE' ( ( 'GLOBAL' | 'LOCAL' )? ( 'TEMPORARY' | 'TEMP' ) | 'UNLOGGED' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
-                 ( '(' ( table_element ( ',' table_element )* )? ')' ( 'INHERITS' '(' table_name ( ',' table_name )* ')' )?
-                   partition_by? table_tail
-                 | 'OF' table_name ( '(' typed_element ( ',' typed_element )* ')' )? partition_by? table_tail
-                 | 'PARTITION' 'OF' table_name ( '(' typed_element ( ',' typed_element )* ')' )? partition_bound partition_by? table_tail
-                 | ( '(' column_names ')' )? table_tail 'AS' ( query | execute_statement ) ( 'WITH' 'NO'? 'DATA' )? )
+create_table ::= table_definition | create_table_as
+
+/* gram.y CreateStmt (the form CREATE SCHEMA takes as an element) */
+table_definition ::= table_head
+                     ( '(' ( table_element ( ',' table_element )* )? ')' ( 'INHERITS' '(' table_name ( ',' table_name )* ')' )?
+                       partition_by? table_tail
+                     | 'OF' table_name ( '(' typed_element ( ',' typed_element )* ')' )? partition_by? table_tail
+                     | 'PARTITION' 'OF' table_name ( '(' typed_element ( ',' typed_element )* ')' )? partition_bound partition_by? table_tail )
+
+/* gram.y CreateAsStmt / CREATE TABLE ... AS EXECUTE */
+create_table_as ::= table_head ( '(' column_names ')' )? table_tail 'AS' ( query | execute_statement ) ( 'WITH' 'NO'? 'DATA' )?
+
+table_head ::= 'CREATE' ( ( 'GLOBAL' | 'LOCAL' )? ( 'TEMPORARY' | 'TEMP' ) | 'UNLOGGED' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
 
 /* CREATE TABLE ... AS EXECUTE a prepared statement (26000 if it does not exist) */
 execute_statement ::= 'EXECUTE' unreserved_identifier ( '(' expr_list ')' )?

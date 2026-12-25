@@ -3,8 +3,8 @@
    another installed language - or, since 14, an SQL-standard body (RETURN expression / BEGIN ATOMIC ... END) of
    SQL statements. The string's own language is not described here (PL/pgSQL: a later spec). Types, defaults, the
    RETURN expression and the queries / INSERT / UPDATE / DELETE of a BEGIN ATOMIC body come from syntax dml.select /
-   insert / update / delete and query.expressions (entry `uses`); other statements in the body are loose token runs.
-   Version annotations apply to the next item. Built-ins: unreserved_identifier, plain_identifier, label,
+   insert / update / delete and query.expressions (entry `uses`); other statements in the body (MERGE, ...) are loose
+   token runs. Version annotations apply to the next item. Built-ins: unreserved_identifier, plain_identifier, label,
    text_string, number, integer, token, tokens. */
 
 statement ::= create_function | create_procedure | create_aggregate | alter_routine | alter_aggregate
@@ -12,7 +12,7 @@ statement ::= create_function | create_procedure | create_aggregate | alter_rout
 
 /* until 14 at least one option (the body AS '...' is one); since 14 an SQL-standard body may stand alone */
 create_function ::= 'CREATE' ( 'OR' 'REPLACE' )? 'FUNCTION' routine_name '(' ( routine_parameter ( ',' routine_parameter )* )? ')'
-                    ( 'RETURNS' ( type | 'TABLE' '(' unreserved_identifier type ( ',' unreserved_identifier type )* ')' ) )? routine_tail
+                    ( 'RETURNS' ( type | 'TABLE' '(' type_func_word type ( ',' type_func_word type )* ')' ) )? routine_tail
 
 /* no RETURNS; OUT parameters since 14 (0A000 before) */
 create_procedure ::= 'CREATE' ( 'OR' 'REPLACE' )? 'PROCEDURE' routine_name '(' ( routine_parameter ( ',' routine_parameter )* )? ')'
@@ -37,34 +37,52 @@ common_option ::= 'IMMUTABLE' | 'STABLE' | 'VOLATILE' | 'NOT'? 'LEAKPROOF'
                 | 'PARALLEL' unreserved_identifier
                 | 'COST' signed_number | 'ROWS' signed_number
                 | /* @since 12 */ ( 'SUPPORT' qualified_name )
-                | 'SET' ( qualified_name ( ( 'TO' | '=' ) set_value | 'FROM' 'CURRENT' )
-                        | 'TIME' 'ZONE' ( text_string | plain_identifier | signed_number | 'LOCAL' | 'DEFAULT' ) )
-                | 'RESET' ( qualified_name | 'ALL' )
+                | 'SET' set_rest
+                | 'RESET' ( setting_name | 'ALL' | 'TIME' 'ZONE' | 'SESSION' 'AUTHORIZATION' | 'TRANSACTION' 'ISOLATION' 'LEVEL' )
 
-/* values of a configuration parameter: strings, signed numbers, words, quoted names ("$user") */
-set_value ::= set_item ( ',' set_item )*
+/* gram.y set_rest_more: a setting, FROM CURRENT, and the settings with their own syntax. An INTERVAL time zone takes
+   HOUR TO MINUTE only (another qualifier: 42601 from the parser's action) */
+set_rest ::= setting_name ( ( 'TO' | '=' ) set_value | 'FROM' 'CURRENT' )
+           | 'TIME' 'ZONE' ( text_string | plain_identifier | signed_number | 'LOCAL' | 'DEFAULT'
+                           | 'INTERVAL' ( text_string interval_qualifier? | '(' integer ')' text_string ) )
+           | 'SCHEMA' text_string | 'NAMES' text_string? | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
+           | 'ROLE' ( non_reserved_word | text_string )
+           | 'SESSION' 'AUTHORIZATION' ( non_reserved_word | text_string | 'DEFAULT' )
 
-set_item ::= text_string | signed_number | non_reserved_word | 'TRUE' | 'FALSE' | 'ON' | 'DEFAULT'
+/* a setting name: names (no reserved or type / function keyword) separated by dots */
+setting_name ::= unreserved_identifier ( '.' unreserved_identifier )*
+
+/* values of a configuration parameter: strings, signed numbers, words, quoted names ("$user"); DEFAULT stands alone */
+set_value ::= 'DEFAULT' | set_item ( ',' set_item )*
+
+set_item ::= text_string | signed_number | non_reserved_word | 'TRUE' | 'FALSE' | 'ON'
 
 /* a negative COST / ROWS parses (22023 after parsing) */
 signed_number ::= ( '+' | '-' )? number
 
-/* mode, name, type, default; the name may be left out (then the first word is the type) */
-routine_parameter ::= ( 'IN' 'OUT'? | 'OUT' | 'INOUT' | 'VARIADIC' )? ( unreserved_identifier type | type )
-              ( ( 'DEFAULT' | '=' ) expr )?
+/* mode, name, type, default: mode name type, name mode type, name type, mode type or type alone. A name is a
+   type_function_name (verbose and left are fine, int is not) */
+routine_parameter ::= ref_parameter ( ( 'DEFAULT' | '=' ) expr )?
 
-/* a type name of query.expressions, or the type of a column / variable (t.a%TYPE); SETOF for set-returning
-   functions */
-type ::= 'SETOF'? ( type_name | type_func_word ( '.' label )+ '%' 'TYPE' )
+arg_mode ::= 'IN' 'OUT'? | 'OUT' | 'INOUT' | 'VARIADIC'
+
+/* a type name of query.expressions (with its optional SETOF), or the type of a column / variable (t.a%TYPE, no []);
+   SETOF for set-returning functions */
+type ::= type_name | 'SETOF'? type_func_word ( '.' label )+ '%' 'TYPE'
 
 /* CREATE AGGREGATE name (args) (definition), or the old form name (BASETYPE = type, ...); OR REPLACE since 12 */
 create_aggregate ::= 'CREATE' /* @since 12 */ ( 'OR' 'REPLACE' )? 'AGGREGATE' routine_name
-                     ( aggregate_args '(' definition ')' | '(' definition ')' )
+                     ( aggregate_args '(' definition ')' | '(' old_definition ')' )
 
-aggregate_args ::= '(' ( '*' | ( ref_parameter ( ',' ref_parameter )* )? ( 'ORDER' 'BY' ref_parameter ( ',' ref_parameter )* )? ) ')'
+/* (*), (args), (ORDER BY args) or (args ORDER BY args) - never () */
+aggregate_args ::= '(' ( '*' | ref_parameter ( ',' ref_parameter )* ( 'ORDER' 'BY' ref_parameter ( ',' ref_parameter )* )?
+                       | 'ORDER' 'BY' ref_parameter ( ',' ref_parameter )* ) ')'
 
-/* SFUNC = ..., STYPE = ..., INITCOND = '...', ...; checked after parsing */
+/* SFUNC = ..., STYPE = ..., INITCOND = '...', HYPOTHETICAL, ...; checked after parsing */
 definition ::= label ( '=' def_value )? ( ',' label ( '=' def_value )? )*
+
+/* the old form: plain names (no keyword), each with a value */
+old_definition ::= plain_identifier '=' def_value ( ',' plain_identifier '=' def_value )*
 
 /* gram.y def_arg: a type, an operator, a number, a string or a keyword */
 def_value ::= type | qual_all_op | signed_number | text_string | label
@@ -72,7 +90,7 @@ def_value ::= type | qual_all_op | signed_number | text_string | label
 /* the argument types identify an overloaded routine; without them the name must be unique (42725); no defaults here */
 routine_ref ::= routine_name ( '(' ( ref_parameter ( ',' ref_parameter )* )? ')' )?
 
-ref_parameter ::= ( 'IN' 'OUT'? | 'OUT' | 'INOUT' | 'VARIADIC' )? ( unreserved_identifier type | type )
+ref_parameter ::= arg_mode? type_func_word type | type_func_word arg_mode type | arg_mode? type
 
 alter_routine ::= 'ALTER' ( 'FUNCTION' | 'PROCEDURE' | 'ROUTINE' ) routine_ref
                   ( common_option+ 'RESTRICT'?
@@ -102,11 +120,14 @@ qualified_name ::= unreserved_identifier ( '.' label )*
 
 role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
-/* a statement of a BEGIN ATOMIC body: a query, INSERT / UPDATE / DELETE (strict), or another statement (loose; the
-   server allows only some, 0A000 after parsing) */
-body_statement ::= query_expression | insert_statement | update_statement | delete_statement | other_statement
+/* a statement of a BEGIN ATOMIC body: a query, INSERT / UPDATE / DELETE, RETURN (strict), or another statement
+   (loose: MERGE and WITH ... MERGE since 15, so a broken WITH query passes there too; others such as CREATE TABLE or
+   NOTIFY parse and are 0A000 'not yet supported in unquoted SQL function body') */
+body_statement ::= query_expression | insert_statement | update_statement | delete_statement | 'RETURN' expr
+                 | other_statement
 
-other_statement ::= ( token - ( 'END' | 'SELECT' | 'WITH' | 'VALUES' | 'TABLE' | 'INSERT' | 'UPDATE' | 'DELETE' | '(' ) )
+other_statement ::= ( token - ( 'END' | 'SELECT' | 'VALUES' | 'TABLE' | 'INSERT' | 'UPDATE' | 'DELETE' | 'RETURN' | '('
+                               | /* @until 15 */ ( 'WITH' | 'MERGE' ) ) )
                     ( token | '(' tokens? ')' | '[' tokens? ']' | ',' | case_expression )*
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'

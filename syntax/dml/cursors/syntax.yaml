@@ -421,3 +421,6 @@ examples:
   - { sql: "DECLARE c CURSOR FOR SELECT 1 + = 2", expect: invalid, engines: { postgresql: {} }, setup: { postgresql: ["BEGIN"] } }
   - { sql: "DECLARE c CURSOR FOR INSERT INTO cu_t VALUES (9) RETURNING id", expect: invalid, engines: { postgresql: {} }, setup: { postgresql: ["BEGIN"] }, notes: ["A cursor takes a query only, no DML ... RETURNING."] }
   - { sql: "DECLARE c CURSOR FOR (SELECT 1) UNION SELECT id FROM cu_t ORDER BY 1", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["BEGIN"] } }
+  - { sql: "DECLARE c CURSOR FOR SELECT 1 INTO cu_x", expect: semantic-error, engines: { postgresql: {} }, setup: { postgresql: ["BEGIN"] }, notes: ["42601 'SELECT ... INTO is not allowed here', after parsing."] }
+  - { sql: "DECLARE c CURSOR FOR MERGE INTO cu_t USING cu_t s ON true WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} }, setup: { postgresql: ["BEGIN"] } }
+  - { sql: "DECLARE c CURSOR FOR WITH x AS (DELETE FROM cu_t RETURNING id) SELECT * FROM x", expect: semantic-error, engines: { postgresql: {} }, setup: { postgresql: ["BEGIN"] }, notes: ["0A000: no data-modifying WITH in a cursor."] }

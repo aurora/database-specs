@@ -13,7 +13,8 @@ declare ::= 'DECLARE' name cursor_option* 'CURSOR' ( ( 'WITH' | 'WITHOUT' ) 'HOL
 cursor_option ::= 'BINARY' | /* @since 14 */ 'ASENSITIVE' | 'INSENSITIVE' | 'NO'? 'SCROLL'
 
 /* the query (dml.select): SELECT, VALUES, TABLE or WITH ... SELECT; no INSERT / UPDATE / DELETE ... RETURNING, and
-   WITH HOLD only before FOR */
+   WITH HOLD only before FOR. SELECT ... INTO parses here and is 42601 after parsing (the grammar takes it); a
+   data-modifying WITH is 0A000 */
 
 /* FETCH returns the rows, MOVE only positions the cursor (command tag MOVE n). Without a direction: NEXT; FROM / IN
    is optional (FETCH FORWARD 3 c) */

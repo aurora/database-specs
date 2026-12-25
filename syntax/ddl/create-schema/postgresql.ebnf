@@ -1,9 +1,9 @@
 /* PostgreSQL - CREATE / ALTER / DROP DATABASE and SCHEMA (11 - 18). A database is a separate catalog (a
    connection reaches one database); schemas are the namespaces inside it.
    The elements of CREATE SCHEMA are the statements of syntax ddl.create-table / create-index / create-view /
-   create-trigger and the GRANT of admin.user-management (entry `uses`); CREATE SEQUENCE stays a loose token run.
-   Names are ColId (no reserved or type / function keyword). Built-ins: unreserved_identifier, plain_identifier,
-   string_literal, integer, number, tokens.
+   create-trigger and the GRANT of admin.user-management (entry `uses`), CREATE SEQUENCE takes the sequence options
+   of ddl.create-table. Names are ColId (no reserved or type / function keyword). Built-ins: unreserved_identifier,
+   plain_identifier, string_literal, integer, number.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_database | alter_database | drop_database | create_schema | alter_schema | drop_schema
@@ -20,7 +20,7 @@ alter_database ::= 'ALTER' 'DATABASE' unreserved_identifier
                    | /* @since 15 */ ( 'REFRESH' 'COLLATION' 'VERSION' )
                    | 'SET' special_setting
                    | 'SET' setting_name ( ( 'TO' | '=' ) ( setting_value ( ',' setting_value )* | 'DEFAULT' ) | 'FROM' 'CURRENT' )
-                   | 'RESET' ( setting_name | 'ALL' ) )
+                   | 'RESET' ( setting_name | 'ALL' | 'TIME' 'ZONE' | 'SESSION' 'AUTHORIZATION' | 'TRANSACTION' 'ISOLATION' 'LEVEL' ) )
 
 /* WITH (FORCE) terminates the other connections first (13) */
 drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? unreserved_identifier /* @since 13 */ ( 'WITH'? '(' 'FORCE' ( ',' 'FORCE' )* ')' )?
@@ -40,14 +40,20 @@ db_option_name ::= 'OWNER' | 'TEMPLATE' | 'ENCODING' | 'LOCATION' | 'TABLESPACE'
                  | /* @since 16 */ 'ICU_RULES'
                  | /* @since 17 */ 'BUILTIN_LOCALE'
 
-/* the name may be left out when AUTHORIZATION is given (the schema is then named after the role); the
-   elements (CREATE TABLE / VIEW / INDEX / SEQUENCE / TRIGGER, GRANT) are created in the new schema, one after the
-   other without separators; a schema-qualified element name must name this schema (42P15) */
+/* the name may be left out when AUTHORIZATION is given (the schema is then named after the role). The elements
+   (CREATE TABLE / VIEW / INDEX / SEQUENCE / TRIGGER / CONSTRAINT TRIGGER, GRANT of privileges) follow without
+   separators; the server creates them grouped by kind (a view or index may come before its table). Not elements:
+   CREATE TABLE ... AS, role grants, materialized views (42601). A schema-qualified element name must name this schema
+   (42P15), a TEMP element is 42P16 */
 create_schema ::= 'CREATE' 'SCHEMA' ( 'IF' 'NOT' 'EXISTS' )?
                   ( unreserved_identifier ( 'AUTHORIZATION' role )? | 'AUTHORIZATION' role ) schema_element*
 
-schema_element ::= create_table | create_index | create_view | create_trigger | grant
-                 | 'CREATE' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )* 'SEQUENCE' tokens
+schema_element ::= table_definition | create_index | create_view | create_trigger | create_constraint_trigger | grant
+                 | create_sequence
+
+/* CREATE SEQUENCE with the sequence options of ddl.create-table (UNLOGGED: 0A000 before 15) */
+create_sequence ::= 'CREATE' ( ( 'GLOBAL' | 'LOCAL' )? ( 'TEMPORARY' | 'TEMP' ) | 'UNLOGGED' )? 'SEQUENCE'
+                    ( 'IF' 'NOT' 'EXISTS' )? table_name sequence_option*
 
 alter_schema ::= 'ALTER' 'SCHEMA' unreserved_identifier ( 'RENAME' 'TO' unreserved_identifier | 'OWNER' 'TO' role )
 
@@ -57,10 +63,13 @@ drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? unreserved_identifier ( ',' u
 role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
 /* settings with their own SET syntax: SET TIME ZONE 'UTC', SET SCHEMA 'public', SET NAMES 'UTF8', SET XML OPTION */
-special_setting ::= 'TIME' 'ZONE' ( string_literal | plain_identifier | '-'? number | 'LOCAL' | 'DEFAULT' )
+special_setting ::= 'TIME' 'ZONE' ( string_literal | plain_identifier | '-'? number | 'LOCAL' | 'DEFAULT'
+                                  | 'INTERVAL' ( string_literal interval_qualifier? | '(' integer ')' string_literal ) )
                   | 'SCHEMA' string_literal
                   | 'NAMES' ( string_literal | 'DEFAULT' )?
                   | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
+                  | 'ROLE' ( non_reserved_word | string_literal )
+                  | 'SESSION' 'AUTHORIZATION' ( non_reserved_word | string_literal | 'DEFAULT' )
 
 setting_name ::= unreserved_identifier ( '.' unreserved_identifier )*
 

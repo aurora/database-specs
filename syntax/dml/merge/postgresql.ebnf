@@ -5,7 +5,9 @@
 
 /* one source (no comma list): a table, a subquery or VALUES (no alias needed since 16), a function (also ROWS FROM),
    or tables joined; LATERAL cannot refer to the target. WITH RECURSIVE is parsed but refused for MERGE */
-statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+statement ::= merge_statement
+
+merge_statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
               target_alias? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
 
 /* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING (the condition and the

@@ -1,8 +1,8 @@
 /* PostgreSQL - views, materialized views and rules (11 - 18): CREATE / ALTER / DROP VIEW, CREATE / ALTER /
    REFRESH / DROP MATERIALIZED VIEW, CREATE / ALTER / DROP RULE.
-   The query and the expressions come from syntax dml.select and query.expressions (entry `uses`); rule actions stay
-   loose token runs. Names are ColId (no reserved or type / function keyword). Built-ins: unreserved_identifier,
-   label, text_string, integer, number, tokens.
+   The query, the rule actions and the expressions come from syntax dml.select / insert / update / delete and
+   query.expressions (entry `uses`). Names are ColId (no reserved or type / function keyword). Built-ins:
+   unreserved_identifier, label, text_string, integer, number.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_view | alter_view | create_matview | alter_matview | refresh_matview | drop_view
@@ -74,14 +74,14 @@ refresh_matview ::= 'REFRESH' 'MATERIALIZED' 'VIEW' 'CONCURRENTLY'? view_name ( 
 drop_view ::= 'DROP' 'MATERIALIZED'? 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'CASCADE' | 'RESTRICT' )?
 
 /* rules rewrite queries on a table or view: DO INSTEAD NOTHING, or actions in parentheses separated by semicolons
-   (empty actions allowed, () is the same as NOTHING); the actions are loose (the statement grammars of dml.insert /
-   update / delete cannot be imported side by side: each defines its own start rule) */
+   (empty actions allowed, () is the same as NOTHING); an action is a query, INSERT / UPDATE / DELETE (dml.insert /
+   update / delete) or NOTIFY channel [, 'payload'] */
 create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' unreserved_identifier 'AS' 'ON' ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' )
                 'TO' view_name ( 'WHERE' expr )? 'DO' ( 'ALSO' | 'INSTEAD' )?
                 ( 'NOTHING' | rule_action | '(' rule_action? ( ';' rule_action? )* ')' )
 
-rule_action ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'NOTIFY' | 'VALUES' | 'WITH' | 'TABLE' ) tokens
-              | '(' tokens ')' tokens?
+rule_action ::= query_expression | insert_statement | update_statement | delete_statement
+              | 'NOTIFY' unreserved_identifier ( ',' text_string )?
 
 alter_rule ::= 'ALTER' 'RULE' unreserved_identifier 'ON' view_name 'RENAME' 'TO' unreserved_identifier
 

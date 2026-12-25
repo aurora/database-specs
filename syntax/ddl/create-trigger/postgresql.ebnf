@@ -51,10 +51,10 @@ trigger_arg ::= number | text_string | label
    attributes (NOT DEFERRABLE INITIALLY DEFERRED, DEFERRABLE NOT DEFERRABLE) are 42601. Both are raised by the parser's
    action code with a position (a parser-only client reports them as syntax errors) */
 create_constraint_trigger ::= 'CREATE' /* @since 14 */ ( 'OR' 'REPLACE' )? 'CONSTRAINT' 'TRIGGER' trigger_name 'AFTER'
-                              trigger_events 'ON' table_name ( 'FROM' table_name )? constraint_attribute*
+                              trigger_events 'ON' table_name ( 'FROM' table_name )? trigger_attribute*
                               'FOR' 'EACH' 'ROW' when? execute
 
-constraint_attribute ::= 'DEFERRABLE' | 'NOT' 'DEFERRABLE' | 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' )
+trigger_attribute ::= 'DEFERRABLE' | 'NOT' 'DEFERRABLE' | 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' )
                        | 'NOT' 'VALID' | 'NO' 'INHERIT' | /* @since 18 */ ( 'NOT'? 'ENFORCED' )
 
 /* DEPENDS ON EXTENSION marks the trigger to be dropped with the extension; NO DEPENDS since 13 */

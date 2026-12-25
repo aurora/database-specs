@@ -37,7 +37,7 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/select-into-outfile/" }
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.select]
+    uses: [dml.insert, dml.update, dml.delete]
     overrides: [statement]
     start: statement
     since: "11"
@@ -558,3 +558,10 @@ examples:
   - { sql: "COPY ld_in FROM '/nonexistent/x' (FORMAT csv, FORCE_NULL (on))", expect: semantic-error, engines: { postgresql: {} }, notes: ["TRUE / FALSE / ON are list items too (42703: no column on)."] }
   - { sql: "COPY ld_in FROM '/nonexistent/x' (FORMAT B'1')", expect: invalid, engines: { postgresql: {} } }
   - { sql: "COPY ld_in (check) FROM '/nonexistent/x'", expect: invalid, engines: { postgresql: {} } }
+  # PostgreSQL: COPY (query) TO takes a query or INSERT / UPDATE / DELETE ... RETURNING
+  - { sql: "COPY (INSERT INTO ld_in (id) VALUES (7) RETURNING id) TO '/tmp/p20.csv'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COPY (UPDATE ld_t SET name = name RETURNING id) TO '/tmp/p21.csv'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COPY (DELETE FROM ld_in WHERE id = 0) TO '/tmp/p22.csv'", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: a DML statement in COPY needs RETURNING."] }
+  - { sql: "COPY (VALUES (1), (2) ORDER BY 1) TO '/tmp/p23.csv'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COPY (SELECT 1 + = 2) TO '/tmp/p24.csv'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "COPY (INSERT INTO ld_in (id) VALUES (1 + ) RETURNING id) TO '/tmp/p25.csv'", expect: invalid, engines: { postgresql: {} } }

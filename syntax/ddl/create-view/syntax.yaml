@@ -32,7 +32,7 @@ grammars:
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.select]
+    uses: [dml.insert, dml.update, dml.delete]
     overrides: [statement]
     start: statement
     since: "11"
@@ -601,3 +601,9 @@ examples:
   - { sql: "CREATE MATERIALIZED VIEW v_cv2 AS SELECT 1 WITH CHECK OPTION", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE VIEW primary AS SELECT 1", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE VIEW public.select AS SELECT 1", expect: valid, engines: { postgresql: {} }, notes: ["After a dot any word is a name."] }
+  # PostgreSQL: rule actions are queries, INSERT / UPDATE / DELETE or NOTIFY
+  - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv DO INSTEAD INSERT INTO t_cv (id, a) VALUES (new.id, new.a)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE RULE r_cv AS ON UPDATE TO v_cv DO INSTEAD (UPDATE t_cv SET a = new.a WHERE id = old.id; NOTIFY cv_ch, 'x')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE RULE r_cv AS ON DELETE TO v_cv DO INSTEAD DELETE FROM t_cv WHERE id = = old.id", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE RULE r_cv AS ON DELETE TO v_cv DO INSTEAD NOTIFY select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE RULE r_cv AS ON DELETE TO v_cv DO ALSO NOTIFY cv_ch, 1", expect: invalid, engines: { postgresql: {} }, notes: ["The NOTIFY payload is a string constant."] }

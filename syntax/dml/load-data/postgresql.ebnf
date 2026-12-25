@@ -1,9 +1,9 @@
 /* PostgreSQL - COPY (11 - 18). A file name is read or written by the server process (superuser or the
    pg_read_server_files / pg_write_server_files roles; PROGRAM: pg_execute_server_program); STDIN / STDOUT run the copy
    sub-protocol, which the client driver must handle (psql's \copy is a client command built on it). The query of
-   COPY (...) TO is dml.select / a DML statement with RETURNING (loose here), the WHERE condition an expression of
-   syntax query.expressions (entry `uses`, through dml.select). Built-ins: unreserved_identifier, label,
-   string_literal, text_string, number, tokens. */
+   COPY (...) TO comes from dml.select / dml.insert / dml.update / dml.delete, the WHERE condition is an expression
+   of syntax query.expressions (entry `uses`). Built-ins: unreserved_identifier, label, string_literal, text_string,
+   number. */
 
 statement ::= copy_from | copy_to
 
@@ -12,7 +12,10 @@ statement ::= copy_from | copy_to
 copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' file
               legacy_delimiter? options? /* @since 12 */ ( 'WHERE' expr )?
 
-copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? | '(' tokens ')' )
+/* COPY (query) TO: a query, or INSERT / UPDATE / DELETE with RETURNING (without: 0A000 after parsing); MERGE ...
+   RETURNING (17+) is not described (dml.merge starts at 15, this grammar at 11) */
+copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )?
+                   | '(' ( query_expression | insert_statement | update_statement | delete_statement ) ')' )
             'TO' file legacy_delimiter? options?
 
 /* STDIN and STDOUT are accepted in both directions */

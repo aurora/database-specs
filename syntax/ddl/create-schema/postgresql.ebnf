@@ -1,34 +1,37 @@
 /* PostgreSQL - CREATE / ALTER / DROP DATABASE and SCHEMA (11 - 18). A database is a separate catalog (a
    connection reaches one database); schemas are the namespaces inside it.
-   Built-ins: identifier, string_literal, integer, number, tokens.
+   The elements of CREATE SCHEMA are the statements of syntax ddl.create-table / create-index / create-view /
+   create-trigger and the GRANT of admin.user-management (entry `uses`); CREATE SEQUENCE stays a loose token run.
+   Names are ColId (no reserved or type / function keyword). Built-ins: unreserved_identifier, plain_identifier,
+   string_literal, integer, number, tokens.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_database | alter_database | drop_database | create_schema | alter_schema | drop_schema
 
 /* CREATE DATABASE cannot run inside a transaction block */
-create_database ::= 'CREATE' 'DATABASE' identifier 'WITH'? db_option*
+create_database ::= 'CREATE' 'DATABASE' unreserved_identifier 'WITH'? db_option*
 
 /* SET param = value / FROM CURRENT, RESET param / ALL: per-database defaults of settings */
-alter_database ::= 'ALTER' 'DATABASE' identifier
+alter_database ::= 'ALTER' 'DATABASE' unreserved_identifier
                    ( 'WITH'? alter_db_option+
-                   | 'RENAME' 'TO' identifier
+                   | 'RENAME' 'TO' unreserved_identifier
                    | 'OWNER' 'TO' role
-                   | 'SET' 'TABLESPACE' identifier
+                   | 'SET' 'TABLESPACE' unreserved_identifier
                    | /* @since 15 */ ( 'REFRESH' 'COLLATION' 'VERSION' )
                    | 'SET' special_setting
                    | 'SET' setting_name ( ( 'TO' | '=' ) ( setting_value ( ',' setting_value )* | 'DEFAULT' ) | 'FROM' 'CURRENT' )
                    | 'RESET' ( setting_name | 'ALL' ) )
 
 /* WITH (FORCE) terminates the other connections first (13) */
-drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier /* @since 13 */ ( 'WITH'? '(' 'FORCE' ( ',' 'FORCE' )* ')' )?
+drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? unreserved_identifier /* @since 13 */ ( 'WITH'? '(' 'FORCE' ( ',' 'FORCE' )* ')' )?
 
 /* names are case-insensitive keywords or identifiers checked by the server; values are numbers, strings,
    names or DEFAULT. CONNECTION LIMIT is also spelled CONNECTION_LIMIT */
-db_option ::= db_option_name '='? ( '-'? number | string_literal | identifier | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' | 'OFF' )
+db_option ::= db_option_name '='? ( '-'? number | string_literal | non_reserved_word | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' )
 
 /* ALTER DATABASE takes only these; the others are fixed at creation */
 alter_db_option ::= ( 'ALLOW_CONNECTIONS' | 'CONNECTION' 'LIMIT' | 'CONNECTION_LIMIT' | 'IS_TEMPLATE' | 'TABLESPACE' )
-                    '='? ( '-'? number | string_literal | identifier | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' | 'OFF' )
+                    '='? ( '-'? number | string_literal | non_reserved_word | 'DEFAULT' | 'TRUE' | 'FALSE' | 'ON' )
 
 db_option_name ::= 'OWNER' | 'TEMPLATE' | 'ENCODING' | 'LOCATION' | 'TABLESPACE' | 'CONNECTION' 'LIMIT'
                  | 'ALLOW_CONNECTIONS' | 'CONNECTION_LIMIT' | 'IS_TEMPLATE' | 'LC_COLLATE' | 'LC_CTYPE'
@@ -38,27 +41,27 @@ db_option_name ::= 'OWNER' | 'TEMPLATE' | 'ENCODING' | 'LOCATION' | 'TABLESPACE'
                  | /* @since 17 */ 'BUILTIN_LOCALE'
 
 /* the name may be left out when AUTHORIZATION is given (the schema is then named after the role); the
-   elements (CREATE TABLE / VIEW / INDEX / SEQUENCE / TRIGGER, GRANT) are created in the new schema */
+   elements (CREATE TABLE / VIEW / INDEX / SEQUENCE / TRIGGER, GRANT) are created in the new schema, one after the
+   other without separators; a schema-qualified element name must name this schema (42P15) */
 create_schema ::= 'CREATE' 'SCHEMA' ( 'IF' 'NOT' 'EXISTS' )?
-                  ( identifier ( 'AUTHORIZATION' role )? | 'AUTHORIZATION' role ) schema_element*
+                  ( unreserved_identifier ( 'AUTHORIZATION' role )? | 'AUTHORIZATION' role ) schema_element*
 
-schema_element ::= 'CREATE' ( 'OR' 'REPLACE' )? ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' | 'RECURSIVE' | 'UNIQUE' | 'CONSTRAINT' )*
-                   ( 'TABLE' | 'VIEW' | 'INDEX' | 'SEQUENCE' | 'TRIGGER' ) tokens
-                 | 'GRANT' tokens
+schema_element ::= create_table | create_index | create_view | create_trigger | grant
+                 | 'CREATE' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )* 'SEQUENCE' tokens
 
-alter_schema ::= 'ALTER' 'SCHEMA' identifier ( 'RENAME' 'TO' identifier | 'OWNER' 'TO' role )
+alter_schema ::= 'ALTER' 'SCHEMA' unreserved_identifier ( 'RENAME' 'TO' unreserved_identifier | 'OWNER' 'TO' role )
 
-drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )* ( 'CASCADE' | 'RESTRICT' )?
+drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? unreserved_identifier ( ',' unreserved_identifier )* ( 'CASCADE' | 'RESTRICT' )?
 
 /* CURRENT_ROLE since 14 */
-role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
 /* settings with their own SET syntax: SET TIME ZONE 'UTC', SET SCHEMA 'public', SET NAMES 'UTF8', SET XML OPTION */
-special_setting ::= 'TIME' 'ZONE' ( string_literal | identifier | '-'? number | 'LOCAL' | 'DEFAULT' )
+special_setting ::= 'TIME' 'ZONE' ( string_literal | plain_identifier | '-'? number | 'LOCAL' | 'DEFAULT' )
                   | 'SCHEMA' string_literal
                   | 'NAMES' ( string_literal | 'DEFAULT' )?
                   | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
 
-setting_name ::= identifier ( '.' identifier )?
+setting_name ::= unreserved_identifier ( '.' unreserved_identifier )*
 
-setting_value ::= '-'? number | string_literal | identifier | 'ON' | 'OFF' | 'TRUE' | 'FALSE'
+setting_value ::= '-'? number | string_literal | non_reserved_word | 'ON' | 'TRUE' | 'FALSE'

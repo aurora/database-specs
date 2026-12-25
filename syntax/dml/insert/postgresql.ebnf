@@ -5,7 +5,9 @@
 
 /* DEFAULT VALUES takes no column list and no OVERRIDING; VALUES is a full query (set operations, ORDER BY / LIMIT
    may follow), DEFAULT stands for a column's default inside it */
-statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifier )?
+statement ::= insert_statement
+
+insert_statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifier )?
               ( 'DEFAULT' 'VALUES' | target_columns? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )? query_expression )
               on_conflict? returning?
 

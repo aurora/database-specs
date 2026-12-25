@@ -42,6 +42,8 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/create-package/" }
   postgresql:
     file: postgresql.ebnf
+    uses: [dml.insert, dml.update, dml.delete]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -416,3 +418,16 @@ examples:
   - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE (a int) AS EXTERNAL NAME nosuchasm.c.m", expect: semantic-error, engines: { sqlserver: {} }, notes: ["A CLR table-valued function: 6528 without the assembly."] }
   - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int AS BEGIN SET @a = 1; END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["455: the last statement must be RETURN."] }
   - { sql: "DROP FUNCTION rt_base", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3705: rt_base is a procedure."] }
+  # PostgreSQL: defaults, RETURN, BEGIN ATOMIC, types and SET values on query.expressions
+  - { sql: "CREATE FUNCTION rt_f(a int DEFAULT 1 + 2 * 3, b text = 'x' || 'y') RETURNS int LANGUAGE sql AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int DEFAULT 1 + ) RETURNS int LANGUAGE sql AS 'SELECT 1'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a rt_t.a%TYPE) RETURNS SETOF rt_t.a%TYPE LANGUAGE sql AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS interval day to second(3) LANGUAGE sql AS 'SELECT interval ''1'' day'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS TABLE (column int) LANGUAGE sql AS 'SELECT 1'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql RETURN a = = 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC INSERT INTO rt_t VALUES (a); SELECT a + 1; END", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC INSERT INTO rt_t VALUES (a); SELECT a + 1; END", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT a + = 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql SET search_path = public, pg_temp SET work_mem = 4096 AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql SET search_path = verbose AS 'SELECT 1'", expect: valid, engines: { postgresql: {} }, notes: ["A setting value is any word but a reserved keyword."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql SET search_path = select AS 'SELECT 1'", expect: invalid, engines: { postgresql: {} } }

@@ -38,7 +38,7 @@ set_reset ::= 'SET' ( setting_name ( ( 'TO' | '=' ) ( 'DEFAULT' | tokens ) | 'FR
                     | 'ROLE' tokens | 'SESSION' 'AUTHORIZATION' tokens )
             | 'RESET' ( setting_name | 'TIME' 'ZONE' | 'ALL' )
 
-setting_name ::= identifier ( '.' identifier )*
+setting_name ::= unreserved_identifier ( '.' unreserved_identifier )*
 
 /* IF EXISTS skips missing roles (a notice); a role that owns objects or has privileges is 2BP01 */
 drop_role ::= 'DROP' ( 'ROLE' | 'USER' | 'GROUP' ) ( 'IF' 'EXISTS' )? role_list
@@ -55,11 +55,11 @@ revoke ::= 'REVOKE' ( 'GRANT' 'OPTION' 'FOR' )? privileges 'ON' target 'FROM' gr
 /* privilege names are words checked after the grammar (42601 'unrecognized privilege type'; MAINTAIN since 17), a
    privilege the object type lacks is 0LP01; ALTER SYSTEM (on a parameter) since 15. Column lists for SELECT /
    INSERT / UPDATE / REFERENCES on tables */
-privileges ::= 'ALL' 'PRIVILEGES'? ( '(' column_list ')' )? | privilege ( ',' privilege )*
+privileges ::= 'ALL' 'PRIVILEGES'? ( '(' privilege_columns ')' )? | privilege ( ',' privilege )*
 
-privilege ::= ( 'SELECT' | 'REFERENCES' | 'CREATE' | identifier ) ( '(' column_list ')' )? | /* @since 15 */ ( 'ALTER' 'SYSTEM' )
+privilege ::= ( 'SELECT' | 'REFERENCES' | 'CREATE' | identifier ) ( '(' privilege_columns ')' )? | /* @since 15 */ ( 'ALTER' 'SYSTEM' )
 
-column_list ::= identifier ( ',' identifier )*
+privilege_columns ::= identifier ( ',' identifier )*
 
 /* TABLE is the default; PARAMETER (configuration settings, for SET / ALTER SYSTEM) since 15. A missing table is
    42P01, a missing function 42883 */

@@ -28,6 +28,8 @@ grammars:
     sources: [{ evidence: tested }]
   postgresql:
     file: postgresql.ebnf
+    uses: [ddl.create-index, ddl.create-view, ddl.create-trigger, admin.user-management]
+    overrides: [statement, role]
     start: statement
     since: "11"
     notes:
@@ -458,3 +460,9 @@ examples:
   - sql: CREATE DATABASE db_cs2 COLLATE binary
     expect: invalid
     engines: { mariadb: { since: "11.5", until: "11.7" } }
+  # PostgreSQL: the schema elements are the statements of create-table / create-index / create-view / create-trigger / GRANT
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 (a int CHECK (a > 0)) CREATE VIEW v2 AS SELECT a FROM t2 CREATE INDEX ON t2 (a) GRANT SELECT ON t2 TO PUBLIC", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 (a int CHECK (a = = 0))", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW v2 AS SELECT 1 + = 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE SEQUENCE sq2 CREATE TABLE t2 (a int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TRIGGER tg2 AFTER INSERT ON s_cs2.x FOR EACH ROW EXECUTE FUNCTION f()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01: the table does not exist (yet)."] }

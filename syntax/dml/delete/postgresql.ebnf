@@ -2,7 +2,9 @@
    RETURNING. No ORDER BY / LIMIT. WITH, the USING list, the select list of RETURNING and the expressions come from
    syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
-statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+statement ::= delete_statement
+
+delete_statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
               target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
               returning?
 

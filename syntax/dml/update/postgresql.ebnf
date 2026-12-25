@@ -3,7 +3,9 @@
    the expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
 /* further tables in FROM are joined to the target (the join condition goes into WHERE) */
-statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+statement ::= update_statement
+
+update_statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
               target_alias? set_clause from_clause?
               ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
 

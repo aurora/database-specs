@@ -1,9 +1,9 @@
 /* PostgreSQL - DELETE (11 - 18): WITH, ONLY / *, table alias, USING (further tables), WHERE or WHERE CURRENT OF,
    RETURNING. No ORDER BY / LIMIT. WITH, the USING list, the select list of RETURNING and the expressions come from
-   syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier, label. */
+   syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
 statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-              ( 'AS'? unreserved_identifier )? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
+              target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
               returning?
 
 /* further tables joined to the target (the join condition goes into WHERE); the target itself may appear only under
@@ -16,3 +16,7 @@ returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' re
               select_item ( ',' select_item )*
 
 returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
+
+/* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
+   precedence: 42601); AS set works */
+target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'

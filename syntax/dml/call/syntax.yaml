@@ -482,3 +482,9 @@ examples:
   - { sql: "CALL p1(1 ORDER BY 1)", expect: semantic-error, engines: { postgresql: {} } }
   - { sql: "CALL p1(*)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: p1() without arguments does not exist."] }
   - { sql: "CALL p1((SELECT 1))", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: no subqueries in CALL arguments."] }
+  # PostgreSQL: only the plain call form (audit)
+  - { sql: "CALL coalesce(1)", expect: invalid, engines: { postgresql: {} }, notes: ["COALESCE is no routine name (a column-name keyword with its own syntax)."] }
+  - { sql: "CALL p1(1) FILTER (WHERE true)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CALL p1(1) OVER ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CALL p1(1) WITHIN GROUP (ORDER BY 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CALL p1(ALL 1)", expect: valid, engines: { postgresql: {} }, notes: ["ALL is the default of a call and accepted."] }

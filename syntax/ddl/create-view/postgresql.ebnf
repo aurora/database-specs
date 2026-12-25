@@ -1,7 +1,8 @@
 /* PostgreSQL - views, materialized views and rules (11 - 18): CREATE / ALTER / DROP VIEW, CREATE / ALTER /
    REFRESH / DROP MATERIALIZED VIEW, CREATE / ALTER / DROP RULE.
    The query and the expressions come from syntax dml.select and query.expressions (entry `uses`); rule actions stay
-   loose token runs. Built-ins: identifier, string_literal, integer, number, tokens.
+   loose token runs. Names are ColId (no reserved or type / function keyword). Built-ins: unreserved_identifier,
+   label, text_string, integer, number, tokens.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_view | alter_view | create_matview | alter_matview | refresh_matview | drop_view
@@ -15,56 +16,56 @@ create_view ::= 'CREATE' ( 'OR' 'REPLACE' )? temp?
 
 temp ::= ( 'GLOBAL' | 'LOCAL' )? ( 'TEMPORARY' | 'TEMP' )
 
-view_name ::= identifier ( '.' identifier )?
-
-column_list ::= '(' identifier ( ',' identifier )* ')'
+/* as a table name: up to database.schema.view, any word after a dot */
+view_name ::= table_name
 
 options ::= '(' option ( ',' option )* ')'
 
-option ::= identifier ( '.' identifier )? ( '=' ( identifier | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'LOCAL' | 'CASCADED' | '-'? number | string_literal ) )?
+/* gram.y reloption_elem: names and values are checked after parsing */
+option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | text_string | label ) )?
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'
 
 /* actions can be combined with commas; RENAME / SET SCHEMA stand alone. RENAME COLUMN since 13 */
 alter_view ::= 'ALTER' 'VIEW' ( 'IF' 'EXISTS' )? view_name
                ( view_action ( ',' view_action )*
-               | 'RENAME' 'TO' identifier
-               | /* @since 13 */ ( 'RENAME' 'COLUMN'? identifier 'TO' identifier )
-               | 'SET' 'SCHEMA' identifier )
+               | 'RENAME' 'TO' unreserved_identifier
+               | /* @since 13 */ ( 'RENAME' 'COLUMN'? unreserved_identifier 'TO' unreserved_identifier )
+               | 'SET' 'SCHEMA' unreserved_identifier )
 
-view_action ::= 'ALTER' 'COLUMN'? identifier ( 'SET' 'DEFAULT' expr | 'DROP' 'DEFAULT' )
+view_action ::= 'ALTER' 'COLUMN'? unreserved_identifier ( 'SET' 'DEFAULT' expr | 'DROP' 'DEFAULT' )
               | 'OWNER' 'TO' role
               | 'SET' options
-              | 'RESET' '(' identifier ( ',' identifier )* ')'
+              | 'RESET' '(' label ( '.' label )? ( ',' label ( '.' label )? )* ')'
 
 /* USING access method since 12 */
 create_matview ::= 'CREATE' 'MATERIALIZED' 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name column_list?
-                   /* @since 12 */ ( 'USING' identifier )? ( 'WITH' options )? ( 'TABLESPACE' identifier )?
+                   /* @since 12 */ ( 'USING' unreserved_identifier )? ( 'WITH' options )? ( 'TABLESPACE' unreserved_identifier )?
                    'AS' query ( 'WITH' 'NO'? 'DATA' )?
 
 /* SET ACCESS METHOD since 15 (DEFAULT since 17), SET COMPRESSION since 14, STORAGE DEFAULT since 16,
    SET STATISTICS DEFAULT since 17, NO DEPENDS since 13 */
 alter_matview ::= 'ALTER' 'MATERIALIZED' 'VIEW' ( 'IF' 'EXISTS' )? view_name
                   ( matview_action ( ',' matview_action )*
-                  | 'RENAME' 'TO' identifier
-                  | 'RENAME' 'COLUMN'? identifier 'TO' identifier
-                  | 'SET' 'SCHEMA' identifier )
-                | 'ALTER' 'MATERIALIZED' 'VIEW' view_name /* @since 13 */ 'NO'? 'DEPENDS' 'ON' 'EXTENSION' identifier
-                | 'ALTER' 'MATERIALIZED' 'VIEW' 'ALL' 'IN' 'TABLESPACE' identifier ( 'OWNED' 'BY' role ( ',' role )* )?
-                  'SET' 'TABLESPACE' identifier 'NOWAIT'?
+                  | 'RENAME' 'TO' unreserved_identifier
+                  | 'RENAME' 'COLUMN'? unreserved_identifier 'TO' unreserved_identifier
+                  | 'SET' 'SCHEMA' unreserved_identifier )
+                | 'ALTER' 'MATERIALIZED' 'VIEW' view_name /* @since 13 */ 'NO'? 'DEPENDS' 'ON' 'EXTENSION' unreserved_identifier
+                | 'ALTER' 'MATERIALIZED' 'VIEW' 'ALL' 'IN' 'TABLESPACE' unreserved_identifier ( 'OWNED' 'BY' role ( ',' role )* )?
+                  'SET' 'TABLESPACE' unreserved_identifier 'NOWAIT'?
 
-matview_action ::= 'ALTER' 'COLUMN'? identifier
+matview_action ::= 'ALTER' 'COLUMN'? unreserved_identifier
                    ( 'SET' 'STATISTICS' ( '-'? integer | /* @since 17 */ 'DEFAULT' )
                    | 'SET' options
-                   | 'RESET' '(' identifier ( ',' identifier )* ')'
-                   | 'SET' 'STORAGE' ( identifier | /* @since 16 */ 'DEFAULT' )
-                   | /* @since 14 */ ( 'SET' 'COMPRESSION' ( identifier | 'DEFAULT' ) ) )
-                 | 'CLUSTER' 'ON' identifier
+                   | 'RESET' '(' label ( '.' label )? ( ',' label ( '.' label )? )* ')'
+                   | 'SET' 'STORAGE' ( unreserved_identifier | /* @since 16 */ 'DEFAULT' )
+                   | /* @since 14 */ ( 'SET' 'COMPRESSION' ( unreserved_identifier | 'DEFAULT' ) ) )
+                 | 'CLUSTER' 'ON' unreserved_identifier
                  | 'SET' 'WITHOUT' 'CLUSTER'
-                 | /* @since 15 */ ( 'SET' 'ACCESS' 'METHOD' ( identifier | /* @since 17 */ 'DEFAULT' ) )
-                 | 'SET' 'TABLESPACE' identifier
+                 | /* @since 15 */ ( 'SET' 'ACCESS' 'METHOD' ( unreserved_identifier | /* @since 17 */ 'DEFAULT' ) )
+                 | 'SET' 'TABLESPACE' unreserved_identifier
                  | 'SET' options
-                 | 'RESET' '(' identifier ( ',' identifier )* ')'
+                 | 'RESET' '(' label ( '.' label )? ( ',' label ( '.' label )? )* ')'
                  | 'OWNER' 'TO' role
 
 /* CONCURRENTLY needs a unique index and a populated view */
@@ -75,16 +76,16 @@ drop_view ::= 'DROP' 'MATERIALIZED'? 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' v
 /* rules rewrite queries on a table or view: DO INSTEAD NOTHING, or actions in parentheses separated by semicolons
    (empty actions allowed, () is the same as NOTHING); the actions are loose (the statement grammars of dml.insert /
    update / delete cannot be imported side by side: each defines its own start rule) */
-create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' identifier 'AS' 'ON' ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' )
+create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' unreserved_identifier 'AS' 'ON' ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' )
                 'TO' view_name ( 'WHERE' expr )? 'DO' ( 'ALSO' | 'INSTEAD' )?
                 ( 'NOTHING' | rule_action | '(' rule_action? ( ';' rule_action? )* ')' )
 
 rule_action ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'NOTIFY' | 'VALUES' | 'WITH' | 'TABLE' ) tokens
               | '(' tokens ')' tokens?
 
-alter_rule ::= 'ALTER' 'RULE' identifier 'ON' view_name 'RENAME' 'TO' identifier
+alter_rule ::= 'ALTER' 'RULE' unreserved_identifier 'ON' view_name 'RENAME' 'TO' unreserved_identifier
 
-drop_rule ::= 'DROP' 'RULE' ( 'IF' 'EXISTS' )? identifier 'ON' view_name ( 'CASCADE' | 'RESTRICT' )?
+drop_rule ::= 'DROP' 'RULE' ( 'IF' 'EXISTS' )? unreserved_identifier 'ON' view_name ( 'CASCADE' | 'RESTRICT' )?
 
 /* CURRENT_ROLE since 14 */
-role ::= identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

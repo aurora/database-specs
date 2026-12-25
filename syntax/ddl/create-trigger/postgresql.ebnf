@@ -4,13 +4,14 @@
    statement. An event trigger calls a function (RETURNS event_trigger) on DDL events of the whole database.
    ENABLE / DISABLE TRIGGER of one table belongs to syntax ddl.alter-table, COMMENT ON TRIGGER to ddl.comment-on.
    The WHEN condition is an expression of syntax query.expressions (entry `uses`, through dml.select).
-   Built-ins: identifier, unreserved_identifier, label, text_string, number. */
+   Built-ins: identifier, unreserved_identifier, label, text_string, string_literal, number. */
 
 statement ::= create_trigger | create_constraint_trigger | alter_trigger | drop_trigger
             | create_event_trigger | alter_event_trigger | drop_event_trigger
 
 /* OR REPLACE since 14 (not for constraint triggers: 0A000). The clauses after ON come in this order; FOR EACH
-   STATEMENT is the default */
+   STATEMENT is the default. The table: at most database.schema.table (four parts: 42601 improper relation name,
+   without a position in DROP TRIGGER), no ONLY or *; triggers on system catalogs are 42501 */
 create_trigger ::= 'CREATE' /* @since 14 */ ( 'OR' 'REPLACE' )? 'TRIGGER' trigger_name trigger_time trigger_events
                    'ON' table_name referencing? for_each? when? execute
 
@@ -66,7 +67,7 @@ drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name 'ON' table_nam
 /* the event is a name, also quoted (ddl_command_start, ddl_command_end, sql_drop, table_rewrite; login since 17, which
    takes no TAG filter: 0A000); another name is 42601 from the command (not the parser), so is another filter variable
    or the same filter twice. The function takes no arguments. Event triggers need a superuser */
-create_event_trigger ::= 'CREATE' 'EVENT' 'TRIGGER' trigger_name 'ON' identifier
+create_event_trigger ::= 'CREATE' 'EVENT' 'TRIGGER' trigger_name 'ON' unreserved_identifier
                          ( 'WHEN' event_filter ( 'AND' event_filter )* )?
                          'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ')'
 
@@ -84,11 +85,7 @@ drop_event_trigger ::= 'DROP' 'EVENT' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name 
    reserved words are not */
 trigger_name ::= unreserved_identifier
 
-/* at most database.schema.table (four parts: 42601 improper relation name, without a position in DROP TRIGGER); ONLY
-   and * are syntax errors. Triggers on system catalogs are 42501 */
+/* a function name as in a call: unqualified a type / function keyword (left) but no column-name keyword (int: 42601) */
+function_name ::= func_name
 
-/* loose: unqualified the server takes type_func_name keywords (left()) but not col_name keywords (int()); the grammar
-   rejects left() and accepts int() */
-function_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
-
-role ::= unreserved_identifier | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
+role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

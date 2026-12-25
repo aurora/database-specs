@@ -2,12 +2,13 @@
    pg_read_server_files / pg_write_server_files roles; PROGRAM: pg_execute_server_program); STDIN / STDOUT run the copy
    sub-protocol, which the client driver must handle (psql's \copy is a client command built on it). The query of
    COPY (...) TO is dml.select / a DML statement with RETURNING (loose here), the WHERE condition an expression of
-   syntax query.expressions (entry `uses`, through dml.select). Built-ins: identifier, unreserved_identifier, word,
-   string_literal, number, tokens. */
+   syntax query.expressions (entry `uses`, through dml.select). Built-ins: unreserved_identifier, label,
+   string_literal, text_string, number, tokens. */
 
 statement ::= copy_from | copy_to
 
-/* WHERE filters the rows read (since 12) */
+/* WHERE filters the rows read (since 12), after the options. The table: database.schema.table, the database must be
+   the current one; the column list is that of dml.select (ColId names) */
 copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' file
               legacy_delimiter? options? /* @since 12 */ ( 'WHERE' expr )?
 
@@ -16,10 +17,6 @@ copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 
 
 /* STDIN and STDOUT are accepted in both directions */
 file ::= 'PROGRAM'? string_literal | 'STDIN' | 'STDOUT'
-
-/* database.schema.table: the database must be the current one */
-
-column_list ::= '(' identifier ( ',' identifier )* ')'
 
 legacy_delimiter ::= 'USING'? 'DELIMITERS' string_literal
 
@@ -33,11 +30,11 @@ option_list ::= '(' option ( ',' option )* ')'
    count as names here) */
 option ::= label option_value?
 
-option_value ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word | string_literal | ( '+' | '-' )? number | '*'
-               | '(' ( non_reserved_word | string_literal ) ( ',' ( non_reserved_word | string_literal ) )* ')'
+option_value ::= list_item | ( '+' | '-' )? number | '*' | '(' list_item ( ',' list_item )* ')'
                | /* @since 17 */ 'DEFAULT'
 
-non_reserved_word ::= type_func_word | col_name_keyword
+/* a plain string (no B'' / X''), TRUE / FALSE / ON, or a word that is not reserved */
+list_item ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word | text_string
 
 /* the pre-9.0 option syntax, still accepted */
 legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE'
@@ -45,4 +42,3 @@ legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE
                 | 'ENCODING' string_literal
                 | 'FORCE' ( 'QUOTE' ( column_names | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names | /* @since 17 */ '*' ) )
 
-column_names ::= identifier ( ',' identifier )*

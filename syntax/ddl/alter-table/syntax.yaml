@@ -843,3 +843,10 @@ examples:
   - { sql: "ALTER TABLE t_at ADD CONSTRAINT ck_at2 CHECK (a BETWEEN 0 AND 10) NOT VALID", expect: valid, engines: { postgresql: {} } }
   - { sql: "ALTER TABLE t_atp ATTACH PARTITION t_atp1 FOR VALUES FROM (10) TO (10 + 10)", expect: invalid, engines: { postgresql: { until: "12" } } }
   - { sql: "ALTER TABLE t_atp ATTACH PARTITION t_atp1 FOR VALUES FROM (10) TO (10 + 10)", expect: valid, engines: { postgresql: { since: "12" } } }
+  # PostgreSQL: constraint attributes, sequence options, names (audit)
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT ck_at3 CHECK (a > 0) NOT VALID NO INHERIT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT fk_at2 FOREIGN KEY (d) REFERENCES t_at_ref NOT VALID DEFERRABLE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT nn_at NOT NULL a NOT VALID", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT nn_at NOT NULL a NOT VALID", expect: valid, engines: { postgresql: { since: "18" } }, notes: ["NOT VALID for NOT NULL since 18."] }
+  - { sql: "ALTER TABLE t_at ADD COLUMN e int GENERATED ALWAYS AS IDENTITY (START 10 RESTART 20)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TABLE t_at ADD do int", expect: invalid, engines: { postgresql: {} } }

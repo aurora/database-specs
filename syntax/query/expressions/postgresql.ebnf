@@ -197,6 +197,9 @@ type_func_word ::= unreserved_identifier - col_name_keyword
                  | 'FULL' | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL'
                  | 'OUTER' | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
 
+/* gram.y NonReservedWord: any word but a reserved keyword (role names, option values, ...) */
+non_reserved_word ::= type_func_word | col_name_keyword
+
 /* keywords that are names of columns but not of functions or types (pg_get_keywords catcode C) */
 col_name_keyword ::= 'BETWEEN' | 'BIGINT' | 'BIT' | 'BOOLEAN' | 'CHAR' | 'CHARACTER' | 'COALESCE' | 'DEC' | 'DECIMAL'
                    | 'EXISTS' | 'EXTRACT' | 'FLOAT' | 'GREATEST' | 'GROUPING' | 'INOUT' | 'INT' | 'INTEGER'
@@ -348,4 +351,5 @@ interval_qualifier ::= 'YEAR' ( 'TO' 'MONTH' )? | 'MONTH' | 'DAY' ( 'TO' ( 'HOUR
 
 interval_second ::= 'SECOND' ( '(' integer ')' )?
 
-collation_name ::= unreserved_identifier ( '.' label )?
+/* any number of parts (gram.y any_name); a name in another database fails after parsing */
+collation_name ::= unreserved_identifier ( '.' label )*

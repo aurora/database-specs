@@ -1,11 +1,10 @@
 /* PostgreSQL - UPDATE (11 - 18): WITH, ONLY / *, table alias, SET with single and multi-column assignments, FROM,
    WHERE or WHERE CURRENT OF, RETURNING. No ORDER BY / LIMIT. WITH, the FROM list, the select list of RETURNING and
-   the expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier,
-   label. */
+   the expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
 /* further tables in FROM are joined to the target (the join condition goes into WHERE) */
 statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-              ( 'AS'? unreserved_identifier )? set_clause from_clause?
+              target_alias? set_clause from_clause?
               ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
 
 /* the target column is never qualified with the table (SET t.a = 1 means field a of a column t); a column may be
@@ -23,3 +22,7 @@ returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' re
               select_item ( ',' select_item )*
 
 returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
+
+/* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
+   precedence: 42601); AS set works */
+target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'

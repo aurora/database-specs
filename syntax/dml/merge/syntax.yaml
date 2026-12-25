@@ -442,3 +442,11 @@ examples:
   - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET a = = 1", expect: invalid, engines: { postgresql: {} } }
   - { sql: "MERGE INTO t1 USING ROWS FROM (generate_series(100, 101)) AS s (id) ON t1.id = s.id WHEN NOT MATCHED THEN INSERT (id) VALUES (s.id)", expect: valid, engines: { postgresql: { since: "15" } } }
   - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN UPDATE SET (a, b) = (t2.a, 'm')", expect: valid, engines: { postgresql: { since: "15" } } }
+  # PostgreSQL: target alias SET, action / clause mismatches (audit)
+  - { sql: "MERGE INTO t1 set USING t2 ON true WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "MERGE INTO t1 AS set USING t2 ON set.id = t2.id WHEN MATCHED THEN DO NOTHING", expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED BY SOURCE THEN DELETE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN INSERT SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN INSERT DEFAULT VALUES", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "MERGE INTO t1 USING ROWS FROM (generate_series(1, 2)) WITH ORDINALITY AS g (n, o) ON t1.id = g.n WHEN MATCHED THEN DO NOTHING", expect: valid, engines: { postgresql: { since: "15" } } }

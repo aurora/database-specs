@@ -1,16 +1,19 @@
 /* PostgreSQL - CREATE INDEX (11 - 18). The index elements and storage parameters are the rules of syntax
    ddl.create-table (exclusion constraints use the same elements), expressions those of query.expressions (entry
-   `uses`). Built-ins: identifier.
+   `uses`). Names are ColId (no reserved or type / function keyword: CREATE INDEX do ... is 42601).
+   Built-ins: unreserved_identifier.
    Version annotations apply to the item that follows them. */
 
 /* an element is a column, a function call (lower(b)) or a parenthesized expression, then COLLATE, the operator class
-   (schema-qualified, with parameters since 13), ASC / DESC and NULLS FIRST / LAST */
+   (schema-qualified, with parameters since 13), ASC / DESC and NULLS FIRST / LAST. The table may be t, t * or ONLY t
+   (gram.y relation_expr). INCLUDE takes index elements in gram.y; anything but a plain column fails after parsing
+   (an expression 0A000, COLLATE / opclass / ordering 42P17) */
 create_index ::= 'CREATE' 'UNIQUE'? 'INDEX' 'CONCURRENTLY'?
-                 ( 'IF' 'NOT' 'EXISTS' identifier | identifier )?
-                 'ON' 'ONLY'? table_name ( 'USING' identifier )?
+                 ( 'IF' 'NOT' 'EXISTS' unreserved_identifier | unreserved_identifier )?
+                 'ON' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? ) ( 'USING' unreserved_identifier )?
                  '(' index_element ( ',' index_element )* ')'
-                 ( 'INCLUDE' '(' identifier ( ',' identifier )* ')' )?
+                 ( 'INCLUDE' '(' index_element ( ',' index_element )* ')' )?
                  /* @since 15 */ ( 'NULLS' 'NOT'? 'DISTINCT' )?
                  ( 'WITH' '(' storage_parameter ( ',' storage_parameter )* ')' )?
-                 ( 'TABLESPACE' identifier )?
+                 ( 'TABLESPACE' unreserved_identifier )?
                  ( 'WHERE' expr )?

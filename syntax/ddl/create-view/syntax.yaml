@@ -41,7 +41,7 @@ grammars:
       - "ALTER VIEW changes defaults, owner, options, names and schema - not the query (CREATE OR REPLACE VIEW may only add columns at the end). RENAME COLUMN for views since 13."
       - "Materialized views store the result: REFRESH replaces it (CONCURRENTLY needs a unique index and a populated view). USING access method since 12, SET ACCESS METHOD since 15, NO DEPENDS ON EXTENSION since 13. Materialized views cannot be UNLOGGED."
       - "Rules rewrite queries on a table or view (DO INSTEAD NOTHING, or actions in parentheses separated by semicolons; () is the same as NOTHING). Rules on materialized views are not supported. ALTER TABLE ... ENABLE / DISABLE RULE belongs to ddl.alter-table."
-      - "UNLOGGED views and materialized views parse but always fail; the grammar leaves UNLOGGED out. The query is described only by its first keyword, so clauses that do not belong to it (WITH NO DATA on a view, WITH CHECK OPTION on a materialized view) are syntax errors the grammar does not see."
+      - "UNLOGGED views and materialized views parse but always fail; the grammar leaves UNLOGGED out."
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
@@ -88,7 +88,7 @@ setup:
 cleanup:
   mysql: &mysql_cleanup ["DROP VIEW IF EXISTS v_cv, v_cv2, v_cv3, mv_cv, jv_cv, jv_cv2", "DROP TABLE IF EXISTS t_cv"]
   mariadb: *mysql_cleanup
-  postgresql: ["DROP VIEW IF EXISTS v_cv2, v_cv3 CASCADE", "DROP TABLE IF EXISTS t_cv CASCADE"]
+  postgresql: ["DROP VIEW IF EXISTS v_cv2, v_cv3, public.\"select\" CASCADE", "DROP MATERIALIZED VIEW IF EXISTS v_cv2", "DROP TABLE IF EXISTS t_cv CASCADE"]
   sqlserver: ["DROP VIEW IF EXISTS v_cv, v_cv2, v_cv3", "DROP TABLE IF EXISTS dbo.t_cv"]
   sqlite: ["DROP VIEW IF EXISTS v_cv", "DROP VIEW IF EXISTS v_cv2", "DROP VIEW IF EXISTS v_cv3", "DROP TABLE IF EXISTS t_cv"]
 
@@ -596,3 +596,8 @@ examples:
   - { sql: "ALTER VIEW v_cv ALTER COLUMN a SET DEFAULT 1 + 1 * 2", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv WHERE 1 = = 1 DO INSTEAD NOTHING", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv WHERE new.a > 0 AND true DO INSTEAD NOTHING", expect: valid, engines: { postgresql: {} } }
+  # PostgreSQL: clauses of the other kind of view, names (audit)
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 WITH NO DATA", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE MATERIALIZED VIEW v_cv2 AS SELECT 1 WITH CHECK OPTION", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE VIEW primary AS SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE VIEW public.select AS SELECT 1", expect: valid, engines: { postgresql: {} }, notes: ["After a dot any word is a name."] }

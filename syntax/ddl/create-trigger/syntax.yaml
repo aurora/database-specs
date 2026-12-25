@@ -435,3 +435,11 @@ examples:
   - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW WHEN (OLD.a IS DISTINCT FROM NEW.a AND NEW.a > 0) EXECUTE FUNCTION tg_f()", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW WHEN (OLD.a = = 1) EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f(verbose, left, 1.5, 'x')", expect: valid, engines: { postgresql: {} } }
+  # PostgreSQL: trigger arguments, WHEN needs parentheses, function names (audit)
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f(1.5, 1e3, 007, U&'x')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f(-1)", expect: invalid, engines: { postgresql: {} }, notes: ["Arguments are unsigned numbers, strings or words."] }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f(B'1')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION tg_f(a.b)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW WHEN NEW.a > 0 EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION left()", expect: semantic-error, engines: { postgresql: {} }, notes: ["A type / function keyword is a function name (42883 here); a column-name keyword (int()) is not."] }
+  - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION int(1)", expect: invalid, engines: { postgresql: {} } }

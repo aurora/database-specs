@@ -718,3 +718,8 @@ examples:
   - { sql: "DELETE FROM t1 USING sum(1) OVER () AS g WHERE false", expect: invalid, engines: { postgresql: {} } }
   - { sql: "DELETE FROM t1 WHERE id < 0 RETURNING id IS NULL", expect: valid, engines: { postgresql: {} } }
   - { sql: "DELETE FROM t1 WHERE a IN (SELECT t1_id FROM t2 WHERE c > 100)", expect: valid, engines: { postgresql: {} } }
+  # PostgreSQL: target alias SET, JSON_TABLE in USING (audit)
+  - { sql: "DELETE FROM t1 set WHERE true", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DELETE FROM t1 AS set WHERE false", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DELETE FROM t1 USING JSON_TABLE('[1]', '$[*]' COLUMNS (n int PATH '$')) AS j WHERE t1.id = j.n AND false", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "DELETE FROM t1 USING JSON_TABLE('[1]', '$[*]' COLUMNS (n int PATH '$')) AS j WHERE t1.id = j.n AND false", expect: valid, engines: { postgresql: { since: "17" } } }

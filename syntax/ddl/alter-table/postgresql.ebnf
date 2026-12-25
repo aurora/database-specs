@@ -2,45 +2,45 @@
    generated expressions, storage), constraints, renames, schema, triggers / rules / row-level
    security, storage options, inheritance and partitions (ATTACH / DETACH). Column definitions, constraints, storage
    parameters and partition bounds are the rules of syntax ddl.create-table, types and expressions those of
-   query.expressions (entry `uses`). Built-ins: identifier, integer.
+   query.expressions (entry `uses`). Names are ColId (no reserved or type / function keyword). Built-ins:
+   unreserved_identifier, label, integer.
    Version annotations apply to the item that follows them. */
 
 alter_table ::= 'ALTER' 'TABLE' ( 'IF' 'EXISTS' )? ( 'ONLY'? table_name '*'? )
                 ( action ( ',' action )*
-                | 'RENAME' 'COLUMN'? identifier 'TO' identifier
-                | 'RENAME' 'CONSTRAINT' identifier 'TO' identifier
-                | 'RENAME' 'TO' identifier
-                | 'SET' 'SCHEMA' identifier
+                | 'RENAME' 'COLUMN'? unreserved_identifier 'TO' unreserved_identifier
+                | 'RENAME' 'CONSTRAINT' unreserved_identifier 'TO' unreserved_identifier
+                | 'RENAME' 'TO' unreserved_identifier
+                | 'SET' 'SCHEMA' unreserved_identifier
                 | 'ATTACH' 'PARTITION' table_name partition_bound
                 | 'DETACH' 'PARTITION' table_name /* @since 14 */ ( 'CONCURRENTLY' | 'FINALIZE' )? )
-              | 'ALTER' 'TABLE' 'ALL' 'IN' 'TABLESPACE' identifier ( 'OWNED' 'BY' identifier ( ',' identifier )* )?
-                'SET' 'TABLESPACE' identifier 'NOWAIT'?
+              | 'ALTER' 'TABLE' 'ALL' 'IN' 'TABLESPACE' unreserved_identifier ( 'OWNED' 'BY' unreserved_identifier ( ',' unreserved_identifier )* )?
+                'SET' 'TABLESPACE' unreserved_identifier 'NOWAIT'?
 
 action ::= 'ADD' 'COLUMN'? ( 'IF' 'NOT' 'EXISTS' )? column_definition
-         | 'DROP' 'COLUMN'? ( 'IF' 'EXISTS' )? identifier drop_behavior?
-         | 'ALTER' 'COLUMN'? identifier column_action
+         | 'DROP' 'COLUMN'? ( 'IF' 'EXISTS' )? unreserved_identifier drop_behavior?
+         | 'ALTER' 'COLUMN'? unreserved_identifier column_action
          | 'ADD' table_constraint
-         | 'ADD' ( 'CONSTRAINT' identifier )? ( 'UNIQUE' | 'PRIMARY' 'KEY' ) 'USING' 'INDEX' identifier deferrable*
-         | 'ALTER' 'CONSTRAINT' identifier ( ( deferrable | /* @since 18 */ ( 'NOT'? 'ENFORCED' ) )+ | /* @since 18 */ ( 'NO'? 'INHERIT' ) )
-         | 'VALIDATE' 'CONSTRAINT' identifier
-         | 'DROP' 'CONSTRAINT' ( 'IF' 'EXISTS' )? identifier drop_behavior?
-         | ( 'DISABLE' | 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? ) 'TRIGGER' ( identifier | 'ALL' | 'USER' )
-         | ( 'DISABLE' | 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? ) 'RULE' identifier
+         | 'ALTER' 'CONSTRAINT' unreserved_identifier ( ( deferrable | /* @since 18 */ ( 'NOT'? 'ENFORCED' ) )+ | /* @since 18 */ ( 'NO'? 'INHERIT' ) )
+         | 'VALIDATE' 'CONSTRAINT' unreserved_identifier
+         | 'DROP' 'CONSTRAINT' ( 'IF' 'EXISTS' )? unreserved_identifier drop_behavior?
+         | ( 'DISABLE' | 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? ) 'TRIGGER' ( unreserved_identifier | 'ALL' | 'USER' )
+         | ( 'DISABLE' | 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? ) 'RULE' unreserved_identifier
          | ( 'DISABLE' | 'ENABLE' | 'FORCE' | 'NO' 'FORCE' ) 'ROW' 'LEVEL' 'SECURITY'
-         | 'CLUSTER' 'ON' identifier
+         | 'CLUSTER' 'ON' unreserved_identifier
          | 'SET' 'WITHOUT' 'CLUSTER'
          | 'SET' 'WITHOUT' 'OIDS'
          | /* @until 12 */ ( 'SET' 'WITH' 'OIDS' )
-         | /* @since 15 */ ( 'SET' 'ACCESS' 'METHOD' ( identifier | /* @since 17 */ 'DEFAULT' ) )
-         | 'SET' 'TABLESPACE' identifier
+         | /* @since 15 */ ( 'SET' 'ACCESS' 'METHOD' ( unreserved_identifier | /* @since 17 */ 'DEFAULT' ) )
+         | 'SET' 'TABLESPACE' unreserved_identifier
          | 'SET' ( 'LOGGED' | 'UNLOGGED' )
          | 'SET' '(' storage_parameter ( ',' storage_parameter )* ')'
-         | 'RESET' '(' identifier ( '.' identifier )? ( ',' identifier ( '.' identifier )? )* ')'
+         | 'RESET' '(' label ( '.' label )? ( ',' label ( '.' label )? )* ')'
          | 'NO'? 'INHERIT' table_name
          | 'OF' table_name
          | 'NOT' 'OF'
-         | 'OWNER' 'TO' ( identifier | 'CURRENT_USER' | /* @since 14 */ 'CURRENT_ROLE' | 'SESSION_USER' )
-         | 'REPLICA' 'IDENTITY' ( 'DEFAULT' | 'FULL' | 'NOTHING' | 'USING' 'INDEX' identifier )
+         | 'OWNER' 'TO' ( non_reserved_word | 'CURRENT_USER' | /* @since 14 */ 'CURRENT_ROLE' | 'SESSION_USER' )
+         | 'REPLICA' 'IDENTITY' ( 'DEFAULT' | 'FULL' | 'NOTHING' | 'USING' 'INDEX' unreserved_identifier )
 
 /* SET DATA TYPE ... USING converts existing values */
 column_action ::= ( 'SET' 'DATA' )? 'TYPE' type_name ( 'COLLATE' collation_name )? ( 'USING' expr )?
@@ -54,9 +54,9 @@ column_action ::= ( 'SET' 'DATA' )? 'TYPE' type_name ( 'COLLATE' collation_name 
                 | 'DROP' 'IDENTITY' ( 'IF' 'EXISTS' )?
                 | 'SET' 'STATISTICS' ( '-'? integer | /* @since 17 */ 'DEFAULT' )
                 | 'SET' '(' storage_parameter ( ',' storage_parameter )* ')'
-                | 'RESET' '(' identifier ( ',' identifier )* ')'
-                | 'SET' 'STORAGE' ( identifier | /* @since 16 */ 'DEFAULT' )
-                | /* @since 14 */ ( 'SET' 'COMPRESSION' ( identifier | 'DEFAULT' ) )
+                | 'RESET' '(' label ( ',' label )* ')'
+                | 'SET' 'STORAGE' ( unreserved_identifier | /* @since 16 */ 'DEFAULT' )
+                | /* @since 14 */ ( 'SET' 'COMPRESSION' ( unreserved_identifier | 'DEFAULT' ) )
 
 identity_change ::= 'SET' 'GENERATED' ( 'ALWAYS' | 'BY' 'DEFAULT' )
                   | 'SET' sequence_option

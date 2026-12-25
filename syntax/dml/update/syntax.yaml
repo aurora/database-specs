@@ -655,3 +655,8 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 RETURNING a day", expect: invalid, engines: { postgresql: {} } }
   - { sql: "UPDATE t1 SET a = 1 RETURNING a name", expect: invalid, engines: { postgresql: { until: "14" } } }
   - { sql: "UPDATE t1 SET a = 1 RETURNING a name", expect: valid, engines: { postgresql: { since: "14" } } }
+  # PostgreSQL: target alias SET, table functions in FROM (audit)
+  - { sql: "UPDATE t1 set SET a = 1", expect: invalid, engines: { postgresql: {} }, notes: ["An unquoted SET right after the target is never an alias without AS."] }
+  - { sql: "UPDATE t1 AS set SET a = 1 WHERE false", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 FROM XMLTABLE('/a' PASSING '<a/>' COLUMNS x int) AS x WHERE false", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 FROM (t2)", expect: invalid, engines: { postgresql: {} } }

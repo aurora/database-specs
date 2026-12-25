@@ -1,12 +1,12 @@
 /* PostgreSQL - MERGE (15 - 18): WITH, target with ONLY / alias, one source (a table reference as in dml.select), ON,
    WHEN [NOT] MATCHED clauses with UPDATE / DELETE / INSERT / DO NOTHING; BY SOURCE / BY TARGET and RETURNING since 17.
    No MERGE before 15. WITH, the source, the select list of RETURNING and the expressions come from syntax dml.select
-   and query.expressions (entry `uses`). Built-ins: unreserved_identifier, label. */
+   and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
 /* one source (no comma list): a table, a subquery or VALUES (no alias needed since 16), a function (also ROWS FROM),
    or tables joined; LATERAL cannot refer to the target. WITH RECURSIVE is parsed but refused for MERGE */
 statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-              ( 'AS'? unreserved_identifier )? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
+              target_alias? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
 
 /* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING (the condition and the
    values cannot refer to the target); WHEN NOT MATCHED BY SOURCE (17+): target rows without a source row, UPDATE /
@@ -38,3 +38,7 @@ returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' re
               select_item ( ',' select_item )*
 
 returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
+
+/* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
+   precedence: 42601); AS set works */
+target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'

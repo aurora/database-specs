@@ -49,9 +49,8 @@ role_list ::= role_spec ( ',' role_spec )*
 role_spec ::= role_id | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
 /* a role name: not a reserved word, but the type / function keywords (left, full, verbose, ...) are fine */
-role_id ::= unreserved_identifier | 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA'
-          | 'FREEZE' | 'FULL' | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL'
-          | 'OUTER' | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
+role_id ::= non_reserved_word
 
-/* the first part a column-style name; a database other than the current one is 0A000, four parts 42601 */
-qualified_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+/* the table: table_name of dml.select (any word after a dot); a database other than the current one is 0A000, four
+   parts 42601 */
+qualified_name ::= table_name

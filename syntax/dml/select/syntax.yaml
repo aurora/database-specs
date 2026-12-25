@@ -914,3 +914,22 @@ examples:
   - { sql: "SELECT * FROM count(*)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42803: aggregate functions are not allowed in functions in FROM."] }
   - { sql: "SELECT * FROM int(1)", expect: invalid, engines: { postgresql: {} }, notes: ["INT is a column-name keyword, no function name unless qualified."] }
   - { sql: "SELECT (SELECT 1 INTO x)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'SELECT ... INTO is not allowed here', after parsing; the grammar takes INTO in every query."] }
+  # PostgreSQL: XMLTABLE / JSON_TABLE, SEARCH / CYCLE, parenthesized joins, column definition lists (audit)
+  - { sql: "SELECT * FROM XMLTABLE('/a' PASSING '<a/>' COLUMNS x int) AS x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM XMLTABLE(XMLNAMESPACES('http://x' AS n), '/a' PASSING BY REF ('<a/>'::xml) COLUMNS x int PATH 'b' DEFAULT 1 NOT NULL, o FOR ORDINALITY) AS x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM XMLTABLE('/a' PASSING '<a/>'::xml COLUMNS x int) AS x", expect: invalid, engines: { postgresql: {} }, notes: ["The document after PASSING is a simple operand: a cast needs parentheses."] }
+  - { sql: "SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (a int PATH '$.a')) jt", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (a int PATH '$.a')) jt", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' AS p COLUMNS (n FOR ORDINALITY, e boolean EXISTS PATH '$', NESTED PATH '$' COLUMNS (z text FORMAT JSON WITH WRAPPER NULL ON EMPTY)) ERROR ON ERROR) j", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT * FROM r", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT * FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET c USING p SELECT * FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "SELECT * FROM (t1)", expect: invalid, engines: { postgresql: {} }, notes: ["Parentheses in FROM hold a join, not a single table."] }
+  - { sql: "SELECT * FROM (t1 JOIN t2 USING (id)) AS x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM json_to_record('{\"a\":1}') (a int)", expect: invalid, engines: { postgresql: {} }, notes: ["A column definition list needs AS or an alias before it."] }
+  - { sql: "SELECT * FROM ROWS FROM (json_to_record('{}') AS x (a int))", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM generate_series(1, 2) AS g (a) WITH ORDINALITY", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM generate_series(1, 2) TABLESAMPLE system (1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM JSON_ARRAYAGG(1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["16+: 42803, an aggregate in FROM; before 16 an unknown function (42883)."] }
+  - { sql: "SELECT * FROM t1 AS x (column)", expect: invalid, engines: { postgresql: {} }, notes: ["Alias column names are ColId: no reserved keyword."] }

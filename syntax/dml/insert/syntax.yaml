@@ -581,7 +581,7 @@ examples:
   - { sql: "INSERT INTO t1 (id, a) VALUES (202, 1 = = 2)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "INSERT INTO t1 (id, a) VALUES (203, (SELECT max(a) FROM t2))", expect: valid, engines: { postgresql: {} } }
   - { sql: "INSERT INTO t1 (id) VALUES (204) ON CONFLICT ((id)) DO NOTHING", expect: valid, engines: { postgresql: {} } }
-  - { sql: "INSERT INTO t1 (id) VALUES (205) ON CONFLICT (id DESC) DO NOTHING", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P10: the conflict target takes index elements, but no ASC / DESC / NULLS."] }
+  - { sql: "INSERT INTO t1 (id) VALUES (205) ON CONFLICT (id DESC) DO NOTHING", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P10: the conflict target takes index elements; ASC / DESC and NULLS FIRST / LAST parse but are refused, COLLATE and the operator class are used for the inference."] }
   - { sql: "INSERT INTO t1 (id) VALUES (206) ON CONFLICT (id) DO UPDATE SET a = a < 1 < 2", expect: invalid, engines: { postgresql: {} } }
   - { sql: "INSERT INTO t1 (id) VALUES (207) ON CONFLICT (id) DO UPDATE SET (a, b) = (SELECT 7, 'y')", expect: valid, engines: { postgresql: {} } }
   - { sql: "INSERT INTO t1 (id) SELECT 208 INTO x", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 'SELECT ... INTO is not allowed here', after parsing."] }
@@ -590,3 +590,17 @@ examples:
   - { sql: "INSERT INTO t1 (id) VALUES (211) RETURNING id name", expect: invalid, engines: { postgresql: { until: "14" } } }
   - { sql: "INSERT INTO t1 (id) VALUES (211) RETURNING id name", expect: valid, engines: { postgresql: { since: "14" } }, notes: ["RETURNING takes a select list: bare keyword labels as in SELECT."] }
   - { sql: "INSERT INTO t1 (id) VALUES (212) RETURNING id day", expect: invalid, engines: { postgresql: {} } }
+  # PostgreSQL: alias, conflict targets, WITH, RETURNING WITH (audit)
+  - { sql: "INSERT INTO t1 x (id) VALUES (301)", expect: invalid, engines: { postgresql: {} }, notes: ["The target alias needs AS."] }
+  - { sql: "INSERT INTO t1 (id) VALUES (302) ON CONFLICT (t1.id) DO NOTHING", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (303) ON CONFLICT (sum(a) OVER ()) DO NOTHING", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (304) ON CONFLICT (b COLLATE \"C\" text_pattern_ops) DO NOTHING", expect: semantic-error, engines: { postgresql: {} }, notes: ["COLLATE and the operator class take part in the inference; 42P10 without a matching index."] }
+  - { sql: "INSERT INTO t1 (id) VALUES (305) ON CONFLICT (b text_pattern_ops (siglen = 1)) DO NOTHING", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "INSERT INTO t1 (id) VALUES (305) ON CONFLICT (b text_pattern_ops (siglen = 1)) DO NOTHING", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["Operator class options since 13 (42P10 here)."] }
+  - { sql: "INSERT INTO t1 (id) VALUES (306) ON CONFLICT (b text_pattern_ops (1)) DO NOTHING", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) WITH c AS (SELECT 307) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH RECURSIVE r (n) AS (SELECT 308 UNION ALL SELECT n + 1 FROM r WHERE n < 309) SEARCH DEPTH FIRST BY n SET o INSERT INTO t1 (id) SELECT n FROM r", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "WITH RECURSIVE r (n) AS (SELECT 308 UNION ALL SELECT n + 1 FROM r WHERE n < 309) SEARCH DEPTH FIRST BY n SET o INSERT INTO t1 (id) SELECT n FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "INSERT INTO t1 (id) VALUES (310) RETURNING WITH (OLD AS select) *", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "INSERT INTO t1 (id) VALUES (311) RETURNING WITH (OLD AS o, OLD AS p) *", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "INSERT INTO t1 (id) VALUES (311) RETURNING WITH (OLD AS o, OLD AS p) *", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["42601 'OLD cannot be specified multiple times', from the parser's action."] }

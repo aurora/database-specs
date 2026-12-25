@@ -3,8 +3,8 @@
    functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
    clauses. Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills
    with its query expression; the DML statements use this grammar for their queries and table references. Not
-   covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive WITH, the bodies of CTEs (loose: they may also hold
-   INSERT / UPDATE / DELETE ... RETURNING). Built-ins: identifier, unreserved_identifier, plain_identifier, label, number, tokens. */
+   covered: cursors (DECLARE / FETCH), the bodies of CTEs (loose: they may also hold INSERT / UPDATE / DELETE ...
+   RETURNING and, since 17, MERGE ... RETURNING). Built-ins: unreserved_identifier, plain_identifier, label, text_string, number, tokens. */
 
 statement ::= query_expression
 
@@ -20,8 +20,18 @@ values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
-/* [NOT] MATERIALIZED since 12; a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING */
+/* [NOT] MATERIALIZED since 12; a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING (since 17 also MERGE ...
+   RETURNING). SEARCH / CYCLE (since 14) mark the rows of a recursive CTE: the columns without parentheses, SET names
+   the added column; CYCLE ... TO / DEFAULT take constants */
 cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+        /* @since 14 */ search_clause? /* @since 14 */ cycle_clause?
+
+search_clause ::= 'SEARCH' ( 'DEPTH' | 'BREADTH' ) 'FIRST' 'BY' column_names 'SET' unreserved_identifier
+
+cycle_clause ::= 'CYCLE' column_names 'SET' unreserved_identifier ( 'TO' constant 'DEFAULT' constant )?
+                 'USING' unreserved_identifier
+
+column_names ::= unreserved_identifier ( ',' unreserved_identifier )*
 
 /* the select list may be empty (SELECT FROM t, SELECT) */
 query_specification ::= 'SELECT' distinct_clause? select_list? into_clause? from_clause? where_clause? group_clause?
@@ -59,7 +69,12 @@ table_factor ::= ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*
                | 'LATERAL'? '(' query_expression ')' /* @until 16 */ table_alias
                | /* @since 16 */ ( 'LATERAL'? '(' query_expression ')' table_alias? )
                | 'LATERAL'? function_table ( 'WITH' 'ORDINALITY' )? function_alias?
-               | '(' table_reference ')' table_alias?
+               | 'LATERAL'? xml_table table_alias?
+               | /* @since 17 */ ( 'LATERAL'? json_table table_alias? )
+               | parenthesized_join table_alias?
+
+/* parentheses hold a join, not a single table: FROM (t1) is 42601 */
+parenthesized_join ::= '(' ( table_factor join+ | parenthesized_join ) ')'
 
 table_alias ::= 'AS'? unreserved_identifier column_list?
 
@@ -71,13 +86,40 @@ function_call ::= func_name '(' ( '*' | func_args )? ')' | special_function | /*
 
 rows_from_item ::= function_call ( 'AS' coldef_list )?
 
-/* a record-returning function needs a column definition list: AS (a int), AS x (a int), x (a int); after parsing the
-   server refuses one for other functions, with WITH ORDINALITY and after a ROWS FROM of several functions (42601) */
-function_alias ::= table_alias | 'AS'? unreserved_identifier? coldef_list
+/* a record-returning function needs a column definition list: AS (a int), AS x (a int), x (a int) - not a bare
+   (a int); after parsing the server refuses one for other functions, with WITH ORDINALITY and after a ROWS FROM of
+   several functions (42601) */
+function_alias ::= table_alias | 'AS' unreserved_identifier? coldef_list | unreserved_identifier coldef_list
 
 coldef_list ::= '(' coldef ( ',' coldef )* ')'
 
 coldef ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
+
+/* XMLTABLE: the row expression and the document are simple operands (PASSING '<a/>'::xml is 42601, ('<a/>'::xml)
+   works); a column option is DEFAULT / PATH value, [NOT] NULL, or another word with a value (unknown words: 42601
+   from the parser's action) */
+xml_table ::= 'XMLTABLE' '(' ( 'XMLNAMESPACES' '(' xml_namespace ( ',' xml_namespace )* ')' ',' )?
+              c_expr 'PASSING' xml_by? c_expr xml_by? 'COLUMNS' xml_table_column ( ',' xml_table_column )* ')'
+
+xml_namespace ::= b_expr 'AS' label | 'DEFAULT' b_expr
+
+xml_table_column ::= unreserved_identifier ( 'FOR' 'ORDINALITY' | type_name xml_column_option* )
+
+xml_column_option ::= ( 'DEFAULT' | 'PATH' | plain_identifier ) b_expr | 'NOT'? 'NULL'
+
+/* JSON_TABLE (17+): the document, a path (with an optional name), PASSING variables, the columns (FOR ORDINALITY,
+   regular with FORMAT JSON / wrapper / quotes / ON EMPTY / ON ERROR, EXISTS, NESTED [PATH] with their own columns),
+   then ON ERROR for the whole table */
+json_table ::= 'JSON_TABLE' '(' json_value ',' expr ( 'AS' unreserved_identifier )? json_passing?
+               json_table_columns ( json_behavior 'ON' 'ERROR' )? ')'
+
+json_table_columns ::= 'COLUMNS' '(' json_table_column ( ',' json_table_column )* ')'
+
+json_table_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
+                    | unreserved_identifier type_name json_format? ( 'PATH' text_string )? json_wrapper? json_quotes?
+                      json_on_empty_error?
+                    | unreserved_identifier type_name 'EXISTS' ( 'PATH' text_string )? ( json_behavior 'ON' 'ERROR' )?
+                    | 'NESTED' 'PATH'? text_string ( 'AS' unreserved_identifier )? json_table_columns
 
 tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 
@@ -91,7 +133,7 @@ join ::= 'CROSS' 'JOIN' table_factor
 
 join_condition ::= 'ON' expr | 'USING' column_list /* @since 14 */ ( 'AS' unreserved_identifier )?
 
-column_list ::= '(' identifier ( ',' identifier )* ')'
+column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
 where_clause ::= 'WHERE' expr
 

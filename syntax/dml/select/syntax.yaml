@@ -20,6 +20,7 @@ grammars:
       - "Boundaries (bisected with intermediate images): WHERE / GROUP BY / HAVING without FROM, WITH, WINDOW, derived column lists, nested joins, FOR SHARE / OF / NOWAIT / SKIP LOCKED and several locking clauses since 8.0; ASC / DESC after GROUP BY items removed in 8.0.13; LATERAL since 8.0.14; TABLE and VALUES ROW(...) since 8.0.19; EXCEPT / INTERSECT since 8.0.31; ROLLUP(...) since 8.3 (8.2.0: syntax error)."
       - "5.6: a parenthesized first member of a UNION requires all members to be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error, SELECT 1 UNION (SELECT 2) works); accepted since 5.7."
       - "INTO @var may stand before FROM or at the end; at the end before a locking clause it is a syntax error in 8.0.0 - 8.0.18 (accepted before and since 8.0.19), after a locking clause it works since 8.0."
+      - "A locking clause or INTO at the end of a query expression (also inside parentheses, a derived table or a subquery): until 5.7 only after a plain query specification as the last member (SELECT ... UNION SELECT ... FOR UPDATE; ... UNION (SELECT ...) FOR UPDATE and (SELECT ...) ORDER BY 1 FOR UPDATE are syntax errors); since 8.0 after anything but a lone parenthesized query, which takes INTO since 8.0.22 and a locking clause since 8.0.31 (bisected). VALUES ROW(DEFAULT) parses since 8.0.19 (error 3943 outside INSERT)."
       - "Parsed but rejected: QUALIFY (error 6037) and CUBE() (3889) since 8.3, TABLESAMPLE (3889) since 8.4, GROUPING SETS (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
       - "No FULL JOIN: FULL is taken as a table alias, so t1 FULL JOIN t2 ON ... runs as an inner join or fails with an unknown column. A bare * only as the first select item. A derived table needs an alias (1248). DISTINCT ALL is error 1221; the number of INTO variables must match the columns (1222)."
       - "LIMIT takes literals, ? placeholders and (in stored programs) local variables / parameters - no @user variables, no expressions and no negative values; OFFSET needs LIMIT."
@@ -811,7 +812,7 @@ examples:
     engines: { mysql: { until: "8.0" } }
   - sql: SELECT * FROM { x t1 LEFT JOIN t2 ON t1.id = t2.t1_id }
     expect: valid
-    engines: { mysql: { until: "8.0" } }
+    engines: { mysql: { until: "8.0.16" } }
   - sql: SELECT * FROM { OJ t1 LEFT OUTER JOIN t2 ON t1.id = t2.t1_id }
     expect: valid
     engines: { mariadb: {} }
@@ -944,3 +945,28 @@ examples:
   - { sql: "SELECT a IN (TABLE t1) FROM t1", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["1241: t1 has more than one column."] }
   - { sql: "SELECT a = (VALUES ROW(1)) FROM t1", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
   - { sql: "SELECT a = (VALUES ROW(1)) FROM t1", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  # MySQL: expressions of query.expressions, the query of dml.select (observed 5.6 - 9.x)
+  - { sql: "(SELECT a FROM t1) FOR UPDATE", expect: invalid, engines: { mysql: { until: "8.0.31" } } }
+  - { sql: "(SELECT a FROM t1) FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "SELECT a FROM t1 UNION (SELECT a FROM t1) FOR UPDATE", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT a FROM t1 UNION (SELECT a FROM t1) FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT a FROM t1) ORDER BY 1 FOR UPDATE", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT a FROM t1) ORDER BY 1 FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT a FROM t1) UNION SELECT a FROM t1 FOR UPDATE", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "(SELECT a FROM t1) UNION SELECT a FROM t1 FOR UPDATE", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "SELECT a FROM t1 UNION SELECT a FROM t1 ORDER BY 1 FOR UPDATE", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT 1 IN ((SELECT a FROM t1) FOR UPDATE)", expect: invalid, engines: { mysql: { until: "8.0.31" } } }
+  - { sql: "SELECT 1 IN ((SELECT a FROM t1) FOR UPDATE)", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "SELECT 1 IN ((SELECT a FROM t1) UNION (SELECT a FROM t1) FOR UPDATE)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT 1 IN ((SELECT a FROM t1) UNION (SELECT a FROM t1) FOR UPDATE)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "((SELECT a FROM t1) ORDER BY 1 FOR UPDATE)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "((SELECT a FROM t1) ORDER BY 1 FOR UPDATE)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1) INTO @x", expect: invalid, engines: { mysql: { until: "8.0.22" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1) INTO @x", expect: valid, engines: { mysql: { since: "8.0.22" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1) FOR UPDATE INTO @x", expect: invalid, engines: { mysql: { until: "8.0.31" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1) FOR UPDATE INTO @x", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "(SELECT a FROM t1) ORDER BY 1 LIMIT 1 INTO @x", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT a FROM t1) ORDER BY 1 LIMIT 1 INTO @x", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "VALUES ROW(DEFAULT)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "VALUES ROW(DEFAULT)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3943: DEFAULT only in INSERT."] }
+  - { sql: "SELECT * FROM { x t1 LEFT JOIN t2 ON t1.id = t2.t1_id }", expect: invalid, engines: { mysql: { since: "8.0.16" } } }

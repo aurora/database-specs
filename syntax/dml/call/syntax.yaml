@@ -4,13 +4,15 @@ title: CALL / EXECUTE
 description: >
   Calling stored procedures (CALL; SQL Server: EXECUTE, also for dynamic SQL) and the built-in procedures of Manticore
   and Sphinx (CALL SUGGEST / QSUGGEST / SNIPPETS / KEYWORDS / PQ / AUTOCOMPLETE), which a client uses for spelling
-  corrections, autocompletion, highlighted excerpts and percolate queries. Argument expressions are loose, except in PostgreSQL
+  corrections, autocompletion, highlighted excerpts and percolate queries. Argument expressions are loose, except in PostgreSQL and MySQL
   (the argument list of a function call in query.expressions). Creating
   procedures is ddl.create-routine; the routines themselves are listed by query introspection.list-routines.
 
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "5.6"
     notes:
@@ -488,3 +490,8 @@ examples:
   - { sql: "CALL p1(1) OVER ()", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CALL p1(1) WITHIN GROUP (ORDER BY 1)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CALL p1(ALL 1)", expect: valid, engines: { postgresql: {} }, notes: ["ALL is the default of a call and accepted."] }
+  # MySQL: expressions of query.expressions, the query of dml.select (observed 5.6 - 9.x)
+  - { sql: "CALL p1((SELECT 1) + 1, @b, @c)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CALL p1(CASE WHEN 1 THEN 2 END, @b, @c)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CALL p0(1 AS x)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CALL p1(1 +, @b, @c)", expect: invalid, engines: { mysql: {} } }

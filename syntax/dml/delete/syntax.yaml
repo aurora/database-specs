@@ -4,7 +4,7 @@ title: DELETE
 description: >
   Removing rows: single-table DELETE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table deletes over
   joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. The table
-  references of multi-table forms follow dml.select; PostgreSQL uses that grammar (entry `uses`) with the expressions
+  references of multi-table forms follow dml.select; PostgreSQL and MySQL use that grammar (entry `uses`) with the expressions
   of query.expressions, the other engines loose expressions (any tokens up to the next clause keyword, derived tables
   loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
   emptying a whole table is ddl.truncate-table; RETURNING / OUTPUT are also the capabilities dml.returning /
@@ -13,6 +13,8 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "5.6"
     notes:
@@ -723,3 +725,16 @@ examples:
   - { sql: "DELETE FROM t1 AS set WHERE false", expect: valid, engines: { postgresql: {} } }
   - { sql: "DELETE FROM t1 USING JSON_TABLE('[1]', '$[*]' COLUMNS (n int PATH '$')) AS j WHERE t1.id = j.n AND false", expect: invalid, engines: { postgresql: { until: "17" } } }
   - { sql: "DELETE FROM t1 USING JSON_TABLE('[1]', '$[*]' COLUMNS (n int PATH '$')) AS j WHERE t1.id = j.n AND false", expect: valid, engines: { postgresql: { since: "17" } } }
+  # MySQL: expressions of query.expressions, the query of dml.select (observed 5.6 - 9.x)
+  - { sql: "DELETE FROM t1 WHERE a IN (SELECT 1 FOR UPDATE) AND id = 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "DELETE t1 FROM t1 JOIN (SELECT 1 AS x) d ON t1.a = d.x WHERE t1.id = 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "DELETE FROM t1 WHERE id = 0 ORDER BY a + 1 DESC, b LIMIT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "DELETE FROM t1 WHERE id = 0 LIMIT @x", expect: invalid, engines: { mysql: {} } }
+  - { sql: "DELETE t1 FROM t1, t2 ORDER BY t1.a", expect: invalid, engines: { mysql: {} } }
+  - { sql: "DELETE FROM t1 USE INDEX (PRIMARY) WHERE id = 0", expect: invalid, engines: { mysql: {} } }
+  - { sql: "DELETE x FROM t1 AS x USE INDEX (PRIMARY) WHERE x.id = 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "WITH c AS (SELECT 0 AS x) DELETE FROM t1 WHERE id IN (SELECT x FROM c)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "WITH c AS (SELECT 0 AS x) DELETE FROM t1 WHERE id IN (SELECT x FROM c)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "DELETE FROM .t1 WHERE id = 0", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "DELETE FROM .t1 WHERE id = 0", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "DELETE FROM t1 WHERE id = 0 AND b NOT LIKE 'x!_' ESCAPE '!'", expect: valid, engines: { mysql: {} } }

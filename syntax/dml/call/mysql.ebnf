@@ -1,15 +1,11 @@
-/* MySQL - CALL (5.6 - 9.x): calls a stored procedure; arguments are expressions, OUT / INOUT parameters take user
-   variables. Expressions are loose. Built-ins: identifier, unreserved_identifier, token, tokens. */
+/* MySQL - CALL (5.6 - 9.x): calls a stored procedure; arguments are expressions (syntax query.expressions through
+   dml.select, entry `uses`), OUT / INOUT parameters take user variables. Built-ins: identifier,
+   unreserved_identifier. */
 
-/* the parentheses may be left out when there are no arguments */
-statement ::= 'CALL' procedure_name ( '(' ( argument ( ',' argument )* )? ')' )?
+statement ::= call_statement
+
+/* the parentheses may be left out when there are no arguments; no DEFAULT, no * and no named arguments */
+call_statement ::= 'CALL' procedure_name ( '(' expr_list? ')' )?
 
 /* db.procedure */
 procedure_name ::= unreserved_identifier ( '.' identifier )?
-
-/* no DEFAULT (also not at the start of an expression), no * and no named arguments */
-argument ::= expr - ( ( 'DEFAULT' | '*' ) tokens? )
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-expr_atom ::= '(' tokens? ')' | token

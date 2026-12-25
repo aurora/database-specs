@@ -4,7 +4,7 @@ title: INSERT and REPLACE
 description: >
   Adding rows: INSERT with VALUES rows, SET assignments, DEFAULT VALUES or a query, the engines' conflict clauses
   (ON DUPLICATE KEY UPDATE, ON CONFLICT, INSERT OR ..., REPLACE), RETURNING / OUTPUT and the engine-specific options.
-  The query after INSERT is dml.select; PostgreSQL uses that grammar (entry `uses`) with the expressions of
+  The query after INSERT is dml.select; PostgreSQL and MySQL use that grammar (entry `uses`) with the expressions of
   query.expressions, the other engines loose expressions (any tokens up to the next clause keyword). Whether an
   upsert works atomically is the capability dml.upsert, RETURNING / OUTPUT are dml.returning / dml.output-clause, and
   the single-row INSERT a client generates is the operation dml.insert-row.
@@ -12,12 +12,15 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "5.6"
     notes:
       - "INTO is optional; VALUE = VALUES; VALUES () inserts a row of defaults (fails in strict mode for a column without a default, error 1364). DEFAULT takes the column default."
       - "ON DUPLICATE KEY UPDATE reacts to any PRIMARY KEY / UNIQUE conflict. The new row: VALUES(col) (deprecated since 8.0.20) or, since 8.0.19, a row alias: VALUES (...) AS new [(cols)] ON DUPLICATE KEY UPDATE b = new.b."
       - "Since 8.0.19 also VALUES ROW(...) and INSERT ... TABLE t (both queries: no row alias after them). A WITH clause goes after the column list (INSERT INTO t (cols) WITH ... SELECT ..., since 8.0), not before INSERT."
+      - "The query takes locking clauses like a SELECT statement (dml.select: after a lone parenthesized query since 8.0.31). INTO @var inside it: 8.0 accepts it before FROM and at the end of a query without FROM, 5.6 / 5.7 reject it except in the last member of a UNION - the grammar takes it in every version. := works as = in SET and ON DUPLICATE KEY UPDATE; DEFAULT is a value of its own (DEFAULT + 1 is a syntax error, DEFAULT(col) an expression)."
       - "REPLACE deletes conflicting rows and inserts the new one (DELETE triggers, cascades); it has no ON DUPLICATE KEY UPDATE. DELAYED: error 1616 for InnoDB in 5.6, accepted and ignored since 5.7. No RETURNING, no DEFAULT VALUES."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/insert.html" }]
   mariadb:
@@ -604,3 +607,39 @@ examples:
   - { sql: "INSERT INTO t1 (id) VALUES (310) RETURNING WITH (OLD AS select) *", expect: invalid, engines: { postgresql: {} } }
   - { sql: "INSERT INTO t1 (id) VALUES (311) RETURNING WITH (OLD AS o, OLD AS p) *", expect: invalid, engines: { postgresql: { until: "18" } } }
   - { sql: "INSERT INTO t1 (id) VALUES (311) RETURNING WITH (OLD AS o, OLD AS p) *", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["42601 'OLD cannot be specified multiple times', from the parser's action."] }
+  # MySQL: expressions of query.expressions, the query of dml.select (observed 5.6 - 9.x)
+  - { sql: "INSERT INTO t1 VALUES (400, (SELECT 400), DEFAULT(b))", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (401, 401) ON DUPLICATE KEY UPDATE a = VALUES(a) + 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 SET id = 402, a = 402, b = DEFAULT", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 SET id := 403", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (404, 404) ON DUPLICATE KEY UPDATE a := 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (405, (1 IN (1)) + 404)", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (406, CASE WHEN 1 THEN 406 END)", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (407, @x := 407)", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (405, 1 IN (1) + 404)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (409, DEFAULT + 1)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (410, 410) ON DUPLICATE KEY UPDATE a = a AS x", expect: invalid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT id + 411, a + 411 FROM t2 FOR UPDATE", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT id + 412, a + 412 FROM t2 LOCK IN SHARE MODE", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) (SELECT id + 413, a + 413 FROM t2 FOR UPDATE)", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) (SELECT id + 414, a + 414 FROM t2) FOR UPDATE", expect: invalid, engines: { mysql: { until: "8.0.31" } } }
+  - { sql: "INSERT INTO t1 (id, a) (SELECT id + 414, a + 414 FROM t2) FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "INSERT INTO t1 (id, a) (SELECT 415, 415) UNION (SELECT 416, 416) FOR UPDATE", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) (SELECT 415, 415) UNION (SELECT 416, 416) FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT id + 417, a + 417 FROM t2 FOR UPDATE FOR SHARE", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT id + 417, a + 417 FROM t2 FOR UPDATE FOR SHARE", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["3569: the table is locked twice."] }
+  - { sql: "INSERT INTO t1 VALUES ROW(418, 418, DEFAULT)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "INSERT INTO t1 VALUES ROW(418, 418, DEFAULT)", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 419, 419 INTO @q", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 420, 420 FROM DUAL INTO @q", expect: invalid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (421, 421) AS n (x, y) ON DUPLICATE KEY UPDATE a = n.y", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "INSERT INTO t1 (id, a) VALUES (421, 421) AS n (x, y) ON DUPLICATE KEY UPDATE a = n.y", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "INSERT INTO t1 SET id = 422, a = 422 AS n ON DUPLICATE KEY UPDATE a = n.a", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "INSERT INTO t1 SET id = 422, a = 422 AS n ON DUPLICATE KEY UPDATE a = n.a", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "REPLACE INTO t1 (id, a) VALUES (423, 423) AS n", expect: invalid, engines: { mysql: {} } }
+  - { sql: "REPLACE INTO t1 (id, a) VALUES ROW(424, 424)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "REPLACE INTO t1 (id, a) VALUES ROW(424, 424)", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "REPLACE INTO t1 (id, a) WITH c AS (SELECT 425 AS x) SELECT x, x FROM c", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "REPLACE INTO t1 (id, a) WITH c AS (SELECT 425 AS x) SELECT x, x FROM c", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT id + 426, a + 426 FROM t2 WINDOW w AS () ON DUPLICATE KEY UPDATE b = 'y'", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT id + 426, a + 426 FROM t2 WINDOW w AS () ON DUPLICATE KEY UPDATE b = 'y'", expect: valid, engines: { mysql: { since: "8.0" } } }

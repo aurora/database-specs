@@ -7,12 +7,30 @@
    Built-ins: identifier, unreserved_identifier, text_string, integer, tokens. */
 
 /* one locking clause until 5.7, several since 8.0; INTO before a locking clause until 5.7 and since 8.0.19, after it
-   since 8.0 */
-statement ::= query_expression
-            | query_expression locking_clause /* @since 8.0 */ locking_clause* /* @since 8.0 */ into_clause?
-            | query_expression into_clause
-            | /* @until 8.0 */ ( query_expression into_clause locking_clause )
-            | /* @since 8.0.19 */ ( query_expression into_clause locking_clause+ )
+   since 8.0. A locking clause or INTO at the end needs a lock_target / into_target */
+statement ::= locked_query
+            | into_target into_clause
+            | /* @since 8.0 */ ( lock_target locking_clause+ into_clause )
+            | /* @until 8.0 */ ( lock_target into_clause locking_clause )
+            | /* @since 8.0.19 */ ( lock_target into_clause locking_clause+ )
+
+/* a query expression with its locking clauses: the statement, a parenthesized query, a derived table, a subquery */
+locked_query ::= query_expression | lock_target locking_clause /* @since 8.0 */ locking_clause*
+
+/* until 5.7 a locking clause at the end needs a plain query specification as the last member (SELECT ... UNION
+   SELECT ... FOR UPDATE; not ... UNION (SELECT ...) FOR UPDATE, not (SELECT ...) ORDER BY 1 FOR UPDATE); since 8.0
+   anything but a lone parenthesized query ((SELECT ...) FOR UPDATE since 8.0.31) */
+lock_target ::= /* @until 8.0 */ spec_last_query
+              | /* @since 8.0 */ ( query_expression - paren_query )
+              | /* @since 8.0.31 */ paren_query
+
+/* INTO at the end: as a locking clause, but a lone parenthesized query since 8.0.22 */
+into_target ::= /* @until 8.0 */ spec_last_query
+              | /* @since 8.0 */ ( query_expression - paren_query )
+              | /* @since 8.0.22 */ paren_query
+
+spec_last_query ::= ( first_primary ( set_operator query_primary )* set_operator )? query_specification order_clause?
+                    limit_clause?
 
 query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause?
 
@@ -26,17 +44,21 @@ first_primary ::= query_specification
                 | /* @since 8.0.19 */ ( 'TABLE' table_name )
                 | /* @since 8.0.19 */ values_constructor
 
-paren_query ::= '(' query_expression locking_clause* ')'
+paren_query ::= '(' locked_query ')'
 
 set_operator ::= ( 'UNION' | /* @since 8.0.31 */ ( 'EXCEPT' | 'INTERSECT' ) ) ( 'ALL' | 'DISTINCT' )?
 
 query_primary ::= query_specification
-                | '(' query_expression locking_clause* ')'
+                | paren_query
                 | /* @since 8.0.19 */ ( 'TABLE' table_name )
                 | /* @since 8.0.19 */ values_constructor
 
-/* VALUES ROW(...), ROW(...): ROW is required */
-values_constructor ::= 'VALUES' 'ROW' '(' expr_list? ')' ( ',' 'ROW' '(' expr_list? ')' )*
+/* VALUES ROW(...), ROW(...): ROW is required; DEFAULT parses (it is error 3943 outside INSERT) */
+values_constructor ::= 'VALUES' row_constructor ( ',' row_constructor )*
+
+row_constructor ::= 'ROW' '(' ( row_value ( ',' row_value )* )? ')'
+
+row_value ::= 'DEFAULT' | expr
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
@@ -75,9 +97,9 @@ table_reference ::= table_factor join*
 /* until 5.7 also FROM .t; FROM t = alias until 8.0.15 */
 table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unreserved_identifier )? index_hint*
                  /* @since 8.4 */ tablesample?
-               | /* @since 8.0.14 */ 'LATERAL'? '(' query_expression locking_clause* ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
+               | /* @since 8.0.14 */ 'LATERAL'? '(' locked_query ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
                | '(' table_reference ( ',' table_reference )* ')'
-               | '{' ( 'OJ' | /* @until 8.0 */ unreserved_identifier ) table_reference '}'
+               | '{' ( 'OJ' | /* @until 8.0.16 */ unreserved_identifier ) table_reference '}'
 
 table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
 
@@ -143,6 +165,6 @@ lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( '
 
 /* the hooks of query.expressions: a subquery is a full query expression, with locking clauses (a IN (SELECT ... FOR
    UPDATE)) */
-subquery ::= '(' query_expression locking_clause* ')'
+subquery ::= '(' locked_query ')'
 
 query ::= query_expression

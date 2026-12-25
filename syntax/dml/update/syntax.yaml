@@ -4,7 +4,7 @@ title: UPDATE
 description: >
   Changing rows: single-table UPDATE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table updates over
   joins, FROM, TOP, OUTPUT / RETURNING, conflict resolution) and the literal-only attribute updates of Manticore and
-  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL uses that grammar (entry `uses`)
+  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL and MySQL use that grammar (entry `uses`)
   with the expressions of query.expressions, the other engines loose expressions (any tokens up to the next clause
   keyword, derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
   RETURNING / OUTPUT are also the capabilities dml.returning / dml.output-clause.
@@ -12,6 +12,8 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "5.6"
     notes:
@@ -660,3 +662,18 @@ examples:
   - { sql: "UPDATE t1 AS set SET a = 1 WHERE false", expect: valid, engines: { postgresql: {} } }
   - { sql: "UPDATE t1 SET a = 1 FROM XMLTABLE('/a' PASSING '<a/>' COLUMNS x int) AS x WHERE false", expect: valid, engines: { postgresql: {} } }
   - { sql: "UPDATE t1 SET a = 1 FROM (t2)", expect: invalid, engines: { postgresql: {} } }
+  # MySQL: expressions of query.expressions, the query of dml.select (observed 5.6 - 9.x)
+  - { sql: "UPDATE t1 SET a = (SELECT 1 FROM t2 LIMIT 1) ORDER BY a + 1 DESC LIMIT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "UPDATE t1 SET a = DEFAULT + 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "UPDATE t1, (SELECT 1 AS x) d SET t1.a = d.x WHERE t1.id = 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "UPDATE t1 AS x SET x.a = 1 WHERE x.a = ANY (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "UPDATE t1 = x SET x.a = 1 WHERE x.id = 0", expect: valid, engines: { mysql: { until: "8.0.16" } } }
+  - { sql: "UPDATE t1 = x SET x.a = 1 WHERE x.id = 0", expect: invalid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "UPDATE {x t1} SET a = 1 WHERE id = 0", expect: valid, engines: { mysql: { until: "8.0.16" } } }
+  - { sql: "UPDATE {x t1} SET a = 1 WHERE id = 0", expect: invalid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "UPDATE {OJ t1} SET a = 1 WHERE id = 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "UPDATE t1 TABLESAMPLE SYSTEM (10) SET a = 1", expect: invalid, engines: { mysql: { until: "8.4" } } }
+  - { sql: "UPDATE t1 TABLESAMPLE SYSTEM (10) SET a = 1", expect: semantic-error, engines: { mysql: { since: "8.4" } }, notes: ["6033: TABLESAMPLE only in SELECT."] }
+  - { sql: "UPDATE t1 SET a = 1 WHERE MATCH (b) AGAINST ('x')", expect: semantic-error, engines: { mysql: {} }, notes: ["1191: no FULLTEXT index."] }
+  - { sql: "UPDATE t1 SET a = a + 1, b = CONCAT(b, 'y') WHERE id IN (SELECT t1_id FROM t2 FOR UPDATE)", expect: valid, engines: { mysql: {} } }
+  - { sql: "UPDATE t1 SET a = 1 WHERE id = 0 ORDER BY a LIMIT 1, 2", expect: invalid, engines: { mysql: {} } }

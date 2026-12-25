@@ -166,6 +166,18 @@
       "type": "array",
       "items": { "type": "string", "minLength": 2 }
     },
+    "generic_operators": {
+      "description": "Dialects whose users define operators (PostgreSQL): a run of these characters is one operator token. The run is the longest one at the position, but it stops where a comment opener starts; then, unless the run contains a character of keep_trailing_with, characters of strip_trailing are removed from its end (never below one character). Where an entry of operators is longer than the run, that entry wins. A single character of chars is an operator token too.",
+      "type": "object",
+      "required": ["chars"],
+      "additionalProperties": false,
+      "properties": {
+        "chars": { "type": "string", "minLength": 1 },
+        "strip_trailing": { "type": "string" },
+        "keep_trailing_with": { "type": "string" },
+        "notes": { "$ref": "common.schema.json#/$defs/notes" }
+      }
+    },
     "operator_words": {
       "description": "Operators written as words (DIV, MOD, XOR); lexed as words.",
       "type": "array",

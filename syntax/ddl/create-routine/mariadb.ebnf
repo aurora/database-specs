@@ -55,10 +55,10 @@ user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )
 routine_name ::= unreserved_identifier ( '.' identifier )?
 
 /* DEFAULT values for parameters since 11.8 */
-proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' expression )?
+proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' loose_expr )?
 
 /* IN / OUT / INOUT for function parameters since 10.8 */
-func_param ::= /* @since 10.8 */ ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' expression )?
+func_param ::= /* @since 10.8 */ ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' loose_expr )?
 
 param_type ::= data_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
 
@@ -99,13 +99,13 @@ sp_statement ::= block | if_statement | case_statement | loop_statement | leave_
 
 /* label: BEGIN [NOT ATOMIC] ... END label; declarations first: variables and conditions, then cursors, then handlers
    (another order is 1337 / 1338 after parsing) */
-block ::= label ':' 'BEGIN' block_content 'END' label? | 'BEGIN' block_content 'END'
+block ::= block_label ':' 'BEGIN' block_content 'END' block_label? | 'BEGIN' block_content 'END'
 
 block_content ::= ( 'NOT' 'ATOMIC' )? ( declaration ';' )* ( sp_statement ';' )*
 
-label ::= unreserved_identifier
+block_label ::= unreserved_identifier
 
-declaration ::= 'DECLARE' identifier ( ',' identifier )* declared_type ( 'DEFAULT' expression )?
+declaration ::= 'DECLARE' identifier ( ',' identifier )* declared_type ( 'DEFAULT' loose_expr )?
               | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
               | 'DECLARE' identifier 'CURSOR' /* @since 10.3 */ ( '(' ( cursor_param ( ',' cursor_param )* )? ')' )?
                 'FOR' ( query | /* @since 12.3 */ identifier )
@@ -133,7 +133,7 @@ case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+
 /* FOR (10.3+): an integer range (lower .. upper, REVERSE counts down), a cursor (with arguments) or a query in
    parentheses. The server's lexer has '..' as one token; the reference lexer reads 1..3 as the numbers 1. and .3, so
    the grammar takes the range only as two '.' tokens: write it with spaces (1 .. 3) to check it here */
-loop_statement ::= label ':' loop_body label? | loop_body
+loop_statement ::= block_label ':' loop_body block_label? | loop_body
 
 loop_body ::= 'LOOP' statements 'END' 'LOOP'
             | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
@@ -144,18 +144,18 @@ for_bounds ::= range_bound '.' '.' range_bound | identifier ( '(' tokens? ')' )?
 
 range_bound ::= ( ( token - ( '.' | 'DO' ) ) | '(' tokens? ')' )+
 
-leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
+leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) block_label
 
-return_statement ::= 'RETURN' expression
+return_statement ::= 'RETURN' loose_expr
 
 /* OPEN c USING (a cursor over a prepared statement) since 12.3; OPEN c FOR query since 12.0, FOR expression / 'string'
    [USING ...] since 12.3, FOR PREPARE s / FOR LOCAL v since 13.1 */
 cursor_statement ::= 'OPEN' identifier /* @since 10.3 */ ( '(' tokens? ')' )?
-                   | /* @since 12.3 */ ( 'OPEN' identifier 'USING' expression ( ',' expression )* )
+                   | /* @since 12.3 */ ( 'OPEN' identifier 'USING' loose_expr ( ',' loose_expr )* )
                    | /* @since 12.0 */ ( 'OPEN' identifier 'FOR' query )
-                   | /* @since 12.3 */ ( 'OPEN' identifier 'FOR' expression ( 'USING' expression ( ',' expression )* )? )
+                   | /* @since 12.3 */ ( 'OPEN' identifier 'FOR' loose_expr ( 'USING' loose_expr ( ',' loose_expr )* )? )
                    | /* @since 13.1 */ ( 'OPEN' identifier 'FOR' ( 'PREPARE' | 'LOCAL' ) identifier
-                                         ( 'USING' expression ( ',' expression )* )? )
+                                         ( 'USING' loose_expr ( ',' loose_expr )* )? )
                    | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
                    | /* @since 10.3 */ ( 'FETCH' 'GROUP' 'NEXT' 'ROW' )
                    | 'CLOSE' identifier
@@ -183,9 +183,9 @@ signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
 
 /* PREPARE takes any expression as the statement text; EXECUTE IMMEDIATE prepares, runs and deallocates at once */
 /* LOCAL statement names (a variable holding the name) since 13.1 */
-dynamic_sql ::= 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier 'FROM' expression
-              | 'EXECUTE' /* @since 13.1 */ 'LOCAL'? identifier ( 'USING' expression ( ',' expression )* )?
-              | 'EXECUTE' 'IMMEDIATE' expression ( 'USING' expression ( ',' expression )* )?
+dynamic_sql ::= 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier 'FROM' loose_expr
+              | 'EXECUTE' /* @since 13.1 */ 'LOCAL'? identifier ( 'USING' loose_expr ( ',' loose_expr )* )?
+              | 'EXECUTE' 'IMMEDIATE' loose_expr ( 'USING' loose_expr ( ',' loose_expr )* )?
               | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier
 
 /* any other statement, up to the ';' of the enclosing block (loose) */
@@ -206,4 +206,4 @@ condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | '
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
 
-expression ::= ( token | '(' tokens? ')' | case_expression )+
+loose_expr ::= ( token | '(' tokens? ')' | case_expression )+

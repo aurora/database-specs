@@ -65,6 +65,12 @@ embedded_languages:
     notes: ["A literal fails at parse analysis (with the literal's position), to_tsquery() at planning or when it runs. plainto_tsquery, phraseto_tsquery and websearch_to_tsquery take any text, and so does the right side of text @@ text (also chosen when both operands are untyped literals); tsvector @@ text does not exist."]
 
 operators: ["::", "->", "->>", "#>", "#>>", "@>", "<@", "?|", "?&", "||", "~*", "!~", "!~*", "&&", "<->", "<=", ">=", "<>", "!=", "<<", ">>", "@@", "=>", ":="]
+generic_operators:
+  chars: "+-*/<>=~!@#%^&|`?"
+  strip_trailing: "+-"
+  keep_trailing_with: "~!@#%^&|`?"
+  notes:
+    - "The lexer reads any run of these characters as one operator (user-defined operators are such runs), so a = = 1 is two operators and a syntax error, a=-1 is = followed by -, and @-@ or ?-| are one token each (observed 11 - 18: a = = 1 and 1 OPERATOR(pg_catalog.< =) 2 are 42601)."
 
 setting_changes:
   - setting: standard_conforming_strings

@@ -29,38 +29,59 @@ def own_grammar(specs: Specs, syn_id: str, engine: str) -> Grammar:
     return _parsed(grammar_path(specs, syn_id, engine), case_sensitive)
 
 
+SHARED_SETTINGS = ("case_sensitive_keywords", "lexical", "word_pattern")
+
+
 def load_grammar(specs: Specs, syn_id: str, engine: str, _seen: tuple = ()) -> Grammar:
     """The grammar with the rules of the grammars it uses (entry `uses`, same engine, recursively). A rule defined in
     both must be identical, unless the entry lists it in `overrides` (this grammar's definition replaces the used
-    one, also where the used grammar refers to it); `imported` names where every taken rule comes from."""
+    one, also where the used grammar refers to it); `imported` names where every taken rule comes from. The used
+    grammars must match the entry's case_sensitive_keywords, lexical and word_pattern (their rules are matched with
+    the entry's settings)."""
     if syn_id in _seen:
         raise GrammarError(f"grammar uses itself: {' -> '.join(_seen + (syn_id,))}")
+    entry = specs.get("syntax", syn_id)["grammars"][engine]
     own = own_grammar(specs, syn_id, engine)
-    uses = specs.get("syntax", syn_id)["grammars"][engine].get("uses", [])
+    uses = entry.get("uses", [])
     if not uses:
         return own
-    parts = (id(own),) + tuple(id(load_grammar(specs, u, engine, _seen + (syn_id,)))
-                               for u in uses if engine in specs.docs["syntax"].get(u, {}).get("grammars", {}))
+    subs = []
+    for used in uses:
+        used_entry = specs.docs["syntax"].get(used, {}).get("grammars", {}).get(engine)
+        if used_entry is None:
+            raise GrammarError(f"uses '{used}', which has no {engine} grammar")
+        for key in SHARED_SETTINGS:
+            if used_entry.get(key) != entry.get(key):
+                raise GrammarError(f"uses '{used}', whose {engine} grammar has a different {key} "
+                                   f"({used_entry.get(key)!r} here {entry.get(key)!r})")
+        try:
+            subs.append((used, load_grammar(specs, used, engine, _seen + (syn_id,))))
+        except FileNotFoundError as exc:
+            raise GrammarError(f"in used grammar {used}: file missing ({exc.filename})") from None
+        except GrammarError as exc:
+            msg = str(exc)
+            raise GrammarError(msg if msg.startswith(("in used grammar", "grammar uses itself"))
+                               else f"in used grammar {used}: {msg}") from None
+    overrides = set(entry.get("overrides", []))
+    parts = (id(own), tuple(uses), tuple(sorted(overrides))) + tuple(id(g) for _, g in subs)
     hit = _merged.get((syn_id, engine))
     if hit and hit[0] == parts:
         return hit[1]
     rules, imported = dict(own.rules), {}
-    overrides = set(specs.get("syntax", syn_id)["grammars"][engine].get("overrides", []))
-    for used in uses:
-        syn = specs.docs["syntax"].get(used)
-        if syn is None or engine not in syn["grammars"]:
-            raise GrammarError(f"uses '{used}', which has no {engine} grammar")
-        sub = load_grammar(specs, used, engine, _seen + (syn_id,))
+    for used, sub in subs:
         for name, node in sub.rules.items():
+            origin = sub.imported.get(name, f"{used}-{engine}")
             if name in rules:
                 if rules[name] != node and name not in overrides:
-                    raise GrammarError(f"rule '{name}' is defined differently here and in {used} "
-                                       f"(list it in the entry's overrides if this grammar replaces it)")
+                    where = "this grammar" if name in own.rules else imported[name].removesuffix(f"-{engine}")
+                    raise GrammarError(f"rule '{name}' is defined differently in {where} and in "
+                                       f"{origin.removesuffix(f'-{engine}')} (list it in the entry's overrides if "
+                                       f"this grammar replaces it)")
                 continue
             rules[name] = node
-            imported[name] = sub.imported.get(name, f"{used}-{engine}")
+            imported[name] = origin
     merged = Grammar(rules, own.order, None, own.case_sensitive, imported)
-    _merged[(syn_id, engine)] = (parts, merged)
+    _merged[(syn_id, engine)] = (parts, merged, [g for _, g in subs])  # keep the parts alive: id() stays unique
     return merged
 
 
@@ -94,7 +115,8 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
         return False
     # embedded languages (own lexical) have no reserved-word list: all their keywords stay keywords
     reserved = None if entry.get("lexical") else reserved_words(engine, version)
-    return matches(g, entry["start"], tokens, reserved)
+    every = None if entry.get("lexical") else engine_keywords(engine, version)
+    return matches(g, entry["start"], tokens, reserved, every)
 
 
 @lru_cache(maxsize=None)
@@ -106,12 +128,30 @@ def reserved_words(engine: str, version: str) -> frozenset[str] | None:
     return frozenset(w.upper() for w in found[0]["reserved"]) if found else None
 
 
+@lru_cache(maxsize=None)
+def engine_keywords(engine: str, version: str) -> frozenset[str] | None:
+    """Every keyword of the engine for a version (a complete generated list), None without one."""
+    from .keywords import resolve
+
+    found = resolve(engine, version)
+    if not found or not found[0].get("complete"):
+        return None
+    return frozenset(w.upper() for w in found[0]["reserved"] + found[0].get("nonreserved", []))
+
+
+WRAP_PARAMETERS = ("literal", "sql")
+
+
 def server_sql(specs: Specs, syn_id: str, engine: str, sql: str, version: str = "0") -> str:
-    """The statement sent to the server: the example itself, or wrapped (embedded languages)."""
+    """The statement sent to the server: the example itself, or wrapped (wrap: {{literal}} for languages embedded in
+    string literals, {{sql}} for fragments such as expressions)."""
     wrap = specs.get("syntax", syn_id)["grammars"][engine].get("wrap")
     if not wrap:
         return sql
-    return render(wrap, {"literal": quote_literal(lexical_for(specs, engine), sql, version), "sql": sql})
+    values = {"sql": sql}
+    if "{{literal}}" in wrap:
+        values["literal"] = quote_literal(lexical_for(specs, engine), sql, version)
+    return render(wrap, values)
 
 
 def grammar_should_accept(expect: str) -> bool:
@@ -159,22 +199,33 @@ def _edge_puncts(node, first: bool) -> set[str]:
     return set()
 
 
-def operator_problems(grammar: Grammar, operators: list[str]) -> list[str]:
+def operator_problems(grammar: Grammar, lexical: dict) -> list[str]:
     """Literals that cannot match what the dialect's lexer produces: two adjacent punctuation literals that the lexer
-    reads as one operator token ('=' '>' for =>), and multi-character punctuation that is no operator of the dialect."""
-    ops = set(operators)
+    reads as one operator token ('=' '>' for =>, '-' '|' '-' for PostgreSQL's -|-), and multi-character punctuation
+    that the lexer does not read as one token."""
+    from .lexer import Lexer
+
+    lexer = Lexer(lexical, grammar=True)
+    cache: dict[str, int] = {}
+
+    def count(text: str) -> int:
+        if text not in cache:
+            # after a word: not at a statement start, where some lexers see client commands (SQLite .tables)
+            cache[text] = sum(1 for tok in lexer.tokens("x " + text) if tok.kind not in ("whitespace", "comment")) - 1
+        return cache[text]
+
     found: set[str] = set()
 
     def walk(rule: str, node):
         kind = node[0]
-        if kind == "punct" and len(node[1]) > 1 and node[1] not in ops:
+        if kind == "punct" and len(node[1]) > 1 and count(node[1]) != 1:
             found.add(f"rule {rule}: '{node[1]}' is not an operator of the dialect's lexer, so it never matches one token")
         if kind == "seq":
             items = node[1]
             for left, right in zip(items, items[1:]):
                 for a in sorted(_edge_puncts(left, False)):
                     for b in sorted(_edge_puncts(right, True)):
-                        if a + b in ops:
+                        if count(a + b) < count(a) + count(b):
                             found.add(f"rule {rule}: '{a}' '{b}' never matches, the lexer reads '{a + b}' as one "
                                       f"token (write '{a + b}')")
         for child in node[1] if kind in ("seq", "alt") else [node[1]] if kind in ("opt", "star", "plus") else \

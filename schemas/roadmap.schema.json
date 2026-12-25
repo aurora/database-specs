@@ -19,7 +19,7 @@
           "title": { "type": "string" },
           "priority": { "enum": ["high", "medium", "low"] },
           "engines": {
-            "description": "Engines the item applies to (default: all).",
+            "description": "Engines the item applies to (default: all). A syntax item with engines may stay after its spec exists, as long as those engines have no grammar in it yet (validate removes nothing; it reports an engine that has one now).",
             "type": "array",
             "items": { "$ref": "common.schema.json#/$defs/engineId" }
           },

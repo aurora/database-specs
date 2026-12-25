@@ -68,7 +68,7 @@ type ::= identifier ( '.' identifier )? ( '(' tokens ')' )?
 statement_list ::= ( tsql_statement ';'? )+
 
 tsql_statement ::= block | try_catch | if_statement | while_statement | 'BREAK' | 'CONTINUE' | return_statement
-                 | label ':' | 'GOTO' label | throw_statement | raiserror | print | waitfor | declare | set_variable
+                 | block_label ':' | 'GOTO' block_label | throw_statement | raiserror | print | waitfor | declare | set_variable
                  | simple_statement
 
 block ::= 'BEGIN' ';'? statement_list 'END'
@@ -81,29 +81,29 @@ if_statement ::= 'IF' condition tsql_statement ';'? ( 'ELSE' tsql_statement )?
 while_statement ::= 'WHILE' condition tsql_statement
 
 /* in a trigger without a value (RETURN 1 is 178) */
-return_statement ::= 'RETURN' expression?
+return_statement ::= 'RETURN' loose_expr?
 
-label ::= unreserved_identifier
+block_label ::= unreserved_identifier
 
 /* THROW without arguments re-throws inside CATCH; with arguments: number (50000+), message, state */
 throw_statement ::= 'THROW' ( value ',' value ',' value )?
 
 raiserror ::= 'RAISERROR' '(' tokens ')' ( 'WITH' identifier ( ',' identifier )* )?
 
-print ::= 'PRINT' expression
+print ::= 'PRINT' loose_expr
 
 waitfor ::= 'WAITFOR' ( 'DELAY' | 'TIME' ) value
 
 /* variables (a TABLE variable with its columns), cursors */
-declare ::= 'DECLARE' '@' identifier 'AS'? ( 'CURSOR' | 'TABLE' '(' tokens ')' | type ( '=' expression )? )
-            ( ',' '@' identifier 'AS'? ( 'CURSOR' | type ( '=' expression )? ) )*
+declare ::= 'DECLARE' '@' identifier 'AS'? ( 'CURSOR' | 'TABLE' '(' tokens ')' | type ( '=' loose_expr )? )
+            ( ',' '@' identifier 'AS'? ( 'CURSOR' | type ( '=' loose_expr )? ) )*
           | 'DECLARE' identifier 'CURSOR' ( token | '(' tokens? ')' | ',' )*
 
 value ::= '-'? number | string_literal | '@' identifier | identifier
 
 /* SET @var = expr (also += -= ...), SET @cursor_var = CURSOR ... FOR query */
 set_variable ::= 'SET' '@' identifier ( '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '|=' | '^=' )
-                 ( 'CURSOR' ( token | '(' tokens? ')' | ',' )* | expression )
+                 ( 'CURSOR' ( token | '(' tokens? ')' | ',' )* | loose_expr )
 
 /* any other statement (SET, SELECT, INSERT, EXEC, BEGIN TRAN, ...), up to the next statement word or ';' (loose) */
 /* CREATE / ALTER of views, routines and triggers cannot be part of a body (156) */
@@ -126,4 +126,4 @@ condition ::= ( ( token - statement_word ) | '(' tokens? ')' | case_expression )
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
 
-expression ::= ( ( token - inner_stop ) | '(' tokens? ')' | case_expression )+
+loose_expr ::= ( ( token - inner_stop ) | '(' tokens? ')' | case_expression )+

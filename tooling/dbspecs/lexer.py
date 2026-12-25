@@ -89,7 +89,7 @@ class Lexer:
     version: tuple = (0, 0, 0)
     settings: dict[str, str] = field(default_factory=dict)
     word_pattern: str | None = None  # a syntax entry's own word pattern (embedded languages)
-    grammar: bool = False  # for grammar checks: no variables and no parameters (grammars spell them out)
+    grammar: bool = False  # for grammar checks: no variables (grammars spell them out)
 
     def __post_init__(self):
         lex, v, s = self.lexical, self.version, self.settings
@@ -101,9 +101,9 @@ class Lexer:
         self.comments = sorted((c for c in lex["comments"] if ok(c)), key=lambda c: -len(c["open"]))
         self.numbers = [(re.compile(n["pattern"]), n["kind"], n) for n in lex.get("numbers", []) if ok(n)]
         self.variables = [] if self.grammar else [(re.compile(x["pattern"]), x["kind"], x) for x in lex.get("variables", [])]
-        self.parameters = [] if self.grammar else [(re.compile(p["pattern"]), p["kind"], p)
-                                                   for p in lex.get("parameters", []) if ok(p)]
+        self.parameters = [(re.compile(p["pattern"]), p["kind"], p) for p in lex.get("parameters", []) if ok(p)]
         self.operators = sorted(lex.get("operators", []), key=len, reverse=True)
+        self.generic = lex.get("generic_operators")
         st = lex["statements"]
         self.default_terminator = st["terminator"]
         self.delimiter = st.get("client_delimiter_command")
@@ -327,7 +327,11 @@ class Lexer:
             tok = self._candidate(sql, i)
             if not tok:
                 op = next((o for o in self.operators if sql.startswith(o, i)), None)
-                tok = Token("operator", i, i + len(op), rule=op) if op else None
+                run = self._generic_operator(sql, i)
+                if run and (not op or run > len(op)):
+                    tok = Token("operator", i, i + run, rule=self.generic)
+                else:
+                    tok = Token("operator", i, i + len(op), rule=op) if op else None
             if tok:
                 # the terminator ends a word, number or operator where it starts (DELIMITER $$: END$$)
                 cut = sql.find(terminator, i + 1, tok.end) if terminator else -1
@@ -393,6 +397,22 @@ class Lexer:
         while end > k and sql[end - 1] == "\r":
             end -= 1
         return Token("delimiter-command", i, end, terminator=sql[start:k], rule=self.delimiter)
+
+    def _generic_operator(self, sql: str, i: int) -> int:
+        """Length of the operator the dialect's operator rule reads at i (lexical generic_operators), else 0: the
+        longest run of its characters, cut where a comment starts, without trailing strip_trailing characters
+        unless the run contains one of keep_trailing_with."""
+        g = self.generic
+        if not g or sql[i] not in g["chars"]:
+            return 0
+        j = i + 1
+        while j < len(sql) and sql[j] in g["chars"] and not any(sql.startswith(c["open"], j) for c in self.comments):
+            j += 1
+        strip, keep = g.get("strip_trailing", ""), g.get("keep_trailing_with", "")
+        if not any(c in keep for c in sql[i:j]):
+            while j - i > 1 and sql[j - 1] in strip:
+                j -= 1
+        return j - i
 
     def _candidate(self, sql: str, i: int) -> Token | None:
         """Numbers, variables, parameters, words: the longest match; on a tie in this order."""

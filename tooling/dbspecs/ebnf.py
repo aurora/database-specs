@@ -20,12 +20,22 @@ Built-in terminals (not defined in grammar files):
     identifier      unquoted word that is not a keyword of this grammar, or a quoted identifier;
                     with the engine's reserved-word list only the grammar keywords that the engine
                     reserves are excluded (non-reserved keywords such as KEY or DATA are names too)
+    plain_identifier
+                    unquoted word that is no keyword of the engine at all (reserved or not, by its generated keyword
+                    list; without a complete list like unreserved_identifier), or a quoted identifier (slots where
+                    the server's parser takes only IDENT: PostgreSQL's EXTRACT field, an alias without AS before 14)
     word            unquoted word that is not a keyword of this grammar at all (function and option
                     names in slots where a grammar keyword means something else)
                     "keyword of this grammar" counts the keywords of every version, also those whose
                     annotation excludes them for the version checked
     label           any unquoted word, keywords and reserved words included, or a quoted identifier (slots where
                     the server takes every word as a name: an alias after AS, a field after '.')
+    A grammar may not define a rule with the name of a built-in.
+    "keyword of this grammar": with imports (syntax entry uses) the keywords of the merged grammar
+    operator        one operator token of the dialect's lexer: an entry of its operators list, or with
+                    generic_operators (PostgreSQL) any run of operator characters it reads as one token, a single
+                    character included; other single characters ('+' where the dialect has no operator rule) are no
+                    operator tokens
     string_literal  quoted string as defined by the engine's lexical spec, including prefixed
                     forms (N'x', X'00', b'1', E'x', _utf8mb4'x')
     text_string     character string without a national / hex / bit / charset prefix: plain
@@ -54,8 +64,8 @@ from dataclasses import dataclass, field
 
 from .specs import in_range
 
-BUILTINS = ("identifier", "unreserved_identifier", "word", "label", "string_literal", "text_string", "integer",
-            "number", "expression", "tokens", "token")
+BUILTINS = ("identifier", "unreserved_identifier", "plain_identifier", "word", "label", "operator", "string_literal",
+            "text_string", "integer", "number", "expression", "tokens", "token")
 
 # lexical string kinds that text_string accepts
 TEXT_STRING_KINDS = frozenset({"string", "escape-string", "unicode", "dollar-quoted"})
@@ -236,6 +246,8 @@ def parse_grammar(text: str, case_sensitive: bool = False) -> Grammar:
         i += 2
         if name in rules:
             raise GrammarError(f"rule '{name}' defined twice")
+        if name in BUILTINS:
+            raise GrammarError(f"rule '{name}' has the name of a built-in")
         rules[name] = parse_alt()
         order.append(name)
     return Grammar(rules, order, case_sensitive=case_sensitive)
@@ -335,14 +347,16 @@ class Tok:
 
 
 GRAMMAR_TOKEN = {"word": "word", "identifier": "qident", "string": "string", "number": "number",
-                 "operator": "punct", "punctuation": "punct", "terminator": "punct"}
+                 "operator": "punct", "punctuation": "punct", "terminator": "punct", "parameter": "punct"}
 
 
 def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: str = "0",
              settings: dict | None = None) -> list[Tok]:
-    """Grammar tokens: the reference lexer (lexer.py) without variables and parameters (grammars spell them
-    out), comments and client commands dropped, a trailing ';' removed. word_pattern overrides what a bare word
-    is (languages embedded in strings). An unterminated quote raises ValueError."""
+    """Grammar tokens: the reference lexer (lexer.py) without variables (grammars spell them out), comments and
+    client commands dropped, a trailing ';' removed. A parameter is spelled out as its leading punctuation and the
+    rest ($1: '$' and the integer 1; the lexer finds where it ends, so $1.f is $ 1 . f). Operator tokens of the
+    lexer keep sub "operator" (built-in operator). word_pattern overrides what a bare word is (languages embedded
+    in strings). An unterminated quote raises ValueError."""
     from .lexer import Lexer
     from .specs import parse_version
 
@@ -355,12 +369,18 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: 
         if t.unterminated:
             raise ValueError(f"unterminated {t.kind}")
         text = sql[t.start:t.end]
+        if t.kind == "parameter":
+            m = re.fullmatch(r"([^A-Za-z0-9_]*)(.*)", text, re.S)
+            out += [Tok("punct", c) for c in m.group(1)]
+            if m.group(2):
+                out.append(Tok("number" if m.group(2).isdigit() else "word", m.group(2)))
+            continue
         if kind == "qident":
             out.append(Tok("qident", t.value))
         elif kind == "string":
             out.append(Tok("string", t.value, t.sub or "string"))
         else:
-            out.append(Tok(kind, text))
+            out.append(Tok(kind, text, "operator" if t.kind == "operator" else ""))
     while out and out[-1] == Tok("punct", ";"):
         out.pop()
     return out
@@ -368,8 +388,10 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: 
 
 # --- matching ---------------------------------------------------------------
 
-def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None) -> bool:
+def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None,
+            engine_keywords: set[str] | None = None) -> bool:
     """reserved: the engine's reserved words; when given, only grammar keywords in it are not names.
+    engine_keywords: every keyword of the engine (complete keyword list), for plain_identifier.
 
     Every node maps a start position to the set of end positions it can reach. The evaluation runs on an
     explicit stack (one generator per pending node) instead of Python recursion, so nesting depth is bounded
@@ -393,11 +415,17 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             excluded = keywords | (reserved or set())
             ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in excluded)
             return frozenset({pos + 1}) if ok else frozenset()
+        if name == "plain_identifier":
+            excluded = keywords | (reserved or set()) | (engine_keywords or set())
+            ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in excluded)
+            return frozenset({pos + 1}) if ok else frozenset()
         if name == "word":
             ok = t.kind == "word" and fold(t.text) not in all_keywords
             return frozenset({pos + 1}) if ok else frozenset()
         if name == "label":
             return frozenset({pos + 1}) if t.kind in ("word", "qident") else frozenset()
+        if name == "operator":
+            return frozenset({pos + 1}) if t.sub == "operator" else frozenset()
         if name == "string_literal":
             return frozenset({pos + 1}) if t.kind == "string" else frozenset()
         if name == "text_string":
@@ -434,7 +462,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             ok = pos < len(toks) and toks[pos].kind == "word" and fold(toks[pos].text) == n[1]
             return frozenset({pos + 1}) if ok else frozenset()
         if kind == "punct":
-            ok = pos < len(toks) and toks[pos] == Tok("punct", n[1])
+            ok = pos < len(toks) and toks[pos].kind == "punct" and toks[pos].text == n[1]
             return frozenset({pos + 1}) if ok else frozenset()
         if kind == "ref":
             name = n[1]

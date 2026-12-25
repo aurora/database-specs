@@ -16,10 +16,10 @@ grammars:
     since: "11"
     wrap: "SELECT {{sql}} FROM ex_t AS t"
     notes:
-      - "Precedence from tightest to loosest: . (field) and [ ] (subscript), ::, unary + -, COLLATE, AT TIME ZONE / AT LOCAL, ^, * / %, + -, any other operator (||, ~, @>, user-defined), BETWEEN / IN / LIKE / ILIKE / SIMILAR, comparison < > = <= >= <>, IS / ISNULL / NOTNULL, NOT, AND, OR. Comparison operators and BETWEEN / LIKE / SIMILAR / IS DISTINCT FROM do not chain (1 < 2 < 3 is 42601); IN does. A prefix NOT or prefix operator may be any operand and a postfix test may follow any operand (1 = NOT true and x IS NULL + 1 parse; the server then reports a type error)."
-      - "Version boundaries (grammar sources, observed 11 - 18): prefix / postfix factorial operators and other postfix operators (5 !) and IS OF (type) until 13; XMLEXISTS ... PASSING BY VALUE since 12; IS [NFC | NFD | NFKC | NFKD] NORMALIZED and NORMALIZE() since 13; SUBSTRING (a SIMILAR b ESCAPE c) and OVERLAY with a plain argument list since 14; UNIQUE NULLS [NOT] DISTINCT (subquery) since 15 (the UNIQUE predicate parses and is 0A000 not implemented); IS JSON, JSON_OBJECT / JSON_ARRAY / JSON_OBJECTAGG / JSON_ARRAYAGG, SYSTEM_USER and XMLSERIALIZE ... INDENT since 16; AT LOCAL, JSON(), JSON_SCALAR, JSON_SERIALIZE, JSON_EXISTS / JSON_VALUE / JSON_QUERY and MERGE_ACTION() since 17. JSON_TABLE is a table function of FROM (syntax dml.select)."
+      - "Precedence from tightest to loosest: . (field), ::, [ ] (subscript), unary + -, COLLATE, AT TIME ZONE / AT LOCAL, ^, * / %, + -, any other operator (||, ~, @>, user-defined), BETWEEN / IN / LIKE / ILIKE / SIMILAR, comparison < > = <= >= <>, IS / ISNULL / NOTNULL, NOT, AND, OR. Comparison operators and BETWEEN / LIKE / SIMILAR / IS DISTINCT FROM do not chain (1 < 2 < 3 is 42601); IN does. A prefix NOT or prefix operator may be any operand and a postfix test may follow any operand (1 = NOT true and x IS NULL + 1 parse; the server then reports a type error). A form that ends in a closing parenthesis (x IN (...), x op ANY (...), row OVERLAPS row) is a complete operand that casts, IS tests and further operators may follow (a IN (1) IS NULL, a = ANY (arr) = true). The grammar follows the precedence where it decides what is accepted, not in the shape of its derivation."
+      - "Version boundaries (grammar sources, observed 11 - 18): prefix / postfix factorial operators and other postfix operators (5 !), IS OF (type) and POSITION() / EXTRACT() without arguments up to 13 (gone in 14); XMLEXISTS ... PASSING BY VALUE since 12; IS [NFC | NFD | NFKC | NFKD] NORMALIZED and NORMALIZE() since 13; SUBSTRING (a SIMILAR b ESCAPE c), SUBSTRING with named arguments and OVERLAY with a plain argument list since 14; UNIQUE NULLS [NOT] DISTINCT (subquery) since 15 (the parser itself rejects the UNIQUE predicate with 0A000 not implemented); IS JSON, JSON_OBJECT / JSON_ARRAY / JSON_OBJECTAGG / JSON_ARRAYAGG, SYSTEM_USER, XMLSERIALIZE ... INDENT and the lexer's hexadecimal / octal / binary integers and _ separators (0x1F, 0o17, 0b101, 1_000) since 16; AT LOCAL, JSON(), JSON_SCALAR, JSON_SERIALIZE, JSON_EXISTS / JSON_VALUE / JSON_QUERY and MERGE_ACTION() since 17. JSON_TABLE is a table function of FROM (syntax dml.select)."
       - "Names: a column is a column-style name (no reserved word); after a dot any word (t.select). A function name is a type / function name: col_name keywords such as between, int or char are no function names unless qualified (42601), while left, right, similar are. Typed literals take a standard string after a type name (date '2020-01-01', int4 '5', numeric(5,2) '1.2', INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...'); a bit or hex string after a type is 42601."
-      - "Errors after parsing that a client may meet: an unknown column 42703, an unknown function or operator 42883, a type mismatch 42804, a parameter outside a prepared statement 42P02, DEFAULT outside INSERT / UPDATE 42601, GROUPING of a column that is not grouped 42803, MERGE_ACTION() outside MERGE ... RETURNING 42601, four or more dotted names 42601 (improper qualified name), ANY / ALL with an operator that does not return boolean 42809."
+      - "Errors after parsing that a client may meet: an unknown column 42703, an unknown function or operator 42883, a type mismatch 42804, a parameter outside a prepared statement 42P02, DEFAULT outside INSERT / UPDATE 42601, GROUPING of a column that is not grouped 42803, MERGE_ACTION() outside MERGE ... RETURNING 42601, four or more dotted names 42601 (improper qualified name), ANY / ALL with an operator that does not return boolean 42809. Raised by the parser's own actions, so a parse without catalog access already fails: the UNIQUE predicate 0A000, OVERLAPS with rows of other than two values 42601, invalid window frames 42P20 (ROWS UNBOUNDED FOLLOWING, a frame that ends before it starts, an offset FOLLOWING start with EXCLUDE)."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-expressions.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-syntax-lexical.html#SQL-PRECEDENCE" }
@@ -167,7 +167,7 @@ examples:
   - { sql: "EXISTS (SELECT 1)", expect: valid, engines: { postgresql: {} } }
   - { sql: "NOT EXISTS (SELECT 1 WHERE false)", expect: valid, engines: { postgresql: {} } }
   - { sql: "ARRAY(SELECT 1)", expect: valid, engines: { postgresql: {} } }
-  - { sql: "UNIQUE (SELECT 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: the UNIQUE predicate parses but is not implemented."] }
+  - { sql: "UNIQUE (SELECT 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000 from the parser itself: the UNIQUE predicate is not implemented (a parse without catalog access already fails)."] }
   - { sql: "EXISTS 1", expect: invalid, engines: { postgresql: {} } }
   # --- constructors, CASE ----------------------------------------------------------------------------------------
   - { sql: "ARRAY[1, 2]", expect: valid, engines: { postgresql: {} } }
@@ -277,3 +277,72 @@ examples:
   - { sql: "JSON_QUERY(j, '$' WITH WRAPPER OMIT QUOTES)", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["42601: QUOTES with WRAPPER."] }
   - { sql: "JSON_EXISTS(j, '$.k ? (@ > $x)' PASSING 0 AS x FALSE ON ERROR)", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "MERGE_ACTION()", expect: semantic-error, engines: { postgresql: {} }, notes: ["17+: 42601 only in MERGE ... RETURNING; before 17 42883 no such function."] }
+  # closed forms (they end in a parenthesis) take casts, IS tests and further operators
+  - { sql: "a IN (1) IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IN (1)::text", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IN (1) || 'x'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IN (1) BETWEEN false AND true", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IN (1) LIKE 'x'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: boolean LIKE text."] }
+  - { sql: "a = ANY (arr) IS TRUE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a = ANY (arr) = true", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a = ANY (arr) + 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: boolean + integer."] }
+  - { sql: "b LIKE ANY (ARRAY['b']) IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(d, d) OVERLAPS (d, d) = true", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(d, d, d) OVERLAPS (d, d)", expect: invalid, engines: { postgresql: {} }, notes: ["42601 from the parser: rows of two values each."] }
+  - { sql: "EXISTS (SELECT 1) IS TRUE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "+a IN (1)", expect: valid, engines: { postgresql: {} } }
+  # operators: one token each
+  - { sql: "a = = 1", expect: invalid, engines: { postgresql: {} }, notes: ["Two operators, not ==."] }
+  - { sql: "1 < > 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "1 OPERATOR(pg_catalog.< =) 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "a=-1", expect: valid, engines: { postgresql: {} }, notes: ["The lexer reads = and - (a run of operator characters does not end in + or - unless it contains ~ ! @ # % ^ & | ` ?)."] }
+  - { sql: "a OPERATOR(pg_catalog.=) ANY (arr)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "array_agg(a ORDER BY a USING OPERATOR(pg_catalog.<))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "5 ! ::text", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "5 ! IS NULL", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "5 ! IS NULL", expect: invalid, engines: { postgresql: { since: "14" } } }
+  # the restricted expression: BETWEEN lower bound, POSITION
+  - { sql: "a BETWEEN 1 + 1 AND 3", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a BETWEEN -1 AND a::int", expect: valid, engines: { postgresql: {} } }
+  - { sql: "c BETWEEN 1 IS DISTINCT FROM 2 AND true", expect: valid, engines: { postgresql: {} } }
+  - { sql: "x BETWEEN x IS DOCUMENT AND true", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: xml BETWEEN boolean."] }
+  - { sql: "a BETWEEN 0 IS NULL AND 2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "b BETWEEN 'a' COLLATE \"C\" AND 'z'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "d BETWEEN d AT TIME ZONE 'UTC' AND d", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "POSITION(b::text IN 'xb' || b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "POSITION('b' COLLATE \"C\" IN b)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "POSITION('b' IN b IS NULL)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "POSITION()", expect: semantic-error, engines: { postgresql: { until: "14" } }, notes: ["42883: no function position()."] }
+  - { sql: "POSITION()", expect: invalid, engines: { postgresql: { since: "14" } } }
+  - { sql: "EXTRACT()", expect: semantic-error, engines: { postgresql: { until: "14" } }, notes: ["42883: no function date_part()."] }
+  - { sql: "EXTRACT()", expect: invalid, engines: { postgresql: { since: "14" } } }
+  # function arguments
+  - { sql: "SUBSTRING(b, 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SUBSTRING(string => b, start => 1)", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "SUBSTRING(string => b, start => 1)", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42883: substring has no parameters with these names."] }
+  - { sql: "EXTRACT(epoch FROM d)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXTRACT(\"epoch\" FROM d)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXTRACT(day FROM d)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXTRACT(value FROM d)", expect: invalid, engines: { postgresql: {} }, notes: ["A keyword other than YEAR ... SECOND is no field name."] }
+  - { sql: "EXTRACT(time FROM d)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "concat(DISTINCT 'a', VARIADIC ARRAY['b'])", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "foo(DISTINCT 1) 'x'", expect: invalid, engines: { postgresql: {} }, notes: ["A typed literal's type takes plain arguments."] }
+  - { sql: "concat(left => 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: a type / function keyword is a parameter name."] }
+  - { sql: "concat(between => 1)", expect: invalid, engines: { postgresql: {} }, notes: ["A column-name keyword is no parameter name."] }
+  - { sql: "current_schema()", expect: valid, engines: { postgresql: {} }, notes: ["CURRENT_SCHEMA is a type / function keyword: also a function call."] }
+  - { sql: "current_catalog()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "sum(a) OVER (w ORDER BY a)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: window w does not exist."] }
+  # literals and parameters
+  - { sql: "U&'d!0061t' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "$1.f", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P02: no parameter outside a prepared statement."] }
+  - { sql: "0x1F + 0o17 + 0b101 + 1_000", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "0x1F + 1", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "1_000 + 1", expect: invalid, engines: { postgresql: { until: "16" } } }
+  # SQL/JSON
+  - { sql: "JSON_OBJECT('a' || 'b' VALUE 1)", expect: invalid, engines: { postgresql: { since: "16" } }, notes: ["A key before VALUE is a simple operand."] }
+  - { sql: "JSON_OBJECT(b::text VALUE 1)", expect: invalid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_OBJECT(('a' || 'b') VALUE 1, 'c' || 'd' : 2)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_OBJECTAGG(b || 'x' VALUE a)", expect: invalid, engines: { postgresql: { since: "16" } } }
+  - { sql: "b IS JSON IS TRUE", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_QUERY(j, '$' KEEP QUOTES WITH WRAPPER)", expect: invalid, engines: { postgresql: { since: "17" } }, notes: ["The wrapper clause comes before the quotes clause."] }
+  - { sql: "JSON_EXISTS(j, '$' ERROR ON EMPTY)", expect: invalid, engines: { postgresql: { since: "17" } }, notes: ["JSON_EXISTS takes ON ERROR only."] }

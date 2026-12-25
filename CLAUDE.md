@@ -155,7 +155,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   area, look at its inventory items; after writing them, move the matching scope rules to
   `covered`. A new engine version means: regenerate the inventory, then classify the new items.
 - **Planning**: new work starts from `roadmap.yaml`; once a spec file exists, remove its roadmap
-  item (`validate` complains otherwise) and regenerate COVERAGE.md. Where an engine lacks a feature
+  item (`validate` complains otherwise; a syntax item that lists `engines` stays until each of them has a
+  grammar in the spec, then drop the engine) and regenerate COVERAGE.md. Where an engine lacks a feature
   entirely, say so explicitly (`status: unsupported`, or `not_applicable` in query contracts) so
   the matrix shows ➖ instead of a gap.
 - Test results are kept per target (`dist/verification/<target>.json`); a run with `--target`

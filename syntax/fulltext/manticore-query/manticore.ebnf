@@ -35,17 +35,17 @@ atom ::= term
    doubled again). An empty group () matches nothing and is not an error. */
 term ::= ( '^' | '=' )? term_piece+ '$'?
 
-term_piece ::= word | wildcard | escaped
+term_piece ::= plain_word | wildcard | escaped
 
 escaped ::= '\' ( '"' | "'" | '&' | '(' | ')' | '|' | '-' | '!' | '@' | '~' | '/' | '^' | '$' | '<' | '=' | '*' | '?' | '%' | '\' )
 
 wildcard ::= '*' | '?' | '%'
 
-word ::= identifier | integer
+plain_word ::= identifier | integer
 
 /* REGEX(/pattern/) matches dictionary words (needs dict = keywords); the pattern is simplified */
 regex ::= 'REGEX' '(' '/' regex_part+ '/' ')'
-regex_part ::= word | '.' | '*' | '+' | '?' | '[' | ']' | '-' | '^' | '$' | '\'
+regex_part ::= plain_word | '.' | '*' | '+' | '?' | '[' | ']' | '-' | '^' | '$' | '\'
 
 /* "exact phrase", "proximity phrase"~n, "quorum of words"/n */
 phrase ::= string_literal ( '~' integer | '/' number )?

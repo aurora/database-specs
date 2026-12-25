@@ -38,7 +38,7 @@ or driver. Consumers read the bundled JSON (`dist/db-specs.json`).
 | `tests/` | `targets.yaml` (container images; SQLite runs a small worker in `python:*-slim` images or locally) and `cases/` (integration tests); corpora `split/`, `highlight/`, `completion/`, `errors/`, `error-classes/`, `statements/`. |
 | `schemas/` | JSON Schemas for every file kind. |
 | `tooling/` | Python tooling (`dbspecs` CLI). |
-| `roadmap.yaml` | Planned specs that do not exist yet. |
+| `roadmap.yaml` | Planned specs that do not exist yet; a syntax item with `engines` stays while those engines lack a grammar in the existing spec. |
 | `docs/` | Design notes (`design/`), handover notes (`handover/`) and the [tutorial for the Claude Code skills](docs/skills.md). |
 | `.claude/skills/` | Claude Code skills for new versions, new engines, closing gaps and audits ([tutorial](docs/skills.md)). |
 
@@ -95,22 +95,33 @@ independent completeness review). See the [tutorial](docs/skills.md).
   engine's lexical spec ("Queries and templates").
 - **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui). Version
   annotations in comments apply to the next item: `/* @since 8.0.13 */ ( '(' expression ')' )`.
-  Built-ins: `identifier`, `unreserved_identifier`, `word`, `label` (any word, keywords included, or a quoted
-  identifier: an alias after AS, a field after a dot), `string_literal`, `text_string` (no
+  Built-ins: `identifier`, `unreserved_identifier`, `plain_identifier` (no keyword of the engine at all, by its
+  complete keyword list, or a quoted identifier: slots where the parser takes only a plain name), `word`, `label`
+  (any word, keywords included, or a quoted identifier: an alias after AS, a field after a dot), `operator` (one
+  operator token of the dialect's lexer: an entry of `operators`, or with `generic_operators` any run it reads as one
+  token, a single character included), `string_literal`, `text_string` (no
   N'' / X'' / charset prefix), `integer`, `number`, `expression` and `tokens` (loose: any balanced token
   run), and `token` (any single token except brackets, commas and semicolons). `A - B` (W3C exception) matches what A matches except what B matches, e.g.
-  `unreserved_identifier - 'SAVEPOINT'` for a slot where the server does not take that word as a name.
-  Grammars match the tokens of the dialect's lexer (`lexical/<dialect>.yaml`, `operators`): an operator the lexer
-  reads as one token is written as one literal (`'+='`, `':='`, `'=>'`, `'&&'`), never as two (`'+' '='`), and a
-  multi-character literal must be one of those operators. `validate` reports both.
+  `unreserved_identifier - 'SAVEPOINT'` for a slot where the server does not take that word as a name. A grammar
+  may not define a rule with a built-in's name.
+  Grammars match the tokens of the dialect's lexer (`lexical/<dialect>.yaml`, `operators` / `generic_operators`): an
+  operator the lexer reads as one token is written as one literal (`'+='`, `':='`, `'=>'`, `'&&'`, PostgreSQL
+  `'-|-'`), never as two (`'+' '='`), and a multi-character literal must be one token of the lexer. `validate`
+  reports both. A parameter is spelled out in grammars as its punctuation and the rest (`'$' integer`).
   Keyword literals (`'SELECT'`) match a word ignoring case, and the built-ins `identifier` / `word` exclude the
   grammar's keywords in any case. A grammar entry with `case_sensitive_keywords: true` (embedded languages whose
   operator words count only in one spelling: FTS5 `AND`, Manticore `MAYBE`, `@@relaxed`) compares both exactly, so
   `and` there is an ordinary word.
-  A grammar may use other grammars of the same engine (entry `uses: [query.expressions]`): their rules count as
-  if defined in its file. A rule defined in both must be identical, unless the entry lists it in `overrides`; then
-  its own definition replaces the used one everywhere, also inside the used grammar (the expression grammar's hooks
-  `query` / `subquery`, which a statement grammar fills with its query expression). Fragment specs such as
+  A grammar may use other grammars of the same engine (entry `uses: [query.expressions]`, recursively): their rules
+  count as if defined in its file. A rule defined in both must be identical, unless the entry lists it in
+  `overrides`; then its own definition replaces the used one everywhere, also inside the used grammar (the
+  expression grammar's hooks `query` / `subquery`, which a statement grammar fills with its query expression). Two
+  used grammars that both define a rule define it identically (else `validate` fails), and a used grammar's own
+  overrides apply when it is merged; in a diamond where only one branch overrides a rule, the using grammar must
+  override it too. The merged grammar is one grammar: its keywords (all of them, for `identifier` / `word` /
+  `unreserved_identifier`) are those of every merged rule, imported rules are filtered by the same version and
+  matched with the using entry's settings, which `validate` requires to equal the used entries' `lexical`,
+  `word_pattern` and `case_sensitive_keywords` (a used grammar's `since` must not be later). Fragment specs such as
   `query.expressions` start at a non-statement rule; their examples run through `wrap` (`{{sql}}`: the example as
   it is, `{{literal}}`: quoted as a string literal).
   This is curated documentation-level syntax, not a parser grammar. Each example
@@ -183,7 +194,10 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
 9. a **number, variable, parameter or word**: every pattern of `numbers`, `variables`, `parameters` and
    `identifiers.word_pattern` is tried at the position; the longest match wins, on a tie in that order (a number
    before a word: `1e3` is a number, MySQL `123abc` a word).
-10. an **operator** from `operators`, the longest first.
+10. an **operator** from `operators`, the longest first; with `generic_operators` (PostgreSQL) a run of its
+    `chars` is one operator: the longest run, cut where a comment opener starts, then without trailing
+    `strip_trailing` characters (never below one) unless the run contains one of `keep_trailing_with`; an entry of
+    `operators` wins when it is longer (`::`). A single character of `chars` is an operator token then.
 11. any other character, as a token of its own.
 
 The current terminator also ends a word, number or operator where it starts inside it (`DELIMITER $$` makes `END$$`
@@ -263,7 +277,7 @@ token the lexer gives (README, "Lexing and splitting"), in this order:
 | word in the reserved list of the keyword list for the version (README, "Keyword lists") | `keyword.reserved` |
 | word in its non-reserved list | `keyword.nonreserved` |
 | any other word | `identifier` |
-| operator of the dialect (`operators`) | `operator` |
+| operator of the dialect (`operators`, `generic_operators`) | `operator` |
 | any other single character: `( ) , . ; [ ] { }` | `punctuation` |
 | one of `+ - * / % = < > ! ~ ^ & \| # ? @ :` | `operator` |
 | anything else | `unknown` |
@@ -942,7 +956,8 @@ Point releases that pin a version boundary would multiply the run time if each r
   the specs that declare a version inside the interval (previous target, next target] of the same engine series,
   taken from the image tags (`X.Y` = newer than every point release of the series). A spec counts when any of its
   files has such a `since` / `until` (version ranges, syntax `expect` ranges, `by_version`, setup entries) or EBNF
-  `@since` / `@until`; the files are the spec's own plus, for a test case, the queries / operations it uses,
+  `@since` / `@until`; the files are the spec's own plus, for a syntax spec, the grammars its entry `uses`
+  (recursively), for a test case, the queries / operations it uses,
   for split / highlight / completion the dialect's `lexical/` and `context/` files, for errors / error-classes /
   statements the engine's `errors/` or `statements/` file. Prose ("observed 11.4.13") does not count. The whole
   spec runs (all its examples), never a single example. The generated-list checks (`keywords`, `types`,
@@ -972,7 +987,7 @@ Run `uv run dbspecs validate` after every change. Then:
 
 | Changed | Run |
 |---|---|
-| `syntax/<area>/<name>/` | `test --extended -j 4 --only syntax:<area>.<name>` (only one engine's grammar or `expect`, no example added or removed: `--target <engine>` is enough) |
+| `syntax/<area>/<name>/` | `test --extended -j 4 --only syntax:<area>.<name>` (only one engine's grammar or `expect`, no example added or removed: `--target <engine>` is enough), plus every spec whose grammar `uses` it (`grep -rl 'uses:.*<area>.<name>' syntax/`) |
 | `capabilities/<area>/<name>.yaml` | `test --extended -j 4 --only probe:<area>.<name>` |
 | `queries/<area>/<name>/` | `test --extended -j 4 --only query:<area>.<name>` |
 | `operations/<area>/<name>.yaml` | `test --extended -j 4 --only operation:<area>.<name>` |

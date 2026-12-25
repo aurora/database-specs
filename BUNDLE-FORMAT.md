@@ -25,22 +25,47 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
-### 2026-12-24 - format_version 8 (breaking): grammars that use other grammars, built-in `label`
+### 2026-12-24 - format_version 8 (breaking): grammars that use other grammars, built-ins `label` / `operator` / `plain_identifier`, PostgreSQL operator tokens
 
 - Syntax grammar entries (`schemas/syntax.schema.json`, `grammars.<engine>.uses`, array of syntax ids): the rules of
   those specs' grammars for the same engine (recursively) are part of this grammar, as if written in its `ebnf`.
-  `grammars.<engine>.overrides` (array of rule names): rules this grammar defines although a used grammar has them;
-  its definition replaces the used one everywhere, also where the used grammar's own rules refer to it. Any other rule
-  defined in both is identical. First used by `dml.select` (PostgreSQL), which uses `query.expressions` and overrides
-  its hooks `query` and `subquery`.
-- New built-in terminal `label`: one word token, keywords and reserved words included, or one quoted identifier.
-- `grammars.<engine>.wrap` may contain `{{sql}}` (the example text as it is) besides `{{literal}}` (the example as a
-  string literal). Only the test runner uses `wrap`.
+  `grammars.<engine>.overrides` (array of rule names, only with `uses`): rules this grammar defines although a used
+  grammar has them; its definition replaces the used one everywhere, also where the used grammar's own rules refer to
+  it. Any other rule defined in both is identical. First used by `dml.select` (PostgreSQL), which uses
+  `query.expressions` and overrides its hooks `query` and `subquery`. Exact merge, as the tooling does it:
+  - merge bottom-up: a used grammar is first merged with its own `uses` (its `overrides` applied), then its rules are
+    added; rules that two used grammars both define are identical (`validate` guarantees it), so the order of `uses`
+    does not matter and no conflict detection is needed;
+  - the merged grammar is one grammar: the keywords that `identifier`, `word` and `unreserved_identifier` exclude are
+    the keywords of all merged rules (all versions), so a used grammar can make a word a keyword in the using one;
+  - imported rules are filtered by the same version as the own rules (their `@since` / `@until`); the used entry's
+    `since` restricts nothing (`validate`: it is never later than the using entry's);
+  - imported rules are tokenized and matched with the using entry's settings; `validate` requires the used entries
+    to have the same `lexical`, `word_pattern` and `case_sensitive_keywords`.
+- A grammar defines no rule with the name of a built-in (`validate`), so a reference to a built-in name is always the
+  built-in. Rules that had such names were renamed (MySQL / MariaDB / SQL Server `label` -> `block_label`,
+  `expression` -> `loose_expr`; Manticore / Sphinx `word` -> `plain_word`; PostgreSQL `operator` ->
+  `exclusion_operator` / removed).
+- New built-in terminals: `label` (one word token, keywords and reserved words included, or one quoted identifier);
+  `operator` (one operator token of the dialect's lexer, see below); `plain_identifier` (a word that is no keyword of
+  the engine at all - the reserved and non-reserved lists of a complete generated keyword list - or a quoted
+  identifier; without a complete list it behaves as `unreserved_identifier`).
+- Lexical specs (`schemas/lexical.schema.json`, `generic_operators`: `chars`, `strip_trailing`, `keep_trailing_with`):
+  a run of `chars` is one operator token, the longest one, cut where a comment opener starts, then without trailing
+  `strip_trailing` characters (never below one) unless the run contains a character of `keep_trailing_with`; an entry
+  of `operators` wins when it is longer. A single character of `chars` is an operator token too. PostgreSQL has it
+  (`a = = 1` is two tokens, `@-@` one). Grammars write such runs as one literal (`'-|-'`) or match them with
+  `operator`.
+- Grammar tokens: a parameter (`parameters` of the lexical spec) is spelled out as its leading punctuation and the
+  rest (`$1` is `'$'` and the integer `1`; the lexer decides where it ends, so `$1.f` is `$ 1 . f`).
+- `grammars.<engine>.wrap` contains exactly one placeholder: `{{sql}}` (the example text as it is) or `{{literal}}`
+  (the example as a string literal). Only the test runner uses `wrap`.
 - New fragment spec `query.expressions` (start rule `expr`, not a statement): `statements.<engine>.syntax_parts`
   names it.
-- Consumer: before matching, merge the rules of every grammar in `uses` (same engine) into the grammar, keeping its
-  own definition for the names in `overrides`; implement `label`. A consumer that ignores `uses` finds undefined
-  rules (`expr`) in `dml.select` and cannot match it, hence the bump.
+- Consumer: before matching, merge the rules of every grammar in `uses` (same engine) as above, keeping its own
+  definition for the names in `overrides`; implement `label`, `operator`, `plain_identifier` and the
+  `generic_operators` rule of the lexer. A consumer that ignores `uses` finds undefined rules (`expr`) in
+  `dml.select` and cannot match it, hence the bump.
 
 ### 2026-12-23 - format_version 7 (breaking): case-sensitive grammar keywords
 

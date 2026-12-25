@@ -141,9 +141,9 @@ key_columns ::= '(' identifier ( ',' identifier )* /* @since 18 */ ( 'WITHOUT' '
 fk_columns ::= '(' identifier ( ',' identifier )* /* @since 18 */ ( ',' 'PERIOD' identifier )? ')'
 
 exclude_element ::= ( identifier | '(' expression ')' ) ( 'COLLATE' collation )? identifier? ( 'ASC' | 'DESC' )?
-                    ( 'NULLS' ( 'FIRST' | 'LAST' ) )? 'WITH' operator
+                    ( 'NULLS' ( 'FIRST' | 'LAST' ) )? 'WITH' exclusion_operator
 
-operator ::= '=' | '&&' | '<>' | '-' '|' '-' | identifier
+exclusion_operator ::= '=' | '&&' | '<>' | '-|-' | identifier
 
 references ::= 'REFERENCES' table_name fk_columns?
                ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?

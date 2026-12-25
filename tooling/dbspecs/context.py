@@ -38,12 +38,16 @@ def _grammar_words(specs: Specs, engine: str) -> set[str]:
     WHERE is classed identifier: it must not count as an operand)."""
     key = (id(specs), engine)
     if key not in _GRAMMAR_WORDS:
-        from .syntax import load_grammar
+        from .ebnf import GrammarError
+        from .syntax import own_grammar
 
         words: set[str] = set()
         for syn_id, syn in specs.docs["syntax"].items():
             if engine in syn["grammars"]:
-                words |= {w.upper() for w in load_grammar(specs, syn_id, engine).keywords()}
+                try:  # every grammar file is read on its own, so imports add nothing; broken ones validate reports
+                    words |= {w.upper() for w in own_grammar(specs, syn_id, engine).keywords()}
+                except (GrammarError, FileNotFoundError):
+                    pass
         _GRAMMAR_WORDS[key] = words
     return _GRAMMAR_WORDS[key]
 

@@ -13,7 +13,8 @@ from referencing import Registry, Resource
 from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
 from .specs import KINDS, Specs, in_range, load_yaml, parse_version
-from .syntax import load_grammar, offline_check, operator_problems
+from .ebnf import BUILTINS
+from .syntax import WRAP_PARAMETERS, load_grammar, offline_check, operator_problems, own_grammar
 
 BASE = "https://db-specs.invalid/schemas/"
 
@@ -208,7 +209,7 @@ def validate(specs: Specs) -> list[str]:
                 parse_ok = False
                 continue
             try:
-                grammar = load_grammar(specs, doc_id, eid)
+                own = own_grammar(specs, doc_id, eid)
             except FileNotFoundError:
                 errors.append(f"{rel}: grammar file '{g['file']}' missing")
                 parse_ok = False
@@ -217,26 +218,37 @@ def validate(specs: Specs) -> list[str]:
                 errors.append(f"{rel}: {g['file']}: {exc}")
                 parse_ok = False
                 continue
+            try:
+                grammar = load_grammar(specs, doc_id, eid)
+            except GrammarError as exc:  # imports: reported here, errors inside a used grammar also in its own spec
+                errors.append(f"{rel}: {eid} grammar: {exc}")
+                parse_ok = False
+                continue
             for used in g.get("uses", []):
                 used_g = specs.docs["syntax"].get(used, {}).get("grammars", {}).get(eid)
                 if used_g and parse_version(used_g.get("since", "0")) > parse_version(g.get("since", "0")):
                     errors.append(f"{rel}: {eid} grammar uses {used}, whose {eid} grammar starts later "
                                   f"({used_g.get('since')} > {g.get('since', 'all versions')})")
+            used_rules = {r for u in g.get("uses", []) for r in load_grammar(specs, u, eid).rules}
             for name in g.get("overrides", []):
-                if name not in grammar.order or name not in {r for u in g.get("uses", []) for r in
-                                                             (load_grammar(specs, u, eid).rules
-                                                              if eid in specs.docs["syntax"].get(u, {}).get("grammars", {}) else {})}:
+                if name not in own.rules or name not in used_rules:
                     errors.append(f"{rel}: {eid} grammar overrides '{name}', which this grammar must define and a used grammar must have")
             if g["start"] not in grammar.rules:
                 errors.append(f"{rel}: {g['file']}: start rule '{g['start']}' not defined")
                 parse_ok = False
-            for name in sorted(grammar.undefined()):
+            for name in sorted(own.references() - set(grammar.rules) - set(BUILTINS)):
                 errors.append(f"{rel}: {g['file']}: rule '{name}' referenced but not defined")
                 parse_ok = False
             lex_id = g.get("lexical") or engines[eid].get("lexical")
             if lex_id in specs.docs.get("lexical", {}):
-                errors += [f"{rel}: {g['file']}: {p}"
-                           for p in operator_problems(grammar, specs.get("lexical", lex_id).get("operators", []))]
+                errors += [f"{rel}: {g['file']}: {p}" for p in operator_problems(own, specs.get("lexical", lex_id))]
+            wrap = g.get("wrap")
+            if wrap:
+                names = re.findall(r"\{\{([#^/]?)(\w+)\}\}", wrap)
+                bad = sorted({n for _, n in names if n not in WRAP_PARAMETERS})
+                if bad or len(names) != 1:
+                    errors.append(f"{rel}: {eid} wrap must use exactly one of {{{{literal}}}} / {{{{sql}}}}"
+                                  + (f" (unknown: {', '.join(bad)})" if bad else ""))
         for i, ex in enumerate(syn["examples"]):
             for eid in ex["engines"]:
                 if eid not in syn["grammars"]:
@@ -296,7 +308,9 @@ def validate(specs: Specs) -> list[str]:
     from .keywords import stored_files
     keyword_files = stored_files()
     scopes = {d["engine"]: d for d in specs.docs["scope"].values()}
-    roadmap_ids = {i["id"] for i in load_yaml(specs.root / "roadmap.yaml").get("items", [])}
+    roadmap_items = load_yaml(specs.root / "roadmap.yaml").get("items", [])
+    roadmap_ids = {i["id"] for i in roadmap_items}
+    roadmap_engines = {i["id"]: set(i.get("engines", [])) for i in roadmap_items}
     used_patterns: dict[str, set[tuple[int, int]]] = {}
     winning_patterns: dict[str, set[tuple[int, int]]] = {}
     compiled_patterns: dict[str, list] = {}
@@ -348,6 +362,9 @@ def validate(specs: Specs) -> list[str]:
                     errors.append(f"scope/{engine}.yaml: rule {n}: {problem}")
             if rule.get("roadmap") and rule["roadmap"] not in roadmap_ids:
                 errors.append(f"scope/{engine}.yaml: rule {n}: roadmap item '{rule['roadmap']}' not found")
+            elif rule.get("roadmap") and roadmap_engines.get(rule["roadmap"]) \
+                    and engine not in roadmap_engines[rule["roadmap"]]:
+                errors.append(f"scope/{engine}.yaml: rule {n}: roadmap item '{rule['roadmap']}' does not list {engine}")
 
     for doc_id, t in specs.docs["test"].items():
         rel = specs.path("test", doc_id).relative_to(specs.root)
@@ -508,7 +525,6 @@ def validate(specs: Specs) -> list[str]:
 
     # context rules: every rule changes a class in the dialect's corpus; every word occurs in a dialect grammar
     from .context import rule_labels, rule_words
-    from .syntax import load_grammar as grammar_of
 
     for doc_id, rules in specs.docs["context"].items():
         rel = specs.path("context", doc_id).relative_to(specs.root)
@@ -527,7 +543,10 @@ def validate(specs: Specs) -> list[str]:
         grammar_words: set[str] = set()
         for syn_id, syn in specs.docs["syntax"].items():
             for eid in set(syn["grammars"]) & set(eids):
-                grammar_words |= {w.upper() for w in grammar_of(specs, syn_id, eid).keywords()}
+                try:  # own files only (imports add nothing over all grammars); broken ones are reported above
+                    grammar_words |= {w.upper() for w in own_grammar(specs, syn_id, eid).keywords()}
+                except (GrammarError, FileNotFoundError):
+                    pass
         errors += [f"{rel}: '{w}' occurs in no grammar of {', '.join(eids)}" for w in sorted(rule_words(rules) - grammar_words)]
     for dialect, eids in sorted(by_dialect.items()):
         if any(set(c["engines"]) & set(eids) for c in specs.docs["highlight"].values()):
@@ -873,6 +892,9 @@ def _check_statements(specs: Specs, check_engine) -> list[str]:
     for eid, doc in sorted(docs.items()):
         errors += [f"statements/{eid}.yaml: no case of tests/statements names the rule {r['id']}"
                    for r in doc["rules"] if r["id"] not in named.get(eid, set())]
+
+    from .selftest import check as selftest
+    errors += selftest(specs)
     return errors
 
 

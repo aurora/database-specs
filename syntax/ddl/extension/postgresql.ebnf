@@ -66,9 +66,5 @@ type_name ::= identifier ( '.' identifier )? tokens?
 /* argument types of an operator: NONE is not a type (identifier takes it, since it is not reserved) */
 op_type ::= ( identifier - 'NONE' ) ( '.' identifier )? tokens?
 
-operator_symbol ::= ( operator_char | operator_token )+
-
-operator_char ::= '+' | '-' | '*' | '/' | '<' | '>' | '=' | '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?'
-/* runs the lexer keeps together (lexical postgresql, operators) */
-operator_token ::= '->>' | '->' | '#>>' | '#>' | '@>' | '<@' | '?|' | '?&' | '||' | '~*' | '!~*' | '!~' | '&&' | '<->'
-                 | '<=' | '>=' | '<>' | '!=' | '<<' | '>>' | '@@' | '=>'
+/* an operator name: one operator token (the lexer reads a run of operator characters as one) */
+operator_symbol ::= operator

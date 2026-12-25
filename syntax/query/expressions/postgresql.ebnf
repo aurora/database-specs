@@ -3,15 +3,22 @@
    function calls with the aggregate and window clauses, the functions with their own syntax (EXTRACT, SUBSTRING, TRIM,
    XML, SQL/JSON, ...), array and row constructors, subscripts and field selection, subqueries and parameters ($1).
    Statement grammars use it through their entry's `uses`; `query` and `subquery` are hooks they replace with their
-   own query grammar (here: loose). Version annotations apply to the next item. Built-ins: identifier,
-   unreserved_identifier, label, string_literal, text_string, integer, number, tokens.
+   own query grammar (here: loose, so on its own this grammar accepts more inside JSON_ARRAY(query) and other
+   query slots than the server). Version annotations apply to the next item. Built-ins: identifier,
+   unreserved_identifier, plain_identifier, label, operator, string_literal, text_string, integer, number, tokens.
 
-   The parser resolves precedence the yacc way, which this grammar follows where it changes what is accepted:
-   comparison operators, BETWEEN / LIKE / ILIKE / SIMILAR and IS DISTINCT FROM do not chain (1 < 2 < 3, a LIKE b LIKE c:
-   42601), a prefix NOT or prefix operator may stand as any operand (1 = NOT true parses, then 42883) and a postfix
-   test may follow any operand (x IS NULL + 1 parses). Looser than the server: an IS test right after IS DISTINCT FROM x
-   (a IS DISTINCT FROM b IS NULL) and NOT as a BETWEEN lower bound are accepted; stricter: an IN test followed by an
-   arithmetic operator (a IN (1) + 1, a type error anyway) is not. */
+   The parser resolves precedence the yacc way. This grammar follows it where it changes what is accepted, not in the
+   shape of the derivation (1 = 2 IS NULL derives as 1 = (2 IS NULL), the server groups (1 = 2) IS NULL; a consumer
+   must not take operator structure from it):
+   - comparison operators, BETWEEN / LIKE / ILIKE / SIMILAR and IS DISTINCT FROM do not chain (1 < 2 < 3, a LIKE b
+     LIKE c: 42601);
+   - a prefix NOT or prefix operator may stand as any operand (1 = NOT true parses, then 42883), and a postfix test
+     may follow any operand (x IS NULL + 1 parses);
+   - a form that ends in a closing parenthesis (x IN (...), x op ANY (...), row OVERLAPS row) is a complete operand:
+     casts, IS tests and further operators may follow it (a IN (1) IS NULL, a = ANY (arr) = true).
+   Looser than the server: an IS test right after IS DISTINCT FROM x (a IS DISTINCT FROM b IS NULL), NOT as a BETWEEN
+   lower bound, and an operator after a closed form that chains with one before it (a < b IN (1) < c: 42601) are
+   accepted. */
 
 expr ::= or_expr
 
@@ -24,25 +31,37 @@ not_expr ::= 'NOT' not_expr | distinct_expr
 /* IS [NOT] DISTINCT FROM does not chain (a IS DISTINCT FROM b IS DISTINCT FROM c is 42601) */
 distinct_expr ::= comparison ( 'IS' 'NOT'? 'DISTINCT' 'FROM' comparison )?
 
-/* < > = <= >= <> != do not chain (a < b = c is 42601); the right side may be a quantified array or subquery */
-comparison ::= pattern ( comparison_op ( pattern | quantified ) )?
-             | row_constructor 'OVERLAPS' row_constructor
+/* < > = <= >= <> != do not chain (a < b = c is 42601); the right side may be a quantified array or subquery. Rows of
+   two values each overlap (other sizes: 42601 'wrong number of parameters', raised by the parser) */
+comparison ::= pattern ( comparison_op ( pattern | quantified closed_tail ) )?
+             | overlaps_row 'OVERLAPS' overlaps_row closed_tail
 
 comparison_op ::= '<' | '>' | '=' | '<=' | '>=' | '<>' | '!='
 
+overlaps_row ::= 'ROW'? '(' expr ',' expr ')'
+
 /* BETWEEN, LIKE, ILIKE and SIMILAR TO do not chain; IN may repeat (a IN (1) IN (true)) */
-pattern ::= other_expr in_test* pattern_test?
+pattern ::= other_expr pattern_suffix?
+
+pattern_suffix ::= in_test+ closed_tail | pattern_test | 'NOT'? ( 'LIKE' | 'ILIKE' ) quantified closed_tail
 
 in_test ::= 'NOT'? 'IN' ( subquery | '(' expr_list ')' )
 
-/* the lower bound of BETWEEN takes no AND, NOT, IN, LIKE or IS; LIKE / ILIKE take ANY / ALL, SIMILAR TO does not */
+/* the lower bound of BETWEEN is a restricted expression (b_expr); LIKE / ILIKE take ANY / ALL (pattern_suffix),
+   SIMILAR TO does not */
 pattern_test ::= 'NOT'? ( 'BETWEEN' ( 'SYMMETRIC' | 'ASYMMETRIC' )? b_expr 'AND' other_expr
-                        | ( 'LIKE' | 'ILIKE' ) ( other_expr ( 'ESCAPE' other_expr )? | quantified )
+                        | ( 'LIKE' | 'ILIKE' ) other_expr ( 'ESCAPE' other_expr )?
                         | 'SIMILAR' 'TO' other_expr ( 'ESCAPE' other_expr )? )
 
+/* after a closed form (it ends in a closing parenthesis): casts, IS tests, operators and further predicates */
+closed_tail ::= ( '::' type_name | is_test )* ( closed_op pattern | pattern_suffix )?
+
+closed_op ::= comparison_op | '+' | '-' | '*' | '/' | '%' | '^' | generic_op
+
 /* any other operator (||, ~, @>, ->>, &&, user-defined ones, OPERATOR(schema.op)), left-associative; postfix
-   operators (5 !) until 13 */
-other_expr ::= additive ( generic_op ( additive | quantified ) )* /* @until 14 */ generic_op?
+   operators (5 !) up to 13 (gone in 14), which casts and IS tests may follow */
+other_expr ::= additive ( generic_op ( additive | quantified ) )*
+               /* @until 14 */ ( generic_op ( '::' type_name | is_test )* )?
 
 additive ::= multiplicative ( ( '+' | '-' ) ( multiplicative | quantified ) )*
 
@@ -61,7 +80,7 @@ unary ::= ( '+' | '-' ) unary | postfix_expr
 /* casts and the IS tests may follow any operand */
 postfix_expr ::= primary ( '::' type_name | is_test )*
 
-/* IS OF (type) until 13; IS [form] NORMALIZED since 13; IS JSON since 16 */
+/* IS OF (type) up to 13; IS [form] NORMALIZED since 13; IS JSON since 16 */
 is_test ::= 'ISNULL' | 'NOTNULL'
           | 'IS' 'NOT'? ( 'NULL' | 'TRUE' | 'FALSE' | 'UNKNOWN' | 'DOCUMENT'
                         | /* @since 13 */ ( unicode_normal_form? 'NORMALIZED' )
@@ -73,27 +92,51 @@ unicode_normal_form ::= 'NFC' | 'NFD' | 'NFKC' | 'NFKD'
 /* the operand of ANY / SOME / ALL is an array or a subquery */
 quantified ::= ( 'ANY' | 'SOME' | 'ALL' ) ( subquery | '(' expr ')' )
 
-/* a restricted expression (BETWEEN lower bound, POSITION): operators and comparisons, no AND / OR / NOT / IN / LIKE */
-b_expr ::= other_expr ( comparison_op other_expr )?
+/* --- the restricted expression (b_expr) ----------------------------------------------------------------------- */
+
+/* the lower bound of BETWEEN and the operands of POSITION: the operators and comparisons of an expression with the
+   same precedence, IS [NOT] DISTINCT FROM and IS [NOT] DOCUMENT (IS OF up to 13); no AND / OR / NOT, IN, LIKE,
+   COLLATE, AT TIME ZONE, ANY / ALL or other IS tests (42601) */
+b_expr ::= b_comparison ( 'IS' 'NOT'? 'DISTINCT' 'FROM' b_comparison )?
+
+b_comparison ::= b_other ( comparison_op b_other )?
+
+b_other ::= b_additive ( generic_op b_additive )* /* @until 14 */ ( generic_op b_test* )?
+
+b_additive ::= b_multiplicative ( ( '+' | '-' ) b_multiplicative )*
+
+b_multiplicative ::= b_power ( ( '*' | '/' | '%' ) b_power )*
+
+b_power ::= b_unary ( '^' b_unary )*
+
+b_unary ::= ( '+' | '-' ) b_unary | generic_op b_unary | c_expr b_test*
+
+b_test ::= '::' type_name | 'IS' 'NOT'? 'DOCUMENT' | /* @until 14 */ ( 'IS' 'NOT'? 'OF' '(' type_name ( ',' type_name )* ')' )
 
 /* --- operators ----------------------------------------------------------------------------------------------- */
 
-/* an operator is a run of operator characters; the lexer reads the common ones as one token */
-generic_op ::= op_char+ - ( '+' | '-' | '*' | '/' | '%' | '^' | '<' | '>' | '=' | '<=' | '>=' | '<>' | '!=' )
-             | 'OPERATOR' '(' ( unreserved_identifier '.' )* op_char+ ')'
+/* an operator other than the arithmetic and comparison ones: one operator token (the lexer reads a run of operator
+   characters as one), or OPERATOR(schema.op) */
+generic_op ::= any_op - ( '+' | '-' | '*' | '/' | '%' | '^' | '<' | '>' | '=' | '<=' | '>=' | '<>' | '!=' )
+             | 'OPERATOR' '(' ( unreserved_identifier '.' )* any_op ')'
 
-op_char ::= '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?' | '+' | '-' | '*' | '/' | '<' | '>' | '='
-          | '->' | '->>' | '#>' | '#>>' | '@>' | '<@' | '?|' | '?&' | '||' | '~*' | '!~' | '!~*' | '&&' | '<->'
-          | '<=' | '>=' | '<>' | '!=' | '<<' | '>>' | '@@'
+/* any operator (ORDER BY ... USING) */
+qual_all_op ::= any_op | 'OPERATOR' '(' ( unreserved_identifier '.' )* any_op ')'
+
+/* :: (cast), => and := (named arguments) are tokens of their own, no operators */
+any_op ::= operator - ( '::' | '=>' | ':=' )
 
 /* --- operands ------------------------------------------------------------------------------------------------ */
 
 /* NOT and the prefix operators reach as far right as their precedence allows (1 + NOT a = b is 1 + NOT (a = b));
    prefix operators other than + / - (!! 5, |/ 25, @ x) */
-primary ::= column_ref | constant | parameter | '(' expr ')' indirection* | subquery indirection* | case_expr
-          | func_expr | 'EXISTS' subquery | 'ARRAY' ( subquery | array_constructor ) | row_constructor
-          | 'GROUPING' '(' expr_list ')' | 'DEFAULT' | 'UNIQUE' /* @since 15 */ ( 'NULLS' 'NOT'? 'DISTINCT' )? subquery
+primary ::= c_expr | 'DEFAULT' | 'UNIQUE' /* @since 15 */ ( 'NULLS' 'NOT'? 'DISTINCT' )? subquery
           | 'NOT' not_expr | generic_op other_expr
+
+/* the simple operands (gram.y c_expr): no cast, prefix operator or test (those make an expression) */
+c_expr ::= column_ref | constant | parameter | '(' expr ')' indirection* | subquery indirection* | case_expr
+         | func_expr | 'EXISTS' subquery | 'ARRAY' ( subquery | array_constructor ) | row_constructor
+         | 'GROUPING' '(' expr_list ')'
 
 /* name, table.name, schema.table.name, record.*, array[1], array[1:2]; four or more names are 42601 'improper
    qualified name' */
@@ -106,9 +149,10 @@ indirection ::= '.' ( label | '*' ) | '[' ( expr | expr? ':' expr? ) ']'
 parameter ::= '$' integer indirection*
 
 /* typed literals: type 'string' (date '2020-01-01', int4 '5', pg_catalog.int4 '5', numeric(5,2) '1.2',
-   INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...') */
-constant ::= number | string_literal | 'TRUE' | 'FALSE' | 'NULL'
-           | func_name ( '(' func_args ')' )? text_string
+   INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...'). UESCAPE names the escape character of a Unicode string
+   (U&'d!0061t' UESCAPE '!'); this grammar takes it after any string */
+constant ::= number | string_literal ( 'UESCAPE' string_literal )? | 'TRUE' | 'FALSE' | 'NULL'
+           | func_name ( '(' func_arg_list sort_clause? ')' )? text_string
            | const_type text_string
            | 'INTERVAL' ( text_string interval_qualifier? | '(' integer ')' text_string )
 
@@ -134,8 +178,12 @@ func_expr ::= func_name '(' ( '*' | func_args )? ')' within_group? filter_clause
             | special_function
             | /* @since 16 */ ( json_aggregate filter_clause? over_clause? )
 
-func_args ::= ( 'ALL' | 'DISTINCT' )? func_arg ( ',' func_arg )* ( ',' 'VARIADIC' func_arg )? sort_clause?
+/* ALL / DISTINCT do not combine with VARIADIC (42601) */
+func_args ::= ( 'ALL' | 'DISTINCT' ) func_arg_list sort_clause?
+            | func_arg_list ( ',' 'VARIADIC' func_arg )? sort_clause?
             | 'VARIADIC' func_arg sort_clause?
+
+func_arg_list ::= func_arg ( ',' func_arg )*
 
 /* named arguments: name => value (name := value is the older spelling) */
 func_arg ::= ( type_func_word ( '=>' | ':=' ) )? expr
@@ -163,7 +211,7 @@ col_name_keyword ::= 'BETWEEN' | 'BIGINT' | 'BIT' | 'BOOLEAN' | 'CHAR' | 'CHARAC
 
 sort_clause ::= 'ORDER' 'BY' sort_item ( ',' sort_item )*
 
-sort_item ::= expr ( 'ASC' | 'DESC' | 'USING' ( op_char+ | 'OPERATOR' '(' ( unreserved_identifier '.' )* op_char+ ')' ) )?
+sort_item ::= expr ( 'ASC' | 'DESC' | 'USING' qual_all_op )?
               ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
 
 within_group ::= 'WITHIN' 'GROUP' '(' sort_clause ')'
@@ -184,17 +232,18 @@ frame_bound ::= 'UNBOUNDED' ( 'PRECEDING' | 'FOLLOWING' ) | 'CURRENT' 'ROW' | ex
 
 /* SYSTEM_USER since 16, NORMALIZE since 13, OVERLAY / SUBSTRING with a plain argument list since 14 (before:
    SUBSTRING only), SUBSTRING ... SIMILAR ... ESCAPE since 14, MERGE_ACTION() since 17 (only in MERGE ... RETURNING:
-   42601 elsewhere) */
+   42601 elsewhere). POSITION() and EXTRACT() without arguments parse up to 13 (then 42883 for position() /
+   date_part()) */
 special_function ::= 'CURRENT_DATE' | 'CURRENT_ROLE' | 'CURRENT_USER' | 'SESSION_USER' | 'USER' | 'CURRENT_CATALOG'
                    | 'CURRENT_SCHEMA' | /* @since 16 */ 'SYSTEM_USER'
                    | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer ')' )?
                    | ( 'CAST' | 'TREAT' ) '(' expr 'AS' type_name ')'
                    | 'COLLATION' 'FOR' '(' expr ')'
-                   | 'EXTRACT' '(' ( unreserved_identifier | text_string ) 'FROM' expr ')'
+                   | 'EXTRACT' '(' ( extract_field 'FROM' expr | /* @until 14 */ () ) ')'
                    | /* @since 13 */ ( 'NORMALIZE' '(' expr ( ',' unicode_normal_form )? ')' )
                    | 'OVERLAY' '(' expr 'PLACING' expr 'FROM' expr ( 'FOR' expr )? ')'
-                   | /* @since 14 */ ( 'OVERLAY' '(' ( func_arg ( ',' func_arg )* )? ')' )
-                   | 'POSITION' '(' b_expr 'IN' b_expr ')'
+                   | /* @since 14 */ ( 'OVERLAY' '(' func_arg_list? ')' )
+                   | 'POSITION' '(' ( b_expr 'IN' b_expr | /* @until 14 */ () ) ')'
                    | 'SUBSTRING' '(' substring_args? ')'
                    | 'TRIM' '(' ( 'BOTH' | 'LEADING' | 'TRAILING' )? ( expr? 'FROM' expr_list | expr_list ) ')'
                    | 'NULLIF' '(' expr ',' expr ')'
@@ -204,9 +253,15 @@ special_function ::= 'CURRENT_DATE' | 'CURRENT_ROLE' | 'CURRENT_USER' | 'SESSION
                    | /* @since 17 */ json_query_function
                    | /* @since 17 */ ( 'MERGE_ACTION' '(' ')' )
 
+/* named arguments (SUBSTRING(string => b, start => 1)) since 14 */
 substring_args ::= expr ( 'FROM' expr ( 'FOR' expr )? | 'FOR' expr ( 'FROM' expr )? )
                  | /* @since 14 */ ( expr 'SIMILAR' expr 'ESCAPE' expr )
-                 | func_arg ( ',' func_arg )*
+                 | /* @until 14 */ expr_list
+                 | /* @since 14 */ func_arg_list
+
+/* the field of EXTRACT: a name that is no keyword (epoch, "epoch"), one of the six field keywords or a string;
+   other keywords (value, time) are 42601 */
+extract_field ::= plain_identifier | 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' | text_string
 
 /* PASSING BY VALUE since 12 (BY REF only before) */
 xml_function ::= 'XMLELEMENT' '(' 'NAME' label ( ',' ( xml_attributes ( ',' expr_list )? | expr_list ) )? ')'
@@ -224,10 +279,11 @@ xml_attribute ::= expr ( 'AS' label )?
 xml_by ::= 'BY' ( 'REF' | /* @since 12 */ 'VALUE' )
 
 /* SQL/JSON constructors (16+): JSON_OBJECT, JSON_ARRAY and the aggregates JSON_OBJECTAGG / JSON_ARRAYAGG; since 17
-   also JSON(), JSON_SCALAR and JSON_SERIALIZE. A key is any expression: KEY 'a' VALUE 1 reads KEY 'a' as a typed
-   literal (42704 type "key" does not exist) */
+   also JSON(), JSON_SCALAR and JSON_SERIALIZE. A key before ':' is any expression, a key before VALUE a simple
+   operand ('a' || 'b' VALUE 1 and b::text VALUE 1 are 42601, ('a' || 'b') VALUE 1 works); KEY 'a' VALUE 1 reads
+   KEY 'a' as a typed literal (42704 type "key" does not exist) */
 json_constructor ::= 'JSON_OBJECT' '(' ( json_pair ( ',' json_pair )* json_null? json_unique? json_returning?
-                                       | json_returning? | func_arg ( ',' func_arg )* ) ')'
+                                       | json_returning? | func_arg_list ) ')'
                    | 'JSON_ARRAY' '(' ( json_value ( ',' json_value )* json_null? json_returning?
                                       | query json_format? json_returning? | json_returning? ) ')'
                    | /* @since 17 */ ( 'JSON' '(' json_value json_unique? ')' )
@@ -237,7 +293,7 @@ json_constructor ::= 'JSON_OBJECT' '(' ( json_pair ( ',' json_pair )* json_null?
 json_aggregate ::= 'JSON_OBJECTAGG' '(' json_pair json_null? json_unique? json_returning? ')'
                  | 'JSON_ARRAYAGG' '(' json_value sort_clause? json_null? json_returning? ')'
 
-json_pair ::= expr ( ':' | 'VALUE' ) json_value
+json_pair ::= c_expr 'VALUE' json_value | expr ':' json_value
 
 json_value ::= expr json_format?
 

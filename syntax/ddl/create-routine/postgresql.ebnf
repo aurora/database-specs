@@ -19,7 +19,7 @@ create_procedure ::= 'CREATE' ( 'OR' 'REPLACE' )? 'PROCEDURE' routine_name '(' (
 routine_tail ::= /* @until 14 */ function_option+ | /* @since 14 */ ( function_option* sql_body? )
 
 /* the SQL-standard body (LANGUAGE SQL only): RETURN expr, or a list of statements each ending with ';' */
-sql_body ::= 'RETURN' expression | 'BEGIN' 'ATOMIC' ( body_statement? ';' )* 'END'
+sql_body ::= 'RETURN' loose_expr | 'BEGIN' 'ATOMIC' ( body_statement? ';' )* 'END'
 
 /* each option at most once (42601 'conflicting or redundant options'); procedures take only LANGUAGE, TRANSFORM,
    SECURITY, SET and AS (42P13 'invalid attribute in procedure definition') */
@@ -49,7 +49,7 @@ signed_number ::= ( '+' | '-' )? number
 
 /* mode, name, type, default; the name may be left out (then the first word is the type) */
 parameter ::= ( 'IN' 'OUT'? | 'OUT' | 'INOUT' | 'VARIADIC' )? ( unreserved_identifier type | type )
-              ( ( 'DEFAULT' | '=' ) expression )?
+              ( ( 'DEFAULT' | '=' ) loose_expr )?
 
 /* a type name: words, schema-qualified, with modifiers, [] and %TYPE (loose); SETOF for set-returning functions */
 type ::= 'SETOF'? ( ( token - type_stop ) | '(' tokens? ')' | '[' integer? ']' )+
@@ -110,6 +110,6 @@ body_statement ::= ( ( token - 'END' ) | '(' tokens ')' ) ( token | '(' tokens? 
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
 
-expression ::= ( ( token - expression_stop ) | '(' tokens? ')' | '[' tokens? ']' | case_expression )+
+loose_expr ::= ( ( token - expression_stop ) | '(' tokens? ')' | '[' tokens? ']' | case_expression )+
 
 expression_stop ::= 'LANGUAGE' | 'AS' | 'IMMUTABLE' | 'STABLE' | 'VOLATILE' | 'STRICT' | 'SECURITY' | 'RETURNS'

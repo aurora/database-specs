@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from .ebnf import grammar_to_ebnf, matches
+from .ebnf import Grammar, grammar_to_ebnf, matches
 from .specs import Specs, apply_transform, in_range, parse_version, statement_for, variant_for
 from .syntax import examples_for, lexical_for, load_grammar
 
@@ -245,7 +245,15 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
     res.update({"engine": engine, "version": version, "start": g["start"], "notes": g.get("notes", []),
                 "case_sensitive_keywords": bool(g.get("case_sensitive_keywords")),
                 "ebnf": grammar_to_ebnf(grammar),
-                "builtins": "identifier (not reserved), unreserved_identifier (no reserved word at all), word (no grammar keyword), string_literal, text_string (no national / hex / bit / charset prefix), integer, number, expression (loose: balanced tokens), tokens (balanced, with commas), token (one token, no bracket, comma or semicolon); A - B: A except B"})
+                "builtins": "identifier (not reserved), unreserved_identifier (no reserved word at all), word (no grammar keyword), label (any word or quoted identifier), operator (one operator token of the lexer), string_literal, text_string (no national / hex / bit / charset prefix), integer, number, expression (loose: balanced tokens), tokens (balanced, with commas), token (one token, no bracket, comma or semicolon); A - B: A except B; keywords: those of the merged grammar"})
+    if g.get("uses"):
+        res["uses"] = g["uses"]
+        res["overrides"] = g.get("overrides", [])
+        by_origin: dict[str, list[str]] = {}
+        for name in sorted(grammar.imported):
+            by_origin.setdefault(grammar.imported[name].removesuffix(f"-{engine}"), []).append(name)
+        res["imported_ebnf"] = {origin: grammar_to_ebnf(Grammar({n: grammar.rules[n] for n in names}, names))
+                                for origin, names in by_origin.items()}
     if version:
         res["examples"] = [{"sql": ex["sql"], "expect": ex["expect"]} for _, ex in examples_for(syn, engine, version)]
     if sql is not None:
@@ -781,6 +789,10 @@ def render_text(res: dict) -> str:
             out.append(f"built-ins: {res['builtins']}")
             out.append("ebnf:")
             out.append(res["ebnf"].rstrip())
+            for origin, text in res.get("imported_ebnf", {}).items():
+                over = f" (overridden here: {', '.join(res['overrides'])})" if res.get("overrides") else ""
+                out.append(f"rules from {origin}{over}:")
+                out.append(text.rstrip())
             if res.get("examples"):
                 out.append("examples:")
                 out += [f"  {ex['expect']:<14} {ex['sql']}" for ex in res["examples"]]

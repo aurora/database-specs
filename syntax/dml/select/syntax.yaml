@@ -881,3 +881,21 @@ examples:
   - sql: SELECT * FROM t1 JOIN t2 JOIN t1 AS x ON x.id = t2.id ON t1.id = t2.id
     expect: invalid
     engines: { mariadb: { since: "10.4", until: "10.4.7" } }
+  # PostgreSQL: names after AS and after a dot, aliases without AS, USING operators, paging values
+  - { sql: "SELECT 1 AS end, 2 AS case, 3 AS select", expect: valid, engines: { postgresql: {} }, notes: ["After AS every keyword is a label."] }
+  - { sql: "SELECT * FROM public.case", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01: any word after the dot is a name."] }
+  - { sql: "SELECT t1.select FROM t1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42703"] }
+  - { sql: "SELECT a FROM t1 WHERE a IN (1, 2) IS TRUE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 ORDER BY a USING OPERATOR(pg_catalog.<)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 ORDER BY a USING ~<~", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: no ~<~ for integer."] }
+  - { sql: "SELECT a FROM t1 FETCH FIRST 1 + 1 ROWS ONLY", expect: invalid, engines: { postgresql: {} }, notes: ["Only a simple value or a signed number: (1 + 1)."] }
+  - { sql: "SELECT a FROM t1 FETCH FIRST (1 + 1) ROWS ONLY", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 FETCH FIRST -1 ROWS ONLY", expect: semantic-error, engines: { postgresql: {} }, notes: ["2201W: the row count must not be negative."] }
+  - { sql: "SELECT a FROM t1 OFFSET 1 ROWS FETCH NEXT abs(1) ROWS ONLY", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 OFFSET 1 + 1 ROWS", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 OFFSET 1 + 1", expect: valid, engines: { postgresql: {} }, notes: ["Without ROWS OFFSET takes an expression."] }
+  - { sql: "SELECT a, 1 b FROM t1 x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 \"day\"", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 day", expect: invalid, engines: { postgresql: {} }, notes: ["DAY is no label without AS (pg_get_keywords barelabel = false); 1 AS day works."] }
+  - { sql: "SELECT 1 name, 2 select", expect: invalid, engines: { postgresql: { until: "14" } }, notes: ["Up to 13 no keyword is a label without AS."] }
+  - { sql: "SELECT 1 name, 2 select", expect: valid, engines: { postgresql: { since: "14" } } }

@@ -124,6 +124,15 @@ def spec_files(specs: Specs, kind: str, doc_id: str, engine: str) -> list[Path]:
     doc_kind = SPEC_KINDS[kind]
     path = specs.path(doc_kind, doc_id)
     files = _files_of_dir(path) if doc_kind == "syntax" else [path]  # syntax.yaml + every grammar of the spec
+    if doc_kind == "syntax":  # the grammars it uses (recursively) decide its results too
+        seen, todo = {doc_id}, list(specs.get("syntax", doc_id)["grammars"].get(engine, {}).get("uses", []))
+        while todo:
+            used = todo.pop()
+            if used in seen or ("syntax", used) not in specs.paths:
+                continue
+            seen.add(used)
+            files += _files_of_dir(specs.path("syntax", used))
+            todo += specs.get("syntax", used)["grammars"].get(engine, {}).get("uses", [])
     if kind == "test":
         for ref_kind, ref_id in _refs(specs.get(doc_kind, doc_id), set()):
             spec_kind = "capability" if ref_kind == "capability" else ref_kind

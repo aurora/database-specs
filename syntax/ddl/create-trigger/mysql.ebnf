@@ -51,13 +51,13 @@ sp_statement ::= block | if_statement | case_statement | loop_statement | leave_
 
 /* label: BEGIN ... END label; declarations first: variables and conditions, then cursors, then handlers (another
    order is 1337 / 1338 after parsing) */
-block ::= label ':' 'BEGIN' block_content 'END' label? | 'BEGIN' block_content 'END'
+block ::= block_label ':' 'BEGIN' block_content 'END' block_label? | 'BEGIN' block_content 'END'
 
 block_content ::= ( declaration ';' )* ( sp_statement ';' )*
 
-label ::= unreserved_identifier
+block_label ::= unreserved_identifier
 
-declaration ::= 'DECLARE' identifier ( ',' identifier )* data_type ( 'DEFAULT' expression )?
+declaration ::= 'DECLARE' identifier ( ',' identifier )* data_type ( 'DEFAULT' loose_expr )?
               | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
               | 'DECLARE' identifier 'CURSOR' 'FOR' query
               | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
@@ -77,16 +77,16 @@ if_statement ::= 'IF' condition 'THEN' statements ( 'ELSEIF' condition 'THEN' st
 case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
 
 /* an end label only after a start label */
-loop_statement ::= label ':' loop_body label? | loop_body
+loop_statement ::= block_label ':' loop_body block_label? | loop_body
 
 loop_body ::= 'LOOP' statements 'END' 'LOOP'
             | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
             | 'WHILE' condition 'DO' statements 'END' 'WHILE'
 
-leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) label
+leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) block_label
 
 /* functions only (1313 elsewhere) */
-return_statement ::= 'RETURN' expression
+return_statement ::= 'RETURN' loose_expr
 
 cursor_statement ::= 'OPEN' identifier
                    | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
@@ -141,4 +141,4 @@ condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | '
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
 
-expression ::= ( token | '(' tokens? ')' | case_expression )+
+loose_expr ::= ( token | '(' tokens? ')' | case_expression )+

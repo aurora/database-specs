@@ -280,8 +280,8 @@ rules:
     status: covered
     specs: ["syntax:dml.call"]
   - match: ["sql:optional_braces: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sql:field_ident: *", "sql:no_braces: *", "sql:row_value: *"]
     status: covered
     specs: ["syntax:dml.insert"]
@@ -295,8 +295,8 @@ rules:
             "sql:when_list: *", "sql:opt_else: *", "sql:variable: *", "sql:variable_aux: *",
             "sql:in_expression_user_variable_assignment: *", "sql:param_or_var: *", "sql:signed_num: *",
             "sql:simple_ident_q: *", "sql:equal: *", "sql:simple_target_specification: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:joined_table*",
             "sql:table_factor: *", "sql:from_clause: *", "sql:from_tables: *", "sql:where_clause: *",
             "sql:opt_where_clause: *", "sql:group_clause: *", "sql:opt_group_clause: *", "sql:having_clause: *",

@@ -1,0 +1,237 @@
+/* MySQL - value expressions (5.6 - 9.x): logical operators (OR / || / XOR / AND / && / NOT), IS tests, comparisons
+   with quantified subqueries, the predicates (IN, BETWEEN, LIKE, REGEXP / RLIKE, SOUNDS LIKE, MEMBER OF), the bit and
+   arithmetic operators, INTERVAL arithmetic, COLLATE, unary operators and BINARY, literals (strings and their
+   concatenation, introducers, N'', hex / bit values, DATE / TIME / TIMESTAMP literals), columns and the JSON path
+   operators -> / ->>, user and system variables, ? parameters, rows, subqueries, EXISTS, CASE, CAST / CONVERT,
+   MATCH ... AGAINST, the ODBC escape { d '...' }, and the function calls with their own syntax (aggregates with
+   DISTINCT / ORDER BY / SEPARATOR, window functions and OVER, TRIM / SUBSTRING / EXTRACT / POSITION / DATE_ADD / ...).
+   Statement grammars use it through their entry's `uses` and replace the hooks `query` / `subquery` with their own
+   query grammar. Version annotations apply to the next item. Built-ins: unreserved_identifier, plain_identifier,
+   label, string_literal, text_string, integer, number, tokens.
+
+   Default sql_mode: || is OR (PIPES_AS_CONCAT makes it concatenation), NOT has its standard low precedence
+   (HIGH_NOT_PRECEDENCE makes it bind like !), " quotes a string (ANSI_QUOTES makes it a name). The function words
+   of the lexer (COUNT, SUM, SUBSTRING, NOW, DATE_ADD, ... ) are names unless a ( follows directly; the grammar does
+   not see the space (count (*) is a syntax error on the server, a call here).
+
+   Unlike PostgreSQL, comparisons chain (1 = 1 = 1 compares the first result with 1) and IS NULL may follow any
+   comparison; IS TRUE / FALSE / UNKNOWN and the predicates do not chain (a IS TRUE IS TRUE, a LIKE b LIKE c: 1064). */
+
+expr ::= xor_expr ( ( 'OR' | '||' ) xor_expr )*
+
+xor_expr ::= and_expr ( 'XOR' and_expr )*
+
+and_expr ::= not_expr ( ( 'AND' | '&&' ) not_expr )*
+
+/* NOT binds looser than the comparisons (NOT a = b is NOT (a = b)); ! binds like a unary minus */
+not_expr ::= 'NOT' not_expr | truth_test
+
+truth_test ::= boolean_primary ( 'IS' 'NOT'? ( 'TRUE' | 'FALSE' | 'UNKNOWN' ) )?
+
+/* comparisons chain from the left; a quantified comparison takes a subquery (ANY / SOME / ALL) */
+boolean_primary ::= predicate ( 'IS' 'NOT'? 'NULL' | comparison_op ( predicate | ( 'ANY' | 'SOME' | 'ALL' ) subquery ) )*
+
+comparison_op ::= '=' | '<=>' | '>=' | '>' | '<=' | '<' | '<>' | '!='
+
+/* the right side of LIKE is a simple operand (a LIKE 'x' || ... is (a LIKE 'x') OR ...); MEMBER OF since 8.0.17 */
+predicate ::= bit_expr ( 'NOT'? ( 'IN' ( subquery | '(' expr_list ')' )
+                                | 'BETWEEN' bit_expr 'AND' predicate
+                                | 'LIKE' simple_expr ( 'ESCAPE' simple_expr )?
+                                | ( 'REGEXP' | 'RLIKE' ) bit_expr )
+                       | 'SOUNDS' 'LIKE' bit_expr
+                       | /* @since 8.0.17 */ ( 'MEMBER' 'OF'? '(' simple_expr ')' ) )?
+
+/* from loosest to tightest: | & << >> + - * / % DIV MOD ^ */
+bit_expr ::= bit_and ( '|' bit_and )*
+
+bit_and ::= shift_expr ( '&' shift_expr )*
+
+shift_expr ::= additive ( ( '<<' | '>>' ) additive )*
+
+/* a + INTERVAL 1 DAY, a - INTERVAL n unit */
+additive ::= multiplicative ( ( '+' | '-' ) ( multiplicative | 'INTERVAL' expr interval_unit ) )*
+
+multiplicative ::= bit_xor ( ( '*' | '/' | '%' | 'DIV' | 'MOD' ) bit_xor )*
+
+bit_xor ::= simple_expr ( '^' simple_expr )*
+
+/* unary + - ~ ! and BINARY (a binary string) apply to a simple operand; COLLATE follows one */
+simple_expr ::= ( '+' | '-' | '~' | '!' | 'BINARY' ) simple_expr
+              | primary ( 'COLLATE' ( label | text_string ) )*
+
+primary ::= literal | column_ref | /* @since 5.7 */ json_extract | variable | variable_assignment | '?'
+          | '(' expr ')' | '(' expr ',' expr_list ')' | 'ROW' '(' expr ',' expr_list ')' | subquery | 'EXISTS' subquery
+          | case_expr | cast_expr | function_call | 'DEFAULT' '(' column_ref ')' | 'VALUES' '(' column_ref ')'
+          | 'INTERVAL' expr interval_unit '+' expr
+          | 'MATCH' ( match_columns | '(' match_columns ')' ) 'AGAINST' '(' bit_expr fulltext_options ')'
+          | '{' unreserved_identifier expr '}'
+
+/* --- literals and names -------------------------------------------------------------------------------------- */
+
+/* adjacent strings concatenate ('a' 'b'); an introducer (_utf8mb4'x', _binary 0x41) or N'' only in front; this
+   grammar also takes a hex / bit string followed by more strings */
+literal ::= string_literal text_string* | number
+          | 'TRUE' | 'FALSE' | 'NULL' | ( 'DATE' | 'TIME' | 'TIMESTAMP' ) text_string
+
+/* a column, table.column or schema.table.column; after a dot any word (t.select) */
+column_ref ::= unreserved_identifier ( '.' label ( '.' label )? )?
+
+match_columns ::= column_ref ( ',' column_ref )*
+
+/* col->'$.path' is JSON_EXTRACT, ->> also unquotes (5.7+); only after a column */
+json_extract ::= column_ref ( '->' | '->>' ) text_string
+
+/* @name, @'name', @@name, @@global.name (also session / local) */
+variable ::= '@' ( label | text_string ) | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label ( '.' label )?
+
+/* @a := value inside an expression (deprecated since 8.0) */
+variable_assignment ::= '@' ( label | text_string ) ':=' expr
+
+expr_list ::= expr ( ',' expr )*
+
+/* hooks for the statement grammar that uses this one (overrides): a query and a parenthesized query */
+subquery ::= '(' query ')'
+
+query ::= ( 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' ) tokens? | '(' tokens ')' tokens?
+
+case_expr ::= 'CASE' expr? ( 'WHEN' expr 'THEN' expr )+ ( 'ELSE' expr )? 'END'
+
+interval_unit ::= interval_field | 'DAY_HOUR' | 'DAY_MICROSECOND' | 'DAY_MINUTE' | 'DAY_SECOND' | 'HOUR_MICROSECOND'
+                | 'HOUR_MINUTE' | 'HOUR_SECOND' | 'MINUTE_MICROSECOND' | 'MINUTE_SECOND' | 'SECOND_MICROSECOND'
+                | 'YEAR_MONTH'
+
+interval_field ::= 'DAY' | 'WEEK' | 'HOUR' | 'MINUTE' | 'MONTH' | 'QUARTER' | 'SECOND' | 'MICROSECOND' | 'YEAR'
+                 | 'SQL_TSI_WEEK' | 'SQL_TSI_YEAR'
+
+fulltext_options ::= ( 'IN' 'NATURAL' 'LANGUAGE' 'MODE' )? ( 'WITH' 'QUERY' 'EXPANSION' )? | 'IN' 'BOOLEAN' 'MODE'
+
+/* --- casts --------------------------------------------------------------------------------------------------- */
+
+/* CAST ... AS type ARRAY (multi-valued indexes) since 8.0.17; AT TIME ZONE / AT LOCAL since 8.0.22 */
+cast_expr ::= 'CAST' '(' expr 'AS' cast_type /* @since 8.0.17 */ 'ARRAY'? ')'
+            | /* @since 8.0.22 */ ( 'CAST' '(' expr 'AT' 'LOCAL' 'AS' cast_type 'ARRAY'? ')' )
+            | /* @since 8.0.22 */ ( 'CAST' '(' expr 'AT' 'TIME' 'ZONE' 'INTERVAL'? text_string 'AS' 'DATETIME'
+                                    ( '(' integer ')' )? ')' )
+            | 'CONVERT' '(' expr ',' cast_type ')'
+            | 'CONVERT' '(' expr 'USING' charset_name ')'
+
+/* JSON since 5.7, DOUBLE / REAL / FLOAT since 8.0.17, YEAR since 8.0.22, the spatial types since 8.0.24 */
+cast_type ::= 'BINARY' field_length? | ( 'CHAR' | 'CHARACTER' ) field_length? char_options? | national_char field_length?
+            | 'SIGNED' 'INT'? | 'UNSIGNED' 'INT'? | 'DATE' | ( 'TIME' | 'DATETIME' ) ( '(' integer ')' )?
+            | ( 'DECIMAL' | 'DEC' ) ( field_length | '(' integer ',' integer ')' )?
+            | /* @since 5.7 */ 'JSON'
+            | /* @since 8.0.17 */ ( 'REAL' | 'DOUBLE' 'PRECISION'? | 'FLOAT' field_length? )
+            | /* @since 8.0.22 */ ( 'YEAR' | 'SQL_TSI_YEAR' )
+            | /* @since 8.0.24 */ ( 'POINT' | 'LINESTRING' | 'POLYGON' | 'MULTIPOINT' | 'MULTILINESTRING' | 'MULTIPOLYGON'
+                                  | 'GEOMETRYCOLLECTION' | 'GEOMCOLLECTION' )
+
+field_length ::= '(' integer ')'
+
+national_char ::= 'NCHAR' | 'NATIONAL' ( 'CHAR' | 'CHARACTER' )
+
+char_options ::= 'ASCII' 'BINARY'? | 'BINARY' ( 'ASCII' | 'UNICODE' | character_set charset_name )? | 'UNICODE' 'BINARY'?
+               | 'BYTE' | character_set charset_name 'BINARY'?
+
+character_set ::= ( 'CHAR' | 'CHARACTER' ) 'SET' | 'CHARSET'
+
+charset_name ::= label | text_string | 'BINARY'
+
+/* --- function calls ------------------------------------------------------------------------------------------ */
+
+function_call ::= keyword_function | aggregate | /* @since 8.0 */ window_function | /* @since 8.0 */ ( 'GROUPING' '(' expr_list ')' )
+                | generic_call
+
+/* a name that is no keyword and no function word of the lexer: its arguments may carry an alias (UDF arguments:
+   f(a AS x)); a qualified name (schema.f) takes plain arguments */
+generic_call ::= ( plain_identifier - function_word ) '(' ( udf_argument ( ',' udf_argument )* )? ')'
+               | unreserved_identifier '.' label '(' expr_list? ')'
+
+udf_argument ::= expr ( 'AS'? ( unreserved_identifier | text_string ) )?
+
+/* the lexer's function words: tokens of their own only when a ( follows */
+function_word ::= 'ADDDATE' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT' | 'CURDATE' | 'CURTIME' | 'DATE_ADD'
+                | 'DATE_SUB' | 'EXTRACT' | 'GROUP_CONCAT' | 'MAX' | 'MID' | 'MIN' | 'NOW' | 'POSITION' | 'SESSION_USER'
+                | 'STD' | 'STDDEV' | 'STDDEV_POP' | 'STDDEV_SAMP' | 'SUBDATE' | 'SUBSTR' | 'SUBSTRING' | 'SUM'
+                | 'SYSDATE' | 'SYSTEM_USER' | 'TRIM' | 'VARIANCE' | 'VAR_POP' | 'VAR_SAMP'
+                | /* @since 5.7 */ ( 'JSON_ARRAYAGG' | 'JSON_OBJECTAGG' ) | /* @since 8.0.24 */ 'ST_COLLECT'
+
+/* the calls of keywords and function words with their own argument syntax (gram: function_call_keyword /
+   nonkeyword / conflict, geometry_function); PASSWORD() up to 5.7, OLD_PASSWORD() and CONTAINS() in 5.x only */
+keyword_function ::= ( 'CHAR' ) '(' expr_list ( 'USING' charset_name )? ')'
+                   | 'CURRENT_USER' ( '(' ')' )?
+                   | ( 'USER' | 'SESSION_USER' | 'SYSTEM_USER' | 'DATABASE' | 'SCHEMA' | 'ROW_COUNT' ) '(' ')'
+                   | ( 'DATE' | 'DAY' | 'HOUR' | 'MINUTE' | 'MONTH' | 'SECOND' | 'TIME' | 'YEAR' | 'ASCII' | 'CHARSET'
+                     | 'COLLATION' | 'MICROSECOND' | 'QUARTER' | 'REVERSE' ) '(' expr ')'
+                   | 'TIMESTAMP' '(' expr ( ',' expr )? ')'
+                   | ( 'LEFT' | 'RIGHT' | 'MOD' | 'REPEAT' | 'TRUNCATE' ) '(' expr ',' expr ')'
+                   | 'INSERT' '(' expr ',' expr ',' expr ',' expr ')'
+                   | ( 'IF' | 'REPLACE' ) '(' expr ',' expr ',' expr ')'
+                   | 'INTERVAL' '(' expr ',' expr ( ',' expr_list )? ')'
+                   | 'FORMAT' '(' expr ',' expr ( ',' expr )? ')'
+                   | 'WEEK' '(' expr ( ',' expr )? ')'
+                   | 'COALESCE' '(' expr_list ')'
+                   | 'TRIM' '(' ( ( 'LEADING' | 'TRAILING' | 'BOTH' ) expr? 'FROM' expr | expr ( 'FROM' expr )? ) ')'
+                   | ( 'SUBSTRING' | 'SUBSTR' | 'MID' ) '(' expr ( ',' expr ( ',' expr )? | 'FROM' expr ( 'FOR' expr )? ) ')'
+                   | 'POSITION' '(' bit_expr 'IN' expr ')'
+                   | 'EXTRACT' '(' interval_unit 'FROM' expr ')'
+                   | ( 'ADDDATE' | 'SUBDATE' ) '(' expr ',' ( expr | 'INTERVAL' expr interval_unit ) ')'
+                   | ( 'DATE_ADD' | 'DATE_SUB' ) '(' expr ',' 'INTERVAL' expr interval_unit ')'
+                   | ( 'TIMESTAMPADD' | 'TIMESTAMPDIFF' ) '(' interval_field ',' expr ',' expr ')'
+                   | 'GET_FORMAT' '(' ( 'DATE' | 'TIME' | 'TIMESTAMP' | 'DATETIME' ) ',' expr ')'
+                   | ( 'CURRENT_DATE' | 'UTC_DATE' ) ( '(' ')' )? | 'CURDATE' '(' ')'
+                   | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' | 'LOCALTIME' | 'LOCALTIMESTAMP' | 'UTC_TIME' | 'UTC_TIMESTAMP' )
+                     ( '(' integer? ')' )?
+                   | ( 'CURTIME' | 'NOW' | 'SYSDATE' ) '(' integer? ')'
+                   | 'WEIGHT_STRING' '(' expr ( 'AS' ( 'CHAR' | 'BINARY' ) '(' integer ')' )? ')'
+                   | 'WEIGHT_STRING' '(' expr ',' integer ',' integer ',' integer ')'
+                   | /* @since 8.0.21 */ ( 'JSON_VALUE' '(' simple_expr ',' string_literal text_string* ( 'RETURNING' cast_type )?
+                                         ( json_on_response 'ON' 'EMPTY' )? ( json_on_response 'ON' 'ERROR' )? ')' )
+                   | ( 'GEOMETRYCOLLECTION' | /* @since 8.0 */ 'GEOMCOLLECTION' ) '(' expr_list? ')'
+                   | ( 'LINESTRING' | 'MULTILINESTRING' | 'MULTIPOINT' | 'MULTIPOLYGON' | 'POLYGON' ) '(' expr_list ')'
+                   | 'POINT' '(' expr ',' expr ')'
+                   | /* @until 8.0 */ ( 'PASSWORD' '(' expr ')' )
+                   | /* @until 5.7 */ ( 'OLD_PASSWORD' '(' expr ')' )
+                   | /* @until 8.0 */ ( 'CONTAINS' '(' expr ',' expr ')' )
+
+json_on_response ::= 'ERROR' | 'NULL' | 'DEFAULT' ( literal | ( '+' | '-' ) number )
+
+/* aggregates (OVER since 8.0): DISTINCT for AVG / COUNT / MIN / MAX / SUM / GROUP_CONCAT / ST_COLLECT, ALL anywhere,
+   COUNT(*), COUNT(DISTINCT a, b), GROUP_CONCAT(... ORDER BY ... SEPARATOR '...'); the JSON aggregates since 5.7 */
+aggregate ::= ( 'AVG' | 'MIN' | 'MAX' | 'SUM' | /* @since 8.0.24 */ 'ST_COLLECT' ) '(' ( 'ALL' | 'DISTINCT' )? expr ')' over_clause?
+            | ( 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'STD' | 'STDDEV' | 'STDDEV_POP' | 'STDDEV_SAMP' | 'VARIANCE' | 'VAR_POP'
+              | 'VAR_SAMP' ) '(' 'ALL'? expr ')' over_clause?
+            | 'COUNT' '(' ( 'ALL'? ( '*' | expr ) | 'DISTINCT' expr_list ) ')' over_clause?
+            | 'GROUP_CONCAT' '(' 'DISTINCT'? expr_list ( 'ORDER' 'BY' order_list )? ( 'SEPARATOR' text_string )? ')'
+              over_clause?
+            | /* @since 5.7 */ ( 'JSON_ARRAYAGG' '(' 'ALL'? expr /* @since 9.4 */ ( ( 'NULL' | 'ABSENT' ) 'ON' 'NULL' )? ')'
+                                 over_clause? )
+            | /* @since 5.7 */ ( 'JSON_OBJECTAGG' '(' 'ALL'? expr ',' 'ALL'? expr ')' over_clause? )
+
+/* nothing before 8.0 (an annotated item that is filtered out leaves an empty rule, used with ? only) */
+over_clause ::= /* @since 8.0 */ over_window
+
+order_list ::= expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
+
+/* window functions (8.0+); NTILE took any simple operand up to 8.0.21, since 8.0.22 an integer, ?, a name or a user
+   variable; LEAD / LAG offsets likewise */
+window_function ::= ( 'ROW_NUMBER' | 'RANK' | 'DENSE_RANK' | 'CUME_DIST' | 'PERCENT_RANK' ) '(' ')' over_window
+                  | 'NTILE' '(' ( /* @until 8.0.22 */ simple_expr | /* @since 8.0.22 */ stable_integer ) ')' over_window
+                  | ( 'LEAD' | 'LAG' ) '(' expr ( ',' ( /* @until 8.0.22 */ simple_expr | /* @since 8.0.22 */ stable_integer )
+                                                   ( ',' expr )? )? ')' null_treatment? over_window
+                  | ( 'FIRST_VALUE' | 'LAST_VALUE' ) '(' expr ')' null_treatment? over_window
+                  | 'NTH_VALUE' '(' expr ',' simple_expr ')' ( 'FROM' ( 'FIRST' | 'LAST' ) )? null_treatment? over_window
+
+stable_integer ::= integer | '?' | unreserved_identifier | '@' ( label | text_string )
+
+null_treatment ::= ( 'RESPECT' | 'IGNORE' ) 'NULLS'
+
+over_window ::= 'OVER' ( unreserved_identifier | window_specification )
+
+window_specification ::= '(' unreserved_identifier? ( 'PARTITION' 'BY' expr_list )? ( 'ORDER' 'BY' order_list )? frame_clause? ')'
+
+frame_clause ::= ( 'ROWS' | 'RANGE' | 'GROUPS' ) ( frame_start | 'BETWEEN' frame_bound 'AND' frame_bound )
+                 ( 'EXCLUDE' ( 'CURRENT' 'ROW' | 'GROUP' | 'TIES' | 'NO' 'OTHERS' ) )?
+
+frame_start ::= 'UNBOUNDED' 'PRECEDING' | ( number | '?' | 'INTERVAL' expr interval_unit ) 'PRECEDING' | 'CURRENT' 'ROW'
+
+frame_bound ::= frame_start | ( 'UNBOUNDED' | number | '?' | 'INTERVAL' expr interval_unit ) 'FOLLOWING'

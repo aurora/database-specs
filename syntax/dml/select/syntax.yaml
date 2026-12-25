@@ -12,6 +12,8 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [query.expressions]
+    overrides: [subquery, query]
     start: statement
     since: "5.6"
     notes:

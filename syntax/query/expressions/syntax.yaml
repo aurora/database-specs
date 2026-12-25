@@ -28,12 +28,31 @@ grammars:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/functions-json.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/functions-xml.html" }
 
+  mysql:
+    file: mysql.ebnf
+    start: expr
+    since: "5.6"
+    wrap: "SELECT {{sql}} FROM ex_t AS t"
+    notes:
+      - "Precedence from loosest to tightest (default sql_mode): := (in @var := ...), OR / ||, XOR, AND / &&, NOT, IS TRUE / FALSE / UNKNOWN, comparison = <=> >= > <= < <> != and IS NULL, BETWEEN / IN / LIKE / REGEXP / RLIKE / SOUNDS LIKE / MEMBER OF, |, &, << >>, + -, * / % DIV MOD, ^, unary - ~ ! and BINARY, COLLATE. Comparisons chain (1 = 1 = 1, 1 < 2 < 3 parse) and IS NULL may follow them; IS TRUE / FALSE / UNKNOWN and the predicates do not chain (1064). sql_mode PIPES_AS_CONCAT makes || concatenation, HIGH_NOT_PRECEDENCE makes NOT bind like !, ANSI_QUOTES makes \" a name quote: the grammar describes the default mode."
+      - "Version boundaries (sql_yacc.yy of each release, observed 5.6 - 9.x): JSON column operators -> / ->>, CAST(... AS JSON) and the JSON aggregates since 5.7; window functions, OVER and GROUPING() since 8.0; MEMBER OF, CAST(... AS ... ARRAY) and CAST AS DOUBLE / REAL / FLOAT since 8.0.17; JSON_VALUE() since 8.0.21; CAST(... AT TIME ZONE / AT LOCAL ...) and CAST AS YEAR since 8.0.22 (AT TIME ZONE then 3998 for a zone other than UTC); CAST AS the spatial types and ST_COLLECT() since 8.0.24; JSON_ARRAYAGG(... NULL ON NULL) since 9.4. PASSWORD() up to 5.7, OLD_PASSWORD() and CONTAINS() up to 5.7 (in 5.x the grammar of the server)."
+      - "Function words of the lexer (COUNT, SUM, MIN, MAX, AVG-like aggregates, SUBSTRING / SUBSTR / MID, TRIM, POSITION, EXTRACT, CAST, NOW, CURDATE, CURTIME, SYSDATE, DATE_ADD / DATE_SUB / ADDDATE / SUBDATE, GROUP_CONCAT, ...) are tokens only when ( follows directly, otherwise names (SELECT count FROM t is a column); with a space before ( the server reads a plain call (count (*) is 1064), which the grammar cannot see. Other names followed by ( are calls of native or stored functions; their arguments may carry an alias (UDF arguments, 1583 for a native function)."
+      - "Not described: ? (a placeholder of prepared statements; 1064 in a plain query), _charset 0x41 (an introducer before a hex number; _charset'x' is described), JSON_DUALITY_OBJECT() (9.4+), the sql_mode variants. Errors after parsing a client may meet: an unknown column 1054, an unknown function 1305, wrong arguments of a native function 1583 / 1582, a collation that does not fit the character set 1253, an aggregate where none is allowed 1111, features not supported in this context 1235."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/operator-precedence.html" }
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/expressions.html" }
+
 setup:
   postgresql:
     - "CREATE TABLE ex_t (a int, b text, c boolean, d timestamptz, arr int[], j jsonb, x xml)"
     - "INSERT INTO ex_t VALUES (1, 'b', true, '2020-01-01', '{1,2,3}', '{\"k\": 1}', '<a/>')"
+  mysql:
+    - { sql: "CREATE TABLE ex_t (a int, b varchar(20), c boolean, d datetime, j text, g point, FULLTEXT KEY (b))", until: "5.7" }
+    - { sql: "CREATE TABLE ex_t (a int, b varchar(20), c boolean, d datetime, j json, g point, FULLTEXT KEY (b))", since: "5.7" }
+    - "INSERT INTO ex_t VALUES (1, 'b', true, '2020-01-01', '{\"k\": 1}', POINT(1, 2))"
 cleanup:
   postgresql: ["DROP TABLE IF EXISTS ex_t"]
+  mysql: ["DROP TABLE IF EXISTS ex_t"]
 
 examples:
   # --- literals and names ----------------------------------------------------------------------------------------
@@ -346,3 +365,209 @@ examples:
   - { sql: "b IS JSON IS TRUE", expect: valid, engines: { postgresql: { since: "16" } } }
   - { sql: "JSON_QUERY(j, '$' KEEP QUOTES WITH WRAPPER)", expect: invalid, engines: { postgresql: { since: "17" } }, notes: ["The wrapper clause comes before the quotes clause."] }
   - { sql: "JSON_EXISTS(j, '$' ERROR ON EMPTY)", expect: invalid, engines: { postgresql: { since: "17" } }, notes: ["JSON_EXISTS takes ON ERROR only."] }
+  # --- MySQL (observed 5.6, 5.7, 8.0.16, 8.0.17, 8.0.21, 8.0.22, 8.0.24, 8.4, 9.x) ---------------------------------
+  - { sql: "1", expect: valid, engines: { mysql: {} } }
+  - { sql: "1.5e3", expect: valid, engines: { mysql: {} } }
+  - { sql: ".5", expect: valid, engines: { mysql: {} } }
+  - { sql: "0x1F", expect: valid, engines: { mysql: {} } }
+  - { sql: "x'41'", expect: valid, engines: { mysql: {} } }
+  - { sql: "b'101'", expect: valid, engines: { mysql: {} } }
+  - { sql: "'a' 'b'", expect: valid, engines: { mysql: {} } }
+  - { sql: "'a' \"b\"", expect: valid, engines: { mysql: {} } }
+  - { sql: "N'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "_utf8mb4'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "x'41' 'b'", expect: valid, engines: { mysql: {} } }
+  - { sql: "TRUE", expect: valid, engines: { mysql: {} } }
+  - { sql: "NULL", expect: valid, engines: { mysql: {} } }
+  - { sql: "a", expect: valid, engines: { mysql: {} } }
+  - { sql: "t.a", expect: valid, engines: { mysql: {} } }
+  - { sql: "ex_t.a", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "t.select", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "select", expect: invalid, engines: { mysql: {} } }
+  - { sql: "`select`", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "a = 1 = 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "1 < 2 < 3", expect: valid, engines: { mysql: {} } }
+  - { sql: "a IS NULL IS NULL", expect: valid, engines: { mysql: {} } }
+  - { sql: "a = 1 IS NULL", expect: valid, engines: { mysql: {} } }
+  - { sql: "a IS TRUE IS TRUE", expect: invalid, engines: { mysql: {} } }
+  - { sql: "a IS NOT UNKNOWN", expect: valid, engines: { mysql: {} } }
+  - { sql: "NOT a = 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "NOT NOT a", expect: valid, engines: { mysql: {} } }
+  - { sql: "!a = 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "- - a", expect: valid, engines: { mysql: {} } }
+  - { sql: "~a", expect: valid, engines: { mysql: {} } }
+  - { sql: "a XOR c", expect: valid, engines: { mysql: {} } }
+  - { sql: "a && c", expect: valid, engines: { mysql: {} } }
+  - { sql: "a || c", expect: valid, engines: { mysql: {} } }
+  - { sql: "a <=> NULL", expect: valid, engines: { mysql: {} } }
+  - { sql: "a != 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "a LIKE 'x' LIKE 'y'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "b LIKE 'x' ESCAPE '!'", expect: valid, engines: { mysql: {} } }
+  - { sql: "b NOT LIKE 'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "b REGEXP 'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "b RLIKE 'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "b NOT REGEXP 'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "b SOUNDS LIKE 'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "a BETWEEN 1 AND 2", expect: valid, engines: { mysql: {} } }
+  - { sql: "a NOT BETWEEN 1 AND 2 BETWEEN 0 AND 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "a IN (1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a IN (1, 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a IN ()", expect: invalid, engines: { mysql: {} } }
+  - { sql: "a IN (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a NOT IN (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a = ANY (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a > ALL (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a = SOME (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "a = ANY (1, 2)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "EXISTS (SELECT 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "(a, b) = (1, 'b')", expect: valid, engines: { mysql: {} } }
+  - { sql: "ROW(a, b) = ROW(1, 'b')", expect: valid, engines: { mysql: {} } }
+  - { sql: "(SELECT 1) + 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "1 MEMBER OF (j)", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "1 MEMBER OF (j)", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "1 MEMBER (j)", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "1 MEMBER (j)", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "a | 1 & 2 << 1 >> 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "a DIV 2 MOD 3 % 4", expect: valid, engines: { mysql: {} } }
+  - { sql: "a ^ 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "d + INTERVAL 1 DAY", expect: valid, engines: { mysql: {} } }
+  - { sql: "INTERVAL 1 DAY + d", expect: valid, engines: { mysql: {} } }
+  - { sql: "d - INTERVAL '1:2' HOUR_MINUTE", expect: valid, engines: { mysql: {} } }
+  - { sql: "d + INTERVAL 1 FORTNIGHT", expect: invalid, engines: { mysql: {} } }
+  - { sql: "b COLLATE utf8mb4_bin", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1253 collation not valid for the character set."] }
+  - { sql: "b COLLATE utf8mb4_bin", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "BINARY b", expect: valid, engines: { mysql: {} } }
+  - { sql: "@x", expect: valid, engines: { mysql: {} } }
+  - { sql: "@x := 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "@'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "@@sql_mode", expect: valid, engines: { mysql: {} } }
+  - { sql: "@@global.sql_mode", expect: valid, engines: { mysql: {} } }
+  - { sql: "@@session.autocommit", expect: valid, engines: { mysql: {} } }
+  - { sql: "j->'$.k'", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "j->'$.k'", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "j->>'$.k'", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "j->>'$.k'", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "t.j->>'$.k'", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "t.j->>'$.k'", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "CAST(a AS CHAR)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS CHAR(10) CHARACTER SET utf8mb4)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS CHAR ASCII)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS NCHAR(5))", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS SIGNED INT)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS UNSIGNED)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS DECIMAL(10,2))", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS DEC(5))", expect: valid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS NUMERIC)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CAST(a AS JSON)", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "CAST(a AS JSON)", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "CAST(a AS DOUBLE)", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "CAST(a AS DOUBLE)", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "CAST(a AS REAL)", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "CAST(a AS REAL)", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "CAST(a AS FLOAT(10))", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "CAST(a AS FLOAT(10))", expect: valid, engines: { mysql: { since: "8.0.17" } } }
+  - { sql: "CAST(a AS YEAR)", expect: invalid, engines: { mysql: { until: "8.0.22" } } }
+  - { sql: "CAST(a AS YEAR)", expect: valid, engines: { mysql: { since: "8.0.22" } } }
+  - { sql: "CAST(g AS POINT)", expect: invalid, engines: { mysql: { until: "8.0.24" } } }
+  - { sql: "CAST(g AS POINT)", expect: valid, engines: { mysql: { since: "8.0.24" } } }
+  - { sql: "CAST(a AS INT)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CAST(j AS UNSIGNED ARRAY)", expect: invalid, engines: { mysql: { until: "8.0.17" } } }
+  - { sql: "CAST(j AS UNSIGNED ARRAY)", expect: semantic-error, engines: { mysql: { since: "8.0.17" } }, notes: ["1235 not supported in this version."] }
+  - { sql: "CAST(d AT TIME ZONE '+00:00' AS DATETIME)", expect: invalid, engines: { mysql: { until: "8.0.22" } } }
+  - { sql: "CAST(d AT TIME ZONE '+00:00' AS DATETIME)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["3998 time zone not supported."] }
+  - { sql: "CAST(d AT TIME ZONE INTERVAL '+00:00' AS DATETIME(6))", expect: invalid, engines: { mysql: { until: "8.0.22" } } }
+  - { sql: "CAST(d AT TIME ZONE INTERVAL '+00:00' AS DATETIME(6))", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["3998 time zone not supported."] }
+  - { sql: "CONVERT(a, CHAR)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CONVERT(b USING utf8mb4)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CASE a WHEN 1 THEN 'x' END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CASE WHEN a > 0 THEN 1 ELSE 0 END", expect: valid, engines: { mysql: {} } }
+  - { sql: "COUNT(*)", expect: valid, engines: { mysql: {} } }
+  - { sql: "COUNT(ALL *)", expect: valid, engines: { mysql: {} } }
+  - { sql: "COUNT(DISTINCT a, b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "COUNT(DISTINCT *)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SUM(DISTINCT a)", expect: valid, engines: { mysql: {} } }
+  - { sql: "BIT_AND(DISTINCT a)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "GROUP_CONCAT(DISTINCT b ORDER BY b DESC SEPARATOR ';')", expect: valid, engines: { mysql: {} } }
+  - { sql: "JSON_ARRAYAGG(a)", expect: semantic-error, engines: { mysql: { until: "5.7" } }, notes: ["1305 function does not exist (parsed as a call)."] }
+  - { sql: "JSON_ARRAYAGG(a)", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "JSON_OBJECTAGG(b, a)", expect: semantic-error, engines: { mysql: { until: "5.7" } }, notes: ["1305 function does not exist (parsed as a call)."] }
+  - { sql: "JSON_OBJECTAGG(b, a)", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "ST_COLLECT(g)", expect: semantic-error, engines: { mysql: { until: "8.0.24" } }, notes: ["1305 function does not exist (parsed as a call)."] }
+  - { sql: "ST_COLLECT(g)", expect: valid, engines: { mysql: { since: "8.0.24" } } }
+  - { sql: "SUM(a) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SUM(a) OVER ()", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SUM(a) OVER (PARTITION BY b ORDER BY a ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SUM(a) OVER (PARTITION BY b ORDER BY a ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SUM(a) OVER (ORDER BY d RANGE INTERVAL 1 DAY PRECEDING)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SUM(a) OVER (ORDER BY d RANGE INTERVAL 1 DAY PRECEDING)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ROW_NUMBER() OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "ROW_NUMBER() OVER ()", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "NTILE(2) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "NTILE(2) OVER ()", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "NTILE(a) OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "NTILE(a) OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1210 incorrect arguments."] }
+  - { sql: "LAG(a, 1, 0) OVER (ORDER BY a)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "LAG(a, 1, 0) OVER (ORDER BY a)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "FIRST_VALUE(a) IGNORE NULLS OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "FIRST_VALUE(a) IGNORE NULLS OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1235 not supported in this version."] }
+  - { sql: "NTH_VALUE(a, 1) FROM LAST OVER ()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "NTH_VALUE(a, 1) FROM LAST OVER ()", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1235 not supported in this version."] }
+  - { sql: "GROUPING(a)", expect: semantic-error, engines: { mysql: {} }, notes: ["1305 function does not exist (parsed as a call)."] }
+  - { sql: "count", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "sum + 1", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "now", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "NOW()", expect: valid, engines: { mysql: {} } }
+  - { sql: "NOW(3)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CURRENT_TIMESTAMP", expect: valid, engines: { mysql: {} } }
+  - { sql: "CURRENT_TIMESTAMP(6)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CURRENT_DATE()", expect: valid, engines: { mysql: {} } }
+  - { sql: "CURDATE", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "UTC_DATE", expect: valid, engines: { mysql: {} } }
+  - { sql: "USER()", expect: valid, engines: { mysql: {} } }
+  - { sql: "USER", expect: semantic-error, engines: { mysql: {} }, notes: ["1054 unknown column."] }
+  - { sql: "CURRENT_USER", expect: valid, engines: { mysql: {} } }
+  - { sql: "DATABASE()", expect: valid, engines: { mysql: {} } }
+  - { sql: "concat(a, b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "concat(a AS x)", expect: semantic-error, engines: { mysql: {} }, notes: ["1583 incorrect parameters in the call to a native function."] }
+  - { sql: "substring(b)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "substring(b, 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "SUBSTR(b FROM 1 FOR 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "MID(b, 1, 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "TRIM(b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "TRIM(LEADING FROM b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "TRIM(BOTH 'x' FROM b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "POSITION('b' IN b)", expect: valid, engines: { mysql: {} } }
+  - { sql: "EXTRACT(YEAR_MONTH FROM d)", expect: valid, engines: { mysql: {} } }
+  - { sql: "DATE_ADD(d, INTERVAL 1 DAY)", expect: valid, engines: { mysql: {} } }
+  - { sql: "DATE_ADD(d, 1)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ADDDATE(d, 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "TIMESTAMPADD(MINUTE, 1, d)", expect: valid, engines: { mysql: {} } }
+  - { sql: "TIMESTAMPDIFF(SQL_TSI_YEAR, d, d)", expect: valid, engines: { mysql: {} } }
+  - { sql: "GET_FORMAT(DATE, 'EUR')", expect: valid, engines: { mysql: {} } }
+  - { sql: "IF(a, 1, 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "IFNULL(a, 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "COALESCE(a, 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "LEFT(b, 1)", expect: valid, engines: { mysql: {} } }
+  - { sql: "LEFT(b)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CHAR(65, 66 USING utf8mb4)", expect: valid, engines: { mysql: {} } }
+  - { sql: "WEIGHT_STRING(b AS CHAR(3))", expect: valid, engines: { mysql: {} } }
+  - { sql: "FORMAT(a, 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "WEEK(d)", expect: valid, engines: { mysql: {} } }
+  - { sql: "INTERVAL(1, 2, 3)", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT(b, 1, 1, 'x')", expect: valid, engines: { mysql: {} } }
+  - { sql: "JSON_VALUE(j, '$.k' RETURNING UNSIGNED NULL ON EMPTY ERROR ON ERROR)", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "JSON_VALUE(j, '$.k' RETURNING UNSIGNED NULL ON EMPTY ERROR ON ERROR)", expect: valid, engines: { mysql: { since: "8.0.21" } } }
+  - { sql: "POINT(1, 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "PASSWORD('x')", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "PASSWORD('x')", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "MATCH (b) AGAINST ('x')", expect: valid, engines: { mysql: {} } }
+  - { sql: "MATCH (b) AGAINST ('x' IN NATURAL LANGUAGE MODE WITH QUERY EXPANSION)", expect: valid, engines: { mysql: {} } }
+  - { sql: "{d '2020-01-01'}", expect: valid, engines: { mysql: {} } }
+  - { sql: "{fn concat('a', 'b')}", expect: valid, engines: { mysql: {} } }
+  - { sql: "DATE '2020-01-01'", expect: valid, engines: { mysql: {} } }
+  - { sql: "TIMESTAMP '2020-01-01 00:00:00'", expect: valid, engines: { mysql: {} } }
+  - { sql: "DEFAULT(a)", expect: valid, engines: { mysql: {} } }
+  - { sql: "VALUES(a)", expect: valid, engines: { mysql: {} } }
+  - { sql: "test.nosuchfunc(1)", expect: semantic-error, engines: { mysql: {} }, notes: ["1305 function does not exist (parsed as a call)."] }
+  - { sql: "1 +", expect: invalid, engines: { mysql: {} } }
+  - { sql: "a = = 1", expect: invalid, engines: { mysql: {} } }

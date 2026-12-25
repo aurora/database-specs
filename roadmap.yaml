@@ -14,7 +14,7 @@ items:
     kind: syntax
     title: Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts)
     priority: medium
-    engines: [mysql, mariadb, sqlserver, sqlite, manticore, sphinx]
+    engines: [mariadb, sqlserver, sqlite, manticore, sphinx]
     notes:
       - "PostgreSQL is done (syntax query.expressions, used by dml.select). Left: the other engines, and the PostgreSQL slots that are still loose: CTE bodies in dml.select (they may hold INSERT / UPDATE / DELETE / MERGE ... RETURNING, but dml.insert uses dml.select, so the import would be a cycle), MERGE in COPY (...) TO and in a BEGIN ATOMIC body (15+; dml.merge starts at 15, the grammars at 11), statements other than queries, INSERT / UPDATE / DELETE and RETURN in a BEGIN ATOMIC body, and SET values in admin.user-management. query.expressions is used by every PostgreSQL statement grammar that has expressions: the DML statements, COPY, DECLARE CURSOR, create-table / alter-table / create-index / create-view (with rule actions), triggers, policies, CREATE FUNCTION (types, defaults, RETURN, BEGIN ATOMIC) and the CREATE SCHEMA elements."
       - "dml.select and the other statement specs use a loose stand-in (tokens up to the next clause keyword). Known loose acceptances: SQL Server SELECT TOP 1 DISTINCT a, SQLite SELECT DISTINCT ALL a and main.t1.*; a non-reserved clause keyword is a name only as the first token of an expression."

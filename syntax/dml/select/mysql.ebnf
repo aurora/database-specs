@@ -1,10 +1,10 @@
 /* MySQL - SELECT (5.6 - 9.x): query expressions with WITH, set operations, ORDER BY / LIMIT, the query
    specification (select options, select list, INTO variables, FROM with joins, derived tables, LATERAL, index hints,
    WHERE, GROUP BY, HAVING, WINDOW, QUALIFY), TABLE / VALUES statements and locking clauses.
-   Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
-   grammar itself is not described). Not covered: INTO OUTFILE / DUMPFILE (dml.load-data), JSON_TABLE, optimizer
-   hints in comments (query.optimizer-hints), PROCEDURE ANALYSE (5.6 / 5.7).
-   Built-ins: identifier, unreserved_identifier, text_string, integer, token, tokens. */
+   Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills with its
+   query expression. Not covered: INTO OUTFILE / DUMPFILE (dml.load-data), JSON_TABLE, optimizer hints in comments
+   (query.optimizer-hints), PROCEDURE ANALYSE (5.6 / 5.7).
+   Built-ins: identifier, unreserved_identifier, text_string, integer, tokens. */
 
 /* one locking clause until 5.7, several since 8.0; INTO before a locking clause until 5.7 and since 8.0.19, after it
    since 8.0 */
@@ -36,7 +36,7 @@ query_primary ::= query_specification
                 | /* @since 8.0.19 */ values_constructor
 
 /* VALUES ROW(...), ROW(...): ROW is required */
-values_constructor ::= 'VALUES' 'ROW' '(' tokens? ')' ( ',' 'ROW' '(' tokens? ')' )*
+values_constructor ::= 'VALUES' 'ROW' '(' expr_list? ')' ( ',' 'ROW' '(' expr_list? ')' )*
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
@@ -112,14 +112,14 @@ where_clause ::= 'WHERE' expr
 /* ASC / DESC after GROUP BY items until 8.0.13; WITH ROLLUP; ROLLUP() since 8.3; CUBE() (8.3) and GROUPING SETS (9.6)
    are parsed but rejected (error 3889: not supported) */
 group_clause ::= 'GROUP' 'BY' group_item ( ',' group_item )* ( 'WITH' 'ROLLUP' )?
-               | /* @since 8.3 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' )
+               | /* @since 8.3 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' expr_list ')' )
                | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' tokens ')' )
 
 group_item ::= expr /* @until 8.0.13 */ ( 'ASC' | 'DESC' )?
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' window_specification ( ',' unreserved_identifier 'AS' window_specification )*
 
 /* parsed since 8.3, but rejected (error 6037) unless the hypergraph optimizer is used; TABLESAMPLE (8.4) likewise (3889) */
 qualify_clause ::= 'QUALIFY' expr
@@ -141,13 +141,7 @@ locking_clause ::= 'FOR' 'UPDATE' lock_options
 
 lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )? )
 
-/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions. The
-   first token may also be a clause keyword that is not reserved (a column named offset, window, ...) */
-expr ::= ( identifier - 'ROLLUP' | expr_atom ) expr_atom*
+/* the hooks of query.expressions: a subquery is a full query expression */
+subquery ::= '(' query_expression ')'
 
-expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
-
-clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'QUALIFY' | 'ORDER' | 'LIMIT'
-                 | 'OFFSET' | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'LOCK' | 'AS' | 'ON' | 'USING' | 'JOIN'
-                 | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'ASC' | 'DESC' | 'WITH'
-                 | 'ROLLUP' | 'TABLESAMPLE' | 'NULLS'
+query ::= query_expression

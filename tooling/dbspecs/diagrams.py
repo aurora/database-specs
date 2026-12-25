@@ -91,7 +91,8 @@ def to_railroad(node, anchor_prefix: str, grammar: Grammar):
     if kind == "ref":
         if node[1] in BUILTINS:
             return rr.NonTerminal(node[1], cls="builtin")
-        return rr.NonTerminal(node[1], href=f"#{anchor_prefix}-{node[1]}")
+        prefix = grammar.imported.get(node[1], anchor_prefix)  # a rule of a used grammar: its own diagram
+        return rr.NonTerminal(node[1], href=f"#{prefix}-{node[1]}")
     if kind == "list":
         return rr.OneOrMore(rec(node[1]), rr.Terminal(node[2]))
     if kind == "seq":

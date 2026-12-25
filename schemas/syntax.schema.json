@@ -26,8 +26,20 @@
           "start": { "type": "string" },
           "since": { "$ref": "common.schema.json#/$defs/version", "description": "Oldest version the grammar describes." },
           "wrap": {
-            "description": "For languages embedded in a string (e.g. the MATCH() argument): statement template that runs an example on the server; {{literal}} is the example quoted as a string literal of the engine.",
+            "description": "Statement template that runs an example on the server: {{literal}} is the example quoted as a string literal of the engine (languages embedded in a string, e.g. the MATCH() argument), {{sql}} the example as it is (grammar fragments such as an expression: SELECT {{sql}}).",
             "type": "string"
+          },
+          "uses": {
+            "description": "Syntax specs whose grammar for the same engine this grammar uses: their rules are available here as if defined in this file (a rule defined in both must be identical). Example: a statement grammar that uses query.expressions for its expressions.",
+            "type": "array",
+            "items": { "$ref": "common.schema.json#/$defs/id" },
+            "uniqueItems": true
+          },
+          "overrides": {
+            "description": "Rules of a used grammar that this grammar defines itself: its definition replaces the used one everywhere, also inside the used grammar's rules (a hook such as the subquery of an expression). Any other rule defined in both must be identical.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+            "uniqueItems": true
           },
           "lexical": {
             "description": "Lexical spec used to tokenize the examples, when it is not the engine's SQL one (embedded languages, e.g. fulltext-query).",

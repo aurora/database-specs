@@ -1,0 +1,279 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: query.expressions
+title: Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries)
+description: >
+  The expression grammar of an engine: literals and typed literals, column references, operators with their
+  precedence and associativity, predicates (comparison, BETWEEN, IN, LIKE, IS tests), quantified comparisons, CASE,
+  casts, function calls with the aggregate and window clauses, the functions with their own syntax, array and row
+  constructors and subqueries. A fragment, not a statement: statement grammars use it through their entry's `uses`
+  and replace the hooks `query` / `subquery` with their own query grammar (`overrides`). The examples run as
+  SELECT <expression> FROM a one-row table.
+
+grammars:
+  postgresql:
+    file: postgresql.ebnf
+    start: expr
+    since: "11"
+    wrap: "SELECT {{sql}} FROM ex_t AS t"
+    notes:
+      - "Precedence from tightest to loosest: . (field) and [ ] (subscript), ::, unary + -, COLLATE, AT TIME ZONE / AT LOCAL, ^, * / %, + -, any other operator (||, ~, @>, user-defined), BETWEEN / IN / LIKE / ILIKE / SIMILAR, comparison < > = <= >= <>, IS / ISNULL / NOTNULL, NOT, AND, OR. Comparison operators and BETWEEN / LIKE / SIMILAR / IS DISTINCT FROM do not chain (1 < 2 < 3 is 42601); IN does. A prefix NOT or prefix operator may be any operand and a postfix test may follow any operand (1 = NOT true and x IS NULL + 1 parse; the server then reports a type error)."
+      - "Version boundaries (grammar sources, observed 11 - 18): prefix / postfix factorial operators and other postfix operators (5 !) and IS OF (type) until 13; XMLEXISTS ... PASSING BY VALUE since 12; IS [NFC | NFD | NFKC | NFKD] NORMALIZED and NORMALIZE() since 13; SUBSTRING (a SIMILAR b ESCAPE c) and OVERLAY with a plain argument list since 14; UNIQUE NULLS [NOT] DISTINCT (subquery) since 15 (the UNIQUE predicate parses and is 0A000 not implemented); IS JSON, JSON_OBJECT / JSON_ARRAY / JSON_OBJECTAGG / JSON_ARRAYAGG, SYSTEM_USER and XMLSERIALIZE ... INDENT since 16; AT LOCAL, JSON(), JSON_SCALAR, JSON_SERIALIZE, JSON_EXISTS / JSON_VALUE / JSON_QUERY and MERGE_ACTION() since 17. JSON_TABLE is a table function of FROM (syntax dml.select)."
+      - "Names: a column is a column-style name (no reserved word); after a dot any word (t.select). A function name is a type / function name: col_name keywords such as between, int or char are no function names unless qualified (42601), while left, right, similar are. Typed literals take a standard string after a type name (date '2020-01-01', int4 '5', numeric(5,2) '1.2', INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...'); a bit or hex string after a type is 42601."
+      - "Errors after parsing that a client may meet: an unknown column 42703, an unknown function or operator 42883, a type mismatch 42804, a parameter outside a prepared statement 42P02, DEFAULT outside INSERT / UPDATE 42601, GROUPING of a column that is not grouped 42803, MERGE_ACTION() outside MERGE ... RETURNING 42601, four or more dotted names 42601 (improper qualified name), ANY / ALL with an operator that does not return boolean 42809."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-expressions.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-syntax-lexical.html#SQL-PRECEDENCE" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/functions-comparison.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/functions-subquery.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/functions-json.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/functions-xml.html" }
+
+setup:
+  postgresql:
+    - "CREATE TABLE ex_t (a int, b text, c boolean, d timestamptz, arr int[], j jsonb, x xml)"
+    - "INSERT INTO ex_t VALUES (1, 'b', true, '2020-01-01', '{1,2,3}', '{\"k\": 1}', '<a/>')"
+cleanup:
+  postgresql: ["DROP TABLE IF EXISTS ex_t"]
+
+examples:
+  # --- literals and names ----------------------------------------------------------------------------------------
+  - { sql: "1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "1.5e3", expect: valid, engines: { postgresql: {} } }
+  - { sql: "'text'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "E'tab\\t'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "$$dollar$$", expect: valid, engines: { postgresql: {} } }
+  - { sql: "B'101'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "TRUE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "t.a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "public.ex_t.a", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01: the table is in FROM as t."] }
+  - { sql: "(t).a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(t).*", expect: valid, engines: { postgresql: {} } }
+  - { sql: "t.*", expect: valid, engines: { postgresql: {} } }
+  - { sql: "arr[1]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "arr[1:2]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "arr[:2]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "t.nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["42703."] }
+  - { sql: "a.b.c.d.e", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 improper qualified name."] }
+  - { sql: "select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "$1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P02: no parameters outside a prepared statement."] }
+  - { sql: "DEFAULT", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601 DEFAULT is not allowed in this context."] }
+  # --- typed literals and casts ----------------------------------------------------------------------------------
+  - { sql: "date '2020-01-01'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "int4 '5'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "pg_catalog.int4 '5'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "NUMERIC(5,2) '1.2'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DOUBLE PRECISION '1'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "TIMESTAMP WITH TIME ZONE '2020-01-01'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CHAR(3) 'x'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "BIT '101'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "json '{}'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INTERVAL '1' DAY", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INTERVAL '1' DAY TO SECOND(2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "INTERVAL(2) '1.234 sec'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "date B'101'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "a::text", expect: valid, engines: { postgresql: {} } }
+  - { sql: "'{1}'::int[]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "'{1}'::integer ARRAY", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a::numeric(10,2)::text", expect: valid, engines: { postgresql: {} } }
+  - { sql: "'1 day'::interval hour to minute", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CAST(a AS character varying(10))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CAST(a AS SETOF int)", expect: valid, engines: { postgresql: {} }, notes: ["SETOF is ignored in a cast."] }
+  - { sql: "TREAT(a AS int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CAST(a)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CAST(a AS nosuchtype)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  # --- operators and precedence ----------------------------------------------------------------------------------
+  - { sql: "- 2 ^ 2", expect: valid, engines: { postgresql: {} }, notes: ["4: unary minus binds tighter."] }
+  - { sql: "1 - - 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a + 2 * 3 % 2 / 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b || 'x' || a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "j ->> 'k'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "j #>> '{k}'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "j @> '{}' AND arr && ARRAY[1]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b ~* 'B' OR b !~ 'x'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "|/ 25", expect: valid, engines: { postgresql: {} } }
+  - { sql: "2 * |/ 4", expect: valid, engines: { postgresql: {} } }
+  - { sql: "@ -5", expect: valid, engines: { postgresql: {} } }
+  - { sql: "1 OPERATOR(pg_catalog.+) 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "OPERATOR(pg_catalog.-) 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "5 !", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "5 !", expect: invalid, engines: { postgresql: { since: "14" } } }
+  - { sql: "!! 5", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "!! 5", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42883: the prefix factorial operator was removed in 14."] }
+  - { sql: "1 +", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "a = 1 AND NOT c OR b IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "NOT NOT c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "c = NOT c AND c", expect: valid, engines: { postgresql: {} }, notes: ["(c = (NOT c)) AND c."] }
+  - { sql: "1 = NOT true", expect: semantic-error, engines: { postgresql: {} }, notes: ["Parses as 1 = (NOT true): 42883."] }
+  - { sql: "1 + NOT 2", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804."] }
+  - { sql: "1 < 2 < 3", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "1 = 1 = true", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "1 < 2 = true", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "(1 < 2) = true", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a <> 1 AND a != 2 AND a <= 3 AND a >= 0", expect: valid, engines: { postgresql: {} } }
+  - { sql: "1 = 2 IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "1 < 2 LIKE 'x'", expect: semantic-error, engines: { postgresql: {} }, notes: ["1 < (2 LIKE 'x'): 42883."] }
+  - { sql: "'x' COLLATE \"C\" < 'y'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b COLLATE pg_catalog.\"default\" COLLATE \"C\"", expect: valid, engines: { postgresql: {} } }
+  - { sql: "d AT TIME ZONE 'UTC' AT TIME ZONE 'UTC'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "d AT LOCAL", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "d AT LOCAL", expect: invalid, engines: { postgresql: { until: "17" } } }
+  # --- predicates ------------------------------------------------------------------------------------------------
+  - { sql: "a BETWEEN 0 AND 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a NOT BETWEEN SYMMETRIC 2 AND 0", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a BETWEEN ASYMMETRIC 0 AND 2 AND c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a BETWEEN 0 AND 2 BETWEEN false AND true", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "a IN (1, 2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a NOT IN (SELECT 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IN (1) IN (true)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IN ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "b LIKE 'b%' ESCAPE '#'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b NOT ILIKE 'B'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b SIMILAR TO '(b|c)'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b NOT SIMILAR TO 'x' ESCAPE '#'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b LIKE 'a' LIKE 'a'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "b LIKE 'b' = false", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b IS NOT NULL AND c IS TRUE AND c IS NOT FALSE AND c IS NOT UNKNOWN", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b ISNULL OR b NOTNULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IS DISTINCT FROM 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IS NOT DISTINCT FROM 2 + 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IS DISTINCT FROM 2 IS DISTINCT FROM true", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "NULL IS NULL IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b IS NULL = true", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a IS NULL + 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["(a IS NULL) + 1: 42883."] }
+  - { sql: "x IS DOCUMENT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b IS NFC NORMALIZED", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "b IS NOT NORMALIZED", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "b IS NORMALIZED", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "a IS OF (int)", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "a IS OF (int)", expect: invalid, engines: { postgresql: { since: "14" } } }
+  - { sql: "b IS JSON", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "b IS NOT JSON OBJECT WITH UNIQUE KEYS", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "b IS JSON SCALAR", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "(d, d) OVERLAPS (d, INTERVAL '1' DAY)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(1, 2) OVERLAPS (3, 4)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883: OVERLAPS takes dates and times."] }
+  # --- quantified comparisons and subqueries --------------------------------------------------------------------
+  - { sql: "a = ANY (arr)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a < ALL (SELECT 5)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a = SOME ('{1}')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b LIKE ANY (ARRAY['b%'])", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b ~ ALL (ARRAY['b'])", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b SIMILAR TO ANY (ARRAY['b'])", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "1 + ANY (arr)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809: the operator must return boolean."] }
+  - { sql: "(SELECT 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(SELECT arr)[1]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXISTS (SELECT 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "NOT EXISTS (SELECT 1 WHERE false)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ARRAY(SELECT 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "UNIQUE (SELECT 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: the UNIQUE predicate parses but is not implemented."] }
+  - { sql: "EXISTS 1", expect: invalid, engines: { postgresql: {} } }
+  # --- constructors, CASE ----------------------------------------------------------------------------------------
+  - { sql: "ARRAY[1, 2]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ARRAY[[1, 2], [3, 4]]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ARRAY[]::int[]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(ARRAY[1, 2])[1]", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ARRAY[1, 2][1]", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "'abc'[1]", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "lower(b)[1]", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ROW()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ROW(1, 'a')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(1, 2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "(1, 2) = (1, 2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CASE WHEN a > 0 THEN 'p' WHEN a < 0 THEN 'n' ELSE 'z' END", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CASE a WHEN 1 THEN 'one' END", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CASE ELSE 1 END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CASE WHEN true THEN 1", expect: invalid, engines: { postgresql: {} } }
+  # --- function calls --------------------------------------------------------------------------------------------
+  - { sql: "lower(b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "pg_catalog.lower(b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "left(b, 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "now()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "between(1)", expect: invalid, engines: { postgresql: {} }, notes: ["A col_name keyword is no function name."] }
+  - { sql: "int(5)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "nosuchfunction(1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "make_interval(days => 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "make_interval(days := 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "concat(VARIADIC ARRAY['a', 'b'])", expect: valid, engines: { postgresql: {} } }
+  - { sql: "count(*)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "count(DISTINCT a)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "count(ALL a)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "string_agg(b, ',' ORDER BY b DESC NULLS LAST)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "array_agg(a ORDER BY a USING >)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "percentile_cont(0.5) WITHIN GROUP (ORDER BY a)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "count(*) FILTER (WHERE a > 0)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "count(*) FILTER (a > 0)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "row_number() OVER ()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "sum(a) FILTER (WHERE c) OVER (PARTITION BY b ORDER BY a ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE TIES)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "sum(a) OVER (ORDER BY a GROUPS 1 PRECEDING)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "sum(a) OVER (ORDER BY a RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE NO OTHERS)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "sum(a) OVER w", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: no window w."] }
+  - { sql: "sum(a) OVER (ROWS UNBOUNDED)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "GROUPING(a)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42803: a is not grouped."] }
+  # --- functions with their own syntax ---------------------------------------------------------------------------
+  - { sql: "CURRENT_DATE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CURRENT_TIME(2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "LOCALTIMESTAMP(1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CURRENT_USER || SESSION_USER || CURRENT_ROLE || USER || CURRENT_CATALOG || CURRENT_SCHEMA", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CURRENT_DATE()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SYSTEM_USER", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "SYSTEM_USER", expect: semantic-error, engines: { postgresql: { until: "16" } }, notes: ["42703: a column name before 16."] }
+  - { sql: "COLLATION FOR (b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXTRACT(year FROM d)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXTRACT('epoch' FROM d)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXTRACT(nosuchunit FROM d)", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
+  - { sql: "EXTRACT(d)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SUBSTRING(b FROM 1 FOR 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SUBSTRING(b FOR 1 FROM 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SUBSTRING(b, 1, 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SUBSTRING(b SIMILAR 'b' ESCAPE '#')", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "SUBSTRING(b SIMILAR 'b' ESCAPE '#')", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "SUBSTRING()", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "OVERLAY(b PLACING 'x' FROM 1 FOR 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "POSITION('b' IN b || 'x')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "POSITION('b', b)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "TRIM(BOTH 'x' FROM b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "TRIM(LEADING FROM b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "TRIM(FROM b)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "TRIM(b, 'x')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "NORMALIZE(b, NFKC)", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "NORMALIZE(b)", expect: semantic-error, engines: { postgresql: { until: "13" } }, notes: ["42883: an ordinary function name before 13."] }
+  - { sql: "NULLIF(a, 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COALESCE(b, 'x', 'y') || GREATEST(1, 2) || LEAST(1, 2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "COALESCE()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "XMLELEMENT(NAME e, XMLATTRIBUTES(a AS n, b), 'content')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLFOREST(a, b AS bee)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLPARSE(DOCUMENT '<a/>' PRESERVE WHITESPACE)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLPI(NAME php, 'echo')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLROOT(x, VERSION '1.0', STANDALONE YES)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLROOT(x, VERSION NO VALUE, STANDALONE NO VALUE)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLCONCAT(x, x)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLEXISTS('//a' PASSING BY REF x)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLEXISTS('//a' PASSING BY VALUE x)", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "XMLEXISTS('//a' PASSING BY VALUE x)", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "XMLSERIALIZE(CONTENT x AS text)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "XMLSERIALIZE(DOCUMENT x AS text NO INDENT)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "XMLSERIALIZE(CONTENT x AS text INDENT)", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "XMLELEMENT(e)", expect: invalid, engines: { postgresql: {} } }
+  # --- SQL/JSON --------------------------------------------------------------------------------------------------
+  - { sql: "JSON_OBJECT('k' VALUE a, 'l' : b ABSENT ON NULL WITH UNIQUE KEYS RETURNING jsonb)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_OBJECT()", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_OBJECT('k' VALUE a)", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "JSON_OBJECT(KEY 'k' VALUE a)", expect: semantic-error, engines: { postgresql: { since: "16" } }, notes: ["42704: KEY 'k' is read as a typed literal."] }
+  - { sql: "JSON_ARRAY(a, b NULL ON NULL RETURNING json)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_ARRAY(SELECT 1)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_ARRAY(j::text FORMAT JSON)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_OBJECTAGG(b : a)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON_ARRAYAGG(a ORDER BY a ABSENT ON NULL) FILTER (WHERE c)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "JSON(b WITH UNIQUE KEYS)", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["22P02: b is not JSON text."] }
+  - { sql: "JSON('{}')", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "JSON_SCALAR(a)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "JSON_SERIALIZE(j::json RETURNING bytea)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "JSON_VALUE(j, '$.k' RETURNING int DEFAULT 0 ON EMPTY ERROR ON ERROR)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "JSON_VALUE(j, '$.k' RETURNING int)", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "JSON_QUERY(j, '$' WITH CONDITIONAL ARRAY WRAPPER EMPTY ARRAY ON EMPTY)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "JSON_QUERY(j, '$' WITHOUT WRAPPER KEEP QUOTES ON SCALAR STRING)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "JSON_QUERY(j, '$' WITH WRAPPER OMIT QUOTES)", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["42601: QUOTES with WRAPPER."] }
+  - { sql: "JSON_EXISTS(j, '$.k ? (@ > $x)' PASSING 0 AS x FALSE ON ERROR)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "MERGE_ACTION()", expect: semantic-error, engines: { postgresql: {} }, notes: ["17+: 42601 only in MERGE ... RETURNING; before 17 42883 no such function."] }

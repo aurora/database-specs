@@ -1,9 +1,9 @@
 /* PostgreSQL - SELECT (11 - 18): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET / FETCH,
    the query specification (DISTINCT ON, select list, INTO a new table, FROM with ONLY, joins, LATERAL, derived tables,
    functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
-   clauses. Expressions are loose: any run of tokens and bracketed groups that contains no clause keyword (the
-   expression grammar itself is not described). Not covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive
-   WITH, ROWS FROM (...), column definition lists of record-returning functions (AS x (a int)). Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+   clauses. Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills
+   with its query expression. Not covered: cursors (DECLARE / FETCH), SEARCH / CYCLE in recursive
+   WITH, ROWS FROM (...), column definition lists of record-returning functions (AS x (a int)). Built-ins: identifier, unreserved_identifier, integer, tokens. */
 
 statement ::= query_expression
 
@@ -15,7 +15,7 @@ query_body ::= query_primary ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' ) ( 'ALL' | 'D
 
 query_primary ::= query_specification | '(' query_expression ')' | 'TABLE' 'ONLY'? table_name '*'? | values_constructor
 
-values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
@@ -26,7 +26,7 @@ cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERI
 query_specification ::= 'SELECT' distinct_clause? select_list? into_clause? from_clause? where_clause? group_clause?
                         having_clause? window_clause?
 
-distinct_clause ::= 'ALL' | 'DISTINCT' ( 'ON' '(' tokens ')' )?
+distinct_clause ::= 'ALL' | 'DISTINCT' ( 'ON' '(' expr_list ')' )?
 
 /* * may stand anywhere in the list */
 select_list ::= select_item ( ',' select_item )*
@@ -61,7 +61,7 @@ table_alias ::= 'AS'? unreserved_identifier column_list?
 
 function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
 
-tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 
 table_name ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
 
@@ -83,7 +83,7 @@ group_item ::= expr | '(' ')' | ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' | 'GROUPING
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' window_specification ( ',' unreserved_identifier 'AS' window_specification )*
 
 order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
 
@@ -107,14 +107,10 @@ locking_clause ::= 'FOR' ( 'UPDATE' | 'NO' 'KEY' 'UPDATE' | 'SHARE' | 'KEY' 'SHA
                    ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )?
                  | 'FOR' 'READ' 'ONLY'
 
-/* loose expression: tokens and bracketed groups up to the next clause keyword; keyword sequences that occur inside
-   expressions (IS [NOT] DISTINCT FROM, WITHIN GROUP, ... WITH / WITHOUT TIME ZONE, IS JSON WITH UNIQUE KEYS) are
-   listed. The first token may also be a clause keyword that is not reserved */
-expr ::= ( identifier | expr_atom ) expr_atom*
+/* the hooks of query.expressions: a subquery is a full query expression */
+subquery ::= '(' query_expression ')'
 
-expr_atom ::= '(' tokens? ')' | '[' tokens? ']' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | 'WITHIN' 'GROUP' '(' tokens ')'
-            | ( 'WITH' | 'WITHOUT' ) 'TIME' 'ZONE' | ( 'WITH' | 'WITHOUT' ) 'UNIQUE' 'KEYS'?
-            | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
+query ::= query_expression
 
 clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
                  | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'AS' | 'ON' | 'USING' | 'JOIN'

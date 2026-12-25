@@ -8,6 +8,7 @@ notes:
   - "A WITH clause may hold data-modifying statements (WITH d AS (DELETE ... RETURNING *) SELECT ...): the class is the main statement's, which then writes although its rule says no."
 syntax_parts:
   - { id: fulltext.postgresql-tsquery, reason: "The input syntax of to_tsquery() and tsquery literals (inside an expression)." }
+  - { id: query.expressions, reason: "Value expressions: a part of statements (the grammars that use it), never a statement of its own." }
 not_statements:
   - { word: RETURN, reason: "RETURN belongs to the body of a SQL-standard function (BEGIN ATOMIC ... END)." }
 rules:

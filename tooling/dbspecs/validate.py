@@ -217,6 +217,16 @@ def validate(specs: Specs) -> list[str]:
                 errors.append(f"{rel}: {g['file']}: {exc}")
                 parse_ok = False
                 continue
+            for used in g.get("uses", []):
+                used_g = specs.docs["syntax"].get(used, {}).get("grammars", {}).get(eid)
+                if used_g and parse_version(used_g.get("since", "0")) > parse_version(g.get("since", "0")):
+                    errors.append(f"{rel}: {eid} grammar uses {used}, whose {eid} grammar starts later "
+                                  f"({used_g.get('since')} > {g.get('since', 'all versions')})")
+            for name in g.get("overrides", []):
+                if name not in grammar.order or name not in {r for u in g.get("uses", []) for r in
+                                                             (load_grammar(specs, u, eid).rules
+                                                              if eid in specs.docs["syntax"].get(u, {}).get("grammars", {}) else {})}:
+                    errors.append(f"{rel}: {eid} grammar overrides '{name}', which this grammar must define and a used grammar must have")
             if g["start"] not in grammar.rules:
                 errors.append(f"{rel}: {g['file']}: start rule '{g['start']}' not defined")
                 parse_ok = False
@@ -261,7 +271,13 @@ def validate(specs: Specs) -> list[str]:
                 check_engine("roadmap.yaml", eid)
             kind = kinds.get(item["kind"])
             if kind and item["id"] in specs.docs[kind]:
-                errors.append(f"roadmap.yaml: {item['id']} exists now - remove it from the roadmap")
+                # a syntax spec that exists for some engines stays planned for the engines the item names
+                have = set(specs.docs[kind][item["id"]].get("grammars", {})) if kind == "syntax" else None
+                if have is None or not item.get("engines"):
+                    errors.append(f"roadmap.yaml: {item['id']} exists now - remove it from the roadmap")
+                else:
+                    for eid in sorted(set(item["engines"]) & have):
+                        errors.append(f"roadmap.yaml: {item['id']} has a {eid} grammar now - remove {eid} from the item's engines")
 
     for doc_id, q in specs.docs["query"].items():
         for eid in q.get("not_applicable", {}):

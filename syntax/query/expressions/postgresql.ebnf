@@ -1,0 +1,295 @@
+/* PostgreSQL - value expressions (11 - 18): operators and their precedence, predicates (comparison, BETWEEN, IN, LIKE /
+   ILIKE / SIMILAR TO, IS tests), quantified comparisons (ANY / SOME / ALL), CASE, casts (CAST, ::, typed literals),
+   function calls with the aggregate and window clauses, the functions with their own syntax (EXTRACT, SUBSTRING, TRIM,
+   XML, SQL/JSON, ...), array and row constructors, subscripts and field selection, subqueries and parameters ($1).
+   Statement grammars use it through their entry's `uses`; `query` and `subquery` are hooks they replace with their
+   own query grammar (here: loose). Version annotations apply to the next item. Built-ins: identifier,
+   unreserved_identifier, label, string_literal, text_string, integer, number, tokens.
+
+   The parser resolves precedence the yacc way, which this grammar follows where it changes what is accepted:
+   comparison operators, BETWEEN / LIKE / ILIKE / SIMILAR and IS DISTINCT FROM do not chain (1 < 2 < 3, a LIKE b LIKE c:
+   42601), a prefix NOT or prefix operator may stand as any operand (1 = NOT true parses, then 42883) and a postfix
+   test may follow any operand (x IS NULL + 1 parses). Looser than the server: an IS test right after IS DISTINCT FROM x
+   (a IS DISTINCT FROM b IS NULL) and NOT as a BETWEEN lower bound are accepted; stricter: an IN test followed by an
+   arithmetic operator (a IN (1) + 1, a type error anyway) is not. */
+
+expr ::= or_expr
+
+or_expr ::= and_expr ( 'OR' and_expr )*
+
+and_expr ::= not_expr ( 'AND' not_expr )*
+
+not_expr ::= 'NOT' not_expr | distinct_expr
+
+/* IS [NOT] DISTINCT FROM does not chain (a IS DISTINCT FROM b IS DISTINCT FROM c is 42601) */
+distinct_expr ::= comparison ( 'IS' 'NOT'? 'DISTINCT' 'FROM' comparison )?
+
+/* < > = <= >= <> != do not chain (a < b = c is 42601); the right side may be a quantified array or subquery */
+comparison ::= pattern ( comparison_op ( pattern | quantified ) )?
+             | row_constructor 'OVERLAPS' row_constructor
+
+comparison_op ::= '<' | '>' | '=' | '<=' | '>=' | '<>' | '!='
+
+/* BETWEEN, LIKE, ILIKE and SIMILAR TO do not chain; IN may repeat (a IN (1) IN (true)) */
+pattern ::= other_expr in_test* pattern_test?
+
+in_test ::= 'NOT'? 'IN' ( subquery | '(' expr_list ')' )
+
+/* the lower bound of BETWEEN takes no AND, NOT, IN, LIKE or IS; LIKE / ILIKE take ANY / ALL, SIMILAR TO does not */
+pattern_test ::= 'NOT'? ( 'BETWEEN' ( 'SYMMETRIC' | 'ASYMMETRIC' )? b_expr 'AND' other_expr
+                        | ( 'LIKE' | 'ILIKE' ) ( other_expr ( 'ESCAPE' other_expr )? | quantified )
+                        | 'SIMILAR' 'TO' other_expr ( 'ESCAPE' other_expr )? )
+
+/* any other operator (||, ~, @>, ->>, &&, user-defined ones, OPERATOR(schema.op)), left-associative; postfix
+   operators (5 !) until 13 */
+other_expr ::= additive ( generic_op ( additive | quantified ) )* /* @until 14 */ generic_op?
+
+additive ::= multiplicative ( ( '+' | '-' ) ( multiplicative | quantified ) )*
+
+multiplicative ::= power ( ( '*' | '/' | '%' ) ( power | quantified ) )*
+
+power ::= at_expr ( '^' ( at_expr | quantified ) )*
+
+/* AT LOCAL (the session time zone) since 17 */
+at_expr ::= collate_expr ( 'AT' ( 'TIME' 'ZONE' collate_expr | /* @since 17 */ 'LOCAL' ) )*
+
+collate_expr ::= unary ( 'COLLATE' collation_name )*
+
+/* unary minus binds tighter than ^ (- 2 ^ 2 is 4) */
+unary ::= ( '+' | '-' ) unary | postfix_expr
+
+/* casts and the IS tests may follow any operand */
+postfix_expr ::= primary ( '::' type_name | is_test )*
+
+/* IS OF (type) until 13; IS [form] NORMALIZED since 13; IS JSON since 16 */
+is_test ::= 'ISNULL' | 'NOTNULL'
+          | 'IS' 'NOT'? ( 'NULL' | 'TRUE' | 'FALSE' | 'UNKNOWN' | 'DOCUMENT'
+                        | /* @since 13 */ ( unicode_normal_form? 'NORMALIZED' )
+                        | /* @since 16 */ ( 'JSON' ( 'VALUE' | 'ARRAY' | 'OBJECT' | 'SCALAR' )? json_unique? )
+                        | /* @until 14 */ ( 'OF' '(' type_name ( ',' type_name )* ')' ) )
+
+unicode_normal_form ::= 'NFC' | 'NFD' | 'NFKC' | 'NFKD'
+
+/* the operand of ANY / SOME / ALL is an array or a subquery */
+quantified ::= ( 'ANY' | 'SOME' | 'ALL' ) ( subquery | '(' expr ')' )
+
+/* a restricted expression (BETWEEN lower bound, POSITION): operators and comparisons, no AND / OR / NOT / IN / LIKE */
+b_expr ::= other_expr ( comparison_op other_expr )?
+
+/* --- operators ----------------------------------------------------------------------------------------------- */
+
+/* an operator is a run of operator characters; the lexer reads the common ones as one token */
+generic_op ::= op_char+ - ( '+' | '-' | '*' | '/' | '%' | '^' | '<' | '>' | '=' | '<=' | '>=' | '<>' | '!=' )
+             | 'OPERATOR' '(' ( unreserved_identifier '.' )* op_char+ ')'
+
+op_char ::= '~' | '!' | '@' | '#' | '%' | '^' | '&' | '|' | '?' | '+' | '-' | '*' | '/' | '<' | '>' | '='
+          | '->' | '->>' | '#>' | '#>>' | '@>' | '<@' | '?|' | '?&' | '||' | '~*' | '!~' | '!~*' | '&&' | '<->'
+          | '<=' | '>=' | '<>' | '!=' | '<<' | '>>' | '@@'
+
+/* --- operands ------------------------------------------------------------------------------------------------ */
+
+/* NOT and the prefix operators reach as far right as their precedence allows (1 + NOT a = b is 1 + NOT (a = b));
+   prefix operators other than + / - (!! 5, |/ 25, @ x) */
+primary ::= column_ref | constant | parameter | '(' expr ')' indirection* | subquery indirection* | case_expr
+          | func_expr | 'EXISTS' subquery | 'ARRAY' ( subquery | array_constructor ) | row_constructor
+          | 'GROUPING' '(' expr_list ')' | 'DEFAULT' | 'UNIQUE' /* @since 15 */ ( 'NULLS' 'NOT'? 'DISTINCT' )? subquery
+          | 'NOT' not_expr | generic_op other_expr
+
+/* name, table.name, schema.table.name, record.*, array[1], array[1:2]; four or more names are 42601 'improper
+   qualified name' */
+column_ref ::= unreserved_identifier indirection*
+
+/* after a dot any word is a name (t.select) */
+indirection ::= '.' ( label | '*' ) | '[' ( expr | expr? ':' expr? ) ']'
+
+/* $1: outside a prepared statement 42P02 */
+parameter ::= '$' integer indirection*
+
+/* typed literals: type 'string' (date '2020-01-01', int4 '5', pg_catalog.int4 '5', numeric(5,2) '1.2',
+   INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...') */
+constant ::= number | string_literal | 'TRUE' | 'FALSE' | 'NULL'
+           | func_name ( '(' func_args ')' )? text_string
+           | const_type text_string
+           | 'INTERVAL' ( text_string interval_qualifier? | '(' integer ')' text_string )
+
+/* ARRAY[1, 2], ARRAY[[1, 2], [3, 4]], ARRAY[]; no subscript right after it (42601) */
+array_constructor ::= '[' ( expr_list | array_constructor ( ',' array_constructor )* )? ']'
+
+/* ROW(...) with any number of fields, (a, b) with two or more */
+row_constructor ::= 'ROW' '(' expr_list? ')' | '(' expr_list ',' expr ')'
+
+case_expr ::= 'CASE' expr? ( 'WHEN' expr 'THEN' expr )+ ( 'ELSE' expr )? 'END'
+
+expr_list ::= expr ( ',' expr )*
+
+/* hooks for the statement grammar that uses this one (overrides): a query and a parenthesized query */
+subquery ::= '(' query ')'
+
+query ::= ( 'SELECT' | 'VALUES' | 'WITH' | 'TABLE' ) tokens? | '(' tokens ')' tokens?
+
+/* --- function calls ------------------------------------------------------------------------------------------ */
+
+/* aggregates: DISTINCT / ALL, ORDER BY inside, WITHIN GROUP, FILTER; window functions: OVER */
+func_expr ::= func_name '(' ( '*' | func_args )? ')' within_group? filter_clause? over_clause?
+            | special_function
+            | /* @since 16 */ ( json_aggregate filter_clause? over_clause? )
+
+func_args ::= ( 'ALL' | 'DISTINCT' )? func_arg ( ',' func_arg )* ( ',' 'VARIADIC' func_arg )? sort_clause?
+            | 'VARIADIC' func_arg sort_clause?
+
+/* named arguments: name => value (name := value is the older spelling) */
+func_arg ::= ( type_func_word ( '=>' | ':=' ) )? expr
+
+/* a function name: no reserved word and no column-name keyword (between(1), int(5): 42601) unless qualified; the
+   type / function keywords (left, right, similar, ...) are fine */
+func_name ::= type_func_word | unreserved_identifier ( '.' label )+
+
+type_func_word ::= unreserved_identifier - col_name_keyword
+                 | 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA' | 'FREEZE'
+                 | 'FULL' | 'ILIKE' | 'INNER' | 'IS' | 'ISNULL' | 'JOIN' | 'LEFT' | 'LIKE' | 'NATURAL' | 'NOTNULL'
+                 | 'OUTER' | 'OVERLAPS' | 'RIGHT' | 'SIMILAR' | 'TABLESAMPLE' | 'VERBOSE'
+
+/* keywords that are names of columns but not of functions or types (pg_get_keywords catcode C) */
+col_name_keyword ::= 'BETWEEN' | 'BIGINT' | 'BIT' | 'BOOLEAN' | 'CHAR' | 'CHARACTER' | 'COALESCE' | 'DEC' | 'DECIMAL'
+                   | 'EXISTS' | 'EXTRACT' | 'FLOAT' | 'GREATEST' | 'GROUPING' | 'INOUT' | 'INT' | 'INTEGER'
+                   | 'INTERVAL' | 'LEAST' | 'NATIONAL' | 'NCHAR' | 'NONE' | 'NULLIF' | 'NUMERIC' | 'OUT' | 'OVERLAY'
+                   | 'POSITION' | 'PRECISION' | 'REAL' | 'ROW' | 'SETOF' | 'SMALLINT' | 'SUBSTRING' | 'TIME'
+                   | 'TIMESTAMP' | 'TREAT' | 'TRIM' | 'VALUES' | 'VARCHAR' | 'XMLATTRIBUTES' | 'XMLCONCAT'
+                   | 'XMLELEMENT' | 'XMLEXISTS' | 'XMLFOREST' | 'XMLNAMESPACES' | 'XMLPARSE' | 'XMLPI' | 'XMLROOT'
+                   | 'XMLSERIALIZE' | 'XMLTABLE' | /* @since 13 */ 'NORMALIZE'
+                   | /* @since 16 */ ( 'JSON_ARRAY' | 'JSON_ARRAYAGG' | 'JSON_OBJECT' | 'JSON_OBJECTAGG' )
+                   | /* @since 17 */ ( 'JSON' | 'JSON_EXISTS' | 'JSON_QUERY' | 'JSON_SCALAR' | 'JSON_SERIALIZE'
+                                     | 'JSON_TABLE' | 'JSON_VALUE' | 'MERGE_ACTION' )
+
+sort_clause ::= 'ORDER' 'BY' sort_item ( ',' sort_item )*
+
+sort_item ::= expr ( 'ASC' | 'DESC' | 'USING' ( op_char+ | 'OPERATOR' '(' ( unreserved_identifier '.' )* op_char+ ')' ) )?
+              ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
+
+within_group ::= 'WITHIN' 'GROUP' '(' sort_clause ')'
+
+filter_clause ::= 'FILTER' '(' 'WHERE' expr ')'
+
+over_clause ::= 'OVER' ( unreserved_identifier | window_specification )
+
+/* an existing window, PARTITION BY, ORDER BY and a frame (GROUPS and EXCLUDE since 11) */
+window_specification ::= '(' unreserved_identifier? ( 'PARTITION' 'BY' expr_list )? sort_clause? frame_clause? ')'
+
+frame_clause ::= ( 'RANGE' | 'ROWS' | 'GROUPS' ) ( frame_bound | 'BETWEEN' frame_bound 'AND' frame_bound )
+                 ( 'EXCLUDE' ( 'CURRENT' 'ROW' | 'GROUP' | 'TIES' | 'NO' 'OTHERS' ) )?
+
+frame_bound ::= 'UNBOUNDED' ( 'PRECEDING' | 'FOLLOWING' ) | 'CURRENT' 'ROW' | expr ( 'PRECEDING' | 'FOLLOWING' )
+
+/* --- functions with their own syntax ------------------------------------------------------------------------- */
+
+/* SYSTEM_USER since 16, NORMALIZE since 13, OVERLAY / SUBSTRING with a plain argument list since 14 (before:
+   SUBSTRING only), SUBSTRING ... SIMILAR ... ESCAPE since 14, MERGE_ACTION() since 17 (only in MERGE ... RETURNING:
+   42601 elsewhere) */
+special_function ::= 'CURRENT_DATE' | 'CURRENT_ROLE' | 'CURRENT_USER' | 'SESSION_USER' | 'USER' | 'CURRENT_CATALOG'
+                   | 'CURRENT_SCHEMA' | /* @since 16 */ 'SYSTEM_USER'
+                   | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer ')' )?
+                   | ( 'CAST' | 'TREAT' ) '(' expr 'AS' type_name ')'
+                   | 'COLLATION' 'FOR' '(' expr ')'
+                   | 'EXTRACT' '(' ( unreserved_identifier | text_string ) 'FROM' expr ')'
+                   | /* @since 13 */ ( 'NORMALIZE' '(' expr ( ',' unicode_normal_form )? ')' )
+                   | 'OVERLAY' '(' expr 'PLACING' expr 'FROM' expr ( 'FOR' expr )? ')'
+                   | /* @since 14 */ ( 'OVERLAY' '(' ( func_arg ( ',' func_arg )* )? ')' )
+                   | 'POSITION' '(' b_expr 'IN' b_expr ')'
+                   | 'SUBSTRING' '(' substring_args? ')'
+                   | 'TRIM' '(' ( 'BOTH' | 'LEADING' | 'TRAILING' )? ( expr? 'FROM' expr_list | expr_list ) ')'
+                   | 'NULLIF' '(' expr ',' expr ')'
+                   | ( 'COALESCE' | 'GREATEST' | 'LEAST' | 'XMLCONCAT' ) '(' expr_list ')'
+                   | xml_function
+                   | /* @since 16 */ json_constructor
+                   | /* @since 17 */ json_query_function
+                   | /* @since 17 */ ( 'MERGE_ACTION' '(' ')' )
+
+substring_args ::= expr ( 'FROM' expr ( 'FOR' expr )? | 'FOR' expr ( 'FROM' expr )? )
+                 | /* @since 14 */ ( expr 'SIMILAR' expr 'ESCAPE' expr )
+                 | func_arg ( ',' func_arg )*
+
+/* PASSING BY VALUE since 12 (BY REF only before) */
+xml_function ::= 'XMLELEMENT' '(' 'NAME' label ( ',' ( xml_attributes ( ',' expr_list )? | expr_list ) )? ')'
+               | 'XMLFOREST' '(' xml_attribute ( ',' xml_attribute )* ')'
+               | 'XMLEXISTS' '(' primary 'PASSING' xml_by? primary xml_by? ')'
+               | 'XMLPARSE' '(' ( 'DOCUMENT' | 'CONTENT' ) expr ( ( 'PRESERVE' | 'STRIP' ) 'WHITESPACE' )? ')'
+               | 'XMLPI' '(' 'NAME' label ( ',' expr )? ')'
+               | 'XMLROOT' '(' expr ',' 'VERSION' ( expr | 'NO' 'VALUE' ) ( ',' 'STANDALONE' ( 'YES' | 'NO' 'VALUE'? ) )? ')'
+               | 'XMLSERIALIZE' '(' ( 'DOCUMENT' | 'CONTENT' ) expr 'AS' simple_type /* @since 16 */ ( 'NO'? 'INDENT' )? ')'
+
+xml_attributes ::= 'XMLATTRIBUTES' '(' xml_attribute ( ',' xml_attribute )* ')'
+
+xml_attribute ::= expr ( 'AS' label )?
+
+xml_by ::= 'BY' ( 'REF' | /* @since 12 */ 'VALUE' )
+
+/* SQL/JSON constructors (16+): JSON_OBJECT, JSON_ARRAY and the aggregates JSON_OBJECTAGG / JSON_ARRAYAGG; since 17
+   also JSON(), JSON_SCALAR and JSON_SERIALIZE. A key is any expression: KEY 'a' VALUE 1 reads KEY 'a' as a typed
+   literal (42704 type "key" does not exist) */
+json_constructor ::= 'JSON_OBJECT' '(' ( json_pair ( ',' json_pair )* json_null? json_unique? json_returning?
+                                       | json_returning? | func_arg ( ',' func_arg )* ) ')'
+                   | 'JSON_ARRAY' '(' ( json_value ( ',' json_value )* json_null? json_returning?
+                                      | query json_format? json_returning? | json_returning? ) ')'
+                   | /* @since 17 */ ( 'JSON' '(' json_value json_unique? ')' )
+                   | /* @since 17 */ ( 'JSON_SCALAR' '(' expr ')' )
+                   | /* @since 17 */ ( 'JSON_SERIALIZE' '(' json_value json_returning? ')' )
+
+json_aggregate ::= 'JSON_OBJECTAGG' '(' json_pair json_null? json_unique? json_returning? ')'
+                 | 'JSON_ARRAYAGG' '(' json_value sort_clause? json_null? json_returning? ')'
+
+json_pair ::= expr ( ':' | 'VALUE' ) json_value
+
+json_value ::= expr json_format?
+
+json_format ::= 'FORMAT' 'JSON' ( 'ENCODING' label )?
+
+json_null ::= ( 'NULL' | 'ABSENT' ) 'ON' 'NULL'
+
+json_unique ::= ( 'WITH' | 'WITHOUT' ) 'UNIQUE' 'KEYS'?
+
+json_returning ::= 'RETURNING' type_name json_format?
+
+/* SQL/JSON query functions (17+); some combinations are refused after parsing (WITH WRAPPER and OMIT QUOTES: 42601) */
+json_query_function ::= 'JSON_EXISTS' '(' json_value ',' expr json_passing? ( json_behavior 'ON' 'ERROR' )? ')'
+                      | 'JSON_VALUE' '(' json_value ',' expr json_passing? json_returning? json_on_empty_error? ')'
+                      | 'JSON_QUERY' '(' json_value ',' expr json_passing? json_returning? json_wrapper? json_quotes?
+                                     json_on_empty_error? ')'
+
+json_passing ::= 'PASSING' json_value 'AS' label ( ',' json_value 'AS' label )*
+
+json_wrapper ::= 'WITHOUT' 'ARRAY'? 'WRAPPER' | 'WITH' ( 'CONDITIONAL' | 'UNCONDITIONAL' )? 'ARRAY'? 'WRAPPER'
+
+json_quotes ::= ( 'KEEP' | 'OMIT' ) 'QUOTES' ( 'ON' 'SCALAR' 'STRING' )?
+
+json_on_empty_error ::= json_behavior 'ON' ( 'EMPTY' ( json_behavior 'ON' 'ERROR' )? | 'ERROR' )
+
+json_behavior ::= 'DEFAULT' expr | 'ERROR' | 'NULL' | 'TRUE' | 'FALSE' | 'UNKNOWN' | 'EMPTY' ( 'ARRAY' | 'OBJECT' )?
+
+/* --- type names ---------------------------------------------------------------------------------------------- */
+
+/* SETOF parses in a cast and is ignored there */
+type_name ::= 'SETOF'? simple_type ( ( '[' integer? ']' )+ | 'ARRAY' ( '[' integer ']' )? )?
+
+simple_type ::= const_type | 'INTERVAL' ( interval_qualifier | '(' integer ')' )? | generic_type
+
+/* the SQL-standard types with their own syntax; also usable in typed literals */
+const_type ::= 'INT' | 'INTEGER' | 'SMALLINT' | 'BIGINT' | 'REAL' | 'BOOLEAN' | 'FLOAT' ( '(' integer ')' )?
+             | 'DOUBLE' 'PRECISION' | ( 'DECIMAL' | 'DEC' | 'NUMERIC' ) type_modifiers?
+             | 'BIT' 'VARYING'? ( '(' expr_list ')' )?
+             | ( 'CHARACTER' | 'CHAR' | 'NCHAR' | 'NATIONAL' ( 'CHARACTER' | 'CHAR' ) ) 'VARYING'? ( '(' integer ')' )?
+             | 'VARCHAR' ( '(' integer ')' )?
+             | ( 'TIMESTAMP' | 'TIME' ) ( '(' integer ')' )? ( ( 'WITH' | 'WITHOUT' ) 'TIME' 'ZONE' )?
+             | 'JSON'
+
+/* other types are names, optionally qualified, with modifiers (varchar2(10) of an extension, pg_catalog.int4) */
+generic_type ::= type_func_word ( '.' label )* type_modifiers?
+
+type_modifiers ::= '(' expr_list ')'
+
+interval_qualifier ::= 'YEAR' ( 'TO' 'MONTH' )? | 'MONTH' | 'DAY' ( 'TO' ( 'HOUR' | 'MINUTE' | interval_second ) )?
+                     | 'HOUR' ( 'TO' ( 'MINUTE' | interval_second ) )? | 'MINUTE' ( 'TO' interval_second )?
+                     | interval_second
+
+interval_second ::= 'SECOND' ( '(' integer ')' )?
+
+collation_name ::= unreserved_identifier ( '.' label )?

@@ -24,6 +24,8 @@ Built-in terminals (not defined in grammar files):
                     names in slots where a grammar keyword means something else)
                     "keyword of this grammar" counts the keywords of every version, also those whose
                     annotation excludes them for the version checked
+    label           any unquoted word, keywords and reserved words included, or a quoted identifier (slots where
+                    the server takes every word as a name: an alias after AS, a field after '.')
     string_literal  quoted string as defined by the engine's lexical spec, including prefixed
                     forms (N'x', X'00', b'1', E'x', _utf8mb4'x')
     text_string     character string without a national / hex / bit / charset prefix: plain
@@ -48,12 +50,12 @@ AST nodes are tuples:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .specs import in_range
 
-BUILTINS = ("identifier", "unreserved_identifier", "word", "string_literal", "text_string", "integer", "number",
-            "expression", "tokens", "token")
+BUILTINS = ("identifier", "unreserved_identifier", "word", "label", "string_literal", "text_string", "integer",
+            "number", "expression", "tokens", "token")
 
 # lexical string kinds that text_string accepts
 TEXT_STRING_KINDS = frozenset({"string", "escape-string", "unicode", "dollar-quoted"})
@@ -108,6 +110,9 @@ class Grammar:
     all_versions_keywords: frozenset[str] | None = None
     # keywords match exactly (as written) instead of ignoring case
     case_sensitive: bool = False
+    # rules taken from grammars this one uses (syntax entry `uses`): rule -> anchor prefix "<syntax id>-<engine>" of
+    # the grammar that defines it; `order` lists the grammar's own rules only
+    imported: dict[str, str] = field(default_factory=dict)
 
     def keywords(self) -> set[str]:
         if self.all_versions_keywords is not None:
@@ -157,7 +162,7 @@ class Grammar:
 
     def for_version(self, version: str) -> "Grammar":
         return Grammar({k: normalize(filter_version(v, version) or ("seq", [])) for k, v in self.rules.items()},
-                       self.order, frozenset(self.keywords()), self.case_sensitive)
+                       self.order, frozenset(self.keywords()), self.case_sensitive, self.imported)
 
 
 def parse_grammar(text: str, case_sensitive: bool = False) -> Grammar:
@@ -391,6 +396,8 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         if name == "word":
             ok = t.kind == "word" and fold(t.text) not in all_keywords
             return frozenset({pos + 1}) if ok else frozenset()
+        if name == "label":
+            return frozenset({pos + 1}) if t.kind in ("word", "qident") else frozenset()
         if name == "string_literal":
             return frozenset({pos + 1}) if t.kind == "string" else frozenset()
         if name == "text_string":

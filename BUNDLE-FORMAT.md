@@ -25,6 +25,23 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-24 - format_version 8 (breaking): grammars that use other grammars, built-in `label`
+
+- Syntax grammar entries (`schemas/syntax.schema.json`, `grammars.<engine>.uses`, array of syntax ids): the rules of
+  those specs' grammars for the same engine (recursively) are part of this grammar, as if written in its `ebnf`.
+  `grammars.<engine>.overrides` (array of rule names): rules this grammar defines although a used grammar has them;
+  its definition replaces the used one everywhere, also where the used grammar's own rules refer to it. Any other rule
+  defined in both is identical. First used by `dml.select` (PostgreSQL), which uses `query.expressions` and overrides
+  its hooks `query` and `subquery`.
+- New built-in terminal `label`: one word token, keywords and reserved words included, or one quoted identifier.
+- `grammars.<engine>.wrap` may contain `{{sql}}` (the example text as it is) besides `{{literal}}` (the example as a
+  string literal). Only the test runner uses `wrap`.
+- New fragment spec `query.expressions` (start rule `expr`, not a statement): `statements.<engine>.syntax_parts`
+  names it.
+- Consumer: before matching, merge the rules of every grammar in `uses` (same engine) into the grammar, keeping its
+  own definition for the names in `overrides`; implement `label`. A consumer that ignores `uses` finds undefined
+  rules (`expr`) in `dml.select` and cannot match it, hence the bump.
+
 ### 2026-12-23 - format_version 7 (breaking): case-sensitive grammar keywords
 
 - Syntax grammar entries (`schemas/syntax.schema.json`, `grammars.<engine>.case_sensitive_keywords`, boolean, default

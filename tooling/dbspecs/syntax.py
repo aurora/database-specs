@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from .ebnf import Grammar, matches, parse_grammar, tokenize
+from .ebnf import Grammar, GrammarError, matches, parse_grammar, tokenize
 from .specs import Specs, in_range, parse_version, quote_literal, render
 
 
@@ -16,13 +16,55 @@ def grammar_path(specs: Specs, syn_id: str, engine: str):
 _cache: dict = {}
 
 
-def load_grammar(specs: Specs, syn_id: str, engine: str) -> Grammar:
-    path = grammar_path(specs, syn_id, engine)
-    case_sensitive = bool(specs.get("syntax", syn_id)["grammars"][engine].get("case_sensitive_keywords"))
+def _parsed(path, case_sensitive: bool) -> Grammar:
     key = (str(path), path.stat().st_mtime, case_sensitive)
     if key not in _cache:
         _cache[key] = parse_grammar(path.read_text(encoding="utf-8"), case_sensitive)
     return _cache[key]
+
+
+def own_grammar(specs: Specs, syn_id: str, engine: str) -> Grammar:
+    """The rules of the grammar file alone, without the grammars it uses."""
+    case_sensitive = bool(specs.get("syntax", syn_id)["grammars"][engine].get("case_sensitive_keywords"))
+    return _parsed(grammar_path(specs, syn_id, engine), case_sensitive)
+
+
+def load_grammar(specs: Specs, syn_id: str, engine: str, _seen: tuple = ()) -> Grammar:
+    """The grammar with the rules of the grammars it uses (entry `uses`, same engine, recursively). A rule defined in
+    both must be identical, unless the entry lists it in `overrides` (this grammar's definition replaces the used
+    one, also where the used grammar refers to it); `imported` names where every taken rule comes from."""
+    if syn_id in _seen:
+        raise GrammarError(f"grammar uses itself: {' -> '.join(_seen + (syn_id,))}")
+    own = own_grammar(specs, syn_id, engine)
+    uses = specs.get("syntax", syn_id)["grammars"][engine].get("uses", [])
+    if not uses:
+        return own
+    parts = (id(own),) + tuple(id(load_grammar(specs, u, engine, _seen + (syn_id,)))
+                               for u in uses if engine in specs.docs["syntax"].get(u, {}).get("grammars", {}))
+    hit = _merged.get((syn_id, engine))
+    if hit and hit[0] == parts:
+        return hit[1]
+    rules, imported = dict(own.rules), {}
+    overrides = set(specs.get("syntax", syn_id)["grammars"][engine].get("overrides", []))
+    for used in uses:
+        syn = specs.docs["syntax"].get(used)
+        if syn is None or engine not in syn["grammars"]:
+            raise GrammarError(f"uses '{used}', which has no {engine} grammar")
+        sub = load_grammar(specs, used, engine, _seen + (syn_id,))
+        for name, node in sub.rules.items():
+            if name in rules:
+                if rules[name] != node and name not in overrides:
+                    raise GrammarError(f"rule '{name}' is defined differently here and in {used} "
+                                       f"(list it in the entry's overrides if this grammar replaces it)")
+                continue
+            rules[name] = node
+            imported[name] = sub.imported.get(name, f"{used}-{engine}")
+    merged = Grammar(rules, own.order, None, own.case_sensitive, imported)
+    _merged[(syn_id, engine)] = (parts, merged)
+    return merged
+
+
+_merged: dict = {}
 
 
 def versioned_grammar(specs: Specs, syn_id: str, engine: str, version: str) -> Grammar:
@@ -69,7 +111,7 @@ def server_sql(specs: Specs, syn_id: str, engine: str, sql: str, version: str = 
     wrap = specs.get("syntax", syn_id)["grammars"][engine].get("wrap")
     if not wrap:
         return sql
-    return render(wrap, {"literal": quote_literal(lexical_for(specs, engine), sql, version)})
+    return render(wrap, {"literal": quote_literal(lexical_for(specs, engine), sql, version), "sql": sql})
 
 
 def grammar_should_accept(expect: str) -> bool:

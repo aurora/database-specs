@@ -95,7 +95,8 @@ independent completeness review). See the [tutorial](docs/skills.md).
   engine's lexical spec ("Queries and templates").
 - **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui). Version
   annotations in comments apply to the next item: `/* @since 8.0.13 */ ( '(' expression ')' )`.
-  Built-ins: `identifier`, `unreserved_identifier`, `word`, `string_literal`, `text_string` (no
+  Built-ins: `identifier`, `unreserved_identifier`, `word`, `label` (any word, keywords included, or a quoted
+  identifier: an alias after AS, a field after a dot), `string_literal`, `text_string` (no
   N'' / X'' / charset prefix), `integer`, `number`, `expression` and `tokens` (loose: any balanced token
   run), and `token` (any single token except brackets, commas and semicolons). `A - B` (W3C exception) matches what A matches except what B matches, e.g.
   `unreserved_identifier - 'SAVEPOINT'` for a slot where the server does not take that word as a name.
@@ -106,6 +107,12 @@ independent completeness review). See the [tutorial](docs/skills.md).
   grammar's keywords in any case. A grammar entry with `case_sensitive_keywords: true` (embedded languages whose
   operator words count only in one spelling: FTS5 `AND`, Manticore `MAYBE`, `@@relaxed`) compares both exactly, so
   `and` there is an ordinary word.
+  A grammar may use other grammars of the same engine (entry `uses: [query.expressions]`): their rules count as
+  if defined in its file. A rule defined in both must be identical, unless the entry lists it in `overrides`; then
+  its own definition replaces the used one everywhere, also inside the used grammar (the expression grammar's hooks
+  `query` / `subquery`, which a statement grammar fills with its query expression). Fragment specs such as
+  `query.expressions` start at a non-statement rule; their examples run through `wrap` (`{{sql}}`: the example as
+  it is, `{{literal}}`: quoted as a string literal).
   This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers

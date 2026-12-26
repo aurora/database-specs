@@ -1,6 +1,6 @@
 /* SQLite - ALTER TABLE (3.27 - 3.53), after src/parse.y: RENAME TO, RENAME COLUMN, ADD COLUMN,
    DROP COLUMN (3.35), and since 3.53 SET / DROP NOT NULL and CHECK constraints. Column definitions
-   are the rules of syntax ddl.create-table. Built-ins: identifier, string_literal, integer, number,
+   are the rules of syntax ddl.create-table. Built-ins: identifier, string_literal, text_string, integer, number,
    expression. Version annotations apply to the item that follows them. */
 
 alter_table ::= 'ALTER' 'TABLE' table_name
@@ -13,12 +13,14 @@ alter_table ::= 'ALTER' 'TABLE' table_name
                 | /* @since 3.53 */ ( 'DROP' 'CONSTRAINT' identifier ) )
 
 /* the schema goes on the table name (main.t, temp.t, an attached database) */
-table_name ::= identifier ( '.' identifier )?
+table_name ::= name ( '.' name )?
 
-/* names may also be string literals (legacy: CREATE TABLE 't' ('a' INT)) - not described here.
-   the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
+/* a name; a string literal works as one too (legacy: CREATE TABLE 't' ('a' INT)) */
+name ::= identifier | text_string
+
+/* the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
    rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
-column_definition ::= identifier type_name? column_constraint*
+column_definition ::= name type_name? column_constraint*
 
 type_name ::= identifier+ ( '(' signed_number ( ',' signed_number )? ')' )?
 

@@ -1011,8 +1011,21 @@ examples:
   - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x)) ORDER BY 1", expect: valid, engines: { mysql: { until: "8.0" } } }
   - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x)) ORDER BY 1", expect: invalid, engines: { mysql: { since: "8.0" } } }
   # Known grammar gaps (README, Known grammar gaps)
-  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: valid, gap: strict, engines: { mysql: { since: "8.0" } }, notes: ["JSON_TABLE is not described."] }
-  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: valid, gap: strict, engines: { mysql: { until: "8.0" } }, notes: ["PROCEDURE ANALYSE (removed in 8.0) is not described."] }
-  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: valid, gap: strict, engines: { mariadb: { since: "10.6" } }, notes: ["JSON_TABLE is not described."] }
-  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: valid, gap: strict, engines: { mariadb: {} }, notes: ["PROCEDURE ANALYSE is not described."] }
-  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME ALL", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["FOR SYSTEM_TIME (temporal tables) is not described; 13544 on a table without system versioning."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME ALL", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13544: the table is not system-versioned."] }
+  # MySQL / MariaDB: JSON_TABLE and PROCEDURE ANALYSE
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "10.6" } } }
+  - { sql: "SELECT j.* FROM t1, JSON_TABLE('[{\"a\": [1, 2]}]', '$[*]' COLUMNS (n FOR ORDINALITY, s VARCHAR(10) CHARSET utf8mb4 PATH '$.a[0]' DEFAULT '0' ON EMPTY NULL ON ERROR, e INT EXISTS PATH '$.b', NESTED PATH '$.a[*]' COLUMNS (v INT PATH '$'))) j", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM t1 AS t, JSON_TABLE(CONCAT('[', t.a, ']'), '$[*]' COLUMNS (x DECIMAL(5, 2) UNSIGNED PATH '$')) AS j", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS ()) AS j", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT)) AS j", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE(10, 2000)", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  # SQL Server: FOR SYSTEM_TIME
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME AS OF '2024-01-01' AS x", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13544: the table is not system-versioned."] }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME BETWEEN '2024-01-01' AND SYSDATETIME()", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME CONTAINED IN ('2024-01-01', '2025-01-01')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME", expect: invalid, engines: { sqlserver: {} } }

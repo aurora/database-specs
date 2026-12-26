@@ -1,9 +1,9 @@
 /* MySQL - SELECT (5.6 - 9.x): query expressions with WITH, set operations, ORDER BY / LIMIT, the query
    specification (select options, select list, INTO variables, FROM with joins, derived tables, LATERAL, index hints,
    WHERE, GROUP BY, HAVING, WINDOW, QUALIFY), TABLE / VALUES statements and locking clauses.
+   Also JSON_TABLE (8.0), PROCEDURE ANALYSE (5.6 / 5.7) and INTO OUTFILE / DUMPFILE (the export of dml.load-data).
    Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills with its
-   query expression. Not covered: INTO OUTFILE / DUMPFILE (dml.load-data), JSON_TABLE, optimizer hints in comments
-   (query.optimizer-hints), PROCEDURE ANALYSE (5.6 / 5.7).
+   query expression. Not covered: optimizer hints in comments (query.optimizer-hints).
    Built-ins: identifier, unreserved_identifier, text_string, integer, tokens. */
 
 /* one locking clause until 5.7, several since 8.0; INTO before a locking clause until 5.7 and since 8.0.19, after it
@@ -47,7 +47,10 @@ into_target ::= /* @until 8.0 */ spec_last_query
 spec_last_query ::= ( first_primary ( set_operator query_primary )* set_operator )? query_specification order_clause?
                     limit_clause?
 
-query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause?
+query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause? /* @until 8.0 */ procedure_analyse?
+
+/* removed in 8.0; optional field / memory limits */
+procedure_analyse ::= 'PROCEDURE' 'ANALYSE' '(' ( integer ( ',' integer )? )? ')'
 
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default. Until 5.7 a parenthesized first member
    requires all members to be parenthesized */
@@ -101,10 +104,43 @@ qualified_wild ::= unreserved_identifier ( '.' identifier )? '.' '*'
 /* a quoted string works as an alias too */
 alias ::= unreserved_identifier | text_string
 
-/* user variables only (local variables exist only in stored programs) */
-into_clause ::= 'INTO' '@' variable_name ( ',' '@' variable_name )*
+/* user variables (local variables exist only in stored programs), or a file (SELECT ... INTO OUTFILE / DUMPFILE: the
+   export of syntax dml.load-data) */
+into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
 
 variable_name ::= identifier | text_string
+
+/* the file must not exist (1086) */
+into_file ::= ( 'DUMPFILE' text_string
+               | 'OUTFILE' ( /* @since 9.2 */ ( 'WITH' 'PARAMETERS' string_literal )
+                           | outfile_target ( /* @until 9.2 */ file_charset? | /* @since 9.2 */ outfile_option* ) fields? lines? ) )
+
+outfile_target ::= text_string | /* @since 9.2 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
+
+/* FORMAT / HEADER / COMPRESSION only for exports to object storage (a server error for a file on disk) */
+outfile_option ::= file_charset
+                 | /* @since 9.2 */ ( 'FORMAT' ( identifier | /* @since 9.5 */ string_literal ) )
+                 | /* @since 9.2 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
+                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 */ identifier | string_literal ) )
+
+/* the character set of a file */
+file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( ( identifier - 'DEFAULT' ) | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
+
+/* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
+separator ::= string_literal | ( number - integer )
+
+fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
+
+field_option ::= 'TERMINATED' 'BY' separator
+               | 'OPTIONALLY'? 'ENCLOSED' 'BY' separator
+               | 'ESCAPED' 'BY' separator
+               | /* @since 9.2 */ ( 'NOT' 'ENCLOSED' )
+               | /* @since 9.2 */ ( 'NULL' 'AS' string_literal )
+               | /* @since 9.2 */ ( 'EMPTY' 'VALUE' string_literal )
+               | /* @since 9.2 */ ( ( 'DATE' | 'TIME' ) 'FORMAT' string_literal )
+               | /* @since 9.4 */ ( 'DATETIME' 'FORMAT' string_literal )
+
+lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 
 /* DUAL only without tables; WHERE without FROM since 8.0; a derived table without an alias is error 1248 */
 from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
@@ -117,6 +153,21 @@ table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unr
                | /* @since 8.0.14 */ 'LATERAL'? '(' inner_query ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' ( 'OJ' | /* @until 8.0.16 */ unreserved_identifier ) table_reference '}'
+               | /* @since 8.0 */ json_table
+
+/* JSON_TABLE(document, path COLUMNS (...)) [AS] alias (8.0.4); the column types are loose: any words with a length,
+   CHARSET / COLLATE and sign flags */
+json_table ::= 'JSON_TABLE' '(' expr ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
+
+jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
+
+jt_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
+            | unreserved_identifier jt_type 'EXISTS'? 'PATH' text_string ( json_on_response 'ON' 'EMPTY' )?
+              ( json_on_response 'ON' 'ERROR' )?
+            | 'NESTED' 'PATH'? text_string jt_columns
+
+jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' integer ( ',' integer )? ')' )?
+            ( ( 'CHARSET' | 'CHARACTER' 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
 
 table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
 

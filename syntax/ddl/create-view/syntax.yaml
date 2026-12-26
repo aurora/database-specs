@@ -16,7 +16,7 @@ grammars:
     since: "5.6"
     notes:
       - "Clause order before VIEW is fixed: OR REPLACE, ALGORITHM, MATERIALIZED (9.5), DEFINER, SQL SECURITY, JSON [RELATIONAL] DUALITY (9.4). CREATE VIEW IF NOT EXISTS since 9.1, not together with OR REPLACE."
-      - "The view query may start with WITH since 8.0, with TABLE / VALUES ROW(...) since 8.0.19 (VALUES (...) without ROW is a syntax error). It is the query of dml.select. User variables in the query are a semantic error. INTO @var after a select list parses and is error 1350 (until 5.7 also INTO at the end of the query); INTO OUTFILE (1350 too) is not described. A ? parameter is a syntax error on the server, but the expression grammar accepts it."
+      - "The view query may start with WITH since 8.0, with TABLE / VALUES ROW(...) since 8.0.19 (VALUES (...) without ROW is a syntax error). It is the query of dml.select. User variables in the query are a semantic error. INTO @var / OUTFILE after a select list parses and is error 1350 (until 5.7 also INTO at the end of the query). A ? parameter is a syntax error on the server, but the expression grammar accepts it."
       - "DEFINER = CURRENT_ROLE is read as an account named CURRENT_ROLE, not as the active role (unlike MariaDB)."
       - "ALTER VIEW redefines the view; views are renamed with RENAME TABLE. DROP VIEW also drops materialized views (there is no DROP MATERIALIZED VIEW); RESTRICT / CASCADE are ignored."
       - "Duality views (9.4) map a JSON document to tables: the query is SELECT JSON_DUALITY_OBJECT(...) FROM a table with a primary key; a column list is a semantic error."
@@ -639,6 +639,6 @@ examples:
   - { sql: "CREATE VIEW v_cv2 AS SELECT * FROM ((SELECT 1 AS a INTO @x)) d", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954 / 1350: INTO in a derived table of a view."] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a UNION SELECT 2 INTO @x", expect: semantic-error, engines: { mysql: {} } }
   # Known grammar gaps (README, Known grammar gaps)
-  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a INTO OUTFILE '/tmp/v1'", expect: semantic-error, gap: strict, engines: { mysql: {} }, notes: ["INTO OUTFILE in a view query (1350) is not described."] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a INTO OUTFILE '/tmp/v1'", expect: semantic-error, engines: { mysql: {} }, notes: ["1350: a view query cannot have INTO."] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT ?", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["The expression grammar accepts ? (a placeholder of prepared statements)."] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a WITH CASCADED CHECK OPTION", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The view query is described only by its first keyword."] }

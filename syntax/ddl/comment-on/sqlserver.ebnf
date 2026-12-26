@@ -1,7 +1,7 @@
 /* SQL Server - comments as extended properties (2017 - 2025): sp_addextendedproperty / sp_updateextendedproperty /
    sp_dropextendedproperty, by convention with the property name MS_Description. The object is given as up to
    three (type, name) levels, e.g. SCHEMA dbo / TABLE t / COLUMN c; a level needs the levels above it.
-   Bracketed procedure names ([sys].[sp_addextendedproperty]) are accepted by the server but not by this grammar.
+   A bracketed procedure name ([sys].[sp_addextendedproperty]) is any quoted name to the grammar (loose).
    Built-ins: identifier, unreserved_identifier, string_literal, number. */
 
 /* EXEC may be left out for the first statement of a batch; EXEC @rc = ... stores the return code */
@@ -9,9 +9,12 @@ statement ::= ( exec ( variable '=' )? )? ( add_or_update | drop ) ( 'WITH' 'REC
 
 exec ::= 'EXEC' | 'EXECUTE'
 
-add_or_update ::= procedure_name ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' ) arguments_add
+add_or_update ::= procedure_name ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' | quoted_name ) arguments_add
 
-drop ::= procedure_name 'sp_dropextendedproperty' arguments_drop
+drop ::= procedure_name ( 'sp_dropextendedproperty' | quoted_name ) arguments_drop
+
+/* a bracketed or quoted procedure name: any name except the three unquoted words */
+quoted_name ::= label - ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' | 'sp_dropextendedproperty' )
 
 /* sys. / dbo. / database.sys. / database.. prefix */
 procedure_name ::= ( identifier '.' ( identifier? '.' )? )?

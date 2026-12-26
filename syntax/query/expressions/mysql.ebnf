@@ -70,12 +70,20 @@ primary ::= literal | column_ref | /* @since 5.7 */ json_extract | variable | va
 
 /* --- literals and names -------------------------------------------------------------------------------------- */
 
-/* adjacent strings concatenate ('a' 'b', also x'41' 'b'); an introducer (_utf8mb4'x') or N'' only in front. Not
-   described: an introducer before a hex number or separated by a space (_binary 0x41, _utf8mb4 'x': the lexer gives
-   them as a name and a literal) and \N for NULL (5.x) */
-literal ::= literal_value | 'NULL'
+/* adjacent strings concatenate ('a' 'b', also x'41' 'b'); an introducer (_utf8mb4'x') or N'' only in front. An
+   introducer before a hex / bit number or separated by a space (_binary 0x41, _utf8mb4 'x') is a name and a literal
+   for the lexer; \N is NULL until 5.7 */
+literal ::= literal_value | 'NULL' | /* @until 8.0 */ ( '\' 'N' )
 
 literal_value ::= string_literal text_string* | number | 'TRUE' | 'FALSE' | ( 'DATE' | 'TIME' | 'TIMESTAMP' ) text_string
+                | introducer ( string_literal text_string* | number )
+
+/* the character sets of 5.6 - 9.x (utf8mb3 since 8.0, gb18030 since 5.7; an unknown name is no introducer) */
+introducer ::= '_armscii8' | '_ascii' | '_big5' | '_binary' | '_cp1250' | '_cp1251' | '_cp1256' | '_cp1257'
+             | '_cp850' | '_cp852' | '_cp866' | '_cp932' | '_dec8' | '_eucjpms' | '_euckr' | '_gb18030' | '_gb2312'
+             | '_gbk' | '_geostd8' | '_greek' | '_hebrew' | '_hp8' | '_keybcs2' | '_koi8r' | '_koi8u' | '_latin1'
+             | '_latin2' | '_latin5' | '_latin7' | '_macce' | '_macroman' | '_sjis' | '_swe7' | '_tis620' | '_ucs2'
+             | '_ujis' | '_utf16' | '_utf16le' | '_utf32' | '_utf8' | '_utf8mb3' | '_utf8mb4'
 
 /* a column, table.column or schema.table.column; after a dot any word (t.select) */
 column_ref ::= unreserved_identifier ( '.' label ( '.' label )? )?

@@ -16,8 +16,8 @@ select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? create_query
 
 /* a query expression of dml.select (WITH since 8.0, TABLE / VALUES ROW since 8.0.19); locking clauses since 5.7.
    Until 5.7 INTO only after a UNION (in a later member, also at the end), and parentheses around the whole query
-   may not hold parenthesized members. INTO OUTFILE (parsed since 8.0) is not described, nor 5.6 rejecting a locking
-   clause inside the parentheses */
+   may not hold parenthesized members. Not described: 5.6 rejecting a locking clause inside the parentheses (a loose
+   gap example) */
 create_query ::= /* @until 8.0 */ ( ( query_expression | /* @since 5.7 */ locked_query | into_statement ) - ( first_into | double_paren ) )
                | /* @since 8.0 */ ( query_expression | locked_query )
 

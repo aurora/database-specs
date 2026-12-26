@@ -9,8 +9,13 @@ with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
                 ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
 
 /* a table, a view, a CTE, a table variable, or the alias of a table in the second FROM (DELETE x FROM t AS x JOIN ...);
-   no alias here, one table only. Rowset functions (OPENQUERY, OPENROWSET, OPENDATASOURCE) are not described */
-target ::= table_name | '@' identifier
+   no alias here, one table only; or a rowset function of a linked server / OLE DB provider (arguments of OPENROWSET
+   loose) */
+target ::= table_name | '@' identifier | rowset_function
+
+rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
+                  | 'OPENROWSET' '(' tokens ')'
+                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )+
 
 table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
 

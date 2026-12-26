@@ -5,7 +5,7 @@
    WITH PARAMETERS / FORMAT / HEADER / COMPRESSION, the field formats) are parsed by every server but mostly need
    HeatWave or the bulk-load component. The query of an export, the table name and the SET expressions come from
    syntax dml.select / query.expressions (entry `uses`): the export is a SELECT statement whose INTO clause may name a
-   file, at the same positions as INTO @var. Separators take any string or a 0x / 0b number (loose: N'' / charset-prefixed strings and decimal
+   file, at the same positions as INTO @var (the INTO clause with its file options is dml.select's). Separators take any string or a 0x / 0b number (loose: N'' / charset-prefixed strings and decimal
    numbers like 1.5 are accepted, the server rejects them); COUNT 0 is rejected by the server since 8.4.
    Built-ins: identifier, word, string_literal, text_string, integer, number, token. */
 
@@ -13,7 +13,7 @@ statement ::= load | export
 
 load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 8.0.32 */ 'FROM'? 'LOCAL'? source text_string
          /* @since 8.0.32 */ ( 'COUNT' integer )? /* @since 8.0.32 */ ( 'IN' 'PRIMARY' 'KEY' 'ORDER' )?
-         ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? charset?
+         ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? file_charset?
          /* @since 8.4 */ ( 'COMPRESSION' '=' string_literal )?
          ( 'ROWS' 'IDENTIFIED' 'BY' separator )?
          fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? load_columns? set_list?
@@ -22,24 +22,6 @@ load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 
 
 /* ROWS IDENTIFIED BY '<row>' is for LOAD XML */
 source ::= 'INFILE' | /* @since 8.0.32 */ 'URL' | /* @since 8.2 */ 'S3' | /* @since 9.4 */ 'URI'
-
-charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( ( identifier - 'DEFAULT' ) | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
-
-/* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
-separator ::= string_literal | ( number - integer )
-
-fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
-
-field_option ::= 'TERMINATED' 'BY' separator
-               | 'OPTIONALLY'? 'ENCLOSED' 'BY' separator
-               | 'ESCAPED' 'BY' separator
-               | /* @since 9.2 */ ( 'NOT' 'ENCLOSED' )
-               | /* @since 9.2 */ ( 'NULL' 'AS' string_literal )
-               | /* @since 9.2 */ ( 'EMPTY' 'VALUE' string_literal )
-               | /* @since 9.2 */ ( ( 'DATE' | 'TIME' ) 'FORMAT' string_literal )
-               | /* @since 9.4 */ ( 'DATETIME' 'FORMAT' string_literal )
-
-lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 
 /* columns or user variables (@x) that receive the fields, in file order */
 load_columns ::= '(' ( load_target ( ',' load_target )* )? ')'
@@ -55,19 +37,3 @@ set_item ::= column_ref ( '=' | ':=' ) ( expr | 'DEFAULT' )
 export ::= ( into_statement | into_paren | locked_query ) - no_file
 
 no_file ::= ( ( token - ( 'OUTFILE' | 'DUMPFILE' ) ) | ',' | '(' no_file ')' )*
-
-/* INTO @var as in dml.select, or a file */
-into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
-
-/* the file must not exist (1086) */
-into_file ::= ( 'DUMPFILE' text_string
-               | 'OUTFILE' ( /* @since 9.2 */ ( 'WITH' 'PARAMETERS' string_literal )
-                           | outfile_target ( /* @until 9.2 */ charset? | /* @since 9.2 */ outfile_option* ) fields? lines? ) )
-
-outfile_target ::= text_string | /* @since 9.2 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
-
-/* FORMAT / HEADER / COMPRESSION only for exports to object storage (a server error for a file on disk) */
-outfile_option ::= charset
-                 | /* @since 9.2 */ ( 'FORMAT' ( identifier | /* @since 9.5 */ string_literal ) )
-                 | /* @since 9.2 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
-                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 */ identifier | string_literal ) )

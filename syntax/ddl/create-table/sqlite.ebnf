@@ -1,6 +1,6 @@
 /* SQLite - CREATE TABLE (3.27 - 3.53), after src/parse.y: columns with an optional free-form type
    name, column and table constraints with conflict clauses, generated columns (3.31),
-   WITHOUT ROWID and STRICT (3.37). Built-ins: identifier, string_literal, integer, number, expression, tokens.
+   WITHOUT ROWID and STRICT (3.37). Built-ins: identifier, string_literal, text_string, integer, number, expression, tokens.
    Version annotations apply to the item that follows them. */
 
 create_table ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
@@ -8,7 +8,10 @@ create_table ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS
                  | 'AS' query )
 
 /* the schema goes on the table name (main.t, temp.t, an attached database) */
-table_name ::= identifier ( '.' identifier )?
+table_name ::= name ( '.' name )?
+
+/* a name; a string literal works as one too (legacy: CREATE TABLE 't' ('a' INT)) */
+name ::= identifier | text_string
 
 query ::= ( 'SELECT' | 'VALUES' | 'WITH' ) tokens
 
@@ -17,10 +20,9 @@ query ::= ( 'SELECT' | 'VALUES' | 'WITH' ) tokens
 table_options ::= table_option ( ',' table_option )*
 table_option ::= 'WITHOUT' 'ROWID' | /* @since 3.37 */ 'STRICT'
 
-/* names may also be string literals (legacy: CREATE TABLE 't' ('a' INT)) - not described here.
-   the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
+/* the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
    rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
-column_definition ::= identifier type_name? column_constraint*
+column_definition ::= name type_name? column_constraint*
 
 type_name ::= identifier+ ( '(' signed_number ( ',' signed_number )? ')' )?
 

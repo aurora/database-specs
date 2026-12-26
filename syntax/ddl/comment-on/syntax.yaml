@@ -46,7 +46,7 @@ grammars:
       - "Comments are extended properties: sp_addextendedproperty (fails when the property exists), sp_updateextendedproperty (fails when it does not), sp_dropextendedproperty. Tools use the property name MS_Description; read them with fn_listextendedproperty or sys.extended_properties."
       - "The object is given as levels: none (the database), SCHEMA s, then TABLE / VIEW / PROCEDURE / FUNCTION ... o, then COLUMN / INDEX / CONSTRAINT / TRIGGER / PARAMETER x. Missing levels or unknown objects are errors at execution."
       - "Arguments are constants, variables, @@ functions or bare names that are not reserved words (SCHEMA / TABLE unquoted are syntax errors), not expressions. Positional arguments must come before named ones (error 119). The server ignores one extra positional argument and accepts a repeated named one."
-      - "EXEC may be left out for the first statement of a batch. EXEC @rc = ... stores the return code; WITH RECOMPILE is accepted. Bracketed procedure names ([sys].[sp_addextendedproperty]) work on the server but are not described by the grammar."
+      - "EXEC may be left out for the first statement of a batch. EXEC @rc = ... stores the return code; WITH RECOMPILE is accepted. Bracketed procedure names ([sys].[sp_addextendedproperty]) work too (the grammar takes any quoted name there)."
     sources: [{ evidence: tested }]
 
 not_applicable:
@@ -597,4 +597,4 @@ examples:
     expect: invalid
     engines: { sqlserver: {} }
   # Known grammar gaps (README, Known grammar gaps)
-  - { sql: "EXEC [sys].[sp_addextendedproperty] @name = N'MS_Description', @value = N'amount', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'COLUMN', @level2name = N'a'", expect: valid, gap: strict, engines: { sqlserver: {} }, notes: ["Bracketed procedure names are not described."] }
+  - { sql: "EXEC [sys].[sp_addextendedproperty] @name = N'MS_Description', @value = N'amount', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N't_co', @level2type = N'COLUMN', @level2name = N'a'", expect: valid, engines: { sqlserver: {} } }

@@ -14,7 +14,7 @@ grammars:
     start: statement
     since: "5.6"
     uses: [dml.select]
-    overrides: [statement, into_clause]
+    overrides: [statement]
     notes:
       - "Server-side files must lie in secure_file_priv (elsewhere error 1290; NULL disables file access, empty allows any path). The official images set /var/lib/mysql-files/, except 8.0.12 - 8.0.28, which start with NULL; the test targets run with --secure-file-priv=/tmp. INTO OUTFILE does not overwrite (1086 'already exists'); a missing input file is error 13. The FILE privilege is needed."
       - "LOAD DATA LOCAL reads a file of the client: the server needs local_infile = ON (OFF by default since 8.0: error 3948; 5.7: 1148 when the client does not allow it) and the driver must enable it."

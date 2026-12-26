@@ -5,7 +5,7 @@
    created (syntax) or run (names). Version annotations apply to the next item. Built-ins: identifier,
    unreserved_identifier, string_literal, text_string, integer, token, tokens. */
 
-statement ::= create_procedure | create_function | alter_routine | drop_routine
+statement ::= create_procedure | create_function | create_loadable_function | alter_routine | drop_routine
             | /* @since 9.2 */ create_library | /* @since 9.2 */ drop_library | /* @since 9.3 */ alter_library
 
 /* IF NOT EXISTS since 8.0.29 */
@@ -14,6 +14,11 @@ create_procedure ::= 'CREATE' definer? 'PROCEDURE' /* @since 8.0.29 */ ( 'IF' 'N
 
 create_function ::= 'CREATE' definer? 'FUNCTION' /* @since 8.0.29 */ ( 'IF' 'NOT' 'EXISTS' )? routine_name
                     '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' data_type characteristic* routine_body
+
+/* a loadable function from a shared library in plugin_dir (no parameter list; the type is STRING, INTEGER, REAL or
+   DECIMAL - loose here: any word); IF NOT EXISTS since 8.0.29 */
+create_loadable_function ::= 'CREATE' 'AGGREGATE'? 'FUNCTION' /* @since 8.0.29 */ ( 'IF' 'NOT' 'EXISTS' )? identifier
+                             'RETURNS' label 'SONAME' text_string
 
 /* only the characteristics that do not change the body; the body is replaced with DROP + CREATE */
 alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) routine_name alter_characteristic*

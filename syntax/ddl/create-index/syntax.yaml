@@ -8,6 +8,7 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [ddl.create-table]
     start: create_index
     since: "5.6"
     notes:
@@ -355,3 +356,7 @@ examples:
   - { sql: "CREATE INDEX ON t_idx (count(*) FILTER (WHERE true))", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE INDEX ON t_idx (a) INCLUDE ((a + 1))", expect: semantic-error, engines: { postgresql: {} }, notes: ["INCLUDE takes index elements in the parser; an expression is 0A000."] }
   - { sql: "CREATE INDEX ON t_idx (a) INCLUDE (b COLLATE \"C\")", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17: no collation in INCLUDE."] }
+  # MySQL: expressions of query.expressions, queries of dml.select (observed 5.6 - 9.x)
+  - { sql: "CREATE INDEX ix_e1 ON t_idx ((a + d), (CAST(a AS char(3))))", expect: invalid, engines: { mysql: { until: "8.0.13" } } }
+  - { sql: "CREATE INDEX ix_e1 ON t_idx ((a + d), (CAST(a AS char(3))))", expect: valid, engines: { mysql: { since: "8.0.13" } } }
+  - { sql: "CREATE INDEX ix_e2 ON t_idx ((a +))", expect: invalid, engines: { mysql: {} } }

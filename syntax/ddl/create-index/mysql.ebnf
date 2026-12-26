@@ -1,5 +1,6 @@
-/* MySQL - CREATE INDEX (5.6 - 9.x)
-   Built-ins: identifier, string_literal, integer, expression.
+/* MySQL - CREATE INDEX (5.6 - 9.x). The key parts, index type and index options are those of syntax ddl.create-table
+   (entry `uses`), index expressions come from query.expressions.
+   Built-ins: identifier.
    Version annotations apply to the item that follows them. */
 
 /* 8.0.11 still takes CREATE INDEX without a name (named after its first column, USING but not TYPE then) */
@@ -7,23 +8,6 @@ create_index ::= 'CREATE' ( 'UNIQUE' | 'FULLTEXT' | 'SPATIAL' )? 'INDEX'
                  ( identifier index_type? | /* @since 8.0 @until 8.0.12 */ ( 'USING' ( 'BTREE' | 'HASH' ) )? )
                  'ON' table_name '(' key_part ( ',' key_part )* ')'
                  index_option* ( algorithm_option | lock_option )*
-
-table_name ::= identifier ( '.' identifier )?
-
-key_part ::= ( identifier ( '(' integer ')' )?
-             | /* @since 8.0.13 */ ( '(' expression ')' ) )
-             ( 'ASC' | 'DESC' )?
-
-/* TYPE is an old synonym of USING (accepted by 5.7 - 9.7) */
-index_type ::= ( 'USING' | 'TYPE' ) ( 'BTREE' | 'HASH' )
-
-index_option ::= 'KEY_BLOCK_SIZE' '='? integer
-               | index_type
-               | 'WITH' 'PARSER' identifier
-               | 'COMMENT' string_literal
-               | /* @since 8.0 */ ( 'VISIBLE' | 'INVISIBLE' )
-               | /* @since 8.0.21 */ ( 'ENGINE_ATTRIBUTE' '='? string_literal )
-               | /* @since 8.0.21 */ ( 'SECONDARY_ENGINE_ATTRIBUTE' '='? string_literal )
 
 /* INSTANT parses (the values are names, not keywords) but CREATE INDEX rejects it: error 1845 */
 algorithm_option ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'INPLACE' | 'COPY' | 'INSTANT' )

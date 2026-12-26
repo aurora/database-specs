@@ -10,6 +10,8 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "5.6"
     notes:
@@ -611,3 +613,22 @@ examples:
   - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv DO ALSO LISTEN cv_ch", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv DO INSTEAD WITH x AS (SELECT 1) INSERT INTO t_cv (id, a) VALUES (new.id, new.a)", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE RULE r_cv AS ON INSERT TO v_cv DO ALSO NOTIFY int", expect: valid, engines: { postgresql: {} }, notes: ["The channel is a ColId: a column-name keyword is fine."] }
+  # MySQL: expressions of query.expressions, queries of dml.select (observed 5.6 - 9.x)
+  - { sql: "CREATE VIEW v_e1 AS SELECT 1 AS a FOR UPDATE", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE VIEW v_e2 AS (SELECT 1 AS a) FOR UPDATE", expect: invalid, engines: { mysql: { until: "8.0.31" } } }
+  - { sql: "CREATE VIEW v_e2 AS (SELECT 1 AS a) FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "CREATE VIEW v_e3 AS SELECT 1 INTO @x", expect: semantic-error, engines: { mysql: {} }, notes: ["1350: a view cannot have INTO."] }
+  - { sql: "CREATE VIEW v_e4 AS (SELECT 1 AS a) UNION (SELECT 2)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE VIEW v_e5 AS (SELECT 1 AS a) ORDER BY 1 LIMIT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE VIEW v_e6 AS SELECT a FROM t_cv WHERE a > 0 AND b IN ('x', 'y') WITH CHECK OPTION", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE VIEW v_e7 AS SELECT a + FROM t_cv", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e1 AS SELECT JSON_DUALITY_OBJECT(WITH INSERT '_id': id) FROM t_cv", expect: semantic-error, engines: { mysql: { since: "9.4", until: "9.6" } }, notes: ["6473: wrong annotations for the root node (9.6 accepts them)."] }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e1 AS SELECT JSON_DUALITY_OBJECT(WITH INSERT '_id': id) FROM t_cv", expect: valid, engines: { mysql: { since: "9.6" } } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e2 AS SELECT JSON_DUALITY_OBJECT(WITH (NO INSERT, NO DELETE) '_id': id, 'a': a + 1) FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4", until: "9.6" } } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e2 AS SELECT JSON_DUALITY_OBJECT(WITH (NO INSERT, NO DELETE) '_id': id, 'a': a + 1) FROM t_cv", expect: semantic-error, engines: { mysql: { since: "9.6" } }, notes: ["6459: a value must be a column or a subquery."] }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e3 AS SELECT JSON_DUALITY_OBJECT(WITH (INSERT, NO INSERT) '_id': id) FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4", until: "9.6" } } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e3 AS SELECT JSON_DUALITY_OBJECT(WITH (INSERT, NO INSERT) '_id': id) FROM t_cv", expect: semantic-error, engines: { mysql: { since: "9.6" } }, notes: ["6446: conflicting annotations."] }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e4 AS SELECT JSON_DUALITY_OBJECT(\"_id\": id) FROM t_cv", expect: valid, engines: { mysql: { since: "9.4" } } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e5 AS SELECT JSON_DUALITY_OBJECT(_id: id) FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4" } } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e5 AS SELECT JSON_DUALITY_OBJECT() FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4" } } }
+  - { sql: "CREATE JSON DUALITY VIEW jv_e5 AS SELECT JSON_DUALITY_OBJECT(WITH () '_id': id) FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4" } } }

@@ -12,10 +12,12 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "5.6"
     notes:
-      - "No scope means SESSION; a global-only variable without GLOBAL, GLOBAL on a read-only variable and an unknown name are run-time errors. Assignments of one SET run in order; NAMES / CHARACTER SET and user variables can be mixed in. A user variable takes an expression but not DEFAULT / ON / ALL (syntax error); its name may contain dots (@a.b). Expressions are loose (SET @a := 1 := 2 is accepted by the grammar, not by the server)."
+      - "No scope means SESSION; a global-only variable without GLOBAL, GLOBAL on a read-only variable and an unknown name are run-time errors. Assignments of one SET run in order; NAMES / CHARACTER SET and user variables can be mixed in. A user variable takes an expression but not DEFAULT / ON / ALL (syntax error); its name may contain dots (@a.b)."
       - "PERSIST / PERSIST_ONLY and RESET PERSIST since 8.0 (a syntax error on 5.6 / 5.7); RESET PERSIST without a name removes every persisted value. DEFAULT.key_cache_age_threshold addresses the default key cache."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/set-variable.html" }]
   mariadb:
@@ -551,3 +553,14 @@ examples:
     expect: invalid
     engines: { manticore: {}, sphinx: {} }
     notes: ["':=' is one token of the server's lexer; with a space between it is no operator."]
+  # MySQL: expressions of query.expressions, queries of dml.select (observed 5.6 - 9.x)
+  - { sql: "SET @a = BINARY 'x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET @a = ROW(1, 2)", expect: semantic-error, engines: { mysql: {} }, notes: ["1241: a row is no value."] }
+  - { sql: "SET @a := 1 := 2", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SET @a = (SELECT 1 FOR UPDATE)", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET @a = 1 FOR UPDATE", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SET @a = @b := 2", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET @a = 1 AND 0 OR NOT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET sql_mode = 'ANSI' 'QUOTES'", expect: semantic-error, engines: { mysql: {} }, notes: ["1231: the adjacent strings form one value, which is no mode."] }
+  - { sql: "SET @a = SYSTEM", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1054: SYSTEM is a column name until 5.7."] }
+  - { sql: "SET @a = SYSTEM", expect: invalid, engines: { mysql: { since: "8.0" } } }

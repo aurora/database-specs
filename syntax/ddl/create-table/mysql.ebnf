@@ -1,6 +1,8 @@
 /* MySQL - CREATE TABLE (5.6 - 9.x), curated: columns, data types, column and table constraints,
    inline indexes, table options and partitioning (RANGE / LIST [COLUMNS], [LINEAR] HASH / KEY,
-   subpartitions). Built-ins: identifier, word, string_literal, integer, number, expression, tokens.
+   subpartitions). The table name, the query of CREATE TABLE ... SELECT and the expressions (generated columns,
+   CHECK, DEFAULT (...), index expressions, partitioning) come from syntax dml.select and query.expressions (entry
+   `uses`). Built-ins: identifier, word, string_literal, integer, number.
    Version annotations apply to the item that follows them. */
 
 create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
@@ -9,12 +11,11 @@ create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_na
                  | '(' 'LIKE' table_name ')'
                  | table_options? partition_by? select_part )
 
-table_name ::= identifier ( '.' identifier )?
-
 /* IGNORE / REPLACE decide what happens with rows that violate a unique key */
-select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? query
+select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? create_query
 
-query ::= 'SELECT' tokens
+/* a query expression of dml.select (WITH since 8.0, TABLE / VALUES ROW since 8.0.19); locking clauses since 5.7 */
+create_query ::= query_expression | /* @since 5.7 */ locked_query
 
 table_element ::= column_definition | table_constraint | index_definition
 
@@ -27,7 +28,14 @@ data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' 
             | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? charset*
             | 'BINARY' length?
             | 'SERIAL'
-            | word length? numeric_flag* charset*
+            | ( word | type_keyword ) length? numeric_flag* charset*
+
+/* type names that are keywords of this grammar (CAST, the temporal literals, the spatial constructors); every other
+   type name is a word */
+type_keyword ::= 'INT' | 'INTEGER' | 'INT4' | 'DEC' | 'DECIMAL' | 'FIXED' | 'FLOAT' | 'FLOAT4' | 'FLOAT8' | 'REAL'
+               | 'BOOLEAN' | 'DATE' | 'DATETIME' | 'TIME' | 'TIMESTAMP' | 'YEAR' | 'SQL_TSI_YEAR' | 'NCHAR' | 'JSON'
+               | 'POINT' | 'LINESTRING' | 'POLYGON' | 'MULTIPOINT' | 'MULTILINESTRING' | 'MULTIPOLYGON'
+               | 'GEOMETRYCOLLECTION' | 'GEOMCOLLECTION'
 
 length ::= '(' integer ( ',' integer )? ')'
 
@@ -46,40 +54,46 @@ column_attribute ::= 'NOT'? 'NULL'
                    | 'PRIMARY'? 'KEY'
                    | 'COMMENT' string_literal
                    | 'COLLATE' identifier
-                   | /* @since 5.7 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'VIRTUAL' | 'STORED' )? )
+                   | /* @since 5.7 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expr ')' ( 'VIRTUAL' | 'STORED' )? )
                    | /* @since 8.0.23 */ ( 'VISIBLE' | 'INVISIBLE' )
                    | /* @since 8.0.3 */ ( 'SRID' integer )
                    | 'COLUMN_FORMAT' ( 'FIXED' | 'DYNAMIC' | 'DEFAULT' )
                    | 'STORAGE' ( 'DISK' | 'MEMORY' | 'DEFAULT' )
-                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expression ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )?
+                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expr ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )?
                    | references
 
-/* a literal (also b'1', 0x01, _utf8mb4'x'), CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13 */
-default_value ::= literal | current_timestamp | /* @since 8.0.13 */ ( '(' expression ')' )
+/* a literal, CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13; an expression without parentheses (1 + 1, ?, @x)
+   is a syntax error */
+default_value ::= default_literal | current_timestamp | /* @since 8.0.13 */ ( '(' expr ')' )
 
 current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )?
 
-literal ::= string_literal | ( '-' | '+' )? number | 'NULL' | 'TRUE' | 'FALSE'
+/* a literal of query.expressions (also b'1', 0x01, _utf8mb4'x', N'x', adjacent strings, DATE '...') or a signed
+   number (one sign only) */
+default_literal ::= ( '-' | '+' ) number | literal
 
 /* the name after PRIMARY KEY is accepted and ignored (the primary key is always called PRIMARY) */
 table_constraint ::= ( 'CONSTRAINT' identifier? )?
                      ( 'PRIMARY' 'KEY' identifier? index_type? key_list index_option*
                      | 'UNIQUE' ( 'KEY' | 'INDEX' )? identifier? index_type? key_list index_option*
                      | 'FOREIGN' 'KEY' identifier? '(' identifier ( ',' identifier )* ')' references
-                     | 'CHECK' '(' expression ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )? )
+                     | 'CHECK' '(' expr ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )? )
 
 index_definition ::= ( 'INDEX' | 'KEY' ) identifier? index_type? key_list index_option*
                    | ( 'FULLTEXT' | 'SPATIAL' ) ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
 
 key_list ::= '(' key_part ( ',' key_part )* ')'
 
-key_part ::= ( identifier ( '(' integer ')' )? | /* @since 8.0.13 */ ( '(' expression ')' ) ) ( 'ASC' | 'DESC' )?
+key_part ::= ( identifier ( '(' integer ')' )? | /* @since 8.0.13 */ ( '(' expr ')' ) ) ( 'ASC' | 'DESC' )?
 
-index_type ::= 'USING' ( 'BTREE' | 'HASH' )
+/* TYPE is an old synonym of USING */
+index_type ::= ( 'USING' | 'TYPE' ) ( 'BTREE' | 'HASH' )
 
 index_option ::= 'COMMENT' string_literal | index_type | 'KEY_BLOCK_SIZE' '='? integer
                | 'WITH' 'PARSER' identifier
                | /* @since 8.0 */ ( 'VISIBLE' | 'INVISIBLE' )
+               | /* @since 8.0.21 */ ( 'ENGINE_ATTRIBUTE' '='? string_literal )
+               | /* @since 8.0.21 */ ( 'SECONDARY_ENGINE_ATTRIBUTE' '='? string_literal )
 
 references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
                ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?
@@ -109,17 +123,20 @@ partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' integer )?
                  ( '(' partition_definition ( ',' partition_definition )* ')' )?
 
 partition_type ::= subpartition_type
-                 | ( 'RANGE' | 'LIST' ) ( '(' expression ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
+                 | ( 'RANGE' | 'LIST' ) ( '(' expr ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
 
-subpartition_type ::= 'LINEAR'? 'HASH' '(' expression ')'
+subpartition_type ::= 'LINEAR'? 'HASH' '(' expr ')'
                     | 'LINEAR'? 'KEY' ( 'ALGORITHM' '=' integer )? '(' ( identifier ( ',' identifier )* )? ')'
 
 /* VALUES LESS THAN (10) | LESS THAN MAXVALUE | LESS THAN (10, MAXVALUE) for RANGE COLUMNS | IN (1, 2) */
 partition_definition ::= 'PARTITION' identifier
-                         ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' expression ( ',' expression )* ')' )
-                                    | 'IN' '(' expression ( ',' expression )* ')' ) )?
+                         ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' partition_value ( ',' partition_value )* ')' )
+                                    | 'IN' '(' expr ( ',' expr )* ')' ) )?
                          partition_option*
                          ( '(' subpartition ( ',' subpartition )* ')' )?
+
+/* MAXVALUE inside the list for RANGE COLUMNS */
+partition_value ::= expr | 'MAXVALUE'
 
 subpartition ::= 'SUBPARTITION' identifier partition_option*
 

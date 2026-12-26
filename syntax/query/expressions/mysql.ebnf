@@ -167,8 +167,9 @@ function_word ::= 'ADDDATE' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT
 
 /* the calls of keywords and function words with their own argument syntax (gram: function_call_keyword /
    nonkeyword / conflict, geometry_function); PASSWORD() and CONTAINS() up to 5.7, OLD_PASSWORD() in 5.6 only, WEIGHT_STRING
-   ... LEVEL up to 5.7, LOG() a keyword call since 8.2 (a plain call before). Not described: JSON_DUALITY_OBJECT() (9.4+) */
+   ... LEVEL up to 5.7, LOG() a keyword call since 8.2 (a plain call before) */
 keyword_function ::= ( 'CHAR' | 'CHARACTER' ) '(' expr_list ( 'USING' charset_name )? ')'
+                   | /* @since 9.4 */ ( 'JSON_DUALITY_OBJECT' '(' duality_tags? duality_member ( ',' duality_member )* ')' )
                    | 'CURRENT_USER' ( '(' ')' )?
                    | ( 'USER' | 'SESSION_USER' | 'SYSTEM_USER' | 'DATABASE' | 'SCHEMA' | 'ROW_COUNT' ) '(' ')'
                    | ( 'DATE' | 'DAY' | 'HOUR' | 'MINUTE' | 'MONTH' | 'SECOND' | 'TIME' | 'YEAR' | 'ASCII' | 'CHARSET'
@@ -212,6 +213,14 @@ weight_level ::= integer ( ( 'ASC' | 'DESC' ) 'REVERSE'? | 'REVERSE' )?
 
 /* the path is a string literal (this grammar also takes a hex string there, 1064 on the server) */
 json_path ::= string_literal text_string*
+
+/* JSON_DUALITY_OBJECT() (9.4+) defines a JSON duality view (anywhere else error 6484): table annotations, then
+   'name': value pairs (a column or a subquery, checked after parsing); NO INSERT / UPDATE / DELETE since 9.6 */
+duality_tags ::= 'WITH' ( duality_tag | '(' duality_tag ( ',' duality_tag )* ')' )
+
+duality_tag ::= /* @since 9.6 */ 'NO'? ( 'INSERT' | 'UPDATE' | 'DELETE' )
+
+duality_member ::= text_string ':' expr
 
 /* DEFAULT takes a signed literal, not NULL */
 json_on_response ::= 'ERROR' | 'NULL' | 'DEFAULT' ( literal_value | ( '+' | '-' ) number )

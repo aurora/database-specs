@@ -12,6 +12,7 @@ description: >
 grammars:
   mysql:
     file: mysql.ebnf
+    uses: [ddl.create-table]
     start: alter_table
     since: "5.6"
     notes:
@@ -850,3 +851,13 @@ examples:
   - { sql: "ALTER TABLE t_at ADD CONSTRAINT nn_at NOT NULL a NOT VALID", expect: valid, engines: { postgresql: { since: "18" } }, notes: ["NOT VALID for NOT NULL since 18."] }
   - { sql: "ALTER TABLE t_at ADD COLUMN e int GENERATED ALWAYS AS IDENTITY (START 10 RESTART 20)", expect: valid, engines: { postgresql: {} } }
   - { sql: "ALTER TABLE t_at ADD do int", expect: invalid, engines: { postgresql: {} } }
+  # MySQL: expressions of query.expressions, queries of dml.select (observed 5.6 - 9.x)
+  - { sql: "ALTER TABLE t_at ALTER COLUMN a SET DEFAULT -1", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN a SET DEFAULT (a + 1)", expect: invalid, engines: { mysql: { until: "8.0.13" } } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN a SET DEFAULT (a + 1)", expect: semantic-error, engines: { mysql: { since: "8.0.13" } }, notes: ["3767: the default refers to its own column."] }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN a SET DEFAULT 1 + 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN x_e1 int AS (a + 1)", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN x_e1 int AS (a + 1)", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT ck_e1 CHECK (a IS NULL OR a BETWEEN 0 AND 9)", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_at ADD INDEX ix_e1 ((a * 2))", expect: invalid, engines: { mysql: { until: "8.0.13" } } }
+  - { sql: "ALTER TABLE t_at ADD INDEX ix_e1 ((a * 2))", expect: valid, engines: { mysql: { since: "8.0.13" } } }

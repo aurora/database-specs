@@ -1,7 +1,8 @@
 /* MySQL - change settings (5.6 - 9.x): SET with system variables (GLOBAL / SESSION / PERSIST scopes) and user
    variables, RESET PERSIST. SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
    (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP belong to other specs. SET NAMES /
-   CHARACTER SET are assignments of the same list. Built-ins: identifier, word, string_literal, expression, tokens. */
+   CHARACTER SET are assignments of the same list. The values are expressions of syntax query.expressions (through
+   dml.select, entry `uses`). Built-ins: identifier, word, string_literal. */
 
 statement ::= set_statement | reset_persist
 
@@ -9,9 +10,10 @@ statement ::= set_statement | reset_persist
 set_statement ::= 'SET' assignment ( ',' assignment )*
 
 /* no scope = SESSION (a global-only variable then needs GLOBAL); @@name without a scope is SESSION too */
-assignment ::= scope? variable_name assign value
-             | '@' '@' ( scope '.' )? variable_name assign value
-             | '@' user_variable assign ( expression - ( ( 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' ) tokens? ) )
+/* a user variable (@name, @'my var', @a.b) takes an expression only, no DEFAULT / ON */
+assignment ::= scope? system_variable assign value
+             | '@' '@' ( scope '.' )? system_variable assign value
+             | user_variable assign expr
              | 'NAMES' ( charset | 'DEFAULT' ) ( 'COLLATE' ( charset | 'DEFAULT' ) )?
              | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset | 'DEFAULT' )
 
@@ -20,11 +22,7 @@ assignment ::= scope? variable_name assign value
 scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ ( 'PERSIST' | 'PERSIST_ONLY' )
 
 /* component.variable, key cache name.key_buffer_size, DEFAULT.key_buffer_size (the default key cache) */
-variable_name ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
-
-/* a quoted name is allowed: @'my var', @`x` */
-/* the lexer reads a user variable name with dots as one name: @a.b */
-user_variable ::= identifier ( '.' identifier )* | string_literal
+system_variable ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
 
 /* SET NAMES / CHARACTER SET (the connection character sets) as one assignment of the list */
 charset ::= word | string_literal
@@ -33,8 +31,8 @@ assign ::= '=' | ':='
 
 /* DEFAULT: the global value (SESSION) or the built-in default (GLOBAL); ON / ALL / BINARY / ROW / SYSTEM are keywords
    the server takes as plain words here */
-value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' | expression
+value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' | expr
 
 /* removes persisted values from mysqld-auto.cnf (all, or one variable; IF EXISTS turns the error for a variable that is
    not persisted into a warning); the running value is unchanged */
-reset_persist ::= /* @since 8.0 */ ( 'RESET' 'PERSIST' ( ( 'IF' 'EXISTS' )? variable_name )? )
+reset_persist ::= /* @since 8.0 */ ( 'RESET' 'PERSIST' ( ( 'IF' 'EXISTS' )? system_variable )? )

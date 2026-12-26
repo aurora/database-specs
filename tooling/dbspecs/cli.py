@@ -132,7 +132,8 @@ class LazyServer:
     first use beyond `target` / `engine` / `version` (a syntax run answered from the cache never starts it)."""
 
     def __init__(self, target: dict, run_id: str, version: str, stack):
-        self.target, self.version, self._run_id, self._stack, self._server = target, version, run_id, stack, None
+        self.target, self.version, self._run_id, self._stack = target, version, run_id, stack
+        self._server, self._failed = None, None
 
     @property
     def engine(self) -> str:
@@ -142,14 +143,29 @@ class LazyServer:
     def started(self) -> bool:
         return self._server is not None
 
+    def ensure_started(self):
+        """Start the server once; a failed start or a version other than the cache's is raised again on every
+        later use (the target fails, it is not retried per example)."""
+        if self._failed is not None:
+            raise self._failed
+        if self._server is None:
+            from .syncache import VersionMismatch
+
+            try:
+                server = self._stack.enter_context(running(self.target, run_id=self._run_id))
+                if server.version != self.version:
+                    raise VersionMismatch(f"server reports {server.version}, the syntax cache {self.version}: "
+                                          "cache file dropped, rerun the target")
+            except Exception as exc:
+                self._failed = exc
+                raise
+            self._server = server
+        return self._server
+
     def __getattr__(self, name):
         if name.startswith("_"):
             raise AttributeError(name)
-        if self._server is None:
-            self._server = self._stack.enter_context(running(self.target, run_id=self._run_id))
-            if self._server.version != self.version:
-                raise RuntimeError(f"server reports {self._server.version}, the syntax cache {self.version}")
-        return getattr(self._server, name)
+        return getattr(self.ensure_started(), name)
 
 
 def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
@@ -199,12 +215,21 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
             report.results = [r for r in report.results if selected(only, r.kind, r.id)]
             if cache is not None:
                 lines.append(f"   {cache.summary()}" + ("" if getattr(server, "started", True) else "; server not started"))
-                cache.save(version, None if cache.key else server_key(target))
             for r in report.results:
                 lines.append(f"   {MARKS.get(r.outcome, r.outcome)} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))
     except Exception as exc:
+        from .syncache import VersionMismatch
+
+        if isinstance(exc, VersionMismatch) and cache is not None:
+            cache.discard()
+            report.results = [r for r in report.results if r.kind != "syntax"]  # judged for the wrong version
         lines.append(f"   FAIL could not start/connect: {exc}")
         report.add(Result(target["id"], "", "target", target["id"], "fail", str(exc)))
+    if cache is not None and version and not cache.discarded:
+        try:  # also after a later runner failed: the answers observed so far are kept
+            cache.save(version, None if cache.key else server_key(target))
+        except Exception as exc:
+            lines.append(f"   warning: syntax cache not saved: {exc}")
     lines.append(f"   ({time.monotonic() - started:.0f}s)")
     path = VERIFICATION_DIR / f"{target['id']}.json"
     part = report_json(report)

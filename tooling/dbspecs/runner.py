@@ -1051,6 +1051,8 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             if stored is not None:
                 ok, error = stored
             else:
+                # a server that cannot start (or is not the cached version) fails the target, not this example
+                getattr(server, "ensure_started", lambda: None)()
                 try:
                     with server.connect() as conn:
                         _exec_all(conn, _statements(syn.get("setup", {}).get(server.engine), server.version))
@@ -1065,15 +1067,28 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                     ok = None
                 finally:
                     _cleanup(server, cleanup)
-                if ok is not None and cache is not None:
+                if ok is False and cache is not None and not _alive(server):
+                    problems.append("server unreachable after the statement (not cached)")
+                    ok = None
+                elif ok is not None and cache is not None:
                     cache.put(key, ok, error)
             if ok is not None and ok != server_should_accept(ex["expect"]):
                 problems.append(f"server {'accepts' if ok else 'rejects'}" + (f" ({error})" if error else ""))
             detail = "; ".join(problems)
             if detail:
-                detail = f"expect={ex['expect']}: {detail} - {ex['sql']}"
+                detail = f"expect={ex['expect']}: {detail}{' (cached answer)' if stored is not None else ''} - {ex['sql']}"
             report.add(Result(server.target["id"], server.version, "syntax", name,
                               "fail" if problems else "pass", detail, cached=True if stored is not None else None))
+
+
+def _alive(server: Server) -> bool:
+    """A rejection is stored only when the server still takes a new connection afterwards: a lost connection, a
+    crash or a dead SQLite worker must not become a cached "rejected" answer."""
+    try:
+        with server.connect():
+            return True
+    except Exception:
+        return False
 
 
 def run_keywords(specs: Specs, server: Server, report: Report):

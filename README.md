@@ -960,18 +960,25 @@ example as sent (after `wrap`) and the cleanup. A later run reuses the answer an
 expectation again; editing a grammar or an `expect` needs no server at all, a new or changed example runs alone.
 
 - The file belongs to one server: the image id (for a locally built image the files of its build directory, since
-  each rebuild gives a new id; for the local SQLite the Python and SQLite versions), the engine's start options in `servers.py`, the target entry and `CACHE_VERSION` in
-  `tooling/dbspecs/syncache.py`. When any of them changes, the stored answers are discarded. Bump `CACHE_VERSION`
-  when the way statements reach a server changes (connection settings, how setup / cleanup / examples run,
-  `server_sql`).
+  each rebuild gives a new id; its base image is assumed not to change what the server parses; for the local SQLite
+  the interpreter, the Python and SQLite versions and SQLite's compile options), the engine's start options in
+  `servers.py`, the target entry (without `role`, `tier`, `notes`), the installed driver versions (pymysql, psycopg,
+  pymssql), for SQLite the source of `sqlite_worker.py`, and `CACHE_VERSION` in `tooling/dbspecs/syncache.py`. When
+  any of them changes, the stored answers are discarded. Bump `CACHE_VERSION` when the way statements reach a server
+  changes otherwise (connection settings, how setup / cleanup / examples run, `server_sql`). If a started server
+  reports another version than the file, the file is dropped and the target fails: rerun it.
 - Answers expire after 7 days, so every example meets its server again at least once a week, without a separate
   run. `--no-cache` forces it, e.g. after changes to the runner or the servers.
-- When the selection of a target needs nothing but cached syntax answers, its container does not start at all
-  (the output says `server not started`); otherwise it starts on first use. Each target prints how many answers
-  it reused and how many it ran.
+- When the selection of a target needs nothing but cached syntax answers (`--only syntax...`), its container does
+  not start at all (the output says `server not started`); otherwise it starts on first use, once: a server that
+  cannot start fails the target. A run that includes other kinds (probes, tests, the generated lists, every
+  boundary target without `--only`) always starts the server and saves only the syntax round trips. Each target
+  prints how many answers it reused and how many it ran; a failure whose server answer came from the cache says
+  `(cached answer)`.
 - A reused answer counts as tested: it was observed on exactly that server. Its result in
   `dist/verification/<target>.json` carries `cached: true`.
-- Answers whose setup failed are never stored. Deleting the folder is always safe.
+- Answers whose setup failed are never stored, nor a rejection after which the server takes no new connection (lost
+  connection, crash, dead SQLite worker). A file that is not valid is ignored. Deleting the folder is always safe.
 
 ### Boundary targets and staging
 
@@ -1044,7 +1051,8 @@ selection costs little more than the syntax part it needs.
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
 | `role: boundary` in `tests/targets.yaml`, `tooling/dbspecs/boundary.py` | `test --extended -j 4 --target <engine>` (the boundary selections of that engine's targets) |
 | `syntax.py` `server_sql`, how `run_syntax` executes examples, connection settings in `servers.py` | bump `CACHE_VERSION` in `syncache.py`, then `test --extended -j 4 --only syntax` |
-| other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4 --no-cache` |
+| other `tooling/` runner / server code (`runner.py`, `servers.py`, `sqlite_worker.py`) | full run: `test --extended -j 4 --no-cache` |
+| `build.py`, `schemas/` | full run: `test --extended -j 4` (server answers do not change: the cache stays valid) |
 
 Several `--only` options combine: `--only syntax:dml.update --only probe:dml.returning`.
 

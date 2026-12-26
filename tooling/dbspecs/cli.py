@@ -127,15 +127,42 @@ def cmd_build(args) -> int:
 MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}
 
 
+class LazyServer:
+    """Stands in for a target's server while every check so far could do without it: the container starts on the
+    first use beyond `target` / `engine` / `version` (a syntax run answered from the cache never starts it)."""
+
+    def __init__(self, target: dict, run_id: str, version: str, stack):
+        self.target, self.version, self._run_id, self._stack, self._server = target, version, run_id, stack, None
+
+    @property
+    def engine(self) -> str:
+        return self.target["engine"]
+
+    @property
+    def started(self) -> bool:
+        return self._server is not None
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if self._server is None:
+            self._server = self._stack.enter_context(running(self.target, run_id=self._run_id))
+            if self._server.version != self.version:
+                raise RuntimeError(f"server reports {self._server.version}, the syntax cache {self.version}")
+        return getattr(self._server, name)
+
+
 def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
-                full: bool = False) -> tuple[list[str], Report]:
+                full: bool = False, use_cache: bool = True) -> tuple[list[str], Report]:
     """Run everything (or the --only selection) against one target; returns its output lines and results.
     Writes dist/verification/<target>.json (with the run id, for --resume): replaced on a full run, merged into on
     a --only run. A boundary target (role: boundary) runs only its boundary selection unless `full` (README,
     "Testing")."""
     import time
+    from contextlib import ExitStack
 
     from .runner import Result, selected
+    from .syncache import SyntaxCache, server_key
 
     lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
     report, version, started = Report(), "", time.monotonic()
@@ -145,13 +172,19 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
         patterns, summary = selection(specs, target)
         lines.append(f"   {summary}")
         only = (only, patterns) if only else patterns
+    cache = None
     try:
-        with running(target, run_id=run_id) as server:
+        cache = SyntaxCache(target, enabled=use_cache) if selected(only, "syntax") else None
+        with ExitStack() as stack:
+            if cache is not None and cache.enabled and cache.version:
+                server = LazyServer(target, run_id, cache.version, stack)
+            else:
+                server = stack.enter_context(running(target, run_id=run_id))
             version = server.version
             lines.append(f"   server version {version}")
             run_probes(specs, server, report, only)
             run_tests(specs, server, report, only)
-            run_syntax(specs, server, report, only)
+            run_syntax(specs, server, report, only, cache)
             run_split(specs, server, report, only)
             run_highlight(specs, server, report, only)
             run_completion(specs, server, report, only)
@@ -164,6 +197,9 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
                 if selected(only, kind):
                     run(specs, server, report, only) if kind == "functions" else run(specs, server, report)
             report.results = [r for r in report.results if selected(only, r.kind, r.id)]
+            if cache is not None:
+                lines.append(f"   {cache.summary()}" + ("" if getattr(server, "started", True) else "; server not started"))
+                cache.save(version, None if cache.key else server_key(target))
             for r in report.results:
                 lines.append(f"   {MARKS.get(r.outcome, r.outcome)} {r.kind:6} {r.id}" + (f"  - {r.detail}" if r.detail else ""))
     except Exception as exc:
@@ -238,7 +274,7 @@ def cmd_test(args) -> int:
     reports = []
     pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
     try:
-        futures = [pool.submit(test_target, specs, t, only, run_id, args.full) for t in targets]
+        futures = [pool.submit(test_target, specs, t, only, run_id, args.full, not args.no_cache) for t in targets]
         for future in as_completed(futures):
             lines, report = future.result()
             print("\n".join(lines), flush=True)
@@ -653,6 +689,9 @@ def main(argv=None) -> int:
     p.add_argument("--full", action="store_true",
                    help="run the whole suite on role: boundary targets too (default: only the specs with a version "
                         "between their neighbouring targets, plus the generated lists)")
+    p.add_argument("--no-cache", action="store_true",
+                   help="send every syntax example to the server instead of reusing stored answers (they are "
+                        "stored again); answers expire after 7 days anyway (README, Syntax result cache)")
     p.set_defaults(func=cmd_test)
     sub.add_parser("coverage", help="write COVERAGE.md and dist/coverage.html (matrix spec x engine + roadmap)").set_defaults(func=cmd_coverage)
     p = sub.add_parser("keywords", help="generate keywords/<engine>/<version>.yaml from the test targets")

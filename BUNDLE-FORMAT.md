@@ -25,6 +25,12 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-26 - format_version 8 (additive): `cached` on syntax verification results
+
+- `verification.results[]` of kind `syntax` may carry `cached: true`: the server's answer was reused from the
+  syntax result cache (README, "Syntax result cache") instead of being sent again in that run. It was observed on
+  the same server image within the last 7 days; the outcome means the same. Consumers can ignore the field.
+
 ### 2026-12-24 - format_version 8 (breaking): grammars that use other grammars, built-ins `label` / `operator` / `plain_identifier`, PostgreSQL operator tokens
 
 - Syntax grammar entries (`schemas/syntax.schema.json`, `grammars.<engine>.uses`, array of syntax ids): the rules of

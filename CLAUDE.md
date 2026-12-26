@@ -47,6 +47,7 @@ uv run dbspecs test --target mariadb-10.3.17 --full   # whole suite on a role: b
 uv run dbspecs test --extended -j 4 --only syntax:dml.update   # one spec on every target, in parallel (minutes)
 uv run dbspecs test --extended -j 4 --only query:introspection.list-columns   # the test cases using a query / operation
 uv run dbspecs test --extended -j 4 --resume   # continue an interrupted run (same --only / --extended): skips finished targets
+uv run dbspecs test --extended -j 4 --no-cache   # syntax answers are cached per server (7 days); this sends every example again
 uv run dbspecs build        # dist/db-specs.json + dist/syntax/ (railroad diagrams)
 uv run dbspecs keywords     # regenerate keywords/<engine>/<version>.yaml from the test targets
 uv run dbspecs types --extended --target mysql   # regenerate type-lists/<engine>/<version>.yaml (after editing types/)
@@ -164,7 +165,7 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   `test:ddl-*`, `keywords`, `inventory`, `protocol`, `ident`) only replaces those results; the matrix uses the
   latest result of every target. Which selection to run after which change: README, "Testing" (table "What to
   run after a change"), which also names the selection for each part of `tooling/` (a full
-  `test --extended -j 4` after changes to the runner, servers, build or `schemas/`). Syntax results are keyed
+  `test --extended -j 4 --no-cache` after changes to the runner, servers, build or `schemas/`; syntax answers are otherwise reused from `dist/cache/syntax-results/` for 7 days, README "Syntax result cache"). Syntax results are keyed
   by example position: after adding or removing examples, rerun the whole spec on all targets.
 - **Derived engines** get their own files; `extends` is lineage only, nothing is inherited.
 - **A new engine on a shared wire protocol** (TiDB, SingleStore, ... on `mysql`) gets a place in

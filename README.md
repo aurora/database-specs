@@ -874,7 +874,7 @@ version-filtered grammars, a full `profile`), as text or `--json`; see `dbspecs 
 
 ## Testing
 
-`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N] [--full] [--resume]`
+`uv run dbspecs test [--target T]... [--extended] [--only KIND[:ID]]... [-j N] [--full] [--resume] [--no-cache]`
 
 Each target in `tests/targets.yaml` is a throw-away container (SQLite: a worker in a `python:*-slim`
 image, or the local Python). Against it, `test` runs:
@@ -924,6 +924,8 @@ Options:
   else is refused), targets whose file carries that id are skipped and listed; the others run as part
   of the same run, so `--resume` can be repeated. A finished target counts even when it failed; rerun
   it with `--target`. Any run without `--resume` starts a new run, also one with only `--target`.
+- `--no-cache`: send every syntax example to its server instead of reusing stored answers (see "Syntax result
+  cache"); the answers are stored again.
 
 Containers: every container is labelled `dbspecs` (a `test` run adds `dbspecs.run=<run id>`) and is
 removed together with its anonymous volumes (`rm -f -v`; the MySQL / MariaDB images keep their data
@@ -946,6 +948,30 @@ Results are kept per target in `dist/verification/<target>.json` and merged into
   targets (`--extended --only syntax:<id>`), not just some engines.
 - Do not run two `test` commands on one checkout at the same time: both write the same files and
   compete for memory. Use `-j` instead.
+
+### Syntax result cache
+
+Syntax examples are almost all of a run's results, and nearly all of the time goes into the servers (a connection,
+the spec's setup, the example and the cleanup per example); the grammar check takes about a second per engine
+version. Whether a server accepts an example does not depend on the grammar or on `expect`, only on the server and
+on the statements sent. So `test` stores each server answer (accepted, or rejected with the first line of the error)
+in `dist/cache/syntax-results/<target>.json` (local, not checked in), keyed by a hash of the setup statements, the
+example as sent (after `wrap`) and the cleanup. A later run reuses the answer and checks only the grammar and the
+expectation again; editing a grammar or an `expect` needs no server at all, a new or changed example runs alone.
+
+- The file belongs to one server: the image id (for a locally built image the files of its build directory, since
+  each rebuild gives a new id; for the local SQLite the Python and SQLite versions), the engine's start options in `servers.py`, the target entry and `CACHE_VERSION` in
+  `tooling/dbspecs/syncache.py`. When any of them changes, the stored answers are discarded. Bump `CACHE_VERSION`
+  when the way statements reach a server changes (connection settings, how setup / cleanup / examples run,
+  `server_sql`).
+- Answers expire after 7 days, so every example meets its server again at least once a week, without a separate
+  run. `--no-cache` forces it, e.g. after changes to the runner or the servers.
+- When the selection of a target needs nothing but cached syntax answers, its container does not start at all
+  (the output says `server not started`); otherwise it starts on first use. Each target prints how many answers
+  it reused and how many it ran.
+- A reused answer counts as tested: it was observed on exactly that server. Its result in
+  `dist/verification/<target>.json` carries `cached: true`.
+- Answers whose setup failed are never stored. Deleting the folder is always safe.
 
 ### Boundary targets and staging
 
@@ -984,7 +1010,9 @@ How deep to bisect depends on the release model:
 
 ### What to run after a change
 
-Run `uv run dbspecs validate` after every change. Then:
+Run `uv run dbspecs validate` after every change. Then the run below; with the syntax result cache, a selection
+that includes `syntax` sends only new or changed examples (and expired answers) to the servers, so running a wider
+selection costs little more than the syntax part it needs.
 
 | Changed | Run |
 |---|---|
@@ -1015,7 +1043,8 @@ Run `uv run dbspecs validate` after every change. Then:
 | `tooling/dbspecs/ebnf.py` (grammar matcher) | `test --extended -j 4 --only syntax` |
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
 | `role: boundary` in `tests/targets.yaml`, `tooling/dbspecs/boundary.py` | `test --extended -j 4 --target <engine>` (the boundary selections of that engine's targets) |
-| other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4` |
+| `syntax.py` `server_sql`, how `run_syntax` executes examples, connection settings in `servers.py` | bump `CACHE_VERSION` in `syncache.py`, then `test --extended -j 4 --only syntax` |
+| other `tooling/` (runner, servers, build), `schemas/` | full run: `test --extended -j 4 --no-cache` |
 
 Several `--only` options combine: `--only syntax:dml.update --only probe:dml.returning`.
 

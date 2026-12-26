@@ -24,6 +24,7 @@ class Result:
     detail: str = ""
     observed: str | None = None  # for probes: supported/unsupported
     texts: list | None = None  # for detection: [{query, text}] the server answered (query null = handshake)
+    cached: bool | None = None  # syntax: the server's answer came from the syntax result cache
 
     def as_dict(self):
         return {k: v for k, v in self.__dict__.items() if v not in (None, "")}
@@ -1020,8 +1021,11 @@ def run_tests(specs: Specs, server: Server, report: Report, only: list[str] | No
                           "fail" if problems else "pass", "; ".join(problems)))
 
 
-def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
-    """Each example: grammar (for the server's exact version) and server must agree with `expect`."""
+def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | None = None, cache=None):
+    """Each example: grammar (for the server's exact version) and server must agree with `expect`. With a
+    SyntaxCache, a stored server answer for the same statements is reused (README, "Syntax result cache")."""
+    from .syncache import example_key
+
     for syn_id, syn in sorted(specs.docs["syntax"].items()):
         if not selected(only, "syntax", syn_id):
             continue
@@ -1038,27 +1042,38 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             if grammar_accepts(specs, syn_id, server.engine, server.version, ex["sql"]) != grammar_should_accept(ex["expect"]):
                 problems.append("grammar disagrees")
             error = ""
-            try:
-                with server.connect() as conn:
-                    _exec_all(conn, _statements(syn.get("setup", {}).get(server.engine), server.version))
-                    _exec_all(conn, _statements(ex.get("setup", {}).get(server.engine), server.version))
-                    try:
-                        _exec_all(conn, [server_sql(specs, syn_id, server.engine, ex["sql"], server.version)])
-                        ok = True
-                    except Exception as exc:
-                        ok, error = False, f"{exc}".splitlines()[0]
-            except Exception as exc:
-                problems.append(f"setup failed: {exc}")
-                ok = None
-            finally:
-                _cleanup(server, _statements(syn.get("cleanup", {}).get(server.engine), server.version))
+            setup = (_statements(syn.get("setup", {}).get(server.engine), server.version)
+                     + _statements(ex.get("setup", {}).get(server.engine), server.version))
+            cleanup = _statements(syn.get("cleanup", {}).get(server.engine), server.version)
+            sent = server_sql(specs, syn_id, server.engine, ex["sql"], server.version)
+            key = example_key([setup, sent, cleanup])
+            stored = cache.get(key) if cache is not None else None
+            if stored is not None:
+                ok, error = stored
+            else:
+                try:
+                    with server.connect() as conn:
+                        _exec_all(conn, _statements(syn.get("setup", {}).get(server.engine), server.version))
+                        _exec_all(conn, _statements(ex.get("setup", {}).get(server.engine), server.version))
+                        try:
+                            _exec_all(conn, [sent])
+                            ok = True
+                        except Exception as exc:
+                            ok, error = False, f"{exc}".splitlines()[0]
+                except Exception as exc:
+                    problems.append(f"setup failed: {exc}")
+                    ok = None
+                finally:
+                    _cleanup(server, cleanup)
+                if ok is not None and cache is not None:
+                    cache.put(key, ok, error)
             if ok is not None and ok != server_should_accept(ex["expect"]):
                 problems.append(f"server {'accepts' if ok else 'rejects'}" + (f" ({error})" if error else ""))
             detail = "; ".join(problems)
             if detail:
                 detail = f"expect={ex['expect']}: {detail} - {ex['sql']}"
             report.add(Result(server.target["id"], server.version, "syntax", name,
-                              "fail" if problems else "pass", detail))
+                              "fail" if problems else "pass", detail, cached=True if stored is not None else None))
 
 
 def run_keywords(specs: Specs, server: Server, report: Report):

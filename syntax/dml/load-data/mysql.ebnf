@@ -3,10 +3,11 @@
    allow it, and local_infile on the server: OFF by default since 8.0). The forms marked 8.0.32 and later (FROM, URL / S3
    / URI sources, COUNT, IN PRIMARY KEY ORDER, COMPRESSION, PARALLEL, MEMORY, ALGORITHM = BULK, OUTFILE URL / URI /
    WITH PARAMETERS / FORMAT / HEADER / COMPRESSION, the field formats) are parsed by every server but mostly need
-   HeatWave or the bulk-load component. The query part of an export is dml.select (loose here: any tokens without a
-   second INTO). Separators take any string or a 0x / 0b number (loose: N'' / charset-prefixed strings and decimal
+   HeatWave or the bulk-load component. The query of an export, the table name and the SET expressions come from
+   syntax dml.select / query.expressions (entry `uses`): the export is a SELECT statement whose INTO clause may name a
+   file, at the same positions as INTO @var. Separators take any string or a 0x / 0b number (loose: N'' / charset-prefixed strings and decimal
    numbers like 1.5 are accepted, the server rejects them); COUNT 0 is rejected by the server since 8.4.
-   Built-ins: identifier, word, string_literal, text_string, integer, number, expression, tokens. */
+   Built-ins: identifier, word, string_literal, text_string, integer, number, token. */
 
 statement ::= load | export
 
@@ -15,16 +16,12 @@ load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 
          ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? charset?
          /* @since 8.4 */ ( 'COMPRESSION' '=' string_literal )?
          ( 'ROWS' 'IDENTIFIED' 'BY' separator )?
-         fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? column_list? set_list?
+         fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? load_columns? set_list?
          /* @since 8.2 */ ( 'PARALLEL' '=' integer )? /* @since 8.2 */ ( 'MEMORY' '=' ( integer | identifier ) )?
          /* @since 8.0.32 */ ( 'ALGORITHM' '=' 'BULK' )?
 
 /* ROWS IDENTIFIED BY '<row>' is for LOAD XML */
 source ::= 'INFILE' | /* @since 8.0.32 */ 'URL' | /* @since 8.2 */ 'S3' | /* @since 9.4 */ 'URI'
-
-table_name ::= identifier ( '.' identifier )?
-
-partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( ( identifier - 'DEFAULT' ) | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
 
@@ -45,31 +42,27 @@ field_option ::= 'TERMINATED' 'BY' separator
 lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 
 /* columns or user variables (@x) that receive the fields, in file order */
-column_list ::= '(' ( target ( ',' target )* )? ')'
+load_columns ::= '(' ( load_target ( ',' load_target )* )? ')'
 
-target ::= column_ref | '@' ( identifier | text_string )
+load_target ::= column_ref | '@' ( identifier | text_string )
 
-column_ref ::= identifier ( '.' identifier ( '.' identifier )? )?
+set_list ::= 'SET' set_item ( ',' set_item )*
 
-set_list ::= 'SET' column_ref ( '=' | ':=' ) expression ( ',' column_ref ( '=' | ':=' ) expression )*
+set_item ::= column_ref ( '=' | ':=' ) ( expr | 'DEFAULT' )
 
-/* the INTO clause stands after the select list, after FROM ... or at the end (since 8.0.20 the end is preferred) */
-export ::= query_start query_part into_file tail?
-         | /* @since 8.0.22 */ ( '(' tokens ')' tokens? into_file tail? )
-         | '(' query_start query_part into_file tail? ')'
+/* a SELECT statement of dml.select with INTO OUTFILE / DUMPFILE somewhere outside a subquery (where INTO is a
+   syntax error until 8.0.18, error 3954 since 8.0.19) */
+export ::= ( into_statement | into_paren | locked_query ) - no_file
 
-query_start ::= 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES'
+no_file ::= ( ( token - ( 'OUTFILE' | 'DUMPFILE' ) ) | ',' | '(' no_file ')' )*
 
-/* what may follow the INTO clause: the rest of the query, never another option of the file */
-tail ::= ( 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'FOR' | 'LOCK' | 'UNION' | 'EXCEPT' | 'INTERSECT' ) query_part
-
-/* the query around the INTO clause (loose), which holds no other INTO */
-query_part ::= ( ( token - 'INTO' ) | ',' | '(' tokens? ')' )*
+/* INTO @var as in dml.select, or a file */
+into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
 
 /* the file must not exist (1086) */
-into_file ::= 'INTO' ( 'DUMPFILE' text_string
-                     | 'OUTFILE' ( /* @since 9.2 */ ( 'WITH' 'PARAMETERS' string_literal )
-                                 | outfile_target ( /* @until 9.2 */ charset? | /* @since 9.2 */ outfile_option* ) fields? lines? ) )
+into_file ::= ( 'DUMPFILE' text_string
+               | 'OUTFILE' ( /* @since 9.2 */ ( 'WITH' 'PARAMETERS' string_literal )
+                           | outfile_target ( /* @until 9.2 */ charset? | /* @since 9.2 */ outfile_option* ) fields? lines? ) )
 
 outfile_target ::= text_string | /* @since 9.2 */ ( 'URL' string_literal ) | /* @since 9.4 */ ( 'URI' string_literal )
 

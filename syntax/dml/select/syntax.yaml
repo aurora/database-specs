@@ -970,3 +970,32 @@ examples:
   - { sql: "VALUES ROW(DEFAULT)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
   - { sql: "VALUES ROW(DEFAULT)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3943: DEFAULT only in INSERT."] }
   - { sql: "SELECT * FROM { x t1 LEFT JOIN t2 ON t1.id = t2.t1_id }", expect: invalid, engines: { mysql: { since: "8.0.16" } } }
+  # MySQL: INTO positions (observed with INTO @var and INTO OUTFILE alike)
+  - { sql: "(SELECT a FROM t1 LIMIT 1 INTO @x)", expect: valid, engines: { mysql: {} } }
+  - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x))", expect: valid, engines: { mysql: {} } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 INTO @x FOR UPDATE)", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 INTO @x FOR UPDATE)", expect: invalid, engines: { mysql: { since: "8.0", until: "8.0.19" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 INTO @x FOR UPDATE)", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 FOR UPDATE INTO @x)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 FOR UPDATE INTO @x)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 INTO @x) ORDER BY 1", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 LIMIT 1 INTO @x) ORDER BY 1", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 INTO @x) LIMIT 1", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT a FROM t1 INTO @x) LIMIT 1", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2 LIMIT 1 INTO @x)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2 LIMIT 1 INTO @x)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(WITH c AS (SELECT 1 AS a) SELECT a FROM c INTO @x)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT a INTO @x FROM t1 LIMIT 1 INTO @y", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT a INTO @x FROM t1 LIMIT 1 INTO @y", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3953: more than one INTO clause."] }
+  - { sql: "SELECT (SELECT 1 INTO @x)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT (SELECT 1 INTO @x)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a subquery."] }
+  - { sql: "SELECT * FROM (SELECT 1 INTO @x) d", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT * FROM (SELECT 1 INTO @x) d", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a derived table."] }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN (SELECT 1 INTO @x)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN (SELECT 1 INTO @x)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a subquery."] }
+  - { sql: "WITH c AS (SELECT 1 AS a INTO @x) SELECT a FROM c", expect: invalid, engines: { mysql: { since: "8.0", until: "8.0.19" } } }
+  - { sql: "WITH c AS (SELECT 1 AS a INTO @x) SELECT a FROM c", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a CTE."] }
+  - { sql: "SELECT 1 INTO @x UNION SELECT 2", expect: semantic-error, engines: { mysql: {} }, notes: ["1221 until 8.0.18, 3954 since 8.0.19: INTO in the first member of a set operation."] }
+  - { sql: "(SELECT 1 INTO @x) UNION (SELECT 2)", expect: semantic-error, engines: { mysql: {} }, notes: ["1221 until 8.0.18, 3954 since 8.0.19."] }
+  - { sql: "SELECT 1 UNION (SELECT 2 INTO @x)", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses: INTO in the last member is the INTO of the statement; 1172 at run time (more than one row)."] }
+  - { sql: "SELECT 1 UNION SELECT 2 INTO @x FROM DUAL", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses; 1172 at run time (more than one row)."] }

@@ -8,11 +8,24 @@
 
 /* one locking clause until 5.7, several since 8.0; INTO before a locking clause until 5.7 and since 8.0.19, after it
    since 8.0. A locking clause or INTO at the end needs a lock_target / into_target */
-statement ::= locked_query
-            | into_target into_clause
-            | /* @since 8.0 */ ( lock_target locking_clause+ into_clause )
-            | /* @until 8.0 */ ( lock_target into_clause locking_clause )
-            | /* @since 8.0.19 */ ( lock_target into_clause locking_clause+ )
+statement ::= locked_query | into_statement | into_paren
+
+/* until 8.0.18 a second INTO is a syntax error (since 8.0.19 error 3953) */
+into_statement ::= /* @until 8.0.19 */ ( into_forms - two_into ) | /* @since 8.0.19 */ into_forms
+
+into_forms ::= into_target into_clause
+             | /* @since 8.0 */ ( lock_target locking_clause+ into_clause )
+             | /* @until 8.0 */ ( lock_target into_clause locking_clause )
+             | /* @since 8.0.19 */ ( lock_target into_clause locking_clause+ )
+
+two_into ::= tokens? 'INTO' tokens? 'INTO' tokens?
+
+/* the whole statement in parentheses with INTO at the end: until 5.7 a single query specification (ORDER BY / LIMIT
+   may follow the parentheses), since 8.0 any INTO form */
+into_paren ::= '(' ( paren_into | into_paren ) ')' /* @until 8.0 */ ( order_clause? limit_clause? )
+
+paren_into ::= /* @until 8.0 */ ( query_specification order_clause? limit_clause? into_clause locking_clause? )
+             | /* @since 8.0 */ into_statement
 
 /* a query expression with its locking clauses: the statement, a parenthesized query, a derived table, a subquery */
 locked_query ::= query_expression | lock_target locking_clause /* @since 8.0 */ locking_clause*
@@ -62,7 +75,9 @@ row_value ::= 'DEFAULT' | expr
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
-cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
+cte ::= unreserved_identifier column_list? 'AS' '(' cte_query ')'
+
+cte_query ::= /* @until 8.0.19 */ ( query_expression - into_anywhere ) | /* @since 8.0.19 */ query_expression
 
 /* without FROM nothing may follow until 5.7 (WHERE / GROUP BY / HAVING without FROM since 8.0) */
 query_specification ::= 'SELECT' select_option* select_list into_clause? ( from_clause clauses | /* @since 8.0 */ clauses )?
@@ -97,7 +112,7 @@ table_reference ::= table_factor join*
 /* until 5.7 also FROM .t; FROM t = alias until 8.0.15 */
 table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unreserved_identifier )? index_hint*
                  /* @since 8.4 */ tablesample?
-               | /* @since 8.0.14 */ 'LATERAL'? '(' locked_query ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
+               | /* @since 8.0.14 */ 'LATERAL'? '(' inner_query ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' ( 'OJ' | /* @until 8.0.16 */ unreserved_identifier ) table_reference '}'
 
@@ -165,6 +180,11 @@ lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( '
 
 /* the hooks of query.expressions: a subquery is a full query expression, with locking clauses (a IN (SELECT ... FOR
    UPDATE)) */
-subquery ::= '(' locked_query ')'
+subquery ::= '(' inner_query ')'
+
+/* a subquery, derived table or CTE holds no INTO until 8.0.18 (a syntax error; since 8.0.19 error 3954) */
+inner_query ::= /* @until 8.0.19 */ ( locked_query - into_anywhere ) | /* @since 8.0.19 */ locked_query
+
+into_anywhere ::= tokens? 'INTO' tokens?
 
 query ::= query_expression

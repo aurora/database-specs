@@ -13,6 +13,8 @@ grammars:
     file: mysql.ebnf
     start: statement
     since: "5.6"
+    uses: [dml.select]
+    overrides: [statement, into_clause]
     notes:
       - "Server-side files must lie in secure_file_priv (elsewhere error 1290; NULL disables file access, empty allows any path). The official images set /var/lib/mysql-files/, except 8.0.12 - 8.0.28, which start with NULL; the test targets run with --secure-file-priv=/tmp. INTO OUTFILE does not overwrite (1086 'already exists'); a missing input file is error 13. The FILE privilege is needed."
       - "LOAD DATA LOCAL reads a file of the client: the server needs local_infile = ON (OFF by default since 8.0: error 3948; 5.7: 1148 when the client does not allow it) and the driver must enable it."
@@ -573,3 +575,45 @@ examples:
   - { sql: "COPY (WITH x AS (SELECT 8 AS a) INSERT INTO ld_in (id) SELECT a FROM x RETURNING id) TO '/tmp/p29.csv'", expect: valid, engines: { postgresql: {} } }
   - { sql: "COPY ((SELECT 1) UNION (SELECT 2)) TO '/tmp/p30.csv'", expect: valid, engines: { postgresql: {} } }
   - { sql: "COPY (TABLE ld_t) TO '/tmp/p31.csv'", expect: valid, engines: { postgresql: {} } }
+  # MySQL: INTO OUTFILE at the positions of INTO @var (dml.select), the SET list with expressions
+  - { sql: "SELECT * INTO OUTFILE '/tmp/x01.csv' FROM ld_t ORDER BY id", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x02.csv' ORDER BY id", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t WHERE id > 0 INTO OUTFILE '/tmp/x03.csv' LIMIT 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x04.csv' FOR UPDATE", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x04.csv' FOR UPDATE", expect: invalid, engines: { mysql: { since: "8.0", until: "8.0.19" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x04.csv' FOR UPDATE", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "SELECT * FROM ld_t FOR UPDATE INTO OUTFILE '/tmp/x05.csv'", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT * FROM ld_t FOR UPDATE INTO OUTFILE '/tmp/x05.csv'", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x06.csv' UNION SELECT * FROM ld_t", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t UNION SELECT * FROM ld_t INTO OUTFILE '/tmp/x07.csv'", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT * INTO OUTFILE '/tmp/x08.csv' FROM ld_t UNION SELECT * FROM ld_t", expect: semantic-error, engines: { mysql: {} }, notes: ["1221 until 8.0.18, 3954 since 8.0.19: INTO in the first member of a set operation."] }
+  - { sql: "SELECT id INTO @a FROM ld_t LIMIT 1 INTO OUTFILE '/tmp/x09.csv'", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT id INTO @a FROM ld_t LIMIT 1 INTO OUTFILE '/tmp/x09.csv'", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3953: more than one INTO clause."] }
+  - { sql: "SELECT (SELECT 1 INTO OUTFILE '/tmp/x10.csv')", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT (SELECT 1 INTO OUTFILE '/tmp/x10.csv')", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a subquery."] }
+  - { sql: "(SELECT * FROM ld_t INTO OUTFILE '/tmp/x11.csv') ORDER BY 1", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT * FROM ld_t INTO OUTFILE '/tmp/x11.csv') ORDER BY 1", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "(SELECT 1) UNION (SELECT 2) INTO OUTFILE '/tmp/x12.csv'", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "(SELECT 1) UNION (SELECT 2) INTO OUTFILE '/tmp/x12.csv'", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT 1 FROM DUAL INTO OUTFILE '/tmp/x13.csv'", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x14.csv' LOCK IN SHARE MODE", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x14.csv' LOCK IN SHARE MODE", expect: invalid, engines: { mysql: { since: "8.0", until: "8.0.19" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x14.csv' LOCK IN SHARE MODE", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "VALUES ROW(1) INTO OUTFILE '/tmp/x15.csv'", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "VALUES ROW(1) INTO OUTFILE '/tmp/x15.csv'", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "SELECT id INTO OUTFILE '/tmp/x16.csv' FIELDS TERMINATED BY ',' FROM ld_t WHERE id = 1 GROUP BY id HAVING id > 0", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x17.csv' FOR UPDATE FOR SHARE", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x17.csv' FOR UPDATE FOR SHARE", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3569: several locking clauses for one table."] }
+  - { sql: "SELECT * FROM ld_t FOR UPDATE INTO OUTFILE '/tmp/x18.csv' FOR SHARE", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t INTO DUMPFILE '/tmp/x19.bin' LIMIT 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SELECT * FROM ld_t WHERE id IN (SELECT 1 FROM DUAL WHERE 1 + 1 = 2) INTO OUTFILE '/tmp/x20.csv'", expect: valid, engines: { mysql: {} } }
+  - { sql: "LOAD DATA INFILE '/tmp/x50.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = DEFAULT", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x50.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x51.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = UPPER(@n), d = CURRENT_DATE", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x51.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x52.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = (SELECT 'x')", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x52.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x53.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = @n := 'x'", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x53.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x54.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = CASE WHEN @n = '' THEN NULL ELSE @n END", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x54.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x55.csv' IGNORE INTO TABLE ld_t (id, @n) SET ld_t.name = @n", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x55.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x56.csv' IGNORE INTO TABLE ld_t (id, @n) SET name := BINARY @n", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x56.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x57.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = 1 +", expect: invalid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x57.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x58.csv' IGNORE INTO TABLE ld_t (id, @n) SET @v = @n", expect: invalid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x58.csv'"] } }
+  - { sql: "LOAD DATA INFILE '/tmp/x59.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = ROW(1, 2)", expect: semantic-error, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x59.csv'"] }, notes: ["1241: a row value where a scalar is expected."] }

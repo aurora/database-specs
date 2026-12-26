@@ -20,7 +20,7 @@ class Result:
     version: str
     kind: str  # probe | test
     id: str
-    outcome: str  # pass | fail | observed | skip
+    outcome: str  # pass | fail | observed | skip | gap (syntax: a known grammar gap, the server agreed with expect)
     detail: str = ""
     observed: str | None = None  # for probes: supported/unsupported
     texts: list | None = None  # for detection: [{query, text}] the server answered (query null = handshake)
@@ -1039,8 +1039,8 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
         for i, ex in examples_for(syn, server.engine, server.version):
             name = f"{syn_id}#{i}"
             problems = []
-            if grammar_accepts(specs, syn_id, server.engine, server.version, ex["sql"]) != grammar_should_accept(ex["expect"]):
-                problems.append("grammar disagrees")
+            if grammar_accepts(specs, syn_id, server.engine, server.version, ex["sql"]) != grammar_should_accept(ex["expect"], ex.get("gap")):
+                problems.append(f"the {ex['gap']} gap is closed (grammar agrees)" if ex.get("gap") else "grammar disagrees")
             error = ""
             setup = (_statements(syn.get("setup", {}).get(server.engine), server.version)
                      + _statements(ex.get("setup", {}).get(server.engine), server.version))
@@ -1077,8 +1077,11 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             detail = "; ".join(problems)
             if detail:
                 detail = f"expect={ex['expect']}: {detail}{' (cached answer)' if stored is not None else ''} - {ex['sql']}"
+            if not detail and ex.get("gap"):
+                detail = f"known {ex['gap']} gap - {ex['sql']}"
             report.add(Result(server.target["id"], server.version, "syntax", name,
-                              "fail" if problems else "pass", detail, cached=True if stored is not None else None))
+                              "fail" if problems else ("gap" if ex.get("gap") else "pass"), detail,
+                              cached=True if stored is not None else None))
 
 
 def _alive(server: Server) -> bool:

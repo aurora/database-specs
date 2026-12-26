@@ -365,3 +365,5 @@ examples:
   - { sql: "CREATE FULLTEXT INDEX ix_f ON t_idx (c) WITH PARSER ngram", expect: semantic-error, engines: { mysql: { until: "5.7" } }, notes: ["1128: no ngram parser before 5.7."] }
   - { sql: "CREATE FULLTEXT INDEX ix_f ON t_idx (c) WITH PARSER ngram", expect: valid, engines: { mysql: { since: "5.7" } } }
   - { sql: "CREATE INDEX ix_r USING RTREE ON t_idx (a)", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses; the storage engine rejects RTREE for a B-tree column."] }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "CREATE INDEX ix_g ON t_idx (b varchar_pattern_ops)", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["The indexed-column expression is loose."] }

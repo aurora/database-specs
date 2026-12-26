@@ -650,3 +650,5 @@ examples:
   - { sql: "INSERT INTO t1 (id, a) SELECT 13, 13 UNION SELECT 14, 14 FROM DUAL INTO @x", expect: valid, engines: { mysql: { until: "8.0" } } }
   - { sql: "INSERT INTO t1 (id, a) SELECT 13, 13 UNION SELECT 14, 14 FROM DUAL INTO @x", expect: invalid, engines: { mysql: { since: "8.0" } } }
   - { sql: "INSERT INTO t1 (id, a) SELECT 15, 15 UNION SELECT 16, 16 INTO @x FROM DUAL", expect: valid, engines: { mysql: {} } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "INSERT INTO t1 (id, a) SELECT 21, 21 INTO OUTFILE '/tmp/i1'", expect: valid, gap: strict, engines: { mysql: { since: "8.0" } }, notes: ["INTO OUTFILE in the query of INSERT is not described."] }

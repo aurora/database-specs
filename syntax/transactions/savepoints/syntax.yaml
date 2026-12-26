@@ -420,3 +420,5 @@ examples:
     expect: invalid
     engines: { sqlserver: {} }
     setup: { sqlserver: ["BEGIN TRANSACTION", "SAVE TRAN s1"] }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "SAVEPOINT `s 1`", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A backquoted name may only contain word characters; the grammar takes any."] }

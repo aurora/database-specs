@@ -935,3 +935,7 @@ examples:
   - { sql: "CREATE TABLE t_ct ((SELECT 1 AS a) UNION (SELECT 2))", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "CREATE TABLE t_ct (a int CHECK (a > 0) NOT NULL)", expect: invalid, engines: { mysql: { until: "8.0.16" } } }
   - { sql: "CREATE TABLE t_ct (a int CHECK (a > 0) NOT NULL)", expect: valid, engines: { mysql: { since: "8.0.16" } } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "CREATE TABLE t_ct SELECT 1 AS a INTO OUTFILE '/tmp/q1'", expect: valid, gap: strict, engines: { mysql: { since: "8.0" } }, notes: ["INTO OUTFILE in the query of CREATE TABLE is not described."] }
+  - { sql: "CREATE TABLE t_ct (SELECT 1 AS a FOR UPDATE)", expect: invalid, gap: loose, engines: { mysql: { until: "5.7" } }, notes: ["5.6 rejects a locking clause inside the parentheses; not described."] }
+  - { sql: "CREATE TABLE 't_ct' ('a' INT)", expect: valid, gap: strict, engines: { sqlite: {} }, notes: ["Names as string literals (legacy) are not described."] }

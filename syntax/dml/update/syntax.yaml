@@ -677,3 +677,5 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 WHERE MATCH (b) AGAINST ('x')", expect: semantic-error, engines: { mysql: {} }, notes: ["1191: no FULLTEXT index."] }
   - { sql: "UPDATE t1 SET a = a + 1, b = CONCAT(b, 'y') WHERE id IN (SELECT t1_id FROM t2 FOR UPDATE)", expect: valid, engines: { mysql: {} } }
   - { sql: "UPDATE t1 SET a = 1 WHERE id = 0 ORDER BY a LIMIT 1, 2", expect: invalid, engines: { mysql: {} } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "UPDATE t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j SET t1.a = j.x", expect: valid, gap: strict, engines: { mysql: { since: "8.0" } }, notes: ["JSON_TABLE is not described."] }

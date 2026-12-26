@@ -129,6 +129,15 @@ independent completeness review). See the [tutorial](docs/skills.md).
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers
   (`test`).
+- **Known grammar gaps**: where a grammar knowingly deviates from the server, the case is an example with
+  `gap: strict` (the grammar rejects a statement the server parses; `expect: valid | semantic-error`) or
+  `gap: loose` (the grammar accepts a syntax error; `expect: invalid`), never prose alone. `test` still checks the
+  server against `expect` on every target and reports the result as `gap`; `validate` fails once the grammar agrees
+  (remove the marker then). COVERAGE.md shows a syntax cell with gaps as ◐ with their count. For a client a strict
+  gap is the worse kind (an editor would flag valid SQL), a loose one only misses an error the server reports anyway:
+  where a case cannot be described exactly, a grammar accepts too much rather than too little. So strict gaps are
+  bugs to fix; a loose gap is acceptable when exactness would cost more than it brings (a note says why). A client
+  can lower the severity of a grammar rejection for a statement class, engine and version with strict gaps.
 - **Engine detection**: where several engines share a wire protocol (MySQL, MariaDB, Manticore,
   Sphinx), the protocol's `detection_order` lists them in the order a client tries them. For each
   engine in turn: take the result of its `identification.version_query` (each distinct query runs

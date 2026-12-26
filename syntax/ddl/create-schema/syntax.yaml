@@ -479,3 +479,5 @@ examples:
   - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t2 (a int) CREATE CONSTRAINT TRIGGER tg2 AFTER INSERT ON t2 FOR EACH ROW EXECUTE PROCEDURE public.cs_tf()", expect: valid, engines: { postgresql: {} }, setup: { postgresql: ["CREATE OR REPLACE FUNCTION public.cs_tf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$"] } }
   - { sql: "ALTER DATABASE db_cs SET TIME ZONE INTERVAL '+02:00' HOUR TO MINUTE", expect: valid, engines: { postgresql: {} } }
   - { sql: "ALTER DATABASE db_cs RESET TIME ZONE", expect: valid, engines: { postgresql: {} } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "ALTER DATABASE db_cs SET no_such_option ON", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["SET option names are not checked by the grammar."] }

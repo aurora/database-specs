@@ -638,3 +638,7 @@ examples:
   - { sql: "CREATE VIEW v_cv2 AS SELECT * FROM ((SELECT 1 AS a INTO @x)) d", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
   - { sql: "CREATE VIEW v_cv2 AS SELECT * FROM ((SELECT 1 AS a INTO @x)) d", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954 / 1350: INTO in a derived table of a view."] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a UNION SELECT 2 INTO @x", expect: semantic-error, engines: { mysql: {} } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a INTO OUTFILE '/tmp/v1'", expect: semantic-error, gap: strict, engines: { mysql: {} }, notes: ["INTO OUTFILE in a view query (1350) is not described."] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT ?", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["The expression grammar accepts ? (a placeholder of prepared statements)."] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a WITH CASCADED CHECK OPTION", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The view query is described only by its first keyword."] }

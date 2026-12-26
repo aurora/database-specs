@@ -25,6 +25,18 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-26 - format_version 9 (breaking): known grammar gaps on syntax examples
+
+- Syntax examples (`schemas/syntax.schema.json`, `examples[].gap`, enum `strict` / `loose`): the grammar knowingly
+  deviates from the server for this example. `strict`: the grammar rejects a statement the server parses (`expect`
+  is `valid` or `semantic-error`); `loose`: the grammar accepts a statement the server rejects as a syntax error
+  (`expect` is `invalid`). `expect` still describes the server.
+- Verification results of kind `syntax` may have the outcome `gap` (the server agreed with `expect`, the grammar
+  deviated as declared).
+- Breaking because a consumer that runs the examples against its own grammar matcher would otherwise count the gap
+  examples as mismatches. Consumers: expect the inverted grammar answer for examples with `gap`; a strict gap for a
+  statement class / engine / version is a reason to report a grammar rejection there with lower severity.
+
 ### 2026-12-26 - format_version 8 (additive): `cached` on syntax verification results
 
 - `verification.results[]` of kind `syntax` may carry `cached: true`: the server's answer was reused from the

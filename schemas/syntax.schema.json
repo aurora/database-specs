@@ -87,6 +87,10 @@
             "description": "valid: grammar accepts, server executes. invalid: both reject. semantic-error: grammar accepts, server rejects (e.g. unknown function).",
             "enum": ["valid", "invalid", "semantic-error"]
           },
+          "gap": {
+            "description": "A known deviation of the grammar from the server for this example (README, \"Known grammar gaps\"). strict: the grammar rejects what the server parses (expect valid / semantic-error). loose: the grammar accepts what the server rejects as a syntax error (expect invalid). The server is still checked against expect; validate fails once the grammar agrees.",
+            "enum": ["strict", "loose"]
+          },
           "engines": {
             "description": "Engine -> version range ({} = all versions) the expectation holds for.",
             "type": "object",

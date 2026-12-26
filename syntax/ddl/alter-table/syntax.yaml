@@ -871,3 +871,5 @@ examples:
   - { sql: "ALTER TABLE t_at MODIFY COLUMN b int CHECK (b > 0)", expect: valid, engines: { mysql: { since: "8.0.16" } } }
   - { sql: "ALTER TABLE t_at ADD COLUMN e datetime DEFAULT NOW ON UPDATE NOW", expect: invalid, engines: { mysql: {} } }
   - { sql: "ALTER TABLE t_atx PARTITION BY HASH (id > 0) PARTITIONS 2", expect: invalid, engines: { mysql: {} } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "ALTER TABLE 't_at' ADD COLUMN z INT", expect: valid, gap: strict, engines: { sqlite: {} }, notes: ["Names as string literals (legacy) are not described."] }

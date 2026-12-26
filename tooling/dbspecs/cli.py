@@ -124,7 +124,7 @@ def cmd_build(args) -> int:
     return 0
 
 
-MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip"}
+MARKS = {"pass": "ok  ", "fail": "FAIL", "observed": "obs ", "skip": "skip", "gap": "gap "}
 
 
 class LazyServer:

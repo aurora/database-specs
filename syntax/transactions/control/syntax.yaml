@@ -697,3 +697,7 @@ examples:
   - sql: ROLLBACK WORK
     expect: invalid
     engines: { manticore: {}, sphinx: {} }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "SET `autocommit` = 1", expect: valid, gap: strict, engines: { mysql: {} }, notes: ["A backquoted name is not described."] }
+  - { sql: "SET autocommit = 1, @tx = 1", expect: valid, gap: strict, engines: { mysql: {} }, notes: ["Combined SET lists are not described."] }
+  - { sql: "SET autocommit = 0 + 1", expect: valid, gap: strict, engines: { mysql: {} }, notes: ["Expressions are not described."] }

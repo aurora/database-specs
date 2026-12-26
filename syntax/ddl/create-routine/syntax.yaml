@@ -454,3 +454,5 @@ examples:
   - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = int4pl, STYPE = int, SORTOP = OPERATOR(pg_catalog.>))", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE AGGREGATE rt_a (BASETYPE = int, SFUNC = int4pl, STYPE = int, select = 1)", expect: invalid, engines: { postgresql: {} }, notes: ["The old form takes plain names, each with a value."] }
   - { sql: "CREATE AGGREGATE rt_a () (SFUNC = int4pl, STYPE = int)", expect: invalid, engines: { postgresql: {} }, notes: ["No empty argument list: (*) for none."] }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "CREATE FUNCTION rt_udf RETURNS STRING SONAME 'rt_udf.so'", expect: semantic-error, gap: strict, engines: { mysql: {} }, notes: ["Loadable functions are not described; the library does not exist (1126)."] }

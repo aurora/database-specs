@@ -1010,3 +1010,9 @@ examples:
   - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x) ORDER BY 1)", expect: invalid, engines: { mysql: {} } }
   - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x)) ORDER BY 1", expect: valid, engines: { mysql: { until: "8.0" } } }
   - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x)) ORDER BY 1", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: valid, gap: strict, engines: { mysql: { since: "8.0" } }, notes: ["JSON_TABLE is not described."] }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: valid, gap: strict, engines: { mysql: { until: "8.0" } }, notes: ["PROCEDURE ANALYSE (removed in 8.0) is not described."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: valid, gap: strict, engines: { mariadb: { since: "10.6" } }, notes: ["JSON_TABLE is not described."] }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: valid, gap: strict, engines: { mariadb: {} }, notes: ["PROCEDURE ANALYSE is not described."] }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME ALL", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["FOR SYSTEM_TIME (temporal tables) is not described; 13544 on a table without system versioning."] }

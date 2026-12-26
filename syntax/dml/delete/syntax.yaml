@@ -738,3 +738,5 @@ examples:
   - { sql: "DELETE FROM .t1 WHERE id = 0", expect: valid, engines: { mysql: { until: "8.0" } } }
   - { sql: "DELETE FROM .t1 WHERE id = 0", expect: invalid, engines: { mysql: { since: "8.0" } } }
   - { sql: "DELETE FROM t1 WHERE id = 0 AND b NOT LIKE 'x!_' ESCAPE '!'", expect: valid, engines: { mysql: {} } }
+  # Known grammar gaps (README, Known grammar gaps)
+  - { sql: "DELETE FROM OPENQUERY(no_such_server, 'SELECT 1')", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["Rowset functions as the target are not described; 7202 without the linked server."] }

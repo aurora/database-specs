@@ -75,7 +75,7 @@ def _series(specs: Specs, engine: str, tested_versions: list[str] | None = None)
 def _tested(outcomes: set[str], fallback: Cell) -> Cell:
     if "fail" in outcomes:
         return Cell("❌", "failed in the last test run")
-    if outcomes & {"pass", "observed"}:
+    if outcomes & {"pass", "observed", "gap"}:
         return Cell("✅")
     return fallback
 
@@ -183,8 +183,13 @@ def matrix(specs: Specs) -> dict:
                 na = syn.get("not_applicable", {})
                 cells[e] = Cell("➖", na[e]) if e in na else Cell("⬜", "no grammar")
                 continue
-            cells[e] = _tested(res.outcomes(e, "syntax", lambda i, s=sid: i.startswith(s + "#")),
-                               Cell("📄", "examples not run"))
+            cell = _tested(res.outcomes(e, "syntax", lambda i, s=sid: i.startswith(s + "#")),
+                           Cell("📄", "examples not run"))
+            gaps = [ex["gap"] for ex in syn["examples"] if ex.get("gap") and e in ex["engines"]]
+            if gaps and cell.symbol in ("✅", "📄"):
+                counts = ", ".join(f"{gaps.count(k)} {k}" for k in ("strict", "loose") if k in gaps)
+                cell = Cell("◐", f"known grammar gaps: {counts}" + (f"; {cell.detail}" if cell.detail else ""))
+            cells[e] = cell
         rows.append({"id": sid, "title": syn["title"], "cells": cells})
     sections["Syntax"] = rows
 

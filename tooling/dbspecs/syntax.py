@@ -170,8 +170,21 @@ def server_sql(specs: Specs, syn_id: str, engine: str, sql: str, version: str = 
     return render(wrap, values)
 
 
-def grammar_should_accept(expect: str) -> bool:
-    return expect in ("valid", "semantic-error")
+def grammar_should_accept(expect: str, gap: str | None = None) -> bool:
+    """What the grammar must answer: what the server parses, inverted for a known gap (README, "Known grammar
+    gaps")."""
+    parses = expect in ("valid", "semantic-error")
+    return not parses if gap else parses
+
+
+def gap_problem(ex: dict) -> str | None:
+    """A gap must point the right way: strict = the server parses it, loose = a syntax error on the server."""
+    gap = ex.get("gap")
+    if gap == "strict" and ex["expect"] == "invalid":
+        return "gap: strict needs expect valid or semantic-error (the server parses the statement)"
+    if gap == "loose" and ex["expect"] != "invalid":
+        return "gap: loose needs expect invalid (the server rejects the syntax)"
+    return None
 
 
 def server_should_accept(expect: str) -> bool:
@@ -260,12 +273,18 @@ def offline_check(specs: Specs, syn_id: str) -> list[str]:
         stray = sorted(set(ex.get("setup", {})) - set(ex["engines"]))
         if stray:
             problems.append(f"example {i}: setup for engines it does not run on: {', '.join(stray)}")
+        if (gp := gap_problem(ex)):
+            problems.append(f"example {i}: {gp}")
     for engine in syn["grammars"]:
         for version in check_versions(specs, syn_id, engine):
             for i, ex in examples_for(syn, engine, version):
                 got = grammar_accepts(specs, syn_id, engine, version, ex["sql"])
-                if got != grammar_should_accept(ex["expect"]):
-                    problems.append(
-                        f"example {i} on {engine} {version}: grammar {'accepts' if got else 'rejects'} "
-                        f"but expect={ex['expect']}: {ex['sql']}")
+                if got != grammar_should_accept(ex["expect"], ex.get("gap")):
+                    if ex.get("gap"):
+                        problems.append(f"example {i} on {engine} {version}: the {ex['gap']} gap is closed (the grammar "
+                                        f"now agrees with expect={ex['expect']}): remove `gap` or narrow its range: {ex['sql']}")
+                    else:
+                        problems.append(
+                            f"example {i} on {engine} {version}: grammar {'accepts' if got else 'rejects'} "
+                            f"but expect={ex['expect']}: {ex['sql']}")
     return problems

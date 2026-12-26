@@ -20,6 +20,7 @@ grammars:
       - "Boundaries (bisected with intermediate images): WHERE / GROUP BY / HAVING without FROM, WITH, WINDOW, derived column lists, nested joins, FOR SHARE / OF / NOWAIT / SKIP LOCKED and several locking clauses since 8.0; ASC / DESC after GROUP BY items removed in 8.0.13; LATERAL since 8.0.14; TABLE and VALUES ROW(...) since 8.0.19; EXCEPT / INTERSECT since 8.0.31; ROLLUP(...) since 8.3 (8.2.0: syntax error)."
       - "5.6: a parenthesized first member of a UNION requires all members to be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error, SELECT 1 UNION (SELECT 2) works); accepted since 5.7."
       - "INTO @var may stand before FROM or at the end; at the end before a locking clause it is a syntax error in 8.0.0 - 8.0.18 (accepted before and since 8.0.19), after a locking clause it works since 8.0."
+      - "INTO and versions (observed 5.6, 5.7, 8.0.12 - 8.0.31, 8.4, 9.x): until 8.0.18 a second INTO and INTO in a subquery, derived table or CTE (at any depth) are syntax errors, since 8.0.19 errors 3953 / 3954; INTO in the first member of a set operation is error 1221 (until 8.0.18) / 3954. The whole statement may stand in parentheses with INTO at the end: until 5.7 one query specification, ORDER BY / LIMIT may follow the parentheses; since 8.0 any INTO form and nothing after. A column named into in a subquery counts as INTO until 8.0.18 here (the server reads it as a name; rare)."
       - "A locking clause or INTO at the end of a query expression (also inside parentheses, a derived table or a subquery): until 5.7 only after a plain query specification as the last member (SELECT ... UNION SELECT ... FOR UPDATE; ... UNION (SELECT ...) FOR UPDATE and (SELECT ...) ORDER BY 1 FOR UPDATE are syntax errors); since 8.0 after anything but a lone parenthesized query, which takes INTO since 8.0.22 and a locking clause since 8.0.31 (bisected). VALUES ROW(DEFAULT) parses since 8.0.19 (error 3943 outside INSERT)."
       - "Parsed but rejected: QUALIFY (error 6037) and CUBE() (3889) since 8.3, TABLESAMPLE (3889) since 8.4, GROUPING SETS (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
       - "No FULL JOIN: FULL is taken as a table alias, so t1 FULL JOIN t2 ON ... runs as an inner join or fails with an unknown column. A bare * only as the first select item. A derived table needs an alias (1248). DISTINCT ALL is error 1221; the number of INTO variables must match the columns (1222)."
@@ -999,3 +1000,13 @@ examples:
   - { sql: "(SELECT 1 INTO @x) UNION (SELECT 2)", expect: semantic-error, engines: { mysql: {} }, notes: ["1221 until 8.0.18, 3954 since 8.0.19."] }
   - { sql: "SELECT 1 UNION (SELECT 2 INTO @x)", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses: INTO in the last member is the INTO of the statement; 1172 at run time (more than one row)."] }
   - { sql: "SELECT 1 UNION SELECT 2 INTO @x FROM DUAL", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses; 1172 at run time (more than one row)."] }
+  # MySQL: INTO nested in parentheses (audit)
+  - { sql: "SELECT * FROM ((SELECT 1 INTO @x)) d", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT * FROM ((SELECT 1 INTO @x)) d", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a derived table."] }
+  - { sql: "SELECT (SELECT 1 UNION (SELECT 2 INTO @x))", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT (SELECT 1 UNION (SELECT 2 INTO @x))", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a subquery."] }
+  - { sql: "(SELECT a INTO @x FROM t1 LIMIT 1 INTO @y)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "(SELECT a INTO @x FROM t1 LIMIT 1 INTO @y)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3953: more than one INTO clause."] }
+  - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x) ORDER BY 1)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x)) ORDER BY 1", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "((SELECT a FROM t1 LIMIT 1 INTO @x)) ORDER BY 1", expect: invalid, engines: { mysql: { since: "8.0" } } }

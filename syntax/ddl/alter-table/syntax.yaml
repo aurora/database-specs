@@ -861,3 +861,13 @@ examples:
   - { sql: "ALTER TABLE t_at ADD CONSTRAINT ck_e1 CHECK (a IS NULL OR a BETWEEN 0 AND 9)", expect: valid, engines: { mysql: {} } }
   - { sql: "ALTER TABLE t_at ADD INDEX ix_e1 ((a * 2))", expect: invalid, engines: { mysql: { until: "8.0.13" } } }
   - { sql: "ALTER TABLE t_at ADD INDEX ix_e1 ((a * 2))", expect: valid, engines: { mysql: { since: "8.0.13" } } }
+  # MySQL: table options, character sets, index type, CHECK, NOW, partition expressions (audit)
+  - { sql: "ALTER TABLE t_at ENGINE_ATTRIBUTE='{}'", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "ALTER TABLE t_at ENGINE_ATTRIBUTE='{}'", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: the storage engine takes no engine attribute."] }
+  - { sql: "ALTER TABLE t_at PASSWORD='x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_at CONVERT TO CHARACTER SET binary", expect: valid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_at ADD PRIMARY KEY TYPE BTREE (a)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_at MODIFY COLUMN b int CHECK (b > 0)", expect: invalid, engines: { mysql: { until: "8.0.16" } }, notes: ["Until 8.0.15 a column CHECK exists only in CREATE TABLE."] }
+  - { sql: "ALTER TABLE t_at MODIFY COLUMN b int CHECK (b > 0)", expect: valid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN e datetime DEFAULT NOW ON UPDATE NOW", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ALTER TABLE t_atx PARTITION BY HASH (id > 0) PARTITIONS 2", expect: invalid, engines: { mysql: {} } }

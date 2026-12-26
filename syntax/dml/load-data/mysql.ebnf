@@ -44,7 +44,7 @@ lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 /* columns or user variables (@x) that receive the fields, in file order */
 load_columns ::= '(' ( load_target ( ',' load_target )* )? ')'
 
-load_target ::= column_ref | '@' ( identifier | text_string )
+load_target ::= column_ref | user_variable
 
 set_list ::= 'SET' set_item ( ',' set_item )*
 
@@ -68,6 +68,6 @@ outfile_target ::= text_string | /* @since 9.2 */ ( 'URL' string_literal ) | /* 
 
 /* FORMAT / HEADER / COMPRESSION only for exports to object storage (a server error for a file on disk) */
 outfile_option ::= charset
-                 | /* @since 9.2 */ ( 'FORMAT' ( word | /* @since 9.5 */ string_literal ) )
+                 | /* @since 9.2 */ ( 'FORMAT' ( identifier | /* @since 9.5 */ string_literal ) )
                  | /* @since 9.2 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
-                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 */ word | string_literal ) )
+                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 */ identifier | string_literal ) )

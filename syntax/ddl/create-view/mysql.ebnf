@@ -29,7 +29,8 @@ user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )
 view_name ::= identifier ( '.' identifier )?
 
 /* WITH (CTE) since 8.0, TABLE / VALUES statements since 8.0.19 (VALUES needs ROW(...): VALUES (1, 2) is a syntax
-   error); INTO parses but is error 1350 */
-view_query ::= locked_query
+   error). INTO @var after the select list parses and is error 1350; until 5.7 also INTO at the end. INTO OUTFILE
+   (1350 too) is not described */
+view_query ::= locked_query | /* @until 8.0 */ into_statement
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

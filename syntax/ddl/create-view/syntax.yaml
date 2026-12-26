@@ -4,8 +4,8 @@ title: CREATE / ALTER / DROP VIEW
 description: >
   Curated syntax for views: CREATE / ALTER / DROP VIEW with column lists, check options, algorithm /
   definer / security clauses and view options, plus materialized views (PostgreSQL; MySQL 9.5+), MySQL
-  JSON duality views and PostgreSQL rules. The query of a view is described only by its first keyword
-  (dml.select describes SELECT itself).
+  JSON duality views and PostgreSQL rules. For MySQL and PostgreSQL the query of a view is the query of
+  dml.select; for the other engines only its first keyword is described.
 
 grammars:
   mysql:
@@ -16,11 +16,11 @@ grammars:
     since: "5.6"
     notes:
       - "Clause order before VIEW is fixed: OR REPLACE, ALGORITHM, MATERIALIZED (9.5), DEFINER, SQL SECURITY, JSON [RELATIONAL] DUALITY (9.4). CREATE VIEW IF NOT EXISTS since 9.1, not together with OR REPLACE."
-      - "The view query may start with WITH since 8.0, with TABLE / VALUES ROW(...) since 8.0.19 (VALUES (...) without ROW is a syntax error). User variables in the query are a semantic error; ? parameters and SELECT ... INTO are syntax errors that the grammar does not see (the query is not parsed beyond its first keyword)."
+      - "The view query may start with WITH since 8.0, with TABLE / VALUES ROW(...) since 8.0.19 (VALUES (...) without ROW is a syntax error). It is the query of dml.select. User variables in the query are a semantic error. INTO @var after a select list parses and is error 1350 (until 5.7 also INTO at the end of the query); INTO OUTFILE (1350 too) is not described. A ? parameter is a syntax error on the server, but the expression grammar accepts it."
       - "DEFINER = CURRENT_ROLE is read as an account named CURRENT_ROLE, not as the active role (unlike MariaDB)."
       - "ALTER VIEW redefines the view; views are renamed with RENAME TABLE. DROP VIEW also drops materialized views (there is no DROP MATERIALIZED VIEW); RESTRICT / CASCADE are ignored."
       - "Duality views (9.4) map a JSON document to tables: the query is SELECT JSON_DUALITY_OBJECT(...) FROM a table with a primary key; a column list is a semantic error."
-      - "Duality-view table tags: WITH (INSERT, UPDATE, DELETE) since 9.4, NO INSERT / NO UPDATE / NO DELETE since 9.6. They are part of the query and not checked by the grammar."
+      - "Duality-view table tags: WITH (INSERT, UPDATE, DELETE) since 9.4, NO INSERT / NO UPDATE / NO DELETE since 9.6, WITH INSERT without parentheses since 9.6 (9.4 / 9.5: error 6473). The expression grammar (JSON_DUALITY_OBJECT) checks them."
       - "Boundaries from the 9.0.1 / 9.1.0 / 9.4.0 / 9.5.0 / 9.6.0 grammars and servers; 9.3 observed without duality or materialized views, 9.2 not tested."
     sources: [{ evidence: tested }]
   mariadb:
@@ -632,3 +632,9 @@ examples:
   - { sql: "CREATE JSON DUALITY VIEW jv_e5 AS SELECT JSON_DUALITY_OBJECT(_id: id) FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4" } } }
   - { sql: "CREATE JSON DUALITY VIEW jv_e5 AS SELECT JSON_DUALITY_OBJECT() FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4" } } }
   - { sql: "CREATE JSON DUALITY VIEW jv_e5 AS SELECT JSON_DUALITY_OBJECT(WITH () '_id': id) FROM t_cv", expect: invalid, engines: { mysql: { since: "9.4" } } }
+  # MySQL: INTO in the view query (audit)
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a FROM DUAL INTO @x", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1350: a view query cannot have INTO."] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a FROM DUAL INTO @x", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT * FROM ((SELECT 1 AS a INTO @x)) d", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT * FROM ((SELECT 1 AS a INTO @x)) d", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954 / 1350: INTO in a derived table of a view."] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a UNION SELECT 2 INTO @x", expect: semantic-error, engines: { mysql: {} } }

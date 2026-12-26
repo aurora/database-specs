@@ -14,18 +14,35 @@ create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_na
 /* IGNORE / REPLACE decide what happens with rows that violate a unique key */
 select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? create_query
 
-/* a query expression of dml.select (WITH since 8.0, TABLE / VALUES ROW since 8.0.19); locking clauses since 5.7 */
-create_query ::= query_expression | /* @since 5.7 */ locked_query
+/* a query expression of dml.select (WITH since 8.0, TABLE / VALUES ROW since 8.0.19); locking clauses since 5.7.
+   Until 5.7 INTO only after a UNION (in a later member, also at the end), and parentheses around the whole query
+   may not hold parenthesized members. INTO OUTFILE (parsed since 8.0) is not described, nor 5.6 rejecting a locking
+   clause inside the parentheses */
+create_query ::= /* @until 8.0 */ ( ( query_expression | /* @since 5.7 */ locked_query | into_statement ) - ( first_into | double_paren ) )
+               | /* @since 8.0 */ ( query_expression | locked_query )
 
-table_element ::= column_definition | table_constraint | index_definition
+double_paren ::= '(' '(' tokens? ')' tokens? ')'
 
-column_definition ::= identifier data_type column_attribute*
+/* until 8.0.15 a CHECK of a column stands after its definition (CREATE TABLE only; parsed and ignored) */
+table_element ::= column_definition ( /* @until 8.0.16 */ ( 'CHECK' '(' expr ')' ) )? | table_constraint | index_definition
+
+/* a generated column takes no attribute before AS (the type may carry COLLATE) */
+column_definition ::= identifier data_type ( column_attribute* | /* @since 5.7 */ generated_column )
+
+/* 5.7 takes only NULL / NOT NULL, UNIQUE / PRIMARY KEY and COMMENT after AS (...); since 8.0 every attribute parses
+   (some are error 1221 then) */
+generated_column ::= ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expr ')' ( 'VIRTUAL' | 'STORED' )? gcol_attribute*
+
+gcol_attribute ::= /* @until 8.0 */ ( 'NOT'? 'NULL' | 'UNIQUE' 'KEY'? | 'PRIMARY'? 'KEY' | 'COMMENT' string_literal )
+                 | /* @since 8.0 */ column_attribute
 
 /* type names are names, not keywords (INT, VARCHAR(20), DECIMAL(10,2), DATETIME(3), JSON, POINT, ...);
    ENUM / SET take value lists */
 data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset*
             | 'DOUBLE' 'PRECISION'? length? numeric_flag*
-            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? charset*
+            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' | 'VARCHARACTER' ) length? charset*
+            | 'NCHAR' ( 'VARCHAR' | 'VARCHARACTER' | 'VARYING' )? length? charset*
+            | 'LONG' ( 'VARBINARY' | ( 'CHAR' | 'CHARACTER' ) 'VARYING' | 'VARCHAR' | 'VARCHARACTER' )? charset*
             | 'BINARY' length?
             | 'SERIAL'
             | ( word | type_keyword ) length? numeric_flag* charset*
@@ -33,7 +50,7 @@ data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' 
 /* type names that are keywords of this grammar (CAST, the temporal literals, the spatial constructors); every other
    type name is a word */
 type_keyword ::= 'INT' | 'INTEGER' | 'INT4' | 'DEC' | 'DECIMAL' | 'FIXED' | 'FLOAT' | 'FLOAT4' | 'FLOAT8' | 'REAL'
-               | 'BOOLEAN' | 'DATE' | 'DATETIME' | 'TIME' | 'TIMESTAMP' | 'YEAR' | 'SQL_TSI_YEAR' | 'NCHAR' | 'JSON'
+               | 'BOOLEAN' | 'DATE' | 'DATETIME' | 'TIME' | 'TIMESTAMP' | 'YEAR' | 'SQL_TSI_YEAR' | 'JSON' | 'VARBINARY'
                | 'POINT' | 'LINESTRING' | 'POLYGON' | 'MULTIPOINT' | 'MULTILINESTRING' | 'MULTIPOLYGON'
                | 'GEOMETRYCOLLECTION' | 'GEOMCOLLECTION'
 
@@ -41,9 +58,12 @@ length ::= '(' integer ( ',' integer )? ')'
 
 numeric_flag ::= 'UNSIGNED' | 'SIGNED' | 'ZEROFILL'
 
-charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) identifier
-          | 'COLLATE' identifier
+charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) charset_name
+          | 'COLLATE' collation_name
           | 'BINARY' | 'ASCII' | 'UNICODE' | 'BYTE'
+
+/* COLLATE binary since 8.0.18 (charset_name: query.expressions) */
+collation_name ::= unreserved_identifier | text_string | /* @since 8.0.18 */ 'BINARY'
 
 column_attribute ::= 'NOT'? 'NULL'
                    | 'DEFAULT' default_value
@@ -53,20 +73,20 @@ column_attribute ::= 'NOT'? 'NULL'
                    | 'UNIQUE' 'KEY'?
                    | 'PRIMARY'? 'KEY'
                    | 'COMMENT' string_literal
-                   | 'COLLATE' identifier
-                   | /* @since 5.7 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expr ')' ( 'VIRTUAL' | 'STORED' )? )
+                   | 'COLLATE' collation_name
                    | /* @since 8.0.23 */ ( 'VISIBLE' | 'INVISIBLE' )
                    | /* @since 8.0.3 */ ( 'SRID' integer )
                    | 'COLUMN_FORMAT' ( 'FIXED' | 'DYNAMIC' | 'DEFAULT' )
                    | 'STORAGE' ( 'DISK' | 'MEMORY' | 'DEFAULT' )
-                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expr ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )?
+                   | /* @since 8.0.16 */ ( ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expr ')' ( 'NOT'? 'ENFORCED' )? )
                    | references
 
 /* a literal, CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13; an expression without parentheses (1 + 1, ?, @x)
    is a syntax error */
 default_value ::= default_literal | current_timestamp | /* @since 8.0.13 */ ( '(' expr ')' )
 
-current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )?
+/* NOW only with parentheses (without them it is a name) */
+current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )? | 'NOW' '(' integer? ')'
 
 /* a literal of query.expressions (also b'1', 0x01, _utf8mb4'x', N'x', adjacent strings, DATE '...') or a signed
    number (one sign only) */
@@ -74,28 +94,37 @@ default_literal ::= ( '-' | '+' ) number | literal
 
 /* the name after PRIMARY KEY is accepted and ignored (the primary key is always called PRIMARY) */
 table_constraint ::= ( 'CONSTRAINT' identifier? )?
-                     ( 'PRIMARY' 'KEY' identifier? index_type? key_list index_option*
-                     | 'UNIQUE' ( 'KEY' | 'INDEX' )? identifier? index_type? key_list index_option*
+                     ( 'PRIMARY' 'KEY' name_and_type key_list index_option*
+                     | 'UNIQUE' ( 'KEY' | 'INDEX' )? name_and_type key_list index_option*
                      | 'FOREIGN' 'KEY' identifier? '(' identifier ( ',' identifier )* ')' references
                      | 'CHECK' '(' expr ')' /* @since 8.0.16 */ ( 'NOT'? 'ENFORCED' )? )
 
-index_definition ::= ( 'INDEX' | 'KEY' ) identifier? index_type? key_list index_option*
-                   | ( 'FULLTEXT' | 'SPATIAL' ) ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
+index_definition ::= ( 'INDEX' | 'KEY' ) name_and_type key_list index_option*
+                   | 'FULLTEXT' ( 'INDEX' | 'KEY' )? identifier? key_list fulltext_option*
+                   | 'SPATIAL' ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
+
+/* before the key list: [name] USING type, or name TYPE type (TYPE needs the name) */
+name_and_type ::= identifier? ( 'USING' index_algorithm )? | identifier 'TYPE' index_algorithm
 
 key_list ::= '(' key_part ( ',' key_part )* ')'
 
 key_part ::= ( identifier ( '(' integer ')' )? | /* @since 8.0.13 */ ( '(' expr ')' ) ) ( 'ASC' | 'DESC' )?
 
-/* TYPE is an old synonym of USING */
-index_type ::= ( 'USING' | 'TYPE' ) ( 'BTREE' | 'HASH' )
+/* TYPE is an old synonym of USING; RTREE parses (the storage engines reject it outside SPATIAL) */
+index_type ::= ( 'USING' | 'TYPE' ) index_algorithm
+
+index_algorithm ::= 'BTREE' | 'HASH' | 'RTREE'
 
 index_option ::= 'COMMENT' string_literal | index_type | 'KEY_BLOCK_SIZE' '='? integer
-               | 'WITH' 'PARSER' identifier
                | /* @since 8.0 */ ( 'VISIBLE' | 'INVISIBLE' )
                | /* @since 8.0.21 */ ( 'ENGINE_ATTRIBUTE' '='? string_literal )
                | /* @since 8.0.21 */ ( 'SECONDARY_ENGINE_ATTRIBUTE' '='? string_literal )
 
-references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
+/* WITH PARSER only for FULLTEXT */
+fulltext_option ::= index_option | 'WITH' 'PARSER' identifier
+
+/* the column list may be left out (then error 1215 / 1239 unless the server can infer it, 9.7) */
+references ::= 'REFERENCES' table_name ( '(' identifier ( ',' identifier )* ')' )?
                ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?
                ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )*
 
@@ -108,11 +137,17 @@ table_options ::= table_option ( ','? table_option )*
 table_option ::= 'ENGINE' '='? ( identifier | string_literal )
                | 'AUTO_INCREMENT' '='? integer
                | 'KEY_BLOCK_SIZE' '='? integer
-               | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? identifier
-               | 'DEFAULT'? 'COLLATE' '='? identifier
+               | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? charset_name
+               | 'DEFAULT'? 'COLLATE' '='? collation_name
                | 'COMMENT' '='? string_literal
                | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
                | 'UNION' '='? '(' table_name ( ',' table_name )* ')'
+               | ( 'MAX_ROWS' | 'MIN_ROWS' ) '='? integer
+               | 'PASSWORD' '='? string_literal
+               | 'TABLESPACE' '='? identifier ( 'STORAGE' ( 'DISK' | 'MEMORY' ) )?
+               | 'STORAGE' ( 'DISK' | 'MEMORY' )
+               | /* @since 8.0.21 */ ( ( 'ENGINE_ATTRIBUTE' | 'SECONDARY_ENGINE_ATTRIBUTE' ) '='? string_literal )
+               | /* @since 8.0.13 */ ( 'SECONDARY_ENGINE' '='? ( identifier | string_literal | 'NULL' ) )
                | word '='? option_value
 
 /* 4M / 64K sizes are a number followed by a unit */
@@ -123,20 +158,28 @@ partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' integer )?
                  ( '(' partition_definition ( ',' partition_definition )* ')' )?
 
 partition_type ::= subpartition_type
-                 | ( 'RANGE' | 'LIST' ) ( '(' expr ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
+                 | ( 'RANGE' | 'LIST' ) ( '(' partition_expr ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
 
-subpartition_type ::= 'LINEAR'? 'HASH' '(' expr ')'
+subpartition_type ::= 'LINEAR'? 'HASH' '(' partition_expr ')'
                     | 'LINEAR'? 'KEY' ( 'ALGORITHM' '=' integer )? '(' ( identifier ( ',' identifier )* )? ')'
 
 /* VALUES LESS THAN (10) | LESS THAN MAXVALUE | LESS THAN (10, MAXVALUE) for RANGE COLUMNS | IN (1, 2) */
 partition_definition ::= 'PARTITION' identifier
                          ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' partition_value ( ',' partition_value )* ')' )
-                                    | 'IN' '(' expr ( ',' expr )* ')' ) )?
+                                    | 'IN' '(' partition_expr ( ',' partition_expr )* ')' ) )?
                          partition_option*
                          ( '(' subpartition ( ',' subpartition )* ')' )?
 
 /* MAXVALUE inside the list for RANGE COLUMNS */
-partition_value ::= expr | 'MAXVALUE'
+partition_value ::= partition_expr | 'MAXVALUE'
+
+/* a bit_expr (no comparison, IN, NOT, AND / OR); no user variable; a subquery parses until 8.0 (error 1564), since
+   8.4 it is a syntax error (8.1 - 8.3 not checked) */
+partition_expr ::= /* @until 8.4 */ ( bit_expr - has_variable ) | /* @since 8.4 */ ( bit_expr - ( has_variable | has_query ) )
+
+has_variable ::= tokens? ( '@' | '(' has_variable ')' ) tokens?
+
+has_query ::= tokens? ( 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' | '(' has_query ')' ) tokens?
 
 subpartition ::= 'SUBPARTITION' identifier partition_option*
 

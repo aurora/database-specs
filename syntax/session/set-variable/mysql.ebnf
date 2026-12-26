@@ -2,7 +2,7 @@
    variables, RESET PERSIST. SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
    (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP belong to other specs. SET NAMES /
    CHARACTER SET are assignments of the same list. The values are expressions of syntax query.expressions (through
-   dml.select, entry `uses`). Built-ins: identifier, word, string_literal. */
+   dml.select, entry `uses`). Built-ins: identifier, unreserved_identifier, text_string. */
 
 statement ::= set_statement | reset_persist
 
@@ -14,8 +14,8 @@ set_statement ::= 'SET' assignment ( ',' assignment )*
 assignment ::= scope? system_variable assign value
              | '@' '@' ( scope '.' )? system_variable assign value
              | user_variable assign expr
-             | 'NAMES' ( charset | 'DEFAULT' ) ( 'COLLATE' ( charset | 'DEFAULT' ) )?
-             | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset | 'DEFAULT' )
+             | 'NAMES' ( charset_name | 'DEFAULT' ) ( 'COLLATE' ( collation_name | 'DEFAULT' ) )?
+             | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset_name | 'DEFAULT' )
 
 /* LOCAL = SESSION; PERSIST also writes the value to mysqld-auto.cnf, PERSIST_ONLY only writes it (read-only variables,
    effective after a restart) */
@@ -24,8 +24,9 @@ scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ ( 'PERSIST' | 'PERSI
 /* component.variable, key cache name.key_buffer_size, DEFAULT.key_buffer_size (the default key cache) */
 system_variable ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
 
-/* SET NAMES / CHARACTER SET (the connection character sets) as one assignment of the list */
-charset ::= word | string_literal
+/* SET NAMES / CHARACTER SET take a name, a string or BINARY (charset_name: query.expressions); COLLATE binary since
+   8.0.18 (then error 1253 unless the character set is binary) */
+collation_name ::= unreserved_identifier | text_string | /* @since 8.0.18 */ 'BINARY'
 
 assign ::= '=' | ':='
 

@@ -36,7 +36,7 @@ alter_spec ::= modifier
              | /* @since 5.7 */ ( 'RENAME' ( 'INDEX' | 'KEY' ) identifier 'TO' identifier )
              | /* @since 8.0 */ ( 'RENAME' 'COLUMN' identifier 'TO' identifier )
              | 'RENAME' ( 'TO' | 'AS' | '=' )? table_name
-             | 'CONVERT' 'TO' ( 'CHARACTER' 'SET' | 'CHARSET' ) ( identifier | 'DEFAULT' ) ( 'COLLATE' identifier )?
+             | 'CONVERT' 'TO' ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset_name | 'DEFAULT' ) ( 'COLLATE' collation_name )?
              | ( 'ENABLE' | 'DISABLE' ) 'KEYS'
              | 'FORCE'
              | 'ORDER' 'BY' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )*

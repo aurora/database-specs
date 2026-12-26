@@ -891,3 +891,47 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int, KEY k TYPE BTREE (a))", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE TABLE t_ct (a int, KEY k (a) ENGINE_ATTRIBUTE '{}')", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
   - { sql: "CREATE TABLE t_ct (a int, KEY k (a) ENGINE_ATTRIBUTE '{}')", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: InnoDB takes no engine attributes."] }
+  # MySQL: table options, character sets, index name and type, partition expressions, NOW, type spellings, generated columns, CHECK, INTO (audit)
+  - { sql: "CREATE TABLE t_ct (a int) ENGINE_ATTRIBUTE='{}'", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a int) ENGINE_ATTRIBUTE='{}'", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: the storage engine takes no engine attribute."] }
+  - { sql: "CREATE TABLE t_ct (a int) SECONDARY_ENGINE_ATTRIBUTE='{}'", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a int) SECONDARY_ENGINE_ATTRIBUTE='{}'", expect: valid, engines: { mysql: { since: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a int) PASSWORD='x'", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) MAX_ROWS=10 MIN_ROWS=1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) TABLESPACE innodb_system", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) STORAGE MEMORY", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) SECONDARY_ENGINE=NULL", expect: invalid, engines: { mysql: { until: "8.0.13" } } }
+  - { sql: "CREATE TABLE t_ct (a int) SECONDARY_ENGINE=NULL", expect: valid, engines: { mysql: { since: "8.0.13" } } }
+  - { sql: "CREATE TABLE t_ct (a varchar(5) CHARACTER SET binary)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(5)) DEFAULT CHARSET=binary", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(5) COLLATE binary)", expect: invalid, engines: { mysql: { until: "8.0.18" } } }
+  - { sql: "CREATE TABLE t_ct (a varchar(5) COLLATE binary)", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "CREATE TABLE t_ct (a int, PRIMARY KEY TYPE BTREE (a))", expect: invalid, engines: { mysql: {} }, notes: ["TYPE before the key list needs an index name."] }
+  - { sql: "CREATE TABLE t_ct (a int, KEY k TYPE BTREE (a), KEY k2 (a) TYPE HASH)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, KEY k (a) WITH PARSER ngram)", expect: invalid, engines: { mysql: {} }, notes: ["WITH PARSER only for FULLTEXT."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH (a > 0)", expect: invalid, engines: { mysql: {} }, notes: ["A partition expression is a bit_expr: no comparison."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH (a + 1) PARTITIONS 2", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (@x))", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { until: "8.4" } }, notes: ["1564: a subquery in a partition function."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "CREATE TABLE t_ct (a datetime DEFAULT NOW)", expect: invalid, engines: { mysql: {} }, notes: ["NOW without parentheses is a name."] }
+  - { sql: "CREATE TABLE t_ct (a datetime DEFAULT NOW() ON UPDATE NOW(0))", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a LONG VARCHAR, b LONG VARBINARY, c NCHAR VARYING(5), d NATIONAL VARCHARACTER(5), e NCHAR VARCHAR(5), f LONG)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b int NOT NULL AS (a))", expect: invalid, engines: { mysql: {} }, notes: ["A generated column takes no attribute before AS."] }
+  - { sql: "CREATE TABLE t_ct (a int, b int AS (a) COMMENT 'x' NOT NULL)", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "CREATE TABLE t_ct (a int, b int AS (a) COMMENT 'x' NOT NULL)", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "CREATE TABLE t_ct (a int, b int AS (a) DEFAULT 1)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct (a int, b int AS (a) DEFAULT 1)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1221: DEFAULT on a generated column."] }
+  - { sql: "CREATE TABLE t_ct (a int CHECK (a > 0))", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a int CONSTRAINT c_ct CHECK (a > 0))", expect: invalid, engines: { mysql: { until: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct (a int CONSTRAINT c_ct CHECK (a > 0))", expect: valid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct SELECT 1 AS a INTO @x", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct SELECT 1 AS a INTO @x", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct ((SELECT 1 AS a))", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct SELECT 1 AS a UNION SELECT 2 INTO @x", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct SELECT 1 AS a UNION SELECT 2 FROM DUAL INTO @x", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct SELECT 1 AS a UNION SELECT 2 FROM DUAL INTO @x", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct ((SELECT 1 AS a) UNION (SELECT 2))", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct ((SELECT 1 AS a) UNION (SELECT 2))", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE TABLE t_ct (a int CHECK (a > 0) NOT NULL)", expect: invalid, engines: { mysql: { until: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct (a int CHECK (a > 0) NOT NULL)", expect: valid, engines: { mysql: { since: "8.0.16" } } }

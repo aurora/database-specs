@@ -564,3 +564,9 @@ examples:
   - { sql: "SET sql_mode = 'ANSI' 'QUOTES'", expect: semantic-error, engines: { mysql: {} }, notes: ["1231: the adjacent strings form one value, which is no mode."] }
   - { sql: "SET @a = SYSTEM", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1054: SYSTEM is a column name until 5.7."] }
   - { sql: "SET @a = SYSTEM", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  # MySQL: character set names that are keywords, COLLATE binary (audit)
+  - { sql: "SET NAMES ascii", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET CHARACTER SET ascii", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET NAMES binary", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: invalid, engines: { mysql: { until: "8.0.18" } } }
+  - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: semantic-error, engines: { mysql: { since: "8.0.18" } }, notes: ["1253: binary is not a collation of utf8mb4."] }

@@ -22,9 +22,11 @@ two_into ::= tokens? 'INTO' tokens? 'INTO' tokens?
 
 /* the whole statement in parentheses with INTO at the end: until 5.7 a single query specification (ORDER BY / LIMIT
    may follow the parentheses), since 8.0 any INTO form */
-into_paren ::= '(' ( paren_into | into_paren ) ')' /* @until 8.0 */ ( order_clause? limit_clause? )
+into_paren ::= paren_nest /* @until 8.0 */ ( order_clause? limit_clause? )
 
-paren_into ::= /* @until 8.0 */ ( query_specification order_clause? limit_clause? into_clause locking_clause? )
+paren_nest ::= '(' ( paren_into | paren_nest ) ')'
+
+paren_into ::= /* @until 8.0 */ ( ( query_specification order_clause? limit_clause? into_clause locking_clause? ) - two_into )
              | /* @since 8.0 */ into_statement
 
 /* a query expression with its locking clauses: the statement, a parenthesized query, a derived table, a subquery */
@@ -185,6 +187,10 @@ subquery ::= '(' inner_query ')'
 /* a subquery, derived table or CTE holds no INTO until 8.0.18 (a syntax error; since 8.0.19 error 3954) */
 inner_query ::= /* @until 8.0.19 */ ( locked_query - into_anywhere ) | /* @since 8.0.19 */ locked_query
 
-into_anywhere ::= tokens? 'INTO' tokens?
+/* an INTO before the first top-level UNION (INSERT / CREATE TABLE ... SELECT until 5.7 take INTO only after one) */
+first_into ::= ( ( token - ( 'UNION' | 'INTO' ) ) | ',' | '(' tokens? ')' )* 'INTO' tokens?
+
+/* at any depth; a column named into (t.into) counts too (rare) */
+into_anywhere ::= tokens? ( 'INTO' | '(' into_anywhere ')' ) tokens?
 
 query ::= query_expression

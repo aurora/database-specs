@@ -1,13 +1,15 @@
 /* MySQL - CREATE INDEX (5.6 - 9.x). The key parts, index type and index options are those of syntax ddl.create-table
-   (entry `uses`), index expressions come from query.expressions.
+   (entry `uses`), index expressions come from query.expressions. WITH PARSER only for FULLTEXT.
    Built-ins: identifier.
    Version annotations apply to the item that follows them. */
 
 /* 8.0.11 still takes CREATE INDEX without a name (named after its first column, USING but not TYPE then) */
-create_index ::= 'CREATE' ( 'UNIQUE' | 'FULLTEXT' | 'SPATIAL' )? 'INDEX'
-                 ( identifier index_type? | /* @since 8.0 @until 8.0.12 */ ( 'USING' ( 'BTREE' | 'HASH' ) )? )
+create_index ::= 'CREATE' ( ( 'UNIQUE' | 'SPATIAL' )? 'INDEX' index_target index_option*
+                          | 'FULLTEXT' 'INDEX' index_target fulltext_option* )
+                 ( algorithm_option | lock_option )*
+
+index_target ::= ( identifier index_type? | /* @since 8.0 @until 8.0.12 */ ( 'USING' ( 'BTREE' | 'HASH' ) )? )
                  'ON' table_name '(' key_part ( ',' key_part )* ')'
-                 index_option* ( algorithm_option | lock_option )*
 
 /* INSTANT parses (the values are names, not keywords) but CREATE INDEX rejects it: error 1845 */
 algorithm_option ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'INPLACE' | 'COPY' | 'INSTANT' )

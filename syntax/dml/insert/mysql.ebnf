@@ -27,7 +27,9 @@ value_row ::= '(' ( row_value ( ',' row_value )* )? ')'
 
 /* INSERT ... SELECT: a query expression of dml.select with its locking clauses (WITH since 8.0, set operations,
    ORDER BY / LIMIT; TABLE t and VALUES ROW(...) since 8.0.19, which take no row alias) */
-insert_query ::= locked_query
+/* until 5.7 INTO only after a UNION (in a later member, also at the end); since 8.0 INTO @var after a select list
+   (INTO OUTFILE, parsed too, is not described) */
+insert_query ::= /* @until 8.0 */ ( ( locked_query | into_statement ) - first_into ) | /* @since 8.0 */ locked_query
 
 insert_set ::= 'SET' insert_assignment ( ',' insert_assignment )*
 

@@ -360,3 +360,8 @@ examples:
   - { sql: "CREATE INDEX ix_e1 ON t_idx ((a + d), (CAST(a AS char(3))))", expect: invalid, engines: { mysql: { until: "8.0.13" } } }
   - { sql: "CREATE INDEX ix_e1 ON t_idx ((a + d), (CAST(a AS char(3))))", expect: valid, engines: { mysql: { since: "8.0.13" } } }
   - { sql: "CREATE INDEX ix_e2 ON t_idx ((a +))", expect: invalid, engines: { mysql: {} } }
+  # MySQL: WITH PARSER only for FULLTEXT, RTREE (audit)
+  - { sql: "CREATE INDEX ix_p ON t_idx (a) WITH PARSER ngram", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE FULLTEXT INDEX ix_f ON t_idx (c) WITH PARSER ngram", expect: semantic-error, engines: { mysql: { until: "5.7" } }, notes: ["1128: no ngram parser before 5.7."] }
+  - { sql: "CREATE FULLTEXT INDEX ix_f ON t_idx (c) WITH PARSER ngram", expect: valid, engines: { mysql: { since: "5.7" } } }
+  - { sql: "CREATE INDEX ix_r USING RTREE ON t_idx (a)", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses; the storage engine rejects RTREE for a B-tree column."] }

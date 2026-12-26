@@ -20,7 +20,7 @@ grammars:
       - "INTO is optional; VALUE = VALUES; VALUES () inserts a row of defaults (fails in strict mode for a column without a default, error 1364). DEFAULT takes the column default."
       - "ON DUPLICATE KEY UPDATE reacts to any PRIMARY KEY / UNIQUE conflict. The new row: VALUES(col) (deprecated since 8.0.20) or, since 8.0.19, a row alias: VALUES (...) AS new [(cols)] ON DUPLICATE KEY UPDATE b = new.b."
       - "Since 8.0.19 also VALUES ROW(...) and INSERT ... TABLE t (both queries: no row alias after them). A WITH clause goes after the column list (INSERT INTO t (cols) WITH ... SELECT ..., since 8.0), not before INSERT."
-      - "The query takes locking clauses like a SELECT statement (dml.select: after a lone parenthesized query since 8.0.31). INTO @var inside it: 8.0 accepts it before FROM and at the end of a query without FROM, 5.6 / 5.7 reject it except in the last member of a UNION - the grammar takes it in every version. := works as = in SET and ON DUPLICATE KEY UPDATE; DEFAULT is a value of its own (DEFAULT + 1 is a syntax error, DEFAULT(col) an expression)."
+      - "The query takes locking clauses like a SELECT statement (dml.select: after a lone parenthesized query since 8.0.31). INTO @var inside it: 8.0 accepts it after a select list (not at the end of the query), 5.6 / 5.7 only after a UNION (in a later member, also at the end). := works as = in SET and ON DUPLICATE KEY UPDATE; DEFAULT is a value of its own (DEFAULT + 1 is a syntax error, DEFAULT(col) an expression)."
       - "REPLACE deletes conflicting rows and inserts the new one (DELETE triggers, cascades); it has no ON DUPLICATE KEY UPDATE. DELAYED: error 1616 for InnoDB in 5.6, accepted and ignored since 5.7. No RETURNING, no DEFAULT VALUES."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/insert.html" }]
   mariadb:
@@ -643,3 +643,10 @@ examples:
   - { sql: "REPLACE INTO t1 (id, a) WITH c AS (SELECT 425 AS x) SELECT x, x FROM c", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "INSERT INTO t1 (id, a) SELECT id + 426, a + 426 FROM t2 WINDOW w AS () ON DUPLICATE KEY UPDATE b = 'y'", expect: invalid, engines: { mysql: { until: "8.0" } } }
   - { sql: "INSERT INTO t1 (id, a) SELECT id + 426, a + 426 FROM t2 WINDOW w AS () ON DUPLICATE KEY UPDATE b = 'y'", expect: valid, engines: { mysql: { since: "8.0" } } }
+  # MySQL: INTO in the query (audit)
+  - { sql: "INSERT INTO t1 (id, a) SELECT 9, 9 INTO @x", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 9, 9 INTO @x", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 11, 11 UNION SELECT 12, 12 INTO @x", expect: valid, engines: { mysql: {} } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 13, 13 UNION SELECT 14, 14 FROM DUAL INTO @x", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 13, 13 UNION SELECT 14, 14 FROM DUAL INTO @x", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "INSERT INTO t1 (id, a) SELECT 15, 15 UNION SELECT 16, 16 INTO @x FROM DUAL", expect: valid, engines: { mysql: {} } }

@@ -617,3 +617,11 @@ examples:
   - { sql: "LOAD DATA INFILE '/tmp/x57.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = 1 +", expect: invalid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x57.csv'"] } }
   - { sql: "LOAD DATA INFILE '/tmp/x58.csv' IGNORE INTO TABLE ld_t (id, @n) SET @v = @n", expect: invalid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x58.csv'"] } }
   - { sql: "LOAD DATA INFILE '/tmp/x59.csv' IGNORE INTO TABLE ld_t (id, @n) SET name = ROW(1, 2)", expect: semantic-error, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x59.csv'"] }, notes: ["1241: a row value where a scalar is expected."] }
+  # MySQL: FORMAT json, @select as a target, nested INTO (audit)
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x21.json' FORMAT json", expect: invalid, engines: { mysql: { until: "9.2" } } }
+  - { sql: "SELECT * FROM ld_t INTO OUTFILE '/tmp/x21.json' FORMAT json", expect: semantic-error, engines: { mysql: { since: "9.2" } }, notes: ["6429: FORMAT only for object storage."] }
+  - { sql: "SELECT * FROM ld_t WHERE id IN ((SELECT 1 INTO OUTFILE '/tmp/x22.csv'))", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "SELECT * FROM ld_t WHERE id IN ((SELECT 1 INTO OUTFILE '/tmp/x22.csv'))", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3954: INTO in a subquery."] }
+  - { sql: "(SELECT id INTO OUTFILE '/tmp/x23.csv' FROM ld_t LIMIT 1 INTO @y)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "(SELECT id INTO OUTFILE '/tmp/x23.csv' FROM ld_t LIMIT 1 INTO @y)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3953: more than one INTO clause."] }
+  - { sql: "LOAD DATA INFILE '/tmp/x60.csv' IGNORE INTO TABLE ld_t (id, @select)", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x60.csv'"] } }

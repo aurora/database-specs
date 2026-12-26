@@ -202,7 +202,7 @@ rules:
             "sql:opt_json_duality: *", "sql:opt_relational: *", "sql:create: CREATE <view_or_trigger_or_sp_or_event>",
             "help:Data Definition: *VIEW", "kw:JSON_DUALITY_OBJECT"]
     status: covered
-    specs: ["syntax:ddl.create-view", "syntax:ddl.create-event", "syntax:ddl.create-trigger"]
+    specs: ["syntax:ddl.create-view", "syntax:query.expressions", "syntax:ddl.create-event", "syntax:ddl.create-trigger"]
   - match: ["sql:trigger_tail: *", "sql:trg_*", "sql:trigger_follows_precedes_clause: *", "sql:trigger_action_order: *", "sql:drop_trigger_stmt: *", "sql:drop: DROP TRIGGER *",
             "help:Data Definition: *TRIGGER"]
     status: covered
@@ -258,7 +258,7 @@ rules:
             "sql:json_on_response: *", "sql:on_empty: *", "sql:on_error: *", "sql:opt_returning_type: *",
             "sql:opt_json_constructor_null_clause: *", "sql:ws_*", "sql:opt_ws_levels: *", "sql:opt_on_empty: *", "sql:opt_on_error: *"]
     status: covered
-    specs: ["functions:mysql"]
+    specs: ["functions:mysql", "syntax:ddl.create-table"]
     reason: "The argument syntax of calls with their own grammar: forms in functions/mysql.yaml (README, 'Functions', 'Forms')."
   - match: ["func:*", "help:Functions / *", "help:Functions and Modifiers for Use with GROUP BY: *", "help:Geographic / *"]
     status: covered

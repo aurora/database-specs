@@ -13,6 +13,8 @@ grammars:
     file: mysql.ebnf
     start: statement
     since: "5.6"
+    uses: [ddl.create-routine]
+    overrides: [statement]
     notes:
       - "Clauses in a fixed order: ON SCHEDULE, ON COMPLETION, (ALTER: RENAME TO), ENABLE / DISABLE, COMMENT, DO. ALTER keeps every clause it does not name. The schedule times, the interval count and STARTS / ENDS are expressions evaluated at creation (subqueries and functions such as DAY(NOW()) allowed; fractions are rounded): an invalid or NULL time is 1525, ENDS before (or equal to) STARTS 1543 - also ENDS in the past without STARTS, which defaults to now - a count that is not positive or NULL 1542 / 1525; the MICROSECOND units are 1235 'not supported yet'. Times after 2038-01-19 are 1525 until 8.0.28 (observed 8.0.27 / 8.0.28); since 8.0 a count whose next run lies beyond that limit creates the event DISABLED without a warning."
       - "A schedule time in the past: without ON COMPLETION PRESERVE the event is created and dropped at once (note 1588, also with DISABLE); with PRESERVE it is created DISABLED (warning 1544). ALTER EVENT ... ON SCHEDULE AT <past> without PRESERVE is error 1589 and changes nothing; with PRESERVE warning 1544 and the event becomes DISABLED."
@@ -56,7 +58,7 @@ setup:
   mysql: ["CREATE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1"]
   mariadb: ["CREATE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1"]
 cleanup:
-  mysql: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b"]
+  mysql: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b", "DROP EVENT IF EXISTS ev_e"]
   mariadb: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b"]
 
 examples:
@@ -133,3 +135,10 @@ examples:
   - { sql: "DROP EVENT IF EXISTS nosuch", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Note 1305."] }
   - { sql: "DROP EVENT nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1539."] }
   - { sql: "DROP EVENT ev_base, ev_a", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["One name only."] }
+  # MySQL: the schedule expressions and the body are strict
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 2 DAY DO SELECT 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 HOUR DO SELECT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 + 1 DAY STARTS CURRENT_TIMESTAMP ENDS CURRENT_TIMESTAMP + INTERVAL 1 WEEK DO SELECT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 DAY DO SELECT 1; SELECT 2", expect: invalid, engines: { mysql: {} }, notes: ["Several statements need BEGIN ... END."] }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 DAY DO BEGIN SELECT 1; SELECT 2; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 DAY DO UPDATE", expect: invalid, engines: { mysql: {} } }

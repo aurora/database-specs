@@ -14,6 +14,8 @@ grammars:
     file: mysql.ebnf
     start: statement
     since: "5.6"
+    uses: [ddl.create-routine]
+    overrides: [statement]
     notes:
       - "One base table, one time (BEFORE / AFTER) and one event (INSERT / UPDATE / DELETE) per trigger, always FOR EACH ROW. LOAD DATA and REPLACE fire the INSERT triggers, INSERT ... ON DUPLICATE KEY UPDATE the INSERT and the UPDATE ones; changes by foreign-key actions (ON DELETE CASCADE) fire no triggers. Several triggers for one table, time and event since 5.7, run in creation order unless FOLLOWS / PRECEDES name another trigger of the same table, time and event (3011 otherwise); 5.6 allows only one (1235). No ALTER TRIGGER: DROP and CREATE again."
       - "NEW.col is the new row (INSERT / UPDATE), OLD.col the old one (UPDATE / DELETE); the other one is 1363. Only a BEFORE trigger may SET NEW.col (1362; OLD is read-only). The body is one statement of the stored-program language (BEGIN ... END for several; a client needs a delimiter for those, as for routines). Inside it: no result sets (1415; SELECT ... INTO is fine), no RETURN (1313), no dynamic SQL (1336), no COMMIT / ROLLBACK or statements that commit implicitly, including DROP TRIGGER (1422), no CREATE TRIGGER / routines (1303), no LOCK TABLES (1314). NEW / OLD columns are checked at CREATE (an unknown one: 1054); other names in the body (tables, columns of other tables, routines) are resolved when it runs: a trigger changing its own table fails then (1442)."
@@ -443,3 +445,8 @@ examples:
   - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW WHEN NEW.a > 0 EXECUTE FUNCTION tg_f()", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION left()", expect: semantic-error, engines: { postgresql: {} }, notes: ["A type / function keyword is a function name (42883 here); a column-name keyword (int()) is not."] }
   - { sql: "CREATE TRIGGER tg_w AFTER UPDATE ON tg_t FOR EACH ROW EXECUTE FUNCTION int(1)", expect: invalid, engines: { postgresql: {} } }
+  # MySQL: statements and expressions inside the body are strict
+  - { sql: "CREATE TRIGGER tg_a BEFORE UPDATE ON tg_t FOR EACH ROW SET NEW.b = (SELECT COUNT(*) FROM tg_log) + OLD.a", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW INSERT INTO tg_log VALUES (NEW.a", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER DELETE ON tg_t FOR EACH ROW BEGIN IF OLD.a > 0 THEN INSERT INTO tg_log VALUES (OLD.a); END IF; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a *", expect: invalid, engines: { mysql: {} } }

@@ -13,6 +13,8 @@ grammars:
     file: mysql.ebnf
     start: statement
     since: "5.6"
+    uses: [dml.insert, dml.update, dml.delete, dml.call, session.set-variable]
+    overrides: [statement, into_clause]
     notes:
       - "Characteristics (COMMENT, LANGUAGE, [NOT] DETERMINISTIC, CONTAINS SQL / NO SQL / READS SQL DATA / MODIFIES SQL DATA, SQL SECURITY) may come in any order and repeat (the last wins); ALTER takes all but DETERMINISTIC and cannot change parameters or the body (DROP + CREATE). IF NOT EXISTS since 8.0.29 (an existing routine: note 1304; without: 1304 'already exists')."
       - "Functions: parameters have no mode (IN / OUT / INOUT are for procedures), the body must RETURN (1320), may not return a result set (1415) or use dynamic SQL (1336). With binary logging - on by default since 8.0 - a function also needs DETERMINISTIC, NO SQL or READS SQL DATA, unless log_bin_trust_function_creators is set (1418); the characteristics are not checked against the body."
@@ -458,3 +460,18 @@ examples:
   - { sql: "CREATE FUNCTION rt_udf RETURNS STRING SONAME 'rt_udf.so'", expect: semantic-error, engines: { mysql: {} }, notes: ["1126: the library does not exist."] }
   - { sql: "CREATE AGGREGATE FUNCTION rt_udf2 RETURNS REAL SONAME 'rt_udf2.so'", expect: semantic-error, engines: { mysql: {} }, notes: ["1126: the library does not exist."] }
   - { sql: "CREATE FUNCTION rt_udf3 RETURNS TEXT SONAME 'rt_udf3.so'", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["The type of a loadable function is loose in the grammar."] }
+  # MySQL: statements and expressions inside the body are strict
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT a INTO v FROM rt_t LIMIT 1; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT a FROM rt_t LIMIT 1 INTO v; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SELECT FROM rt_t; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN INSERT INTO rt_t VALUES (1; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN UPDATE rt_t SET a = WHERE a = 1; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DELETE rt_t; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN INSERT INTO rt_t SELECT a + 1 FROM rt_t; UPDATE rt_t SET a = a + 1; DELETE FROM rt_t WHERE a > 10; CALL rt_base(); END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x INT DEFAULT 1 +; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN IF 1 = THEN SELECT 1; END IF; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN WHILE (SELECT COUNT(*) FROM rt_t) < 3 DO INSERT INTO rt_t VALUES (1); END WHILE; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT a FROM rt_t WHERE a > 0 FOR UPDATE; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SET TRANSACTION ISOLATION LEVEL READ COMMITTED; START TRANSACTION; COMMIT; END", expect: valid, engines: { mysql: {} }, notes: ["Statements without a grammar here (transaction control, DDL) stay loose."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC RETURN (SELECT MAX(a) FROM rt_t) + 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC RETURN 1 +", expect: invalid, engines: { mysql: {} } }

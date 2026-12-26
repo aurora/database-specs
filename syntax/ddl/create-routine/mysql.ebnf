@@ -1,9 +1,11 @@
 /* MySQL - CREATE / ALTER / DROP PROCEDURE and FUNCTION (5.6 - 9.x) with the stored-program language: compound
    statements (BEGIN ... END, IF, CASE, LOOP, REPEAT, WHILE, labels), declarations (variables, conditions, cursors,
    handlers), cursor statements, SIGNAL / RESIGNAL / GET DIAGNOSTICS and dynamic SQL (PREPARE / EXECUTE / DEALLOCATE).
-   Plain SQL statements inside a body and expressions are loose token runs; the server checks them when the routine is
-   created (syntax) or run (names). Version annotations apply to the next item. Built-ins: identifier,
-   unreserved_identifier, string_literal, text_string, integer, token, tokens. */
+   SELECT / TABLE / VALUES, INSERT / REPLACE, UPDATE, DELETE, CALL and SET inside a body are the grammars of dml.select,
+   dml.insert, dml.update, dml.delete, dml.call and session.set-variable, conditions and other expressions those of
+   query.expressions (entry `uses`); INTO also takes local variables. Other statements (DDL, transaction control, ...)
+   are loose token runs. Names are resolved when the routine runs. Version annotations apply to the next item.
+   Built-ins: identifier, unreserved_identifier, label, string_literal, text_string, integer, token, tokens. */
 
 statement ::= create_procedure | create_function | create_loadable_function | alter_routine | drop_routine
             | /* @since 9.2 */ create_library | /* @since 9.2 */ drop_library | /* @since 9.3 */ alter_library
@@ -52,8 +54,8 @@ func_param ::= identifier data_type
 
 /* a data type with length, attributes, CHARACTER SET / COLLATE (loose); stops before the next parameter; SET('a', ...)
    is the SET type */
-data_type ::= ( identifier | 'SET' ) ( ( token - characteristic_word ) | ( 'CHARACTER' | 'CHAR' ) 'SET' identifier
-                                    | '(' tokens? ')' )*
+data_type ::= ( label - ( characteristic_word | 'CURSOR' | 'CONDITION' | 'CONTINUE' | 'EXIT' | 'UNDO' ) | 'SET' ) ( ( token - ( characteristic_word | 'DEFAULT' ) ) | ( 'CHARACTER' | 'CHAR' ) 'SET' label
+                                                     | '(' tokens? ')' )*
 
 characteristic ::= 'COMMENT' text_string
                  | 'LANGUAGE' 'SQL'
@@ -97,9 +99,9 @@ block_content ::= ( declaration ';' )* ( sp_statement ';' )*
 
 block_label ::= unreserved_identifier
 
-declaration ::= 'DECLARE' identifier ( ',' identifier )* data_type ( 'DEFAULT' loose_expr )?
+declaration ::= 'DECLARE' identifier ( ',' identifier )* data_type ( 'DEFAULT' expr )?
               | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
-              | 'DECLARE' identifier 'CURSOR' 'FOR' query
+              | 'DECLARE' identifier 'CURSOR' 'FOR' locked_query
               | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
 
 condition_value ::= integer | sqlstate
@@ -110,23 +112,23 @@ handler_condition ::= condition_value | identifier | 'SQLWARNING' | 'NOT' 'FOUND
 
 statements ::= ( sp_statement ';' )+
 
-if_statement ::= 'IF' condition 'THEN' statements ( 'ELSEIF' condition 'THEN' statements )* ( 'ELSE' statements )?
+if_statement ::= 'IF' expr 'THEN' statements ( 'ELSEIF' expr 'THEN' statements )* ( 'ELSE' statements )?
                  'END' 'IF'
 
 /* without ELSE, no matching WHEN is 1339 'Case not found for CASE statement' when it runs */
-case_statement ::= 'CASE' ( condition )? ( 'WHEN' condition 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
+case_statement ::= 'CASE' expr? ( 'WHEN' expr 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
 
 /* an end label only after a start label */
 loop_statement ::= block_label ':' loop_body block_label? | loop_body
 
 loop_body ::= 'LOOP' statements 'END' 'LOOP'
-            | 'REPEAT' statements 'UNTIL' condition 'END' 'REPEAT'
-            | 'WHILE' condition 'DO' statements 'END' 'WHILE'
+            | 'REPEAT' statements 'UNTIL' expr 'END' 'REPEAT'
+            | 'WHILE' expr 'DO' statements 'END' 'WHILE'
 
 leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) block_label
 
 /* functions only (1313 elsewhere) */
-return_statement ::= 'RETURN' loose_expr
+return_statement ::= 'RETURN' expr
 
 cursor_statement ::= 'OPEN' identifier
                    | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
@@ -160,26 +162,27 @@ dynamic_sql ::= 'PREPARE' identifier 'FROM' ( text_string | '@' identifier )
               | 'EXECUTE' identifier ( 'USING' '@' identifier ( ',' '@' identifier )* )?
               | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' identifier
 
-/* any other statement, up to the ';' of the enclosing block (loose) */
-simple_statement ::= ( token - ( statement_word | head_word ) ) ( token | '(' tokens? ')' | ',' )*
-                   | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
+/* a statement of the dml / session grammars, or any other statement up to the ';' of the enclosing block (loose:
+   DDL, transaction control, and the SET forms of other specs such as SET TRANSACTION) */
+simple_statement ::= locked_query | into_statement | into_paren | insert_statement | replace_statement
+                   | update_statement | delete_statement | call_statement | set_statement | other_set | other_statement
+
+other_statement ::= ( token - ( statement_word | head_word | dml_word ) ) ( token | '(' tokens? ')' | ',' )*
+
+other_set ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'TRANSACTION' | 'PASSWORD' | 'ROLE' | 'DEFAULT' 'ROLE'
+                    | 'RESOURCE' 'GROUP' ) ( token | '(' tokens? ')' | ',' )*
+
+dml_word ::= 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' | 'INSERT' | 'REPLACE' | 'UPDATE' | 'DELETE' | 'CALL' | 'SET'
+
+/* INTO also takes local variables and parameters (names without @) */
+into_clause ::= 'INTO' ( into_variable ( ',' into_variable )* | into_file )
+
+into_variable ::= '@' variable_name | identifier
 
 statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'LEAVE' | 'ITERATE' | 'RETURN' | 'OPEN'
                  | 'FETCH' | 'CLOSE' | 'SIGNAL' | 'RESIGNAL' | 'GET' | 'PREPARE' | 'EXECUTE' | 'DEALLOCATE' | 'DECLARE'
                  | 'END' | 'ELSE' | 'ELSEIF' | 'WHEN' | 'UNTIL' | 'THEN'
 
-/* words of the routine head, which no statement starts with */
+/* words of a routine or trigger head (ddl.create-trigger uses this grammar), which no statement starts with */
 head_word ::= 'COMMENT' | 'LANGUAGE' | 'NOT' | 'DETERMINISTIC' | 'CONTAINS' | 'NO' | 'READS' | 'MODIFIES' | 'SQL' | 'USING'
-            | 'AS'
-
-/* a query up to the ';' of the declaration; TABLE / VALUES since 8.0.19 */
-query ::= ( 'SELECT' | /* @since 8.0 */ 'WITH' | /* @since 8.0.19 */ 'TABLE' | /* @since 8.0.19 */ 'VALUES' )
-          ( token | '(' tokens? ')' | ',' )*
-        | '(' tokens ')' ( token | '(' tokens? ')' | ',' )*
-
-/* an expression up to THEN / DO / END (loose); CASE ... END inside it is kept together */
-condition ::= ( ( token - ( 'THEN' | 'DO' | 'END' | 'CASE' | 'WHEN' | 'ELSE' | 'ELSEIF' ) ) | '(' tokens? ')' | case_expression )+
-
-case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
-
-loose_expr ::= ( token | '(' tokens? ')' | case_expression )+
+            | 'AS' | 'FOLLOWS' | 'PRECEDES'

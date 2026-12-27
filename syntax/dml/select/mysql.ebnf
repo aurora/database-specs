@@ -178,8 +178,9 @@ jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? 
 
 table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
 
-/* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used */
-tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' tokens ')'
+/* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used; the percentage is an unsigned
+   number literal, a user variable or a ? placeholder */
+tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' ( number | user_variable | '?' ) ')'
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
@@ -210,7 +211,10 @@ where_clause ::= 'WHERE' expr
    are parsed but rejected (error 3889: not supported) */
 group_clause ::= 'GROUP' 'BY' group_item ( ',' group_item )* ( 'WITH' 'ROLLUP' )?
                | /* @since 8.3 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' expr_list ')' )
-               | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' tokens ')' )
+               | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' grouping_set ( ',' grouping_set )* ')' )
+
+/* one set of GROUPING SETS: a list of expressions in parentheses or the empty set () */
+grouping_set ::= '(' expr_list? ')'
 
 group_item ::= expr /* @until 8.0.13 */ ( 'ASC' | 'DESC' )?
 

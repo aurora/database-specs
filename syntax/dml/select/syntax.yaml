@@ -610,6 +610,15 @@ examples:
   - sql: SELECT a FROM t1 TABLESAMPLE SYSTEM (50)
     expect: valid
     engines: { postgresql: {}, sqlserver: {} }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE BERNOULLI (12.5)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (@pct)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (10 + 1)", expect: invalid, engines: { mysql: { since: "8.4" } }, notes: ["The percentage is a literal, a user variable or a placeholder, not an expression."] }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (-5)", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT COUNT(*) FROM t1 GROUP BY GROUPING SETS (())", expect: valid, engines: { mysql: { since: "9.6" } }, notes: ["Only the empty set (a grand total) runs without the hypergraph optimizer; any other set is 3889."] }
+  - { sql: "SELECT a, b FROM t1 GROUP BY GROUPING SETS ((a, b), (a + 1), ())", expect: semantic-error, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (a, b)", expect: invalid, engines: { mysql: { since: "9.6" } }, notes: ["Every set is in parentheses (PostgreSQL also takes a bare expression)."] }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ()", expect: invalid, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ((a DESC))", expect: invalid, engines: { mysql: { since: "9.6" } } }
   - sql: SELECT * FROM (SELECT a, b FROM t1) AS s PIVOT (COUNT(a) FOR b IN ([x], [y])) AS p
     expect: valid
     engines: { sqlserver: {} }
@@ -931,6 +940,24 @@ examples:
   - { sql: "SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (a int PATH '$.a')) jt", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' AS p COLUMNS (n FOR ORDINALITY, e boolean EXISTS PATH '$', NESTED PATH '$' COLUMNS (z text FORMAT JSON WITH WRAPPER NULL ON EMPTY)) ERROR ON ERROR) j", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT * FROM r", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "WITH c AS (SELEC 1) SELECT * FROM c", expect: invalid, engines: { postgresql: {} }, notes: ["The body of a CTE is checked like any query."] }
+  - { sql: "WITH c AS (SELECT a FROM t1 ORDER BY a LIMIT 1 FOR UPDATE) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (VALUES (1), (2)) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (TABLE t1) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS ((SELECT 1) UNION (SELECT 2)) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (SELECT 1 FROM) SELECT * FROM c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES (900) RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (WITH d AS (SELECT 1 AS x) DELETE FROM t1 WHERE id IN (SELECT x FROM d) RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (UPDATE t1 SET a = 1 RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES (901) RETURNING) SELECT * FROM c", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["INSERT / UPDATE / DELETE / MERGE inside a CTE are loose after their keyword (dml.insert uses this grammar, importing it here would be a cycle)."] }
+  - { sql: "WITH c AS (CREATE TABLE x (a int)) SELECT * FROM c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP (a, (a, b))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY CUBE (a, a + 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (a, (a, b), ROLLUP (a), GROUPING SETS ((a), ()), ())", expect: valid, engines: { postgresql: {} }, notes: ["GROUPING SETS takes group items again, nested."] }
+  - { sql: "SELECT a FROM t1 GROUP BY CUBE (a,)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP ()", expect: invalid, engines: { postgresql: {} } }
   - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT * FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
   - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET c USING p SELECT * FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
   - { sql: "SELECT * FROM (t1)", expect: invalid, engines: { postgresql: {} }, notes: ["Parentheses in FROM hold a join, not a single table."] }

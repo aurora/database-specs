@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: manticore-variable-names
+description: Global user variables with letters outside ASCII (a syntax error up to 28.6.6).
+engines: [manticore]
+versions: { manticore: { since: "29.9" } }
+setup: { manticore: ["CREATE TABLE hl_vn (title text, n int)"] }
+cleanup: { manticore: ["DROP TABLE IF EXISTS hl_vn"] }
+script: |
+  SET GLOBAL @hl_größe = (1, 2);
+  SELECT id FROM hl_vn WHERE id IN @hl_größe;
+tokens:
+  - ["SET", keyword.nonreserved]
+  - ["GLOBAL", keyword.nonreserved]
+  - ["@hl_größe", variable]
+  - ["=", operator]
+  - ["(", punctuation]
+  - ["1", number]
+  - [",", punctuation]
+  - ["2", number]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["id", identifier]
+  - ["FROM", keyword.reserved]
+  - ["hl_vn", identifier]
+  - ["WHERE", keyword.nonreserved]
+  - ["id", identifier]
+  - ["IN", keyword.reserved]
+  - ["@hl_größe", variable]
+  - [";", punctuation]

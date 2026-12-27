@@ -139,6 +139,7 @@ rules:
     specs: ["syntax:ddl.create-index"]
   - match: ["docs:statements: CREATE COLUMNSTORE INDEX", "docs:statements: CREATE SPATIAL INDEX", "docs:statements: CREATE XML INDEX"]
     status: open
+    specs: ["syntax:ddl.create-index"]  # forms the grammar lacks: no sure error (grammar coverage incomplete)
     reason: "syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet."
   - match: ["docs:statements: DROP INDEX"]
     status: covered
@@ -244,6 +245,7 @@ rules:
   - match: ["docs:statements: *JSON INDEX", "docs:statements: *VECTOR INDEX", "docs:statements: *SELECTIVE XML INDEX*",
             "docs:statements: *XML SCHEMA COLLECTION"]
     status: open
+    specs: ["syntax:ddl.create-index"]  # forms the grammar lacks: no sure error (grammar coverage incomplete)
     reason: "Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet."
   - match: ["docs:statements: *DEFAULT", "docs:statements: *RULE"]
     status: out-of-scope

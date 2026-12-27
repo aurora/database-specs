@@ -683,3 +683,7 @@ examples:
   - { sql: "UPDATE t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j SET t1.a = j.x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
   # SQL Server: rowset functions as the target
   - { sql: "UPDATE OPENQUERY(no_such_server, 'SELECT a FROM t') SET a = 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
+  - { sql: "UPDATE t1 JOIN t2 FOR SYSTEM_TIME ALL ON t2.id = t1.id SET t1.a = 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["FOR SYSTEM_TIME after a table of a multi-table UPDATE (here 4124: t2 is not system-versioned)."] }
+  - { sql: "UPDATE t1, t2 FOR SYSTEM_TIME AS OF NOW() SET t1.a = 2", expect: semantic-error, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "UPDATE t_nosuch FOR SYSTEM_TIME ALL SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1146: the single-table form takes FOR SYSTEM_TIME too (on a table that is not system-versioned 10.3.7 - 10.3.17 and 10.4.6 / 10.4.7 run it, later ones refuse it with 4124)."] }
+  - { sql: "UPDATE t1 JOIN t2 FOR SYSTEM_TIME ALL ON t2.id = t1.id SET t1.a = 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }

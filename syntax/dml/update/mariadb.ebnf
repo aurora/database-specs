@@ -1,7 +1,7 @@
 /* MariaDB - UPDATE (10.2 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
    (13.0), multi-table UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables and JSON_TABLE loose; FOR
-   SYSTEM_TIME not described, not checked on the servers); expressions are loose (any tokens up to the next clause keyword).
-   Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+   SYSTEM_TIME as there); expressions are loose (any tokens up to the next clause keyword).
+   Built-ins: identifier, unreserved_identifier, string_literal, integer, number, token, tokens. */
 
 statement ::= /* @since 12.3 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'? ( single_table | multi_table )
 
@@ -10,7 +10,7 @@ with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' 
 
 /* ORDER BY / LIMIT; LIMIT takes a count only (no offset). FOR PORTION OF updates the part of each row's application-time
    period between the two values and keeps the rest of the period as new rows; single table only, before the alias */
-single_table ::= table_name partition? /* @since 10.4 */ portion? ( 'AS'? unreserved_identifier )? index_hint* set_clause
+single_table ::= table_name partition? /* @since 10.3 */ system_time? /* @since 10.4 */ portion? ( 'AS'? unreserved_identifier )? index_hint* set_clause
                  where_clause? order_clause? ( 'LIMIT' limit_value )? /* @since 13.0 */ returning?
 
 portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' expr 'TO' expr
@@ -21,7 +21,7 @@ multi_table ::= table_reference ( ',' table_reference )* set_clause where_clause
 
 table_reference ::= table_factor join*
 
-table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint*
+table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? unreserved_identifier )? index_hint*
                | '(' tokens ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' unreserved_identifier table_reference '}'
@@ -78,3 +78,9 @@ expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - cl
 
 clause_keyword ::= 'SET' | 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
                  | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'TO'
+
+/* FOR SYSTEM_TIME (system-versioned tables, since 10.3), as in dml.select */
+system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
+                                    | 'FROM' time_point 'TO' time_point )
+
+time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? expr

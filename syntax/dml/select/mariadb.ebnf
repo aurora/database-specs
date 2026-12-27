@@ -87,7 +87,7 @@ table_name ::= unreserved_identifier ( '.' identifier )?
 system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
                                     | 'FROM' time_point 'TO' time_point )
 
-time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? ( string_literal | number | '(' tokens ')' | identifier )
+time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? expr
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 

@@ -142,6 +142,22 @@ independent completeness review). See the [tutorial](docs/skills.md).
   where a case cannot be described exactly, a grammar accepts too much rather than too little. So strict gaps are
   bugs to fix; a loose gap is acceptable when exactness would cost more than it brings (a note says why). A client
   can lower the severity of a grammar rejection for a statement class, engine and version with strict gaps.
+- **Grammar coverage**: where a grammar may report an error. Generated (`tooling/dbspecs/grammar_coverage.py`), in the
+  bundle as `syntax.<id>.grammars.<engine>.coverage`: a list of `{since, until, level, loose?}` over the engine's
+  described series (oldest series to the one after the newest; nothing is claimed beyond, since those versions have
+  no test target). `level`:
+  - `complete`: no loose built-in (`expression`, `tokens`, `token`) is reachable from the start rule at that version,
+    there is no strict gap and no open scope item names the spec. A rejection is a sure error.
+  - `partial`: the rules in `loose` refer to a loose built-in themselves (the excluded part of `A - B` does not
+    count). A rejection is a sure error only if no way of matching the statement up to the failing token went
+    through one of them; otherwise the answer is "unknown" (the reference matcher's diagnostics, roadmap
+    `syntax.matcher-diagnostics`, will tell the path).
+  - `incomplete`: the grammar lacks forms of the statement (an `open` rule in `scope/<engine>.yaml` names the spec in
+    `specs`) or has a strict gap in that range. It may reject valid SQL: no rejection is a sure error.
+  - Before the grammar's `since` there is no grammar (`absent`). `dbspecs show syntax <id> -e <engine> [-v <version>]`
+    prints it; COVERAGE.md has a table for the newest series. A statement's grammar is the one of its class
+    (`statements/<engine>.yaml`), so a form that classifies as a spec but is missing from its grammar belongs in an
+    open scope rule with that spec.
 - **Engine detection**: where several engines share a wire protocol (MySQL, MariaDB, Manticore,
   Sphinx), the protocol's `detection_order` lists them in the order a client tries them. For each
   engine in turn: take the result of its `identification.version_query` (each distinct query runs

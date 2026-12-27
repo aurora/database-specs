@@ -426,6 +426,11 @@ examples:
   - sql: SELECT * FROM tv AS x FOR SYSTEM_TIME ALL
     expect: invalid
     engines: { mariadb: {} }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF NOW()", expect: valid, engines: { mariadb: { since: "10.3" } }, notes: ["The time points are expressions."] }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF @x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME BETWEEN NOW() - INTERVAL 1 DAY AND NOW() AS x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF (SELECT NOW())", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM t_nosuch FOR SYSTEM_TIME AS OF id + 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1146: the time point is an expression of any type (whether an INT column is refused with 4079 differs between point releases)."] }
 
   # --- derived tables, VALUES, TABLE -------------------------------------------------------------
   - sql: SELECT * FROM (SELECT 1 AS x) AS d

@@ -744,3 +744,6 @@ examples:
   - { sql: "DELETE FROM OPENQUERY(no_such_server, 'SELECT 1')", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
   - { sql: "DELETE FROM OPENQUERY(no_such_server, N'SELECT 1') WITH (TABLOCK)", expect: invalid, engines: { sqlserver: {} }, notes: ["319: table hints only after a table name."] }
   - { sql: "DELETE FROM OPENDATASOURCE('MSOLEDBSQL', 'Data Source=x').", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DELETE t1 FROM t1 JOIN tv FOR SYSTEM_TIME AS OF NOW() ON tv.id = t1.id", expect: valid, engines: { mariadb: { since: "10.3" } }, notes: ["FOR SYSTEM_TIME after a table of a multi-table DELETE."] }
+  - { sql: "DELETE FROM t1 USING t1 JOIN tv FOR SYSTEM_TIME ALL ON tv.id = t1.id", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "DELETE FROM tv FOR SYSTEM_TIME ALL", expect: invalid, engines: { mariadb: {} }, notes: ["Not after the single-table target (DELETE HISTORY removes history rows)."] }

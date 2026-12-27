@@ -247,6 +247,7 @@ rules:
   - match: ["sql:alter_table_cmd: ALTER <opt_column> <ColId> <alter_generic_options>", "sql:alter_table_cmd: ALTER <opt_column> <Iconst> SET STATISTICS *",
             "sql:alter_generic_option*"]
     status: open
+    specs: ["syntax:ddl.alter-table"]  # forms the grammar lacks: no sure error (grammar coverage incomplete)
     reason: "Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither."
   - match: ["sql:AlterTableStmt: ALTER TABLE *", "sql:alter_table_cmd: *", "sql:alter_identity_column_option*",
             "sql:replica_identity: *", "sql:partition_cmd: *",
@@ -261,6 +262,7 @@ rules:
   - match: ["sql:AlterTableStmt: *", "sql:index_partition_cmd: *", "sql:RenameStmt: ALTER INDEX *", "docs:SQL Commands: ALTER INDEX",
             "sql:AlterObjectSchemaStmt: *", "sql:AlterObjectDependsStmt: *"]
     status: open
+    specs: ["syntax:ddl.alter-table"]  # forms the grammar lacks: no sure error (grammar coverage incomplete)
     reason: "ALTER for the other relation kinds (index, sequence, foreign table) and SET SCHEMA / DEPENDS ON EXTENSION of other objects: syntax ddl.alter-table describes ALTER TABLE only."
   - match: ["sql:CreateStmt: *", "sql:CreateAsStmt: *", "sql:OptTemp: *", "sql:OptTempTableName: *", "sql:OptInherit: *", "sql:OptWith: *",
             "sql:OnCommitOption: *", "sql:OptTableSpace: *", "sql:OptTypedTableElementList: *", "sql:table_access_method_clause: *",

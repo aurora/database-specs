@@ -243,6 +243,22 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
             if q != p:
                 mark_type(q, label)
 
+        def definitions(q, label):
+            """A column definition at each item of the list whose parenthesis opens at q."""
+            depth, item_start = 0, q + 1
+            for r in range(q, len(st)):
+                t = st.text(r) if st.kind(r) == "punctuation" else None
+                if t == "(":
+                    depth += 1
+                elif t == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                elif t == "," and depth == 1:
+                    item_start = r + 1
+                if r == item_start and depth == 1:
+                    definition(r, label)
+
         # 1. type positions
         for n, entry in enumerate(hl.get("type_after", [])):
             for p in range(len(st)):
@@ -283,19 +299,16 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
                 q = mark_name(q, f"column_lists[{n}]")
                 if q >= len(st) or st.text(q) != "(":
                     continue
-                depth, item_start = 0, q + 1
-                for r in range(q, len(st)):
-                    t = st.text(r) if st.kind(r) == "punctuation" else None
-                    if t == "(":
-                        depth += 1
-                    elif t == ")":
-                        depth -= 1
-                        if depth == 0:
-                            break
-                    elif t == "," and depth == 1:
-                        item_start = r + 1
-                    if r == item_start and depth == 1:
-                        definition(r, f"column_lists[{n}]")
+                definitions(q, f"column_lists[{n}]")
+        for n, prefix in enumerate(hl.get("parameter_lists", [])):
+            for p in range(len(st)):
+                q = st.match(p, prefix)
+                if q is None:
+                    continue
+                q = st.skip(q, hl.get("name_skip"))
+                q = st.name_end(q) or q  # an optional name, left to the other rules
+                if q < len(st) and st.text(q) == "(":
+                    definitions(q, f"parameter_lists[{n}]")
         for n, entry in enumerate(hl.get("definition_after", [])):
             for p in range(len(st)):
                 names: list[int] = []
@@ -402,7 +415,7 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
 def rule_labels(rules: dict) -> list[str]:
     hl = rules.get("highlight", {})
     out = [k for k in ("qualifier", "hosts", "call", "name_lists") if hl.get(k)]
-    for key in ("names_after", "type_after", "types_in_calls", "column_lists", "definition_after"):
+    for key in ("names_after", "type_after", "types_in_calls", "column_lists", "parameter_lists", "definition_after"):
         out += [f"{key}[{n}]" for n in range(len(hl.get(key, [])))]
     return out
 
@@ -412,7 +425,7 @@ def rule_words(rules: dict) -> set[str]:
     the function catalogue; not_names / unless_after only keep rules from applying."""
     hl = rules.get("highlight", {})
     seqs = [_names_entry(e)[0] for e in hl.get("names_after", [])]
-    seqs += list(hl.get("column_lists", [])) + list(hl.get("name_skip", []))
+    seqs += list(hl.get("column_lists", [])) + list(hl.get("parameter_lists", [])) + list(hl.get("name_skip", []))
     seqs += [e["after"] for e in hl.get("type_after", []) + hl.get("definition_after", [])]
     seqs += [s for e in hl.get("type_after", []) + hl.get("definition_after", []) for s in e.get("in", [])]
     seqs += [e.get("after", []) for e in hl.get("types_in_calls", [])]

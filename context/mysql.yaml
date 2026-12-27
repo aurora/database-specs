@@ -25,12 +25,20 @@ highlight:
     - [UNIQUE, $name, "("]
     - [WITH, $name, "("]
     - [WITH, RECURSIVE, $name, "("]
-  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS]]
+  name_skip: [[IF, NOT, EXISTS], [IF, EXISTS], [IN], [OUT], [INOUT]]
   not_names: [DUMPFILE, OUTFILE, ENCRYPTION, CASCADE, RESTRICT, SET, "NO", NOWAIT, SKIP]
+  type_after:
+    - { after: [RETURNS] }
+    - { after: [DECLARE, $name] }
+    - { after: [DECLARE, $name, ",", $name] }
+    - { after: [DECLARE, $name, ",", $name, ",", $name] }
+    - { after: [DECLARE, $name, ",", $name, ",", $name, ",", $name] }
   types_in_calls:
     - { function: CAST, after: [AS] }
     - { function: CONVERT, argument: 2 }
+    - { function: JSON_VALUE, after: [RETURNING] }
   column_lists: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE]]
+  parameter_lists: [[PROCEDURE], [FUNCTION], [COLUMNS]]
   definition_after:
     - { after: [ADD, COLUMN], in: [[ALTER, TABLE]] }
     - { after: [ADD], in: [[ALTER, TABLE]] }
@@ -38,7 +46,7 @@ highlight:
     - { after: [MODIFY], in: [[ALTER, TABLE]] }
     - { after: [CHANGE, COLUMN, $name], in: [[ALTER, TABLE]] }
     - { after: [CHANGE, $name], in: [[ALTER, TABLE]] }
-  not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION]
+  not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION, NESTED]
 completion:
   alias: AS
   set_operators: [UNION, EXCEPT, INTERSECT]

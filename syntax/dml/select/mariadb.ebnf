@@ -2,7 +2,7 @@
    the query specification (select options, select list, INTO variables, FROM with joins, derived tables,
    FOR SYSTEM_TIME, index hints, WHERE, GROUP BY, HAVING, WINDOW), VALUES and locking clauses.
    Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
-   grammar itself is not described). JSON_TABLE (10.6) takes loose arguments. Not covered: INTO OUTFILE / DUMPFILE
+   grammar itself is not described). The columns of JSON_TABLE (10.6) are loose. Not covered: INTO OUTFILE / DUMPFILE
    (dml.load-data), Oracle mode (MINUS, ...). Built-ins: identifier, unreserved_identifier, text_string, integer, number,
    string_literal, token, tokens. */
 
@@ -62,7 +62,17 @@ table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? un
                | '(' query_expression ')' /* @since 10.3 */ system_time? 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' unreserved_identifier table_reference '}'
-               | /* @since 10.6 */ ( 'JSON_TABLE' '(' tokens ')' 'AS'? unreserved_identifier )
+               | /* @since 10.6 */ json_table
+
+/* No ENUM / SET columns. JSON_TABLE(document, path COLUMNS (...)) [AS] alias (without an alias error 4177); a column is a name, a type
+   and any run of tokens (the type's attributes, PATH, ON EMPTY / ON ERROR) */
+json_table ::= 'JSON_TABLE' '(' expression ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
+
+jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
+
+jt_column ::= 'NESTED' 'PATH' text_string jt_columns
+            | unreserved_identifier 'FOR' 'ORDINALITY'
+            | unreserved_identifier ( identifier - ( 'ENUM' | 'SET' ) ) expression
 
 table_name ::= unreserved_identifier ( '.' identifier )?
 

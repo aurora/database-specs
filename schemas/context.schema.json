@@ -85,7 +85,7 @@
         "not_names": { "type": "array", "items": { "type": "string" }, "description": "Words a names rule never turns into identifier (AS IDENTITY, ON UPDATE CASCADE)." },
         "no_calls_in": { "$ref": "#/$defs/seqs", "description": "In a statement starting with one of these sequences no word becomes a function by the call rule (GRANT INSERT(a) ON t)." },
         "name_lists": { "type": "boolean", "description": "A parenthesised list of plain names directly after a names_after name (INSERT INTO t (a, b), REFERENCES t (id), ON t (c)): each is identifier." },
-        "name_skip": { "$ref": "#/$defs/seqs", "description": "Skipped between names_after / column_lists and the name (IF NOT EXISTS, ONLY)." },
+        "name_skip": { "$ref": "#/$defs/seqs", "description": "Skipped between names_after / column_lists and the name (IF NOT EXISTS, ONLY), and before the name of a column or parameter definition (IN, OUT)." },
         "type_after": { "type": "array", "items": { "$ref": "#/$defs/positioned" }, "description": "A data type follows the sequence (PostgreSQL ::, a T-SQL $variable): a column type spelling, or with usage cast one valid in CAST." },
         "types_in_calls": {
           "type": "array",
@@ -104,6 +104,7 @@
           }
         },
         "column_lists": { "$ref": "#/$defs/seqs", "description": "One of these sequences, then (name_skip) a table name and '(': each item of the list at its first level is a column definition (name, then type) unless it starts with a not_columns word." },
+        "parameter_lists": { "$ref": "#/$defs/seqs", "description": "One of these sequences, then (name_skip) optionally a name (its class is left to the other rules) and '(': each item of the list is a definition as in column_lists (routine parameters, the COLUMNS of JSON_TABLE)." },
         "definition_after": { "type": "array", "items": { "$ref": "#/$defs/positioned" }, "description": "A column definition (name, then type) follows the sequence (ALTER TABLE ... ADD COLUMN)." },
         "not_columns": { "type": "array", "items": { "type": "string" }, "description": "Words that start a table constraint or index instead of a column definition." }
       }

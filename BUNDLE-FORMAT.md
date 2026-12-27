@@ -37,6 +37,8 @@ files and fields involved), and what a consumer has to do.
   MariaDB have `.`: `t.1b`, `t.1` and `t.1e5` are three tokens each. Consumers: README, "Lexing and splitting", step 9.
 - Context rules `highlight.hosts` (breaking, boolean): a variable directly after a name is the host of an account name
   (`user@localhost`): it and a word before it have the class `identifier`. Consumers: README, "Highlighting", step 3 of the context rules.
+- Context rules `highlight.parameter_lists` (additive, sequences): like `column_lists`, but the name before `(` is
+  optional and keeps its class (routine parameters, `JSON_TABLE(... COLUMNS (`). Consumers: README, step 1.
 
 ### 2026-12-26 - format_version 9 (breaking): known grammar gaps on syntax examples
 

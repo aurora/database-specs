@@ -311,7 +311,9 @@ batches need no `;`). Applied in this order, a token decided by an earlier step 
 1. Type positions: after a `type_after` sequence (PostgreSQL `::`, `ALTER COLUMN $name TYPE`, a T-SQL `$variable`);
    inside a call of a `types_in_calls` function after its `after` sequence at the call's level (`CAST(x AS type)`) or
    at argument number `argument` (T-SQL `CONVERT(type, x)`); in a column definition: each item of the parenthesised
-   list after a `column_lists` sequence and the table name, and the text after a `definition_after` sequence, is (after
+   list after a `column_lists` sequence and the table name, each item of the list after
+   a `parameter_lists` sequence and an optional name whose class this step leaves alone (`PROCEDURE p (IN a INT)`,
+   `JSON_TABLE(... COLUMNS (a INT PATH '$'))`), and the text after a `definition_after` sequence, is (after
    a `name_skip` sequence) a name followed by a type, unless its first word is in `not_columns`. At a type position the
    longest spelling of the version's type list (README, "Data types": the generated list resolved like the keyword
    lists; in CAST and after `::` the spellings with `cast: true`, elsewhere those with `column: true`; engines without

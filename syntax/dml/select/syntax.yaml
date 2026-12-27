@@ -1020,8 +1020,8 @@ examples:
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "10.6" } } }
   - { sql: "SELECT j.* FROM t1, JSON_TABLE('[{\"a\": [1, 2]}]', '$[*]' COLUMNS (n FOR ORDINALITY, s VARCHAR(10) CHARSET utf8mb4 PATH '$.a[0]' DEFAULT '0' ON EMPTY NULL ON ERROR, e INT EXISTS PATH '$.b', NESTED PATH '$.a[*]' COLUMNS (v INT PATH '$'))) j", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
   - { sql: "SELECT * FROM t1 AS t, JSON_TABLE(CONCAT('[', t.a, ']'), '$[*]' COLUMNS (x DECIMAL(5, 2) UNSIGNED PATH '$')) AS j", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
-  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS ()) AS j", expect: invalid, engines: { mysql: { since: "8.0" } } }
-  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT)) AS j", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS ()) AS j", expect: invalid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT)) AS j", expect: invalid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
   - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE(10, 2000)", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
   - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: invalid, engines: { mysql: { since: "8.0" } } }
   # SQL Server: FOR SYSTEM_TIME
@@ -1029,3 +1029,10 @@ examples:
   - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME BETWEEN '2024-01-01' AND SYSDATETIME()", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME CONTAINED IN ('2024-01-01', '2025-01-01')", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME", expect: invalid, engines: { sqlserver: {} } }
+  # MariaDB: JSON_TABLE
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (nested INT PATH '$')) AS j", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x SET('1', 'a') PATH '$')) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]') AS j", expect: invalid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', CONCAT('$[*]') COLUMNS (x INT PATH '$')) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["The path is a string literal."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (NESTED '$' COLUMNS (x INT PATH '$'))) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["PATH is optional after NESTED in MySQL only."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$'))", expect: semantic-error, engines: { mariadb: { since: "10.6" } }, notes: ["4177: every table function must have an alias."] }

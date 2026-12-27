@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-context-json-value
+description: >
+  The type after RETURNING in JSON_VALUE.
+engines: [mysql]
+versions: {"mysql": {"since": "8.0.21"}}
+script: |
+  SELECT JSON_VALUE('{"a":1}', '$.a' RETURNING DECIMAL(4,2)) AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["JSON_VALUE", function]
+  - ["(", punctuation]
+  - ["'{\"a\":1}'", string]
+  - [",", punctuation]
+  - ["'$.a'", string]
+  - ["RETURNING", keyword.nonreserved]
+  - ["DECIMAL", type]
+  - ["(", punctuation]
+  - ["4", number]
+  - [",", punctuation]
+  - ["2", number]
+  - [")", punctuation]
+  - [")", punctuation]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

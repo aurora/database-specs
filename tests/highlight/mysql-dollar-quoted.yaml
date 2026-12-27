@@ -16,7 +16,7 @@ tokens:
   - ["(", punctuation]
   - [")", punctuation]
   - ["RETURNS", keyword.nonreserved]
-  - ["INT", keyword.reserved]
+  - ["INT", type]
   - ["DETERMINISTIC", keyword.reserved]
   - ["LANGUAGE", keyword.nonreserved]
   - ["JAVASCRIPT", identifier]

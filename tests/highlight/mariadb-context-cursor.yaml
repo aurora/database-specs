@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mariadb-context-cursor
+description: >
+  Data types of cursor parameters (10.3).
+engines: [mariadb]
+versions: {"mariadb": {"since": "10.3"}}
+cleanup: {"mariadb": ["DROP PROCEDURE IF EXISTS hl_cur"]}
+script: |
+  DELIMITER //
+  CREATE PROCEDURE hl_cur() BEGIN DECLARE c CURSOR(value INT, d DATE) FOR SELECT value; OPEN c(1, NULL); CLOSE c; END//
+  DELIMITER ;
+  DROP PROCEDURE hl_cur;
+tokens:
+  - ["DELIMITER //", client-command]
+  - ["CREATE", keyword.reserved]
+  - ["PROCEDURE", keyword.reserved]
+  - ["hl_cur", function]
+  - ["(", punctuation]
+  - [")", punctuation]
+  - ["BEGIN", keyword.nonreserved]
+  - ["DECLARE", keyword.reserved]
+  - ["c", identifier]
+  - ["CURSOR", keyword.reserved]
+  - ["(", punctuation]
+  - ["value", identifier]
+  - ["INT", type]
+  - [",", punctuation]
+  - ["d", identifier]
+  - ["DATE", type]
+  - [")", punctuation]
+  - ["FOR", keyword.reserved]
+  - ["SELECT", keyword.reserved]
+  - ["value", keyword.nonreserved]
+  - [";", punctuation]
+  - ["OPEN", keyword.nonreserved]
+  - ["c", function]
+  - ["(", punctuation]
+  - ["1", number]
+  - [",", punctuation]
+  - ["NULL", keyword.reserved]
+  - [")", punctuation]
+  - [";", punctuation]
+  - ["CLOSE", keyword.nonreserved]
+  - ["c", identifier]
+  - [";", punctuation]
+  - ["END", keyword.nonreserved]
+  - ["//", punctuation]
+  - ["DELIMITER ;", client-command]
+  - ["DROP", keyword.reserved]
+  - ["PROCEDURE", keyword.reserved]
+  - ["hl_cur", identifier]
+  - [";", punctuation]

@@ -76,7 +76,7 @@ numbers:
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
 
 variables:
-  - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable, notes: ["Also @'quoted', @\"quoted\", @`quoted`."] }
+  - { pattern: '@[A-Za-z0-9_.$\u0080-\uFFFF]+', kind: user-variable, notes: ["Letters outside ASCII belong to the name (@größe; observed 5.7.44, 8.4.13, 9.7.4, MariaDB 10.2.44 - 13.1.2).", "Also @'quoted', @\"quoted\", @`quoted`."] }
   - { pattern: '@@(?:(?:global|session|local|persist|persist_only)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
 operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]

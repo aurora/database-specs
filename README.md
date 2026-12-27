@@ -190,8 +190,8 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
    comment ends at `close`, counting nested opens if `nestable`; unterminated, it runs to the end of the input. An
    executable comment
    takes `version_digits` after `open` (the longest run of digits up to `max`, if at least `min` long: major is the
-   leading digits, then two each for minor and patch); if the server is older than that version, it is a plain
-   comment up to `close`. Otherwise `open` (with the digits) is a token of its own, the content is lexed as SQL (no
+   leading digits, then two each for minor and patch); if the server is older than that version, or
+   the version is in `version_excluded` (`since` inclusive, `until` exclusive), it is a plain comment up to `close`. Otherwise `open` (with the digits) is a token of its own, the content is lexed as SQL (no
    further executable comments), and `close` at the start of a token ends it.
 7. a **quoted identifier or string**: first the rules with `prefix` / `prefix_pattern` (identifiers before strings),
    then the ones with `tag`, then the rest, the longest `open` first. A prefix is matched at the token start (case

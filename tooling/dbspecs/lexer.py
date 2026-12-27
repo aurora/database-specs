@@ -207,7 +207,10 @@ class Lexer:
                     if len(run) >= digits["min"]:
                         version = (int(run[:-4]), int(run[-4:-2]), int(run[-2:]))
                         j += len(run)
-                if version is None or self.version >= version:
+                excluded = c.get("version_excluded")
+                skipped = bool(version and excluded
+                               and parse_version(excluded["since"]) <= version < parse_version(excluded["until"]))
+                if version is None or (self.version >= version and not skipped):
                     vtext = ".".join(map(str, version)) if version else None
                     return Token("executable-open", i, j, "executable", version=vtext, rule=c)
             close = c["close"]

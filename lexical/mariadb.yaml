@@ -50,9 +50,10 @@ comments:
     open: "/*!"
     close: "*/"
     version_digits: { min: 5, max: 6 }
+    version_excluded: { since: "5.7", until: "10" }
     notes:
       - "Executed by MariaDB and MySQL. Version-gated form /*!NNNNN ... */ compares against the MariaDB version (e.g. /*!100500 ... */ = 10.5.0)."
-      - "Caveat: MySQL 8-style /*!80013 ... */ is also executed by MariaDB (10.x > 8.0), which breaks dumps from MySQL 8."
+      - "/*!50700 ... */ to /*!99999 ... */ are plain comments: MariaDB takes these versions as meant for MySQL 5.7 and later. /*!50699 and /*!100000 are executed, and /*M! has no such range (observed 10.2.44, 10.4.34, 10.11.19, 11.4.13, 13.1.2)."
       - "Clients and the reference splitter read the content as SQL: a delimiter inside ends the statement and -- starts a line comment (tests/split/mysql-executable-comments.yaml)."
   - kind: executable
     open: "/*M!"
@@ -80,7 +81,7 @@ numbers:
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
 
 variables:
-  - { pattern: '@[A-Za-z0-9_.$]+', kind: user-variable }
+  - { pattern: '@[A-Za-z0-9_.$\u0080-\uFFFF]+', kind: user-variable, notes: ["Letters outside ASCII belong to the name (@größe; observed 5.7.44, 8.4.13, 9.7.4, MariaDB 10.2.44 - 13.1.2)."] }
   - { pattern: '@@(?:(?:global|session|local)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
 operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]

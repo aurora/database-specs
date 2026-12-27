@@ -25,6 +25,14 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-27 - format_version 10 (breaking): `version_excluded` on executable comments
+
+- Lexical `comments[]` of kind `executable` (`schemas/lexical.schema.json`): `version_excluded: { since, until }`, a
+  range of version numbers (since inclusive, until exclusive) whose comments are plain comments on every server.
+  MariaDB's `/*!` has `5.7` to `10`: it skips `/*!50700` to `/*!99999`; its `/*M!` has no range.
+- Breaking because a consumer that ignores it reads skipped content as SQL (tokens, classes, statement units).
+  Consumers: the content is SQL when the version is not above the server's and not in this range.
+
 ### 2026-12-26 - format_version 9 (breaking): known grammar gaps on syntax examples
 
 - Syntax examples (`schemas/syntax.schema.json`, `examples[].gap`, enum `strict` / `loose`): the grammar knowingly

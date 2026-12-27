@@ -2,13 +2,14 @@
 id: mariadb-comments
 description: >
   Line, hash and block comments; executable comments (/*! and the MariaDB-only /*M!) with and without a version, whose
-  content is SQL (a version above the server's makes the whole comment a plain one); /*+ is a plain comment before 12
+  content is SQL (a version above the server's makes the whole comment a plain one, and so does /*!50700 to /*!99999, but not /*M!); /*+ is a plain comment before 12
   and an optimizer hint since.
 engines: [mariadb]
 script: |
   SELECT /*+ BKA() */ 1 -- line
   # hash
-  /* block */ /*! + 1 */ /*!50100 + 2 */ /*M! + 3 */ /*M!100200 + 4 */ /*M!999999 + 5 */ AS a;
+  /* block */ /*! + 1 */ /*!50100 + 2 */ /*M! + 3 */ /*M!100200 + 4 */ /*M!999999 + 5 */
+  /*!50699 + 6 */ /*!50700 + 7 */ /*!80013 + 8 */ /*!99999 + 9 */ /*!100000 + 10 */ /*M!80013 + 11 */ AS a;
 tokens:
   - ["SELECT", keyword.reserved]
   - { text: "/*+ BKA() */", class: comment.block, by_version: [{ since: "12", class: comment.hint }] }
@@ -33,6 +34,21 @@ tokens:
   - ["4", number]
   - ["*/", comment.executable]
   - ["/*M!999999 + 5 */", comment.executable]
+  - ["/*!50699", comment.executable]
+  - ["+", operator]
+  - ["6", number]
+  - ["*/", comment.executable]
+  - ["/*!50700 + 7 */", comment.executable]
+  - ["/*!80013 + 8 */", comment.executable]
+  - ["/*!99999 + 9 */", comment.executable]
+  - ["/*!100000", comment.executable]
+  - ["+", operator]
+  - ["10", number]
+  - ["*/", comment.executable]
+  - ["/*M!80013", comment.executable]
+  - ["+", operator]
+  - ["11", number]
+  - ["*/", comment.executable]
   - ["AS", keyword.reserved]
   - ["a", identifier]
   - [";", punctuation]

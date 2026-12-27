@@ -111,6 +111,16 @@
               "min": { "type": "integer", "minimum": 5 },
               "max": { "type": "integer", "minimum": 5 }
             }
+          },
+          "version_excluded": {
+            "description": "Executable comments with version_digits: a version number from since (inclusive) to until (exclusive) makes the comment a plain comment on every server, also where the server's version is higher (MariaDB skips /*!50700 to /*!99999, meant for MySQL).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["since", "until"],
+            "properties": {
+              "since": { "$ref": "common.schema.json#/$defs/version" },
+              "until": { "$ref": "common.schema.json#/$defs/version" }
+            }
           }
         }
       }

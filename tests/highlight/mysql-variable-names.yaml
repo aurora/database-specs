@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-variable-names
+description: User variables whose names have letters outside ASCII.
+engines: [mysql, mariadb]
+script: |
+  SET @größe = 5, @日本 = 6;
+  SELECT @größe + @日本 AS a;
+tokens:
+  - ["SET", keyword.reserved]
+  - ["@größe", variable]
+  - ["=", operator]
+  - ["5", number]
+  - [",", punctuation]
+  - ["@日本", variable]
+  - ["=", operator]
+  - ["6", number]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["@größe", variable]
+  - ["+", operator]
+  - ["@日本", variable]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

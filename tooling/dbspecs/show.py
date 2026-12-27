@@ -255,7 +255,8 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
         res["imported_ebnf"] = {origin: grammar_to_ebnf(Grammar({n: grammar.rules[n] for n in names}, names))
                                 for origin, names in by_origin.items()}
     if version:
-        res["examples"] = [{"sql": ex["sql"], "expect": ex["expect"]} for _, ex in examples_for(syn, engine, version)]
+        res["examples"] = [{"sql": ex["sql"], "expect": ex["expect"]} | ({"gap": ex["gap"]} if ex.get("gap") else {})
+                           for _, ex in examples_for(syn, engine, version)]
     if sql is not None:
         if not version:
             raise ShowError("--sql needs --version")
@@ -795,7 +796,8 @@ def render_text(res: dict) -> str:
                 out.append(text.rstrip())
             if res.get("examples"):
                 out.append("examples:")
-                out += [f"  {ex['expect']:<14} {ex['sql']}" for ex in res["examples"]]
+                out += [f"  {ex['expect'] + (' (' + ex['gap'] + ' gap)' if ex.get('gap') else ''):<26} {ex['sql']}"
+                        for ex in res["examples"]]
             if "check" in res:
                 c = res["check"]
                 out.append(f"check: grammar {'ACCEPTS' if c['grammar_accepts'] else 'REJECTS'}: {c['sql']}")

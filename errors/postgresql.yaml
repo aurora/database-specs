@@ -75,6 +75,11 @@ classes:
   - id: syntax
     class: syntax
     codes: ["42601"]  # syntax_error
+    # only what the parser and the lexer raise; 42601 also covers checks in grammar actions and later (conflicting or
+    # redundant options, DEFAULT is not allowed in this context, too many dotted names, ...), which are class other
+    pattern: "syntax error|unterminated |zero-length delimited identifier|trailing junk after |invalid (?:hexadecimal|octal|binary) integer"
+    notes: ["SQLSTATE 42601 is also used for checks of a statement that the grammar accepts (in grammar actions and parse analysis: conflicting or redundant options, unrecognized option names, DEFAULT is not allowed in this context, ...); only errors of the parser and the lexer are class syntax."]
+    sources: [{ evidence: tested, url: "https://github.com/postgres/postgres/blob/master/src/backend/parser/scan.l" }]
   - id: unknown-object
     class: unknown-object
     codes: [42P01, "42703", "42883", 3D000, 3F000, "42704"]  # undefined_table, undefined_column, undefined_function, invalid_catalog_name, invalid_schema_name, undefined_object

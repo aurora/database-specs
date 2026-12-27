@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .specs import ROOT, Specs, load_yaml, parse_version, statement_for, variant_for
+from .specs import ROOT, Specs, in_range, load_yaml, parse_version, statement_for, variant_for
 
 ENGINE_ORDER = ["mysql", "mariadb", "postgresql", "sqlserver", "sqlite"]
 VERIFICATION = ROOT / "dist" / "verification.json"
@@ -20,7 +20,7 @@ ROADMAP = ROOT / "roadmap.yaml"
 
 LEGEND = [
     ("✅", "tested against real servers"),
-    ("◐", "partly: some versions missing or unsupported"),
+    ("◐", "partly: some versions missing or unsupported, or (syntax) known grammar gaps"),
     ("📄", "documented, no automated test"),
     ("➖", "not applicable: the engine has no such feature"),
     ("⬜", "missing"),
@@ -185,8 +185,11 @@ def matrix(specs: Specs) -> dict:
                 continue
             cell = _tested(res.outcomes(e, "syntax", lambda i, s=sid: i.startswith(s + "#")),
                            Cell("📄", "examples not run"))
-            gaps = [ex["gap"] for ex in syn["examples"] if ex.get("gap") and e in ex["engines"]]
-            if gaps and cell.symbol in ("✅", "📄"):
+            floor = syn["grammars"][e].get("since")
+            gaps = [ex["gap"] for ex in syn["examples"] if ex.get("gap") and e in ex["engines"]
+                    and not (floor and ex["engines"][e].get("until")
+                             and not in_range(floor, {"until": ex["engines"][e]["until"]}))]
+            if gaps and cell.symbol == "✅":
                 counts = ", ".join(f"{gaps.count(k)} {k}" for k in ("strict", "loose") if k in gaps)
                 cell = Cell("◐", f"known grammar gaps: {counts}" + (f"; {cell.detail}" if cell.detail else ""))
             cells[e] = cell

@@ -128,12 +128,16 @@ independent completeness review). See the [tutorial](docs/skills.md).
   This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers
-  (`test`).
+  (`test`). On the server, `semantic-error` needs an error outside the engine's `syntax` error class
+  (`errors/<engine>.yaml`): a syntax-class error makes the statement `invalid`, whatever the error says about it.
+  `invalid` itself takes any rejection (parse-time restrictions such as a missing alias are invalid SQL without
+  being syntax-class errors), except for a loose gap, which needs a syntax-class error.
 - **Known grammar gaps**: where a grammar knowingly deviates from the server, the case is an example with
   `gap: strict` (the grammar rejects a statement the server parses; `expect: valid | semantic-error`) or
   `gap: loose` (the grammar accepts a syntax error; `expect: invalid`), never prose alone. `test` still checks the
-  server against `expect` on every target and reports the result as `gap`; `validate` fails once the grammar agrees
-  (remove the marker then). COVERAGE.md shows a syntax cell with gaps as ◐ with their count. For a client a strict
+  server against `expect` on every target (with the error class rule above, so the direction of a gap is checked
+  too) and reports the result as `gap`; `validate` fails once the grammar agrees (remove the marker then), also at
+  the grammar's own version boundaries. COVERAGE.md shows a syntax cell with gaps as ◐ with their count. For a client a strict
   gap is the worse kind (an editor would flag valid SQL), a loose one only misses an error the server reports anyway:
   where a case cannot be described exactly, a grammar accepts too much rather than too little. So strict gaps are
   bugs to fix; a loose gap is acceptable when exactness would cost more than it brings (a note says why). A client
@@ -963,7 +967,8 @@ Results are kept per target in `dist/verification/<target>.json` and merged into
 Syntax examples are almost all of a run's results, and nearly all of the time goes into the servers (a connection,
 the spec's setup, the example and the cleanup per example); the grammar check takes about a second per engine
 version. Whether a server accepts an example does not depend on the grammar or on `expect`, only on the server and
-on the statements sent. So `test` stores each server answer (accepted, or rejected with the first line of the error)
+on the statements sent. So `test` stores each server answer (accepted, or rejected with the first line of the error and the code and
+message the server sent, which give the error class; a stored rejection without them counts as missing)
 in `dist/cache/syntax-results/<target>.json` (local, not checked in), keyed by a hash of the setup statements, the
 example as sent (after `wrap`) and the cleanup. A later run reuses the answer and checks only the grammar and the
 expectation again; editing a grammar or an `expect` needs no server at all, a new or changed example runs alone.

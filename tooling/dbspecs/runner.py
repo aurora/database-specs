@@ -1048,8 +1048,9 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             sent = server_sql(specs, syn_id, server.engine, ex["sql"], server.version)
             key = example_key([setup, sent, cleanup])
             stored = cache.get(key) if cache is not None else None
+            server_error: dict = {}
             if stored is not None:
-                ok, error = stored
+                ok, error, server_error = stored
             else:
                 # a server that cannot start (or is not the cached version) fails the target, not this example
                 getattr(server, "ensure_started", lambda: None)()
@@ -1062,6 +1063,7 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                             ok = True
                         except Exception as exc:
                             ok, error = False, f"{exc}".splitlines()[0]
+                            server_error = _server_error(server, exc)
                 except Exception as exc:
                     problems.append(f"setup failed: {exc}")
                     ok = None
@@ -1071,9 +1073,11 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                     problems.append("server unreachable after the statement (not cached)")
                     ok = None
                 elif ok is not None and cache is not None:
-                    cache.put(key, ok, error)
+                    cache.put(key, ok, error, server_error)
             if ok is not None and ok != server_should_accept(ex["expect"]):
                 problems.append(f"server {'accepts' if ok else 'rejects'}" + (f" ({error})" if error else ""))
+            elif ok is False:
+                problems += _error_class_problems(specs, server, ex, server_error, error)
             detail = "; ".join(problems)
             if detail:
                 detail = f"expect={ex['expect']}: {detail}{' (cached answer)' if stored is not None else ''} - {ex['sql']}"
@@ -1082,6 +1086,42 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             report.add(Result(server.target["id"], server.version, "syntax", name,
                               "fail" if problems else ("gap" if ex.get("gap") else "pass"), detail,
                               cached=True if stored is not None else None))
+
+
+def _server_error(server: Server, exc: Exception) -> dict:
+    """{code, message} of a rejection as the server sent it (Server.error_info); {} when the driver error has
+    neither (a lost connection)."""
+    try:
+        code, message, _ = server.error_info(exc)
+    except Exception:
+        return {}
+    out = {}
+    if code is not None:
+        out["code"] = code
+    if message:
+        out["message"] = str(message).strip()
+    return out
+
+
+def _error_class_problems(specs: Specs, server: Server, ex: dict, server_error: dict, error: str) -> list[str]:
+    """The kind of a rejection (README, "Syntax examples"): `semantic-error` needs an error that is not of the
+    engine's `syntax` class (errors/<engine>.yaml), a loose gap a syntax error - otherwise the example's expectation
+    or the gap's direction is wrong. `invalid` without a gap stays binary: parse-time restrictions (a missing alias,
+    a qualified name where none is allowed) are invalid SQL without being reported as syntax errors."""
+    from .errorcodes import classify
+
+    if not server_error:
+        return []
+    code = server_error.get("code")
+    if code is None and server.engine == "sqlite":
+        code = 1  # workers before Python 3.11 send no result code; a statement's own errors are SQLITE_ERROR
+    syntax_error = classify(specs, server.engine, server.version, code,
+                            server_error.get("message", ""))["class"] == "syntax"
+    if ex["expect"] == "semantic-error" and syntax_error:
+        return [f"the server reports a syntax error ({error})"]
+    if ex.get("gap") == "loose" and not syntax_error:
+        return [f"loose gap, but the server error is not a syntax error ({error})"]
+    return []
 
 
 def _alive(server: Server) -> bool:

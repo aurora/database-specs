@@ -36,6 +36,11 @@ files and fields involved), and what a consumer has to do.
 - Breaking because a consumer that runs the examples against its own grammar matcher would otherwise count the gap
   examples as mismatches. Consumers: expect the inverted grammar answer for examples with `gap`; a strict gap for a
   statement class / engine / version is a reason to report a grammar rejection there with lower severity.
+- `gap` belongs to one example and so to that example's engine / version ranges (`engines`): a consumer that lowers
+  the severity for a statement class, engine and version with strict gaps evaluates those ranges.
+- `semantic-error` vs `invalid` is checked on the servers since 2026-12-27: a `semantic-error` example got an error
+  outside the engine's `syntax` class (`errors.classes`), a loose gap a syntax-class error. Before, any rejection
+  satisfied both. For Manticore / Sphinx (every error is 1064) only the class's message patterns tell them apart.
 
 ### 2026-12-26 - format_version 8 (additive): `cached` on syntax verification results
 

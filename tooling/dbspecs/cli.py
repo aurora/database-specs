@@ -756,7 +756,7 @@ def main(argv=None) -> int:
     p.add_argument("--setting", action="append", metavar="NAME=VALUE",
                    help="tokens / split / highlight: a session setting (sql_mode=ANSI_QUOTES,NO_BACKSLASH_ESCAPES); repeatable")
     p.add_argument("--param", action="append", metavar="NAME=VALUE",
-                   help="query: a parameter; adds the SQL with inline parameters and the placeholder positions")
+                   help="split: whole_executable_comments=true (README, Splitting); query: a parameter; adds the SQL with inline parameters and the placeholder positions")
     p.add_argument("--rows", metavar="FILE",
                    help="query: raw rows (JSON list of objects, values text or null) to run the variant's transform on")
     p.add_argument("--json", action="store_true", help="machine-readable output")

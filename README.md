@@ -224,6 +224,22 @@ is *unfinished* (`complete: false` in `show split --json`) when the script ends 
 unterminated string, quoted identifier or comment; a client should not send it as a finished statement (the server
 rejects it). A last statement that only lacks its terminator is complete.
 
+**Option `whole_executable_comments`** (off by default; the splitter's argument, `dbspecs show split --param
+whole_executable_comments=true`, `options` of a split case). By default a terminator inside an open executable comment ends
+the unit, as in the vendors' command-line clients, so `/*!50003 CREATE PROCEDURE p() BEGIN SELECT 1; SELECT 2; END */;`
+becomes three units, of which the server rejects the first and the last. A graphical client can turn the option on: then no terminator between an executable
+comment's opening and closing marker ends a unit, and the comment is sent whole, which the server accepts. Everything
+else stays the same:
+
+- `DELIMITER`: the option holds for the terminator in effect, whatever it is (under `DELIMITER ,` a comma inside the
+  comment does not end the unit either). After the close the terminator in effect ends the unit.
+- Delimiter commands and client commands are not recognised inside an executable comment, with or without the option:
+  they are part of its content.
+- An executable comment that is never closed runs to the end of the script: everything from the statement it is in is
+  one unit with `complete: false`. By default only the last unit is, and the units before it are cut at the terminators.
+- A comment whose version does not apply is a plain comment, never cut. Content that is several statements (`/*!50003
+  SELECT 3; SELECT 4 */`) stays one unit, which the server rejects.
+
 **Client commands** (`statements.client_commands`). The vendors' command-line clients (mysql, mariadb, psql, sqlcmd,
 sqlite3) have commands that are not SQL. They are recognised, never sent, and not described beyond that. Outside
 strings, quoted identifiers and comments, the longest form of an entry that matches starts a command if the entry's

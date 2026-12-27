@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-executable-comments-whole
+description: >
+  With whole_executable_comments a ; inside an executable comment ends no unit: a procedure without DELIMITER, one under
+  DELIMITER , with that terminator inside the comment, and a version above the server's.
+engines: [mysql, mariadb]
+options: { whole_executable_comments: true }
+cleanup:
+  mysql: ["DROP PROCEDURE IF EXISTS split_wx", "DROP PROCEDURE IF EXISTS split_wy"]
+  mariadb: ["DROP PROCEDURE IF EXISTS split_wx", "DROP PROCEDURE IF EXISTS split_wy"]
+script: |
+  /*!50003 CREATE PROCEDURE split_wx() BEGIN SELECT 1; SELECT 2; END */;
+  SELECT 1 /*!99999 ; + 1 */;
+  DELIMITER ,
+  /*!50003 CREATE PROCEDURE split_wy() BEGIN SELECT 4, 5; END */,
+  DELIMITER ;
+  DROP PROCEDURE split_wx; SELECT 5;
+units:
+  - "/*!50003 CREATE PROCEDURE split_wx() BEGIN SELECT 1; SELECT 2; END */"
+  - "SELECT 1 /*!99999 ; + 1 */"
+  - "/*!50003 CREATE PROCEDURE split_wy() BEGIN SELECT 4, 5; END */"
+  - "DROP PROCEDURE split_wx"
+  - "SELECT 5"

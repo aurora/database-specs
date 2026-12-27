@@ -383,7 +383,7 @@ def resolve_profile(specs: Specs, engine: str, version: str) -> dict:
 
 
 def resolve_lexing(specs: Specs, kind: str, engine: str | None, version: str | None, sql: str | None,
-                   settings: dict[str, str]) -> dict:
+                   settings: dict[str, str], params: dict[str, str] | None = None) -> dict:
     from .lexer import lexer_for, split
 
     if not (engine and version):
@@ -400,7 +400,11 @@ def resolve_lexing(specs: Specs, kind: str, engine: str | None, version: str | N
 
         res["tokens"] = [c.to_json(sql) for c in classify(lexer, engine, version, sql, specs)]
     else:
-        res["units"] = [u.to_json(sql) for u in split(lexer, sql)]
+        whole = (params or {}).get("whole_executable_comments", "false")
+        if whole not in ("true", "false"):
+            raise ShowError("--param whole_executable_comments=true or false")
+        res["options"] = {"whole_executable_comments": whole == "true"}
+        res["units"] = [u.to_json(sql) for u in split(lexer, sql, whole_executable_comments=whole == "true")]
     return res
 
 
@@ -454,7 +458,7 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
             out.append(entry)
         return {"kind": "statement", "engine": engine, "version": version, "offsets": "UTF-8 bytes", "units": out}
     if kind in ("tokens", "split", "highlight"):
-        return resolve_lexing(specs, kind, engine, version, sql, settings or {})
+        return resolve_lexing(specs, kind, engine, version, sql, settings or {}, params)
     if kind == "profile":
         if not (engine and version):
             raise ShowError("profile needs --engine and --version")

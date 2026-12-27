@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: mysql-executable-comments-open
+description: With whole_executable_comments an executable comment that is never closed runs to the end of the script, one unfinished unit.
+engines: [mysql, mariadb]
+options: { whole_executable_comments: true }
+script: |
+  SELECT 1;
+  /*!50003 SELECT 2; SELECT 3;
+units:
+  - "SELECT 1"
+  - { text: "/*!50003 SELECT 2; SELECT 3;", complete: false }

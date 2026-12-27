@@ -80,6 +80,7 @@ def build_fixtures(specs: Specs, verification: dict | None = None) -> dict:
             "engines": t["engines"],
             "versions": t.get("versions", {}),
             "settings": {e: s.get("settings", {}) for e, s in t.get("session", {}).items() if s.get("settings")},
+            "options": t.get("options", {}),
             "script": t["script"],
             "units": units,
         })

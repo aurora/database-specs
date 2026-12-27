@@ -431,13 +431,15 @@ def run_split(specs: Specs, server: Server, report: Report, only: list[str] | No
                 while True:
                     lexer = lexer_for(specs, server.engine, server.version, settings)
                     rest = script[base:]
-                    units = split(lexer, rest, terminator)
+                    units = split(lexer, rest, terminator, **test.get("options", {}))
                     delimiters = [t for t in lexer.tokens(rest, terminator) if t.kind == "delimiter-command"]
                     relex = None
                     for u in units:
                         n += 1
                         got.append(shape(u, base))
                         text = rest[u.start:u.end]
+                        if test.get("run") == "none":
+                            continue
                         if u.kind == "client-command":
                             # never sent by a client; the server must not take it as SQL
                             try:

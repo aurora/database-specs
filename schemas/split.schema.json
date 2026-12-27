@@ -27,6 +27,15 @@
         }
       }
     },
+    "options": {
+      "description": "Options the splitter gets (README, 'Splitting'); absent: the defaults.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "whole_executable_comments": { "type": "boolean", "description": "No terminator inside an open executable comment ends a unit (default false: it does, as in the vendor clients)." }
+      }
+    },
+    "run": { "enum": ["none"], "description": "none: only compare the units, send nothing (units the server rejects by design, which notes explain)." },
     "setup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
     "cleanup": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
     "script": { "type": "string" },

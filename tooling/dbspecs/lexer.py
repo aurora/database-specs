@@ -475,8 +475,10 @@ class _Open:
     statement_block: bool
 
 
-def split(lexer: Lexer, sql: str, terminator: str | None = None) -> list[Unit]:
-    """The units a client sends: statements, or batches where the dialect has a batch separator."""
+def split(lexer: Lexer, sql: str, terminator: str | None = None, whole_executable_comments: bool = False) -> list[Unit]:
+    """The units a client sends: statements, or batches where the dialect has a batch separator. With
+    whole_executable_comments, no terminator inside an open executable comment ends a unit (README, "Splitting"); the
+    default cuts there, as the vendor clients do."""
     tokens = lexer.tokens(sql, terminator)
     st = lexer.lexical["statements"]
     batches = bool(st.get("batch_separator"))
@@ -489,6 +491,7 @@ def split(lexer: Lexer, sql: str, terminator: str | None = None) -> list[Unit]:
     stack: list[_Open] = []
     words: list[str] = []  # the first words of the current statement (for `within`)
     statement_start = True
+    in_executable = False
 
     sig = [t for t in tokens if t.kind not in TRIVIA]
     word_at = {id(t): k for k, t in enumerate(sig)}
@@ -527,7 +530,9 @@ def split(lexer: Lexer, sql: str, terminator: str | None = None) -> list[Unit]:
         if t.kind == "delimiter-command":
             flush()
             continue
-        if t.kind == "terminator" and not batches and not stack:
+        if t.kind in ("executable-open", "executable-close"):
+            in_executable = whole_executable_comments and t.kind == "executable-open"
+        if t.kind == "terminator" and not batches and not stack and not in_executable:
             flush()
             continue
         current.append(t)

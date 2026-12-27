@@ -42,6 +42,10 @@ files and fields involved), and what a consumer has to do.
 - Context rules `highlight.operand_names` (additive, `{ in, before, after, unless_after, not }`): a non-reserved word
   between two tokens that leave only an operand there is a name (`SELECT id, name FROM t`): `identifier`. New placeholders
   `$operator` and `$end`, only in this rule. Consumers: README, step 5 of the context rules.
+- Splitter option `whole_executable_comments`, off by default (additive; behaviour of the reference, nothing in the
+  bundle): no terminator inside an open executable comment ends a unit. Consumers: README, "Splitting".
+- `dist/fixtures.json`: split cases have `options` (`schemas/split.schema.json`), the options to call the splitter with;
+  empty means the defaults. Consumers: pass them, otherwise the cases with an option fail.
 
 ### 2026-12-26 - format_version 9 (breaking): known grammar gaps on syntax examples
 

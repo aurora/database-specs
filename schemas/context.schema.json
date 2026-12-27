@@ -106,6 +106,19 @@
         "column_lists": { "$ref": "#/$defs/seqs", "description": "One of these sequences, then (name_skip) a table name and '(': each item of the list at its first level is a column definition (name, then type) unless it starts with a not_columns word." },
         "parameter_lists": { "$ref": "#/$defs/seqs", "description": "One of these sequences, then (name_skip) optionally a name (its class is left to the other rules) and '(': each item of the list is a definition as in column_lists (routine parameters, the COLUMNS of JSON_TABLE)." },
         "definition_after": { "type": "array", "items": { "$ref": "#/$defs/positioned" }, "description": "A column definition (name, then type) follows the sequence (ALTER TABLE ... ADD COLUMN)." },
+        "operand_names": {
+          "type": "object",
+          "description": "A keyword.nonreserved word that no other rule decided is identifier where only an operand fits: in a statement that starts with one of the 'in' sequences, directly after an entry of 'before' and directly before an entry of 'after'. Entries are words, literal tokens, $operator (any token of class operator) and, in 'after', $end (the end of the statement). A word that is itself a name matches no entry.",
+          "required": ["in", "before", "after"],
+          "additionalProperties": false,
+          "properties": {
+            "in": { "$ref": "#/$defs/seqs" },
+            "before": { "$ref": "#/$defs/seq" },
+            "after": { "$ref": "#/$defs/seq" },
+            "unless_after": { "$ref": "#/$defs/seqs", "description": "Not directly after one of these sequences (EXTRACT(YEAR FROM ...))." },
+            "not": { "type": "array", "items": { "type": "string" }, "description": "Words that stay keywords at such a place (NULL ON ERROR, FOR UPDATE NOWAIT)." }
+          }
+        },
         "not_columns": { "type": "array", "items": { "type": "string" }, "description": "Words that start a table constraint or index instead of a column definition." }
       }
     }

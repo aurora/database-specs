@@ -47,6 +47,13 @@ highlight:
     - { after: [CHANGE, COLUMN, $name], in: [[ALTER, TABLE]] }
     - { after: [CHANGE, $name], in: [[ALTER, TABLE]] }
   not_columns: [PRIMARY, KEY, INDEX, UNIQUE, CONSTRAINT, FOREIGN, CHECK, FULLTEXT, SPATIAL, COLUMN, PARTITION, NESTED]
+  # a non-reserved word where only an operand fits is a column (SELECT id, name FROM t WHERE value > 1)
+  operand_names:
+    in: [[SELECT], [WITH], [INSERT], [REPLACE], [UPDATE], [DELETE]]
+    before: [SELECT, DISTINCT, ALL, HIGH_PRIORITY, STRAIGHT_JOIN, SQL_CALC_FOUND_ROWS, SQL_NO_CACHE, SQL_CACHE, SQL_BUFFER_RESULT, WHERE, AND, OR, XOR, NOT, "ON", HAVING, BY, SET, UPDATE, CASE, WHEN, THEN, ELSE, BETWEEN, LIKE, DIV, MOD, ",", "(", $operator]
+    after: [FROM, AS, WHERE, AND, OR, XOR, IS, NOT, IN, LIKE, REGEXP, RLIKE, BETWEEN, DIV, MOD, ASC, DESC, GROUP, HAVING, ORDER, LIMIT, ROWS, RANGE, UNION, INTO, WITH, WHEN, THEN, ELSE, END, SEPARATOR, ",", ")", $operator, $end]
+    unless_after: [[EXTRACT, "("], [TIMESTAMPADD, "("], [TIMESTAMPDIFF, "("], [GET_FORMAT, "("]]
+    not: [ERROR, EMPTY, NOWAIT, SQL_NO_CACHE, SQL_CACHE, SQL_BUFFER_RESULT]
 completion:
   alias: AS
   set_operators: [UNION, EXCEPT, INTERSECT]

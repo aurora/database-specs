@@ -214,7 +214,7 @@ tokens:
   - ["UPDATE", keyword.reserved]
   - ["status", identifier]
   - ["SET", keyword.reserved]
-  - ["level", keyword.nonreserved]
+  - ["level", identifier]
   - ["=", operator]
   - ["CAST", function]
   - ["(", punctuation]

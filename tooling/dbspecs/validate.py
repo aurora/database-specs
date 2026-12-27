@@ -524,7 +524,9 @@ def validate(specs: Specs) -> list[str]:
         by_dialect.setdefault(eng["lexical"], []).append(eid)
 
     # context rules: every rule changes a class in the dialect's corpus; every word occurs in a dialect grammar
-    from .context import rule_labels, rule_words
+    from . import keywords as kw
+    from .context import operand_words, rule_labels, rule_words
+    from .highlight import keyword_lists
 
     for doc_id, rules in specs.docs["context"].items():
         rel = specs.path("context", doc_id).relative_to(specs.root)
@@ -548,6 +550,9 @@ def validate(specs: Specs) -> list[str]:
                 except (GrammarError, FileNotFoundError):
                     pass
         errors += [f"{rel}: '{w}' occurs in no grammar of {', '.join(eids)}" for w in sorted(rule_words(rules) - grammar_words)]
+        list_words = {w for eid in eids for v in kw.stored_files().get(eid, {}) for part in keyword_lists(eid, v) for w in part}
+        errors += [f"{rel}: '{w}' occurs in no grammar and no keyword list of {', '.join(eids)}"
+                   for w in sorted(operand_words(rules) - grammar_words - list_words)]
     for dialect, eids in sorted(by_dialect.items()):
         if any(set(c["engines"]) & set(eids) for c in specs.docs["highlight"].values()):
             errors += [f"lexical/{dialect}.yaml: no highlight case covers the {label}"

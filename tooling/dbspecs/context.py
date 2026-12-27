@@ -409,15 +409,43 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
                     fired.add("call")
                     continue
                 set_class(p, "function", "call")
+
+        # 5. a non-reserved word between two tokens that leave only an operand there: a column name
+        op = hl.get("operand_names")
+        if op and any(st.match(0, s) is not None for s in op["in"]):
+            before, after = ({w.upper() for w in op[k]} for k in ("before", "after"))
+            keep = {w.upper() for w in op.get("not", [])}
+
+            def listed(p, words):
+                if p == len(st):
+                    return "$END" in words
+                if st.item(p).cls == "operator":
+                    return "$OPERATOR" in words
+                return st.kind(p) in ("word", "punctuation") and p not in named and st.text(p).upper() in words
+
+            # a word that is a name itself (t.set, a column called end) is no context for its neighbour
+            named = {p for p in range(len(st)) if st.word(p) and st.item(p).cls not in ("keyword.reserved", "keyword.nonreserved")}
+            for p in range(1, len(st)):
+                if (st.item(p).cls == "keyword.nonreserved" and p not in fixed and st.up(p) not in keep
+                        and listed(p - 1, before) and listed(p + 1, after)
+                        and not any(p >= len(s) and st.match(p - len(s), s) == p for s in op.get("unless_after", []))):
+                    set_class(p, "identifier", "operand_names")
     return fired
 
 
 def rule_labels(rules: dict) -> list[str]:
     hl = rules.get("highlight", {})
-    out = [k for k in ("qualifier", "hosts", "call", "name_lists") if hl.get(k)]
+    out = [k for k in ("qualifier", "hosts", "call", "name_lists", "operand_names") if hl.get(k)]
     for key in ("names_after", "type_after", "types_in_calls", "column_lists", "parameter_lists", "definition_after"):
         out += [f"{key}[{n}]" for n in range(len(hl.get(key, [])))]
     return out
+
+
+def operand_words(rules: dict) -> set[str]:
+    """The words around an operand (operand_names); checked against the keyword lists too, as a loose expression
+    grammar names no operators (MariaDB)."""
+    op = rules.get("highlight", {}).get("operand_names", {})
+    return {w.upper() for w in op.get("before", []) + op.get("after", []) if w[:1].isalpha()}
 
 
 def rule_words(rules: dict) -> set[str]:
@@ -429,6 +457,8 @@ def rule_words(rules: dict) -> set[str]:
     seqs += [e["after"] for e in hl.get("type_after", []) + hl.get("definition_after", [])]
     seqs += [s for e in hl.get("type_after", []) + hl.get("definition_after", []) for s in e.get("in", [])]
     seqs += [e.get("after", []) for e in hl.get("types_in_calls", [])]
+    op = hl.get("operand_names", {})
+    seqs += list(op.get("in", []))
     words = {w.upper() for s in seqs for w in s if w[:1].isalpha()}
     words |= {w.upper() for w in hl.get("not_columns", [])}
     comp = rules.get("completion", {})

@@ -39,6 +39,9 @@ files and fields involved), and what a consumer has to do.
   (`user@localhost`): it and a word before it have the class `identifier`. Consumers: README, "Highlighting", step 3 of the context rules.
 - Context rules `highlight.parameter_lists` (additive, sequences): like `column_lists`, but the name before `(` is
   optional and keeps its class (routine parameters, `JSON_TABLE(... COLUMNS (`). Consumers: README, step 1.
+- Context rules `highlight.operand_names` (additive, `{ in, before, after, unless_after, not }`): a non-reserved word
+  between two tokens that leave only an operand there is a name (`SELECT id, name FROM t`): `identifier`. New placeholders
+  `$operator` and `$end`, only in this rule. Consumers: README, step 5 of the context rules.
 
 ### 2026-12-26 - format_version 9 (breaking): known grammar gaps on syntax examples
 

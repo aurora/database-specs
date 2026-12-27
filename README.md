@@ -337,12 +337,21 @@ batches need no `;`). Applied in this order, a token decided by an earlier step 
    is a call right after an operand (a name, number, string, type or `)`: `t VALUES(1)`, `id IN(1)`, `INT
    IDENTITY(1, 1)`, `) FILTER(`), when THEN or DO follows its parenthesis (`IF(a > 1) THEN`), or in a statement that
    starts with a `no_calls_in` sequence (`GRANT INSERT(a)`).
+5. With `operand_names`, a `keyword.nonreserved` word that no earlier step decided is `identifier` where only an operand
+   fits (`SELECT id, name FROM t WHERE value > 1`): the statement starts with one of its `in` sequences, the token
+   before the word is in `before`, the token after it in `after`, no sequence of `unless_after` ends directly before the
+   word (`EXTRACT(YEAR FROM`), and the word is not in `not` (`NULL ON ERROR`). Entries are words, literal tokens,
+   `$operator` (any token of class `operator`) and `$end` (no token follows in the statement); a word that is itself a
+   name matches none. Known limits: an alias without AS (`SELECT name n`: both neighbours must match, so `name` stays a
+   keyword), a statement that starts with another word (`EXPLAIN SELECT`, `CREATE VIEW ... AS SELECT`), and columns
+   called like a word in `not`.
 
 Rules change only `keyword.nonreserved` and `identifier` (and a `variable` by the `hosts` rule, reserved words to `type` at a type position, to
 `identifier` after a `qualifier_reserved` qualifier, to `function` when the function list has them). `validate` checks that every rule changes a class somewhere in
 the dialect's corpus, or keeps a name from becoming a function (where the keyword list has reserved words only, that
 is all a names rule can do), and that every word that makes a rule apply occurs in a grammar of the dialect's engines
-(function names such as CAST belong to the function catalogue; `not_names` and `unless_after` are not checked). The
+(function names such as CAST belong to the function catalogue; the words of `operand_names` `before` / `after` may
+come from the keyword lists instead; `not_names`, `not` and `unless_after` are not checked). The
 corpus has a negatives case per dialect for positions where a rule must not apply. The rules are approximations: a
 position no rule covers keeps the lexical class (`SET col = ...`, the second table of `FROM a, b`).
 

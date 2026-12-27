@@ -1,6 +1,6 @@
 /* MariaDB - UPDATE (10.2 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
-   (13.0), multi-table UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables loose; JSON_TABLE and
-   FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
+   (13.0), multi-table UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables and JSON_TABLE loose; FOR
+   SYSTEM_TIME not described, not checked on the servers); expressions are loose (any tokens up to the next clause keyword).
    Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
 
 statement ::= /* @since 12.3 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'? ( single_table | multi_table )
@@ -25,6 +25,7 @@ table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hi
                | '(' tokens ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' unreserved_identifier table_reference '}'
+               | /* @since 10.6 */ ( 'JSON_TABLE' '(' tokens ')' 'AS'? unreserved_identifier )
 
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
        | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )

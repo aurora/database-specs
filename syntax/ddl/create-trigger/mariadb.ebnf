@@ -4,7 +4,7 @@
    drop and create it again. The body is one statement of the stored-program language (BEGIN ... END for several), the
    same as in syntax ddl.create-routine, from which the part below is taken. Plain SQL statements inside the body and
    expressions are loose token runs. Version annotations apply to the next item. Built-ins: identifier,
-   unreserved_identifier, string_literal, text_string, integer, token, tokens. */
+   unreserved_identifier, label, string_literal, text_string, integer, token, tokens. */
 
 statement ::= create_trigger | drop_trigger
 
@@ -39,9 +39,9 @@ definer ::= 'DEFINER' '=' user
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
        | 'CURRENT_ROLE' ( '(' ')' )?
 
-/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' the
-   server also takes reserved words (dbspecs.select), the grammar does not */
-trigger_name ::= unreserved_identifier ( '.' identifier )?
+/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' any
+   word, also a reserved one (dbspecs.select) */
+trigger_name ::= unreserved_identifier ( '.' label )?
 
 table_name ::= identifier ( '.' identifier )?
 

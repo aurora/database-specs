@@ -24,18 +24,18 @@ table_option ::= 'WITHOUT' 'ROWID' | /* @since 3.37 */ 'STRICT'
    rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
 column_definition ::= name type_name? column_constraint*
 
-type_name ::= identifier+ ( '(' signed_number ( ',' signed_number )? ')' )?
+type_name ::= name+ ( '(' signed_number ( ',' signed_number )? ')' )?
 
 signed_number ::= ( '+' | '-' )? number
 
-column_constraint ::= ( 'CONSTRAINT' identifier )?
+column_constraint ::= ( 'CONSTRAINT' name )?
                       ( 'PRIMARY' 'KEY' ( 'ASC' | 'DESC' )? conflict_clause? 'AUTOINCREMENT'?
                       | 'NOT' 'NULL' conflict_clause?
                       | 'NULL' conflict_clause?
                       | 'UNIQUE' conflict_clause?
                       | 'CHECK' '(' expression ')'
                       | 'DEFAULT' ( '(' expression ')' | literal | identifier )
-                      | 'COLLATE' identifier
+                      | 'COLLATE' name
                       | references
                       | /* @since 3.31 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'STORED' | 'VIRTUAL' )? ) )
 
@@ -44,15 +44,15 @@ literal ::= ( '+' | '-' )? number | string_literal | 'NULL' | 'TRUE' | 'FALSE'
 
 conflict_clause ::= 'ON' 'CONFLICT' ( 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE' )
 
-table_constraint ::= ( 'CONSTRAINT' identifier )?
+table_constraint ::= ( 'CONSTRAINT' name )?
                      ( 'PRIMARY' 'KEY' '(' indexed_column ( ',' indexed_column )* 'AUTOINCREMENT'? ')' conflict_clause?
                      | 'UNIQUE' '(' indexed_column ( ',' indexed_column )* ')' conflict_clause?
                      | 'CHECK' '(' expression ')' conflict_clause?
-                     | 'FOREIGN' 'KEY' '(' identifier ( ',' identifier )* ')' references )
+                     | 'FOREIGN' 'KEY' '(' name ( ',' name )* ')' references )
 
-indexed_column ::= identifier ( 'COLLATE' identifier )? ( 'ASC' | 'DESC' )?
+indexed_column ::= name ( 'COLLATE' name )? ( 'ASC' | 'DESC' )?
 
-references ::= 'REFERENCES' identifier ( '(' identifier ( ',' identifier )* ')' )?
+references ::= 'REFERENCES' name ( '(' name ( ',' name )* ')' )?
                ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action | 'MATCH' identifier )*
                ( 'NOT'? 'DEFERRABLE' ( 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' ) )? )?
 

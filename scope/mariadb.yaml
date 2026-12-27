@@ -275,14 +275,14 @@ rules:
             "help:Temporal Tables: *", "help:Contents: System-Versioned Tables", "help:Contents: Application-Time Periods",
             "help:Contents: Bitemporal Tables", "help:Contents: Temporal Tables"]
     status: open
-    reason: "System-versioned and application-time period tables (FOR SYSTEM_TIME AS OF, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns) and history queries."
+    reason: "System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's."
   - match: ["sql:plsql_cursor_attr: *", "sql:sp_proc_stmt_exit_oracle: *", "sql:sp_proc_stmt_continue_oracle: *",
             "help:Contents: GOTO", "help:Compound Statements: GOTO", "help:Contents: DECLARE TYPE"]
     status: out-of-scope
     reason: "sql_mode=ORACLE procedural syntax (cursor%FOUND, EXIT / CONTINUE WHEN, GOTO, DECLARE TYPE), which ddl.create-routine does not describe (EXIT l WHEN 1 is 1064 in the default mode)."
   - match: ["sql:create_routine: * SONAME *"]
-    status: out-of-scope
-    reason: "Loadable (C) functions: server extensions."
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["sql:unit_type_decl: *"]
     status: covered
     specs: ["syntax:dml.select"]
@@ -307,10 +307,12 @@ rules:
             "help:Contents: Cursors", "help:Contents: Diagnostics", "help:Functions and Modifiers for Use with GROUP BY: Stored Aggregate Functions"]
     status: covered
     specs: ["syntax:ddl.create-routine"]
-  - match: ["sql:create: <create_or_replace> <no_definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <ident> RETURNS <udf_type> SONAME *",
-            "sql:create: <create_or_replace> <server_def>"]
+  - match: ["sql:create: <create_or_replace> <no_definer> <opt_aggregate> FUNCTION <opt_if_not_exists> <ident> RETURNS <udf_type> SONAME *"]
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
+  - match: ["sql:create: <create_or_replace> <server_def>"]
     status: out-of-scope
-    reason: "Loadable (C) functions and FEDERATED / CONNECT server definitions: server extensions."
+    reason: "FEDERATED / CONNECT server definitions: server extensions."
   - match: ["sql:create: <create_or_replace> <definer_opt> TRIGGER *"]
     status: covered
     specs: ["syntax:ddl.create-trigger"]
@@ -387,8 +389,8 @@ rules:
     status: planned
     roadmap: lexical.operators
   - match: ["sql:procedure_clause: *", "help:Data Manipulation: PROCEDURE"]
-    status: out-of-scope
-    reason: "PROCEDURE ANALYSE (column type suggestions): a diagnostic, not part of a query a client builds."
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["help:Data Manipulation: MINUS"]
     status: out-of-scope
     reason: "MINUS exists only with sql_mode=ORACLE; the specs describe the default mode."
@@ -558,8 +560,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-routine"]
   - match: ["sql:udf_tail2: *"]
-    status: out-of-scope
-    reason: "Loadable (C) functions: server extensions."
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["help:Utility: USE"]
     status: covered
     specs: ["operation:session.use-schema"]
@@ -567,8 +569,8 @@ rules:
     status: out-of-scope
     reason: "HELP (the server's help tables): not something a client generates."
   - match: ["help:Procedures: PROCEDURE ANALYSE"]
-    status: out-of-scope
-    reason: "PROCEDURE ANALYSE (column type suggestions): a diagnostic, not part of a query a client builds."
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["help:Geographic / *"]
     status: covered
     specs: ["functions:mariadb"]
@@ -655,7 +657,7 @@ rules:
     specs: ["functions:mariadb"]
   - match: ["sql:table_function: JSON_TABLE *"]
     status: covered
-    specs: ["capability:query.json-table"]
+    specs: ["syntax:dml.select", "capability:query.json-table"]
   - match: ["sql:optional_braces: *"]
     status: planned
     roadmap: query.expressions
@@ -756,11 +758,14 @@ rules:
             "sql:alter: ALTER LOGFILE GROUP *", "help:Data Definition: *TABLESPACE", "help:Data Definition: *LOGFILE GROUP"]
     status: out-of-scope
     reason: "Tablespaces, undo tablespaces and NDB logfile groups: storage administration."
-  - match: ["sql:install*", "sql:uninstall: *", "sql:udf_tail: *", "sql:udf_type: *", "sql:server_def: *",
+  - match: ["sql:install*", "sql:uninstall: *", "sql:server_def: *",
             "sql:server_option: *", "sql:drop: DROP SERVER *", "sql:alter: ALTER SERVER *", "help:Plugins: *",
-            "help:User-Defined Functions: *", "help:Data Definition: *SERVER", "help:Administration: Plugin Statements"]
+            "help:Data Definition: *SERVER", "help:Administration: Plugin Statements"]
     status: out-of-scope
-    reason: "Server extensions and instance management: CLONE, plugins / components, loadable (C) functions, FEDERATED server definitions."
+    reason: "Server extensions and instance management: CLONE, plugins / components, FEDERATED server definitions."
+  - match: ["sql:udf_tail: *", "sql:udf_type: *", "help:User-Defined Functions: *"]
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["sql:handler*", "sql:keycache*", "sql:key_cache_name: *", "sql:preload*", "sql:cache_key_list_or_empty: *",
             "sql:opt_ignore_leaves: *", "sql:flush*", "sql:help: *", "sql:xa: *", "sql:begin_or_start: *", "sql:opt_one_phase: *", "sql:opt_suspend: *",
             "sql:opt_join_or_resume: *", "sql:opt_migrate: *", "sql:do: *", "help:Administration: CACHE INDEX",

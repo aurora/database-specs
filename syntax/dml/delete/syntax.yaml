@@ -47,7 +47,7 @@ grammars:
     start: statement
     since: "14"
     notes:
-      - "DELETE [TOP (n) [PERCENT]] [FROM] target [WITH (hints)] [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF [GLOBAL] cursor] [OPTION (...)]. The first FROM is optional; the target takes no alias - to delete through a join, name the table or the alias of the second FROM as the target (DELETE x FROM t AS x JOIN ...). One target table only. DELETE t FROM t AS x deletes through the alias (only the rows x matches; MySQL: error 1109). Rowset functions (OPENQUERY, OPENROWSET, OPENDATASOURCE) as targets are not described."
+      - "DELETE [TOP (n) [PERCENT]] [FROM] target [WITH (hints)] [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF [GLOBAL] cursor] [OPTION (...)]. The first FROM is optional; the target takes no alias - to delete through a join, name the table or the alias of the second FROM as the target (DELETE x FROM t AS x JOIN ...). One target table only. DELETE t FROM t AS x deletes through the alias (only the rows x matches; MySQL: error 1109). The target can also be a rowset function (OPENQUERY, OPENROWSET, OPENDATASOURCE), without table hints."
       - "TOP needs parentheses. OUTPUT deleted.col returns the removed values (inserted.* is error 4104). NOLOCK / READUNCOMMITTED on the target are error 1065. No ORDER BY / LIMIT, no RETURNING; a derived table cannot be the target, a CTE can."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/delete-transact-sql" }]
   sqlite:
@@ -720,6 +720,8 @@ examples:
   - { sql: "DELETE FROM t1 USING sum(1) OVER () AS g WHERE false", expect: invalid, engines: { postgresql: {} } }
   - { sql: "DELETE FROM t1 WHERE id < 0 RETURNING id IS NULL", expect: valid, engines: { postgresql: {} } }
   - { sql: "DELETE FROM t1 WHERE a IN (SELECT t1_id FROM t2 WHERE c > 100)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DELETE t1 FROM t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j WHERE t1.id = j.x", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "DELETE t1 FROM t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j WHERE t1.id = j.x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
   # PostgreSQL: target alias SET, JSON_TABLE in USING (audit)
   - { sql: "DELETE FROM t1 set WHERE true", expect: invalid, engines: { postgresql: {} } }
   - { sql: "DELETE FROM t1 AS set WHERE false", expect: valid, engines: { postgresql: {} } }
@@ -740,3 +742,5 @@ examples:
   - { sql: "DELETE FROM t1 WHERE id = 0 AND b NOT LIKE 'x!_' ESCAPE '!'", expect: valid, engines: { mysql: {} } }
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "DELETE FROM OPENQUERY(no_such_server, 'SELECT 1')", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
+  - { sql: "DELETE FROM OPENQUERY(no_such_server, N'SELECT 1') WITH (TABLOCK)", expect: invalid, engines: { sqlserver: {} }, notes: ["319: table hints only after a table name."] }
+  - { sql: "DELETE FROM OPENDATASOURCE('MSOLEDBSQL', 'Data Source=x').", expect: invalid, engines: { sqlserver: {} } }

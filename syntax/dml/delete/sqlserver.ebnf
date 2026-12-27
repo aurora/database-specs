@@ -2,7 +2,7 @@
    CURRENT OF, OPTION. No ORDER BY / LIMIT. Expressions are loose. Built-ins: identifier, unreserved_identifier,
    token, tokens. */
 
-statement ::= with_clause? 'DELETE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'FROM'? target table_hints? output_clause?
+statement ::= with_clause? 'DELETE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'FROM'? target output_clause?
               from_clause? ( 'WHERE' ( 'CURRENT' 'OF' 'GLOBAL'? cursor_name | expr ) )? option_clause?
 
 with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
@@ -10,12 +10,12 @@ with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
 
 /* a table, a view, a CTE, a table variable, or the alias of a table in the second FROM (DELETE x FROM t AS x JOIN ...);
    no alias here, one table only; or a rowset function of a linked server / OLE DB provider (arguments of OPENROWSET
-   loose) */
-target ::= table_name | '@' identifier | rowset_function
+   loose; table hints only after a table name) */
+target ::= table_name table_hints? | '@' identifier | rowset_function
 
 rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
                   | 'OPENROWSET' '(' tokens ')'
-                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )+
+                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
 
 table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
 

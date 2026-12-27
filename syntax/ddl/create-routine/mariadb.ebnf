@@ -7,7 +7,7 @@
    Built-ins: identifier, unreserved_identifier, string_literal, text_string, integer, token, tokens. */
 
 /* IF / CASE / loops and BEGIN NOT ATOMIC also run as statements of their own (without a label there) */
-statement ::= create_procedure | create_function | alter_routine | drop_routine | anonymous_block
+statement ::= create_procedure | create_function | create_loadable_function | alter_routine | drop_routine | anonymous_block
             | if_statement | case_statement | loop_body
             | /* @since 11.4 */ create_package | /* @since 11.4 */ create_package_body | /* @since 11.4 */ drop_package
 
@@ -19,6 +19,11 @@ create_procedure ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'PROCEDURE' ( 'IF' 'N
 create_function ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? /* @since 10.3 */ 'AGGREGATE'? 'FUNCTION' ( 'IF' 'NOT' 'EXISTS' )?
                     routine_name '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' return_type characteristic*
                     sp_statement
+
+/* a loadable (C) function from a shared library in the plugin directory (an unknown library: error 1126); the return
+   types are STRING, INTEGER, REAL and DECIMAL */
+create_loadable_function ::= 'CREATE' ( 'OR' 'REPLACE' )? 'AGGREGATE'? 'FUNCTION' ( 'IF' 'NOT' 'EXISTS' )? identifier
+                             'RETURNS' label 'SONAME' text_string
 
 alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) routine_name alter_characteristic*
 

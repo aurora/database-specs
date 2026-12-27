@@ -2,7 +2,7 @@
    (DISTINCT, TOP, select list with alias = expr and variable assignment, INTO a new table, FROM with joins, APPLY,
    derived tables, table hints, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), FOR XML / JSON / BROWSE and
    OPTION. Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the
-   expression grammar itself is not described). Not covered: MATCH (graph), the
+   expression grammar itself is not described; MATCH (graph) is such an expression). Not covered: the
    content of query hints (query.optimizer-hints). WINDOW needs database compatibility level 160. Built-ins: identifier, unreserved_identifier,
    string_literal, integer, token, tokens. */
 
@@ -51,18 +51,25 @@ table_factor ::= table_name for_system_time? ( 'AS'? unreserved_identifier )? ta
                | '(' query_expression ')' 'AS'? unreserved_identifier column_list? pivot*
                | '(' values_constructor ')' 'AS'? unreserved_identifier column_list
                | function_call ( 'WITH' '(' tokens ')' )? ( 'AS'? unreserved_identifier column_list? )?
+               | rowset_function ( 'AS'? unreserved_identifier column_list? )?
                | '(' table_reference ')'
                | '@' identifier ( 'AS'? unreserved_identifier )?
 
-/* temporal tables (system-versioned; on another table error 13544): a point in time is a literal, a variable or a
-   function call */
+/* temporal tables (system-versioned; on another table error 13544): a point in time is a string or number literal,
+   a variable (also @@DBTS) or an ODBC literal ({d '...'}, {ts '...'}); a function call or any other expression is a
+   syntax error (102) */
 for_system_time ::= 'FOR' 'SYSTEM_TIME' ( 'AS' 'OF' time_point | 'FROM' time_point 'TO' time_point
                                         | 'BETWEEN' time_point 'AND' time_point
                                         | 'CONTAINED' 'IN' '(' time_point ',' time_point ')' | 'ALL' )
 
-time_point ::= string_literal | '@' identifier | function_call
+time_point ::= string_literal | number | '@' '@'? identifier | '{' identifier string_literal '}'
 
 values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+
+/* rowset functions of a linked server / OLE DB provider (OPENROWSET(BULK ...) reads a file; arguments loose) */
+rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
+                  | 'OPENROWSET' '(' tokens ')'
+                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
 
 function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
 

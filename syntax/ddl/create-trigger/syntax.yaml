@@ -330,7 +330,7 @@ examples:
   - { sql: "CREATE TRIGGER tg_a ON tg_t WITH SCHEMABINDING AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10796: SCHEMABINDING only for natively compiled triggers."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t WITH NATIVE_COMPILATION, SCHEMABINDING AFTER INSERT AS BEGIN ATOMIC WITH (TRANSACTION ISOLATION LEVEL = SNAPSHOT, LANGUAGE = N'us_english') SELECT 1 END", expect: semantic-error, engines: { sqlserver: {} }, notes: ["41809: natively compiled triggers need a memory-optimized table."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS EXTERNAL NAME tg_asm.tg_class.tg_method", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6528: no such assembly."] }
-  - { sql: "CREATE TRIGGER tg_a ON tg_t FOR INSERT, INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1034."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t FOR INSERT, INSERT AS PRINT 1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["1034, a syntax error: an action named twice; the grammar takes any list of actions."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT UPDATE AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t BEFORE INSERT AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER TRUNCATE AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
@@ -338,7 +338,7 @@ examples:
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS BEGIN END", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT", expect: invalid, engines: { sqlserver: {} } }
-  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS PRINT 1 WITH APPEND", expect: semantic-error, engines: { sqlserver: {} }, notes: ["319: the loose body takes WITH APPEND; the server reads WITH as the start of a common table expression."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS PRINT 1 WITH APPEND", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["319 (a syntax error): the loose body takes WITH APPEND; the server reads WITH as the start of a common table expression."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS RETURN 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["178."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS CREATE VIEW tg_xv AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS ALTER DATABASE CURRENT SET RECOVERY FULL", expect: semantic-error, engines: { sqlserver: {} }, notes: ["287."] }
@@ -450,3 +450,6 @@ examples:
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW INSERT INTO tg_log VALUES (NEW.a", expect: invalid, engines: { mysql: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER DELETE ON tg_t FOR EACH ROW BEGIN IF OLD.a > 0 THEN INSERT INTO tg_log VALUES (OLD.a); END IF; END", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a *", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE TRIGGER dbspecs.select BEFORE INSERT ON no_such_t FOR EACH ROW SET @x = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146 (no such table): after the schema a reserved word works as the trigger name."] }
+  - { sql: "CREATE TRIGGER tg_x BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.a = DEFAULT", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["A NEW column takes no DEFAULT; the grammar cannot tell NEW.a from a system variable of a key cache (keycache.key_buffer_size = DEFAULT)."] }
+  - { sql: "CREATE TRIGGER tg_x BEFORE UPDATE ON tg_t FOR EACH ROW SET NEW.a := OLD.a", expect: valid, engines: { mysql: {} } }

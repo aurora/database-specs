@@ -9,7 +9,12 @@ with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
                 ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
 
 /* a table (up to four-part name) with table hints, a table variable, or an updatable view */
-target ::= table_name ( 'WITH' '(' tokens ')' )? | '@' identifier
+/* a table (with hints), a table variable or a rowset function of a linked server / OLE DB provider */
+target ::= table_name ( 'WITH' '(' tokens ')' )? | '@' identifier | rowset_function
+
+rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
+                  | 'OPENROWSET' '(' tokens ')'
+                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
 
 table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
 

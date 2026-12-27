@@ -652,3 +652,6 @@ examples:
   - { sql: "INSERT INTO t1 (id, a) SELECT 15, 15 UNION SELECT 16, 16 INTO @x FROM DUAL", expect: valid, engines: { mysql: {} } }
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "INSERT INTO t1 (id, a) SELECT 21, 21 INTO OUTFILE '/tmp/i1'", expect: valid, engines: { mysql: { since: "8.0" } } }
+  # SQL Server: rowset functions as the target
+  - { sql: "INSERT INTO OPENQUERY(no_such_server, 'SELECT a FROM t') VALUES (1)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
+  - { sql: "INSERT OPENQUERY(no_such_server, 'SELECT a FROM t') VALUES (1)", expect: semantic-error, engines: { sqlserver: {} } }

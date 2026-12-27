@@ -212,7 +212,7 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-event"]
 
-  # --- planned: stored programs -----------------------------------------------------------------------
+  # --- stored programs ---------------------------------------------------------------------------------
   - match: ["sql:sp_*", "sql:sf_tail: *", "sql:stored_routine_body: *", "sql:lib_chistic: *", "sql:alter_function_stmt: *",
             "sql:alter_procedure_stmt: *", "sql:drop_function_stmt: *", "sql:drop_procedure_stmt: *", "sql:drop: DROP FUNCTION *",
             "sql:drop: DROP PROCEDURE *", "sql:alter: ALTER FUNCTION *", "sql:alter: ALTER PROCEDURE *",
@@ -268,10 +268,10 @@ rules:
     specs: ["syntax:dml.select", "capability:query.lateral"]
   - match: ["sql:table_function: JSON_TABLE *", "sql:jt_*", "sql:columns_clause: *"]
     status: covered
-    specs: ["capability:query.json-table"]
+    specs: ["syntax:dml.select", "capability:query.json-table"]
   - match: ["sql:opt_procedure_analyse_clause: *", "sql:procedure_analyse_clause: *", "help:Procedures: *"]
-    status: out-of-scope
-    reason: "PROCEDURE ANALYSE (column type suggestions; 5.6 / 5.7 only, removed in 8.0): a diagnostic, not part of a query a client builds."
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["sql:factor: *"]
     status: covered
     specs: ["syntax:admin.user-management"]
@@ -431,13 +431,16 @@ rules:
     status: out-of-scope
     reason: "Resource groups (thread CPU affinity / priority): server administration."
   - match: ["sql:clone_stmt: *", "sql:opt_datadir_ssl: *", "sql:install*", "sql:uninstall: *", "sql:opt_install_*",
-            "sql:udf_tail: *", "sql:udf_type: *", "sql:opt_component: *", "sql:server_def: *", "sql:server_option: *",
+            "sql:opt_component: *", "sql:server_def: *", "sql:server_option: *",
             "sql:alter_server_stmt: *", "sql:drop_server_stmt: *", "sql:create: CREATE SERVER *", "sql:create: CREATE <server_def>",
             "sql:drop: DROP SERVER *", "sql:alter: ALTER SERVER *",
-            "help:Components: *", "help:Plugins: *", "help:Loadable Functions: *", "help:User-Defined Functions: *",
+            "help:Components: *", "help:Plugins: *",
             "help:Data Definition: *SERVER"]
     status: out-of-scope
-    reason: "Server extensions and instance management: CLONE, plugins / components, loadable (C) functions, FEDERATED server definitions."
+    reason: "Server extensions and instance management: CLONE, plugins / components, FEDERATED server definitions."
+  - match: ["sql:udf_tail: *", "sql:udf_type: *", "help:Loadable Functions: *", "help:User-Defined Functions: *"]
+    status: covered
+    specs: ["syntax:ddl.create-routine"]
   - match: ["sql:handler*", "sql:keycache*", "sql:key_cache_name: *", "sql:preload*", "sql:cache_key_list_or_empty: *",
             "sql:opt_cache_key_list: *", "sql:opt_ignore_leaves: *", "sql:flush*", "sql:opt_flush_lock: *", "sql:shutdown_stmt: *",
             "sql:restart_server_stmt: *", "sql:alter_instance*", "sql:lock: LOCK INSTANCE *", "sql:unlock: UNLOCK INSTANCE",

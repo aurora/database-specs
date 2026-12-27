@@ -45,11 +45,13 @@ into_target ::= /* @until 8.0 */ spec_last_query
               | /* @since 8.0.22 */ paren_query
 
 spec_last_query ::= ( first_primary ( set_operator query_primary )* set_operator )? query_specification order_clause?
-                    limit_clause?
+                    limit_clause? /* @until 8.0 */ procedure_analyse?
 
-query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause? /* @until 8.0 */ procedure_analyse?
+query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause?
+                   | /* @until 8.0 */ ( ( query_body - paren_query ) order_clause? limit_clause? procedure_analyse )
 
-/* removed in 8.0; optional field / memory limits */
+/* removed in 8.0; optional field / memory limits. Not after a lone parenthesized query; INTO and a locking clause may
+   follow (5.7: INTO after it is error 1221) */
 procedure_analyse ::= 'PROCEDURE' 'ANALYSE' '(' ( integer ( ',' integer )? )? ')'
 
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default. Until 5.7 a parenthesized first member
@@ -155,18 +157,23 @@ table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unr
                | '{' ( 'OJ' | /* @until 8.0.16 */ unreserved_identifier ) table_reference '}'
                | /* @since 8.0 */ json_table
 
-/* JSON_TABLE(document, path COLUMNS (...)) [AS] alias (8.0.4); the column types are loose: any words with a length,
-   CHARSET / COLLATE and sign flags */
-json_table ::= 'JSON_TABLE' '(' expr ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
+/* JSON_TABLE(document, path COLUMNS (...)) [AS] alias (8.0.4); the column types are loose: any words with a length
+   or ENUM / SET values, CHARSET / COLLATE and sign flags. ON ERROR before ON EMPTY is deprecated but parses */
+json_table ::= 'JSON_TABLE' '(' expr ',' jt_path jt_columns ')' ( 'AS'? unreserved_identifier )?
+
+/* a plain string until 8.0.18; since 8.0.19 any string literal (N'..', _charset'..', adjacent strings) */
+jt_path ::= /* @until 8.0.19 */ text_string | /* @since 8.0.19 */ ( string_literal text_string* )
 
 jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
 
 jt_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
-            | unreserved_identifier jt_type 'EXISTS'? 'PATH' text_string ( json_on_response 'ON' 'EMPTY' )?
-              ( json_on_response 'ON' 'ERROR' )?
-            | 'NESTED' 'PATH'? text_string jt_columns
+            | unreserved_identifier jt_type 'EXISTS'? 'PATH' jt_path jt_on?
+            | 'NESTED' 'PATH' jt_path jt_columns
 
-jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' integer ( ',' integer )? ')' )?
+jt_on ::= json_on_response 'ON' 'EMPTY' ( json_on_response 'ON' 'ERROR' )?
+        | json_on_response 'ON' 'ERROR' ( json_on_response 'ON' 'EMPTY' )?
+
+jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? | string_literal ( ',' string_literal )* ) ')' )?
             ( ( 'CHARSET' | 'CHARACTER' 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
 
 table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?

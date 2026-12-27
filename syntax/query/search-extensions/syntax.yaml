@@ -76,7 +76,8 @@ examples:
     expect: valid
     engines: { manticore: {} }
   - sql: "SELECT id FROM se_v WHERE KNN(v, 2, 1)"
-    expect: semantic-error
+    expect: invalid
+    gap: loose
     engines: { manticore: {} }
     notes: ["The document-id form is rewritten by Buddy, whose pattern only matches lower-case knn(; the daemon itself reports a syntax error."]
   - sql: "SELECT id FROM se_v WHERE KNN(v, 2, (0.1, 0.2)) AND n > 1"
@@ -196,7 +197,8 @@ examples:
     expect: valid
     engines: { manticore: {} }
   - sql: "SELECT id FROM se_v ORDER BY RAND() ASC"
-    expect: semantic-error
+    expect: invalid
+    gap: loose
     engines: { manticore: {} }
     notes: ["A syntax error of the server (RAND() takes no direction); the grammar reads RAND() ASC as an ordinary sort item."]
   - sql: "SHOW SCROLL OPTION x = 1"

@@ -863,6 +863,7 @@ examples:
   - { sql: "ALTER TABLE t_at ADD INDEX ix_e1 ((a * 2))", expect: valid, engines: { mysql: { since: "8.0.13" } } }
   # MySQL: table options, character sets, index type, CHECK, NOW, partition expressions (audit)
   - { sql: "ALTER TABLE t_at ENGINE_ATTRIBUTE='{}'", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "ALTER TABLE t_at COMPRESSION='none'", expect: valid, engines: { mysql: { since: "5.7" } } }
   - { sql: "ALTER TABLE t_at ENGINE_ATTRIBUTE='{}'", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: the storage engine takes no engine attribute."] }
   - { sql: "ALTER TABLE t_at PASSWORD='x'", expect: valid, engines: { mysql: {} } }
   - { sql: "ALTER TABLE t_at CONVERT TO CHARACTER SET binary", expect: valid, engines: { mysql: {} } }
@@ -873,3 +874,7 @@ examples:
   - { sql: "ALTER TABLE t_atx PARTITION BY HASH (id > 0) PARTITIONS 2", expect: invalid, engines: { mysql: {} } }
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "ALTER TABLE 't_at' ADD COLUMN z INT", expect: valid, engines: { sqlite: {} }, notes: ["A string literal works as a name (legacy)."] }
+  - { sql: "ALTER TABLE t_at RENAME TO 't_at_new'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ALTER TABLE 't_at' RENAME COLUMN 'a' TO 'a2'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ALTER TABLE 't_at' RENAME 'a' TO 'a2'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ALTER TABLE 't_at' DROP COLUMN 'b'", expect: valid, engines: { sqlite: { since: "3.35" } } }

@@ -401,8 +401,10 @@ examples:
     expect: valid
     engines: { sqlserver: {} }
   - sql: ALTER DATABASE SCOPED CONFIGURATION SET NO_SUCH_OPTION = 1
-    expect: semantic-error
+    expect: invalid
+    gap: loose
     engines: { sqlserver: {} }
+    notes: ["102: the option names are keywords of the server's parser; the grammar takes any name."]
 
   - sql: "SET STATISTICS IO, TIME ON"
     expect: valid

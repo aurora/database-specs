@@ -142,3 +142,7 @@ examples:
   - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 DAY DO SELECT 1; SELECT 2", expect: invalid, engines: { mysql: {} }, notes: ["Several statements need BEGIN ... END."] }
   - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 DAY DO BEGIN SELECT 1; SELECT 2; END", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY 1 DAY DO UPDATE", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY '1:30' HOUR_MINUTE DO SELECT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY (SELECT 1) DAY DO SELECT 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE EVENT ev_e ON SCHEDULE AT NOW() INTERVAL 1 DAY DO SELECT 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ALTER EVENT ev_base DO INSERT INTO t VALUES (1", expect: invalid, engines: { mysql: {} } }

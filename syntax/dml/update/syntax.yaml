@@ -679,3 +679,7 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 WHERE id = 0 ORDER BY a LIMIT 1, 2", expect: invalid, engines: { mysql: {} } }
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "UPDATE t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j SET t1.a = j.x", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "UPDATE t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j SET t1.a = j.x", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "UPDATE t1, JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$')) AS j SET t1.a = j.x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  # SQL Server: rowset functions as the target
+  - { sql: "UPDATE OPENQUERY(no_such_server, 'SELECT a FROM t') SET a = 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }

@@ -2,12 +2,15 @@
    the query specification (select options, select list, INTO variables, FROM with joins, derived tables,
    FOR SYSTEM_TIME, index hints, WHERE, GROUP BY, HAVING, WINDOW), VALUES and locking clauses.
    Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
-   grammar itself is not described). JSON_TABLE (10.6) takes loose arguments. Not covered: INTO OUTFILE / DUMPFILE
-   (dml.load-data), Oracle mode (MINUS, ...). Built-ins: identifier, unreserved_identifier, text_string, integer, number,
+   grammar itself is not described). JSON_TABLE (10.6) takes loose arguments. INTO also takes a file (INTO OUTFILE /
+   DUMPFILE, the export of dml.load-data). Not covered: Oracle mode (MINUS, ...). Built-ins: identifier, unreserved_identifier, text_string, integer, number,
    string_literal, token, tokens. */
 
-/* INTO after a locking clause since 10.4 */
-statement ::= query_expression ( locking_clause /* @since 10.4 */ into_clause? | into_clause locking_clause? )?
+/* INTO after a locking clause since 10.4; not after PROCEDURE ANALYSE (1064) */
+statement ::= query_expression locking_clause?
+            | ( query_expression - analysed ) ( locking_clause /* @since 10.4 */ into_clause | into_clause locking_clause? )
+
+analysed ::= tokens 'PROCEDURE' 'ANALYSE' tokens
 
 query_expression ::= with_clause? query_body order_clause? ( limit_clause | /* @since 10.6 */ fetch_clause )? procedure_analyse?
 
@@ -47,8 +50,23 @@ qualified_wild ::= unreserved_identifier ( '.' identifier )? '.' '*'
 
 alias ::= unreserved_identifier | text_string
 
-/* user variables only (local variables exist only in stored programs) */
-into_clause ::= 'INTO' '@' variable_name ( ',' '@' variable_name )*
+/* user variables (local variables exist only in stored programs) or a file (the file must not exist) */
+into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
+
+into_file ::= 'DUMPFILE' text_string | 'OUTFILE' text_string file_charset? fields? lines?
+
+file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( identifier | string_literal | 'BINARY' | 'DEFAULT' )
+
+/* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
+separator ::= string_literal | ( number - integer )
+
+fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
+
+field_option ::= 'TERMINATED' 'BY' separator
+               | 'OPTIONALLY'? 'ENCLOSED' 'BY' separator
+               | 'ESCAPED' 'BY' separator
+
+lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 
 variable_name ::= identifier | text_string
 

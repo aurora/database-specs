@@ -144,20 +144,25 @@ independent completeness review). See the [tutorial](docs/skills.md).
   can lower the severity of a grammar rejection for a statement class, engine and version with strict gaps.
 - **Grammar coverage**: where a grammar may report an error. Generated (`tooling/dbspecs/grammar_coverage.py`), in the
   bundle as `syntax.<id>.grammars.<engine>.coverage`: a list of `{since, until, level, loose?}` over the engine's
-  described series (oldest series to the one after the newest; nothing is claimed beyond, since those versions have
-  no test target). `level`:
-  - `complete`: no loose built-in (`expression`, `tokens`, `token`) is reachable from the start rule at that version,
-    there is no strict gap and no open scope item names the spec. A rejection is a sure error.
-  - `partial`: the rules in `loose` refer to a loose built-in themselves (the excluded part of `A - B` does not
-    count). A rejection is a sure error only if no way of matching the statement up to the failing token went
-    through one of them; otherwise the answer is "unknown" (the reference matcher's diagnostics, roadmap
-    `syntax.matcher-diagnostics`, will tell the path).
-  - `incomplete`: the grammar lacks forms of the statement (an `open` rule in `scope/<engine>.yaml` names the spec in
-    `specs`) or has a strict gap in that range. It may reject valid SQL: no rejection is a sure error.
-  - Before the grammar's `since` there is no grammar (`absent`). `dbspecs show syntax <id> -e <engine> [-v <version>]`
-    prints it; COVERAGE.md has a table for the newest series. A statement's grammar is the one of its class
-    (`statements/<engine>.yaml`), so a form that classifies as a spec but is missing from its grammar belongs in an
-    open scope rule with that spec.
+  described series. The last range ends after the newest tested version (the newest generated keyword list, at its
+  next release: 9.7.4 → 9.7.5): nothing is claimed for later versions, which have no test target. A series without
+  any tested version is `incomplete`. `level`:
+  - `complete`: no loose built-in (`expression`, `tokens`, `token`) is reachable from the start rule at that version
+    (both sides of `A - B` count: a loose exclusion can reject too much), there is no strict gap and no scope rule
+    names the spec. A rejection is a sure error.
+  - `partial`: the rules in `loose` refer to a loose built-in themselves. A rejection is a sure error only if no way
+    of matching the statement up to the failing token went through one of them; otherwise the answer is "unknown"
+    (the reference matcher's diagnostics, roadmap `syntax.matcher-diagnostics`, will tell the path).
+  - `incomplete`: the grammar lacks forms of the statement (a scope rule with status `open`, `planned` or
+    `out-of-scope` names the spec in `specs`) or has a strict gap in that range. It may reject valid SQL: no
+    rejection is a sure error.
+  - All of this holds for the grammar with everything it imports (`uses`): a strict gap or a scope rule of an
+    imported spec makes the importing grammar incomplete too, and its loose rules count.
+  - A version outside every range (before the grammar's `since`, after the newest tested version) has level
+    `unknown`: treat it as incomplete. `dbspecs show syntax <id> -e <engine> [-v <version>]` prints it; COVERAGE.md
+    has a table for the newest tested series. A statement's grammar is the one of its class
+    (`statements/<engine>.yaml`), so a form that classifies as a spec but is missing from its grammar belongs in a
+    scope rule with that spec; `validate` checks every valid example against the grammar of its class.
 - **Engine detection**: where several engines share a wire protocol (MySQL, MariaDB, Manticore,
   Sphinx), the protocol's `detection_order` lists them in the order a client tries them. For each
   engine in turn: take the result of its `identification.version_query` (each distinct query runs

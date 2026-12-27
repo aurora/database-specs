@@ -893,8 +893,53 @@ def _check_statements(specs: Specs, check_engine) -> list[str]:
         errors += [f"statements/{eid}.yaml: no case of tests/statements names the rule {r['id']}"
                    for r in doc["rules"] if r["id"] not in named.get(eid, set())]
 
+    errors += _check_classification(specs)
     from .selftest import check as selftest
     errors += selftest(specs)
+    return errors
+
+
+def _check_classification(specs: Specs) -> list[str]:
+    """A consumer checks a statement against the grammar of its class (statements/<engine>.yaml). Every valid /
+    semantic-error example of a syntax spec must pass that check too, at every version series in its range: when the
+    classification sends it to another spec whose grammar claims coverage (complete / partial) and rejects it, either
+    the classification or that grammar is wrong. The class grammar sees the unit, or the main statement from the
+    classification's start (after a prefix such as MariaDB SET STATEMENT ... FOR)."""
+    from .grammar_coverage import coverage_for
+    from .specs import in_range
+    from .statements import classify
+    from .syntax import grammar_accepts
+
+    errors, seen = [], set()
+    for sid, syn in sorted(specs.docs.get("syntax", {}).items()):
+        for ex in syn.get("examples", []):
+            if ex.get("expect") not in ("valid", "semantic-error") or ex.get("gap"):
+                continue
+            for eng, rng in ex["engines"].items():
+                entry = syn["grammars"].get(eng)
+                if entry is None or entry.get("wrap") or entry.get("lexical") or eng not in specs.docs.get("statements", {}):
+                    continue
+                for v in [s["series"] for s in specs.get("engine", eng)["versions"]]:
+                    if not in_range(v, rng) or parse_version(v) < parse_version(entry.get("since", "0")):
+                        continue
+                    try:
+                        c = classify(specs, eng, v, ex["sql"])
+                    except Exception:
+                        continue
+                    if not c or c["class"] == sid or (sid, eng, ex["sql"]) in seen:
+                        continue
+                    cls = c["class"]
+                    if eng not in specs.docs.get("syntax", {}).get(cls, {}).get("grammars", {}):
+                        continue
+                    level = coverage_for(specs, cls, eng, v)["level"]
+                    if level not in ("complete", "partial"):
+                        continue
+                    main = ex["sql"].encode()[c.get("start", 0):].decode(errors="replace")
+                    if grammar_accepts(specs, cls, eng, v, ex["sql"]) or grammar_accepts(specs, cls, eng, v, main):
+                        continue
+                    seen.add((sid, eng, ex["sql"]))
+                    errors.append(f"{specs.path('syntax', sid).relative_to(specs.root)}: {ex['sql']!r} at {eng} {v}: "
+                                  f"classified as {cls} (rule {c['rule']}), whose grammar ({level}) rejects it")
     return errors
 
 

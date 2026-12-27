@@ -251,8 +251,13 @@ def grammar_coverage_summary(specs: Specs, engines: list[str]) -> list[dict]:
         for e in engines:
             if e not in syn["grammars"]:
                 continue
-            last = coverage(specs, sid, e)[-1]
-            cells[e] = {"level": last["level"], "loose": last.get("loose", []), "since": last["since"]}
+            ranges = coverage(specs, sid, e)
+            if not ranges:
+                cells[e] = {"level": "unknown", "loose": [], "since": None}
+                continue
+            last = ranges[-1]
+            cells[e] = {"level": last["level"], "loose": last.get("loose", []), "since": last["since"],
+                        "until": last["until"]}
         rows.append({"id": sid, "cells": cells})
     return rows
 
@@ -345,7 +350,7 @@ def render_markdown(specs: Specs, m: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-GRAMMAR_LEVEL = {"complete": "✅", "partial": "◐", "incomplete": "⚠️"}
+GRAMMAR_LEVEL = {"complete": "complete", "partial": "partial", "incomplete": "incomplete", "unknown": "unknown"}
 
 
 def _grammar_coverage_markdown(m: dict) -> list[str]:
@@ -354,9 +359,10 @@ def _grammar_coverage_markdown(m: dict) -> list[str]:
         return []
     names = {e: e for e in m["engines"]}
     lines = ["", "## Grammar coverage", "",
-             "Where a grammar may report an error (newest series; README \"Grammar coverage\"): ✅ complete (no loose "
-             "part), ◐ partial (errors only outside the loose rules in the notes), ⚠️ incomplete (forms missing or a "
-             "strict gap: no error is sure), blank: no grammar.", "",
+             "Where a grammar may report an error, for the newest tested series (README \"Grammar coverage\"): "
+             "complete (no loose part: a rejection is an error), partial (an error only outside the loose rules "
+             "listed), incomplete (forms missing or a strict gap: no rejection is a sure error), unknown (no range: "
+             "treat as incomplete); blank: no grammar. Older series can differ: `dbspecs show syntax`.", "",
              "| syntax | " + " | ".join(names[e] for e in m["engines"]) + " | loose rules |",
              "|---|" + "---|" * len(m["engines"]) + "---|"]
     for row in rows:

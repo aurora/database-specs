@@ -50,6 +50,10 @@ cases:
   - { sql: "NOTIFY ecs_ch, 'x'", class: session.notify, rule: notify }
   - { sql: "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-transaction, setup: [BEGIN], cleanup: [ROLLBACK] }
   - { sql: "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-characteristics, effect: "SELECT COUNT(*) WHERE current_setting('default_transaction_isolation') = 'serializable'", effect_session: true }
+  - { sql: "SET CONSTRAINTS ALL DEFERRED", class: transactions.control, rule: set-constraints, setup: [BEGIN], cleanup: [ROLLBACK] }
+  - { sql: "SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE", class: transactions.isolation-levels, rule: set-session-transaction, setup: [BEGIN], cleanup: [ROLLBACK] }
+  - { sql: "SET LOCAL SESSION CHARACTERISTICS AS TRANSACTION READ ONLY", class: transactions.isolation-levels, rule: set-session-transaction, run: false }
+  - { sql: "RESET TRANSACTION ISOLATION LEVEL", class: transactions.isolation-levels, rule: set-session-transaction, run: false }
   - { sql: "SET search_path TO pg_catalog, public", class: session.set-variable, rule: set-schema, effect: "SELECT COUNT(*) WHERE current_setting('search_path') = 'pg_catalog, public'", effect_session: true }
   - { sql: "RESET search_path", class: session.set-variable, rule: set-schema }
   - { sql: "RESET ALL", class: session.set-variable, rule: set-schema }

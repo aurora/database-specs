@@ -153,6 +153,14 @@ rules:
     writes: schema
     transaction: implicit-commit
     notes: ["Not in the manual's list of statements that commit implicitly, but observed on every target (8.0+)."]
+  - id: set-persist-transaction
+    class: transactions.isolation-levels
+    match: [[SET, [PERSIST, PERSIST_ONLY], TRANSACTION]]
+    rows: "no"
+    writes: schema
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["The server's default transaction characteristics, written to mysqld-auto.cnf (PERSIST_ONLY: for the next start only)."]
   - id: set-persist
     class: session.set-variable
     match: [[SET]]
@@ -281,24 +289,6 @@ rules:
     writes: schema
     transaction: implicit-commit
     notes: ["Before create-index / create-view, whose gaps would take a trigger on a table named view or index. With DEFINER the gap stops at the first object keyword and a trigger shape must follow (name, then BEFORE / AFTER), so a routine whose body names TRIGGER keeps its class."]
-  - id: create-index
-    class: ddl.create-index
-    match: [[CREATE, "*", INDEX]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
-  - id: create-view
-    class: ddl.create-view
-    match: [[CREATE, "*", VIEW]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
-  - id: create-schema
-    class: ddl.create-schema
-    match: [[CREATE, [DATABASE, SCHEMA]]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
   - id: event
     class: ddl.create-event
     match:
@@ -322,7 +312,25 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
-    notes: ["The commit happens also when the statement fails (an existing routine, DROP IF EXISTS of a missing one: observed)."]
+    notes: ["Before create-index / create-view, whose gaps would take a routine whose body names INDEX or VIEW (CREATE PROCEDURE p() DROP INDEX i ON t). The commit happens also when the statement fails (an existing routine, DROP IF EXISTS of a missing one: observed)."]
+  - id: create-index
+    class: ddl.create-index
+    match: [[CREATE, "*", INDEX]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-view
+    class: ddl.create-view
+    match: [[CREATE, "*", VIEW]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-schema
+    class: ddl.create-schema
+    match: [[CREATE, [DATABASE, SCHEMA]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
   - id: account-random-password
     class: admin.user-management
     match: [[[CREATE, ALTER], USER]]

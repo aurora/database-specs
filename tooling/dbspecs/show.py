@@ -791,9 +791,12 @@ def render_text(res: dict) -> str:
             out += _bullets(res["notes"])
             out.append(f"built-ins: {res['builtins']}")
             cov = res["coverage"]
+            if not cov:
+                out.append("coverage: unknown (no range is claimed: treat as incomplete)")
             for c in ([cov] if isinstance(cov, dict) else cov):
                 rng = f"{c['since']} - {c['until']}: " if "since" in c else ""
-                out.append(f"coverage: {rng}{c['level']}" + (f" (loose: {', '.join(c['loose'])})" if c.get("loose") else ""))
+                level = c["level"] + (" (no range claims this version: treat as incomplete)" if c["level"] == "unknown" else "")
+                out.append(f"coverage: {rng}{level}" + (f" (loose: {', '.join(c['loose'])})" if c.get("loose") else ""))
             out.append("ebnf:")
             out.append(res["ebnf"].rstrip())
             for origin, text in res.get("imported_ebnf", {}).items():

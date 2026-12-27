@@ -462,8 +462,8 @@ rules:
     status: covered
     specs: ["syntax:admin.user-management"]
   - match: ["sql:set_param: PATH *", "help:Administration: SET PATH"]
-    status: open
-    reason: "SET PATH (schema search path for routine names; in the grammar since 12.3, not in 12.2) is not described yet."
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:set_param: *", "sql:set_stmt_option: *", "sql:set_expr_misc: *", "sql:keyword_set_*", "sql:keyword_sysvar_*",
             "sql:option_value_following_option_type: *", "sql:keyword_options: *",
             "help:Administration: SET*", "help:Contents: SET Variable"]

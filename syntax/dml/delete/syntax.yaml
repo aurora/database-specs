@@ -747,3 +747,5 @@ examples:
   - { sql: "DELETE t1 FROM t1 JOIN tv FOR SYSTEM_TIME AS OF NOW() ON tv.id = t1.id", expect: valid, engines: { mariadb: { since: "10.3" } }, notes: ["FOR SYSTEM_TIME after a table of a multi-table DELETE."] }
   - { sql: "DELETE FROM t1 USING t1 JOIN tv FOR SYSTEM_TIME ALL ON tv.id = t1.id", expect: valid, engines: { mariadb: { since: "10.3" } } }
   - { sql: "DELETE FROM tv FOR SYSTEM_TIME ALL", expect: invalid, engines: { mariadb: {} }, notes: ["Not after the single-table target (DELETE HISTORY removes history rows)."] }
+  - { sql: "DELETE FROM t1 TABLESAMPLE SYSTEM (10)", expect: invalid, engines: { mysql: { since: "8.4" } }, notes: ["Single-table DELETE has no table sample."] }
+  - { sql: "DELETE t1 FROM t1 TABLESAMPLE SYSTEM (10)", expect: semantic-error, engines: { mysql: { since: "8.4" } }, notes: ["Parsed in a multi-table DELETE, rejected (6033)."] }

@@ -425,8 +425,11 @@ rules:
             "help:Data Definition: *TABLESPACE", "help:Data Definition: *LOGFILE GROUP"]
     status: out-of-scope
     reason: "Tablespaces, undo tablespaces and NDB logfile groups: storage administration."
+  - match: ["sql:set_resource_group_stmt: *"]
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sql:create_resource_group_stmt: *", "sql:alter_resource_group_stmt: *", "sql:drop_resource_group_stmt: *",
-            "sql:set_resource_group_stmt: *", "sql:opt_force: *", "sql:resource_group_types: *", "sql:opt_resource_group_*", "sql:vcpu_num_or_range: *", "sql:signed_num: *",
+            "sql:opt_force: *", "sql:resource_group_types: *", "sql:opt_resource_group_*", "sql:vcpu_num_or_range: *", "sql:signed_num: *",
             "help:Account Management: *RESOURCE GROUP"]
     status: out-of-scope
     reason: "Resource groups (thread CPU affinity / priority): server administration."

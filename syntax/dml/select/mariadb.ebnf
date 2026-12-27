@@ -1,4 +1,4 @@
-/* MariaDB - SELECT (10.2 - 12.x): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET ... FETCH,
+/* MariaDB - SELECT (10.2 - 13.x): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET ... FETCH,
    the query specification (select options, select list, INTO variables, FROM with joins, derived tables,
    FOR SYSTEM_TIME, index hints, WHERE, GROUP BY, HAVING, WINDOW), VALUES and locking clauses.
    Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
@@ -6,9 +6,12 @@
    DUMPFILE, the export of dml.load-data). Not covered: Oracle mode (MINUS, ...). Built-ins: identifier, unreserved_identifier, text_string, integer, number,
    string_literal, token, tokens. */
 
-/* INTO after a locking clause since 10.4; not after PROCEDURE ANALYSE (1064) */
+/* INTO after a locking clause since 10.4; not after PROCEDURE ANALYSE (1064). Before 10.4 the INTO clause of a
+   parenthesized statement stands inside the parentheses; (SELECT ...) INTO is accepted on every version (loose: it is
+   1064 before 10.4) */
 statement ::= query_expression locking_clause?
             | ( query_expression - analysed ) ( locking_clause /* @since 10.4 */ into_clause | into_clause locking_clause? )
+            | /* @until 10.4 */ ( '(' ( query_expression - analysed ) into_clause locking_clause? ')' )
 
 analysed ::= tokens 'PROCEDURE' 'ANALYSE' tokens
 
@@ -92,8 +95,11 @@ time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? expr
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 /* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
+
+/* the primary key is PRIMARY, a reserved word */
+hint_index ::= identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 

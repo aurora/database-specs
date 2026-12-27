@@ -1,4 +1,4 @@
-/* MariaDB - setting comments (10.2 - 12.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
+/* MariaDB - setting comments (10.2 - 13.x). There is no COMMENT ON: comments are clauses of CREATE / ALTER statements.
    This grammar describes the ALTER forms that change the comment of an existing object; the other clauses of these
    statements are in ddl.alter-table / ddl.create-schema / ddl.create-routine / ddl.create-event and are only loosely
    described here. The comment is a plain string: no charset introducer, N'' or X'' (text_string).

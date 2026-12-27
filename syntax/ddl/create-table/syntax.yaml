@@ -948,3 +948,16 @@ examples:
   - { sql: "CREATE TABLE t_ct (a INT CONSTRAINT 'c1' NOT NULL, b TEXT COLLATE 'nocase', CONSTRAINT 'c2' CHECK (a > 0), UNIQUE ('a'))", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TABLE t_ct (a INT REFERENCES 't_ct_ref'('id'), b INT, FOREIGN KEY ('b') REFERENCES 't_ct_ref' ('id'))", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TABLE 't_ct' 'x' (a INT)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT NOT SECONDARY)", expect: valid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct (a INT NOT SECONDARY)", expect: invalid, engines: { mysql: { until: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct (a INT ENGINE_ATTRIBUTE '{}')", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: InnoDB takes no engine attributes."] }
+  - { sql: "CREATE TABLE t_ct (a INT SECONDARY_ENGINE_ATTRIBUTE = '{}')", expect: valid, engines: { mysql: { since: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a INT ENGINE_ATTRIBUTE '{}')", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH (a) (PARTITION p0 NODEGROUP 0, PARTITION p1 NODEGROUP = 0)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT EXTERNAL_FORMAT 'x')", expect: semantic-error, engines: { mysql: { since: "9.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT EXTERNAL_FORMAT 'x')", expect: invalid, engines: { mysql: { until: "9.4" } } }
+  - { sql: "CREATE EXTERNAL TABLE t_ct (a INT) FILE_FORMAT = (FORMAT csv) FILES = (URI 'file:///nosuch')", expect: semantic-error, engines: { mysql: { since: "9.4" } }, notes: ["External (HeatWave Lakehouse) tables: the FILE_FORMAT / FILES lists are loose."] }
+  - { sql: "CREATE EXTERNAL TABLE t_ct (a INT)", expect: invalid, engines: { mysql: { until: "9.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT MASKING POLICY mp_nosuch)", expect: valid, engines: { mysql: { since: "9.7" } }, notes: ["Observed on 9.7: the policy name is not checked at CREATE TABLE."] }
+  - { sql: "CREATE TABLE t_ct (a INT MASKING POLICY mp_nosuch)", expect: invalid, engines: { mysql: { until: "9.7" } } }
+  - { sql: "CREATE TABLE t_ct SELECT * FROM t_ct_ref FORCE INDEX (PRIMARY)", expect: valid, engines: { mysql: {}, mariadb: {} } }

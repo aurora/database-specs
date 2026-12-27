@@ -162,6 +162,7 @@ rules:
   - match: ["docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL"]
     status: open
     reason: "Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet."
+    specs: ["syntax:dml.select"]
   - match: ["docs-page:Searching/Full_text_matching/Escaping: *"]
     status: covered
     specs: ["syntax:fulltext.manticore-query", "lexical:manticore"]
@@ -299,6 +300,7 @@ rules:
   - match: ["docs-page:Searching/Conversational_search: *", "buddy:ConversationalSearch"]
     status: open
     reason: "Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet."
+    specs: ["syntax:dml.call"]
 
   # --- query analysis ------------------------------------------------------------------------------------------
   - match: ["sphinxql:show_what: PLAN", "sphinxql:show_what: PROFILE", "sphinxql:show_what: META *", "sphinxql:explain_query: *",

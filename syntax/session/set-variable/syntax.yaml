@@ -572,3 +572,12 @@ examples:
   - { sql: "SET NAMES binary", expect: valid, engines: { mysql: {} } }
   - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: invalid, engines: { mysql: { until: "8.0.18" } } }
   - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: semantic-error, engines: { mysql: { since: "8.0.18" } }, notes: ["1253: binary is not a collation of utf8mb4."] }
+  - { sql: "SET RESOURCE GROUP rg_nosuch", expect: semantic-error, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET RESOURCE GROUP rg_nosuch FOR 1, 2 3", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["The comma between thread ids is optional."] }
+  - { sql: "SET RESOURCE GROUP", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET RESOURCE GROUP rg_nosuch", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SET @v = 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["A T-SQL variable must be declared in the same batch (137)."] }
+  - { sql: "SET @v += 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET INDEX ts_dist GLOBAL @v = (1, 2)", expect: valid, engines: { sphinx: {} }, notes: ["Observed: only a distributed index takes it; probe_rt (RT) and ts_plain (plain) give \"unknown index ... in Set statement\"."] }
+  - { sql: "SET PATH DEFAULT", expect: valid, engines: { mariadb: { since: "12.3" } }, notes: ["The schema search path for routine names."] }
+  - { sql: "SET PATH DEFAULT", expect: invalid, engines: { mariadb: { until: "12.3" } } }

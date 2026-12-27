@@ -1,4 +1,4 @@
-/* MariaDB - transaction control (10.2 - 12.x): BEGIN / START TRANSACTION, COMMIT / ROLLBACK, autocommit, LOCK / UNLOCK
+/* MariaDB - transaction control (10.2 - 13.x): BEGIN / START TRANSACTION, COMMIT / ROLLBACK, autocommit, LOCK / UNLOCK
    TABLES. Savepoints are in transactions.savepoints, SET TRANSACTION in transactions.isolation-levels, XA transactions
    are out of scope. BEGIN NOT ATOMIC starts a compound statement (stored-program language), not a transaction.
    Built-ins: identifier, unreserved_identifier, integer, number, string_literal. */

@@ -2,10 +2,11 @@
    inline indexes, table options and partitioning (RANGE / LIST [COLUMNS], [LINEAR] HASH / KEY,
    subpartitions). The table name, the query of CREATE TABLE ... SELECT and the expressions (generated columns,
    CHECK, DEFAULT (...), index expressions, partitioning) come from syntax dml.select and query.expressions (entry
-   `uses`). Built-ins: identifier, word, string_literal, integer, number.
+   `uses`). CREATE EXTERNAL TABLE (9.4+, HeatWave Lakehouse) with FILE_FORMAT / FILES = (...) loose. Built-ins:
+   identifier, word, string_literal, integer, number, tokens.
    Version annotations apply to the item that follows them. */
 
-create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
+create_table ::= 'CREATE' ( 'TEMPORARY' | /* @since 9.4 */ 'EXTERNAL' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
                  ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? select_part?
                  | 'LIKE' table_name
                  | '(' 'LIKE' table_name ')'
@@ -80,6 +81,10 @@ column_attribute ::= 'NOT'? 'NULL'
                    | 'STORAGE' ( 'DISK' | 'MEMORY' | 'DEFAULT' )
                    | /* @since 8.0.16 */ ( ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expr ')' ( 'NOT'? 'ENFORCED' )? )
                    | references
+                   | /* @since 8.0.16 */ ( 'NOT' 'SECONDARY' )
+                   | /* @since 8.0.21 */ ( ( 'ENGINE_ATTRIBUTE' | 'SECONDARY_ENGINE_ATTRIBUTE' ) '='? string_literal )
+                   | /* @since 9.4 */ ( 'EXTERNAL_FORMAT' string_literal )
+                   | /* @since 9.7 */ ( 'MASKING' 'POLICY' identifier )
 
 /* a literal, CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13; an expression without parentheses (1 + 1, ?, @x)
    is a syntax error */
@@ -150,6 +155,7 @@ table_option ::= 'ENGINE' '='? ( identifier | string_literal )
                | /* @since 8.0.21 */ ( ( 'ENGINE_ATTRIBUTE' | 'SECONDARY_ENGINE_ATTRIBUTE' ) '='? string_literal )
                | /* @since 8.0.13 */ ( 'SECONDARY_ENGINE' '='? ( identifier | string_literal | 'NULL' ) )
                | /* @since 5.7 */ ( 'COMPRESSION' '='? string_literal )
+               | /* @since 9.4 */ ( ( 'FILE_FORMAT' | 'FILES' ) '='? '(' tokens ')' )
                | word '='? option_value
 
 /* 4M / 64K sizes are a number followed by a unit */
@@ -191,6 +197,7 @@ has_query ::= tokens? ( 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' | '(' has_query '
 subpartition ::= 'SUBPARTITION' identifier partition_option*
 
 partition_option ::= 'STORAGE'? 'ENGINE' '='? identifier
+                   | 'NODEGROUP' '='? integer
                    | 'COMMENT' '='? string_literal
                    | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
                    | ( 'MAX_ROWS' | 'MIN_ROWS' ) '='? integer

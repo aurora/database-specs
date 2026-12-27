@@ -1,4 +1,4 @@
-/* MariaDB - CREATE / ALTER / DROP VIEW (10.2 - 12.x). The clauses before VIEW have a fixed order.
+/* MariaDB - CREATE / ALTER / DROP VIEW (10.2 - 13.x). The clauses before VIEW have a fixed order.
    Built-ins: identifier, string_literal, tokens. Version annotations apply to the item that follows them. */
 
 statement ::= create_view | alter_view | drop_view

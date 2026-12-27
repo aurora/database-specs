@@ -97,7 +97,8 @@ json_extract ::= column_ref ( '->' | '->>' ) text_string
 /* @name (the lexer reads dots into the name: @a.b), @'name', @@name, @@global.name (also session / local) */
 variable ::= user_variable | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label ( '.' label )?
 
-user_variable ::= '@' ( label ( '.' label )* | text_string )
+/* a bare @ is a user variable with an empty name (NULL) */
+user_variable ::= '@' ( label ( '.' label )* | text_string )?
 
 /* @a := value inside an expression (deprecated since 8.0); := binds loosest (@a := 1 OR 0 assigns 1 OR 0) */
 variable_assignment ::= user_variable ':=' expr

@@ -1,4 +1,4 @@
-/* MariaDB - DELETE (10.2 - 12.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
+/* MariaDB - DELETE (10.2 - 13.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
    multi-table DELETE (DELETE t1, t2 FROM ... and DELETE FROM t1, t2 USING ...; ORDER BY / LIMIT since 11.8), DELETE
    HISTORY for system-versioned tables, WITH (12.3). The table references follow dml.select (derived tables and
    JSON_TABLE loose; FOR SYSTEM_TIME as there, not after the single-table DELETE target); expressions are loose (any tokens up to the next clause keyword).
@@ -73,8 +73,11 @@ table_name ::= unreserved_identifier ( '.' identifier )?
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 /* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
+
+/* the primary key is PRIMARY, a reserved word */
+hint_index ::= identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 

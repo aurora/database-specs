@@ -426,9 +426,8 @@ rules:
     status: covered
     specs: ["syntax:dml.select"]
   - match: ["sql:opt_col_def_list: *"]
-    status: open
-    reason: "Column definition lists of record-returning functions in FROM (AS x (a int)): not described by syntax dml.select yet."
-    reason: "Syntax around a call, not inside it: WITHIN GROUP after an ordered-set aggregate, and a function in FROM with WITH ORDINALITY, ROWS FROM and a column definition list."
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["func:*"]
     status: covered
     specs: ["functions:postgresql"]

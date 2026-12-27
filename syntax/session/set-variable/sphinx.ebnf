@@ -1,12 +1,13 @@
 /* Sphinx - change settings (2.2 - 3.x): SET [GLOBAL | SESSION] variable = value, @@ variables, SET NAMES / CHARACTER
-   SET and global user variables (lists of integers for IN @var filters). SET TRANSACTION (transactions.isolation-levels)
-   and per-index user variables (SET INDEX i GLOBAL @v) are other specs. Built-ins: identifier, string_literal, integer,
+   SET, global user variables (lists of integers for IN @var filters) and per-index ones (SET INDEX i GLOBAL @v; in the
+   2.2 grammar, not checked on 3.x). SET TRANSACTION is transactions.isolation-levels. Built-ins: identifier, string_literal, integer,
    number. */
 
 statement ::= 'SET' 'SESSION'? identifier assign session_value
             | 'SET' 'GLOBAL' identifier '=' global_value
             | 'SET' '@' '@' ( ( 'SESSION' | 'GLOBAL' ) '.' )? identifier assign sysvar_value
             | 'SET' 'GLOBAL' '@' identifier '=' '(' number_list ')'
+            | 'SET' 'INDEX' identifier 'GLOBAL' '@' identifier '=' '(' number_list ')'
             | 'SET' 'NAMES' name_value
             | 'SET' 'CHARACTER' 'SET' name_value
 

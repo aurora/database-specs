@@ -42,8 +42,11 @@ table_name ::= unreserved_identifier ( '.' identifier )?
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 /* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
+
+/* the primary key is PRIMARY, a reserved word */
+hint_index ::= identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 

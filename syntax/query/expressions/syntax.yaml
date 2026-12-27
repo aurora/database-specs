@@ -661,3 +661,6 @@ examples:
   - { sql: "count (*)", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["With a space before ( COUNT is a plain function name; the grammar cannot see the space."] }
   - { sql: "JSON_VALUE(j, x'242E6B')", expect: invalid, gap: loose, engines: { mysql: { since: "8.0.21" } }, notes: ["The path must be a character string; the grammar takes any string literal."] }
   - { sql: "WEIGHT_STRING(b AS BINARY(4) LEVEL 1)", expect: invalid, gap: loose, engines: { mysql: { until: "8.0" } }, notes: ["No levels after AS BINARY(n)."] }
+  - { sql: "@", expect: valid, engines: { mysql: {} }, notes: ["A user variable with an empty name (NULL)."] }
+  - { sql: "@ x + 1", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["@ followed by a space is the empty variable; grammar tokens carry no whitespace, so the grammar reads @x."] }
+  - { sql: "@`x`.y", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["A quoted part before the dot does not join the variable name in the lexer."] }

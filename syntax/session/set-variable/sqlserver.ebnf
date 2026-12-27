@@ -1,9 +1,12 @@
 /* SQL Server - change settings (2017 - 2025): session SET options, sp_configure + RECONFIGURE (server options) and
-   ALTER DATABASE SCOPED CONFIGURATION. SET TRANSACTION ISOLATION LEVEL (transactions.isolation-levels), SET @variable
-   (T-SQL variables) and ALTER DATABASE ... SET (database options) belong to other specs. Built-ins: identifier, word,
-   string_literal, integer, number. */
+   ALTER DATABASE SCOPED CONFIGURATION. SET TRANSACTION ISOLATION LEVEL (transactions.isolation-levels) and ALTER DATABASE ... SET (database options)
+   belong to other specs. SET @variable (T-SQL variables) is loose here. Built-ins: identifier, word,
+   string_literal, integer, number, tokens. */
 
-statement ::= set_option | sp_configure | reconfigure | scoped_configuration
+statement ::= set_option | sp_configure | reconfigure | scoped_configuration | set_local_variable
+
+/* SET @v = expression (also += -= ...), SET @c = CURSOR ..., SET @x.Method(): loose after the variable */
+set_local_variable ::= 'SET' '@' identifier tokens
 
 /* the ON / OFF options combine in one list; STATISTICS has its own list (SET STATISTICS IO, TIME ON) that does not mix
    with the others */

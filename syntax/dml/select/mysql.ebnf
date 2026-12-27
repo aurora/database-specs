@@ -179,14 +179,17 @@ jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? 
 table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
 
 /* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used; the percentage is an unsigned
-   number literal, a user variable or a ? placeholder */
+   decimal number, a user variable or a ? placeholder (loose: number also takes 0x10 / 0b1, a syntax error) */
 tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' ( number | user_variable | '?' ) ')'
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 /* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
+
+/* the primary key is PRIMARY, a reserved word */
+hint_index ::= identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 
@@ -208,7 +211,7 @@ column_list ::= '(' identifier ( ',' identifier )* ')'
 where_clause ::= 'WHERE' expr
 
 /* ASC / DESC after GROUP BY items until 8.0.13; WITH ROLLUP; ROLLUP() since 8.3; CUBE() (8.3) and GROUPING SETS (9.6)
-   are parsed but rejected (error 3889: not supported) */
+   are parsed but rejected (error 3889: not supported), GROUPING SETS only with two or more sets (one set runs) */
 group_clause ::= 'GROUP' 'BY' group_item ( ',' group_item )* ( 'WITH' 'ROLLUP' )?
                | /* @since 8.3 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' expr_list ')' )
                | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' grouping_set ( ',' grouping_set )* ')' )
@@ -252,7 +255,9 @@ inner_query ::= /* @until 8.0.19 */ ( locked_query - into_anywhere ) | /* @since
 /* an INTO before the first top-level UNION (INSERT / CREATE TABLE ... SELECT until 5.7 take INTO only after one) */
 first_into ::= ( ( token - ( 'UNION' | 'INTO' ) ) | ',' | '(' tokens? ')' )* 'INTO' tokens?
 
-/* at any depth; a column named into (t.into) counts too (rare) */
-into_anywhere ::= tokens? ( 'INTO' | '(' into_anywhere ')' ) tokens?
+/* at any depth; INTO after a dot is a column name (t.into), not the clause */
+into_anywhere ::= ( tokens? into_before )? ( 'INTO' | '(' into_anywhere ')' ) tokens?
+
+into_before ::= ( token - '.' ) | ',' | '(' tokens? ')'
 
 query ::= query_expression

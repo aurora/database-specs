@@ -9,8 +9,9 @@ script: |
   CREATE TABLE hl_op (id INT, name VARCHAR(10), value INT, date DATE, status INT, year INT);
   INSERT INTO hl_op SET id = 1, name = 'a', value = 2;
   SELECT id, name, value, date FROM hl_op WHERE name = 'a' AND value > 1 ORDER BY date DESC, id;
-  SELECT DISTINCT status, SUM(value) AS s, MAX(year) AS y FROM hl_op WHERE NOT status OR value IS NULL GROUP BY status WITH ROLLUP;
-  SELECT CASE status WHEN 1 THEN name ELSE value END AS c, SUBSTRING(name FROM 1), value + year AS d FROM hl_op HAVING value BETWEEN 1 AND 2;
+  SELECT DISTINCT status FROM hl_op;
+  SELECT status, SUM(value) AS s, MAX(year) AS y FROM hl_op WHERE NOT status OR value IS NULL GROUP BY status WITH ROLLUP;
+  SELECT CASE status WHEN 1 THEN name ELSE value END AS c, SUBSTRING(name FROM 1), value + year AS d, value FROM hl_op HAVING value BETWEEN 1 AND 2;
   UPDATE hl_op SET value = value + 1, status = 0 WHERE id = 1;
   DELETE FROM hl_op WHERE value LIKE 'x' LIMIT 1;
   DROP TABLE hl_op;
@@ -85,6 +86,11 @@ tokens:
   - ["SELECT", keyword.reserved]
   - ["DISTINCT", keyword.reserved]
   - ["status", identifier]
+  - ["FROM", keyword.reserved]
+  - ["hl_op", identifier]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["status", identifier]
   - [",", punctuation]
   - ["SUM", function]
   - ["(", punctuation]
@@ -139,6 +145,8 @@ tokens:
   - ["year", identifier]
   - ["AS", keyword.reserved]
   - ["d", identifier]
+  - [",", punctuation]
+  - ["value", identifier]
   - ["FROM", keyword.reserved]
   - ["hl_op", identifier]
   - ["HAVING", keyword.reserved]

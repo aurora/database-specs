@@ -240,6 +240,8 @@ class Lexer:
         statement_start = True
         batch_start = True  # batch dialects: no significant token since the last separator
         esc_outside = self.lexical.get("escape_outside_quotes") == "backslash"
+        name_dot = self.lexical["identifiers"].get("digit_names_after") if self.word_re else None
+        name_at = -1  # where digit_names_after makes a name start, also where a number matches (t.1b, t.1)
 
         def separator_at(k: int) -> re.Match | None:
             """A batch separator line starting at k (k = 0 or just after a line break)."""
@@ -327,7 +329,14 @@ class Lexer:
                 emit(Token("punctuation", i + 1, i + 2))
                 i += 2
                 continue
-            tok = self._candidate(sql, i)
+            if name_dot and sql.startswith(name_dot, i) and out and out[-1].kind == "word" and out[-1].end == i \
+                    and self.word_re.match(sql, i + len(name_dot)):
+                emit(Token("punctuation", i, i + len(name_dot)))
+                i += len(name_dot)
+                name_at = i
+                continue
+            candidate = self._word if i == name_at else self._candidate
+            tok = candidate(sql, i)
             if not tok:
                 op = next((o for o in self.operators if sql.startswith(o, i)), None)
                 run = self._generic_operator(sql, i)
@@ -339,7 +348,7 @@ class Lexer:
                 # the terminator ends a word, number or operator where it starts (DELIMITER $$: END$$)
                 cut = sql.find(terminator, i + 1, tok.end) if terminator else -1
                 if cut > 0:
-                    tok = self._candidate(sql[:cut], i) or Token("operator" if tok.kind == "operator" else "punctuation", i, cut)
+                    tok = candidate(sql[:cut], i) or Token("operator" if tok.kind == "operator" else "punctuation", i, cut)
                 emit(tok)
                 i = tok.end
                 continue
@@ -416,6 +425,10 @@ class Lexer:
             while j - i > 1 and sql[j - 1] in strip:
                 j -= 1
         return j - i
+
+    def _word(self, sql: str, i: int) -> Token | None:
+        m = self.word_re.match(sql, i)
+        return Token("word", i, m.end()) if m and m.end() > i else None
 
     def _candidate(self, sql: str, i: int) -> Token | None:
         """Numbers, variables, parameters, words: the longest match; on a tie in this order."""

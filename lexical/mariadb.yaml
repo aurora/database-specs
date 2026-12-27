@@ -14,6 +14,7 @@ identifiers:
       notes: ["Only with ANSI_QUOTES (also implied by sql_mode=ORACLE / ANSI)."]
   preferred_quote: "`"
   word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+  digit_names_after: "."
   unquoted_pattern: '^[A-Za-z0-9_$\u0080-\uFFFF]+$'
   case_folding: depends
   max_length: 64

@@ -203,7 +203,10 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
 8. with `escape_outside_quotes: backslash`, a backslash and the next character, as two tokens.
 9. a **number, variable, parameter or word**: every pattern of `numbers`, `variables`, `parameters` and
    `identifiers.word_pattern` is tried at the position; the longest match wins, on a tie in that order (a number
-   before a word: `1e3` is a number, MySQL `123abc` a word).
+   before a word: `1e3` is a number, MySQL `123abc` a word). Before that, with `identifiers.digit_names_after` (MySQL,
+   MariaDB: `.`): that character directly after a word token and directly before a match of `word_pattern` is a token
+   of its own, and the next token is that match, also where a number matches (`t.1b`, `t.1`, `t.1e5` are names; after
+   a quoted identifier or whitespace, as in `` `t`.1 `` or `t .1`, the number rules apply, as on the servers).
 10. an **operator** from `operators`, the longest first; with `generic_operators` (PostgreSQL) a run of its
     `chars` is one operator: the longest run, cut where a comment opener starts, then without trailing
     `strip_trailing` characters (never below one) unless the run contains one of `keep_trailing_with`; an entry of
@@ -296,7 +299,7 @@ Words are compared with the keyword lists ignoring case. Where the list for a ve
 only: SQL Server, Sphinx 3), non-reserved keywords are `identifier`. `type` and `function` are in the list for the
 catalogues of data types ("Data types") and functions ("Functions"), applied by the context rules
 below; many type names are keywords or common column names (MySQL `SET`, PostgreSQL `name`), so a type name alone does
-not make a word `type`. Without the context rules no token gets these classes, and a client that applies them refines `keyword.*` and `identifier` only.
+not make a word `type`. Without the context rules no token gets these classes, and a client that applies them refines `keyword.*` and `identifier` only (and `variable`, by the `hosts` rule).
 
 **Context rules** (`context/<dialect>.yaml`, `schemas/context.schema.json`, reference `tooling/dbspecs/context.py`).
 They refine the classes above where the position decides, over the tokens of each statement (split at terminators,
@@ -322,7 +325,10 @@ batches need no `;`). Applied in this order, a token decided by an earlier step 
    `name_lists`, a parenthesised list of plain names right after the name (`INSERT INTO t (a, b)`) is `identifier` too.
 3. A name next to the `qualifier` (`t.col`) is `identifier`; with `qualifier_reserved` also a reserved word after it
    (`t.select`, MySQL and PostgreSQL). A word after it directly followed by the call parenthesis is left to step 4
-   (`schema.f(1)`).
+   (`schema.f(1)`). With `hosts`, a variable (`@name`, not `@@name`) directly after a word that is not reserved, a
+   quoted identifier or a string, without space, is the host of an account name (`user@localhost`): both are `identifier`
+   (a quoted name or string before it keeps its class); not
+   after the first word of a statement (`DO@a := 1`). After a space (`user @localhost`, also valid) it stays `variable`.
 4. A word directly followed by the `call` punctuation, without space (`count(`), is `function`, also a reserved word
    that the version's function list has (README, "Functions": `left(`, MySQL `INSERT(`); but a type spelling after a
    name or variable is the type of a parameter or variable (`a numeric(10,2)`, `@v varchar(10)`): `type`; and no word
@@ -330,7 +336,7 @@ batches need no `;`). Applied in this order, a token decided by an earlier step 
    IDENTITY(1, 1)`, `) FILTER(`), when THEN or DO follows its parenthesis (`IF(a > 1) THEN`), or in a statement that
    starts with a `no_calls_in` sequence (`GRANT INSERT(a)`).
 
-Rules change only `keyword.nonreserved` and `identifier` (and reserved words to `type` at a type position, to
+Rules change only `keyword.nonreserved` and `identifier` (and a `variable` by the `hosts` rule, reserved words to `type` at a type position, to
 `identifier` after a `qualifier_reserved` qualifier, to `function` when the function list has them). `validate` checks that every rule changes a class somewhere in
 the dialect's corpus, or keeps a name from becoming a function (where the keyword list has reserved words only, that
 is all a names rule can do), and that every word that makes a rule apply occurs in a grammar of the dialect's engines

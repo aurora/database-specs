@@ -25,13 +25,18 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
-### 2026-12-27 - format_version 10 (breaking): `version_excluded` on executable comments
+### 2026-12-27 - format_version 10 (breaking): executable comments with excluded versions, names after a qualifier, hosts
 
 - Lexical `comments[]` of kind `executable` (`schemas/lexical.schema.json`): `version_excluded: { since, until }`, a
   range of version numbers (since inclusive, until exclusive) whose comments are plain comments on every server.
   MariaDB's `/*!` has `5.7` to `10`: it skips `/*!50700` to `/*!99999`; its `/*M!` has no range.
 - Breaking because a consumer that ignores it reads skipped content as SQL (tokens, classes, statement units).
   Consumers: the content is SQL when the version is not above the server's and not in this range.
+- Lexical `identifiers.digit_names_after` (breaking, a character): directly after a word token and directly before a
+  character of a word it is a token of its own and the next token is a word, also where a number matches. MySQL and
+  MariaDB have `.`: `t.1b`, `t.1` and `t.1e5` are three tokens each. Consumers: README, "Lexing and splitting", step 9.
+- Context rules `highlight.hosts` (breaking, boolean): a variable directly after a name is the host of an account name
+  (`user@localhost`): it and a word before it have the class `identifier`. Consumers: README, "Highlighting", step 3 of the context rules.
 
 ### 2026-12-26 - format_version 9 (breaking): known grammar gaps on syntax examples
 

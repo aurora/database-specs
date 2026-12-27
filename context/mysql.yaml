@@ -4,6 +4,7 @@ dialect: mysql
 highlight:
   qualifier: "."
   qualifier_reserved: true
+  hosts: true
   call: "("
   no_calls_in: [[GRANT], [REVOKE]]
   name_lists: true
@@ -12,7 +13,7 @@ highlight:
     - { after: [JOIN], calls: true }
     - [INTO]
     - { after: [UPDATE], unless_after: ["ON", FOR, DO, THEN, KEY, AFTER, BEFORE, OF] }
-    - [TABLE]
+    - { after: [TABLE], unless_after: [SHOW] }
     - [REFERENCES]
     - [AS]
     - [VIEW]

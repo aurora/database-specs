@@ -72,6 +72,7 @@
         "quotes": { "type": "array", "items": { "$ref": "#/$defs/quote" } },
         "preferred_quote": { "type": "string", "description": "Quote character a client should emit." },
         "word_pattern": { "type": "string", "description": "Regex for one unquoted word (identifier or keyword) as a lexer reads it. Required unless the spec is used only with a syntax entry's own word_pattern. No capture groups. Portable regex subset." },
+        "digit_names_after": { "type": "string", "minLength": 1, "maxLength": 1, "description": "The qualifier character: directly after an unquoted word and directly before a character of a word, it is a token of its own and the next token is a word, also where a number matches (MySQL t.1b, t.1, t.1e5). Not after a quoted identifier or whitespace, where the number rules apply." },
         "unquoted_pattern": { "type": "string", "description": "Regex for identifiers that need no quoting (keywords aside), no capture groups. Portable regex subset (README, 'Regular expressions')." },
         "case_folding": {
           "description": "What happens to unquoted identifiers: lower | upper | none | depends.",

@@ -61,6 +61,7 @@
       "properties": {
         "qualifier": { "type": "string", "description": "A name next to this punctuation (t.col) is identifier; a word after it directly followed by the call parenthesis is left to the call rule (schema.f(1))." },
         "qualifier_reserved": { "type": "boolean", "description": "A reserved word after the qualifier is a name too (MySQL, PostgreSQL: t.select)." },
+        "hosts": { "type": "boolean", "description": "A variable (@name, not @@name) directly after a word that is not reserved, a quoted identifier or a string, without space, is the host of an account name (user@localhost): identifier, like a word before it. Not after the first word of a statement (DO@a := 1)." },
         "call": { "type": "string", "description": "A word of class identifier or keyword.nonreserved directly followed by this punctuation (no space) is function, unless a rule made it a name or type; a type spelling after a name or variable (a parameter: a numeric(10,2)) is type." },
         "names_after": {
           "type": "array",

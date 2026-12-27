@@ -12,6 +12,7 @@ identifiers:
       notes: ["Only with ANSI_QUOTES; otherwise \"...\" is a string literal. A client must read @@sql_mode per session."]
   preferred_quote: "`"
   word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+  digit_names_after: "."
   unquoted_pattern: '^[A-Za-z0-9_$\u0080-\uFFFF]+$'
   case_folding: depends
   max_length: 64

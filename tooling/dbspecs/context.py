@@ -341,6 +341,18 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
                 if p + 1 < len(st) and st.is_name(p + 1) and not call_follows(p + 1):
                     set_class(p + 1, "identifier", "qualifier", reserved_too=bool(hl.get("qualifier_reserved")))
 
+        # the host of an account name (user@localhost): lexed as a variable, but no variable directly follows a name.
+        # The first word of a statement is no account (DO@a := 1)
+        if hl.get("hosts"):
+            for p in range(2, len(st)):
+                it, prev = st.item(p), st.item(p - 1)
+                if (it.token.kind == "variable" and not st.text(p).startswith("@@") and prev.end == it.start
+                        and prev.token.kind in ("word", "identifier", "string") and prev.cls != "keyword.reserved"):
+                    it.cls = "identifier"
+                    fixed.add(p)
+                    fired.add("hosts")
+                    set_class(p - 1, "identifier", "hosts")
+
         # 4. calls: a word directly followed by the call parenthesis; a type spelling after a name or variable is a
         #    typed definition (a parameter, a DECLARE), not a call
         #    No call: right after an operand (t VALUES(1), id IN(1), INT IDENTITY(1, 1), ) FILTER(), before THEN / DO
@@ -389,7 +401,7 @@ def apply(specs: Specs, engine: str, version: str, sql: str, items: list) -> set
 
 def rule_labels(rules: dict) -> list[str]:
     hl = rules.get("highlight", {})
-    out = [k for k in ("qualifier", "call", "name_lists") if hl.get(k)]
+    out = [k for k in ("qualifier", "hosts", "call", "name_lists") if hl.get(k)]
     for key in ("names_after", "type_after", "types_in_calls", "column_lists", "definition_after"):
         out += [f"{key}[{n}]" for n in range(len(hl.get(key, [])))]
     return out

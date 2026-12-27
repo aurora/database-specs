@@ -5,7 +5,7 @@ engines: [sqlite]
 run: prepare
 script: |
   SELECT ? AS a, ?2 AS b;
-  SELECT :a AS a, @b AS b, $c AS c;
+  SELECT :a AS a, @b AS b, $c AS c, :größe AS d, @1a AS e;
 tokens:
   - ["SELECT", keyword.reserved]
   - ["?", parameter]
@@ -28,4 +28,12 @@ tokens:
   - ["$c", parameter]
   - ["AS", keyword.reserved]
   - ["c", identifier]
+  - [",", punctuation]
+  - [":größe", parameter]
+  - ["AS", keyword.reserved]
+  - ["d", identifier]
+  - [",", punctuation]
+  - ["@1a", parameter]
+  - ["AS", keyword.reserved]
+  - ["e", identifier]
   - [";", punctuation]

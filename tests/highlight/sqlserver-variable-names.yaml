@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-variable-names
+description: Local variables whose names have letters outside ASCII or start with a digit.
+engines: [sqlserver]
+script: |
+  DECLARE @größe int = 5, @1a int = 6;
+  SELECT @größe + @1a AS a;
+tokens:
+  - ["DECLARE", keyword.reserved]
+  - ["@größe", variable]
+  - ["int", type]
+  - ["=", operator]
+  - ["5", number]
+  - [",", punctuation]
+  - ["@1a", variable]
+  - ["int", type]
+  - ["=", operator]
+  - ["6", number]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - ["@größe", variable]
+  - ["+", operator]
+  - ["@1a", variable]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

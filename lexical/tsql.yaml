@@ -50,10 +50,10 @@ comments:
 
 parameters:
   - { pattern: '\?', kind: positional, layer: client-library, notes: ["ODBC / OLE DB placeholders, rewritten by the driver."] }
-  - { pattern: '@[A-Za-z_][A-Za-z0-9_@#$]*', kind: named, layer: server, notes: ["Parameters of sp_executesql / stored procedures; same syntax as local variables."] }
+  - { pattern: '@[A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*', kind: named, layer: server, notes: ["Parameters of sp_executesql / stored procedures; same syntax as local variables."] }
 
 variables:
-  - { pattern: '@[A-Za-z_][A-Za-z0-9_@#$]*', kind: local-variable }
+  - { pattern: '@[A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*', kind: local-variable, notes: ["Letters outside ASCII and a leading digit are accepted (@größe, @1a; observed 2022)."] }
   - { pattern: '@@[A-Za-z_]+', kind: system-function, notes: ["@@ROWCOUNT, @@IDENTITY, @@TRANCOUNT, ... (functions, not variables)."] }
 
 operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::", "||", "||=", "<=", ">=", "<>", "!="]

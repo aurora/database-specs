@@ -32,7 +32,7 @@ numbers:
 
 parameters:
   - { pattern: '\?[0-9]*', kind: positional, layer: server, notes: ["?NNN binds by number (1-based)."] }
-  - { pattern: '[:@$][A-Za-z_][A-Za-z0-9_]*', kind: named, layer: server, notes: ["$name may contain '::' and a (...) suffix (Tcl syntax)."] }
+  - { pattern: '[:@$][A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*', kind: named, layer: server, notes: ["Letters outside ASCII, a leading digit and $ inside are accepted (:größe, :1a, :a$b; observed 3.55.0).", "$name may contain '::' and a (...) suffix (Tcl syntax)."] }
 
 operators: ["||", "->", "->>", "==", "<>", "!=", "<=", ">=", "<<", ">>"]
 operator_words: [LIKE, GLOB, REGEXP, MATCH, IS]

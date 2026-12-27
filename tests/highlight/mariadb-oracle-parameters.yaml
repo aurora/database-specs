@@ -6,12 +6,14 @@ versions: { mariadb: { since: "10.3" } }
 session: { mariadb: { statements: ["SET SESSION sql_mode = 'ORACLE'"], settings: { sql_mode: ORACLE } } }
 run: prepare
 script: |
-  SELECT :a + 1 AS a FROM DUAL
+  SELECT :a + 1 + :größe AS a FROM DUAL
 tokens:
   - ["SELECT", keyword.reserved]
   - [":a", parameter]
   - ["+", operator]
   - ["1", number]
+  - ["+", operator]
+  - [":größe", parameter]
   - ["AS", keyword.reserved]
   - ["a", identifier]
   - ["FROM", keyword.reserved]

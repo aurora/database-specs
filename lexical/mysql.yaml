@@ -57,9 +57,17 @@ comments:
   - kind: executable
     open: "/*!"
     close: "*/"
+    version_digits: { min: 5, max: 5 }
+    until: "8.1"
+    notes: ["Reads five digits only: /*!100000 +1 */ is version 1.0.0 with the content '0 +1' (observed 5.6.51, 5.7.44, 8.0.11, 8.0.20, 8.0.46)."]
+  - kind: executable
+    open: "/*!"
+    close: "*/"
     version_digits: { min: 5, max: 6 }
+    since: "8.1"
     notes:
       - "Content is executed by MySQL. '/*!80013 ... */' runs only on server version >= 8.0.13."
+      - "Six digits (/*!080013, /*!100000 = 10.0.0) observed 8.2.0, 8.3.0, 8.4.0, 8.4.13, 9.7.4; 8.1 not checked."
       - "Highlighters should render the content as SQL, not as a comment."
       - "Clients and the reference splitter read the content as SQL: a delimiter inside ends the statement and -- starts a line comment (tests/split/mysql-executable-comments.yaml)."
   - kind: hint

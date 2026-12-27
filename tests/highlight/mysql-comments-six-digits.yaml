@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-comments-six-digits
+description: Six version digits in an executable comment; a version above the server's makes it a plain comment.
+engines: [mysql]
+versions: { mysql: { since: "8.2" } }
+script: |
+  SELECT 1 /*!080000 + 1 */ /*!100000 + 2 */;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["/*!080000", comment.executable]
+  - ["+", operator]
+  - ["1", number]
+  - ["*/", comment.executable]
+  - ["/*!100000 + 2 */", comment.executable]
+  - [";", punctuation]

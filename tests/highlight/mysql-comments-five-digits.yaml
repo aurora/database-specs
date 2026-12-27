@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-comments-five-digits
+description: Before 8.1 an executable comment has five version digits; a sixth belongs to the content, a syntax error here.
+engines: [mysql]
+versions: { mysql: { until: "8.1" } }
+run: reject
+script: |
+  SELECT 1 /*!100000 + 2 */;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["/*!10000", comment.executable]
+  - ["0", number]
+  - ["+", operator]
+  - ["2", number]
+  - ["*/", comment.executable]
+  - [";", punctuation]

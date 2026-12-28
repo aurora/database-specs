@@ -10,11 +10,11 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 66 | 82 | 80 | 62 | 55 | 48 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 7 | 6 | 3 | 3 |
+| ✅ tested against real servers | 70 | 66 | 82 | 79 | 62 | 55 | 48 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 9 | 6 | 3 | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 15 | 14 | 9 | 15 | 34 | 40 | 51 |
-| ⬜ missing |  |  | 2 | 3 | 3 | 9 | 5 |
+| ⬜ missing |  |  | 2 | 2 | 3 | 9 | 5 |
 
 ## Capabilities
 
@@ -116,11 +116,11 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `ddl.comment-on` | Object and column comments | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `ddl.create-event` | CREATE / ALTER / DROP EVENT | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.create-index` | CREATE INDEX | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ⬜ | sphinx: no grammar |
-| `ddl.create-routine` | CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs) | ◐ | ◐ | ◐ | ✅ | ➖ | ➖ | ➖ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 15 loose; postgresql: known grammar gaps: 2 loose |
+| `ddl.create-routine` | CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs) | ◐ | ◐ | ◐ | ◐ | ➖ | ➖ | ➖ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 15 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 1 loose |
 | `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ◐ | ◐ | ➖ | ➖ | sqlserver: known grammar gaps: 1 loose; sqlite: known grammar gaps: 1 loose |
 | `ddl.create-table` | CREATE TABLE | ◐ | ◐ | ✅ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 27 loose; sqlserver: known grammar gaps: 1 loose; sqlite: known grammar gaps: 2 loose |
-| `ddl.create-trigger` | CREATE / ALTER / DROP TRIGGER | ◐ | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 2 loose |
-| `ddl.create-view` | CREATE / ALTER / DROP VIEW | ◐ | ◐ | ✅ | ◐ | ✅ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 1 loose; manticore: no grammar |
+| `ddl.create-trigger` | CREATE / ALTER / DROP TRIGGER | ◐ | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 1 loose |
+| `ddl.create-view` | CREATE / ALTER / DROP VIEW | ◐ | ◐ | ✅ | ✅ | ✅ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.extension` | CREATE / ALTER / DROP EXTENSION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ✅ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose |
 | `dml.cursors` | SQL cursors (DECLARE CURSOR, FETCH, MOVE, OPEN, CLOSE, DEALLOCATE) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
@@ -128,13 +128,13 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ✅ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ✅ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose; sqlite: known grammar gaps: 9 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; sqlite: known grammar gaps: 9 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 7 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.postgresql-tsquery` | PostgreSQL tsquery input syntax (to_tsquery, tsquery literals) | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.sqlite-fts5-query` | SQLite FTS5 query language (MATCH on an FTS5 table) | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |  |
-| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ⬜ | ◐ | ⬜ | ⬜ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: no grammar; sqlite: known grammar gaps: 9 loose; manticore: no grammar; sphinx: no grammar |
+| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ⬜ | ⬜ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 4 loose; sqlite: known grammar gaps: 9 loose; manticore: no grammar; sphinx: no grammar |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ✅ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 2 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
 | `session.set-variable` | Change server and session settings | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 1 loose |
@@ -166,35 +166,35 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
-| `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: function_call |
+| `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
-| `ddl.alter-table` | partial | incomplete | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: action, column_constraint, computed_column, default_value, table_constraint, table_index, table_option |
+| `ddl.alter-table` | partial | incomplete | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: query |
 | `ddl.collation` |  |  | complete |  |  |  |  |  |
 | `ddl.comment-on` | partial | partial | partial | complete |  |  |  | mysql: alter_event, comment_action; mariadb: alter_event, comment_action; postgresql: object, op_type, type_name |
 | `ddl.create-event` | partial | incomplete |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement |
 | `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
-| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, cte_dml, group_item, grouping_call, other_statement; sqlserver: case_expression, condition, create_function, declare, function_block, loose_expr, query, raiserror, set_variable, simple_statement, type |
+| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, cte_dml, group_item, grouping_call, other_statement; sqlserver: body, create_function, function_block, loose_rest, loose_statement, waitfor |
 | `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: db_option, schema_element, set_option |
-| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: column_constraint, computed_column, default_value, table_constraint, table_index, table_option |
-| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: case_expression, condition, declare, loose_expr, raiserror, set_variable, simple_statement, trigger_body, type |
-| `ddl.create-view` | complete | incomplete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
+| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
+| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: loose_rest, loose_statement, trigger_body, waitfor |
+| `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
-| `dml.call` | complete | incomplete | partial | partial |  | incomplete | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: exec_option |
-| `dml.cursors` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
-| `dml.delete` | complete | incomplete | partial | partial | complete | partial | partial | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, from_clause, option_clause, rowset_function, statement, table_hints, with_clause; manticore: condition; sphinx: condition |
-| `dml.insert` | complete | incomplete | partial | partial | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, option_clause, rowset_function, source, statement, target, with_clause; manticore: statement |
+| `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: cte_dml, group_item, grouping_call |
+| `dml.cursors` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
+| `dml.delete` | complete | incomplete | partial | complete | complete | partial | partial | postgresql: cte_dml, group_item, grouping_call; manticore: condition; sphinx: condition |
+| `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; manticore: statement |
 | `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: copy_to, cte_dml, group_item, grouping_call |
-| `dml.merge` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: assignment, case_expr, expr_atom, function_call, insert_action, option_clause, statement, table_factor, table_hints, tablesample, with_clause |
-| `dml.select` | complete | incomplete | partial | partial | complete | incomplete | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, for_clause, function_call, group_item, option_clause, pivot, rowset_function, table_factor, table_hints, tablesample, top, values_constructor, window_clause, with_clause |
-| `dml.update` | complete | incomplete | partial | partial | complete | partial | partial | postgresql: cte_dml, group_item, grouping_call; sqlserver: assignment, expr_atom, from_clause, option_clause, rowset_function, statement, table_hints, with_clause; manticore: assignment, condition; sphinx: assignment, condition |
+| `dml.merge` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
+| `dml.select` | complete | incomplete | partial | complete | complete | incomplete | complete | postgresql: cte_dml, group_item, grouping_call |
+| `dml.update` | complete | incomplete | partial | complete | complete | partial | partial | postgresql: cte_dml, group_item, grouping_call; manticore: assignment, condition; sphinx: assignment, condition |
 | `fulltext.manticore-query` |  |  |  |  |  | complete | complete |  |
 | `fulltext.mysql-boolean-query` | complete | complete |  |  |  |  |  |  |
 | `fulltext.postgresql-tsquery` |  |  | complete |  |  |  |  |  |
 | `fulltext.sqlite-fts5-query` |  |  |  |  | partial |  |  | sqlite: query |
-| `query.expressions` | partial | partial | partial |  | partial |  |  | mysql: query; mariadb: leading_interval, query; postgresql: query; sqlite: query |
+| `query.expressions` | partial | partial | partial | partial | partial |  |  | mysql: query; mariadb: leading_interval, query; postgresql: query; sqlserver: query; sqlite: query |
 | `query.fulltext-select` | complete | complete |  |  |  | complete | complete |  |
 | `query.search-extensions` |  |  |  |  |  | complete | complete |  |
-| `session.set-variable` | complete | incomplete | complete | partial | complete | incomplete | complete | sqlserver: set_local_variable |
+| `session.set-variable` | complete | incomplete | complete | complete | complete | incomplete | complete |  |
 | `transactions.control` | complete | incomplete | complete | complete | complete | complete | complete |  |
 | `transactions.isolation-levels` | complete | complete | complete | complete | complete | complete | complete |  |
 | `transactions.savepoints` | complete | complete | complete | complete | complete | complete |  |  |
@@ -350,10 +350,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 633 | 29 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 653 | 30 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 681 | 29 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1221 | 2629 | 45 | 157 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1252 | 2725 | 45 | 167 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1304 | 2931 | 46 | 169 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1370 | 3062 | 51 | 169 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1294 | 2559 | 45 | 154 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1325 | 2655 | 45 | 164 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1378 | 2860 | 46 | 166 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1444 | 2991 | 51 | 166 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -2236,10 +2236,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2186 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `query.optimizer-hints` | 15 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
@@ -2262,10 +2260,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2274 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | roadmap `query.expressions` | 65 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `query.optimizer-hints` | 23 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
@@ -2288,10 +2284,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2471 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `query.optimizer-hints` | 31 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
@@ -2314,10 +2308,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2595 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 144 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | roadmap `query.expressions` | 66 | `docs:language-elements: ADD EQUALS`; `docs:language-elements: ADD`; `docs:language-elements: ALL` |
 | planned | roadmap `query.optimizer-hints` | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
 | planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | roadmap `query.optimizer-hints` | 5 | `docs:queries: HINTS TRANSACT SQL JOIN`; `docs:queries: HINTS TRANSACT SQL QUERY`; `docs:queries: HINTS TRANSACT SQL TABLE` |
 | planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
@@ -2328,7 +2320,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|---|
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
 | medium | syntax | `procedural.plpgsql` | PL/pgSQL, the language of function / procedure / DO bodies (an embedded language in the AS string) | postgresql |
-| medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | sqlserver, manticore, sphinx |
+| medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | manticore, sphinx |
 | low | engine | `azure-sql` | Azure SQL Database / Managed Instance | - |
 | low | engine | `cockroachdb` | CockroachDB (PostgreSQL protocol) | - |
 | low | engine | `percona` | Percona Server for MySQL | - |

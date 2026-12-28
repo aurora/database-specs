@@ -30,7 +30,12 @@ set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
 query_primary ::= query_specification | '(' query_expression locking_clause? ')' | /* @since 10.3 */ values_constructor
 
 /* VALUES (...), (...) without ROW (since 10.3) */
-values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
+/* a row may hold DEFAULT / IGNORE or nothing (parse; 4172 / 4141 in a query) */
+values_constructor ::= 'VALUES' values_row ( ',' values_row )*
+
+values_row ::= '(' ( row_value ( ',' row_value )* )? ')'
+
+row_value ::= expr | 'DEFAULT' | 'IGNORE'
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
@@ -90,7 +95,8 @@ table_name ::= unreserved_identifier ( '.' identifier )?
 system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
                                     | 'FROM' time_point 'TO' time_point )
 
-time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? expr
+/* an operand without comparisons or logic (gram: history_point ... bit_expr; AS OF 1 = 1 is 1064) */
+time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? bit_expr
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
@@ -121,8 +127,8 @@ column_list ::= '(' identifier ( ',' identifier )* ')'
 
 where_clause ::= 'WHERE' expr
 
-/* ASC / DESC after GROUP BY items are still accepted */
-group_clause ::= 'GROUP' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )* ( 'WITH' 'ROLLUP' )?
+/* ASC / DESC after GROUP BY items are still accepted; WITH CUBE parses (1235 not supported) */
+group_clause ::= 'GROUP' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )* ( 'WITH' ( 'ROLLUP' | 'CUBE' ) )?
 
 having_clause ::= 'HAVING' expr
 
@@ -149,7 +155,13 @@ fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( '
 locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
                    ( /* @since 10.3 */ ( 'WAIT' number ) | /* @since 10.3 */ 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
 
-/* the hooks of query.expressions: a subquery is a full query expression, with a locking clause */
-subquery ::= '(' query_expression locking_clause? ')'
+/* the hooks of query.expressions: a subquery is a full query expression, with a locking clause, but no INTO and no
+   PROCEDURE ANALYSE (1064); up to 10.4.8 no parenthesized query or locking inside a parenthesized set operation
+   there (looser) */
+subquery ::= '(' ( ( query_expression locking_clause? ) - into_anywhere ) ')'
+
+into_anywhere ::= ( tokens? into_before )? ( 'INTO' | 'PROCEDURE' | '(' into_anywhere ')' ) tokens?
+
+into_before ::= ( token - '.' ) | ',' | '(' tokens? ')'
 
 query ::= query_expression

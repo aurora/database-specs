@@ -11,6 +11,8 @@ description: >
 grammars:
   manticore:
     file: manticore.ebnf
+    uses: [query.fulltext-select]
+    overrides: [match_item]
     start: statement
     since: "25"
     notes:
@@ -31,6 +33,8 @@ grammars:
       - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/Pagination" }
   sphinx:
     file: sphinx.ebnf
+    uses: [query.fulltext-select]
+    overrides: [from_target]
     start: statement
     since: "2.2"
     notes:
@@ -198,9 +202,8 @@ examples:
     engines: { manticore: {} }
   - sql: "SELECT id FROM se_v ORDER BY RAND() ASC"
     expect: invalid
-    gap: loose
     engines: { manticore: {} }
-    notes: ["A syntax error of the server (RAND() takes no direction); the grammar reads RAND() ASC as an ordinary sort item."]
+    notes: ["RAND() takes no direction."]
   - sql: "SHOW SCROLL OPTION x = 1"
     expect: semantic-error
     engines: { manticore: {} }

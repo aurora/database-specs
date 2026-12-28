@@ -1,0 +1,125 @@
+/* Sphinx - expressions and filters (2.2 - 3.x), after the parser sources of 2.2.11 (sphinxql.y, sphinxexpr.y) and the
+   observed behaviour of 3.9.1 (closed source). `expr` is the expression of the select list, of FACET and of function
+   arguments, since 3 also of WHERE; `predicate` is the filter that compares an attribute with constants: HAVING, and
+   all of WHERE in 2.2 (WHERE n + 1 = 2 is a syntax error there). The statement grammars use these rules through their
+   entry's `uses`. Version annotations apply to the next item.
+   Built-ins: label, word, string_literal, integer, number.
+
+   Precedence only groups: comparisons chain (1 < 2 < 3), NOT and - may stand before any operand. So an expression is a
+   flat run of operands and operators; a consumer must not take the operator structure from it. */
+
+expr ::= operand ( binary_operator operand )*
+
+/* a string is an operand of a comparison only, and only one side of it: s = 'x', 'x' = s, not 'x' = 'y'; strings have
+   no order (s < 'x' is a syntax error) */
+operand ::= ( 'NOT' | '-' | /* @since 3 */ '~' | string_literal string_comparison )* primary ( string_comparison string_literal )*
+
+string_comparison ::= '=' | /* @since 3 */ '!=' | /* @since 3 */ '<>'
+
+binary_operator ::= 'OR' | and_operator
+
+and_operator ::= 'AND' | '|' | '&' | comparison_operator | '+' | '-' | '*' | '/' | '%' | 'DIV' | 'MOD'
+               | /* @since 3 */ '<<' | /* @since 3 */ '>>' | /* @since 3 */ '^'
+
+comparison_operator ::= '=' | /* @since 3 */ '!=' | '<>' | '<' | '<=' | '>' | '>='
+
+/* IS NULL and IN follow a column or JSON path, not a value ((n) IS NULL is a syntax error). No LIKE, CASE or CAST */
+primary ::= ( number | '(' expr ')' | column_ref column_test? | function_call ) /* @since 3 */ between_test?
+          | /* @since 3 */ multi_value_test
+
+column_test ::= 'IS' 'NOT'? 'NULL' | /* @since 3 */ ( 'NOT'? 'IN' ( '(' in_list ')' | '@' name ) )
+
+between_test ::= 'NOT'? 'BETWEEN' '-'? number 'AND' '-'? number
+
+/* integers or strings; floats only in the function IN(n, 1.5) */
+in_list ::= '-'? integer ( ',' '-'? integer )* | string_list
+
+/* any / every element of a multi-value attribute, compared with constants; it starts an expression or follows AND / OR */
+multi_value_test ::= ( 'ANY' | 'ALL' ) '(' name ')'
+                     ( comparison_operator ( '-'? number | string_literal ) | 'NOT'? 'IN' '(' in_list ')' | between_test )
+
+/* --- names --------------------------------------------------------------------------------------------------------- */
+
+/* most keywords are names (n AS count) */
+name ::= label - reserved_word
+
+/* the name of a result column */
+alias ::= /* @since 3 */ name | /* @until 3 */ ( name - 'ID' )
+
+reserved_word ::= 'AND' | 'AS' | 'BY' | 'DIV' | 'FACET' | 'FALSE' | 'FROM' | 'IN' | 'IS' | 'LIMIT' | 'MOD' | 'NOT' | 'NULL' | 'OR'
+                | 'ORDER' | 'SELECT' | 'TRUE'
+                | /* @since 3 */ ( 'BETWEEN' | 'CLONE' | 'DEBUG' | 'INT' | 'INT8' | 'INTEGER' | 'KEEP' | 'LOCAL' | 'ON' | 'OPTION'
+                                 | 'REMOTE' | 'TDIGEST' | 'UINT' )
+
+/* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[n + 1] (the lexer reads .0 as one number) */
+column_ref ::= name subkey*
+
+json_path ::= name subkey+
+
+subkey ::= '.' label | number - integer | '[' ( expr | string_literal ) ']'
+
+/* --- function calls ------------------------------------------------------------------------------------------------ */
+
+/* FACTORS().bm15, FACTORS().fields.title.lcs: only FACTORS() has parts */
+function_call ::= function_name '(' argument_list? ')'
+                | ( 'FACTORS' | 'PACKEDFACTORS' ) '(' argument_list? ')' /* @since 3 */ subkey*
+                | argument_function '(' argument_list ')'
+                | 'WEIGHT' '(' ')'
+                | /* @since 3 */ ( 'RAND' '(' argument_list? ')' )
+                | ( 'MIN' | 'MAX' ) '(' expr ',' expr ')'
+                | 'IN' '(' argument ',' ( number_list | string_list | '@' name ) ')'
+                | 'REMAP' '(' expr ',' expr ',' '(' number_list ')' ',' '(' number_list ')' ')'
+                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' ( expr 'FOR' name 'IN' column_ref | /* @until 3 */ argument_list ) ')'
+
+/* a built-in function without a form of its own, or a UDF (a plugin); an unknown one is a syntax error at the
+   parenthesis */
+function_name ::= word
+
+argument_function ::= 'BIGINT' | 'DOUBLE' | 'INTEGER' | /* @since 3 */ 'FLOAT' | 'UINT'
+
+argument_list ::= argument ( ',' argument )*
+
+argument ::= expr | string_literal | '{' map_entry ( ',' map_entry )* '}'
+
+/* GEODIST(..., {in = deg, out = km}); since 3 also names alone: SNIPPET({title, body}, 'x') */
+map_entry ::= ( name | 'IN' ) '=' ( integer | name ) | /* @since 3 */ name
+
+number_list ::= '-'? number ( ',' '-'? number )*
+
+string_list ::= string_literal ( ',' string_literal )*
+
+/* --- select list --------------------------------------------------------------------------------------------------- */
+
+/* aggregates are whole select items: AVG(n) + 1 is a syntax error */
+select_value ::= expr | aggregate_call
+
+aggregate_call ::= ( 'AVG' | 'MAX' | 'MIN' | 'SUM' ) '(' expr ')'
+                 | 'COUNT' '(' ( '*' | 'DISTINCT' name ) ')'
+                 | 'GROUPBY' '(' ')'
+                 | 'GROUP_CONCAT' '(' expr /* @since 3 */ ( ',' integer )? ')'
+                 | /* @since 3 */ ( 'GROUP_COUNT' '(' name ',' integer ')' )
+                 | /* @since 3 */ ( 'TDIGEST' '(' expr ( ',' '[' number_list ']' )? ')' )
+
+/* @@version_comment, @@session.last_insert_id: only in a SELECT without FROM, not in an expression */
+system_variable ::= '@' '@' label ( '.' label )?
+
+/* --- filters ------------------------------------------------------------------------------------------------------- */
+
+/* := is read as = in the statement, but in 3 not in WHERE and HAVING */
+equals ::= '=' | ':='
+
+/* the constant stands on the right (1 = n is a syntax error) */
+predicate ::= filter_value ( ( '=' | /* @until 3 */ ':=' | '!=' | '<>' ) ( '-'? number | string_literal )
+                           | ( '<' | '<=' | '>' | '>=' ) '-'? number
+                           | 'NOT'? 'IN' ( '(' in_list ')' | '@' name )
+                           | 'BETWEEN' '-'? number 'AND' '-'? number
+                           | /* @since 3 */ ( 'NOT' 'BETWEEN' '-'? number 'AND' '-'? number )
+                           | 'IS' 'NOT'? 'NULL' )
+
+/* HAVING of 3 names no JSON path and no WEIGHT() */
+filter_value ::= name | 'COUNT' '(' '*' ')' | 'GROUPBY' '(' ')' | /* @until 3 */ sort_value
+
+/* what ORDER BY and GROUP BY can name: a column, an alias of the select list, a JSON path (the casts give it a type), or
+   one of the calls without arguments */
+sort_value ::= column_ref | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' | /* @since 3 */ 'FLOAT' | /* @since 3 */ 'UINT' ) '(' json_path ')'
+             | 'COUNT' '(' '*' ')' | ( 'WEIGHT' | 'GROUPBY' | 'FACET' ) '(' ')'

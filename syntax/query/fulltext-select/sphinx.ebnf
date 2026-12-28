@@ -1,81 +1,71 @@
-/* Sphinx 2.2 / 3.x - SELECT with full-text search, grouping and facets (curated subset).
-   Derived from the Manticore grammar (shared heritage); differences are marked.
-   Built-ins: identifier, string_literal, integer, number.
+/* Sphinx 2.2 / 3.x - SELECT with full-text search, grouping, facets and options; differences to Manticore are marked.
+   Expressions, filters and names come from query.expressions (`uses`): select_value, expr, predicate, sort_value, name.
+   Built-ins: string_literal, integer.
    The MATCH() argument is its own language: syntax fulltext.manticore-query.
-   Not covered: sub-selects, table functions, 3.x index hints and vector search. */
+   Not covered here: sub-selects, table functions and 3.x index hints (query.search-extensions). */
 
+/* without FROM only system variables or a single expression without alias or LIMIT */
 select ::= 'SELECT' select_item ( ',' select_item )*
-           'FROM' identifier ( ',' identifier )*
+           'FROM' from_target
            where_clause?
            group_clause?
+           having_clause?
            order_clause?
            limit_clause?
            option_clause?
            facet_clause*
-         | 'SELECT' select_item ( ',' select_item )* limit_clause?
+         | 'SELECT' variable_item ( ',' variable_item )* limit_clause?
+         | 'SELECT' expr
 
-select_item ::= '*' | value_expr ( 'AS'? identifier )?
+from_target ::= name ( ',' name )*
 
-/* One MATCH() per statement, in the top-level AND chain only. Unlike Manticore, nothing after
-   MATCH may contain a top-level OR; 2.2 also rejects OR inside parentheses there, 3.x allows it. */
-where_clause ::= 'WHERE' ( condition_term 'AND' )? match_item ( 'AND' match_factor )*
-               | 'WHERE' condition
+select_item ::= '*' | select_value ( 'AS'? alias )?
 
-match_item ::= match_call | '(' match_call ')'
+variable_item ::= system_variable ( 'AS'? alias )?
+
+/* 2.2: comparisons with constants and MATCH() joined by AND, no OR, NOT or arithmetic (two MATCH() are 'too many
+   MATCH() clauses'). Since 3 any expression, and one MATCH() in the top-level AND chain (or in a parenthesized one):
+   unlike Manticore, nothing before or after it may contain a top-level OR */
+where_clause ::= 'WHERE' ( /* @until 3 */ filter_chain | /* @since 3 */ expr | /* @since 3 */ match_chain )
+
+filter_chain ::= filter_item ( 'AND' filter_item )*
+
+filter_item ::= predicate | match_call | '(' filter_chain ')'
+
+match_chain ::= ( and_expr 'AND' )? ( match_call | '(' match_chain ')' ) ( 'AND' and_expr )?
+
+/* an expression without OR outside parentheses */
+and_expr ::= operand ( and_operator operand )*
 
 match_call ::= 'MATCH' '(' string_literal ')'
 
-match_factor ::= 'NOT'? ( predicate | /* @since 3 */ ( '(' condition ')' ) )
+/* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows. Columns and JSON paths, no expressions */
+group_clause ::= 'GROUP' integer? 'BY' sort_value ( ',' sort_value )*
+                 ( 'WITHIN' 'GROUP' 'ORDER' 'BY' order_list )?
 
-/* 2.2 has no OR at all (not even without MATCH) */
-condition ::= condition_term ( /* @since 3 */ ( 'OR' condition_term ) )*
-condition_term ::= condition_factor ( 'AND' condition_factor )*
-condition_factor ::= 'NOT'? ( '(' condition ')' | predicate )
+/* a single predicate (no AND / OR); 2.2 takes it without GROUP BY too, 3 refuses that ('can not use HAVING without GROUP BY') */
+having_clause ::= 'HAVING' predicate
 
-predicate ::= value_expr ( comparison_operator value_expr
-                         | 'NOT'? 'IN' '(' literal ( ',' literal )* ')'
-                         | 'NOT'? 'IN' '@' identifier
-                         | 'NOT'? ( 'ANY' | 'ALL' ) '(' string_literal ( ',' string_literal )* ')'
-                         | 'NOT'? 'BETWEEN' literal 'AND' literal
-                         | 'IS' 'NOT'? 'NULL' )
-            | function_call
+/* RAND() stands alone and takes no direction */
+order_clause ::= 'ORDER' 'BY' ( order_list | 'RAND' '(' ')' )
 
-comparison_operator ::= '=' | '!=' | '<>' | '<' | '<=' | '>' | '>='
+/* the server reads the list as name / direction pairs: every item needs ASC or DESC ('no sort order defined', 'invalid
+   sorting order'), except the last of two or more; no expressions (n + 1) */
+order_list ::= order_item ( ',' order_item )* ( ',' sort_value )?
 
-value_expr ::= function_call | column_ref | literal | sysvar | mva_aggr
-
-/* ANY(mva) = 2, ALL(mva) > 1 */
-mva_aggr ::= ( 'ANY' | 'ALL' ) '(' column_ref ')'
-
-/* json.path.keys and json['key'] / json[0] */
-column_ref ::= identifier ( '.' identifier | '[' ( string_literal | integer ) ']' )*
-
-sysvar ::= '@' '@' identifier ( '.' identifier )*
-
-/* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... */
-function_call ::= word '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
-
-literal ::= string_literal | '-'? number
-
-/* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows.
-   HAVING takes a single predicate (no AND / OR). */
-group_clause ::= 'GROUP' integer? 'BY' identifier ( ',' identifier )*
-                 ( 'WITHIN' 'GROUP' 'ORDER' 'BY' order_item ( ',' order_item )* )?
-                 ( 'HAVING' predicate )?
-
-order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
-
-/* the direction is mandatory ('no sort order defined' otherwise) */
-order_item ::= value_expr ( 'ASC' | 'DESC' )
+order_item ::= sort_value ( 'ASC' | 'DESC' )
 
 /* only LIMIT offset, count - no OFFSET keyword */
 limit_clause ::= 'LIMIT' integer ( ',' integer )?
 
 option_clause ::= 'OPTION' option ( ',' option )*
-/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000; the value forms
-   are those of query.search-extensions (no negative or float option values) */
-option ::= identifier '=' ( '(' named_value ( ',' named_value )* ')' | identifier ( '(' string_literal ')' )? | integer | string_literal )
-named_value ::= identifier '=' '-'? integer
+
+/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm15'), max_matches = 2000, comment = 'x';
+   a negative number or a float is a syntax error as an option value */
+option ::= name equals ( '(' named_value ( ',' named_value )* ')' | name ( '(' string_literal ')' )? | integer | string_literal )
+
+/* integers only (a float or string is a syntax error) */
+named_value ::= name equals '-'? integer
 
 /* each FACET returns an extra result set: the facet values with count(*) */
 facet_clause ::= 'FACET' facet_item ( ',' facet_item )*
@@ -83,4 +73,4 @@ facet_clause ::= 'FACET' facet_item ( ',' facet_item )*
                  order_clause?
                  limit_clause?
 
-facet_item ::= value_expr ( 'AS' identifier )?
+facet_item ::= expr ( 'AS'? alias )?

@@ -39,8 +39,8 @@ rules:
   - match: ["sphinxql:select_expr: *", "sphinxql:function: *", "sphinxql:consthash: *", "sphinxql:hash_key: *",
             "sphinxexpr:constlist_or_uservar: *", "sphinxexpr:for_loop: *", "sphinxexpr:maparg: *",
             "sphinxexpr:arg: *", "docs-page:sphinx3: JSON syntax extensions"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sphinxql:select_sysvar: *", "sphinxql:sysvar_name: *", "docs-page:sphinxql-select-sysvar: *"]
     status: covered
     specs: ["syntax:query.fulltext-select", "syntax:dml.select"]

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: sphinx-variables
-description: Global user variables, system variables and := (the server reads it as =, also in a filter).
+description: Global user variables, system variables and := (the server reads it as =; 2.2 also in a filter).
 engines: [sphinx]
 notes: ["Sphinx 3 has a reserved-word list only (probed, keywords/sphinx/3.9.1.yaml): its non-reserved keywords are classed identifier, those of 2.2 (from its grammar) keyword.nonreserved."]
 script: |

@@ -1,89 +1,15 @@
-/* Sphinx 2.2 / 3.x - search extensions of SELECT: the OPTION clause with its value forms (rankers, field weights),
-   ORDER BY RAND(), index hints (3.x), the re-sorting sub-select and table functions (REMOVE_REPEATS, 3.x
-   PESSIMIZE_RANK). The rest is the curated SELECT subset of query.fulltext-select, repeated so the grammar stands
-   alone. Built-ins: identifier, word, string_literal, integer, number. */
+/* Sphinx 2.2 / 3.x - search extensions of SELECT: index hints (3.x), the re-sorting sub-select and table functions
+   (REMOVE_REPEATS, 3.x PESSIMIZE_RANK). The SELECT itself, with the OPTION clause and ORDER BY RAND(), is
+   query.fulltext-select (`uses`), whose from_target this file replaces; expressions come from query.expressions.
+   Built-ins: integer, number. */
 
 statement ::= select | outer_select | table_function
 
-select ::= 'SELECT' select_item ( ',' select_item )*
-           'FROM' identifier ( ',' identifier )* /* @since 3 */ index_hint*
-           where_clause?
-           group_clause?
-           order_clause?
-           limit_clause?
-           option_clause?
-           facet_clause*
-         | 'SELECT' select_item ( ',' select_item )* limit_clause?
-
-select_item ::= '*' | value_expr ( 'AS'? identifier )?
-
-/* One MATCH() per statement, in the top-level AND chain only. Unlike Manticore, nothing after
-   MATCH may contain a top-level OR; 2.2 also rejects OR inside parentheses there, 3.x allows it. */
-where_clause ::= 'WHERE' ( condition_term 'AND' )? match_item ( 'AND' match_factor )*
-               | 'WHERE' condition
-
-match_item ::= match_call | '(' match_call ')'
-
-match_call ::= 'MATCH' '(' string_literal ')'
-
-match_factor ::= 'NOT'? ( predicate | /* @since 3 */ ( '(' condition ')' ) )
-
-/* 2.2 has no OR at all (not even without MATCH) */
-condition ::= condition_term ( /* @since 3 */ ( 'OR' condition_term ) )*
-condition_term ::= condition_factor ( 'AND' condition_factor )*
-condition_factor ::= 'NOT'? ( '(' condition ')' | predicate )
-
-predicate ::= value_expr ( comparison_operator value_expr
-                         | 'NOT'? 'IN' '(' literal ( ',' literal )* ')'
-                         | 'NOT'? 'IN' '@' identifier
-                         | 'NOT'? ( 'ANY' | 'ALL' ) '(' string_literal ( ',' string_literal )* ')'
-                         | 'NOT'? 'BETWEEN' literal 'AND' literal
-                         | 'IS' 'NOT'? 'NULL' )
-            | function_call
-
-comparison_operator ::= '=' | '!=' | '<>' | '<' | '<=' | '>' | '>='
-
-value_expr ::= function_call | column_ref | literal | sysvar | mva_aggr
-
-/* ANY(mva) = 2, ALL(mva) > 1 */
-mva_aggr ::= ( 'ANY' | 'ALL' ) '(' column_ref ')'
-
-/* json.path.keys and json['key'] / json[0] */
-column_ref ::= identifier ( '.' identifier | '[' ( string_literal | integer ) ']' )*
-
-sysvar ::= '@' '@' identifier ( '.' identifier )*
-
-/* WEIGHT(), COUNT(*), ANY(mva), HIGHLIGHT(), GROUPBY(), ... (COUNT / RAND are keywords of this grammar, see order_clause) */
-function_call ::= ( word | 'RAND' ) '(' ( '*' | value_expr ( ',' value_expr )* )? ')'
-
-literal ::= string_literal | '-'? number
-
-/* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows.
-   HAVING takes a single predicate (no AND / OR). */
-group_clause ::= 'GROUP' integer? 'BY' identifier ( ',' identifier )*
-                 ( 'WITHIN' 'GROUP' 'ORDER' 'BY' order_item ( ',' order_item )* )?
-                 ( 'HAVING' predicate )?
-
-order_clause ::= 'ORDER' 'BY' ( order_item ( ',' order_item )* | 'RAND' '(' ')' )
+from_target ::= name ( ',' name )* /* @since 3 */ index_hint*
 
 /* which attribute indexes the query may use: USE / FORCE / IGNORE INDEX (index name, ...) right after FROM (names are not
    checked); the universal index (on JSON keys) since 3.9 */
-index_hint ::= ( 'USE' | 'FORCE' | 'IGNORE' ) ( 'INDEX' '(' identifier ( ',' identifier )* ')' | /* @since 3.9 */ ( 'UNIVERSAL' 'INDEX' ) )
-
-/* the direction is mandatory ('no sort order defined' otherwise) */
-order_item ::= value_expr ( 'ASC' | 'DESC' )
-
-/* only LIMIT offset, count - no OFFSET keyword */
-limit_clause ::= 'LIMIT' integer ( ',' integer )?
-
-option_clause ::= 'OPTION' option ( ',' option )*
-
-/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm15'), max_matches = 2000, comment = 'x';
-   a negative number or a float is a syntax error as an option value */
-option ::= identifier '=' ( '(' named_value ( ',' named_value )* ')' | identifier ( '(' string_literal ')' )? | integer | string_literal )
-
-/* integers only (a float or string is a syntax error) */
-named_value ::= identifier '=' '-'? integer
+index_hint ::= ( 'USE' | 'FORCE' | 'IGNORE' ) ( 'INDEX' '(' name ( ',' name )* ')' | /* @since 3.9 */ ( 'UNIVERSAL' 'INDEX' ) )
 
 /* re-sorting sub-select: the outer select list is a single *, the outer ORDER BY is required; no WHERE, GROUP BY or
    OPTION outside; FACET outside until 3.7.1 (changelog; 2.2.11 accepts it, 3.9.1 does not) */
@@ -91,12 +17,4 @@ outer_select ::= 'SELECT' '*' 'FROM' '(' select ')' order_clause limit_clause? /
 
 /* 2.2: REMOVE_REPEATS((SELECT ...), column, offset, limit); 3.9.1: REMOVE_REPEATS((SELECT ...), column) with LIMIT
    after it, PESSIMIZE_RANK((SELECT ...), key, rank, coefficient, fraction) (both since 3.7.1 per the changelog) */
-table_function ::= 'SELECT' identifier '(' '(' ( select | outer_select ) ')' ( ',' ( identifier | integer | /* @since 3.7.1 */ number ) )* ')' /* @since 3.7.1 */ limit_clause?
-
-/* each FACET returns an extra result set: the facet values with count(*) */
-facet_clause ::= 'FACET' facet_item ( ',' facet_item )*
-                 ( 'BY' facet_item ( ',' facet_item )* )?
-                 order_clause?
-                 limit_clause?
-
-facet_item ::= value_expr ( 'AS' identifier )?
+table_function ::= 'SELECT' name '(' '(' ( select | outer_select ) ')' ( ',' ( name | integer | /* @since 3.7.1 */ number ) )* ')' /* @since 3.7.1 */ limit_clause?

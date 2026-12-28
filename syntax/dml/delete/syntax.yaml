@@ -65,6 +65,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_delete.html" }]
   manticore:
     file: manticore.ebnf
+    uses: [query.search-extensions]
+    overrides: [statement]
     start: statement
     since: "25"
     notes:
@@ -73,6 +75,7 @@ grammars:
     sources: [{ evidence: tested }]
   sphinx:
     file: sphinx.ebnf
+    uses: [query.fulltext-select]
     start: statement
     since: "2.2"
     notes:
@@ -828,3 +831,16 @@ examples:
   - { sql: "DELETE .no_such_function(0) WHERE a = 1", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "DELETE @@SPID", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "DELETE FROM t1 OUTPUT inserted.id", expect: semantic-error, engines: { sqlserver: {} } }
+  # --- Manticore: expressions and filters ---
+  - { sql: "DELETE FROM t1 WHERE id := 77", expect: valid, engines: { manticore: {} } }
+  - { sql: "DELETE FROM t1 WHERE ABS(a) = 77", expect: invalid, engines: { manticore: {} } }
+  - { sql: "DELETE FROM t1 WHERE 77 = id", expect: invalid, engines: { manticore: {} } }
+  - { sql: "DELETE FROM t1 WHERE a NOT IN (1, 2) AND ANY(tags) = 9", expect: valid, engines: { manticore: {} } }
+  - { sql: "DELETE FROM t1 WHERE a = 77 OR MATCH('x')", expect: invalid, engines: { manticore: {} } }
+  - { sql: "DELETE FROM t1 WHERE id = 77 a = 1", expect: invalid, engines: { manticore: {} } }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "DELETE FROM probe_rt WHERE ABS(n) = 77", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "DELETE FROM probe_rt WHERE ABS(n) = 77", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "DELETE FROM probe_rt WHERE MATCH('zz') OR n = 77", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "DELETE FROM probe_rt WHERE n IN (77, 78) AND s = 'zz'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "DELETE FROM probe_rt WHERE id = 77 n = 1", expect: invalid, engines: { sphinx: {} } }

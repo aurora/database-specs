@@ -74,8 +74,8 @@ rules:
             "sphinxql:select_expr: *", "sphinxql:group_concat_order_item: *", "sphinxql:opt_group_concat_separator: *",
             "sphinxql:function: *", "sphinxql:json_aggr: *", "sphinxql:hash_key: *", "sphinxql:expr: *",
             "sphinxql:opt_collate: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions", "syntax:session.set-variable"]
   - match: ["sphinxql:facet_alias: *", "sphinxql:option_clause_item: *", "sphinxql:option_name: *",
             "docs:SQL commands / SELECT: OPTION"]
     status: covered
@@ -140,8 +140,8 @@ rules:
     status: covered
     specs: ["syntax:query.fulltext-select"]
   - match: ["docs-page:Searching/Grouping: Aggregation functions"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["docs-page:Searching/Grouping: Grouping accuracy"]
     status: covered
     specs: ["syntax:query.search-extensions"]

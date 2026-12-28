@@ -1,23 +1,10 @@
 /* Manticore - DELETE (25 - 32.x): deletes documents of a real-time table (or of a disk chunk). WHERE is required and is
-   the filter of a SELECT (MATCH(), id = n, id IN (...), attribute comparisons; see query.fulltext-select); values are
-   literals. Built-ins: identifier, integer, number, string_literal, token, tokens. */
+   the filter of a SELECT (MATCH(), id = n, id IN (...), attribute comparisons: where_clause of query.fulltext-select;
+   names and option_clause come from there too). Built-ins: label, integer, number. */
 
-statement ::= 'DELETE' 'FROM' target 'WHERE' condition option_clause?
+/* OPTION is parsed, but no option is known to be accepted ("unknown option") */
+statement ::= 'DELETE' 'FROM' target where_clause option_clause?
 
 /* one table; sub-keys (t.name) and disk chunks of a real-time table: t.0 or t CHUNK 0 (like the server, the tokenizer
    reads .0 as one number) */
-target ::= table_name ( '.' identifier )* ( number | 'CHUNK' integer )*
-
-/* cluster:table addresses a table of a replication cluster */
-table_name ::= ( identifier ':' )? identifier
-
-/* the WHERE clause of a SELECT: no ORDER BY / LIMIT / GROUP BY / FACET, no top-level commas, no placeholders; values are
-   literals (no arithmetic outside parentheses) */
-condition ::= ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' | 'ORDER' | 'LIMIT' | 'GROUP' | 'HAVING' | 'FACET' | 'WITHIN'
-                                           | '+' | '*' | '/' | '%' | '?' ) )+
-
-/* parsed, but no option is known to be accepted ("unknown option"); only name = value is described (the parser also
-   takes name = (list), name = f('x'), OPTION (table) and repeated OPTION clauses) */
-option_clause ::= 'OPTION' option ( ',' option )*
-
-option ::= identifier '=' ( number | identifier | string_literal )
+target ::= table_name ( '.' label )* ( number - integer | 'CHUNK' integer )*

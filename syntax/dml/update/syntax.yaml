@@ -67,6 +67,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_update.html" }]
   manticore:
     file: manticore.ebnf
+    uses: [query.search-extensions]
+    overrides: [statement]
     start: statement
     since: "25"
     notes:
@@ -76,6 +78,7 @@ grammars:
     sources: [{ evidence: tested }]
   sphinx:
     file: sphinx.ebnf
+    uses: [query.fulltext-select]
     start: statement
     since: "2.2"
     notes:
@@ -827,3 +830,17 @@ examples:
   - { sql: "UPDATE t1 SET @a = $IDENTITY = 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "UPDATE @@SPID SET a = 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "UPDATE t1 SET a = 1 OUTPUT .t2.* FROM t1 JOIN t2 ON 1 = 1", expect: valid, engines: { sqlserver: {} } }
+  # --- Manticore: expressions and filters ---
+  - { sql: "UPDATE t1 SET a := 5 WHERE id := 1", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET a = 5 WHERE NOT (a = 9) AND id = 1", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET a = 5 WHERE a = 1 OR MATCH('x')", expect: invalid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET a = 5 WHERE a + 1 = 2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET a = 5 WHERE ABS(a) = 2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET j['k'] = 5 WHERE j.k = 1", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET j.k = 'x' WHERE id = 1", expect: invalid, engines: { manticore: {} } }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "UPDATE probe_rt SET n := 5 WHERE id = 1", expect: valid, engines: { sphinx: {} } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) = 2", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) = 2", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE MATCH('x') OR n = 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE n BETWEEN 1 AND 2 AND id IN (1, 2)", expect: valid, engines: { sphinx: {} } }

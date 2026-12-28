@@ -8,6 +8,7 @@ notes:
 syntax_parts:
   - { id: query.fulltext-select, reason: "The basic part of the SELECT grammar (dml.select uses the superset of query.search-extensions)." }
   - { id: fulltext.manticore-query, reason: "The query language inside MATCH()." }
+  - { id: query.expressions, reason: "Value expressions: a part of statements (the grammars that use it), never a statement of its own." }
   - { id: query.search-extensions, reason: "The search extensions of SELECT (KNN / HYBRID_MATCH, OPTION, ORDER BY RAND(), sub-selects, table functions; classified as dml.select (SHOW SCROLL: admin.show))." }
 rules:
   - id: select

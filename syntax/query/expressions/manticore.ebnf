@@ -1,0 +1,163 @@
+/* Manticore - expressions and filters (25 - 32.x), after src/sphinxql.y and src/sphinxexpr.y. Two languages: `expr` is
+   the expression of the select list, of FACET, of function arguments and of JSON subscripts; `condition` / `predicate`
+   is the filter of WHERE, HAVING and JOIN ... ON, which compares an attribute with constants and calculates nothing
+   (WHERE a + 1 = 2 is a syntax error; give the expression an alias in the select list and filter on that).
+   The statement grammars use these rules through their entry's `uses`. Version annotations apply to the next item.
+   Built-ins: label, plain_identifier, string_literal, integer, number.
+
+   The server reads an expression twice: as part of the statement, then its text again with the columns of the table.
+   Precedence only groups: comparisons chain (1 < 2 < 3), NOT and - may stand before any operand. So an expression is a
+   flat run of operands and operators; a consumer must not take the operator structure from it. */
+
+expr ::= operand ( binary_operator operand )*
+
+/* a string is an operand of a comparison only, and only one side of it: b = 'x', 'x' < b, not 'x' = 'y' or 'x' + 1 */
+operand ::= ( 'NOT' | '-' | string_literal comparison_operator )* primary ( comparison_operator string_literal )*
+
+/* no ||, &&, ==, <<, ^, no unary + */
+binary_operator ::= 'OR' | 'AND' | '|' | '&' | comparison_operator | '+' | '-' | '*' | '/' | '%' | 'DIV' | 'MOD'
+
+comparison_operator ::= '=' | '!=' | '<>' | '<' | '<=' | '>' | '>='
+
+/* IS NULL and IN follow a column or JSON path, not a value: (a) IS NULL and a + 1 IN (2) are syntax errors. No NOT IN,
+   BETWEEN, LIKE, CASE or CAST. INF and NAN are columns here, numbers in a filter */
+primary ::= number | '(' expr ')' | 'INF' | 'NAN'
+          | column_ref ( 'IS' 'NOT'? 'NULL' | 'IN' '(' constant_list ')' )?
+          | function_call
+
+/* --- names --------------------------------------------------------------------------------------------------------- */
+
+/* most keywords are names (a AS count, a column named day). A name may start with @: a AS @x ... WHERE @x = 1; FROM @t is
+   the table t */
+name ::= '@'? ( label - reserved_word )
+
+reserved_word ::= 'AND' | 'AS' | 'BY' | 'COLUMNARSCAN' | 'DISTINCT' | 'DIV' | 'DOCIDINDEX' | 'EXPLAIN' | 'FACET' | 'FALSE'
+                | 'FORCE' | 'FROM' | 'HYBRID_MATCH' | 'IGNORE' | 'IN' | 'INDEXES' | 'INF' | 'INNER' | 'IS' | 'JOIN' | 'KNN'
+                | 'LEFT' | 'LIMIT' | 'MOD' | 'NAN' | 'NOT' | 'NO_COLUMNARSCAN' | 'NO_DOCIDINDEX' | 'NO_SECONDARYINDEX'
+                | 'NULL' | 'OFFSET' | 'ON' | 'OR' | 'ORDER' | 'RELOAD' | 'SECONDARYINDEX' | 'SELECT' | 'SYSFILTERS'
+                | 'TRUE' | /* @since 27.1 */ 'TOKEN'
+
+/* the name of a result column; colons join several names (SELECT a x:y) */
+alias ::= name ( ':' name )*
+
+/* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[a + 1] (the lexer reads .0 as one number).
+   table.column needs the alias of the table (28.4+) or a JOIN */
+column_ref ::= name subkey*
+
+json_path ::= name subkey+
+
+subkey ::= '.' label | number - integer | '[' ( expr | string_literal ) ']'
+
+/* --- function calls ------------------------------------------------------------------------------------------------ */
+
+function_call ::= function_name '(' argument_list? ')'
+                | argument_function '(' argument_list ')'
+                | ( 'WEIGHT' | 'QUERY' | /* @until 27.1 */ 'USER' | /* @since 28.6 */ 'USER' ) '(' ')'
+                | 'RAND' '(' argument_list? ')'
+                | ( 'MIN' | 'MAX' ) '(' expr ',' expr ')'
+                | 'IN' '(' argument ',' constant_list ')'
+                | 'REMAP' '(' expr ',' expr ',' '(' number_list ')' ',' '(' number_list ')' ')'
+                | ( 'DATE_ADD' | 'DATE_SUB' ) '(' expr ',' 'INTERVAL' expr time_unit ')'
+                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' expr 'FOR' name 'IN' column_ref ')'
+                | table_function_call
+
+/* a built-in function without a form of its own, or a UDF (a plugin); an unknown one is a syntax error at the
+   parenthesis */
+function_name ::= plain_name
+
+/* a word that is no keyword of the statement parser (these few have a role elsewhere) */
+plain_name ::= plain_identifier | 'CONTAINS' | 'CURRENT_USER' | 'DATABASE' | 'DATE' | 'GREATEST' | 'HISTOGRAM' | 'IF' | 'LEAST'
+             | 'RANGE' | 'SNIPPET' | 'TIME' | 'UINT' | 'UTC_TIME' | 'UTC_TIMESTAMP' | 'VERSION'
+
+/* keywords of the parser that are called like functions, with at least one argument */
+argument_function ::= 'BIGINT' | 'DOUBLE' | 'INTEGER' | 'INTERVAL' | 'REGEX' | time_unit
+
+time_unit ::= 'SECOND' | 'MINUTE' | 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR'
+
+/* a function of one table of a JOIN: t2.weight() */
+table_function_call ::= name '.' label '(' ')'
+
+argument_list ::= argument ( ',' argument )*
+
+argument ::= expr | string_literal | '{' ( map_entry ( ',' map_entry )* )? '}'
+
+/* HIGHLIGHT({limit = 50, before_match = '['}), GEODIST(..., {in = deg, out = km}) */
+map_entry ::= ( name | 'IN' | 'LIMIT' ) '=' ( integer | name | string_literal )
+
+constant_list ::= number_list | string_list | '@' name
+
+number_list ::= '-'? number ( ',' '-'? number )*
+
+string_list ::= string_literal ( ',' string_literal )*
+
+/* --- select list --------------------------------------------------------------------------------------------------- */
+
+/* aggregates and system variables are whole select items: AVG(a) + 1 is a syntax error */
+select_value ::= expr | aggregate_call | system_variable
+
+aggregate_call ::= ( 'AVG' | 'MAX' | 'MIN' | 'SUM' ) '(' expr ')'
+                 | 'COUNT' '(' ( '*' | 'DISTINCT' distinct_column ) ')'
+                 | 'GROUPBY' '(' ')'
+                 | 'GROUP_CONCAT' '(' expr /* @since 28.6 */ group_concat_options? ')'
+                 | /* @since 27.1 */ ( ( 'PERCENTILES' | 'PERCENTILE_RANKS' | 'MEDIAN_ABSOLUTE_DEVIATION' )
+                                       '(' expr ( ',' '{' named_value ( ',' named_value )* '}' )? ')' )
+
+/* ORDER BY needs LIMIT, LIMIT needs ORDER BY; the statement then needs GROUP BY */
+group_concat_options ::= 'SEPARATOR' string_literal
+                       | 'ORDER' 'BY' filter_value ( 'ASC' | 'DESC' )? ( ',' filter_value ( 'ASC' | 'DESC' )? )*
+                         ( 'SEPARATOR' string_literal )? 'LIMIT' integer
+
+distinct_column ::= name ( '.' label )*
+
+named_value ::= name equals ( string_literal | signed_number )
+
+/* @@version_comment, @@session.last_insert_id, @@system.sessions */
+system_variable ::= '@' '@' label ( '.' label | number - integer )*
+
+/* --- filters: WHERE, HAVING, ON ------------------------------------------------------------------------------------ */
+
+condition ::= condition_term ( 'OR' condition_term )*
+
+condition_term ::= condition_factor ( 'AND' condition_factor )*
+
+condition_factor ::= 'NOT'* ( '(' condition ')' | predicate )
+
+/* := is read as = in a statement, not in an expression */
+equals ::= '=' | ':='
+
+/* the constant stands on the right (1 = a is a syntax error) */
+predicate ::= filter_value filter_test
+            | join_cast equals ( filter_value | join_cast )
+            | '-'? integer ( equals | '!=' | '<>' ) '-'? integer
+            | multi_value multi_value_test
+            | 'REGEX' '(' column_ref ',' string_literal ')'
+
+/* what a filter, ORDER BY and GROUP BY can name: a column, an alias of the select list, a JSON path (INTEGER / DOUBLE /
+   BIGINT give it a type), or one of the calls without arguments */
+filter_value ::= column_ref | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' ) '(' json_path ')'
+               | 'COUNT' '(' '*' ')' | ( 'WEIGHT' | 'GROUPBY' | 'FACET' | 'USER' | function_name ) '(' ')'
+               | table_function_call
+
+/* a second column (a = b, a = INT(j.k)) is only for ON; NOT BETWEEN takes integers. IN @name is a global user variable */
+filter_test ::= ( equals | '!=' | '<>' ) ( signed_number | string_literal | 'TRUE' | 'FALSE' )
+              | equals ( filter_value | join_cast )
+              | ( '<' | '<=' | '>' | '>=' ) ( signed_number | string_literal )
+              | 'NOT'? 'IN' ( '(' ( filter_numbers | string_list ) ')' | name )
+              | 'NOT'? ( 'ANY' | 'ALL' ) '(' string_list ')'
+              | 'BETWEEN' signed_number 'AND' signed_number
+              | 'NOT' 'BETWEEN' '-'? integer 'AND' '-'? integer
+              | 'IS' 'NOT'? 'NULL'
+
+filter_numbers ::= signed_number ( ',' signed_number )*
+
+signed_number ::= '-'? ( number | 'INF' | 'NAN' )
+
+/* INT(t.json.key) = other.column */
+join_cast ::= ( 'INT' | 'FLOAT' | 'STRING' ) '(' filter_value ')'
+
+/* any / every element of a MULTI attribute; integers only */
+multi_value ::= ( 'ANY' | 'ALL' ) '(' name ')'
+
+multi_value_test ::= ( comparison_operator | ':=' ) '-'? integer
+                   | 'NOT'? 'IN' '(' filter_numbers ')'
+                   | 'NOT'? 'BETWEEN' '-'? integer 'AND' '-'? integer

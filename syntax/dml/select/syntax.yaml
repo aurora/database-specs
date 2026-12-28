@@ -81,12 +81,16 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_select.html" }]
   manticore:
     file: ../../query/search-extensions/manticore.ebnf
+    uses: [query.fulltext-select]
+    overrides: [match_item]
     start: select_statement
     notes:
       - "The grammar of query.search-extensions, whose basic part is query.fulltext-select (see the notes of both): LIMIT [offset,] count or LIMIT count OFFSET offset (literals only; 20 rows without LIMIT), at most one JOIN, no set operations, no locking; KNN search, the re-sorting sub-select and table functions."
     sources: [{ evidence: tested }]
   sphinx:
     file: ../../query/search-extensions/sphinx.ebnf
+    uses: [query.fulltext-select]
+    overrides: [from_target]
     start: statement
     since: "2.2"
     notes:

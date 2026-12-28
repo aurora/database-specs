@@ -81,11 +81,14 @@ only keywords are offered, as for any other column name.
 | `3c1ca04` | the failed selections again | 56 and 10 results, 0 failed |
 | `a419d80` (first merge of `main`) | `test`, the 28 default targets: `syntax:dml.select`, split, highlight | 3,857 results, 0 failed |
 | `339e180` (second merge of `main`) | `test --extended`, all MySQL and MariaDB targets: `syntax:dml.select` | 13,093 results, 0 failed |
+| `209c714` (third merge of `main`) | `test --extended`, all MySQL and MariaDB targets: `syntax:dml.select`, split, highlight, completion | 17,294 results, 3 failed: `mariadb-context` on the new targets 10.6.16, 10.11.6 and 11.0.4, which had no keyword list; fixed in `94a60ba` |
+| `94a60ba` | `test --extended`, the ten new MariaDB targets: the same selection, keywords, inventory | 1,386 results, 0 failed |
 
 `validate` is ok on the last state.
 
-Not rerun on servers: the integration tests and all syntax specs except `dml.select` since `95781c5`; split, highlight and
-completion since the second merge, which only brought MariaDB expression grammars.
+Not rerun on servers: the integration tests and all syntax specs except `dml.select` since `95781c5`; for the engines
+other than MySQL and MariaDB, split and highlight on the older versions since `e71df04` / `3c1ca04` and on the default targets
+since the first merge, and completion since `e71df04`.
 
 ## Known limits
 

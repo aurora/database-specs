@@ -298,24 +298,6 @@ rules:
     writes: schema
     transaction: implicit-commit
     notes: ["Before create-index / create-view, whose gaps would take a trigger on a table named view or index. With DEFINER the gap stops at the first object keyword and a trigger shape must follow (name, then BEFORE / AFTER), so a routine whose body names TRIGGER keeps its class."]
-  - id: create-index
-    class: ddl.create-index
-    match: [[CREATE, "*", INDEX]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
-  - id: create-view
-    class: ddl.create-view
-    match: [[CREATE, "*", VIEW]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
-  - id: create-schema
-    class: ddl.create-schema
-    match: [[CREATE, [DATABASE, SCHEMA]], [CREATE, OR, REPLACE, [DATABASE, SCHEMA]]]
-    rows: "no"
-    writes: schema
-    transaction: implicit-commit
   - id: event
     class: ddl.create-event
     match:
@@ -345,7 +327,25 @@ rules:
     rows: "no"
     writes: schema
     transaction: implicit-commit
-    notes: ["The gap only follows DEFINER = ..., so CREATE USER / ROLE / SEQUENCE named function or package keep their class. The commit happens also when the statement fails (observed)."]
+    notes: ["Before create-index / create-view, whose gaps would take a routine whose body names INDEX or VIEW. The gap only follows DEFINER = ..., so CREATE USER / ROLE / SEQUENCE named function or package keep their class. The commit happens also when the statement fails (observed)."]
+  - id: create-index
+    class: ddl.create-index
+    match: [[CREATE, "*", INDEX]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-view
+    class: ddl.create-view
+    match: [[CREATE, "*", VIEW]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+  - id: create-schema
+    class: ddl.create-schema
+    match: [[CREATE, [DATABASE, SCHEMA]], [CREATE, OR, REPLACE, [DATABASE, SCHEMA]]]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
   - id: account
     class: admin.user-management
     match: [[[CREATE, ALTER, DROP], [USER, ROLE]], [CREATE, OR, REPLACE, [USER, ROLE]], [RENAME, USER], [ALTER, IF, EXISTS, USER]]

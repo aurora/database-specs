@@ -34,6 +34,7 @@ cases:
   - { sql: "SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, cleanup: [RELEASE s1] }
   - { sql: "RELEASE SAVEPOINT s1", class: transactions.savepoints, rule: savepoint, run: false }
   - { sql: "ROLLBACK TO s1", class: transactions.savepoints, rule: rollback-to, run: false }
+  - { sql: "ROLLBACK TRANSACTION 't1' TO SAVEPOINT s1", class: transactions.savepoints, rule: rollback-to, run: false }
   - { sql: "ATTACH DATABASE ':memory:' AS ecs_a", class: ddl.create-schema, rule: attach, cleanup: [DETACH DATABASE ecs_a], effect: "SELECT COUNT(*) FROM pragma_database_list WHERE name = 'ecs_a'", effect_session: true }
   - { sql: "DETACH DATABASE ecs_a", class: ddl.create-schema, rule: attach, setup: ["ATTACH DATABASE ':memory:' AS ecs_a"], cleanup: [DETACH DATABASE ecs_a], effect_gone: "SELECT COUNT(*) FROM pragma_database_list WHERE name = 'ecs_a'", effect_session: true }
   - { sql: "CREATE TABLE ecs_t (a INT)", class: ddl.create-table, rule: create-table, cleanup: [DROP TABLE ecs_t], effect: "SELECT COUNT(*) FROM sqlite_master WHERE name = 'ecs_t'" }

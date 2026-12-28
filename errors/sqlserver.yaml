@@ -120,7 +120,7 @@ classes:
     sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: syntax
     class: syntax
-    codes: [102, 156, 105]  # incorrect syntax near, near a keyword, unclosed quotation mark
+    codes: [102, 156, 105, 319, 1034]  # incorrect syntax near, near a keyword, unclosed quotation mark, incorrect syntax near WITH, duplicate specification
     sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: unknown-object
     class: unknown-object

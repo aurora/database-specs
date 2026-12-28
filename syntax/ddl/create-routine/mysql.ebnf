@@ -5,7 +5,7 @@
    dml.insert, dml.update, dml.delete, dml.call and session.set-variable, conditions and other expressions those of
    query.expressions (entry `uses`); INTO also takes local variables. Other statements (DDL, transaction control, ...)
    are loose token runs. Names are resolved when the routine runs. Version annotations apply to the next item.
-   Built-ins: identifier, unreserved_identifier, label, string_literal, text_string, integer, token, tokens. */
+   Built-ins: identifier, unreserved_identifier, label, string_literal, text_string, integer, number, token, tokens. */
 
 statement ::= create_procedure | create_function | create_loadable_function | alter_routine | drop_routine
             | /* @since 9.2 */ create_library | /* @since 9.2 */ drop_library | /* @since 9.3 */ alter_library
@@ -97,7 +97,14 @@ block ::= block_label ':' 'BEGIN' block_content 'END' block_label? | 'BEGIN' blo
 
 block_content ::= ( declaration ';' )* ( sp_statement ';' )*
 
-block_label ::= unreserved_identifier
+/* not START (any version); since 8.0 not the words sql_yacc keeps out of labels (ident_keywords_ambiguous_2_labels,
+   EXECUTE, RESTART, SHUTDOWN); 5.x has other exclusions, which are not described (loose) */
+block_label ::= unreserved_identifier - ( 'START' | /* @since 8.0 */ label_keyword )
+
+label_keyword ::= 'BEGIN' | 'CACHE' | 'CHECKSUM' | 'CLONE' | 'COMMENT' | 'COMMIT' | 'CONTAINS' | 'DEALLOCATE' | 'DO'
+                | 'END' | 'FLUSH' | 'FOLLOWS' | 'HANDLER' | 'HELP' | 'IMPORT' | 'INSTALL' | 'LANGUAGE' | 'NO'
+                | 'PRECEDES' | 'PREPARE' | 'REPAIR' | 'RESET' | 'ROLLBACK' | 'SAVEPOINT' | 'SIGNED' | 'SLAVE' | 'STOP'
+                | 'TRUNCATE' | 'UNICODE' | 'UNINSTALL' | 'XA' | 'EXECUTE' | 'RESTART' | 'SHUTDOWN'
 
 declaration ::= 'DECLARE' identifier ( ',' identifier )* data_type ( 'DEFAULT' expr )?
               | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
@@ -143,8 +150,8 @@ signal_item ::= 'CLASS_ORIGIN' | 'SUBCLASS_ORIGIN' | 'MESSAGE_TEXT' | 'MYSQL_ERR
               | 'CONSTRAINT_SCHEMA' | 'CONSTRAINT_NAME' | 'CATALOG_NAME' | 'SCHEMA_NAME' | 'TABLE_NAME' | 'COLUMN_NAME'
               | 'CURSOR_NAME'
 
-/* a literal, a variable or a routine parameter (no expressions) */
-signal_value ::= string_literal | ( '-' | '+' )? number_or_word | '@' identifier | '@' '@' identifier
+/* a literal (adjacent strings concatenate), a variable or a routine parameter: no expressions, no sign */
+signal_value ::= string_literal+ | number_or_word | '@' identifier | '@' '@' identifier
 
 number_or_word ::= token - ( ',' | ';' )
 
@@ -163,21 +170,29 @@ dynamic_sql ::= 'PREPARE' identifier 'FROM' ( text_string | '@' identifier )
               | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' identifier
 
 /* a statement of the dml / session grammars, or any other statement up to the ';' of the enclosing block (loose:
-   DDL, transaction control, and the SET forms of other specs such as SET TRANSACTION) */
+   DDL, transaction control, and the SET forms of other specs such as SET TRANSACTION). Another statement starts with
+   one of the statement words of MySQL; whether it is allowed in a routine is decided after parsing */
 simple_statement ::= locked_query | into_statement | into_paren | insert_statement | replace_statement
                    | update_statement | delete_statement | call_statement | set_statement | other_set | other_statement
 
-other_statement ::= ( token - ( statement_word | head_word | dml_word ) ) ( token | '(' tokens? ')' | ',' )*
+/* not followed by ':' (a label that is a statement word, START: BEGIN ... END, is a syntax error) */
+other_statement ::= other_word ( ( ( token - ':' ) | '(' tokens? ')' | ',' ) ( token | '(' tokens? ')' | ',' )* )?
 
-other_set ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'TRANSACTION' | 'PASSWORD' | 'ROLE' | 'DEFAULT' 'ROLE'
-                    | 'RESOURCE' 'GROUP' ) ( token | '(' tokens? ')' | ',' )*
+other_word ::= 'ALTER' | 'ANALYZE' | 'BINLOG' | 'CACHE' | 'CHANGE' | 'CHECK' | 'CHECKSUM' | 'COMMIT' | 'CREATE' | 'DESC'
+             | 'DESCRIBE' | 'DO' | 'DROP' | 'EXPLAIN' | 'FLUSH' | 'GRANT' | 'HANDLER' | 'HELP' | 'INSTALL' | 'KILL'
+             | 'LOAD' | 'LOCK' | 'OPTIMIZE' | 'PURGE' | 'RELEASE' | 'RENAME' | 'REPAIR' | 'RESET' | 'REVOKE'
+             | 'ROLLBACK' | 'SAVEPOINT' | 'SHOW' | 'START' | 'STOP' | 'TRUNCATE' | 'UNINSTALL' | 'UNLOCK' | 'USE' | 'XA'
+             | /* @since 5.7 */ 'SHUTDOWN' | /* @since 8.0 */ ( 'CLONE' | 'IMPORT' | 'RESTART' )
+
+other_set ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'TRANSACTION' | 'PASSWORD'
+                    | /* @since 8.0 */ ( 'ROLE' | 'DEFAULT' 'ROLE' | 'RESOURCE' 'GROUP' ) ) ( token | '(' tokens? ')' | ',' )*
 
 dml_word ::= 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' | 'INSERT' | 'REPLACE' | 'UPDATE' | 'DELETE' | 'CALL' | 'SET'
 
 /* INTO also takes local variables and parameters (names without @) */
 into_clause ::= 'INTO' ( into_variable ( ',' into_variable )* | into_file )
 
-into_variable ::= '@' variable_name | identifier
+into_variable ::= '@'? variable_name
 
 statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'LEAVE' | 'ITERATE' | 'RETURN' | 'OPEN'
                  | 'FETCH' | 'CLOSE' | 'SIGNAL' | 'RESIGNAL' | 'GET' | 'PREPARE' | 'EXECUTE' | 'DEALLOCATE' | 'DECLARE'

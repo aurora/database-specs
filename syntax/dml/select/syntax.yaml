@@ -22,7 +22,7 @@ grammars:
       - "INTO @var may stand before FROM or at the end; at the end before a locking clause it is a syntax error in 8.0.0 - 8.0.18 (accepted before and since 8.0.19), after a locking clause it works since 8.0."
       - "INTO and versions (observed 5.6, 5.7, 8.0.12 - 8.0.31, 8.4, 9.x): until 8.0.18 a second INTO and INTO in a subquery, derived table or CTE (at any depth) are syntax errors, since 8.0.19 errors 3953 / 3954; INTO in the first member of a set operation is error 1221 (until 8.0.18) / 3954. The whole statement may stand in parentheses with INTO at the end: until 5.7 one query specification, ORDER BY / LIMIT may follow the parentheses; since 8.0 any INTO form and nothing after. A column named into in a subquery counts as INTO until 8.0.18 here (the server reads it as a name; rare)."
       - "A locking clause or INTO at the end of a query expression (also inside parentheses, a derived table or a subquery): until 5.7 only after a plain query specification as the last member (SELECT ... UNION SELECT ... FOR UPDATE; ... UNION (SELECT ...) FOR UPDATE and (SELECT ...) ORDER BY 1 FOR UPDATE are syntax errors); since 8.0 after anything but a lone parenthesized query, which takes INTO since 8.0.22 and a locking clause since 8.0.31 (bisected). VALUES ROW(DEFAULT) parses since 8.0.19 (error 3943 outside INSERT)."
-      - "Parsed but rejected: QUALIFY (error 6037) and CUBE() (3889) since 8.3, TABLESAMPLE (3889) since 8.4, GROUPING SETS (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
+      - "Parsed but rejected: QUALIFY (error 6037) and CUBE() (3889) since 8.3, TABLESAMPLE (3889) since 8.4, GROUPING SETS with two or more sets (3889) since 9.6 - they need the hypergraph optimizer. SQL_CACHE was removed in 8.0 and is then read as a column name (SELECT SQL_CACHE a: unknown column)."
       - "No FULL JOIN: FULL is taken as a table alias, so t1 FULL JOIN t2 ON ... runs as an inner join or fails with an unknown column. A bare * only as the first select item. A derived table needs an alias (1248). DISTINCT ALL is error 1221; the number of INTO variables must match the columns (1222)."
       - "LIMIT takes literals, ? placeholders and (in stored programs) local variables / parameters - no @user variables, no expressions and no negative values; OFFSET needs LIMIT."
       - "Until 5.7 also FROM .t and { any_word ... } instead of { OJ ... } (syntax errors since 8.0); FROM t = alias until 8.0.15 (8.0.16: syntax error)."
@@ -426,6 +426,11 @@ examples:
   - sql: SELECT * FROM tv AS x FOR SYSTEM_TIME ALL
     expect: invalid
     engines: { mariadb: {} }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF NOW()", expect: valid, engines: { mariadb: { since: "10.3" } }, notes: ["The time points are expressions."] }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF @x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME BETWEEN NOW() - INTERVAL 1 DAY AND NOW() AS x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF (SELECT NOW())", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM t_nosuch FOR SYSTEM_TIME AS OF id + 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1146: the time point is an expression of any type (whether an INT column is refused with 4079 differs between point releases)."] }
 
   # --- derived tables, VALUES, TABLE -------------------------------------------------------------
   - sql: SELECT * FROM (SELECT 1 AS x) AS d
@@ -605,6 +610,15 @@ examples:
   - sql: SELECT a FROM t1 TABLESAMPLE SYSTEM (50)
     expect: valid
     engines: { postgresql: {}, sqlserver: {} }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE BERNOULLI (12.5)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (@pct)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (10 + 1)", expect: invalid, engines: { mysql: { since: "8.4" } }, notes: ["The percentage is a literal, a user variable or a placeholder, not an expression."] }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (-5)", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT COUNT(*) FROM t1 GROUP BY GROUPING SETS (())", expect: valid, engines: { mysql: { since: "9.6" } }, notes: ["One grouping set (also the empty set) runs without the hypergraph optimizer; two or more sets are 3889."] }
+  - { sql: "SELECT a, b FROM t1 GROUP BY GROUPING SETS ((a, b), (a + 1), ())", expect: semantic-error, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (a, b)", expect: invalid, engines: { mysql: { since: "9.6" } }, notes: ["Every set is in parentheses (PostgreSQL also takes a bare expression)."] }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ()", expect: invalid, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ((a DESC))", expect: invalid, engines: { mysql: { since: "9.6" } } }
   - sql: SELECT * FROM (SELECT a, b FROM t1) AS s PIVOT (COUNT(a) FOR b IN ([x], [y])) AS p
     expect: valid
     engines: { sqlserver: {} }
@@ -926,6 +940,24 @@ examples:
   - { sql: "SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (a int PATH '$.a')) jt", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' AS p COLUMNS (n FOR ORDINALITY, e boolean EXISTS PATH '$', NESTED PATH '$' COLUMNS (z text FORMAT JSON WITH WRAPPER NULL ON EMPTY)) ERROR ON ERROR) j", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT * FROM r", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "WITH c AS (SELEC 1) SELECT * FROM c", expect: invalid, engines: { postgresql: {} }, notes: ["The body of a CTE is checked like any query."] }
+  - { sql: "WITH c AS (SELECT a FROM t1 ORDER BY a LIMIT 1 FOR UPDATE) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (VALUES (1), (2)) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (TABLE t1) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS ((SELECT 1) UNION (SELECT 2)) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (SELECT 1 FROM) SELECT * FROM c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES (900) RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (WITH d AS (SELECT 1 AS x) DELETE FROM t1 WHERE id IN (SELECT x FROM d) RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (UPDATE t1 SET a = 1 RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES (901) RETURNING) SELECT * FROM c", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["INSERT / UPDATE / DELETE / MERGE inside a CTE are loose after their keyword (dml.insert uses this grammar, importing it here would be a cycle)."] }
+  - { sql: "WITH c AS (CREATE TABLE x (a int)) SELECT * FROM c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP (a, (a, b))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY CUBE (a, a + 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (a, (a, b), ROLLUP (a), GROUPING SETS ((a), ()), ())", expect: valid, engines: { postgresql: {} }, notes: ["GROUPING SETS takes group items again, nested."] }
+  - { sql: "SELECT a FROM t1 GROUP BY CUBE (a,)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP ()", expect: invalid, engines: { postgresql: {} } }
   - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET o SELECT * FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
   - { sql: "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET c USING p SELECT * FROM r", expect: valid, engines: { postgresql: { since: "14" } } }
   - { sql: "SELECT * FROM (t1)", expect: invalid, engines: { postgresql: {} }, notes: ["Parentheses in FROM hold a join, not a single table."] }
@@ -1023,10 +1055,29 @@ examples:
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS ()) AS j", expect: invalid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT)) AS j", expect: invalid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } } }
   - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE(10, 2000)", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE() INTO @x", expect: invalid, engines: { mariadb: {} }, notes: ["INTO after PROCEDURE ANALYSE is a syntax error (in MySQL 5.6 it works)."] }
+  - { sql: "SELECT a FROM t1 INTO OUTFILE '/tmp/sel_mdb1'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT a FROM t1 INTO OUTFILE '/tmp/sel_mdb2' CHARACTER SET utf8mb4 FIELDS TERMINATED BY ',' LINES TERMINATED BY '\\n'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT a FROM t1 FOR UPDATE INTO OUTFILE '/tmp/sel_mdb3'", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT a INTO DUMPFILE '/tmp/sel_mdb4' FROM t1 LIMIT 1", expect: valid, engines: { mariadb: {} } }
   - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE()", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE() FOR UPDATE", expect: valid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE() INTO @x", expect: valid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "SELECT a FROM t1 PROCEDURE ANALYSE() INTO @x", expect: semantic-error, engines: { mysql: { since: "5.7", until: "8.0" } }, notes: ["1221: INTO after PROCEDURE (raised while parsing)."] }
+  - { sql: "SELECT a FROM t1 UNION SELECT a FROM t1 PROCEDURE ANALYSE()", expect: semantic-error, engines: { mysql: { until: "8.0" } }, notes: ["1221: the grammar takes PROCEDURE after a UNION, the server refuses it later."] }
+  - { sql: "(SELECT a FROM t1) PROCEDURE ANALYSE()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$' NULL ON ERROR NULL ON EMPTY)) AS j", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "10.6" } }, notes: ["ON ERROR before ON EMPTY is deprecated (a warning) but parses."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (z ENUM('a', 'b') PATH '$')) AS j", expect: valid, engines: { mysql: { since: "8.0.13" } }, notes: ["8.0.11 and 8.0.12 crash on an ENUM column (the server goes away), so no answer is recorded for them."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', N'$[*]' COLUMNS (x INT PATH '$' '')) AS j", expect: invalid, engines: { mysql: { since: "8.0", until: "8.0.19" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', N'$[*]' COLUMNS (x INT PATH '$' '')) AS j", expect: valid, engines: { mysql: { since: "8.0.19" } }, notes: ["Since 8.0.19 a path is any string literal (N'..', _charset'..', adjacent strings)."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (NESTED '$' COLUMNS (x INT PATH '$'))) AS j", expect: invalid, engines: { mysql: { since: "8.0" } }, notes: ["NESTED needs PATH."] }
   # SQL Server: FOR SYSTEM_TIME
   - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME AS OF '2024-01-01' AS x", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13544: the table is not system-versioned."] }
-  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME BETWEEN '2024-01-01' AND SYSDATETIME()", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME BETWEEN '2024-01-01' AND SYSDATETIME()", expect: invalid, engines: { sqlserver: {} }, notes: ["102: a function call is no point in time."] }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME AS OF CAST('2024-01-01' AS datetime2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME AS OF {d '2024-01-01'}", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13544 on a table that is not system-versioned: the ODBC literal parses."] }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME AS OF 20240101", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME AS OF @@DBTS", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME CONTAINED IN ('2024-01-01', '2025-01-01')", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "SELECT * FROM dbo.t1 FOR SYSTEM_TIME", expect: invalid, engines: { sqlserver: {} } }
   # MariaDB: JSON_TABLE
@@ -1036,3 +1087,43 @@ examples:
   - { sql: "SELECT * FROM JSON_TABLE('[1]', CONCAT('$[*]') COLUMNS (x INT PATH '$')) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["The path is a string literal."] }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (NESTED '$' COLUMNS (x INT PATH '$'))) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["PATH is optional after NESTED in MySQL only."] }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$'))", expect: semantic-error, engines: { mariadb: { since: "10.6" } }, notes: ["4177: every table function must have an alias."] }
+  # SQL Server: rowset functions in FROM
+  - { sql: "SELECT * FROM OPENQUERY(no_such_server, 'SELECT 1') AS q", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/nonexistent', SINGLE_CLOB) AS q", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4860: the file does not exist."] }
+  - { sql: "SELECT n1.id FROM no_such_node AS n1, no_such_edge AS e, no_such_node AS n2 WHERE MATCH(n1-(e)->n2)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["208: graph tables (MATCH is a loose expression to the grammar)."] }
+  - { sql: "SELECT * FROM (SELECT t1.into FROM t1) AS d", expect: semantic-error, engines: { mysql: {} }, notes: ["INTO after a dot is a column name (1054 here), not the INTO clause that a derived table may not have before 8.0.19."] }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 INTO @x) AS d", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE) SELECT 1", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE) SELECT 1", expect: semantic-error, engines: { postgresql: { since: "15", until: "17" } }, notes: ["MERGE parses as a CTE body since 15; 15 and 16 reject it in analysis (0A000)."] }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } }, notes: ["Since 17 MERGE is a data-modifying CTE body, also without RETURNING."] }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: invalid, gap: loose, engines: { postgresql: { since: "15", until: "17" } }, notes: ["MERGE ... RETURNING is new in 17; the CTE body is loose after MERGE."] }
+  - { sql: "SELECT a FROM t1 GROUP BY rollup(a) + 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY CUBE (a)::text", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (rollup(a) + 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY \"rollup\"(a)", expect: semantic-error, engines: { postgresql: {} }, notes: ["A quoted name is a function call."] }
+  - { sql: "SELECT a FROM t1 GROUP BY s.cube(a)", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP (rollup(a))", expect: semantic-error, engines: { postgresql: {} }, notes: ["Inside the list rollup(a) is an expression: a call of a function that does not exist."] }
+  - { sql: "SELECT a FROM t1 GROUP BY ALL a", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY ALL a", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY DISTINCT a", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP ((a, b), ())", expect: invalid, engines: { postgresql: {} }, notes: ["ROLLUP / CUBE take expressions, not group items."] }
+  - { sql: "SELECT a FROM t1 GROUP BY ROLLUP (GROUPING SETS (a))", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (SELECT 1 INTO x) SELECT * FROM c", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (SELECT 1 AS x) SEARCH DEPTH FIRST BY x SET o SELECT 1", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["SEARCH / CYCLE need a recursive CTE (42601 from analysis, not the parser)."] }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (0x10)", expect: invalid, gap: loose, engines: { mysql: { since: "8.4" } }, notes: ["The percentage is a decimal number; the grammar has no built-in that excludes hex / binary numbers."] }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (1e1)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (.5)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (@)", expect: semantic-error, engines: { mysql: { since: "8.4" } }, notes: ["A bare @ is a user variable with an empty name."] }
+  - { sql: "SELECT a FROM t1 x USE INDEX (PRIMARY) TABLESAMPLE SYSTEM (10)", expect: semantic-error, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (10) AS x", expect: invalid, engines: { mysql: { since: "8.4" } }, notes: ["TABLESAMPLE follows the alias and the index hints."] }
+  - { sql: "SELECT a FROM t1 TABLESAMPLE SYSTEM (10) REPEATABLE (1)", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM (SELECT 1 a) d TABLESAMPLE SYSTEM (10)", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ((a), ROLLUP (a))", expect: invalid, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ((a)) WITH ROLLUP", expect: invalid, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ((a))", expect: valid, engines: { mysql: { since: "9.6" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS ((a))", expect: invalid, engines: { mysql: { until: "9.6" } } }
+  - { sql: "SELECT a FROM t1 FORCE INDEX (PRIMARY) WHERE id = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SELECT a FROM t1 IGNORE INDEX (PRIMARY, ka)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "(SELECT a FROM t1 INTO @x)", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT a FROM t1 INTO @x)", expect: invalid, engines: { mariadb: { since: "10.4" } } }

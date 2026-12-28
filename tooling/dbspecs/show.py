@@ -254,8 +254,11 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
             by_origin.setdefault(grammar.imported[name].removesuffix(f"-{engine}"), []).append(name)
         res["imported_ebnf"] = {origin: grammar_to_ebnf(Grammar({n: grammar.rules[n] for n in names}, names))
                                 for origin, names in by_origin.items()}
+    from .grammar_coverage import coverage, coverage_for
+    res["coverage"] = coverage_for(specs, syn_id, engine, version) if version else coverage(specs, syn_id, engine)
     if version:
-        res["examples"] = [{"sql": ex["sql"], "expect": ex["expect"]} for _, ex in examples_for(syn, engine, version)]
+        res["examples"] = [{"sql": ex["sql"], "expect": ex["expect"]} | ({"gap": ex["gap"]} if ex.get("gap") else {})
+                           for _, ex in examples_for(syn, engine, version)]
     if sql is not None:
         if not version:
             raise ShowError("--sql needs --version")
@@ -791,6 +794,13 @@ def render_text(res: dict) -> str:
             out.append(f"{res['engine']} {ver}, start rule: {res['start']}")
             out += _bullets(res["notes"])
             out.append(f"built-ins: {res['builtins']}")
+            cov = res["coverage"]
+            if not cov:
+                out.append("coverage: unknown (no range is claimed: treat as incomplete)")
+            for c in ([cov] if isinstance(cov, dict) else cov):
+                rng = f"{c['since']} - {c['until']}: " if "since" in c else ""
+                level = c["level"] + (" (no range claims this version: treat as incomplete)" if c["level"] == "unknown" else "")
+                out.append(f"coverage: {rng}{level}" + (f" (loose: {', '.join(c['loose'])})" if c.get("loose") else ""))
             out.append("ebnf:")
             out.append(res["ebnf"].rstrip())
             for origin, text in res.get("imported_ebnf", {}).items():
@@ -799,7 +809,8 @@ def render_text(res: dict) -> str:
                 out.append(text.rstrip())
             if res.get("examples"):
                 out.append("examples:")
-                out += [f"  {ex['expect']:<14} {ex['sql']}" for ex in res["examples"]]
+                out += [f"  {ex['expect'] + (' (' + ex['gap'] + ' gap)' if ex.get('gap') else ''):<26} {ex['sql']}"
+                        for ex in res["examples"]]
             if "check" in res:
                 c = res["check"]
                 out.append(f"check: grammar {'ACCEPTS' if c['grammar_accepts'] else 'REJECTS'}: {c['sql']}")

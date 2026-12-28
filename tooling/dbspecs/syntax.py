@@ -203,6 +203,25 @@ def check_versions(specs: Specs, syn_id: str, engine: str) -> list[str]:
     return sorted((p for p in points if parse_version(p) >= parse_version(floor)), key=parse_version)
 
 
+def grammar_versions(specs: Specs, syn_id: str, engine: str) -> set[str]:
+    """The versions of the merged grammar's own annotations (/* @since X */, /* @until Y */)."""
+    found: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, tuple):
+            if node and node[0] == "ver":
+                found.update(v for v in node[1].values() if isinstance(v, str))
+            for part in node[1:]:
+                walk(part)
+        elif isinstance(node, list):
+            for part in node:
+                walk(part)
+
+    for rule in load_grammar(specs, syn_id, engine).rules.values():
+        walk(rule)
+    return found
+
+
 def examples_for(syn: dict, engine: str, version: str):
     for i, ex in enumerate(syn["examples"]):
         rng = ex["engines"].get(engine)
@@ -276,8 +295,14 @@ def offline_check(specs: Specs, syn_id: str) -> list[str]:
         if (gp := gap_problem(ex)):
             problems.append(f"example {i}: {gp}")
     for engine in syn["grammars"]:
-        for version in check_versions(specs, syn_id, engine):
+        versions = check_versions(specs, syn_id, engine)
+        # gap examples also at the grammar's own boundaries: a gap that an annotation closes inside a series
+        floor = parse_version(syn["grammars"][engine].get("since", "0"))
+        extra = {v for v in grammar_versions(specs, syn_id, engine) - set(versions) if parse_version(v) >= floor}
+        for version in sorted(set(versions) | extra, key=parse_version):
             for i, ex in examples_for(syn, engine, version):
+                if version in extra and not ex.get("gap"):
+                    continue
                 got = grammar_accepts(specs, syn_id, engine, version, ex["sql"])
                 if got != grammar_should_accept(ex["expect"], ex.get("gap")):
                     if ex.get("gap"):

@@ -26,17 +26,23 @@ rollback ::= 'ROLLBACK' 'WORK'? completion
 completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
              | ( 'AND' 'NO' 'CHAIN' )? ( 'NO'? 'RELEASE' )?
 
-/* SET with autocommit: an assignment list of syntax session.set-variable (entry `uses`), so a backquoted name,
-   expressions and other assignments in the same SET work too. The server takes 0 / 1, ON / OFF, TRUE / FALSE and
-   DEFAULT as values (others are error 1231); SET autocommit = 1 commits an open transaction */
-set_autocommit ::= set_statement
+/* SET with autocommit: an assignment list of syntax session.set-variable (entry `uses`) with at least one assignment
+   to autocommit, so a backquoted name, expressions and other assignments in the same SET work too (any quoted name
+   counts as autocommit). The server takes 0 / 1, ON / OFF, TRUE / FALSE and DEFAULT as values (others are error
+   1231); SET autocommit = 1 commits an open transaction */
+set_autocommit ::= 'SET' ( assignment ',' )* autocommit_assignment ( ',' assignment )*
+
+autocommit_assignment ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? autocommit_name assign value
+                        | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? autocommit_name assign value
+
+autocommit_name ::= 'AUTOCOMMIT' | ( identifier - word )
 
 /* every table used while the locks are held must be listed (also under each alias it is used with);
    LOCK TABLES commits an open transaction. LOW_PRIORITY WRITE until 8.4 (no effect since 5.6) */
 lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )*
 
-lock_item ::= table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'? | 'WRITE' | /* @until 8.4 */ ( 'LOW_PRIORITY' 'WRITE' ) )
+lock_item ::= lock_table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'? | 'WRITE' | /* @until 8.4 */ ( 'LOW_PRIORITY' 'WRITE' ) )
 
 unlock_tables ::= 'UNLOCK' ( 'TABLES' | 'TABLE' )
 
-table_name ::= unreserved_identifier ( '.' identifier )?
+lock_table_name ::= unreserved_identifier ( '.' identifier )?

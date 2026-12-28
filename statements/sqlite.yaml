@@ -79,7 +79,8 @@ rules:
     notes: ["A query pragma returns rows; some settings cannot change inside a transaction (journal_mode)."]
   - id: rollback-to
     class: transactions.savepoints
-    match: [[ROLLBACK, TO], [ROLLBACK, TRANSACTION, TO]]
+    match: [[ROLLBACK]]
+    contains: [TO]
     rows: "no"
     writes: "no"
     transaction: control

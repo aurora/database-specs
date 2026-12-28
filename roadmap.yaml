@@ -18,7 +18,7 @@ items:
     notes:
       - "PostgreSQL and MySQL have their grammar (syntax query.expressions). MySQL: dml.select / insert / update / delete / call, ddl.create-table / alter-table / create-index / create-view, session.set-variable, dml.load-data, transactions.control and the stored-program grammars (ddl.create-routine / create-trigger / create-event: bodies, conditions, schedule expressions; statements without a grammar of their own stay loose) use it; ddl.comment-on (column definitions and event bodies of its ALTER forms) and the TABLESAMPLE argument and GROUPING SETS list of dml.select still have loose stand-ins. Left besides: the other engines, and the PostgreSQL slots that are still loose: CTE bodies in dml.select (they may hold INSERT / UPDATE / DELETE / MERGE ... RETURNING, but dml.insert uses dml.select, so the import would be a cycle), MERGE in COPY (...) TO and in a BEGIN ATOMIC body (15+; dml.merge starts at 15, the grammars at 11), statements other than queries, INSERT / UPDATE / DELETE and RETURN in a BEGIN ATOMIC body, and SET values in admin.user-management. query.expressions is used by every PostgreSQL statement grammar that has expressions: the DML statements, COPY, DECLARE CURSOR, create-table / alter-table / create-index / create-view (with rule actions), triggers, policies, CREATE FUNCTION (types, defaults, RETURN, BEGIN ATOMIC) and the CREATE SCHEMA elements."
       - "The statement specs of the engines without an expression grammar (and the MySQL ones listed above) use a loose stand-in (tokens up to the next clause keyword). Known loose acceptances: SQL Server SELECT TOP 1 DISTINCT a, SQLite SELECT DISTINCT ALL a and main.t1.*; a non-reserved clause keyword is a name only as the first token of an expression."
-      - "libdbspec step 4: a statement whose grammar uses expression / tokens can only be 'partial' in syntax.grammar-coverage, so the syntax check and completion level 2 stay silent inside its clauses until this exists. Function calls in it should carry the function-reference role (syntax.identifier-roles) and take their names from the function catalogue (README 'Functions')."
+      - "libdbspec step 4: a statement whose grammar uses expression / tokens can only be 'partial' in the grammar coverage (README 'Grammar coverage'), so the syntax check and completion level 2 stay silent inside its clauses until this exists. Function calls in it should carry the function-reference role (syntax.identifier-roles) and take their names from the function catalogue (README 'Functions')."
   - id: ddl.kafka-integration
     kind: syntax
     title: Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW)
@@ -63,11 +63,6 @@ items:
   # Shape and open questions: docs/design/. Listed in libdbspec's step order.
   # Step 3: statements and server errors
   # Step 4: syntax check with positions
-  - id: syntax.grammar-coverage
-    kind: syntax
-    title: Grammar coverage per statement, engine and version (complete / partial - uses expression or tokens / absent)
-    priority: medium
-    notes: ["libdbspec step 4.1: without it no answer may say 'error', and completion level 2 cannot tell where to replace level 1. Partly derivable from the grammars (use of the loose built-ins); 'complete' is a claim that needs the inventory. docs/design/2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md."]
   - id: syntax.matcher-diagnostics
     kind: syntax
     title: Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges

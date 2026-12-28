@@ -165,6 +165,23 @@ rules:
     writes: "no"
     transaction: transactional
     notes: ["Take effect at COMMIT; ROLLBACK discards them."]
+  - id: set-constraints
+    class: transactions.control
+    match: [[SET, CONSTRAINTS]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+    notes: ["Deferrable constraints of the current transaction (outside a transaction block only a warning)."]
+  - id: set-session-transaction
+    class: transactions.isolation-levels
+    match: [[SET, [SESSION, LOCAL], TRANSACTION], [SET, LOCAL, SESSION, CHARACTERISTICS], [SET, SESSION, SESSION, CHARACTERISTICS],
+            [RESET, TRANSACTION]]
+    rows: "no"
+    writes: "no"
+    transaction: control
+    changes: [transaction]
+    notes: ["SET SESSION / LOCAL TRANSACTION set the current transaction's characteristics like SET TRANSACTION; RESET TRANSACTION ISOLATION LEVEL resets the setting."]
   - id: set-transaction
     class: transactions.isolation-levels
     match: [[SET, TRANSACTION]]

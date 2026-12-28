@@ -1,6 +1,7 @@
 # Grammar coverage, matcher diagnostics and identifier roles
 
-- Status: Accepted (2026-12-14)
+- Status: Accepted (2026-12-14); coverage implemented 2026-12-27 (README "Grammar coverage": generated, not curated; the
+  inventory condition is an `open` scope rule naming the spec; `incomplete` added for missing forms and strict gaps)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)
 - Requested by: libdbspec, roadmap step 4 (syntax check with positions) and completion level 2 (libdbspec ADR-0004)

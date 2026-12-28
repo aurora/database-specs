@@ -1,10 +1,13 @@
 /* MySQL - change settings (5.6 - 9.x): SET with system variables (GLOBAL / SESSION / PERSIST scopes) and user
    variables, RESET PERSIST. SET NAMES / CHARACTER SET (connection-parameters), SET TRANSACTION
-   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP belong to other specs. SET NAMES /
+   (transactions.isolation-levels), SET PASSWORD / ROLE / DEFAULT ROLE belong to other specs; SET RESOURCE GROUP (8.0+) is here. SET NAMES /
    CHARACTER SET are assignments of the same list. The values are expressions of syntax query.expressions (through
-   dml.select, entry `uses`). Built-ins: identifier, unreserved_identifier, text_string. */
+   dml.select, entry `uses`). Built-ins: identifier, unreserved_identifier, text_string, integer. */
 
-statement ::= set_statement | reset_persist
+statement ::= set_statement | reset_persist | /* @since 8.0 */ set_resource_group
+
+/* the thread ids are unsigned integers, the comma between them optional */
+set_resource_group ::= 'SET' 'RESOURCE' 'GROUP' identifier ( 'FOR' integer ( ','? integer )* )?
 
 /* assignments run left to right; one failing assignment fails the whole statement */
 set_statement ::= 'SET' assignment ( ',' assignment )*

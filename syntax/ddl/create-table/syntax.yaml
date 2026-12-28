@@ -584,9 +584,10 @@ examples:
     expect: valid
     engines: { sqlserver: { since: "16" } }
   - sql: CREATE TABLE t_ct (a int) WITH (LEDGER = ON (APPEND_ONLY = ON))
-    expect: semantic-error
+    expect: invalid
+    gap: loose
     engines: { sqlserver: { until: "16" } }
-    notes: ["Before 2022 LEDGER is an unknown table option; the grammar takes option names as names."]
+    notes: ["Before 2022 LEDGER is an unknown table option (102); the grammar takes option names as names."]
   - sql: CREATE TABLE t_ct (a json)
     expect: valid
     engines: { sqlserver: { since: "17" } }
@@ -893,6 +894,8 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int, KEY k (a) ENGINE_ATTRIBUTE '{}')", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: InnoDB takes no engine attributes."] }
   # MySQL: table options, character sets, index name and type, partition expressions, NOW, type spellings, generated columns, CHECK, INTO (audit)
   - { sql: "CREATE TABLE t_ct (a int) ENGINE_ATTRIBUTE='{}'", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a int) COMPRESSION='zlib'", expect: valid, engines: { mysql: { since: "5.7" } }, notes: ["5.7.8 according to the manual (not pinned: no image between 5.6 and 5.7.44)."] }
+  - { sql: "CREATE TABLE t_ct (a int) COMPRESSION='zlib'", expect: invalid, engines: { mysql: { until: "5.7" } } }
   - { sql: "CREATE TABLE t_ct (a int) ENGINE_ATTRIBUTE='{}'", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: the storage engine takes no engine attribute."] }
   - { sql: "CREATE TABLE t_ct (a int) SECONDARY_ENGINE_ATTRIBUTE='{}'", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
   - { sql: "CREATE TABLE t_ct (a int) SECONDARY_ENGINE_ATTRIBUTE='{}'", expect: valid, engines: { mysql: { since: "8.0.21" } } }
@@ -912,7 +915,9 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH (a > 0)", expect: invalid, engines: { mysql: {} }, notes: ["A partition expression is a bit_expr: no comparison."] }
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH (a + 1) PARTITIONS 2", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (@x))", expect: invalid, engines: { mysql: {} } }
-  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { until: "8.4" } }, notes: ["1564: a subquery in a partition function."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { until: "8.0.35" } }, notes: ["1564: a subquery in a partition function."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: invalid, engines: { mysql: { since: "8.0.46", until: "8.1" } }, notes: ["A syntax error in 8.0.46 (8.0.34 is the last 8.0 image with 1564; nothing between them is pinned)."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { since: "8.1", until: "8.4" } }, notes: ["1564 on 8.2 / 8.3."] }
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: invalid, engines: { mysql: { since: "8.4" } } }
   - { sql: "CREATE TABLE t_ct (a datetime DEFAULT NOW)", expect: invalid, engines: { mysql: {} }, notes: ["NOW without parentheses is a name."] }
   - { sql: "CREATE TABLE t_ct (a datetime DEFAULT NOW() ON UPDATE NOW(0))", expect: valid, engines: { mysql: {} } }
@@ -939,3 +944,20 @@ examples:
   - { sql: "CREATE TABLE t_ct SELECT 1 AS a INTO OUTFILE '/tmp/q1'", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "CREATE TABLE t_ct (SELECT 1 AS a FOR UPDATE)", expect: invalid, gap: loose, engines: { mysql: { until: "5.7" } }, notes: ["5.6 rejects a locking clause inside the parentheses; not described."] }
   - { sql: "CREATE TABLE 't_ct' ('a' INT)", expect: valid, engines: { sqlite: {} }, notes: ["A string literal works as a name (legacy)."] }
+  - { sql: "CREATE TABLE t_ct (a 'int', b varchar 'x')", expect: valid, engines: { sqlite: {} }, notes: ["The words of a type name can be strings too."] }
+  - { sql: "CREATE TABLE t_ct (a INT CONSTRAINT 'c1' NOT NULL, b TEXT COLLATE 'nocase', CONSTRAINT 'c2' CHECK (a > 0), UNIQUE ('a'))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT REFERENCES 't_ct_ref'('id'), b INT, FOREIGN KEY ('b') REFERENCES 't_ct_ref' ('id'))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE 't_ct' 'x' (a INT)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT NOT SECONDARY)", expect: valid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct (a INT NOT SECONDARY)", expect: invalid, engines: { mysql: { until: "8.0.16" } } }
+  - { sql: "CREATE TABLE t_ct (a INT ENGINE_ATTRIBUTE '{}')", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["3981: InnoDB takes no engine attributes."] }
+  - { sql: "CREATE TABLE t_ct (a INT SECONDARY_ENGINE_ATTRIBUTE = '{}')", expect: valid, engines: { mysql: { since: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a INT ENGINE_ATTRIBUTE '{}')", expect: invalid, engines: { mysql: { until: "8.0.21" } } }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH (a) (PARTITION p0 NODEGROUP 0, PARTITION p1 NODEGROUP = 0)", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT EXTERNAL_FORMAT 'x')", expect: semantic-error, engines: { mysql: { since: "9.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT EXTERNAL_FORMAT 'x')", expect: invalid, engines: { mysql: { until: "9.4" } } }
+  - { sql: "CREATE EXTERNAL TABLE t_ct (a INT) FILE_FORMAT = (FORMAT csv) FILES = (URI 'file:///nosuch')", expect: semantic-error, engines: { mysql: { since: "9.4" } }, notes: ["External (HeatWave Lakehouse) tables: the FILE_FORMAT / FILES lists are loose."] }
+  - { sql: "CREATE EXTERNAL TABLE t_ct (a INT)", expect: invalid, engines: { mysql: { until: "9.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT MASKING POLICY mp_nosuch)", expect: valid, engines: { mysql: { since: "9.7" } }, notes: ["Observed on 9.7: the policy name is not checked at CREATE TABLE."] }
+  - { sql: "CREATE TABLE t_ct (a INT MASKING POLICY mp_nosuch)", expect: invalid, engines: { mysql: { until: "9.7" } } }
+  - { sql: "CREATE TABLE t_ct SELECT * FROM t_ct_ref FORCE INDEX (PRIMARY)", expect: valid, engines: { mysql: {}, mariadb: {} } }

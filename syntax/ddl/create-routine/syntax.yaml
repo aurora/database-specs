@@ -24,6 +24,7 @@ grammars:
       - "sql_mode, character_set_client and collation_connection are stored with the routine (SHOW CREATE returns them, also after ALTER): a client that re-runs the DDL sets them first (introspection.routine-ddl). Comments before the body are not stored. CREATE / ALTER / DROP commit implicitly, also when they fail (observed)."
       - "8.2+ (8.0.46 rejects it; 8.1 has no target): LANGUAGE JAVASCRIPT (any language name is accepted at CREATE) with the body AS '...' or AS $$ ... $$ / $tag$ ... $tag$ (dollar-quoted, lexical mysql); without the MLE component (MySQL Enterprise) CREATE gives warning 6001 and calling the routine fails with error 6001. LANGUAGE SQL with AS '...', or LANGUAGE JAVASCRIPT with an SQL body, is rejected by the parser (1064; the grammar does not express it); the language cannot be altered (6004). 9.2+ (9.1 rejects it): CREATE / DROP LIBRARY for JavaScript libraries (LANGUAGE required), which routines import with USING (lib [[AS] alias], ...) - one USING clause only (1064); 9.3+: library COMMENT, ALTER LIBRARY ... COMMENT and ALTER ... USING; 9.4+: a library as hex / bit literal. SHOW CREATE re-quotes a JavaScript body as $$ ... $$ (or $JAVASCRIPT$ when it contains $$)."
       - "GET STACKED DIAGNOSTICS since 5.7 (a syntax error in 5.6). Cursors over TABLE / VALUES since 8.0.19. Loadable functions: CREATE [AGGREGATE] FUNCTION name RETURNS STRING | INTEGER | REAL | DECIMAL SONAME 'library' (the library must exist in plugin_dir)."
+      - "Body statements: SELECT / TABLE / VALUES, INSERT / REPLACE, UPDATE, DELETE, CALL and SET (except SET TRANSACTION / PASSWORD / ROLE / DEFAULT ROLE / RESOURCE GROUP) are checked like top-level statements; INTO also takes local variables (a name or 'name'), LIMIT takes local variables; any other statement starts with a statement word of MySQL and is a loose token run up to the next ';'. INTO in a cursor query (1323) and INTO NEW.col in a trigger (1327) are raised while parsing, so the grammar rejects them. 5.6 reports a malformed SET inside a routine as 1193 (unknown system variable), not 1064."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/create-procedure.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/sql-compound-statements.html" }
@@ -153,7 +154,7 @@ examples:
   - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS 'return 1'", expect: valid, engines: { mysql: { since: "8.2" } }, notes: ["Without the MLE component: warning 6001 at CREATE, error 6001 when called."] }
   - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS $$ return '$x' $$", expect: valid, engines: { mysql: { since: "8.2" } } }
   - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC LANGUAGE JAVASCRIPT AS 'return 1'", expect: invalid, engines: { mysql: { until: "8.2" } } }
-  - { sql: "CREATE PROCEDURE rt_p() LANGUAGE SQL AS 'SELECT 1'", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["AS '...' only with another language than SQL (1064 from the parser)."] }
+  - { sql: "CREATE PROCEDURE rt_p() LANGUAGE SQL AS 'SELECT 1'", expect: invalid, gap: loose, engines: { mysql: { since: "8.2" } }, notes: ["AS '...' only with another language than SQL (1064 from the parser); the grammar does not tie the body form to the language."] }
   - { sql: "CREATE PROCEDURE rt_p() USING (rt_lib) LANGUAGE JAVASCRIPT AS 'x'", expect: semantic-error, engines: { mysql: { since: "9.2" } }, notes: ["1305: the library does not exist."] }
   - { sql: "CREATE LIBRARY IF NOT EXISTS rt_lib COMMENT 'c' LANGUAGE JAVASCRIPT AS 'export function f() { return 1 }'", expect: valid, engines: { mysql: { since: "9.3" } } }
   - { sql: "CREATE LIBRARY IF NOT EXISTS rt_lib COMMENT 'c' LANGUAGE JAVASCRIPT AS 'export function f() { return 1 }'", expect: invalid, engines: { mysql: { until: "9.3" } } }
@@ -278,8 +279,8 @@ examples:
   - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql EXTERNAL SECURITY INVOKER NOT LEAKPROOF RETURNS NULL ON NULL INPUT AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE 'sql' WINDOW AS 'SELECT 1'", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN a; END $$", expect: valid, engines: { postgresql: {} } }
-  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1 END'", expect: semantic-error, engines: { postgresql: {} }, notes: ["The PL/pgSQL body is parsed at CREATE: 42601."] }
-  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql AS 'SELECT FROM WHERE'", expect: semantic-error, engines: { postgresql: {} }, notes: ["SQL bodies are checked at CREATE (check_function_bodies)."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1 END'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["The PL/pgSQL body is parsed at CREATE (42601, a syntax error of the body); the grammar does not look into the string."] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql AS 'SELECT FROM WHERE'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["SQL bodies are parsed at CREATE (check_function_bodies; 42601, a syntax error of the body); the grammar does not look into the string."] }
   - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql RETURN 1", expect: valid, engines: { postgresql: { since: "14" } } }
   - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE sql RETURN 1", expect: invalid, engines: { postgresql: { until: "14" } } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int BEGIN ATOMIC INSERT INTO rt_t VALUES (a); SELECT a; END", expect: valid, engines: { postgresql: { since: "14" } } }
@@ -457,9 +458,11 @@ examples:
   - { sql: "CREATE AGGREGATE rt_a (BASETYPE = int, SFUNC = int4pl, STYPE = int, select = 1)", expect: invalid, engines: { postgresql: {} }, notes: ["The old form takes plain names, each with a value."] }
   - { sql: "CREATE AGGREGATE rt_a () (SFUNC = int4pl, STYPE = int)", expect: invalid, engines: { postgresql: {} }, notes: ["No empty argument list: (*) for none."] }
   # Known grammar gaps (README, Known grammar gaps)
-  - { sql: "CREATE FUNCTION rt_udf RETURNS STRING SONAME 'rt_udf.so'", expect: semantic-error, engines: { mysql: {} }, notes: ["1126: the library does not exist."] }
-  - { sql: "CREATE AGGREGATE FUNCTION rt_udf2 RETURNS REAL SONAME 'rt_udf2.so'", expect: semantic-error, engines: { mysql: {} }, notes: ["1126: the library does not exist."] }
+  - { sql: "CREATE FUNCTION rt_udf RETURNS STRING SONAME 'rt_udf.so'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1126: the library does not exist."] }
+  - { sql: "CREATE AGGREGATE FUNCTION rt_udf2 RETURNS REAL SONAME 'rt_udf2.so'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1126: the library does not exist."] }
   - { sql: "CREATE FUNCTION rt_udf3 RETURNS TEXT SONAME 'rt_udf3.so'", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["The type of a loadable function is loose in the grammar."] }
+  - { sql: "CREATE OR REPLACE FUNCTION IF NOT EXISTS rt_udf4 RETURNS INTEGER SONAME 'rt_udf4.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["OR REPLACE with IF NOT EXISTS: 1221, else 1126 (no such library)."] }
+  - { sql: "CREATE OR REPLACE AGGREGATE FUNCTION rt_udf5 RETURNS DECIMAL SONAME 'rt_udf5.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["1126: the library does not exist."] }
   # MySQL: statements and expressions inside the body are strict
   - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT a INTO v FROM rt_t LIMIT 1; END", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT a FROM rt_t LIMIT 1 INTO v; END", expect: valid, engines: { mysql: {} } }
@@ -475,3 +478,22 @@ examples:
   - { sql: "CREATE PROCEDURE rt_p() BEGIN SET TRANSACTION ISOLATION LEVEL READ COMMITTED; START TRANSACTION; COMMIT; END", expect: valid, engines: { mysql: {} }, notes: ["Statements without a grammar here (transaction control, DDL) stay loose."] }
   - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC RETURN (SELECT MAX(a) FROM rt_t) + 1", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE FUNCTION rt_f() RETURNS INT DETERMINISTIC RETURN 1 +", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT 1 INTO 'v'; END", expect: valid, engines: { mysql: {} }, notes: ["A local variable may be written as a string after INTO."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT DEFAULT 1; SELECT a FROM rt_t LIMIT v; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x INT; SELECT a, a INTO x, @y FROM rt_t LIMIT 1; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR (SELECT a FROM rt_t) UNION (SELECT a FROM rt_t); END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT a FROM rt_t LOCK IN SHARE MODE; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT a FROM rt_t FOR SHARE NOWAIT; END", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR TABLE rt_t; END", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN (SELECT a FROM rt_t) UNION (SELECT a FROM rt_t); END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN WITH c AS (SELECT 1 AS x) UPDATE rt_t, c SET a = c.x; WITH c AS (SELECT 1 AS x) DELETE FROM rt_t WHERE a IN (SELECT x FROM c); END", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "CREATE PROCEDURE rt_p() year: LOOP LEAVE year; END LOOP year", expect: valid, engines: { mysql: {} }, notes: ["A non-reserved keyword works as a label."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN lbl: SELECT 1; END", expect: invalid, engines: { mysql: {} }, notes: ["Only blocks and loops take a label."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN x INSERT INTO rt_t VALUES (1); END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SELEC 1; END", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() start: BEGIN END", expect: invalid, engines: { mysql: {} }, notes: ["START cannot be a label."] }
+  - { sql: "CREATE PROCEDURE rt_p() format: BEGIN END", expect: invalid, gap: loose, engines: { mysql: { until: "8.0" } }, notes: ["5.x keeps other words out of labels than 8.0; the grammar describes only the 8.0 list."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = -1; END", expect: invalid, engines: { mysql: {} }, notes: ["A SIGNAL value takes no sign."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a' 'b'; END", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SET DEFAULT ROLE NONE TO root; END", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN SET DEFAULT ROLE NONE TO root; END", expect: valid, engines: { mysql: { since: "8.0" } } }

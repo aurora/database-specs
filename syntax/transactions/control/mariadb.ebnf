@@ -1,4 +1,4 @@
-/* MariaDB - transaction control (10.2 - 12.x): BEGIN / START TRANSACTION, COMMIT / ROLLBACK, autocommit, LOCK / UNLOCK
+/* MariaDB - transaction control (10.2 - 13.x): BEGIN / START TRANSACTION, COMMIT / ROLLBACK, autocommit, LOCK / UNLOCK
    TABLES. Savepoints are in transactions.savepoints, SET TRANSACTION in transactions.isolation-levels, XA transactions
    are out of scope. BEGIN NOT ATOMIC starts a compound statement (stored-program language), not a transaction.
    Built-ins: identifier, unreserved_identifier, integer, number, string_literal. */
@@ -24,9 +24,15 @@ rollback ::= 'ROLLBACK' 'WORK'? completion
 completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
              | ( 'AND' 'NO' 'CHAIN' )? ( 'NO'? 'RELEASE' )?
 
-set_autocommit ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'AUTOCOMMIT'
-                         | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? 'AUTOCOMMIT' )
-                   ( '=' | ':=' ) ( '-'? integer | 'ON' | 'OFF' | 'TRUE' | 'FALSE' | 'DEFAULT' | string_literal )
+/* SET with autocommit: an assignment list of syntax session.set-variable (entry `uses`) with at least one assignment
+   to autocommit (a backquoted name, expressions and other assignments work too; any quoted name counts as
+   autocommit) */
+set_autocommit ::= 'SET' ( assignment ',' )* autocommit_assignment ( ',' assignment )*
+
+autocommit_assignment ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? autocommit_name assign value
+                        | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? autocommit_name assign value
+
+autocommit_name ::= 'AUTOCOMMIT' | ( identifier - word )
 
 /* WAIT n / NOWAIT: how long to wait for the metadata locks (since 10.3) */
 lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )* /* @since 10.3 */ ( 'WAIT' number | 'NOWAIT' )?

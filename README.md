@@ -128,16 +128,41 @@ independent completeness review). See the [tutorial](docs/skills.md).
   This is curated documentation-level syntax, not a parser grammar. Each example
   declares `expect: valid | invalid | semantic-error` per engine/version range and is checked
   offline against the grammar for every version series (`validate`) and against real servers
-  (`test`).
+  (`test`). On the server, `semantic-error` needs an error outside the engine's `syntax` error class
+  (`errors/<engine>.yaml`): a syntax-class error makes the statement `invalid`, whatever the error says about it.
+  `invalid` itself takes any rejection (parse-time restrictions such as a missing alias are invalid SQL without
+  being syntax-class errors), except for a loose gap, which needs a syntax-class error.
 - **Known grammar gaps**: where a grammar knowingly deviates from the server, the case is an example with
   `gap: strict` (the grammar rejects a statement the server parses; `expect: valid | semantic-error`) or
   `gap: loose` (the grammar accepts a syntax error; `expect: invalid`), never prose alone. `test` still checks the
-  server against `expect` on every target and reports the result as `gap`; `validate` fails once the grammar agrees
-  (remove the marker then). COVERAGE.md shows a syntax cell with gaps as ◐ with their count. For a client a strict
+  server against `expect` on every target (with the error class rule above, so the direction of a gap is checked
+  too) and reports the result as `gap`; `validate` fails once the grammar agrees (remove the marker then), also at
+  the grammar's own version boundaries. COVERAGE.md shows a syntax cell with gaps as ◐ with their count. For a client a strict
   gap is the worse kind (an editor would flag valid SQL), a loose one only misses an error the server reports anyway:
   where a case cannot be described exactly, a grammar accepts too much rather than too little. So strict gaps are
   bugs to fix; a loose gap is acceptable when exactness would cost more than it brings (a note says why). A client
   can lower the severity of a grammar rejection for a statement class, engine and version with strict gaps.
+- **Grammar coverage**: where a grammar may report an error. Generated (`tooling/dbspecs/grammar_coverage.py`), in the
+  bundle as `syntax.<id>.grammars.<engine>.coverage`: a list of `{since, until, level, loose?}` over the engine's
+  described series. The last range ends after the newest tested version (the newest generated keyword list, at its
+  next release: 9.7.4 → 9.7.5): nothing is claimed for later versions, which have no test target. A series without
+  any tested version is `incomplete`. `level`:
+  - `complete`: no loose built-in (`expression`, `tokens`, `token`) is reachable from the start rule at that version
+    (both sides of `A - B` count: a loose exclusion can reject too much), there is no strict gap and no scope rule
+    names the spec. A rejection is a sure error.
+  - `partial`: the rules in `loose` refer to a loose built-in themselves. A rejection is a sure error only if no way
+    of matching the statement up to the failing token went through one of them; otherwise the answer is "unknown"
+    (the reference matcher's diagnostics, roadmap `syntax.matcher-diagnostics`, will tell the path).
+  - `incomplete`: the grammar lacks forms of the statement (a scope rule with status `open`, `planned` or
+    `out-of-scope` names the spec in `specs`) or has a strict gap in that range. It may reject valid SQL: no
+    rejection is a sure error.
+  - All of this holds for the grammar with everything it imports (`uses`): a strict gap or a scope rule of an
+    imported spec makes the importing grammar incomplete too, and its loose rules count.
+  - A version outside every range (before the grammar's `since`, after the newest tested version) has level
+    `unknown`: treat it as incomplete. `dbspecs show syntax <id> -e <engine> [-v <version>]` prints it; COVERAGE.md
+    has a table for the newest tested series. A statement's grammar is the one of its class
+    (`statements/<engine>.yaml`), so a form that classifies as a spec but is missing from its grammar belongs in a
+    scope rule with that spec; `validate` checks every valid example against the grammar of its class.
 - **Engine detection**: where several engines share a wire protocol (MySQL, MariaDB, Manticore,
   Sphinx), the protocol's `detection_order` lists them in the order a client tries them. For each
   engine in turn: take the result of its `identification.version_query` (each distinct query runs
@@ -996,7 +1021,8 @@ Results are kept per target in `dist/verification/<target>.json` and merged into
 Syntax examples are almost all of a run's results, and nearly all of the time goes into the servers (a connection,
 the spec's setup, the example and the cleanup per example); the grammar check takes about a second per engine
 version. Whether a server accepts an example does not depend on the grammar or on `expect`, only on the server and
-on the statements sent. So `test` stores each server answer (accepted, or rejected with the first line of the error)
+on the statements sent. So `test` stores each server answer (accepted, or rejected with the first line of the error and the code and
+message the server sent, which give the error class; a stored rejection without them counts as missing)
 in `dist/cache/syntax-results/<target>.json` (local, not checked in), keyed by a hash of the setup statements, the
 example as sent (after `wrap`) and the cleanup. A later run reuses the answer and checks only the grammar and the
 expectation again; editing a grammar or an `expect` needs no server at all, a new or changed example runs alone.

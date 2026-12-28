@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .specs import ROOT, Specs, load_yaml, parse_version, statement_for, variant_for
+from .specs import ROOT, Specs, in_range, load_yaml, parse_version, statement_for, variant_for
 
 ENGINE_ORDER = ["mysql", "mariadb", "postgresql", "sqlserver", "sqlite"]
 VERIFICATION = ROOT / "dist" / "verification.json"
@@ -20,7 +20,7 @@ ROADMAP = ROOT / "roadmap.yaml"
 
 LEGEND = [
     ("✅", "tested against real servers"),
-    ("◐", "partly: some versions missing or unsupported"),
+    ("◐", "partly: some versions missing or unsupported, or (syntax) known grammar gaps"),
     ("📄", "documented, no automated test"),
     ("➖", "not applicable: the engine has no such feature"),
     ("⬜", "missing"),
@@ -185,8 +185,11 @@ def matrix(specs: Specs) -> dict:
                 continue
             cell = _tested(res.outcomes(e, "syntax", lambda i, s=sid: i.startswith(s + "#")),
                            Cell("📄", "examples not run"))
-            gaps = [ex["gap"] for ex in syn["examples"] if ex.get("gap") and e in ex["engines"]]
-            if gaps and cell.symbol in ("✅", "📄"):
+            floor = syn["grammars"][e].get("since")
+            gaps = [ex["gap"] for ex in syn["examples"] if ex.get("gap") and e in ex["engines"]
+                    and not (floor and ex["engines"][e].get("until")
+                             and not in_range(floor, {"until": ex["engines"][e]["until"]}))]
+            if gaps and cell.symbol == "✅":
                 counts = ", ".join(f"{gaps.count(k)} {k}" for k in ("strict", "loose") if k in gaps)
                 cell = Cell("◐", f"known grammar gaps: {counts}" + (f"; {cell.detail}" if cell.detail else ""))
             cells[e] = cell
@@ -236,7 +239,27 @@ def matrix(specs: Specs) -> dict:
     roadmap = load_yaml(ROADMAP)["items"] if ROADMAP.is_file() else []
     runs = (res.data or {}).get("targets", {})
     return {"engines": engines, "sections": sections, "roadmap": roadmap, "runs": runs,
-            "inventory": inventory_summary(specs)}
+            "inventory": inventory_summary(specs), "grammar_coverage": grammar_coverage_summary(specs, engines)}
+
+
+def grammar_coverage_summary(specs: Specs, engines: list[str]) -> list[dict]:
+    """Per syntax spec and engine: the grammar coverage of the newest described series (README "Grammar coverage")."""
+    from .grammar_coverage import coverage
+    rows = []
+    for sid, syn in sorted(specs.docs["syntax"].items()):
+        cells = {}
+        for e in engines:
+            if e not in syn["grammars"]:
+                continue
+            ranges = coverage(specs, sid, e)
+            if not ranges:
+                cells[e] = {"level": "unknown", "loose": [], "since": None}
+                continue
+            last = ranges[-1]
+            cells[e] = {"level": last["level"], "loose": last.get("loose", []), "since": last["since"],
+                        "until": last["until"]}
+        rows.append({"id": sid, "cells": cells})
+    return rows
 
 
 def inventory_summary(specs: Specs) -> list[dict]:
@@ -317,6 +340,7 @@ def render_markdown(specs: Specs, m: dict) -> str:
             lines.append(f"| `{row['id']}` | {row['title']} | "
                          + " | ".join(row["cells"][e].symbol for e in m["engines"])
                          + f" | {_md(notes)} |")
+    lines += _grammar_coverage_markdown(m)
     lines += _inventory_markdown(m.get("inventory", []))
     lines += ["", "## Planned", "", "| priority | kind | id | title | engines |", "|---|---|---|---|---|"]
     order = {"high": 0, "medium": 1, "low": 2}
@@ -324,6 +348,29 @@ def render_markdown(specs: Specs, m: dict) -> str:
         engines = "-" if item["kind"] == "engine" else (", ".join(item.get("engines", [])) or "all")
         lines.append(f"| {item['priority']} | {item['kind']} | `{item['id']}` | {_md(item['title'])} | {engines} |")
     return "\n".join(lines) + "\n"
+
+
+GRAMMAR_LEVEL = {"complete": "complete", "partial": "partial", "incomplete": "incomplete", "unknown": "unknown"}
+
+
+def _grammar_coverage_markdown(m: dict) -> list[str]:
+    rows = m.get("grammar_coverage", [])
+    if not rows:
+        return []
+    names = {e: e for e in m["engines"]}
+    lines = ["", "## Grammar coverage", "",
+             "Where a grammar may report an error, for the newest tested series (README \"Grammar coverage\"): "
+             "complete (no loose part: a rejection is an error), partial (an error only outside the loose rules "
+             "listed), incomplete (forms missing or a strict gap: no rejection is a sure error), unknown (no range: "
+             "treat as incomplete); blank: no grammar. Older series can differ: `dbspecs show syntax`.", "",
+             "| syntax | " + " | ".join(names[e] for e in m["engines"]) + " | loose rules |",
+             "|---|" + "---|" * len(m["engines"]) + "---|"]
+    for row in rows:
+        cells = row["cells"]
+        loose = "; ".join(f"{e}: {', '.join(c['loose'])}" for e, c in cells.items() if c["loose"])
+        lines.append(f"| `{row['id']}` | " + " | ".join(GRAMMAR_LEVEL[cells[e]["level"]] if e in cells else ""
+                                                       for e in m["engines"]) + f" | {_md(loose)} |")
+    return lines
 
 
 INVENTORY_STATUS = [("covered", "✅"), ("planned", "🗓"), ("open", "⬜"), ("out-of-scope", "➖"), ("unclassified", "❓")]

@@ -2,7 +2,7 @@
    assignment, OUTPUT [INTO], FROM with joins, WHERE or WHERE CURRENT OF, OPTION. No ORDER BY / LIMIT. Expressions are
    loose. Built-ins: identifier, unreserved_identifier, token, tokens. */
 
-statement ::= with_clause? 'UPDATE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? target table_hints? set_clause output_clause?
+statement ::= with_clause? 'UPDATE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? target set_clause output_clause?
               from_clause? ( 'WHERE' ( 'CURRENT' 'OF' 'GLOBAL'? cursor_name | expr ) )? option_clause?
 
 with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
@@ -10,7 +10,12 @@ with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
 
 /* a table, a view, a CTE, a table variable, or the alias of a table in FROM (UPDATE x SET ... FROM t AS x); no alias
    here */
-target ::= table_name | '@' identifier
+/* a table (with hints), a table variable or a rowset function of a linked server / OLE DB provider */
+target ::= table_name table_hints? | '@' identifier | rowset_function
+
+rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
+                  | 'OPENROWSET' '(' tokens ')'
+                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
 
 table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
 

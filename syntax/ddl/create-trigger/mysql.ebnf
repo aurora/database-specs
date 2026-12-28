@@ -2,8 +2,8 @@
    (also LOAD DATA, REPLACE, INSERT ... ON DUPLICATE KEY UPDATE) changes in one base table, BEFORE or AFTER the change;
    NEW.col / OLD.col are the row's values. There is no ALTER TRIGGER: drop and create it again. The body is one
    statement of the stored-program language (BEGIN ... END for several) of syntax ddl.create-routine (entry `uses`),
-   with its statements and expressions; the table name is dml.select's. Version annotations apply to the next item.
-   Built-ins: identifier, unreserved_identifier, text_string. */
+   with its statements and expressions; the table name is dml.select's (through ddl.create-routine). Version annotations apply to the next item.
+   Built-ins: identifier, unreserved_identifier, label, text_string. */
 
 statement ::= create_trigger | drop_trigger
 
@@ -24,6 +24,6 @@ trigger_event ::= 'INSERT' | 'UPDATE' | 'DELETE'
 /* the other trigger must have the same time and event on the same table (3011 otherwise) */
 trigger_order ::= ( 'FOLLOWS' | 'PRECEDES' ) ( identifier | text_string )
 
-/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' the
-   server also takes reserved words (dbspecs.select), the grammar does not */
-trigger_name ::= unreserved_identifier ( '.' identifier )?
+/* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' any
+   word, also a reserved one (dbspecs.select) */
+trigger_name ::= unreserved_identifier ( '.' label )?

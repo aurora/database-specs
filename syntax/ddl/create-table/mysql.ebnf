@@ -2,10 +2,11 @@
    inline indexes, table options and partitioning (RANGE / LIST [COLUMNS], [LINEAR] HASH / KEY,
    subpartitions). The table name, the query of CREATE TABLE ... SELECT and the expressions (generated columns,
    CHECK, DEFAULT (...), index expressions, partitioning) come from syntax dml.select and query.expressions (entry
-   `uses`). Built-ins: identifier, word, string_literal, integer, number.
+   `uses`). CREATE EXTERNAL TABLE (9.4+, HeatWave Lakehouse) with FILE_FORMAT / FILES = (...) loose. Built-ins:
+   identifier, word, string_literal, integer, number, tokens.
    Version annotations apply to the item that follows them. */
 
-create_table ::= 'CREATE' 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
+create_table ::= 'CREATE' ( 'TEMPORARY' | /* @since 9.4 */ 'EXTERNAL' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
                  ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? select_part?
                  | 'LIKE' table_name
                  | '(' 'LIKE' table_name ')'
@@ -80,6 +81,10 @@ column_attribute ::= 'NOT'? 'NULL'
                    | 'STORAGE' ( 'DISK' | 'MEMORY' | 'DEFAULT' )
                    | /* @since 8.0.16 */ ( ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expr ')' ( 'NOT'? 'ENFORCED' )? )
                    | references
+                   | /* @since 8.0.16 */ ( 'NOT' 'SECONDARY' )
+                   | /* @since 8.0.21 */ ( ( 'ENGINE_ATTRIBUTE' | 'SECONDARY_ENGINE_ATTRIBUTE' ) '='? string_literal )
+                   | /* @since 9.4 */ ( 'EXTERNAL_FORMAT' string_literal )
+                   | /* @since 9.7 */ ( 'MASKING' 'POLICY' identifier )
 
 /* a literal, CURRENT_TIMESTAMP[(n)], or (expression) since 8.0.13; an expression without parentheses (1 + 1, ?, @x)
    is a syntax error */
@@ -131,7 +136,8 @@ references ::= 'REFERENCES' table_name ( '(' identifier ( ',' identifier )* ')' 
 ref_action ::= 'RESTRICT' | 'CASCADE' | 'SET' 'NULL' | 'SET' 'DEFAULT' | 'NO' 'ACTION'
 
 /* ENGINE = InnoDB, DEFAULT CHARSET = utf8mb4, AUTO_INCREMENT = 100, COMMENT = '...', ROW_FORMAT = DYNAMIC,
-   KEY_BLOCK_SIZE = 8, STATS_PERSISTENT = DEFAULT, ... (options may be separated by commas) */
+   KEY_BLOCK_SIZE = 8, STATS_PERSISTENT = DEFAULT, ... (options may be separated by commas). An option whose name is a
+   keyword of the merged grammar (of any version: `word` excludes them all) needs its own alternative */
 table_options ::= table_option ( ','? table_option )*
 
 table_option ::= 'ENGINE' '='? ( identifier | string_literal )
@@ -148,6 +154,8 @@ table_option ::= 'ENGINE' '='? ( identifier | string_literal )
                | 'STORAGE' ( 'DISK' | 'MEMORY' )
                | /* @since 8.0.21 */ ( ( 'ENGINE_ATTRIBUTE' | 'SECONDARY_ENGINE_ATTRIBUTE' ) '='? string_literal )
                | /* @since 8.0.13 */ ( 'SECONDARY_ENGINE' '='? ( identifier | string_literal | 'NULL' ) )
+               | /* @since 5.7 */ ( 'COMPRESSION' '='? string_literal )
+               | /* @since 9.4 */ ( ( 'FILE_FORMAT' | 'FILES' ) '='? '(' tokens ')' )
                | word '='? option_value
 
 /* 4M / 64K sizes are a number followed by a unit */
@@ -173,9 +181,14 @@ partition_definition ::= 'PARTITION' identifier
 /* MAXVALUE inside the list for RANGE COLUMNS */
 partition_value ::= partition_expr | 'MAXVALUE'
 
-/* a bit_expr (no comparison, IN, NOT, AND / OR); no user variable; a subquery parses until 8.0 (error 1564), since
-   8.4 it is a syntax error (8.1 - 8.3 not checked) */
-partition_expr ::= /* @until 8.4 */ ( bit_expr - has_variable ) | /* @since 8.4 */ ( bit_expr - ( has_variable | has_query ) )
+/* a bit_expr (no comparison, IN, NOT, AND / OR); no user variable; a subquery parses (error 1564) up to 8.0.34 and in
+   8.2 / 8.3, it is a syntax error in 8.0.46 and since 8.4 (8.0.35 - 8.0.45 and 8.1 have no image) */
+partition_expr ::= /* @until 8.0.46 */ ( bit_expr - has_variable ) | /* @since 8.0.46 */ partition_expr_84
+
+/* 8.2 / 8.3 still parse a subquery here (error 1564), as 8.0 up to 8.0.34 does */
+partition_expr_84 ::= /* @until 8.1 */ ( bit_expr - ( has_variable | has_query ) )
+                    | /* @since 8.1 @until 8.4 */ ( bit_expr - has_variable )
+                    | /* @since 8.4 */ ( bit_expr - ( has_variable | has_query ) )
 
 has_variable ::= tokens? ( '@' | '(' has_variable ')' ) tokens?
 
@@ -184,6 +197,7 @@ has_query ::= tokens? ( 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' | '(' has_query '
 subpartition ::= 'SUBPARTITION' identifier partition_option*
 
 partition_option ::= 'STORAGE'? 'ENGINE' '='? identifier
+                   | 'NODEGROUP' '='? integer
                    | 'COMMENT' '='? string_literal
                    | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
                    | ( 'MAX_ROWS' | 'MIN_ROWS' ) '='? integer

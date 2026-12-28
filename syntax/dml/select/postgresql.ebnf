@@ -3,8 +3,8 @@
    functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
    clauses. Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills
    with its query expression; the DML statements use this grammar for their queries and table references. Not
-   covered: cursors (DECLARE / FETCH), the bodies of CTEs (loose: they may also hold INSERT / UPDATE / DELETE ...
-   RETURNING and, since 17, MERGE ... RETURNING). Built-ins: unreserved_identifier, plain_identifier, label, text_string, number, tokens. */
+   covered: cursors (DECLARE / FETCH), INSERT / UPDATE / DELETE / MERGE as the body of a CTE (loose after the
+   statement keyword). Built-ins: unreserved_identifier, plain_identifier, label, text_string, number, tokens. */
 
 statement ::= query_expression
 
@@ -20,11 +20,17 @@ values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
-/* [NOT] MATERIALIZED since 12; a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING (since 17 also MERGE ...
-   RETURNING). SEARCH / CYCLE (since 14) mark the rows of a recursive CTE: the columns without parentheses, SET names
+/* [NOT] MATERIALIZED since 12; a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING (MERGE parses since 15 but
+   is rejected there by 15 and 16, 0A000; runs since 17, also with RETURNING). SEARCH / CYCLE (since 14) mark the rows of a recursive CTE: the columns without parentheses, SET names
    the added column; CYCLE ... TO / DEFAULT take constants */
-cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' tokens ')'
+cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' cte_body ')'
         /* @since 14 */ search_clause? /* @since 14 */ cycle_clause?
+
+cte_body ::= query_expression | cte_dml
+
+/* INSERT / UPDATE / DELETE / MERGE (with RETURNING to be referenced; MERGE since 15, its RETURNING since 17): their
+   grammars use this one, so importing them would be a cycle; loose after the statement keyword */
+cte_dml ::= with_clause? ( 'INSERT' | 'UPDATE' | 'DELETE' | /* @since 15 */ 'MERGE' ) tokens
 
 search_clause ::= 'SEARCH' ( 'DEPTH' | 'BREADTH' ) 'FIRST' 'BY' column_names 'SET' unreserved_identifier
 
@@ -137,10 +143,16 @@ column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
 where_clause ::= 'WHERE' expr
 
-/* GROUP BY DISTINCT since 14 */
-group_clause ::= 'GROUP' 'BY' ( 'ALL' | /* @since 14 */ 'DISTINCT' )? group_item ( ',' group_item )*
+/* GROUP BY ALL / DISTINCT since 14 */
+group_clause ::= 'GROUP' 'BY' /* @since 14 */ ( 'ALL' | 'DISTINCT' )? group_item ( ',' group_item )*
 
-group_item ::= expr | '(' ')' | ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' | 'GROUPING' 'SETS' '(' tokens ')'
+/* ROLLUP / CUBE take expressions (a row (a, b) groups them), GROUPING SETS takes group items again, nested */
+group_item ::= ( expr - ( grouping_call tokens? ) ) | '(' ')' | ( 'ROLLUP' | 'CUBE' ) '(' expr_list ')'
+             | 'GROUPING' 'SETS' '(' group_item ( ',' group_item )* ')'
+
+/* a group item that starts with ROLLUP ( / CUBE ( is always the grouping form, never a function call: ROLLUP () is
+   42601, and nothing may follow its closing parenthesis (rollup(a) + 1 is 42601); "rollup"(a), s.cube(a) are calls */
+grouping_call ::= ( 'ROLLUP' | 'CUBE' ) '(' tokens? ')'
 
 having_clause ::= 'HAVING' expr
 

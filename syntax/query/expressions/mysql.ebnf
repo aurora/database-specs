@@ -72,11 +72,12 @@ primary ::= literal | column_ref | /* @since 5.7 */ json_extract | variable | va
 
 /* adjacent strings concatenate ('a' 'b', also x'41' 'b'); an introducer (_utf8mb4'x') or N'' only in front. An
    introducer before a hex / bit number or separated by a space (_binary 0x41, _utf8mb4 'x') is a name and a literal
-   for the lexer; \N is NULL until 5.7 */
+   for the lexer; \N is NULL until 5.7. Looser than the server: an introducer before N'..' or a decimal number, and
+   \n / \ N (only an upper-case \N without a space is NULL; keywords fold case) */
 literal ::= literal_value | 'NULL' | /* @until 8.0 */ ( '\' 'N' )
 
 literal_value ::= string_literal text_string* | number | 'TRUE' | 'FALSE' | ( 'DATE' | 'TIME' | 'TIMESTAMP' ) text_string
-                | introducer ( string_literal text_string* | number )
+                | introducer ( string_literal text_string* | ( number - integer ) )
 
 /* the character sets of 5.6 - 9.x (utf8mb3 since 8.0, gb18030 since 5.7; an unknown name is no introducer) */
 introducer ::= '_armscii8' | '_ascii' | '_big5' | '_binary' | '_cp1250' | '_cp1251' | '_cp1256' | '_cp1257'
@@ -96,7 +97,8 @@ json_extract ::= column_ref ( '->' | '->>' ) text_string
 /* @name (the lexer reads dots into the name: @a.b), @'name', @@name, @@global.name (also session / local) */
 variable ::= user_variable | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label ( '.' label )?
 
-user_variable ::= '@' ( label ( '.' label )* | text_string )
+/* a bare @ is a user variable with an empty name (NULL) */
+user_variable ::= '@' ( label ( '.' label )* | text_string )?
 
 /* @a := value inside an expression (deprecated since 8.0); := binds loosest (@a := 1 OR 0 assigns 1 OR 0) */
 variable_assignment ::= user_variable ':=' expr

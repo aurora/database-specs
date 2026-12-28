@@ -14,17 +14,19 @@ grammars:
     start: statement
     since: "5.6"
     uses: [session.set-variable]
-    overrides: [statement, table_name]
+    overrides: [statement]
     notes:
       - "BEGIN [WORK] takes no options; START TRANSACTION takes WITH CONSISTENT SNAPSHOT and READ ONLY / READ WRITE (not both access modes). Isolation levels are set with SET TRANSACTION before the transaction."
       - "COMMIT / ROLLBACK [WORK] [AND [NO] CHAIN] [[NO] RELEASE]: AND CHAIN starts the next transaction with the same characteristics, RELEASE closes the connection; AND CHAIN together with RELEASE is a syntax error."
-      - "autocommit (session variable, default 1): 0 / 1, ON / OFF, TRUE / FALSE, DEFAULT; other numbers and strings other than 'ON' / 'OFF' are errors. Setting it to 1 commits an open transaction; BEGIN / START TRANSACTION work in both modes. A backquoted name, expressions and combined SET lists work too (the grammar is the assignment list of session.set-variable). Global / persisted defaults (SET GLOBAL, SET PERSIST since 8.0) are server configuration."
+      - "autocommit (session variable, default 1): 0 / 1, ON / OFF, TRUE / FALSE, DEFAULT; other numbers and strings other than 'ON' / 'OFF' are errors. Setting it to 1 commits an open transaction; BEGIN / START TRANSACTION work in both modes. A backquoted name, expressions and combined SET lists work too (the grammar is the assignment list of session.set-variable with one assignment to autocommit; any quoted name counts as autocommit). Global / persisted defaults (SET GLOBAL, SET PERSIST since 8.0) are server configuration."
       - "LOCK TABLES commits an open transaction and replaces the session's earlier locks; while locks are held only the listed tables (and aliases) can be used, and a table may be listed once per alias. UNLOCK TABLES releases them. LOW_PRIORITY WRITE is accepted without effect up to 8.0 (observed 8.0.46) and a syntax error since 8.4 (8.1 - 8.3 not tested)."
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
     start: statement
     since: "10.2"
+    uses: [session.set-variable]
+    overrides: [statement]
     notes:
       - "As MySQL (without PERSIST); LOCK TABLES also takes WRITE CONCURRENT and LOW_PRIORITY WRITE, and since 10.3 WAIT n (seconds, also decimal) / NOWAIT after the table list (how long to wait for the locks; 10.2.44: syntax error)."
       - "BEGIN NOT ATOMIC starts a compound statement (stored-program language), not a transaction."
@@ -700,6 +702,7 @@ examples:
     expect: invalid
     engines: { manticore: {}, sphinx: {} }
   # Known grammar gaps (README, Known grammar gaps)
-  - { sql: "SET `autocommit` = 1", expect: valid, engines: { mysql: {} } }
-  - { sql: "SET autocommit = 1, @tx = 1", expect: valid, engines: { mysql: {} } }
-  - { sql: "SET autocommit = 0 + 1", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET `autocommit` = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET autocommit = 1, @tx = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET autocommit = 0 + 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET @tx = 2, `autocommit` = DEFAULT", expect: valid, engines: { mysql: {}, mariadb: {} } }

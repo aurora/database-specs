@@ -120,7 +120,10 @@ class SyntaxCache:
             except (KeyError, TypeError, ValueError):
                 continue
 
-    def get(self, key: str) -> tuple[bool, str] | None:
+    def get(self, key: str) -> tuple[bool, str, dict] | None:
+        """(accepted, first line of the error, {code, message}) - the code and message the server sent, which
+        tell a syntax error from a semantic one (README, "Syntax result cache"). A rejection stored without them
+        (an older file) counts as missing, so it is observed once more."""
         if not self.enabled or self.key is None:
             self.misses += 1
             return None
@@ -131,14 +134,19 @@ class SyntaxCache:
         if dt.datetime.fromisoformat(entry["at"]) < dt.datetime.now(dt.timezone.utc) - MAX_AGE:
             self.stale += 1
             return None
+        if not entry["ok"] and "server_error" not in entry:
+            self.stale += 1
+            return None
         self.hits += 1
-        return entry["ok"], entry.get("error", "")
+        return entry["ok"], entry.get("error", ""), entry.get("server_error", {})
 
-    def put(self, key: str, ok: bool, error: str):
+    def put(self, key: str, ok: bool, error: str, server_error: dict | None = None):
         with self._lock:
             entry = {"ok": ok, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
             if error:
                 entry["error"] = error
+            if not ok:
+                entry["server_error"] = server_error or {}
             self.entries[key] = entry
 
     def discard(self):

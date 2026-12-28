@@ -21,7 +21,7 @@
             "enum": ["covered", "planned", "out-of-scope", "open"]
           },
           "specs": {
-            "description": "For covered: <kind>:<id> (syntax:query.fulltext-select, capability:..., operation:..., query:..., lexical:..., engine:...).",
+            "description": "For covered: <kind>:<id> (syntax:query.fulltext-select, capability:..., operation:..., query:..., lexical:..., engine:...). For open (also planned / out-of-scope): the specs the items belong to but do not describe; a syntax spec listed here has grammar coverage incomplete for the engine (its grammar may reject valid forms).",
             "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(syntax|capability|operation|query|lexical|engine|keywords|types|functions):[a-z0-9._-]+$" }
           },
           "roadmap": { "type": "string", "description": "For planned: roadmap.yaml item id." },

@@ -1,7 +1,7 @@
 /* MySQL - CREATE / ALTER / DROP EVENT (5.6 - 9.x): statements the event scheduler runs on a schedule. The clauses
    have a fixed order. Schedule times and the interval are expressions, checked by the server after parsing; the body
    after DO is one statement of the stored-program language of syntax ddl.create-routine (a BEGIN ... END block for
-   several), the expressions are those of query.expressions (entry `uses`). Built-ins: identifier,
+   several), the expressions are those of query.expressions (through ddl.create-routine, entry `uses`). Built-ins: identifier,
    unreserved_identifier, text_string. */
 
 statement ::= create_event | alter_event | drop_event

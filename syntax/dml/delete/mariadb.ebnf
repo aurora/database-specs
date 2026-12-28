@@ -1,8 +1,8 @@
-/* MariaDB - DELETE (10.2 - 12.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
+/* MariaDB - DELETE (10.2 - 13.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
    multi-table DELETE (DELETE t1, t2 FROM ... and DELETE FROM t1, t2 USING ...; ORDER BY / LIMIT since 11.8), DELETE
-   HISTORY for system-versioned tables, WITH (12.3). The table references follow dml.select (derived tables loose;
-   JSON_TABLE and FOR SYSTEM_TIME not described); expressions are loose (any tokens up to the next clause keyword).
-   Built-ins: identifier, unreserved_identifier, integer, token, tokens. */
+   HISTORY for system-versioned tables, WITH (12.3). The table references follow dml.select (derived tables and
+   JSON_TABLE loose; FOR SYSTEM_TIME as there, not after the single-table DELETE target); expressions are loose (any tokens up to the next clause keyword).
+   Built-ins: identifier, unreserved_identifier, string_literal, integer, number, token, tokens. */
 
 /* right after DELETE, HISTORY is the keyword (since 10.3; 10.2 reads DELETE HISTORY FROM t as a multi-table DELETE of a
    table named HISTORY); after a delete option it is a table name */
@@ -52,10 +52,11 @@ returning_item ::= '*' | expr ( 'AS'? unreserved_identifier )?
 
 table_reference ::= table_factor join*
 
-table_factor ::= table_name partition? ( 'AS'? unreserved_identifier )? index_hint*
+table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? unreserved_identifier )? index_hint*
                | '(' tokens ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
                | '(' table_reference ( ',' table_reference )* ')'
                | '{' unreserved_identifier table_reference '}'
+               | /* @since 10.6 */ ( 'JSON_TABLE' '(' tokens ')' 'AS'? unreserved_identifier )
 
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
        | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
@@ -72,8 +73,11 @@ table_name ::= unreserved_identifier ( '.' identifier )?
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 /* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
+
+/* the primary key is PRIMARY, a reserved word */
+hint_index ::= identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 
@@ -95,3 +99,9 @@ expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - cl
 clause_keyword ::= 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
                  | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'TO'
                  | 'BEFORE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'LOCK' | 'OFFSET' | 'FETCH'
+
+/* FOR SYSTEM_TIME (system-versioned tables, since 10.3), as in dml.select */
+system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
+                                    | 'FROM' time_point 'TO' time_point )
+
+time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? expr

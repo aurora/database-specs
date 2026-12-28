@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .diagrams import render_all
 from .specs import Specs
+from .grammar_coverage import coverage as grammar_coverage
 from .syntax import grammar_path
 
 FORMAT_VERSION = 10
@@ -26,6 +27,7 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
         syn = json.loads(json.dumps(syn))
         for eid, g in syn["grammars"].items():
             g["ebnf"] = grammar_path(specs, doc_id, eid).read_text(encoding="utf-8")
+            g["coverage"] = grammar_coverage(specs, doc_id, eid)
         syntax[doc_id] = syn
 
     bundle = {

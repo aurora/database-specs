@@ -495,3 +495,6 @@ examples:
   - { sql: "CALL p1(CASE WHEN 1 THEN 2 END, @b, @c)", expect: valid, engines: { mysql: {} } }
   - { sql: "CALL p0(1 AS x)", expect: invalid, engines: { mysql: {} } }
   - { sql: "CALL p1(1 +, @b, @c)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "dbo.p0", expect: valid, engines: { sqlserver: {} }, notes: ["The first statement of a batch calls a procedure without EXEC."] }
+  - { sql: "dbo.p1 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "sp_configure 'show advanced options'", expect: valid, engines: { sqlserver: {} } }

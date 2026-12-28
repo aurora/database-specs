@@ -13,8 +13,9 @@ add_or_update ::= procedure_name ( 'sp_addextendedproperty' | 'sp_updateextended
 
 drop ::= procedure_name ( 'sp_dropextendedproperty' | quoted_name ) arguments_drop
 
-/* a bracketed or quoted procedure name: any name except the three unquoted words */
-quoted_name ::= label - ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' | 'sp_dropextendedproperty' )
+/* a bracketed or quoted procedure name (any quoted name: loose); an unquoted word only if it is a keyword of this
+   grammar other than the three procedure names */
+quoted_name ::= identifier - ( word | 'sp_addextendedproperty' | 'sp_updateextendedproperty' | 'sp_dropextendedproperty' )
 
 /* sys. / dbo. / database.sys. / database.. prefix */
 procedure_name ::= ( identifier '.' ( identifier? '.' )? )?

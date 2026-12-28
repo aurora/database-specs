@@ -151,8 +151,11 @@ rules:
             "docs-page:sphinx3: UDF*"]
     status: out-of-scope
     reason: "UDF and plugin libraries are server extensions."
+  - match: ["sphinxql:set_global_stmt: SET INDEX *"]
+    status: covered
+    specs: ["syntax:session.set-variable"]
   - match: ["sphinxql:attach_index: *", "sphinxql:flush_*", "sphinxql:optimize_index: *",
-            "sphinxql:index_or_table: *", "sphinxql:opt_chunk: *", "sphinxql:set_global_stmt: SET INDEX *",
+            "sphinxql:index_or_table: *", "sphinxql:opt_chunk: *",
             "docs-page:sphinxql-attach-index: *", "docs-page:sphinxql-flush-*", "docs-page:sphinxql-optimize-index: *",
             "docs-page:sphinxql-show-agent-status: *", "docs-page:sphinxql-log-format: *", "docs-page:sphinxql-upgrading-magics: *",
             "docs-page:sphinx3: ATTACH*", "docs-page:sphinx3: FLUSH*", "docs-page:sphinx3: *replica*", "docs-page:sphinx3: *Replica*",

@@ -45,11 +45,13 @@ into_target ::= /* @until 8.0 */ spec_last_query
               | /* @since 8.0.22 */ paren_query
 
 spec_last_query ::= ( first_primary ( set_operator query_primary )* set_operator )? query_specification order_clause?
-                    limit_clause?
+                    limit_clause? /* @until 8.0 */ procedure_analyse?
 
-query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause? /* @until 8.0 */ procedure_analyse?
+query_expression ::= /* @since 8.0 */ with_clause? query_body order_clause? limit_clause?
+                   | /* @until 8.0 */ ( ( query_body - paren_query ) order_clause? limit_clause? procedure_analyse )
 
-/* removed in 8.0; optional field / memory limits */
+/* removed in 8.0; optional field / memory limits. Not after a lone parenthesized query; INTO and a locking clause may
+   follow (5.7: INTO after it is error 1221) */
 procedure_analyse ::= 'PROCEDURE' 'ANALYSE' '(' ( integer ( ',' integer )? )? ')'
 
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default. Until 5.7 a parenthesized first member
@@ -155,30 +157,39 @@ table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unr
                | '{' ( 'OJ' | /* @until 8.0.16 */ unreserved_identifier ) table_reference '}'
                | /* @since 8.0 */ json_table
 
-/* JSON_TABLE(document, path COLUMNS (...)) [AS] alias (8.0.4); the column types are loose: any words with a length,
-   CHARSET / COLLATE and sign flags */
-json_table ::= 'JSON_TABLE' '(' expr ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
+/* JSON_TABLE(document, path COLUMNS (...)) [AS] alias (8.0.4); the column types are loose: any words with a length
+   or ENUM / SET values, CHARSET / COLLATE and sign flags. ON ERROR before ON EMPTY is deprecated but parses */
+json_table ::= 'JSON_TABLE' '(' expr ',' jt_path jt_columns ')' ( 'AS'? unreserved_identifier )?
+
+/* a plain string until 8.0.18; since 8.0.19 any string literal (N'..', _charset'..', adjacent strings) */
+jt_path ::= /* @until 8.0.19 */ text_string | /* @since 8.0.19 */ ( string_literal text_string* )
 
 jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
 
 jt_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
-            | unreserved_identifier jt_type 'EXISTS'? 'PATH' text_string ( json_on_response 'ON' 'EMPTY' )?
-              ( json_on_response 'ON' 'ERROR' )?
-            | 'NESTED' 'PATH'? text_string jt_columns
+            | unreserved_identifier jt_type 'EXISTS'? 'PATH' jt_path jt_on?
+            | 'NESTED' 'PATH' jt_path jt_columns
 
-jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' integer ( ',' integer )? ')' )?
+jt_on ::= json_on_response 'ON' 'EMPTY' ( json_on_response 'ON' 'ERROR' )?
+        | json_on_response 'ON' 'ERROR' ( json_on_response 'ON' 'EMPTY' )?
+
+jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? | string_literal ( ',' string_literal )* ) ')' )?
             ( ( 'CHARSET' | 'CHARACTER' 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
 
 table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
 
-/* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used */
-tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' tokens ')'
+/* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used; the percentage is an unsigned
+   decimal number, a user variable or a ? placeholder (loose: number also takes 0x10 / 0b1, a syntax error) */
+tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' ( number | user_variable | '?' ) ')'
 
 partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
 
 /* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( identifier ( ',' identifier )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' identifier ( ',' identifier )* ')'
+index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
+             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
+
+/* the primary key is PRIMARY, a reserved word */
+hint_index ::= identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 
@@ -200,10 +211,13 @@ column_list ::= '(' identifier ( ',' identifier )* ')'
 where_clause ::= 'WHERE' expr
 
 /* ASC / DESC after GROUP BY items until 8.0.13; WITH ROLLUP; ROLLUP() since 8.3; CUBE() (8.3) and GROUPING SETS (9.6)
-   are parsed but rejected (error 3889: not supported) */
+   are parsed but rejected (error 3889: not supported), GROUPING SETS only with two or more sets (one set runs) */
 group_clause ::= 'GROUP' 'BY' group_item ( ',' group_item )* ( 'WITH' 'ROLLUP' )?
                | /* @since 8.3 */ ( 'GROUP' 'BY' ( 'ROLLUP' | 'CUBE' ) '(' expr_list ')' )
-               | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' tokens ')' )
+               | /* @since 9.6 */ ( 'GROUP' 'BY' 'GROUPING' 'SETS' '(' grouping_set ( ',' grouping_set )* ')' )
+
+/* one set of GROUPING SETS: a list of expressions in parentheses or the empty set () */
+grouping_set ::= '(' expr_list? ')'
 
 group_item ::= expr /* @until 8.0.13 */ ( 'ASC' | 'DESC' )?
 
@@ -241,7 +255,9 @@ inner_query ::= /* @until 8.0.19 */ ( locked_query - into_anywhere ) | /* @since
 /* an INTO before the first top-level UNION (INSERT / CREATE TABLE ... SELECT until 5.7 take INTO only after one) */
 first_into ::= ( ( token - ( 'UNION' | 'INTO' ) ) | ',' | '(' tokens? ')' )* 'INTO' tokens?
 
-/* at any depth; a column named into (t.into) counts too (rare) */
-into_anywhere ::= tokens? ( 'INTO' | '(' into_anywhere ')' ) tokens?
+/* at any depth; INTO after a dot is a column name (t.into), not the clause */
+into_anywhere ::= ( tokens? into_before )? ( 'INTO' | '(' into_anywhere ')' ) tokens?
+
+into_before ::= ( token - '.' ) | ',' | '(' tokens? ')'
 
 query ::= query_expression

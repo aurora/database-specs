@@ -10,8 +10,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 66 | 82 | 75 | 62 | 55 | 47 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 13 | 6 | 4 | 5 |
+| ✅ tested against real servers | 70 | 66 | 82 | 75 | 62 | 54 | 46 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 13 | 6 | 5 | 6 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 15 | 14 | 9 | 15 | 34 | 40 | 51 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
@@ -124,19 +124,19 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `ddl.extension` | CREATE / ALTER / DROP EXTENSION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 2 loose |
 | `dml.cursors` | SQL cursors (DECLARE CURSOR, FETCH, MOVE, OPEN, CLOSE, DEALLOCATE) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.delete` | DELETE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `dml.delete` | DELETE | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ | ✅ | manticore: known grammar gaps: 1 loose |
 | `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlserver: known grammar gaps: 1 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 4 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
-| `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 7 loose |
+| `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ◐ | mariadb: known grammar gaps: 7 loose; sphinx: known grammar gaps: 2 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.postgresql-tsquery` | PostgreSQL tsquery input syntax (to_tsquery, tsquery literals) | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.sqlite-fts5-query` | SQLite FTS5 query language (MATCH on an FTS5 table) | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |  |
-| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ◐ | ◐ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: known grammar gaps: 10 loose; sphinx: known grammar gaps: 4 loose |
-| `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ◐ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 10 loose; sphinx: known grammar gaps: 1 loose |
-| `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 1 loose |
+| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ◐ | ◐ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: known grammar gaps: 19 loose; sphinx: known grammar gaps: 20 loose |
+| `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ◐ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 17 loose; sphinx: known grammar gaps: 5 loose |
+| `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
 | `session.set-variable` | Change server and session settings | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 6 loose |
 | `transactions.control` | Transaction control | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.isolation-levels` | Isolation level and access mode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
@@ -185,7 +185,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; manticore: statement |
 | `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: copy_to, cte_dml, group_item, grouping_call |
 | `dml.merge` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
-| `dml.select` | complete | incomplete | partial | complete | complete | incomplete | complete | postgresql: cte_dml, group_item, grouping_call |
+| `dml.select` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
 | `dml.update` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
 | `fulltext.manticore-query` |  |  |  |  |  | complete | complete |  |
 | `fulltext.mysql-boolean-query` | complete | complete |  |  |  |  |  |  |
@@ -205,12 +205,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1345 | 40 | 9 | 374 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1374 | 40 | 43 | 387 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1379 | 40 | 55 | 388 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1387 | 40 | 55 | 388 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1415 | 40 | 56 | 404 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1424 | 41 | 57 | 406 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1348 | 40 | 7 | 373 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1377 | 40 | 41 | 386 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1382 | 40 | 53 | 387 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1390 | 40 | 53 | 387 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1418 | 40 | 54 | 403 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1427 | 41 | 55 | 405 |  |
 | mariadb | 10.2.44 | 2913 (680 / 1365 / 331 / 31 / 506) | 2618 | 100 | 1 | 194 |  |
 | mariadb | 10.3.7 | 3103 (725 / 1502 / 338 / 32 / 506) | 2798 | 106 | 7 | 192 |  |
 | mariadb | 10.3.10 | 3115 (725 / 1514 / 338 / 32 / 506) | 2810 | 106 | 7 | 192 |  |
@@ -344,7 +344,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 17.12 | 4685 (539 / 1685 / 2099 / 177 / 185) | 4067 | 281 | 60 | 277 |  |
 | postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 4142 | 281 | 60 | 277 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 469 | 11 | 256 | 125 |  |
-| sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 126 | 9 | 295 | 21 |  |
+| sphinx | 3.9.1 | 525 (0 / 0 / 0 / 0 / 525) | 130 | 9 | 329 | 57 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 414 | 11 |  |  |  |
 | sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 582 | 29 |  | 10 |  |
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 633 | 29 |  | 3 |  |
@@ -363,8 +363,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
-| open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -382,8 +380,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
-| open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 1 | `buddy:ConversationalSearch` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
@@ -403,8 +399,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
-| open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -423,8 +417,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
-| open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -443,8 +435,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
-| open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -463,8 +453,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE. | 1 | `docs-page:Listing_tables: SELECT FROM name.@table` |
-| open | Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet. | 1 | `docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 23 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: knn_chunk`; `docs-page:Searching/Highlighting: before_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -2156,7 +2144,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 164 | `docs-page:sphinx3: Getting started on Linux (and MacOS)`; `docs-page:sphinx3: Getting started on Windows`; `docs-page:sphinx3: Running queries via MySQL shell` |
+| open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 198 | `docs-page:sphinx3: Getting started on Linux (and MacOS)`; `docs-page:sphinx3: Getting started on Windows`; `docs-page:sphinx3: Running queries via MySQL shell` |
 | open | Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec. | 130 | `docs-page:sphinx3: Schemas`; `docs-page:sphinx3: Schemas: index config`; `docs-page:sphinx3: Schemas: query order` |
 | open | How Sphinx 3 compares JSON values with numbers / strings is not reviewed yet; capability:query.json covers reading values. | 1 | `docs-page:sphinx3: JSON comparison quirks` |
 | planned | roadmap `syntax.show-statements` | 9 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |

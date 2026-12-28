@@ -16,9 +16,10 @@ grammars:
     notes:
       - "MATCH() items belong to the top-level AND chain (in OR or under NOT: syntax error; parentheses only around a single MATCH). One per table: a second MATCH needs a JOIN and the table as second argument, otherwise 'too many MATCH() clauses'."
       - "Precedence trap: everything after the last MATCH item is one filter, so MATCH('a') AND x = 1 OR y = 2 means MATCH('a') AND (x = 1 OR y = 2). Before a MATCH item, a top-level OR is a syntax error."
-      - "HAVING takes a single predicate (no AND / OR). Optimizer hints go into a comment after the statement (SecondaryIndex(col), ColumnarScan(col), DocidIndex(col) and NO_ variants)."
+      - "Never send HAVING together with JOIN: SELECT ... FROM t JOIN u ON ... GROUP BY ... HAVING ... ends the server (observed on all of 25.0 - 32.1); filter in the client or drop the JOIN."
+      - "HAVING takes a single predicate (no AND / OR), without GROUP BY only if the select list has an aggregate. Optimizer hints go into a comment after the statement (SecondaryIndex(col), ColumnarScan(col), DocidIndex(col) and NO_ variants)."
       - "Full-text fields cannot be compared (title = 'x' is an error: filters only work on attributes)."
-      - "ORDER BY / WITHIN GROUP ORDER BY items need ASC or DESC - the server reads the list as name / direction pairs, so only the last of two or more may omit it (ORDER BY v DESC, id works; ORDER BY id and ORDER BY v, id fail). A FACET also sorts by a single item without direction. Without LIMIT 20 rows are returned."
+      - "ORDER BY / WITHIN GROUP ORDER BY items need ASC or DESC - the server reads the list as name / direction pairs, so only the last of two or more may omit it (ORDER BY v DESC, id works; ORDER BY id and ORDER BY v, id fail). A FACET also sorts by a single item without direction. With KNN() in WHERE, ORDER BY id is accepted but ignored (the rows come by vector distance); write ASC or DESC to sort. Without LIMIT 20 rows are returned."
       - "GROUP n BY returns up to n rows per group; WITHIN GROUP ORDER BY chooses them; plain columns next to aggregates are allowed (one representative row per group)."
       - "Each FACET adds a result set (query.multi-result-select)."
       - "Subqueries only as SELECT * FROM (SELECT ...) ORDER BY ... (re-sorting). JOIN: one at most (a second JOIN is a syntax error), INNER (also plain JOIN) / LEFT with ON equality conditions; casts such as ON a = INT(b.json.key) on JSON attributes only, on one side."
@@ -27,7 +28,8 @@ grammars:
       - "Select-list expressions take arithmetic, comparisons and AND / OR / NOT (v > 1 AS c, IF(v > 1 AND v < 3, 1, 0)); WHERE does not. GROUP BY takes JSON paths (meta.a.b, missing keys form a NULL group) and MVAs."
       - "A table alias (FROM t AS a) only works as a column prefix in the select list: a.v in WHERE / ORDER BY / JOIN ON fails (unknown column / sort-by attribute not found / JOIN ON table not found), and the JOIN table takes no alias (syntax error). Generate unaliased, table-qualified SQL."
       - "FROM @@system.sessions (all connections incl. idle ones) and @@system.threads are built-in system tables (not in the manual); @@system.tables crashes 32.1.3 (signal 11) - never send it."
-      - "Not covered: KNN / HYBRID_MATCH, sub-selects, table functions, SELECT ... FROM t.@table (crashes 32.1.3, see engine notes)."
+      - "Not covered: KNN / HYBRID_MATCH, sub-selects, table functions."
+      - "FROM takes one part of a table: t.0 or t CHUNK 0 (disk chunk), t.@status, t.@files; t.@table parses, but ends the server (observed 27.1 - 32.1, not 25.0). Manticore.t names the only database; information_schema.tables / .columns are emulated by Buddy."
       - "Version boundaries from the grammar diffs (dbspecs inventory-diff) and tests: columns of the left JOIN table with its name in the select list, FACET ... FILTERS / MODE since 27.1 (absent in 25.0.0; 26.x has no image and is untested), FACET ... ZEROES since 28.4, GROUP_CONCAT(... SEPARATOR / ORDER BY) since 28.6, table aliases (FROM t AS a) since 28.4. 25.0 has JOIN, but knows only the right table's name as a column prefix in the select list ('unknown column: t' for the left one)."
     sources: [{ evidence: tested }]
   sphinx:
@@ -37,7 +39,8 @@ grammars:
     since: "2.2"
     notes:
       - "Same heritage as Manticore (MATCH(), GROUP n BY, WITHIN GROUP ORDER BY, FACET, OPTION), but stricter: one MATCH() only, no OR after it at top level, no JOIN, only LIMIT offset, count."
-      - "2.2 has no OR in WHERE at all (not even without MATCH or in parentheses); 3.x allows OR, except at the top level after MATCH."
+      - "2.2 has no OR in WHERE at all (not even without MATCH or in parentheses); since 3.8.1 (changelog; observed 3.9.1) WHERE takes any expression with OR, except at the top level next to MATCH."
+      - "Percolate queries (3): WHERE PQMATCH(DOCS({1, 'text'}, {2, 'text'})) stands where MATCH() stands."
       - "Full-text fields are not attributes: they cannot be selected (2.2), filtered or sorted."
       - "SELECT without FROM takes one expression (no alias, list or LIMIT) or a list of system variables. A variable the server does not know, such as @@version_comment or @@autocommit, is an empty value declared as an integer; clients that convert numbers fail on it."
     sources: [{ evidence: tested }]
@@ -148,7 +151,7 @@ examples:
     engines: { manticore: {} }
     notes: ["No column list: restrict fields inside the query text (@title apple)."]
   - sql: "SELECT id FROM t_fts WHERE MATCH('apple') ORDER BY id"
-    expect: invalid
+    expect: semantic-error
     engines: { manticore: {} }
     notes: ["Server error 'no sort order defined'."]
   - sql: "SELECT id FROM t_fts WHERE title = 'red apple pie'"
@@ -301,16 +304,16 @@ examples:
     engines: { sphinx: {} }
   - sql: "SELECT id FROM t_ft WHERE MATCH('apple') AND (cat = 1 OR price > 2)"
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: "SELECT id FROM t_ft WHERE MATCH('apple') AND (cat = 1 OR price > 2)"
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.8.1" } }
   - sql: "SELECT id FROM t_ft WHERE cat = 1 OR price > 2"
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: "SELECT id FROM t_ft WHERE cat = 1 OR price > 2"
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.8.1" } }
   - sql: "SELECT id FROM t_ft WHERE MATCH('apple') AND cat = 1 OR price > 2"
     expect: invalid
     engines: { sphinx: {} }
@@ -319,7 +322,7 @@ examples:
     engines: { sphinx: {} }
   - sql: "SELECT id FROM t_ft WHERE MATCH('apple') AND MATCH('pie')"
     expect: invalid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: "SELECT id FROM t_ft WHERE (MATCH('apple'))"
     expect: valid
     engines: { sphinx: {} }
@@ -474,11 +477,11 @@ examples:
   # --- Sphinx: expressions and filters ---
   - { sql: "SELECT @@version_comment FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT TDIGEST(n) + 1 FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
-  - { sql: "SELECT TDIGEST(n), TDIGEST(n, [0.5, 0.9]) FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT TDIGEST(n), TDIGEST(n, [0.5, 0.9]) FROM probe_rt", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT TDIGEST(n), TDIGEST(n, [0.5, 0.9]) FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3.9.1" } } }
+  - { sql: "SELECT TDIGEST(n), TDIGEST(n, [0.5, 0.9]) FROM probe_rt", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
   - { sql: "SELECT GROUP_COUNT(n) FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
-  - { sql: "SELECT GROUP_COUNT(n, 1) FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT GROUP_COUNT(n, 1) FROM probe_rt", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT GROUP_COUNT(n, 1) FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3.5.1" } } }
+  - { sql: "SELECT GROUP_COUNT(n, 1) FROM probe_rt", expect: valid, engines: { sphinx: { since: "3.5.1" } } }
   - { sql: "SELECT COUNT(DISTINCT j.k) FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT COUNT(DISTINCT n) FROM probe_rt", expect: valid, engines: { sphinx: {} } }
   - { sql: "SELECT AVG(n) + 1 FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
@@ -492,16 +495,16 @@ examples:
   - { sql: "SELECT n @x FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT n x:y FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT n count, n day FROM probe_rt", expect: valid, engines: { sphinx: {} } }
-  - { sql: "SELECT id FROM probe_rt WHERE n + 1 = 2", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE n + 1 = 2", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE n", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE n", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE 1 = n", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE 1 = n", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) = 1", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE NOT n = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE NOT n = 1", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n + 1 = 2", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n + 1 = 2", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE 1 = n", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE 1 = n", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) = 1", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) = 1", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE NOT n = 1", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE NOT n = 1", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "SELECT id FROM probe_rt WHERE n := 1", expect: valid, engines: { sphinx: { until: "3" } } }
   - { sql: "SELECT id FROM probe_rt WHERE n := 1", expect: invalid, engines: { sphinx: { since: "3" } } }
   - { sql: "SELECT id FROM probe_rt WHERE n IS NULL", expect: semantic-error, engines: { sphinx: { until: "3" } } }
@@ -513,16 +516,16 @@ examples:
   - { sql: "SELECT id FROM probe_rt WHERE n NOT BETWEEN 1 AND 2", expect: valid, engines: { sphinx: { since: "3" } } }
   - { sql: "SELECT id FROM probe_rt WHERE n > -.5", expect: invalid, gap: loose, engines: { sphinx: { until: "3" } }, notes: ["2.2: a negative number may not start with the point."] }
   - { sql: "SELECT id FROM probe_rt WHERE n > -.5", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE ANY(m) = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE ANY(m) = 1", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE n = n", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE n = n", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ANY(m) = 1", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ANY(m) = 1", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n = n", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n = n", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "SELECT id FROM probe_rt WHERE DOUBLE(j.a.b) > 0.5", expect: semantic-error, engines: { sphinx: { until: "3" } } }
   - { sql: "SELECT id FROM probe_rt WHERE DOUBLE(j.a.b) > 0.5", expect: valid, engines: { sphinx: { since: "3" } } }
   - { sql: "SELECT id FROM probe_rt WHERE (MATCH('x') AND n = 1) AND n < 5", expect: valid, engines: { sphinx: {} } }
   - { sql: "SELECT id FROM probe_rt WHERE (MATCH('x') OR n = 1) AND n < 5", expect: invalid, engines: { sphinx: {} } }
-  - { sql: "SELECT id FROM probe_rt WHERE n = 1 AND (n < 5 OR n > 7) AND MATCH('x')", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT id FROM probe_rt WHERE n = 1 AND (n < 5 OR n > 7) AND MATCH('x')", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n = 1 AND (n < 5 OR n > 7) AND MATCH('x')", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE n = 1 AND (n < 5 OR n > 7) AND MATCH('x')", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "SELECT id FROM probe_rt WHERE NOT MATCH('x')", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT n FROM probe_rt GROUP BY n HAVING COUNT(*) > 0", expect: valid, engines: { sphinx: {} } }
   - { sql: "SELECT n FROM probe_rt GROUP BY n HAVING n + 1 > 0", expect: invalid, engines: { sphinx: {} } }
@@ -533,8 +536,8 @@ examples:
   - { sql: "SELECT n FROM probe_rt ORDER BY n + 1 DESC", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT n FROM probe_rt ORDER BY COUNT(DISTINCT n) DESC", expect: invalid, engines: { sphinx: {} } }
   - { sql: "SELECT n, GROUP_CONCAT(id) FROM probe_rt GROUP BY n", expect: valid, engines: { sphinx: {} } }
-  - { sql: "SELECT n, GROUP_CONCAT(id, 5) FROM probe_rt GROUP BY n", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "SELECT n, GROUP_CONCAT(id, 5) FROM probe_rt GROUP BY n", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT n, GROUP_CONCAT(id, 5) FROM probe_rt GROUP BY n", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT n, GROUP_CONCAT(id, 5) FROM probe_rt GROUP BY n", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "SELECT n FROM probe_rt OPTION ranker := none", expect: valid, engines: { sphinx: {} } }
   - { sql: "SELECT n FROM probe_rt FACET n + 1 AS x", expect: valid, engines: { sphinx: {} } }
   - { sql: "SELECT n FROM probe_rt FACET COUNT(*)", expect: invalid, engines: { sphinx: {} } }
@@ -559,3 +562,80 @@ examples:
   # --- Manticore: expressions and filters ---
   - { sql: "SELECT id FROM t_fts @x", expect: invalid, engines: { manticore: { until: "28.4" } } }
   - { sql: "SELECT id FROM t_fts @x", expect: valid, engines: { manticore: { since: "28.4" } } }
+  # --- Manticore: expressions and filters ---
+  - { sql: "SELECT id FROM Manticore.t_fts", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM `Manticore`.`t_fts` WHERE cat = 1", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM Manticore.t_fts OPTION (Manticore.t_fts) max_matches = 10", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM nosuch_db.t_fts", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts.0", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts.0.1", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts CHUNK 0 WHERE cat = 1", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT * FROM t_fts.@status", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT * FROM t_fts.@files", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts.0, t_cat", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["Only a single table takes a chunk; in a list the grammar cannot tell t.0 from the database qualifier Manticore.t."] }
+  - { sql: "SELECT * FROM information_schema.tables", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT * FROM information_schema.columns LIMIT 5", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT COUNT(*) c FROM t_fts HAVING c > 0", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT MAX(cat) m FROM t_fts HAVING m > 0", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT cat FROM t_fts HAVING cat > 0", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "SELECT cat x:y FROM t_fts WHERE x:y = 1", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT cat x:y FROM t_fts GROUP BY x:y", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT cat x:y FROM t_fts WHERE x:y IN (1) FACET cat FILTERS x:y", expect: invalid, engines: { manticore: { until: "26" } } }
+  - { sql: "SELECT cat x:y FROM t_fts WHERE x:y IN (1) FACET cat FILTERS x:y", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SELECT id FROM t_fts OPTION field_weights = (title:x = 1)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT COUNT(DISTINCT meta.1a) FROM t_fts", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT COUNT(DISTINCT meta.`k`) FROM t_fts", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["No backquoted key in COUNT(DISTINCT ...)."] }
+  - { sql: "SELECT 'a' = 'b'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT 'a' = 'b' FROM t_fts", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT cat FROM t_fts WHERE USER() = 'x'", expect: valid, engines: { manticore: { until: "26" } } }
+  - { sql: "SELECT cat FROM t_fts WHERE USER() = 'x'", expect: invalid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SELECT cat FROM t_fts GROUP BY USER()", expect: semantic-error, engines: { manticore: { until: "26" } } }
+  - { sql: "SELECT cat FROM t_fts GROUP BY USER()", expect: invalid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SELECT cat FROM t_fts WHERE -1 = 2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT cat FROM t_fts WHERE 1 = -1", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT COUNT(DISTINCT cat)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT meta['k'] IS NULL", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["There is no column without FROM."] }
+  - { sql: "SELECT 1AS x", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["The server reads 1AS as one token (BAD_NUMERIC)."] }
+  - { sql: "SELECT id FROM t_fts LIMIT 1OFFSET 2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts WHERE cat=1AND price=1", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts inf", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT count.* FROM t_fts", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM t_fts OPTION option = 1", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT @@ version_comment", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["No space after @@; the tokenizer's separate characters cannot show it."] }
+  - { sql: "SELECT CAST(DATABASE() AS BINARY)", expect: invalid, engines: { manticore: { until: "29.9" } } }
+  - { sql: "SELECT CAST(DATABASE() AS BINARY)", expect: valid, engines: { manticore: { since: "29.9" } } }
+  - { sql: "SELECT id FROM t_fts WHERE cat = 1 /*+ garbage */", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["The server reads the hint, the tokenizer skips it like a comment."] }
+  - { sql: "SELECT id FROM t_fts /*+ SecondaryIndex(cat) */ LIMIT 1", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A hint stands after LIMIT; the tokenizer skips it like a comment."] }
+  - { sql: "SELECT id FROM t_fts WHERE cat = 1 /*+ SecondaryIndex(cat) */", expect: valid, engines: { manticore: {} } }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "SELECT @foo", expect: invalid, engines: { sphinx: { until: "3.5.1" } } }
+  - { sql: "SELECT @foo", expect: valid, engines: { sphinx: { since: "3.5.1" } } }
+  - { sql: "SELECT @foo + 1", expect: invalid, engines: { sphinx: { until: "3.5.1" } } }
+  - { sql: "SELECT @foo + 1", expect: valid, engines: { sphinx: { since: "3.5.1" } } }
+  - { sql: "SELECT @foo, 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SELECT @foo AS x", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SELECT n FROM probe_rt OPTION sort_mem = 50M", expect: invalid, gap: loose, engines: { sphinx: { until: "3" } }, notes: ["2.2 has no sizes; the tokenizer reads 50M as one word, like a name."] }
+  - { sql: "SELECT n FROM probe_rt OPTION sort_mem = 50M", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT n FROM probe_rt OPTION sort_mem = 50 M", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SELECT n FROM probe_rt OPTION sort_mem = 50MB", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["The suffix is k, M or G alone; the tokenizer reads any word."] }
+  - { sql: "SELECT n FROM probe_rt HAVING", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT n FROM probe_rt HAVING", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT n FROM probe_rt ORDER BY n, DESC", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SELECT n AS inplace FROM probe_rt", expect: valid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT n AS inplace FROM probe_rt", expect: invalid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT n AS mirror FROM probe_rt", expect: valid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT n AS mirror FROM probe_rt", expect: invalid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT n AS pull FROM probe_rt", expect: valid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT n AS pull FROM probe_rt", expect: invalid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT COUNT(DISTINCT id) FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT COUNT(DISTINCT id) FROM probe_rt", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) IN (1)", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) IN (1)", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) NOT IN (1, 2) AND n = 1", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE ABS(n) NOT IN (1, 2) AND n = 1", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE BIGINT(j.k) IN (1)", expect: semantic-error, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE BIGINT(j.k) IN (1)", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT id FROM probe_rt WHERE PQMATCH('x')", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SELECT id FROM probe_rt WHERE PQMATCH(DOCS('x'))", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SELECT DISTINCT n FROM probe_rt", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["There is no SELECT DISTINCT; the grammar reads DISTINCT as a column with the alias n."] }
+  - { sql: "SELECT n AS `x y` FROM probe_rt", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A backquoted name may only contain word characters; the grammar takes any."] }

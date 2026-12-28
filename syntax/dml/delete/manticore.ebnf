@@ -5,6 +5,5 @@
 /* OPTION is parsed, but no option is known to be accepted ("unknown option") */
 statement ::= 'DELETE' 'FROM' target where_clause option_clause?
 
-/* one table; sub-keys (t.name) and disk chunks of a real-time table: t.0 or t CHUNK 0 (like the server, the tokenizer
-   reads .0 as one number) */
-target ::= table_name ( '.' label )* ( number - integer | 'CHUNK' integer )*
+/* one table; sub-keys (t.name) and disk chunks of a real-time table: t.0 or t CHUNK 0 */
+target ::= table_name table_part*

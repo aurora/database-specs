@@ -73,8 +73,8 @@ grammars:
     since: "25"
     notes:
       - "Updates attributes in place: numbers, strings, MVA lists and float_vector values ( ... ), JSON (a whole document as a string, or a number at a path such as j.k), multi-vector values (29.9+). Values are literals only (SET a = a + 1 is a syntax error); full-text fields and attributes with a KNN index cannot be updated (use REPLACE)."
-      - "Targets: one table, several tables (UPDATE t1, t2 SET ...: each table that has the attributes), or one disk chunk of a real-time table (UPDATE t.0 SET ...)."
-      - "WHERE is required (UPDATE without it is a syntax error) and takes the filter of a SELECT, including MATCH(); no ORDER BY / LIMIT. An unknown attribute is an error unless OPTION ignore_nonexistent_columns = 1; option values may be numbers, names or strings."
+      - "Targets: one table, several tables (UPDATE t1, t2 SET ...: each table that has the attributes), or disk chunks of a real-time table (UPDATE t.0 SET ..., t CHUNK 0)."
+      - "WHERE is required (UPDATE without it is a syntax error) and takes the filter of a SELECT, including MATCH(); no ORDER BY / LIMIT. An unknown attribute is an error unless OPTION ignore_nonexistent_columns = 1; option values may be numbers, names or strings. A KNN search by document id, knn(v, 5, 1), is not possible in UPDATE (a syntax error; it is in DELETE); numbers include INF and NAN."
     sources: [{ evidence: tested }]
   sphinx:
     file: sphinx.ebnf
@@ -614,19 +614,19 @@ examples:
     engines: { sphinx: { since: "3" } }
   - sql: UPDATE probe_rt SET j.k = 'str' WHERE id = 1
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: UPDATE probe_rt SET j.k = 'str' WHERE id = 1
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.8.1" } }
   - sql: UPDATE probe_rt SET j.k = 3 WHERE id = 1
     expect: valid
     engines: { sphinx: {} }
   - sql: BULK UPDATE probe_rt (id, n) VALUES (1, 4), (2, 5)
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.2.1" } }
   - sql: BULK UPDATE probe_rt (id, n) VALUES (1, 4), (2, 5)
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.2.1" } }
   - sql: UPDATE probe_rt SET n = 1 WHERE n = 1, id = 1
     expect: invalid
     engines: { sphinx: {} }
@@ -840,7 +840,39 @@ examples:
   - { sql: "UPDATE t1 SET j.k = 'x' WHERE id = 1", expect: invalid, engines: { manticore: {} } }
   # --- Sphinx: expressions and filters ---
   - { sql: "UPDATE probe_rt SET n := 5 WHERE id = 1", expect: valid, engines: { sphinx: {} } }
-  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) = 2", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) = 2", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) = 2", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) = 2", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE MATCH('x') OR n = 1", expect: invalid, engines: { sphinx: {} } }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE n BETWEEN 1 AND 2 AND id IN (1, 2)", expect: valid, engines: { sphinx: {} } }
+  # --- Manticore: expressions and filters ---
+  - { sql: "UPDATE Manticore.t1 SET a = 1 WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 CHUNK 0 SET a = 1 WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1.0.1 SET a = 1 WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1.x SET a = 1 WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET f = inf WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET f = -inf WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET f = nan WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "UPDATE t1 SET a = 1 WHERE id = 99 /*+ SecondaryIndex(a) */", expect: valid, engines: { manticore: {} } }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "UPDATE INPLACE probe_rt SET n = 5 WHERE id = 1", expect: invalid, engines: { sphinx: { until: "3.5.1" } } }
+  - { sql: "UPDATE INPLACE probe_rt SET n = 5 WHERE id = 1", expect: valid, engines: { sphinx: { since: "3.5.1" } } }
+  - { sql: "UPDATE INPLACE probe_rt SET m = (1, 2) WHERE id = 1", expect: invalid, engines: { sphinx: { until: "3.5.1" } } }
+  - { sql: "UPDATE INPLACE probe_rt SET m = (1, 2) WHERE id = 1", expect: invalid, gap: loose, engines: { sphinx: { since: "3.5.1" } }, notes: ["INPLACE takes no list; the grammar has one value rule for both forms."] }
+  - { sql: "BULK UPDATE INPLACE probe_rt (id, n) VALUES (1, 5)", expect: invalid, engines: { sphinx: { until: "3.5.1" } } }
+  - { sql: "BULK UPDATE INPLACE probe_rt (id, n) VALUES (1, 5)", expect: valid, engines: { sphinx: { since: "3.5.1" } } }
+  - { sql: "BULK UPDATE probe_rt (id, j.k) VALUES (1, 2)", expect: invalid, engines: { sphinx: { until: "3.2.1" } } }
+  - { sql: "BULK UPDATE probe_rt (id, j.k) VALUES (1, 2)", expect: valid, engines: { sphinx: { since: "3.2.1" } } }
+  - { sql: "UPDATE probe_rt SET j = JSON('{\"k\": 2}') WHERE id = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "UPDATE probe_rt SET j = JSON('{\"k\": 2}') WHERE id = 1", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "UPDATE probe_rt SET j.k = JSON('{\"a\": 1}') WHERE id = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "UPDATE probe_rt SET j.k = JSON('{\"a\": 1}') WHERE id = 1", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "UPDATE probe_rt SET ok = TRUE WHERE id = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "UPDATE probe_rt SET ok = TRUE WHERE id = 1", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "UPDATE probe_rt SET ok = NULL WHERE id = 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "UPDATE probe_rt SET n = [1, 2] WHERE id = 1", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "UPDATE probe_rt SET n = [1, 2] WHERE id = 1", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "UPDATE probe_rt SET n = [] WHERE id = 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "UPDATE probe_rt SET m = (1.5) WHERE id = 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "UPDATE probe_rt SET f = -.5 WHERE id = 1", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A negative number may not start with the point."] }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) IN (1)", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) IN (1)", expect: valid, engines: { sphinx: { since: "3.8.1" } } }

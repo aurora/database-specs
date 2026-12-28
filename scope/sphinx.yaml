@@ -5,6 +5,9 @@
 engine: sphinx
 
 rules:
+  - match: ["docs-page:sphinx3: Searching: expressions and operators"]
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["docs-page:sphinx3: Querying JSON columns"]
     status: covered
     specs: ["capability:query.json"]
@@ -38,9 +41,19 @@ rules:
             "capability:query.multi-result-select"]
   - match: ["sphinxql:select_expr: *", "sphinxql:function: *", "sphinxql:consthash: *", "sphinxql:hash_key: *",
             "sphinxexpr:constlist_or_uservar: *", "sphinxexpr:for_loop: *", "sphinxexpr:maparg: *",
-            "sphinxexpr:arg: *", "docs-page:sphinx3: JSON syntax extensions"]
+            "sphinxexpr:arg: *"]
     status: covered
     specs: ["syntax:query.expressions"]
+  - match: ["docs-page:sphinx3: Searching: percolate queries"]
+    status: covered
+    specs: ["syntax:query.fulltext-select"]
+    reason: "WHERE PQMATCH(DOCS({id, 'text'}, ...)); setting up a percolate index is configuration."
+  - match: ["docs-page:sphinx3: Using SELECT", "docs-page:sphinx3: Using table functions"]
+    status: covered
+    specs: ["syntax:query.fulltext-select", "syntax:query.search-extensions"]
+  - match: ["docs-page:sphinx3: JSON syntax extensions"]
+    status: out-of-scope
+    reason: "The JSON documents inside a string (typed arrays, number suffixes), not SQL syntax."
   - match: ["sphinxql:select_sysvar: *", "sphinxql:sysvar_name: *", "docs-page:sphinxql-select-sysvar: *"]
     status: covered
     specs: ["syntax:query.fulltext-select", "syntax:dml.select"]
@@ -170,6 +183,12 @@ rules:
             "docs-page:charsets: *", "docs-page:builtin-*"]
     status: out-of-scope
     reason: "SphinxAPI, SphinxSE, command-line tools, installation, indexing from data sources and narrative chapters."
+  - match: ["docs-page:sphinx3: Features *", "docs-page:sphinx3: Getting started", "docs-page:sphinx3: Main concepts",
+            "docs-page:sphinx3: Indexing: *", "docs-page:sphinx3: Operations: *", "docs-page:sphinx3: Migrating *",
+            "docs-page:sphinx3: * config reference", "docs-page:sphinx3: * CLI reference", "docs-page:sphinx3: SphinxQL reference",
+            "docs-page:sphinx3: Functions reference", "docs-page:sphinx3: Changes *", "docs-page:sphinx3: References", "docs-page:sphinx3: Copyrights"]
+    status: out-of-scope
+    reason: "Chapter headings and narrative chapters on installation, indexing, configuration and operation; statements and functions are items of their own."
   - match: ["docs-page:*"]
     status: open
     reason: "Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements)."

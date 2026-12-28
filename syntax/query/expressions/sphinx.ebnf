@@ -5,6 +5,9 @@
    entry's `uses`. Version annotations apply to the next item.
    Built-ins: label, word, string_literal, integer, number.
 
+   Versions between 2.2.11 and 3.9.1 were not tested; an annotation such as 3.8.1 is the version of the vendor's
+   changelog, 3 a feature it does not date.
+
    Precedence only groups: comparisons chain (1 < 2 < 3), NOT and - may stand before any operand. So an expression is a
    flat run of operands and operators; a consumer must not take the operator structure from it. */
 
@@ -12,31 +15,35 @@ expr ::= operand ( binary_operator operand )*
 
 /* a string is an operand of a comparison only, and only one side of it: s = 'x', 'x' = s, not 'x' = 'y'; strings have
    no order (s < 'x' is a syntax error) */
-operand ::= ( 'NOT' | '-' | /* @since 3 */ '~' | string_literal string_comparison )* primary ( string_comparison string_literal )*
+operand ::= ( 'NOT' | '-' | /* @since 3.0.3 */ '~' | string_literal string_comparison )* primary ( string_comparison string_literal )*
 
-string_comparison ::= '=' | /* @since 3 */ '!=' | /* @since 3 */ '<>'
+string_comparison ::= '=' | /* @since 3.1.1 */ '!=' | /* @since 3.1.1 */ '<>'
 
 binary_operator ::= 'OR' | and_operator
 
 and_operator ::= 'AND' | '|' | '&' | comparison_operator | '+' | '-' | '*' | '/' | '%' | 'DIV' | 'MOD'
-               | /* @since 3 */ '<<' | /* @since 3 */ '>>' | /* @since 3 */ '^'
+               | /* @since 3.8.1 */ '<<' | /* @since 3.8.1 */ '>>' | /* @since 3.8.1 */ '^'
 
-comparison_operator ::= '=' | /* @since 3 */ '!=' | '<>' | '<' | '<=' | '>' | '>='
+comparison_operator ::= '=' | /* @since 3.1.1 */ '!=' | '<>' | '<' | '<=' | '>' | '>='
 
-/* IS NULL and IN follow a column or JSON path, not a value ((n) IS NULL is a syntax error). No LIKE, CASE or CAST */
-primary ::= ( number | '(' expr ')' | column_ref column_test? | function_call ) /* @since 3 */ between_test?
-          | /* @since 3 */ multi_value_test
+/* IS NULL follows a column or JSON path only ((n) IS NULL is a syntax error), IN also a function call (ABS(n) IN (1), but
+   not (n) IN (1)), NOT BETWEEN only a column, path or multi-value test. No LIKE, CASE or CAST */
+primary ::= ( number | '(' expr ')' | column_ref ( column_test | /* @since 3.4.1 */ ( 'NOT' between_test ) )?
+            | function_call /* @since 3.1.1 */ in_test? ) /* @since 3.4.1 */ between_test?
+          | /* @since 3.8.1 */ multi_value_test
 
-column_test ::= 'IS' 'NOT'? 'NULL' | /* @since 3 */ ( 'NOT'? 'IN' ( '(' in_list ')' | '@' name ) )
+column_test ::= 'IS' 'NOT'? 'NULL' | /* @since 3.1.1 */ in_test
 
-between_test ::= 'NOT'? 'BETWEEN' '-'? number 'AND' '-'? number
+in_test ::= 'NOT'? 'IN' ( '(' in_list ')' | '@' name )
+
+between_test ::= 'BETWEEN' '-'? number 'AND' '-'? number
 
 /* integers or strings; floats only in the function IN(n, 1.5) */
 in_list ::= '-'? integer ( ',' '-'? integer )* | string_list
 
 /* any / every element of a multi-value attribute, compared with constants; it starts an expression or follows AND / OR */
 multi_value_test ::= ( 'ANY' | 'ALL' ) '(' name ')'
-                     ( comparison_operator ( '-'? number | string_literal ) | 'NOT'? 'IN' '(' in_list ')' | between_test )
+                     ( comparison_operator ( '-'? number | string_literal ) | 'NOT'? 'IN' '(' in_list ')' | 'NOT'? between_test )
 
 /* --- names --------------------------------------------------------------------------------------------------------- */
 
@@ -44,15 +51,17 @@ multi_value_test ::= ( 'ANY' | 'ALL' ) '(' name ')'
 name ::= label - reserved_word
 
 /* the name of a result column */
-alias ::= /* @since 3 */ name | /* @until 3 */ ( name - 'ID' )
+alias ::= name
 
 reserved_word ::= 'AND' | 'AS' | 'BY' | 'DIV' | 'FACET' | 'FALSE' | 'FROM' | 'IN' | 'IS' | 'LIMIT' | 'MOD' | 'NOT' | 'NULL' | 'OR'
                 | 'ORDER' | 'SELECT' | 'TRUE'
-                | /* @since 3 */ ( 'BETWEEN' | 'CLONE' | 'DEBUG' | 'INT' | 'INT8' | 'INTEGER' | 'KEEP' | 'LOCAL' | 'ON' | 'OPTION'
-                                 | 'REMOTE' | 'TDIGEST' | 'UINT' )
+                | /* @until 3 */ 'ID'
+                | /* @since 3 */ ( 'BETWEEN' | 'CLONE' | 'DEBUG' | 'INPLACE' | 'INT' | 'INT8' | 'INTEGER' | 'KEEP' | 'LOCAL' | 'MIRROR' | 'ON' | 'OPTION'
+                                 | 'PULL' | 'REMOTE' | 'TDIGEST' | 'UINT' )
 
-/* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[n + 1] (the lexer reads .0 as one number) */
-column_ref ::= name subkey*
+/* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[n + 1] (after a word .0 is a point
+   and a name, after a bracket one number) */
+column_ref ::= ( name | 'ID' ) subkey*
 
 json_path ::= name subkey+
 
@@ -60,16 +69,17 @@ subkey ::= '.' label | number - integer | '[' ( expr | string_literal ) ']'
 
 /* --- function calls ------------------------------------------------------------------------------------------------ */
 
-/* FACTORS().bm15, FACTORS().fields.title.lcs: only FACTORS() has parts */
+/* FACTORS().bm15, FACTORS().fields.title.lcs: only FACTORS() without arguments has parts */
 function_call ::= function_name '(' argument_list? ')'
-                | ( 'FACTORS' | 'PACKEDFACTORS' ) '(' argument_list? ')' /* @since 3 */ subkey*
+                | 'FACTORS' '(' ( argument_list? ')' | /* @since 3.5.1 */ ( ')' subkey+ ) )
+                | 'PACKEDFACTORS' '(' argument_list? ')'
                 | argument_function '(' argument_list ')'
                 | 'WEIGHT' '(' ')'
                 | /* @since 3 */ ( 'RAND' '(' argument_list? ')' )
                 | ( 'MIN' | 'MAX' ) '(' expr ',' expr ')'
                 | 'IN' '(' argument ',' ( number_list | string_list | '@' name ) ')'
                 | 'REMAP' '(' expr ',' expr ',' '(' number_list ')' ',' '(' number_list ')' ')'
-                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' ( expr 'FOR' name 'IN' column_ref | /* @until 3 */ argument_list ) ')'
+                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' ( expr 'FOR' name 'IN' column_ref | /* @until 3.8.1 */ argument_list ) ')'
 
 /* a built-in function without a form of its own, or a UDF (a plugin); an unknown one is a syntax error at the
    parenthesis */
@@ -96,9 +106,9 @@ select_value ::= expr | aggregate_call
 aggregate_call ::= ( 'AVG' | 'MAX' | 'MIN' | 'SUM' ) '(' expr ')'
                  | 'COUNT' '(' ( '*' | 'DISTINCT' name ) ')'
                  | 'GROUPBY' '(' ')'
-                 | 'GROUP_CONCAT' '(' expr /* @since 3 */ ( ',' integer )? ')'
-                 | /* @since 3 */ ( 'GROUP_COUNT' '(' name ',' integer ')' )
-                 | /* @since 3 */ ( 'TDIGEST' '(' expr ( ',' '[' number_list ']' )? ')' )
+                 | 'GROUP_CONCAT' '(' expr /* @since 3.8.1 */ ( ',' integer )? ')'
+                 | /* @since 3.5.1 */ ( 'GROUP_COUNT' '(' name ',' integer ')' )
+                 | /* @since 3.9.1 */ ( 'TDIGEST' '(' expr ( ',' '[' number_list ']' )? ')' )
 
 /* @@version_comment, @@session.last_insert_id: only in a SELECT without FROM, not in an expression */
 system_variable ::= '@' '@' label ( '.' label )?
@@ -117,7 +127,7 @@ predicate ::= filter_value ( ( '=' | /* @until 3 */ ':=' | '!=' | '<>' ) ( '-'? 
                            | 'IS' 'NOT'? 'NULL' )
 
 /* HAVING of 3 names no JSON path and no WEIGHT() */
-filter_value ::= name | 'COUNT' '(' '*' ')' | 'GROUPBY' '(' ')' | /* @until 3 */ sort_value
+filter_value ::= name | 'ID' | 'COUNT' '(' '*' ')' | 'GROUPBY' '(' ')' | /* @until 3.8.1 */ sort_value
 
 /* what ORDER BY and GROUP BY can name: a column, an alias of the select list, a JSON path (the casts give it a type), or
    one of the calls without arguments */

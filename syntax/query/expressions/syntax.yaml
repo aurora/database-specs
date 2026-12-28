@@ -94,11 +94,12 @@ grammars:
     notes:
       - "Two languages: the select list (also FACET, function arguments, JSON subscripts) takes expressions, WHERE / HAVING / ON take filters: an attribute, an operator, a constant. WHERE a + 1 = 2, WHERE ABS(a) = 1 and WHERE 1 = a are syntax errors; name the expression in the select list and filter on the alias (SELECT a + 1 AS x ... WHERE x = 2). ORDER BY and GROUP BY take columns, aliases and JSON paths, no expressions."
       - "Precedence from tightest to loosest: unary -, NOT, * / % DIV MOD, + -, < > <= >=, = !=, &, |, AND, OR. NOT binds tighter than arithmetic: NOT a = 1 is (NOT a) = 1 in an expression; in a filter it negates the comparison. Comparisons chain (1 < 2 < 3)."
-      - "Strings only next to a comparison operator, on one side of it, as function arguments and as JSON keys: 'x' alone (with FROM), 'x' = 'y' and 'x' + 1 are syntax errors. Double quotes are no string quotes."
-      - "Not there (syntax errors): unary +, ||, &&, ==, <<, ^, ~, TRUE / FALSE / NULL as values (a filter takes = TRUE), NOT IN / BETWEEN / LIKE in the select list, CASE (IF()), CAST (INTEGER(), DOUBLE(), BIGINT(), UINT(), TO_STRING()), subqueries. IN and IS NULL follow a column or JSON path only."
-      - "Aggregates are whole select items (AVG(a) + 1 is a syntax error), as are system variables. PERCENTILES, PERCENTILE_RANKS and MEDIAN_ABSOLUTE_DEVIATION since 27.1; GROUP_CONCAT with SEPARATOR or ORDER BY ... LIMIT since 28.6; USER() is a syntax error in 27.1.5 and 28.4.4 and works before and after."
+      - "Strings only next to a comparison operator, on one side of it, as function arguments and as JSON keys: 'x' and 'x' = 'y' (both work without FROM) and 'x' + 1 are syntax errors. Double quotes are no string quotes."
+      - "Not there (syntax errors): unary +, ||, &&, ==, <<, ^, ~, TRUE / FALSE / NULL as values (a filter takes = TRUE), NOT IN / BETWEEN / LIKE in the select list, CASE (IF()), CAST (use INTEGER(), DOUBLE(), BIGINT(), UINT(), TO_STRING(); only SELECT CAST(DATABASE() AS BINARY) without FROM is answered, since 29.9), subqueries. IN and IS NULL follow a column or JSON path only."
+      - "Aggregates are whole select items (AVG(a) + 1 is a syntax error), as are system variables. PERCENTILES, PERCENTILE_RANKS and MEDIAN_ABSOLUTE_DEVIATION since 27.1; GROUP_CONCAT with SEPARATOR or ORDER BY ... LIMIT since 28.6; USER() in an expression is a syntax error in 27.1.5 and 28.4.4 and works before and after; in a filter, GROUP BY or ORDER BY only up to 25.0."
       - "Names: most keywords are names, also as an alias without AS (a count, a option). An unknown function is a syntax error at its parenthesis (P09, the second pass over the expression), as is a keyword such as count or day as a column when the table has none of that name; an unknown column is 'unknown column: x'."
-      - "The filter NOT BETWEEN takes integers only, BETWEEN also floats; INF, -INF and NAN are numbers in a filter. IN @name (or IN name) reads a global user variable. REGEX(column, 'pattern') is a filter of its own, without = 1."
+      - "The filter NOT BETWEEN takes integers only, BETWEEN also floats; INF, -INF and NAN are numbers in a filter. IN @name (or IN name) reads a global user variable. The loop variable of ANY / ALL / INDEXOF (x > 0 FOR x IN j.arr) must not have the name of a column. REGEX(column, 'pattern') is a filter of its own, without = 1."
+      - "Never send a modulo by zero (a % 0, 1 MOD 0): it ends the server (observed on all of 25.0 - 32.1)."
     sources: [{ evidence: tested, url: "https://manual.manticoresearch.com/Searching/Expressions" }, { evidence: tested, url: "https://github.com/manticoresoftware/manticoresearch/blob/master/src/sphinxexpr.y" }]
 
   sphinx:
@@ -107,12 +108,13 @@ grammars:
     since: "2.2"
     wrap: "SELECT {{sql}} FROM probe_rt"
     notes:
-      - "As Manticore's expressions with the same ancestor. 2.2 also has its filters: WHERE compares an attribute with constants joined by AND (no OR, NOT, arithmetic). In 3 WHERE takes any expression (WHERE n, WHERE n + 1 = 2, WHERE ABS(n) = 1); HAVING still takes one comparison of a column, COUNT(*) or GROUPBY() with a constant, ORDER BY and GROUP BY no expressions."
-      - "Since 3 (observed 3.9.1; no version between 2.2.11 and 3.9.1 was tested): << >> ^ ~, != and <> for strings (2.2 only =), n [NOT] IN (...) and [NOT] BETWEEN as expressions, ANY(m) / ALL(m) compared with constants for multi-value attributes, FLOAT(), RAND(), USER(), QUERY(), FACTORS().name, GROUP_COUNT(), TDIGEST(). Strings have no order in either (s < 'x' is a syntax error)."
-      - "3 reserves more words: BETWEEN, CLONE, DEBUG, INT, INT8, INTEGER, KEEP, LOCAL, ON, OPTION, REMOTE, TDIGEST and UINT are no names (all of them are in 2.2)."
+      - "As Manticore's expressions with the same ancestor. 2.2 also has its filters: WHERE compares an attribute with constants joined by AND (no OR, NOT, arithmetic). Since 3.8.1 WHERE takes any expression (WHERE n, WHERE n + 1 = 2, WHERE ABS(n) = 1); HAVING still takes one comparison of a column, COUNT(*) or GROUPBY() with a constant, ORDER BY and GROUP BY no expressions."
+      - "New in 3 (observed on 3.9.1 only; no version between 2.2.11 and 3.9.1 was tested, the numbers are those of the vendor's changelog): ~ 3.0.3; != and <> for strings (2.2 only =) and n [NOT] IN (...) 3.1.1, also after a function call (ABS(n) IN (1)); [NOT] BETWEEN 3.4.1 as a select item, 3.8.1 anywhere; GROUP_COUNT() and FACTORS().name 3.5.1; << >> ^ and ANY(m) / ALL(m) compared with constants 3.8.1; TDIGEST() 3.9.1; undated FLOAT(), RAND(), USER(), QUERY(). Strings have no order in either (s < 'x' is a syntax error)."
+      - "3 reserves more words: BETWEEN, CLONE, DEBUG, INPLACE, INT, INT8, INTEGER, KEEP, LOCAL, MIRROR, ON, OPTION, PULL, REMOTE, TDIGEST and UINT are no names (all of them are in 2.2)."
       - "A name in backquotes at the end of an expression needs something after it: 1 + `n` is a syntax error (the server cuts the closing quote off), `n` + 1 and ABS(`n`) work."
       - "3.9.1 reads the expression a second time only for an index that has documents: on an empty one, errors of this pass (nosuch(1), n IN (1, 2.5) in WHERE) stay unnoticed."
-      - "2.2.11 can crash on FACTORS() / PACKEDFACTORS() in a query without MATCH() that finds rows (observed)."
+      - "2.2.11 can crash on FACTORS() / PACKEDFACTORS() in a query without MATCH() that finds rows, and once ended on ANY(ADD) = 1 (ADD is no column); 3.9.1 once ended on ANNOTS() without MATCH() (each observed, not repeated)."
+      - "The column types act as syntax: a string column anywhere but next to = (s + 1, -s, (s) = 'a', s IS NULL), a path on a column that is no JSON (n.k) and a comment inside an expression are syntax errors. SELECT DISTINCT does not exist (use GROUP BY)."
     sources: [{ evidence: tested, url: "https://sphinxsearch.com/docs/sphinx3.html" }, { evidence: tested, url: "https://sphinxsearch.com/docs/current.html#expressions" }]
 
 setup:
@@ -2016,26 +2018,26 @@ examples:
   - { sql: "-n", expect: valid, engines: { sphinx: {} } }
   - { sql: "NOT n", expect: valid, engines: { sphinx: {} } }
   - { sql: "NOT -n", expect: valid, engines: { sphinx: {} } }
-  - { sql: "n = 1 AND f > 1.5 OR NOT n != 2", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n = 1 AND f > 1.5 OR NOT n != 2", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "n = 1 AND f > 1.5 OR NOT n != 2", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "n = 1 AND f > 1.5 OR NOT n != 2", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
   - { sql: "n & 1 | 2", expect: valid, engines: { sphinx: {} } }
   - { sql: "1 < 2 < 3", expect: valid, engines: { sphinx: {} } }
-  - { sql: "n ^ 1", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n ^ 1", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "n << 1", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n << 1", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "1 >> n", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "1 >> n", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "n ^ 1", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "n ^ 1", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "n << 1", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "n << 1", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "1 >> n", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "1 >> n", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "n < < 1", expect: invalid, engines: { sphinx: {} } }
-  - { sql: "~n", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "~n", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "~n", expect: invalid, engines: { sphinx: { until: "3.0.3" } } }
+  - { sql: "~n", expect: valid, engines: { sphinx: { since: "3.0.3" } } }
   - { sql: "+n", expect: invalid, engines: { sphinx: {} } }
   - { sql: "s = 'x'", expect: valid, engines: { sphinx: {} } }
   - { sql: "'x' = s", expect: valid, engines: { sphinx: {} } }
-  - { sql: "s != 'x'", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "s != 'x'", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "s <> 'x'", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "s <> 'x'", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "s != 'x'", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "s != 'x'", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "s <> 'x'", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "s <> 'x'", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
   - { sql: "s < 'x'", expect: invalid, engines: { sphinx: {} } }
   - { sql: "'x'", expect: invalid, engines: { sphinx: {} } }
   - { sql: "n || 1", expect: invalid, engines: { sphinx: {} } }
@@ -2044,20 +2046,20 @@ examples:
   - { sql: "n IS NULL", expect: valid, engines: { sphinx: {} } }
   - { sql: "j.k IS NOT NULL", expect: valid, engines: { sphinx: {} } }
   - { sql: "(n) IS NULL", expect: invalid, engines: { sphinx: {} } }
-  - { sql: "n IN (1, -2)", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n IN (1, -2)", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "n NOT IN (1, 2)", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n NOT IN (1, 2)", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "s IN ('a', 'b')", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "s IN ('a', 'b')", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "n IN (1, -2)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "n IN (1, -2)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "n NOT IN (1, 2)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "n NOT IN (1, 2)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "s IN ('a', 'b')", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "s IN ('a', 'b')", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
   - { sql: "n IN (1, 2.5)", expect: invalid, engines: { sphinx: {} } }
   - { sql: "n + 1 IN (2)", expect: invalid, engines: { sphinx: {} } }
-  - { sql: "n BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n BETWEEN 1 AND 2", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "n NOT BETWEEN -1 AND 1.5", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "n NOT BETWEEN -1 AND 1.5", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "(n + 1) BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "(n + 1) BETWEEN 1 AND 2", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "n BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3.4.1" } } }
+  - { sql: "n BETWEEN 1 AND 2", expect: valid, engines: { sphinx: { since: "3.4.1" } } }
+  - { sql: "n NOT BETWEEN -1 AND 1.5", expect: invalid, engines: { sphinx: { until: "3.4.1" } } }
+  - { sql: "n NOT BETWEEN -1 AND 1.5", expect: valid, engines: { sphinx: { since: "3.4.1" } } }
+  - { sql: "(n + 1) BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3.4.1" } } }
+  - { sql: "(n + 1) BETWEEN 1 AND 2", expect: semantic-error, engines: { sphinx: { since: "3.4.1" } } }
   - { sql: "CASE WHEN n = 1 THEN 2 END", expect: invalid, engines: { sphinx: {} } }
   - { sql: "CAST(n AS FLOAT)", expect: invalid, engines: { sphinx: {} } }
   - { sql: "(SELECT 1)", expect: invalid, engines: { sphinx: {} } }
@@ -2065,14 +2067,14 @@ examples:
   - { sql: "ANY(m) = 1", expect: valid, engines: { sphinx: { since: "3" } } }
   - { sql: "ALL(m) > 0 AND n = 1", expect: semantic-error, engines: { sphinx: { until: "3" } } }
   - { sql: "ALL(m) > 0 AND n = 1", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "ANY(m) IN (1, 2)", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "ANY(m) IN (1, 2)", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "ANY(m) BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "ANY(m) BETWEEN 1 AND 2", expect: valid, engines: { sphinx: { since: "3" } } }
-  - { sql: "ANY(m) = n", expect: semantic-error, engines: { sphinx: { until: "3" } } }
-  - { sql: "ANY(m) = n", expect: invalid, engines: { sphinx: { since: "3" } } }
-  - { sql: "1 = ANY(m)", expect: semantic-error, engines: { sphinx: { until: "3" } } }
-  - { sql: "1 = ANY(m)", expect: invalid, engines: { sphinx: { since: "3" } } }
+  - { sql: "ANY(m) IN (1, 2)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "ANY(m) IN (1, 2)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "ANY(m) BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3.4.1" } } }
+  - { sql: "ANY(m) BETWEEN 1 AND 2", expect: valid, engines: { sphinx: { since: "3.4.1" } } }
+  - { sql: "ANY(m) = n", expect: semantic-error, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "ANY(m) = n", expect: invalid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "1 = ANY(m)", expect: semantic-error, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "1 = ANY(m)", expect: invalid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "j.k", expect: valid, engines: { sphinx: {} } }
   - { sql: "j['k']", expect: valid, engines: { sphinx: {} } }
   - { sql: "j.arr[0]", expect: valid, engines: { sphinx: {} } }
@@ -2113,3 +2115,61 @@ examples:
   # --- Manticore: expressions and filters ---
   - { sql: "j 1.5", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["The tokenizer gives the grammar no way to tell 1.5 from .5, a JSON subscript (j.0 is read as j and .0)."] }
   - { sql: "a.k", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["P09, the second pass over the expression: a path needs a JSON attribute."] }
+  # --- Manticore: expressions and filters ---
+  - { sql: "a = 'x' > 'y'", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["> binds tighter than =, so the two strings meet; the grammar keeps no precedence."] }
+  - { sql: "b > 'x' > 'y'", expect: valid, engines: { manticore: {} } }
+  - { sql: "ANY(x > 0 FOR a IN j.arr)", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["The loop variable must not have the name of a column."] }
+  - { sql: "HIGHLIGHT({,limit = 1})", expect: valid, engines: { manticore: {} } }
+  - { sql: "j.`a=b\\`c`", expect: valid, engines: { manticore: {} } }
+  - { sql: "j.1a", expect: valid, engines: { manticore: {} } }
+  - { sql: "j.arr.0", expect: valid, engines: { manticore: {} } }
+  - { sql: "j.1e5", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["The server reads .1e5 as a number, the tokenizer as a key."] }
+  - { sql: "`j`.`k`", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["No backquoted key after a backquoted name."] }
+  - { sql: "`a:b`", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["cluster:table is the only use of a colon in backquotes."] }
+  - { sql: "inf(a)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "a.weight()", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["table.function() needs a JOIN."] }
+  - { sql: "@nosuch", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A name with @ must be an alias of the select list."] }
+  - { sql: "a IN (1) IN (1)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "1e", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A word that starts with a digit (BAD_NUMERIC) is no name; the tokenizer reads a word because JSON keys may look so (j.1a)."] }
+  - { sql: "`Manticore`.a", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["Manticore. is a token of its own, only allowed before a table."] }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "ABS(n) IN (1)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "ABS(n) IN (1)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "ABS(n) NOT IN (1, 2)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "ABS(n) NOT IN (1, 2)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "UINT(j.k) IN (1, 2)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "UINT(j.k) IN (1, 2)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "MIN(n, 2) IN (1)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "MIN(n, 2) IN (1)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "IF(n, 1, 2) IN (1)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "IF(n, 1, 2) IN (1)", expect: valid, engines: { sphinx: { since: "3.1.1" } } }
+  - { sql: "ABS(n) IS NULL", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "ABS(n) IN (1.5)", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "WEIGHT() IN (1)", expect: invalid, engines: { sphinx: { until: "3.1.1" } } }
+  - { sql: "WEIGHT() IN (1)", expect: invalid, gap: loose, engines: { sphinx: { since: "3.1.1" } }, notes: ["IN follows ordinary functions, casts, MIN() and MAX() only."] }
+  - { sql: "(n) IN (1)", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "(n) BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: { until: "3.4.1" } } }
+  - { sql: "(n) BETWEEN 1 AND 2", expect: valid, engines: { sphinx: { since: "3.4.1" } } }
+  - { sql: "(n) NOT BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "ABS(n) NOT BETWEEN 1 AND 2", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "n BETWEEN .5 AND 2", expect: invalid, engines: { sphinx: { until: "3.4.1" } } }
+  - { sql: "n BETWEEN .5 AND 2", expect: invalid, gap: loose, engines: { sphinx: { since: "3.4.1" } }, notes: ["No bound may start with the point."] }
+  - { sql: "IN(n, .5)", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["No constant of the list may start with the point."] }
+  - { sql: "s + 1", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A string column stands only next to = and !=."] }
+  - { sql: "s < s", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A string column stands only next to = and !=."] }
+  - { sql: "s IS NULL", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A string column stands only next to = and !=."] }
+  - { sql: "(s) = 'a'", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A string column stands only next to = and !=."] }
+  - { sql: "n.k", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A path needs a JSON attribute."] }
+  - { sql: "f 1.5", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["The grammar cannot tell 1.5 from .5, a JSON subscript."] }
+  - { sql: "`foo` + 1", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["In backquotes an unknown column is a syntax error."] }
+  - { sql: "`s` = 'x'", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["In backquotes a string or multi-value column is a syntax error."] }
+  - { sql: "`j`.k", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["No path after a backquoted name."] }
+  - { sql: "WEIGHT + 1", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A function name is no column."] }
+  - { sql: "DISTINCT n", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "n + /* c */ 1", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["The second pass over the expression knows no comments; the tokenizer skips them."] }
+  - { sql: "IF()", expect: semantic-error, engines: { sphinx: { until: "3" } }, notes: ["3 checks the number of arguments of IF() in the grammar."] }
+  - { sql: "IF()", expect: invalid, gap: loose, engines: { sphinx: { since: "3" } }, notes: ["3 checks the number of arguments of IF() in the grammar."] }
+  - { sql: "FVEC(1, n)", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["FVEC() takes number constants, or one column."] }
+  - { sql: "~n + 1", expect: invalid, engines: { sphinx: { until: "3.0.3" } } }
+  - { sql: "~n + 1", expect: valid, engines: { sphinx: { since: "3.0.3" } } }
+  - { sql: "j.1a", expect: valid, engines: { sphinx: {} } }

@@ -6,8 +6,8 @@
    Built-ins: label, plain_identifier, string_literal, integer, number.
 
    The server reads an expression twice: as part of the statement, then its text again with the columns of the table.
-   Precedence only groups: comparisons chain (1 < 2 < 3), NOT and - may stand before any operand. So an expression is a
-   flat run of operands and operators; a consumer must not take the operator structure from it. */
+   Precedence hardly restricts: comparisons chain (1 < 2 < 3), NOT and - may stand before any operand (it only decides
+   which operands meet: a = 'x' > 'y' is a syntax error, 'x' > 'y' comes first). So an expression is a flat run of operands and operators; a consumer must not take the operator structure from it. */
 
 expr ::= operand ( binary_operator operand )*
 
@@ -40,7 +40,8 @@ reserved_word ::= 'AND' | 'AS' | 'BY' | 'COLUMNARSCAN' | 'DISTINCT' | 'DIV' | 'D
 /* the name of a result column; colons join several names (SELECT a x:y) */
 alias ::= name ( ':' name )*
 
-/* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[a + 1] (the lexer reads .0 as one number).
+/* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[a + 1] (after a word .0 is a point and a
+   name, after a bracket one number).
    table.column needs the alias of the table (28.4+) or a JOIN */
 column_ref ::= name subkey*
 
@@ -66,7 +67,7 @@ function_call ::= function_name '(' argument_list? ')'
 function_name ::= plain_name
 
 /* a word that is no keyword of the statement parser (these few have a role elsewhere) */
-plain_name ::= plain_identifier | 'CONTAINS' | 'CURRENT_USER' | 'DATABASE' | 'DATE' | 'GREATEST' | 'HISTOGRAM' | 'IF' | 'LEAST'
+plain_name ::= ( plain_identifier - ( 'INF' | 'NAN' | 'SYSTEM' ) ) | 'CONTAINS' | 'CURRENT_USER' | 'DATABASE' | 'DATE' | 'GREATEST' | 'HISTOGRAM' | 'IF' | 'LEAST'
              | 'RANGE' | 'SNIPPET' | 'TIME' | 'UINT' | 'UTC_TIME' | 'UTC_TIMESTAMP' | 'VERSION'
 
 /* keywords of the parser that are called like functions, with at least one argument */
@@ -79,9 +80,9 @@ table_function_call ::= name '.' label '(' ')'
 
 argument_list ::= argument ( ',' argument )*
 
-argument ::= expr | string_literal | '{' ( map_entry ( ',' map_entry )* )? '}'
+argument ::= expr | string_literal | '{' ','? ( map_entry ( ',' map_entry )* )? '}'
 
-/* HIGHLIGHT({limit = 50, before_match = '['}), GEODIST(..., {in = deg, out = km}) */
+/* the parser takes a stray comma after the brace. HIGHLIGHT({limit = 50, before_match = '['}), GEODIST(..., {in = deg, out = km}) */
 map_entry ::= ( name | 'IN' | 'LIMIT' ) '=' ( integer | name | string_literal )
 
 constant_list ::= number_list | string_list | '@' name
@@ -107,9 +108,9 @@ group_concat_options ::= 'SEPARATOR' string_literal
                        | 'ORDER' 'BY' filter_value ( 'ASC' | 'DESC' )? ( ',' filter_value ( 'ASC' | 'DESC' )? )*
                          ( 'SEPARATOR' string_literal )? 'LIMIT' integer
 
-distinct_column ::= name ( '.' label )*
+distinct_column ::= filter_name ( '.' label )*
 
-named_value ::= name equals ( string_literal | signed_number )
+named_value ::= filter_name equals ( string_literal | signed_number )
 
 /* @@version_comment, @@session.last_insert_id, @@system.sessions */
 system_variable ::= '@' '@' label ( '.' label | number - integer )*
@@ -128,14 +129,17 @@ equals ::= '=' | ':='
 /* the constant stands on the right (1 = a is a syntax error) */
 predicate ::= filter_value filter_test
             | join_cast equals ( filter_value | join_cast )
-            | '-'? integer ( equals | '!=' | '<>' ) '-'? integer
+            | integer ( equals | '!=' | '<>' ) '-'? integer
             | multi_value multi_value_test
             | 'REGEX' '(' column_ref ',' string_literal ')'
 
+/* the colons of an alias (SELECT a x:y ... WHERE x:y = 1); no expression can name it */
+filter_name ::= name ( ':' name )*
+
 /* what a filter, ORDER BY and GROUP BY can name: a column, an alias of the select list, a JSON path (INTEGER / DOUBLE /
    BIGINT give it a type), or one of the calls without arguments */
-filter_value ::= column_ref | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' ) '(' json_path ')'
-               | 'COUNT' '(' '*' ')' | ( 'WEIGHT' | 'GROUPBY' | 'FACET' | 'USER' | function_name ) '(' ')'
+filter_value ::= filter_name subkey* | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' ) '(' json_path ')'
+               | 'COUNT' '(' '*' ')' | ( 'WEIGHT' | 'GROUPBY' | 'FACET' | /* @until 27.1 */ 'USER' | function_name ) '(' ')'
                | table_function_call
 
 /* a second column (a = b, a = INT(j.k)) is only for ON; NOT BETWEEN takes integers. IN @name is a global user variable */

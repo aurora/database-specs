@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: manticore-json-keys
+description: After a word and a point the next token is a name, also one that starts with a digit; a backslash escapes in a quoted JSON key.
+engines: [manticore]
+setup: { manticore: ["CREATE TABLE hl_jk (title text, j json)"] }
+cleanup: { manticore: ["DROP TABLE IF EXISTS hl_jk"] }
+script: |
+  SELECT j.1a, j.0, j.`a=b\`c` FROM hl_jk;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["j", identifier]
+  - [".", punctuation]
+  - ["1a", identifier]
+  - [",", punctuation]
+  - ["j", identifier]
+  - [".", punctuation]
+  - ["0", identifier]
+  - [",", punctuation]
+  - ["j", identifier]
+  - [".", punctuation]
+  - ["`a=b\\`c`", identifier.quoted]
+  - ["FROM", keyword.reserved]
+  - ["hl_jk", identifier]
+  - [";", punctuation]

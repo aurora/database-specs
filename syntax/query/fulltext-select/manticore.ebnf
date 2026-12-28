@@ -6,33 +6,42 @@
    comment with SecondaryIndex(col) after the statement is a token for the server but a comment for this tokenizer - see
    lexical manticore). LIMIT -n is accepted, but breaks the result (engine notes). */
 
-select ::= 'SELECT' select_item ( ',' select_item )*
-           'FROM' from_target /* @since 28.4 */ table_alias? join_clause?
-           where_clause?
-           group_clause?
-           order_clause?
-           limit_clause?
-           option_clause?
-           facet_clause*
+select ::= select_from facet_clause*
          | 'SELECT' value_item ( ',' value_item )* limit_clause?
-         | 'SELECT' string_literal
+         | 'SELECT' string_literal ( comparison_operator string_literal )?
+         | /* @since 29.9 */ ( 'SELECT' 'CAST' '(' expr 'AS' 'BINARY' ')' )
+
+/* JOIN and HAVING in one statement crash every version: a client must not send both */
+select_from ::= 'SELECT' select_item ( ',' select_item )*
+                'FROM' from_target /* @since 28.4 */ table_alias? join_clause?
+                where_clause?
+                group_clause?
+                having_clause?
+                order_clause?
+                limit_clause?
+                option_clause?
 
 /* @@system.sessions / @@system.threads: built-in system tables (connections incl. idle ones,
    worker threads). @@system.tables crashes 32.1.3 - see engine notes. */
-from_target ::= table_name ( ',' table_name )* | system_variable
+from_target ::= table_name table_part* | table_name ( '.' label )? ( ',' table_name ( '.' label )? )+ | system_variable
 
 /* cluster:table addresses a table of a replication cluster */
 table_name ::= ( name ':' )? name
+
+/* t.0, t CHUNK 0: a disk chunk of a real-time table; t.@status, t.@files: properties of the table as rows (t.@table
+   crashes most versions). The same form takes the database (Manticore.t) and information_schema.tables; another
+   qualifier is an unknown table */
+table_part ::= '.' '@'? label | number - integer | 'CHUNK' integer
 
 /* an alias for the FROM table works only as a column prefix in the select list:
    WHERE a.v, ORDER BY a.v and JOIN ON a.id fail, a JOIN table takes no alias. No keyword is an alias */
 table_alias ::= 'AS'? '@'? plain_name
 
-/* without FROM: no * and no COUNT(*) / GROUPBY() (syntax errors); a string only alone, without alias */
-value_item ::= ( expr | system_variable | aggregate_call - ( 'COUNT' '(' '*' ')' | 'GROUPBY' '(' ')' ) ) ( 'AS'? alias )?
+/* without FROM: no *, COUNT() or GROUPBY() (syntax errors); a string only alone, without alias */
+value_item ::= ( expr | system_variable | aggregate_call - ( 'COUNT' '(' ( '*' | 'DISTINCT' distinct_column ) ')' | 'GROUPBY' '(' ')' ) ) ( 'AS'? alias )?
 
 /* t.* since 28.4 */
-select_item ::= '*' | /* @since 28.4 */ ( name '.' '*' ) | select_value ( 'AS'? alias )?
+select_item ::= '*' | /* @since 28.4 */ ( plain_name '.' '*' ) | select_value ( 'AS'? alias )?
 
 /* MATCH() items belong to the top-level AND chain only (not in OR, not under NOT; parentheses
    only around a single MATCH). Several MATCH items need a JOIN: one per table, named by the
@@ -53,47 +62,47 @@ match_call ::= 'MATCH' '(' string_literal ( ',' name )? ')'
    (t.a = u.b, INT(t.json.key) = u.b) or a column with a constant */
 join_clause ::= ( 'INNER' | 'LEFT' )? 'JOIN' name 'ON' predicate ( 'AND' predicate )*
 
-/* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows. HAVING takes a single predicate (no AND /
-   OR). GROUP BY takes columns, JSON paths (meta.a.b; missing keys form a NULL group) and MVAs, no expressions */
+/* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows. GROUP BY takes columns, JSON paths (meta.a.b; missing keys form a NULL group) and MVAs, no expressions */
 group_clause ::= 'GROUP' integer? 'BY' filter_value ( ',' filter_value )*
                  ( 'WITHIN' 'GROUP' 'ORDER' 'BY' order_list )?
-                 ( 'HAVING' predicate )?
+
+/* a single predicate (no AND / OR); without GROUP BY only with an aggregate in the select list */
+having_clause ::= 'HAVING' predicate
 
 /* RAND() (seed: OPTION rand_seed) and COUNT(DISTINCT col) are special items of the server grammar */
 order_clause ::= 'ORDER' 'BY' ( order_list | special_order )
 
 special_order ::= 'RAND' '(' ')' | 'COUNT' '(' 'DISTINCT' distinct_column ')' ( 'ASC' | 'DESC' )
 
-/* the server parses the sort list as name / direction pairs: every item needs ASC or DESC
-   ('no sort order defined', 'invalid sorting order'), except the last of two or more; no expressions (a + 1) */
-order_list ::= order_item ( ',' order_item )* ( ',' filter_value )?
+/* the server parses the sort list as name / direction pairs: every item needs ASC or DESC ('no sort order defined',
+   'invalid sorting order'), except the last of two or more; no expressions (a + 1). A single item without direction
+   works in FACET, and next to KNN(), where the clause is ignored (the rows come by distance) */
+order_list ::= filter_value | order_item ( ',' order_item )* ( ',' filter_value )?
 
 order_item ::= filter_value ( 'ASC' | 'DESC' )
-
-/* a FACET may also sort by a single item without direction */
-facet_order_clause ::= 'ORDER' 'BY' ( order_list | filter_value | special_order )
 
 limit_clause ::= 'LIMIT' integer ( ( ',' | 'OFFSET' ) integer )?
 
 /* OPTION(table) sets the options of one table of a JOIN (an unknown table is a server error) */
-option_clause ::= ( 'OPTION' ( '(' table_name ')' )? option ( ',' option )* )+
+option_clause ::= ( 'OPTION' ( '(' table_name ( '.' label )? ')' )? option ( ',' option )* )+
 
 /* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000,
-   comment = 'x', scroll = '<token from SHOW SCROLL>', fuzzy = 1, layouts = 'us,ru'. The value is an integer, a word,
+   comment = 'x', scroll = '<token from SHOW SCROLL>', fuzzy = 1, layouts = 'us,ru'. The value is a number (floats only for
+   Buddy's options: fuzzy = 1, distance = 1.5), a word,
    a word with a string argument, a string or a list of name = value; a negative number is a syntax error as an option
    value, not inside a list. An unknown
    name is an error ('unknown option'); the value type is not always checked */
-option ::= name equals ( '(' named_value ( ',' named_value )* ')' | name ( '(' string_literal ')' )? | integer | string_literal )
+option ::= ( name - 'OPTION' ) equals ( '(' named_value ( ',' named_value )* ')' | name ( '(' string_literal ')' )? | number | string_literal )
 
 /* each FACET returns an extra result set: the facet values with count(*). FILTERS chooses the filters of WHERE that
    apply to the facet */
 facet_clause ::= 'FACET' facet_item ( ',' facet_item )*
                  ( 'BY' facet_item ( ',' facet_item )* )?
-                 /* @since 27.1 */ ( 'ALL' 'FILTERS' | 'EXCLUDE'? 'FILTERS' column_ref ( ',' column_ref )* )?
+                 /* @since 27.1 */ ( 'ALL' 'FILTERS' | 'EXCLUDE'? 'FILTERS' filter_name subkey* ( ',' filter_name subkey* )* )?
                  /* @since 28.4 */ 'ZEROES'?
                  /* @since 27.1 */ ( 'MODE' name )?
                  ( 'DISTINCT' name? )?
-                 facet_order_clause?
+                 order_clause?
                  limit_clause?
 
 /* FACET brand, FACET INTERVAL(price, 200, 400) AS range; the words of the FACET clause need AS as an alias since 27.1 */

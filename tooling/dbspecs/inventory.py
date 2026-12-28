@@ -379,12 +379,19 @@ def _tree(repo: str, ref: str) -> list[str]:
 def page_items(markdown: str, page: str, base_url: str) -> list[dict]:
     """Headings (level 2+) of a manual page: one item per option / function / sub-feature."""
     items, in_code = [], False
+    above, previous = "", ""
     for line in markdown.splitlines():
         if line.startswith("```"):
             in_code = not in_code
         m = None if in_code else re.match(r"^(#{1,4})\s+(.+?)\s*$", line)
-        if m:
-            title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(2)).strip()
+        title = m.group(2) if m else None
+        # a level 2 heading may be underlined instead (Sphinx 3): one line of text after a blank line,
+        # then dashes (the lines of a table contain | or several runs of dashes)
+        if page == "sphinx3" and not in_code and previous.strip() and not above.strip() and "|" not in previous and re.match(r"^-{4,}\s*$", line):
+            title = previous
+        above, previous = previous, line
+        if title:
+            title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title).strip()
             rel = page.removeprefix("manual/english/").removesuffix(".md")
             items.append({"id": f"docs-page:{rel}: {title}", "kind": "docs", "url": base_url + rel})
     return items

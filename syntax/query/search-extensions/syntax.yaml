@@ -18,7 +18,7 @@ grammars:
     notes:
       - "KNN(col, k, (v1, v2, ...)) finds the nearest documents of a float_vector column (components may be negative); KNN_DIST() in the select list is the distance and the default order. KNN(col, (vector)) omits k, which is deprecated in favour of LIMIT; knn(col, k, id) searches the neighbours of a stored document (which is left out of the result; a Buddy rewrite that only recognizes the lower-case spelling knn( - KNN(col, k, id) is a syntax error of the daemon, observed 25.0.0 to 32.1.3), and a string instead of the vector needs a column with auto-embeddings ('Embeddings generation string specified, but embeddings are not loaded' otherwise). k is a candidate count, not a LIMIT: observed results with more than k rows (32.1.3). knn(col, 1) (no k, no vector) is a syntax error. Options {ef = n, rescore = 1, oversampling = x, ...} tune the HNSW search."
       - "KNN() and HYBRID_MATCH() stand where MATCH() stands (the top-level AND chain, not in parentheses, not with OR) and combine with MATCH() and attribute filters. HYBRID_MATCH('text' [, col] [, {knn options}]) fuses full-text and vector search and needs a column with auto-embeddings (a server error otherwise). The map takes KNN options only ({rank_constant = 60}: 'Unable to parse KNN option'); the fusion is set by OPTION fusion_method = 'rrf', fusion_weights, rank_constant, window_size."
-      - "OPTION name = value: an integer, a word (ranker = bm25), a word with a string (ranker = expr('sum(lcs) * 1000 + bm25')), a string (comment = 'x') or a list (field_weights = (title = 10)). A negative number or a float is a syntax error as an option value (inside a list, field_weights = (title = -1) is accepted), an unknown name 'unknown option ...', an unknown ranker 'unknown ranker ...'; other value types are not always checked (max_matches = 'x' is accepted, max_matches = 0 is an error)."
+      - "OPTION name = value: an integer, a word (ranker = bm25), a word with a string (ranker = expr('sum(lcs) * 1000 + bm25')), a string (comment = 'x') or a list (field_weights = (title = 10)). A negative number is a syntax error as an option value, a float too except for options of the fuzzy search (distance = 1.5, quorum = 0.5) (inside a list, field_weights = (title = -1) is accepted), an unknown name 'unknown option ...', an unknown ranker 'unknown ranker ...'; other value types are not always checked (max_matches = 'x' is accepted, max_matches = 0 is an error)."
       - "Common options: ranker (proximity_bm25 default, bm25, none, wordcount, proximity, matchany, fieldmask, sph04, expr('...'), export('...')), field_weights, max_matches (default 1000: the result never has more rows), cutoff, max_query_time (ms), comment (shows in SHOW QUERIES / logs), rand_seed, threads, low_priority, boolean_simplify, idf, accurate_aggregation, distinct_precision_threshold, expand_keywords, sort_method. PACKEDFACTORS() in the select list returns the ranking factors (needs an expr / export ranker)."
       - "Fuzzy search (OPTION fuzzy = 1 [, distance = n] [, layouts = 'us,ru'] [, preserve = 1]) is a Buddy feature: it needs a table with min_infix_len ('Fuzzy search requires min_infix_len to be set') and at least two layouts when layouts is given."
       - "Scroll paging: after SELECT ... ORDER BY ... LIMIT n with id among the sort keys, SHOW SCROLL returns a token (base64 JSON of the sort keys and the last values); the next page is the same SELECT with OPTION scroll = 'token'. A malformed token is an error ('unable to decode BASE64'); without id in the ORDER BY (or without ORDER BY) SHOW SCROLL returns no row."
@@ -148,6 +148,8 @@ examples:
     engines: { manticore: {} }
   - sql: "SELECT id FROM se_v OPTION max_matches = 1.5"
     expect: invalid
+    gap: loose
+    notes: ["Only Buddy's fuzzy options (distance, quorum) take a float; the server's own parser takes none."]
     engines: { manticore: {} }
   - sql: "SELECT id FROM se_v WHERE MATCH('apple') OPTION field_weights = (title = -1)"
     expect: valid
@@ -317,3 +319,16 @@ examples:
   - sql: "SELECT id FROM probe_rt WHERE n = 2 /*+ SecondaryIndex(n) */"
     expect: valid
     engines: { sphinx: {} }
+  # --- Manticore: expressions and filters ---
+  - { sql: "SELECT id FROM se_v WHERE KNN(v, 3, (0.1, 0.2)) ORDER BY n", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT id FROM se_v WHERE KNN(v, 3, (0.1, 0.2)) ORDER BY id, n", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT remove_repeats((SELECT n FROM se_v), n, 0, 10) FACET n", expect: valid, engines: { manticore: {} } }
+  - { sql: "SELECT * FROM (SELECT n FROM se_v FACET n) ORDER BY n ASC", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT * FROM (SELECT NOW()) ORDER BY n ASC", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT count((SELECT n FROM se_v), n)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SELECT * FROM se_f WHERE MATCH('appel') OPTION fuzzy = 1, distance = 1.5", expect: valid, engines: { manticore: {} } }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "SELECT * FROM (SELECT n FROM probe_rt) ORDER BY n", expect: semantic-error, engines: { sphinx: { until: "3" } } }
+  - { sql: "SELECT * FROM (SELECT n FROM probe_rt) ORDER BY n", expect: invalid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SELECT * FROM (SELECT n FROM probe_rt) ORDER BY RAND()", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SELECT * FROM (SELECT 1) ORDER BY n ASC", expect: invalid, engines: { sphinx: {} } }

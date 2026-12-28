@@ -445,7 +445,7 @@ examples:
   - sql: CALL PQ('probe_rt', 'x')
     expect: semantic-error
     engines: { sphinx: {} }
-    notes: ["No percolate queries in Sphinx."]
+    notes: ["Sphinx has no CALL PQ; its percolate queries (3) are SELECT ... WHERE PQMATCH(DOCS(...))."]
   - sql: CALL nodb.nopkg.p()
     expect: semantic-error
     engines: { mariadb: { since: "10.3.35", until: "10.4" } }

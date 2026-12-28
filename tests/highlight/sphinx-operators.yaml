@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: sphinx-operators
-description: The shift operators << and >> are one token (1 < < 2 is a syntax error).
+description: "The shift operators << and >> are one token (1 < < 2 is a syntax error); after a word and a point a digit is a JSON key."
 engines: [sphinx]
 versions:
   sphinx: { since: "3" }
 script: |
-  SELECT 1 << 2 >> 1 FROM probe_rt;
+  SELECT 1 << 2 >> 1, j.0 FROM probe_rt;
 tokens:
   - ["SELECT", keyword.reserved]
   - ["1", number]
@@ -13,6 +13,10 @@ tokens:
   - ["2", number]
   - [">>", operator]
   - ["1", number]
+  - [",", punctuation]
+  - ["j", identifier]
+  - [".", punctuation]
+  - ["0", identifier]
   - ["FROM", keyword.reserved]
   - ["probe_rt", identifier]
   - [";", punctuation]

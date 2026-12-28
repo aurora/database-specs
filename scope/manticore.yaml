@@ -160,9 +160,8 @@ rules:
     status: covered
     specs: ["capability:query.limit-offset", "syntax:query.fulltext-select"]
   - match: ["docs-page:Searching/Full_text_matching/Escaping: Escaping json node names in SQL"]
-    status: open
-    reason: "Backticked JSON keys with special characters (j.`a=b`) are not in the select grammar yet."
-    specs: ["syntax:dml.select"]
+    status: covered
+    specs: ["syntax:query.expressions", "lexical:manticore"]
   - match: ["docs-page:Searching/Full_text_matching/Escaping: *"]
     status: covered
     specs: ["syntax:fulltext.manticore-query", "lexical:manticore"]
@@ -277,8 +276,8 @@ rules:
     status: covered
     specs: ["query:introspection.table-statistics"]
   - match: ["sphinxql:chunk: *"]
-    status: out-of-scope
-    reason: "SHOW TABLE <name>.<n> / CHUNK <n> STATUS / SETTINGS: diagnostics of one disk chunk; the table's statistics are introspection.table-statistics."
+    status: covered
+    specs: ["syntax:dml.select", "syntax:dml.update", "syntax:dml.delete"]
   - match: ["sphinxql:show_what: TABLE STATUS *"]
     status: out-of-scope
     reason: "SHOW TABLE STATUS without a name is a MySQL-compatible emulation for MySQL tools (Name, Engine, Rows, ...): every table, Rows real for real-time tables only (1000 for distributed, stored queries for percolate); introspection.list-tables and table-statistics cover it."
@@ -286,9 +285,9 @@ rules:
     status: out-of-scope
     reason: "SHOW TABLE <name> SETTINGS shows the table's settings as one text value; introspection.table-ddl (SHOW CREATE TABLE) gives them as DDL."
   - match: ["docs-page:Listing_tables: SELECT FROM name.@table"]
-    status: open
-    specs: ["syntax:dml.select"]  # forms the grammar lacks: no sure error (grammar coverage incomplete)
-    reason: "SELECT * FROM t.@table (schema as a result set) crashes 32.1.3 (signal 11, see engine notes); use DESCRIBE."
+    status: covered
+    specs: ["syntax:dml.select"]
+    reason: "SELECT * FROM t.@table (schema as a result set) crashes 27.1 - 32.1 (signal 11, see engine notes); use DESCRIBE."
   - match: ["docs-page:Listing_tables: *"]
     status: covered
     specs: ["query:introspection.list-tables", "query:introspection.list-columns", "operation:introspection.table-ddl"]

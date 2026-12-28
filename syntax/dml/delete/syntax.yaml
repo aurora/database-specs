@@ -71,7 +71,7 @@ grammars:
     since: "25"
     notes:
       - "DELETE FROM t WHERE <filter> deletes documents of a real-time table (or of one disk chunk: t.0 or t CHUNK 0). WHERE is required (DELETE FROM t is a syntax error; use TRUNCATE TABLE) and takes the filter of a SELECT: id = n, id IN (...), MATCH(), attribute and JSON comparisons, AND / OR / NOT; values are literals (a = 1 + 1 is a syntax error)."
-      - "One table only (no alias, no list); no ORDER BY / LIMIT. OPTION is parsed, but every option tested is refused as unknown (observed 25.0 - 32.1). An unknown table is an error."
+      - "One table only (no alias, no list); no ORDER BY / LIMIT and no optimizer hint (a syntax error, unlike SELECT and UPDATE). OPTION is parsed, but every option tested is refused as unknown (observed 25.0 - 32.1). An unknown table is an error."
     sources: [{ evidence: tested }]
   sphinx:
     file: sphinx.ebnf
@@ -681,22 +681,22 @@ examples:
     engines: { sphinx: {} }
   - sql: DELETE FROM probe_rt WHERE id = 1 OR id = 2
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: DELETE FROM probe_rt WHERE id = 1 OR id = 2
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.8.1" } }
   - sql: DELETE FROM probe_rt WHERE NOT n = 9
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: DELETE FROM probe_rt WHERE NOT n = 9
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.8.1" } }
   - sql: DELETE FROM probe_rt WHERE n = 1 + 1
     expect: valid
-    engines: { sphinx: { since: "3" } }
+    engines: { sphinx: { since: "3.8.1" } }
   - sql: DELETE FROM probe_rt WHERE n = 1 + 1
     expect: invalid
-    engines: { sphinx: { until: "3" } }
+    engines: { sphinx: { until: "3.8.1" } }
   - sql: DELETE FROM probe_rt WHERE id = 1 GROUP BY n
     expect: invalid
     engines: { sphinx: {} }
@@ -839,8 +839,15 @@ examples:
   - { sql: "DELETE FROM t1 WHERE a = 77 OR MATCH('x')", expect: invalid, engines: { manticore: {} } }
   - { sql: "DELETE FROM t1 WHERE id = 77 a = 1", expect: invalid, engines: { manticore: {} } }
   # --- Sphinx: expressions and filters ---
-  - { sql: "DELETE FROM probe_rt WHERE ABS(n) = 77", expect: invalid, engines: { sphinx: { until: "3" } } }
-  - { sql: "DELETE FROM probe_rt WHERE ABS(n) = 77", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "DELETE FROM probe_rt WHERE ABS(n) = 77", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "DELETE FROM probe_rt WHERE ABS(n) = 77", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
   - { sql: "DELETE FROM probe_rt WHERE MATCH('zz') OR n = 77", expect: invalid, engines: { sphinx: {} } }
   - { sql: "DELETE FROM probe_rt WHERE n IN (77, 78) AND s = 'zz'", expect: valid, engines: { sphinx: {} } }
   - { sql: "DELETE FROM probe_rt WHERE id = 77 n = 1", expect: invalid, engines: { sphinx: {} } }
+  # --- Manticore: expressions and filters ---
+  - { sql: "DELETE FROM t1.x WHERE id = 99", expect: valid, engines: { manticore: {} } }
+  - { sql: "DELETE FROM t1 WHERE id = 99 /*+ SecondaryIndex(a) */", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["DELETE takes no hint; the tokenizer skips it like a comment."] }
+  - { sql: "DELETE FROM t1 WHERE -1 = 2", expect: invalid, engines: { manticore: {} } }
+  # --- Sphinx: expressions and filters ---
+  - { sql: "DELETE FROM probe_rt WHERE ABS(n) IN (99)", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
+  - { sql: "DELETE FROM probe_rt WHERE ABS(n) IN (99)", expect: valid, engines: { sphinx: { since: "3.8.1" } } }

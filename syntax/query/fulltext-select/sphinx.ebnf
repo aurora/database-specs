@@ -4,18 +4,21 @@
    The MATCH() argument is its own language: syntax fulltext.manticore-query.
    Not covered here: sub-selects, table functions and 3.x index hints (query.search-extensions). */
 
-/* without FROM only system variables or a single expression without alias or LIMIT */
-select ::= 'SELECT' select_item ( ',' select_item )*
-           'FROM' from_target
-           where_clause?
-           group_clause?
-           having_clause?
-           order_clause?
-           limit_clause?
-           option_clause?
-           facet_clause*
+/* without FROM only system variables, or a single expression without alias or LIMIT; since 3.5.1 it may start with a user
+   variable (SELECT @u, SELECT @u + 1) */
+select ::= select_from facet_clause*
          | 'SELECT' variable_item ( ',' variable_item )* limit_clause?
          | 'SELECT' expr
+         | /* @since 3.5.1 */ ( 'SELECT' '@' name ( binary_operator operand )* )
+
+select_from ::= 'SELECT' select_item ( ',' select_item )*
+                'FROM' from_target
+                where_clause?
+                group_clause?
+                having_clause?
+                order_clause?
+                limit_clause?
+                option_clause?
 
 from_target ::= name ( ',' name )*
 
@@ -24,9 +27,9 @@ select_item ::= '*' | select_value ( 'AS'? alias )?
 variable_item ::= system_variable ( 'AS'? alias )?
 
 /* 2.2: comparisons with constants and MATCH() joined by AND, no OR, NOT or arithmetic (two MATCH() are 'too many
-   MATCH() clauses'). Since 3 any expression, and one MATCH() in the top-level AND chain (or in a parenthesized one):
+   MATCH() clauses'). Since 3.8.1 any expression, and one MATCH() in the top-level AND chain (or in a parenthesized one):
    unlike Manticore, nothing before or after it may contain a top-level OR */
-where_clause ::= 'WHERE' ( /* @until 3 */ filter_chain | /* @since 3 */ expr | /* @since 3 */ match_chain )
+where_clause ::= 'WHERE' ( /* @until 3.8.1 */ filter_chain | /* @since 3.8.1 */ expr | /* @since 3.8.1 */ match_chain )
 
 filter_chain ::= filter_item ( 'AND' filter_item )*
 
@@ -38,29 +41,35 @@ match_chain ::= ( and_expr 'AND' )? ( match_call | '(' match_chain ')' ) ( 'AND'
 and_expr ::= operand ( and_operator operand )*
 
 match_call ::= 'MATCH' '(' string_literal ')'
+             | /* @since 3 */ ( 'PQMATCH' '(' 'DOCS' '(' pq_document ( ',' pq_document )* ')' ')' )
+
+/* a percolate index matches documents against its stored queries: an id, then the text of each field */
+pq_document ::= '{' integer ( ',' string_literal )+ '}'
 
 /* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows. Columns and JSON paths, no expressions */
 group_clause ::= 'GROUP' integer? 'BY' sort_value ( ',' sort_value )*
                  ( 'WITHIN' 'GROUP' 'ORDER' 'BY' order_list )?
 
 /* a single predicate (no AND / OR); 2.2 takes it without GROUP BY too, 3 refuses that ('can not use HAVING without GROUP BY') */
-having_clause ::= 'HAVING' predicate
+having_clause ::= 'HAVING' ( predicate | /* @since 3 */ () )
 
 /* RAND() stands alone and takes no direction */
 order_clause ::= 'ORDER' 'BY' ( order_list | 'RAND' '(' ')' )
 
 /* the server reads the list as name / direction pairs: every item needs ASC or DESC ('no sort order defined', 'invalid
-   sorting order'), except the last of two or more; no expressions (n + 1) */
+   sorting order'), except the last of two or more; no expressions (n + 1); it does not look at the commas
+   (n, DESC) */
 order_list ::= order_item ( ',' order_item )* ( ',' sort_value )?
 
-order_item ::= sort_value ( 'ASC' | 'DESC' )
+order_item ::= sort_value ','? ( 'ASC' | 'DESC' )
 
 /* only LIMIT offset, count - no OFFSET keyword */
 limit_clause ::= 'LIMIT' integer ( ',' integer )?
 
 option_clause ::= 'OPTION' option ( ',' option )*
 
-/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm15'), max_matches = 2000, comment = 'x';
+/* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm15'), max_matches = 2000, comment = 'x',
+   sort_mem = 50M (3: one word, no space);
    a negative number or a float is a syntax error as an option value */
 option ::= name equals ( '(' named_value ( ',' named_value )* ')' | name ( '(' string_literal ')' )? | integer | string_literal )
 

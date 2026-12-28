@@ -1,17 +1,23 @@
-/* Sphinx - UPDATE (2.2 - 3.x): in-place update of attributes; numeric, MVA and JSON-path numbers in 2.2, also strings
-   and whole JSON documents since 3, and BULK UPDATE (3). Values are literals (no expressions), WHERE is required.
+/* Sphinx - UPDATE (2.2 - 3.x): in-place update of attributes; numeric, MVA and JSON-path numbers in 2.2, also strings,
+   JSON documents, TRUE / FALSE and arrays since 3, and BULK UPDATE (3.2.1). No expressions as values, WHERE is required.
    where_clause, option_clause and names come from query.fulltext-select (`uses`). Built-ins: number, string_literal. */
 
-statement ::= 'UPDATE' name ( ',' name )* 'SET' assignment ( ',' assignment )* where_clause option_clause?
-            | /* @since 3 */ bulk_update
+statement ::= 'UPDATE' /* @since 3.5.1 */ 'INPLACE'? name ( ',' name )* 'SET' assignment ( ',' assignment )* where_clause option_clause?
+            | /* @since 3.2.1 */ bulk_update
 
 /* full-text fields cannot be updated (not attributes) */
 assignment ::= name equals value
-             | json_path equals ( '-'? number | /* @since 3 */ string_literal )
+             | json_path equals ( '-'? number | /* @since 3.8.1 */ string_literal | /* @since 3 */ json_or_boolean )
 
-value ::= '-'? number | /* @since 3 */ string_literal | '(' ( '-'? number ( ',' '-'? number )* )? ')'
+/* a list for a multi-value attribute, integers only; an array: all integers or all floats. INPLACE takes only values that
+   fit the space of the old one: no list, no JSON() for a whole column */
+value ::= '-'? number | /* @since 3 */ string_literal | '(' ( '-'? integer ( ',' '-'? integer )* )? ')'
+        | /* @since 3 */ json_or_boolean
+        | /* @since 3 */ ( '[' '-'? number ( ',' '-'? number )* ']' )
+
+json_or_boolean ::= 'JSON' '(' string_literal ')' | 'TRUE' | 'FALSE'
 
 /* one row per document: the id first, then the new values of the listed attributes */
-bulk_update ::= 'BULK' 'UPDATE' name '(' name ( ',' name )* ')' 'VALUES' bulk_row ( ',' bulk_row )*
+bulk_update ::= 'BULK' 'UPDATE' /* @since 3.5.1 */ 'INPLACE'? name '(' name ( ',' ( name | json_path ) )* ')' 'VALUES' bulk_row ( ',' bulk_row )*
 
 bulk_row ::= '(' value ( ',' value )* ')'

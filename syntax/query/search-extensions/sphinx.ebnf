@@ -13,8 +13,9 @@ index_hint ::= ( 'USE' | 'FORCE' | 'IGNORE' ) ( 'INDEX' '(' name ( ',' name )* '
 
 /* re-sorting sub-select: the outer select list is a single *, the outer ORDER BY is required; no WHERE, GROUP BY or
    OPTION outside; FACET outside until 3.7.1 (changelog; 2.2.11 accepts it, 3.9.1 does not) */
-outer_select ::= 'SELECT' '*' 'FROM' '(' select ')' order_clause limit_clause? /* @until 3.7.1 */ facet_clause*
+outer_select ::= 'SELECT' '*' 'FROM' '(' select_from facet_clause* ')'
+                 'ORDER' 'BY' ( order_list | /* @until 3 */ ( sort_value ( ',' sort_value )* ) ) limit_clause? /* @until 3.7.1 */ facet_clause*
 
 /* 2.2: REMOVE_REPEATS((SELECT ...), column, offset, limit); 3.9.1: REMOVE_REPEATS((SELECT ...), column) with LIMIT
    after it, PESSIMIZE_RANK((SELECT ...), key, rank, coefficient, fraction) (both since 3.7.1 per the changelog) */
-table_function ::= 'SELECT' name '(' '(' ( select | outer_select ) ')' ( ',' ( name | integer | /* @since 3.7.1 */ number ) )* ')' /* @since 3.7.1 */ limit_clause?
+table_function ::= 'SELECT' name '(' '(' ( select_from facet_clause* | outer_select ) ')' ( ',' ( name | integer | /* @since 3.7.1 */ number ) )* ')' /* @since 3.7.1 */ limit_clause?

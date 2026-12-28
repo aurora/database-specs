@@ -440,8 +440,8 @@ rules:
             "help:Data Manipulation: Subqueries and ALL", "help:Data Manipulation: Subqueries and ANY",
             "help:Data Manipulation: Subqueries and EXISTS", "help:Data Manipulation: Subqueries with IN and NOT IN",
             "help:Data Manipulation: Subquery Limitations"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sql:with_list_element: *", "sql:opt_recursive: *", "sql:opt_with_column_list: *", "sql:inner_join: *",
             "sql:join_table_parens: *", "sql:table_primary_*", "sql:derived_*", "sql:subquery: *",
             "sql:order_by_single_element_list: *", "sql:limit_clause_init: *", "sql:limit_option: *", "sql:opt_by: *",
@@ -553,8 +553,8 @@ rules:
     specs: ["syntax:dml.select"]
     reason: "10.2's keyword rule (non-reserved words as labels / identifiers; 10.3+: keyword_ident and its siblings)."
   - match: ["sql:opt_component: *", "sql:opt_else: *", "sql:when_list_opt_else: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
     reason: "@@var.component and the ELSE branch of a CASE expression (10.3+: variable_aux, when_list_opt_else)."
   - match: ["sql:sf_tail: *"]
     status: covered
@@ -659,8 +659,8 @@ rules:
     status: covered
     specs: ["syntax:dml.select", "capability:query.json-table"]
   - match: ["sql:optional_braces: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sql:field_ident: *", "sql:no_braces: *"]
     status: covered
     specs: ["syntax:dml.insert"]
@@ -675,8 +675,8 @@ rules:
             "sql:signed_literal*", "sql:temporal_literal: *", "sql:interval_time_stamp: *", "sql:cast_type: *",
             "sql:when_list: *", "sql:variable: *", "sql:variable_aux: *", "sql:equal: *",
             "sql:simple_target_specification: *", "sql:opt_escape: *", "sql:substring_operands: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sql:select_*", "sql:query_*", "sql:table_reference*", "sql:join_table: *", "sql:from_clause: *",
             "sql:opt_where_clause: *", "sql:opt_group_clause: *", "sql:opt_having_clause: *", "sql:order_clause: *",
             "sql:order_dir: *", "sql:opt_select_lock_type: *", "sql:into: *", "sql:union_*",

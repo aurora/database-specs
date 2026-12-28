@@ -8,6 +8,7 @@ notes:
 syntax_parts:
   - { id: ddl.comment-on, reason: "No COMMENT ON: the grammar describes the comment clauses of ALTER statements (class ddl.alter-table / ddl.alter)." }
   - { id: query.fulltext-select, reason: "MATCH ... AGAINST inside SELECT (class dml.select)." }
+  - { id: query.expressions, reason: "Value expressions: a part of statements (the grammars that use it), never a statement of its own." }
   - { id: fulltext.mysql-boolean-query, reason: "The query language inside AGAINST (... IN BOOLEAN MODE)." }
 not_statements:
   - { word: OPEN, reason: "OPEN cursor: stored programs only." }

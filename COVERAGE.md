@@ -10,8 +10,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 66 | 82 | 79 | 62 | 55 | 48 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 9 | 6 | 3 | 3 |
+| ✅ tested against real servers | 70 | 66 | 82 | 75 | 62 | 55 | 48 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 13 | 6 | 3 | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 15 | 14 | 9 | 15 | 34 | 40 | 51 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 9 | 5 |
@@ -111,33 +111,33 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 |---|---|---|---|---|---|---|---|---|---|
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
-| `ddl.alter-table` | ALTER TABLE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose |
+| `ddl.alter-table` | ALTER TABLE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose |
 | `ddl.collation` | CREATE / ALTER / DROP COLLATION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.comment-on` | Object and column comments | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `ddl.create-event` | CREATE / ALTER / DROP EVENT | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.create-index` | CREATE INDEX | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ⬜ | sphinx: no grammar |
-| `ddl.create-routine` | CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs) | ◐ | ◐ | ◐ | ◐ | ➖ | ➖ | ➖ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 15 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 1 loose |
-| `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ◐ | ◐ | ➖ | ➖ | sqlserver: known grammar gaps: 1 loose; sqlite: known grammar gaps: 1 loose |
-| `ddl.create-table` | CREATE TABLE | ◐ | ◐ | ✅ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 27 loose; sqlserver: known grammar gaps: 1 loose; sqlite: known grammar gaps: 2 loose |
+| `ddl.create-routine` | CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs) | ◐ | ◐ | ◐ | ◐ | ➖ | ➖ | ➖ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 15 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 7 loose |
+| `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ◐ | ◐ | ➖ | ➖ | sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 1 loose |
+| `ddl.create-table` | CREATE TABLE | ◐ | ◐ | ✅ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 27 loose; sqlserver: known grammar gaps: 6 loose; sqlite: known grammar gaps: 2 loose |
 | `ddl.create-trigger` | CREATE / ALTER / DROP TRIGGER | ◐ | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 1 loose |
 | `ddl.create-view` | CREATE / ALTER / DROP VIEW | ◐ | ◐ | ✅ | ✅ | ✅ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.extension` | CREATE / ALTER / DROP EXTENSION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
-| `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ✅ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose |
+| `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 2 loose |
 | `dml.cursors` | SQL cursors (DECLARE CURSOR, FETCH, MOVE, OPEN, CLOSE, DEALLOCATE) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `dml.delete` | DELETE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
-| `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose |
-| `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ✅ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose |
+| `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlserver: known grammar gaps: 1 loose |
+| `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 4 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; sqlite: known grammar gaps: 9 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 7 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.postgresql-tsquery` | PostgreSQL tsquery input syntax (to_tsquery, tsquery literals) | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.sqlite-fts5-query` | SQLite FTS5 query language (MATCH on an FTS5 table) | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |  |
-| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ⬜ | ⬜ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 4 loose; sqlite: known grammar gaps: 9 loose; manticore: no grammar; sphinx: no grammar |
+| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ⬜ | ⬜ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: no grammar; sphinx: no grammar |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ✅ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 2 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
-| `session.set-variable` | Change server and session settings | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 1 loose |
+| `session.set-variable` | Change server and session settings | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 6 loose |
 | `transactions.control` | Transaction control | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.isolation-levels` | Isolation level and access mode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.savepoints` | Savepoints | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ | ➖ | manticore: known grammar gaps: 1 loose |
@@ -173,10 +173,10 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `ddl.comment-on` | partial | partial | partial | complete |  |  |  | mysql: alter_event, comment_action; mariadb: alter_event, comment_action; postgresql: object, op_type, type_name |
 | `ddl.create-event` | partial | incomplete |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement |
 | `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
-| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, cte_dml, group_item, grouping_call, other_statement; sqlserver: body, create_function, function_block, loose_rest, loose_statement, waitfor |
-| `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: db_option, schema_element, set_option |
-| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
-| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: loose_rest, loose_statement, trigger_body, waitfor |
+| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, cte_dml, group_item, grouping_call, other_statement; sqlserver: body, create_function, create_table_as, function_block, loose_statement, loose_token, permission_token, waitfor |
+| `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
+| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: create_table_as, query |
+| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
 | `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
 | `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: cte_dml, group_item, grouping_call |

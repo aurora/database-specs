@@ -1,10 +1,9 @@
 /* MariaDB - SELECT (10.2 - 13.x): query expressions with WITH, set operations, ORDER BY / LIMIT / OFFSET ... FETCH,
    the query specification (select options, select list, INTO variables, FROM with joins, derived tables,
    FOR SYSTEM_TIME, index hints, WHERE, GROUP BY, HAVING, WINDOW), VALUES and locking clauses.
-   Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the expression
-   grammar itself is not described). The columns of JSON_TABLE (10.6) are loose. INTO also takes a file (INTO OUTFILE /
-   DUMPFILE, the export of dml.load-data). Not covered: Oracle mode (MINUS, ...). Built-ins: identifier,
-   unreserved_identifier, text_string, integer, number,
+   Expressions come from query.expressions (uses), whose hooks subquery / query this grammar replaces. The columns of
+   JSON_TABLE (10.6) are loose. INTO also takes a file (INTO OUTFILE / DUMPFILE, the export of dml.load-data).
+   Not covered: Oracle mode (MINUS, ...). Built-ins: identifier, unreserved_identifier, label, text_string, integer, number,
    string_literal, token, tokens. */
 
 /* INTO after a locking clause since 10.4; not after PROCEDURE ANALYSE (1064). Before 10.4 the INTO clause of a
@@ -31,7 +30,7 @@ set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
 query_primary ::= query_specification | '(' query_expression locking_clause? ')' | /* @since 10.3 */ values_constructor
 
 /* VALUES (...), (...) without ROW (since 10.3) */
-values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
@@ -88,13 +87,13 @@ table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? un
 
 /* No ENUM / SET columns. JSON_TABLE(document, path COLUMNS (...)) [AS] alias (without an alias error 4177); a column is a name, a type
    and any run of tokens (the type's attributes, PATH, ON EMPTY / ON ERROR) */
-json_table ::= 'JSON_TABLE' '(' expression ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
+json_table ::= 'JSON_TABLE' '(' expr ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
 
 jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
 
 jt_column ::= 'NESTED' 'PATH' text_string jt_columns
             | unreserved_identifier 'FOR' 'ORDINALITY'
-            | unreserved_identifier ( identifier - ( 'ENUM' | 'SET' ) ) expression
+            | unreserved_identifier ( label - ( 'ENUM' | 'SET' | 'PATH' | 'EXISTS' ) ) expression
 
 table_name ::= unreserved_identifier ( '.' identifier )?
 
@@ -137,7 +136,7 @@ group_clause ::= 'GROUP' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DES
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+window_clause ::= 'WINDOW' unreserved_identifier 'AS' window_specification ( ',' unreserved_identifier 'AS' window_specification )*
 
 order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
 
@@ -160,13 +159,7 @@ fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( '
 locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
                    ( /* @since 10.3 */ ( 'WAIT' number ) | /* @since 10.3 */ 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
 
-/* loose expression: tokens and parenthesized groups up to the next clause keyword; LEFT( / RIGHT( are functions. The
-   first token may also be a clause keyword that is not reserved (a column named window, ...) */
-expr ::= ( identifier | expr_atom ) expr_atom*
+/* the hooks of query.expressions: a subquery is a full query expression, with a locking clause */
+subquery ::= '(' query_expression locking_clause? ')'
 
-expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
-
-clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'OFFSET'
-                 | 'FETCH' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'LOCK' | 'AS' | 'ON' | 'USING'
-                 | 'JOIN' | 'INNER' | 'CROSS' | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'ASC' | 'DESC'
-                 | 'WITH' | 'NULLS'
+query ::= query_expression

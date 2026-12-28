@@ -30,6 +30,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/select.html" }]
   mariadb:
     file: mariadb.ebnf
+    uses: [query.expressions]
+    overrides: [subquery, query]
     start: statement
     since: "10.2"
     notes:
@@ -1085,7 +1087,7 @@ examples:
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x SET('1', 'a') PATH '$')) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } } }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]') AS j", expect: invalid, engines: { mariadb: { since: "10.6" } } }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', CONCAT('$[*]') COLUMNS (x INT PATH '$')) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["The path is a string literal."] }
-  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (NESTED '$' COLUMNS (x INT PATH '$'))) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["PATH is optional after NESTED in MySQL only."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (NESTED '$' COLUMNS (x INT PATH '$'))) AS j", expect: invalid, engines: { mariadb: { since: "10.6" } }, notes: ["NESTED needs PATH."] }
   - { sql: "SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x INT PATH '$'))", expect: semantic-error, engines: { mariadb: { since: "10.6" } }, notes: ["4177: every table function must have an alias."] }
   # SQL Server: rowset functions in FROM
   - { sql: "SELECT * FROM OPENQUERY(no_such_server, 'SELECT 1') AS q", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }

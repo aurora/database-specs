@@ -42,6 +42,20 @@ grammars:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/operator-precedence.html" }
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/expressions.html" }
 
+  mariadb:
+    file: mariadb.ebnf
+    start: expr
+    since: "10.2"
+    wrap: "SELECT {{sql}} FROM ex_t AS t"
+    notes:
+      - "Precedence from loosest to tightest (default sql_mode): := (in @var := ...), OR / ||, XOR, AND / &&, NOT, comparison = <=> >= > <= < <> != and the IS tests, BETWEEN, LIKE / REGEXP / RLIKE / SOUNDS LIKE / IN, |, &, << >>, + -, * / % DIV MOD, ^, unary - ~ ! and BINARY, COLLATE. Unlike MySQL every operator chains: 1 IS TRUE IS TRUE, 1 IS NULL = 1, 1 LIKE 'a' LIKE 'b', 1 BETWEEN 0 AND 2 BETWEEN 0 AND 1 all parse, and the right side of LIKE / REGEXP is a full operand (1 LIKE 'a' + 1). NOT SOUNDS LIKE, <=> ANY (...), ! NOT and INTERVAL ... - x are 1064 on every version. sql_mode PIPES_AS_CONCAT, HIGH_NOT_PRECEDENCE, ANSI_QUOTES and ORACLE change the language: the grammar describes the default mode."
+      - "Version boundaries (sql_yacc.yy of each release, observed 10.2 - 13.x): sequences (NEXT VALUE FOR, NEXTVAL() ...), VALUE(col) instead of VALUES(col) outside INSERT ... ON DUPLICATE KEY UPDATE (which takes both), GROUP_CONCAT(... LIMIT), MEDIAN / PERCENTILE_CONT / PERCENTILE_DISC ... WITHIN GROUP and TRIM_ORACLE since 10.3; CAST AS VARCHAR since 10.3.13, AS FLOAT since 10.3.17; CAST AS INTERVAL DAY_SECOND(n) since 10.4; JSON_ARRAYAGG / JSON_OBJECTAGG, CAST AS a plugin type (INET6, UUID, ...) and native-function calls of CONTAINS / POINT / LINESTRING / ... since 10.5; COALESCE / FORMAT / DATABASE / WEEK / ... as native functions (any argument count, 1582) and non-reserved keywords as function names (data()) since 10.6; ST_COLLECT() since 12.0; f(...).field since 12.1; IS JSON, TO_DATE(), CURRENT_PATH and type options after a plugin type in CAST since 12.3; OLD_VALUE(col) since 13.0; the JSON operators -> / ->> since 13.1. A bare @ is a user variable up to 10.x and 1064 since 11.x (observed 10.6 / 11.4; the boundary inside is not pinned)."
+      - "Function words of the lexer (COUNT, SUM, MIN, MAX, STD / STDDEV / VARIANCE and their variants, BIT_AND / OR / XOR, GROUP_CONCAT, the JSON aggregates, ST_COLLECT, MEDIAN, PERCENTILE_CONT / DISC, the window functions, SUBSTRING / SUBSTR / MID, TRIM, POSITION, EXTRACT, CAST, NOW, CURDATE, CURTIME, SYSDATE, DATE_ADD / DATE_SUB / ADDDATE / SUBDATE, SESSION_USER / SYSTEM_USER, TO_DATE) are tokens only when ( follows directly, otherwise names (SELECT now is a column); with a space before ( the server reads a plain call (count (*) is 1064, now () is 1630), which the grammar cannot see. Other names followed by ( are calls of native or stored functions; their arguments may carry an alias (1583 for a native function). No MEMBER OF, CAST ... AS JSON / YEAR / REAL / BIGINT, no third LEAD / LAG argument, no RESPECT / IGNORE NULLS, no GROUPS frames and no INTERVAL frame offsets (all 1064); EXCLUDE parses but is 4022 (not supported); GROUP_CONCAT, COUNT(DISTINCT) and the JSON aggregates as windows are 1235."
+      - "Looser than the server, as loose gap examples: ? (a placeholder of prepared statements, 1064 in a plain query), a few non-reserved keywords as function names (comment(), 1064), count (*) with a space, a stored function with OVER (only a stored aggregate function takes it), concatenation after X'..', an introducer before a decimal number or N'..', \\n / \\ N for \\N. Errors after parsing a client may meet: an unknown column 1054, an unknown function 1305 / 1630, wrong arguments of a native function 1583 / 1582, an unknown data type in CAST 4161, a collation that does not fit the character set 1253, OLD_VALUE outside an UPDATE 1221, frame offsets of the wrong type 4020."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/kb/en/operator-precedence/" }
+      - { evidence: tested, url: "https://mariadb.com/kb/en/sql-statements-structure/" }
+
 setup:
   postgresql:
     - "CREATE TABLE ex_t (a int, b text, c boolean, d timestamptz, arr int[], j jsonb, x xml)"
@@ -50,9 +64,14 @@ setup:
     - { sql: "CREATE TABLE ex_t (a int, b varchar(20), c boolean, d datetime, j text, g point, FULLTEXT KEY (b))", until: "5.7" }
     - { sql: "CREATE TABLE ex_t (a int, b varchar(20), c boolean, d datetime, j json, g point, FULLTEXT KEY (b))", since: "5.7" }
     - "INSERT INTO ex_t VALUES (1, 'b', true, '2020-01-01', '{\"k\": 1}', POINT(1, 2))"
+  mariadb:
+    - "CREATE TABLE ex_t (a int, b varchar(20), c boolean, d datetime, j text, g point, FULLTEXT KEY (b))"
+    - "INSERT INTO ex_t VALUES (1, 'b', true, '2020-01-01', '{\"k\": 1}', POINT(1, 2))"
+    - { sql: "CREATE SEQUENCE ex_s", since: "10.3" }
 cleanup:
   postgresql: ["DROP TABLE IF EXISTS ex_t"]
   mysql: ["DROP TABLE IF EXISTS ex_t"]
+  mariadb: ["DROP TABLE IF EXISTS ex_t", { sql: "DROP SEQUENCE IF EXISTS ex_s", since: "10.3" }]
 
 examples:
   # --- literals and names ----------------------------------------------------------------------------------------
@@ -664,3 +683,424 @@ examples:
   - { sql: "@", expect: valid, engines: { mysql: {} }, notes: ["A user variable with an empty name (NULL)."] }
   - { sql: "@ x + 1", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["@ followed by a space is the empty variable; grammar tokens carry no whitespace, so the grammar reads @x."] }
   - { sql: "@`x`.y", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["A quoted part before the dot does not join the variable name in the lexer."] }
+  # --- MariaDB ---------------------------------------------------------------------------------------------------
+  - { sql: "1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1.5e3", expect: valid, engines: { mariadb: {} } }
+  - { sql: ".5", expect: valid, engines: { mariadb: {} } }
+  - { sql: "0x41", expect: valid, engines: { mariadb: {} } }
+  - { sql: "X'41'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "b'01'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "0b01", expect: valid, engines: { mariadb: {} } }
+  - { sql: "'a' 'b'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "N'x'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "N'a' 'b'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "'a' N'b'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "'a' _utf8mb4'b'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "_utf8mb4'x'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_utf8mb4 'x'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_binary 0x41", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_latin1 X'41'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_binary b'1'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_utf8mb4 1", expect: invalid, engines: { mariadb: {} }, notes: ["An introducer takes a string, a hex or a bit literal, no decimal number."] }
+  - { sql: "_utf8mb4 1.5", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The grammar cannot tell 1.5 from 0x41 (both numbers)."] }
+  - { sql: "_utf8mb4 N'x'", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The grammar cannot tell N'x' from 'x' (both string literals)."] }
+  - { sql: "\\N", expect: valid, engines: { mariadb: {} } }
+  - { sql: "\\n", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Only an upper-case \\N is NULL; the grammar's keywords fold case."] }
+  - { sql: "DATE '2020-01-01'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TIME '10:00'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TIMESTAMP '2020-01-01 10:00'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DATE x'41'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "TRUE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "FALSE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "NULL", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UNKNOWN", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: UNKNOWN is a name outside IS UNKNOWN."] }
+  - { sql: "a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "t.a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "t.`select`", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: after a dot any word is a name."] }
+  - { sql: ".ex_t.a", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: the table is aliased t."] }
+  - { sql: "d.t.a", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "now", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: a function word without ( is a name."] }
+  - { sql: "1 + 2 * 3 - 4 / 5 % 6 DIV 2 MOD 3", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 | 2 & 3 << 1 >> 1 ^ 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "- - 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "~ 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "! 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "! NOT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "NOT NOT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "BINARY BINARY 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_latin1'a' COLLATE latin1_bin", expect: valid, engines: { mariadb: {} } }
+  - { sql: "_latin1'a' COLLATE 'latin1_bin'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "- _latin1'a' COLLATE latin1_bin", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 XOR 1 XOR 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 && 2 || 3", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 OR 2 AND NOT 3", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 IS TRUE IS TRUE", expect: valid, engines: { mariadb: { until: "10.3" } }, notes: ["IS tests chain (MySQL: 1064)."] }
+  - { sql: "1 IS TRUE IS TRUE", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } }, notes: ["The older grammar: no chaining (gram: predicate / bool_pri)."] }
+  - { sql: "1 IS TRUE IS TRUE", expect: valid, engines: { mariadb: { since: "10.3.26", until: "10.4" } } }
+  - { sql: "1 IS TRUE IS TRUE", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "1 IS TRUE IS TRUE", expect: valid, engines: { mariadb: { since: "10.4.16", until: "10.5" } } }
+  - { sql: "1 IS TRUE IS TRUE", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "1 IS TRUE IS TRUE", expect: valid, engines: { mariadb: { since: "10.5.7" } } }
+  - { sql: "1 IS NULL IS NULL", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 IS TRUE = 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "1 IS TRUE = 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } }, notes: ["The older grammar: no chaining (gram: predicate / bool_pri)."] }
+  - { sql: "1 IS TRUE = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.26", until: "10.3.27" } }, notes: ["10.3.26, 10.4.16 / 10.4.17 and 10.5.7 / 10.5.8 chain IS tests but take no comparison after one (the grammar does not tell this short-lived form apart)."] }
+  - { sql: "1 IS TRUE = 1", expect: valid, engines: { mariadb: { since: "10.3.35", until: "10.4" } } }
+  - { sql: "1 IS TRUE = 1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "1 IS TRUE = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.16", until: "10.4.18" } } }
+  - { sql: "1 IS TRUE = 1", expect: valid, engines: { mariadb: { since: "10.4.18", until: "10.5" } } }
+  - { sql: "1 IS TRUE = 1", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "1 IS TRUE = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5.7", until: "10.5.9" } } }
+  - { sql: "1 IS TRUE = 1", expect: valid, engines: { mariadb: { since: "10.5.9" } } }
+  - { sql: "1 IS NOT UNKNOWN", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 = 1 = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 <=> 1 <=> 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 != 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "NOT a IS NULL", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: valid, engines: { mariadb: { until: "10.3" } }, notes: ["Predicates chain (MySQL: 1064)."] }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } }, notes: ["The older grammar: no chaining (gram: predicate / bool_pri)."] }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: valid, engines: { mariadb: { since: "10.3.26", until: "10.4" } } }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: valid, engines: { mariadb: { since: "10.4.16", until: "10.5" } } }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "1 LIKE 'a' LIKE 'b'", expect: valid, engines: { mariadb: { since: "10.5.7" } } }
+  - { sql: "1 BETWEEN 0 AND 2 BETWEEN 0 AND 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 IN (1) IN (1)", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "1 IN (1) IN (1)", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } }, notes: ["The older grammar: no chaining (gram: predicate / bool_pri)."] }
+  - { sql: "1 IN (1) IN (1)", expect: valid, engines: { mariadb: { since: "10.3.26", until: "10.4" } } }
+  - { sql: "1 IN (1) IN (1)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "1 IN (1) IN (1)", expect: valid, engines: { mariadb: { since: "10.4.16", until: "10.5" } } }
+  - { sql: "1 IN (1) IN (1)", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "1 IN (1) IN (1)", expect: valid, engines: { mariadb: { since: "10.5.7" } } }
+  - { sql: "1 LIKE 'a' + 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "1 LIKE 'a' + 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.8" } }, notes: ["10.3.7 takes only a simple operand after LIKE."] }
+  - { sql: "1 LIKE 'a' + 1", expect: valid, engines: { mariadb: { since: "10.3.13" } } }
+  - { sql: "b LIKE 'a' ESCAPE '!'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "b NOT LIKE 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } }, notes: ["The older grammar: no chaining (gram: predicate / bool_pri)."] }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: valid, engines: { mariadb: { since: "10.3.26", until: "10.4" } } }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: valid, engines: { mariadb: { since: "10.4.16", until: "10.5" } } }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "b REGEXP 'a' REGEXP 'b'", expect: valid, engines: { mariadb: { since: "10.5.7" } } }
+  - { sql: "b NOT RLIKE 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } }, notes: ["The older grammar: no chaining (gram: predicate / bool_pri)."] }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: valid, engines: { mariadb: { since: "10.3.26", until: "10.4" } } }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: valid, engines: { mariadb: { since: "10.4.16", until: "10.5" } } }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "1 SOUNDS LIKE 2 SOUNDS LIKE 3", expect: valid, engines: { mariadb: { since: "10.5.7" } } }
+  - { sql: "1 NOT SOUNDS LIKE 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "a = ANY (SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "a = SOME (SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "a > ALL (SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "a <=> ANY (SELECT 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "a IN (SELECT 1 UNION SELECT 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "a NOT IN (1, 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "a IN ()", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "a NOT BETWEEN 1 AND 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "d + INTERVAL 1 DAY", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INTERVAL 1 DAY + d", expect: valid, engines: { mariadb: {} } }
+  - { sql: "- INTERVAL 1 DAY + d", expect: valid, engines: { mariadb: {} } }
+  - { sql: "d - INTERVAL '1:1' MINUTE_SECOND", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INTERVAL 1 DAY - d", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "d + INTERVAL 1 SQL_TSI_QUARTER + INTERVAL 1 HOUR", expect: valid, engines: { mariadb: {} } }
+  - { sql: "a * INTERVAL 1 DAY", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "@a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@`c`", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@a.b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@@max_connections", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@@global.max_connections", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@@session.sql_mode", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@a := 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "1 + @a := 1 OR 0", expect: valid, engines: { mariadb: {} } }
+  - { sql: "@", expect: valid, engines: { mariadb: { until: "10.7" } }, notes: ["A user variable with an empty name (NULL)."] }
+  - { sql: "@", expect: invalid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "?", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The grammar takes ? (a placeholder of prepared statements); 1064 in a plain query."] }
+  - { sql: "(1, 2) = (1, 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ROW(1, 2) = ROW(1, 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ROW(1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "(1, 2) IN ((1, 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXISTS (SELECT 1) + 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "(SELECT 1) LIKE 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CASE WHEN a = 1 THEN 2 END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CASE a WHEN 1 THEN 2 ELSE 3 END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CASE END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DEFAULT(a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "VALUES(a)", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "VALUES(a)", expect: invalid, engines: { mariadb: { since: "10.3" } }, notes: ["Since 10.3 VALUES(col) only in INSERT ... ON DUPLICATE KEY UPDATE."] }
+  - { sql: "VALUE(a)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "VALUE(a)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "{ d '2020-01-01' }", expect: valid, engines: { mariadb: {} } }
+  - { sql: "{ fn concat('a', 'b') }", expect: valid, engines: { mariadb: {} } }
+  - { sql: "MATCH (b) AGAINST ('x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "MATCH b AGAINST ('x' IN BOOLEAN MODE)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "MATCH (b) AGAINST ('x' IN NATURAL LANGUAGE MODE WITH QUERY EXPANSION)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "MATCH (b) AGAINST (b)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1210: the search string must be constant."] }
+  - { sql: "NEXT VALUE FOR ex_s", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "NEXT VALUE FOR ex_s", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "PREVIOUS VALUE FOR ex_s", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "NEXTVAL(ex_s)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "LASTVAL(ex_s)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SETVAL(ex_s, 5)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SETVAL(ex_s, 5, 1, 2)", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["4084 when the value is behind the sequence; the syntax holds."] }
+  - { sql: "NEXTVAL(ex_s)", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["1305: a plain call up to 10.2."] }
+  - { sql: "CAST(a AS CHAR)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(b AS CHAR(5) CHARACTER SET utf8mb4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(b AS CHAR ASCII)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(b AS CHAR BYTE)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(b AS CHAR UNICODE BINARY)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: valid, engines: { mariadb: { until: "10.3" } }, notes: ["COLLATE in CAST: 10.2.44, 10.3.27 - 10.3.34 not pinned (10.3.26 without, 10.3.35 with)."] }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.27" } } }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: valid, engines: { mariadb: { since: "10.3.35", until: "10.4" } } }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.18" } } }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: valid, engines: { mariadb: { since: "10.4.18", until: "10.5" } } }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.9" } } }
+  - { sql: "CAST(b AS CHAR COLLATE latin1_bin)", expect: valid, engines: { mariadb: { since: "10.5.9" } } }
+  - { sql: "CAST(b AS NCHAR(3))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(b AS NATIONAL CHAR)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS BINARY(5))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS SIGNED INTEGER)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS UNSIGNED INT)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS INTEGER)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS INT UNSIGNED)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS DECIMAL(5, 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS DEC)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS DOUBLE)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS DOUBLE(5, 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS DOUBLE PRECISION)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS REAL)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS BIGINT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS JSON)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS YEAR)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(d AS TIME(3))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(d AS DATETIME(6))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS DATE)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS VARCHAR(5))", expect: invalid, engines: { mariadb: { until: "10.3.13" } } }
+  - { sql: "CAST(a AS VARCHAR(5))", expect: valid, engines: { mariadb: { since: "10.3.13" } } }
+  - { sql: "CAST(a AS FLOAT)", expect: invalid, engines: { mariadb: { until: "10.3.17" } } }
+  - { sql: "CAST(a AS FLOAT)", expect: valid, engines: { mariadb: { since: "10.3.17" } } }
+  - { sql: "CAST(a AS FLOAT(5))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(a AS INTERVAL DAY_SECOND(2))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CAST(a AS INTERVAL DAY_SECOND(2))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CAST('::1' AS INET6)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CAST('::1' AS INET6)", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "CAST(a AS nosuch)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["4161: unknown data type."] }
+  - { sql: "CAST(b AS INET6 CHARACTER SET utf8mb4)", expect: invalid, engines: { mariadb: { since: "10.5", until: "12.3" } } }
+  - { sql: "CAST(b AS INET6 CHARACTER SET utf8mb4)", expect: semantic-error, engines: { mariadb: { since: "12.3" } }, notes: ["4255: the type takes no character set."] }
+  - { sql: "CAST(a AS CHAR ARRAY)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST('::1' AS UUID)", expect: valid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "CAST(1 AS d.INET6)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["4161: the parser reads a qualified type name and reports the unknown schema-like part."] }
+  - { sql: "CAST(1 AS OFFSET)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["4161: a non-reserved keyword is a type name."] }
+  - { sql: "CAST(1 AS TEXT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(1 AS BOOLEAN)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CAST(1 AS GEOMETRY)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["4162: no cast to that type."] }
+  - { sql: "CAST(d AT TIME ZONE 'UTC' AS DATETIME)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CONVERT(a, CHAR)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CONVERT(b USING utf8mb4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "concat(a, b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "abs(a AS x)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1583: a native function takes no argument alias."] }
+  - { sql: "nosuch(a AS x)", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "d.nosuch(a)", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "d.nosuch(a AS x)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "`nosuch`(a)", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "data(a)", expect: invalid, engines: { mariadb: { until: "10.6.9" } } }
+  - { sql: "data(a)", expect: semantic-error, engines: { mariadb: { since: "10.6.17", until: "10.7" } }, notes: ["1630: a non-reserved keyword is a function name (releases of February 2024 on)."] }
+  - { sql: "data(a)", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.11.3" } } }
+  - { sql: "data(a)", expect: semantic-error, engines: { mariadb: { since: "10.11.7", until: "11.0" } } }
+  - { sql: "data(a)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.3" } } }
+  - { sql: "data(a)", expect: semantic-error, engines: { mariadb: { since: "11.0.5", until: "11.1" } } }
+  - { sql: "data(a)", expect: invalid, engines: { mariadb: { since: "11.1", until: "11.1.3" } } }
+  - { sql: "data(a)", expect: semantic-error, engines: { mariadb: { since: "11.1.4", until: "11.2" } } }
+  - { sql: "data(a)", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
+  - { sql: "data(a)", expect: semantic-error, engines: { mariadb: { since: "11.2.3" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { until: "10.6.9" } } }
+  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6.17", until: "10.7" } }, notes: ["Some non-reserved keywords are no function names; the grammar takes them all."] }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.11.3" } } }
+  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.11.7", until: "11.0" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.3" } } }
+  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "11.0.5", until: "11.1" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.1", until: "11.1.3" } } }
+  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "11.1.4", until: "11.2" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
+  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "11.2.3" } } }
+  - { sql: "abs(a).x", expect: invalid, engines: { mariadb: { until: "12.1" } } }
+  - { sql: "abs(a).x", expect: semantic-error, engines: { mariadb: { since: "12.1" } }, notes: ["1054: the result has no field x."] }
+  - { sql: "abs(a).x.y", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "d.abs(a).x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "abs(+)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "count (*)", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["With a space before ( COUNT is a plain function name; the grammar cannot see the space."] }
+  - { sql: "now ()", expect: semantic-error, engines: { mariadb: {} }, notes: ["1630: with a space NOW is a plain (stored) function name."] }
+  - { sql: "CHAR(65, 66 USING utf8mb4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TRIM(LEADING 'x' FROM b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TRIM(BOTH FROM b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TRIM('x' FROM b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TRIM(TRAILING b)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SUBSTRING(b FROM 1 FOR 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUBSTR(b, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "MID(b, 1, 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUBSTRING(b, 1, 2, 3)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "POSITION('a' IN b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXTRACT(DAY_SECOND FROM d)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXTRACT(SQL_TSI_YEAR FROM d)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "GET_FORMAT(DATE, 'EUR')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DATE_ADD(d, INTERVAL 1 DAY)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ADDDATE(d, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUBDATE(d, INTERVAL 1 SQL_TSI_DAY)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TIMESTAMPADD(SQL_TSI_WEEK, 1, d)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TIMESTAMPDIFF(MICROSECOND, d, d)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TIMESTAMPADD(DAY_SECOND, 1, d)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INTERVAL(1, 2, 3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "LEFT(b, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "LEFT(b)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT(b, 1, 1, 'x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "IF(1, 2, 3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "IF(1, 2)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "REPLACE(b, 'a', 'b')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "TIMESTAMP(d, '01:00')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DATE(d)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "YEAR(d)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "LAST_VALUE(1, 2, 3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "FORMAT(1, 2, 'de_DE')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "FORMAT(1)", expect: invalid, engines: { mariadb: { until: "10.6.9" } } }
+  - { sql: "FORMAT(1)", expect: semantic-error, engines: { mariadb: { since: "10.6.17", until: "10.7" } }, notes: ["1582: a native function (releases of February 2024 on); before, a fixed argument list."] }
+  - { sql: "FORMAT(1)", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.11.3" } } }
+  - { sql: "FORMAT(1)", expect: semantic-error, engines: { mariadb: { since: "10.11.7", until: "11.0" } } }
+  - { sql: "FORMAT(1)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.3" } } }
+  - { sql: "FORMAT(1)", expect: semantic-error, engines: { mariadb: { since: "11.0.5", until: "11.1" } } }
+  - { sql: "FORMAT(1)", expect: invalid, engines: { mariadb: { since: "11.1", until: "11.1.3" } } }
+  - { sql: "FORMAT(1)", expect: semantic-error, engines: { mariadb: { since: "11.1.4", until: "11.2" } } }
+  - { sql: "FORMAT(1)", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
+  - { sql: "FORMAT(1)", expect: semantic-error, engines: { mariadb: { since: "11.2.3" } } }
+  - { sql: "COALESCE(a, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DATABASE()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DATABASE(1)", expect: invalid, engines: { mariadb: { until: "10.6.9" } } }
+  - { sql: "DATABASE(1)", expect: semantic-error, engines: { mariadb: { since: "10.6.17", until: "10.7" } } }
+  - { sql: "DATABASE(1)", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.11.3" } } }
+  - { sql: "DATABASE(1)", expect: semantic-error, engines: { mariadb: { since: "10.11.7", until: "11.0" } } }
+  - { sql: "DATABASE(1)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.3" } } }
+  - { sql: "DATABASE(1)", expect: semantic-error, engines: { mariadb: { since: "11.0.5", until: "11.1" } } }
+  - { sql: "DATABASE(1)", expect: invalid, engines: { mariadb: { since: "11.1", until: "11.1.3" } } }
+  - { sql: "DATABASE(1)", expect: semantic-error, engines: { mariadb: { since: "11.1.4", until: "11.2" } } }
+  - { sql: "DATABASE(1)", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
+  - { sql: "DATABASE(1)", expect: semantic-error, engines: { mariadb: { since: "11.2.3" } } }
+  - { sql: "WEEK(d, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WEIGHT_STRING(b AS CHAR(2) LEVEL 1, 2 DESC REVERSE)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WEIGHT_STRING(b LEVEL 1-2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WEIGHT_STRING(b AS BINARY(3))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WEIGHT_STRING(b, 1, 2, 0)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "PASSWORD('x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "OLD_PASSWORD('x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "POINT(1, 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "POINT(1)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "POINT(1)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["1305: a native function since 10.5 (no POINT() of that arity)."] }
+  - { sql: "CONTAINS(g, g)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "OVERLAPS(g, g)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CURRENT_USER", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CURRENT_USER()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CURRENT_ROLE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "USER()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SESSION_USER()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SYSTEM_USER()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SESSION_USER", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "NOW(3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "NOW(a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CURTIME(2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CURRENT_DATE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CURRENT_DATE()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "LOCALTIMESTAMP(2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UTC_TIMESTAMP()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SYSDATE(3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SYSDATE", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: SYSDATE without ( is a name in the default mode."] }
+  - { sql: "ROWNUM()", expect: semantic-error, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "ROWNUM()", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "CURRENT_PATH", expect: semantic-error, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CURRENT_PATH", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "TO_DATE('2020-01-01', 'YYYY-MM-DD')", expect: semantic-error, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "TO_DATE('2020-01-01', 'YYYY-MM-DD')", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "TO_DATE('x' DEFAULT '2020' ON CONVERSION ERROR, 'YYYY')", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "TO_DATE('x' DEFAULT '2020' ON CONVERSION ERROR, 'YYYY')", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "OLD_VALUE(a)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1305 before 13.0 (a plain call), 1221 since (only in an UPDATE)."] }
+  - { sql: "1 + OLD_VALUE(a)", expect: semantic-error, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "1 + OLD_VALUE(a)", expect: invalid, engines: { mariadb: { since: "13.0" } }, notes: ["OLD_VALUE() is a whole condition, no operand."] }
+  - { sql: "COLUMN_CREATE('x', 1 AS INT)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_CREATE('x', 'a' AS CHAR CHARACTER SET utf8mb4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_CREATE('x', 1 AS DECIMAL(5, 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_CREATE('x', 1 AS UNSIGNED INT)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_CREATE('x', 1 AS REAL)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_CREATE('x', 1 AS SIGNED)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_CREATE('x', 1 AS BINARY)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_GET(COLUMN_CREATE('x', 1), 'x' AS CHAR)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_GET(j, 'x' AS INT UNSIGNED)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_ADD(COLUMN_CREATE('x', 1), 'y', 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COLUMN_DELETE(COLUMN_CREATE('x', 1), 'x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "j->'$.k'", expect: invalid, engines: { mariadb: { until: "13.1" } } }
+  - { sql: "j->'$.k'", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "j->>'$.k'", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "concat(j)->>'$.k'", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "j->'$.k' + 1", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "j->'$.k'->'$.x'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "j->N'$.k'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "j IS JSON", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "j IS JSON", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "j IS NOT JSON OBJECT WITH UNIQUE KEYS", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "j IS JSON SCALAR WITHOUT UNIQUE", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "1 MEMBER OF ('[1]')", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "COUNT(*)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COUNT(ALL *)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "COUNT(DISTINCT a, b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUM(DISTINCT a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "AVG(ALL a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "MAX(DISTINCT a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "STD(DISTINCT a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "BIT_AND(ALL a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "VAR_POP(a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "GROUP_CONCAT(DISTINCT a, b ORDER BY a DESC, b SEPARATOR ';')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "GROUP_CONCAT(a SEPARATOR x'2C')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "GROUP_CONCAT(a SEPARATOR 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "GROUP_CONCAT(ALL a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "GROUP_CONCAT(a ORDER BY a LIMIT 2)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "GROUP_CONCAT(a ORDER BY a LIMIT 2)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "GROUP_CONCAT(a LIMIT 1, 2)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "GROUP_CONCAT(a LIMIT 2 OFFSET 1)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "JSON_ARRAYAGG(DISTINCT a ORDER BY a LIMIT 3)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "JSON_ARRAYAGG(DISTINCT a ORDER BY a LIMIT 3)", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "JSON_ARRAYAGG(a, b)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1305 before 10.5 (a plain call), since 1582 (one argument)."] }
+  - { sql: "JSON_ARRAYAGG(ALL a)", expect: invalid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "JSON_OBJECTAGG(b, a)", expect: semantic-error, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "JSON_OBJECTAGG(b, a)", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "JSON_OBJECTAGG(DISTINCT b, a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ST_COLLECT(DISTINCT g)", expect: invalid, engines: { mariadb: { until: "12.0" } } }
+  - { sql: "ST_COLLECT(DISTINCT g)", expect: valid, engines: { mariadb: { since: "12.0" } } }
+  - { sql: "JSON_ARRAYAGG(a NULL ON NULL)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ROW_NUMBER() OVER ()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "RANK() OVER (ORDER BY a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "NTILE(a) OVER (ORDER BY a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "LEAD(a, 1, 0) OVER (ORDER BY a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "LAG(a, a) OVER (ORDER BY a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "NTH_VALUE(a, 1) OVER (ORDER BY a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "NTH_VALUE(a, 1) FROM FIRST OVER (ORDER BY a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "FIRST_VALUE(a) IGNORE NULLS OVER (ORDER BY a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "LAST_VALUE(a) OVER (ORDER BY a ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUM(a) OVER (PARTITION BY b ORDER BY a RANGE BETWEEN 1 PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUM(a) OVER (PARTITION BY b ASC ORDER BY a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS 2 PRECEDING EXCLUDE TIES)", expect: semantic-error, engines: { mariadb: {} }, notes: ["4022: frame exclusion is not supported."] }
+  - { sql: "SUM(a) OVER (ORDER BY a GROUPS 1 PRECEDING)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY d RANGE INTERVAL 1 DAY PRECEDING)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS -1 PRECEDING)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS 'a' PRECEDING)", expect: semantic-error, engines: { mariadb: {} }, notes: ["4020: ROWS needs an integer."] }
+  - { sql: "GROUP_CONCAT(a) OVER ()", expect: semantic-error, engines: { mariadb: {} }, notes: ["1235: not as a window function."] }
+  - { sql: "COUNT(DISTINCT a) OVER ()", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "SUBSTR(b, 1) OVER ()", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "abs(a) OVER ()", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["Only a stored aggregate function takes OVER; the grammar takes any stored-function call."] }
+  - { sql: "MEDIAN(a) OVER ()", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "MEDIAN(a) OVER ()", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "MEDIAN(a)", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "MEDIAN(a) OVER (ORDER BY a)", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY a) OVER (PARTITION BY b)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY a DESC) OVER ()", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "GROUPING(a)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1305: no GROUPING() function."] }

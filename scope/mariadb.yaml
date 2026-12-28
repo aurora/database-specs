@@ -372,10 +372,14 @@ rules:
     status: covered
     specs: ["capability:query.window-functions"]
     reason: "Window function names are function-like words (sql_functions in lex.h); the capability has the MariaDB support range."
-  - match: ["kw:DATE_FORMAT", "kw:DECODE", "kw:SESSION_USER", "kw:TRIM_ORACLE", "sql:trim_operands*", "sql:substring_operands_special: *",
-            "sql:cast_type_*", "sql:keyword_cast_type: *", "sql:json_on_*", "sql:json_table_column*", "sql:json_predicate: *",
-            "sql:string_factor_expr: *", "sql:glimit_*", "sql:opt_format_xid: *",
-            "sql:column_default_non_parenthesized_expr: TO_DATE *",
+  - match: ["sql:trim_operands*", "sql:substring_operands_special: *", "sql:cast_type_*", "sql:keyword_cast_type: *",
+            "sql:json_predicate: *", "sql:string_factor_expr: *", "sql:glimit_*",
+            "sql:column_default_non_parenthesized_expr: TO_DATE *"]
+    status: covered
+    specs: ["syntax:query.expressions", "functions:mariadb"]
+    reason: "Expression forms of calls with their own syntax (TRIM / SUBSTRING operands, CAST types, IS JSON, GROUP_CONCAT LIMIT, TO_DATE)."
+  - match: ["kw:DATE_FORMAT", "kw:DECODE", "kw:SESSION_USER", "kw:TRIM_ORACLE", "sql:json_on_*", "sql:json_table_column*",
+            "sql:opt_format_xid: *",
             "help:Contents: AES_*", "help:Contents: COMPRESS", "help:Contents: UNCOMPRESS*", "help:Contents: DECODE", "help:Contents: DES_*",
             "help:Contents: ENCODE", "help:Contents: ENCRYPT", "help:Contents: KDF", "help:Contents: MD5", "help:Contents: RANDOM_BYTES",
             "help:Contents: SHA*", "help:Contents: JSON*", "help:Contents: Differences between JSON_QUERY and JSON_VALUE",
@@ -432,9 +436,11 @@ rules:
   - match: ["help:Data Manipulation: Optimizer Hints"]
     status: planned
     roadmap: query.optimizer-hints
+  - match: ["sql:opt_expr_list_or_join_operator: *", "sql:opt_udf_expr_list_or_join_operator: *"]
+    status: out-of-scope
+    reason: "The Oracle outer-join marker t.a(+) (12.1): only with sql_mode=ORACLE (1064 in the default mode the grammars describe)."
   - match: ["sql:boolean_test: *", "sql:bool_pri: *", "sql:column_default_non_parenthesized_expr: *", "sql:primary_expr: *", "sql:primary_base_expr: *",
-            "sql:simple_ident*", "sql:bool: *", "sql:opt_expr_list_or_join_operator: *",
-            "sql:opt_udf_expr_list_or_join_operator: *", "sql:opt_plus: *", "sql:opt_object_member_access: *",
+            "sql:simple_ident*", "sql:bool: *", "sql:opt_plus: *", "sql:opt_object_member_access: *",
             "sql:choice: *", "help:Data Manipulation: Row Subqueries", "help:Data Manipulation: Scalar Subqueries",
             "help:Data Manipulation: Subqueries", "help:Data Manipulation: Subqueries With ANY and SOME",
             "help:Data Manipulation: Subqueries and ALL", "help:Data Manipulation: Subqueries and ANY",
@@ -442,6 +448,7 @@ rules:
             "help:Data Manipulation: Subquery Limitations"]
     status: covered
     specs: ["syntax:query.expressions"]
+    reason: "The default-mode forms; the Oracle-mode parts of these rules (:name, cursor attributes such as c%FOUND) are not described (sql_mode=ORACLE)."
   - match: ["sql:with_list_element: *", "sql:opt_recursive: *", "sql:opt_with_column_list: *", "sql:inner_join: *",
             "sql:join_table_parens: *", "sql:table_primary_*", "sql:derived_*", "sql:subquery: *",
             "sql:order_by_single_element_list: *", "sql:limit_clause_init: *", "sql:limit_option: *", "sql:opt_by: *",
@@ -650,7 +657,7 @@ rules:
   - match: ["sql:function_call_*", "sql:sum_expr: *", "sql:geometry_function: *", "sql:opt_gconcat_separator: *",
             "sql:opt_gorder_clause: *", "sql:ws_*", "sql:opt_ws_levels: *"]
     status: covered
-    specs: ["functions:mariadb"]
+    specs: ["syntax:query.expressions", "functions:mariadb"]
     reason: "The argument syntax of calls with their own grammar: forms in functions/mariadb.yaml (README, 'Functions', 'Forms')."
   - match: ["func:*", "help:Functions / *"]
     status: covered

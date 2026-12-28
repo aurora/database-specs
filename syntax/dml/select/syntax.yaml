@@ -431,6 +431,16 @@ examples:
   - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF NOW()", expect: valid, engines: { mariadb: { since: "10.3" } }, notes: ["The time points are expressions."] }
   - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF @x", expect: valid, engines: { mariadb: { since: "10.3" } } }
   - { sql: "SELECT * FROM tv FOR SYSTEM_TIME BETWEEN NOW() - INTERVAL 1 DAY AND NOW() AS x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF 1 = 1", expect: invalid, engines: { mariadb: { since: "10.3" } }, notes: ["A time point is an operand without comparisons or logic."] }
+  - { sql: "SELECT a, COUNT(*) FROM t1 GROUP BY a WITH CUBE", expect: semantic-error, engines: { mariadb: {} }, notes: ["1235: WITH CUBE parses but is not supported."] }
+  - { sql: "VALUES (DEFAULT)", expect: semantic-error, engines: { mariadb: { since: "10.3.24", until: "10.4" } }, notes: ["1105 / 4172: DEFAULT parses in a row of VALUES. Up to 10.3.23 and 10.4.13 the statement crashes the server (observed 10.3.7 - 10.3.23, 10.4.6 - 10.4.13; fine on 10.3.24 and 10.4.15), so no example claims those versions."] }
+  - { sql: "VALUES (DEFAULT)", expect: semantic-error, engines: { mariadb: { since: "10.4.15" } } }
+  - { sql: "VALUES ()", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["4141: an empty row parses."] }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN (SELECT 1 INTO @x)", expect: invalid, engines: { mariadb: {} }, notes: ["No INTO in a subquery."] }
+  - { sql: "SELECT EXISTS (SELECT 1 PROCEDURE ANALYSE())", expect: invalid, engines: { mariadb: {} }, notes: ["No PROCEDURE ANALYSE in a subquery."] }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN (SELECT t3.into FROM t3)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: a column named into after a dot is no INTO clause."] }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN ((SELECT 1) UNION (SELECT 2))", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4.9" } }, notes: ["Up to 10.4.8 no parenthesized query in a parenthesized set operation of a subquery (10.4.12 takes it; 10.4.9 - 10.4.11 not pinned); the grammar takes it."] }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN ((SELECT 1) UNION (SELECT 2))", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
   - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF (SELECT NOW())", expect: valid, engines: { mariadb: { since: "10.3" } } }
   - { sql: "SELECT * FROM t_nosuch FOR SYSTEM_TIME AS OF id + 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1146: the time point is an expression of any type (whether an INT column is refused with 4079 differs between point releases)."] }
 

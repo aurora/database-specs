@@ -139,7 +139,7 @@ rules:
     notes: ["Changes the current database."]
   - id: set-transaction
     class: transactions.isolation-levels
-    match: [[SET, TRANSACTION, ISOLATION]]
+    match: [[SET, [TRANSACTION, TRAN], ISOLATION]]
     rows: "no"
     writes: "no"
     transaction: non-transactional
@@ -181,13 +181,21 @@ rules:
     writes: "no"
     transaction: depends
     notes: ["With CURSOR_CLOSE_ON_COMMIT ON (many drivers) COMMIT / ROLLBACK close a cursor opened inside the transaction; OFF: non-transactional."]
+  - id: cursor-fetch-into
+    class: dml.cursors
+    match: [[FETCH]]
+    contains: [INTO]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Stores the row in variables: no result set."]
   - id: cursor-fetch
     class: dml.cursors
     match: [[FETCH]]
     rows: "yes"
     writes: "no"
     transaction: non-transactional
-    notes: ["One row per FETCH (an empty result set past the end); with INTO no result set."]
+    notes: ["One row per FETCH (an empty result set past the end)."]
   - id: cursor
     class: dml.cursors
     match: [[CLOSE], [DEALLOCATE]]
@@ -437,8 +445,8 @@ rules:
     sources: [{ evidence: unverified }]
   - id: call-bare
     class: dml.call
-    match: [[<name>]]
+    match: [[<name>], [".", <name>], [".", ".", <name>], [".", ".", ".", <name>]]
     rows: depends
     writes: depends
     transaction: depends
-    notes: ["A procedure name at the start of a batch executes it without EXEC. Any word no other rule names is taken as one (elsewhere in a batch the server rejects it)."]
+    notes: ["A procedure name (also with empty leading parts: .p, ..p) at the start of a batch executes it without EXEC. Any word no other rule names is taken as one (elsewhere in a batch the server rejects it)."]

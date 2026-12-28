@@ -364,3 +364,6 @@ examples:
   - sql: PRAGMA read_uncommitted =
     expect: invalid
     engines: { sqlite: {} }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "SET TRAN ISOLATION LEVEL READ UNCOMMITTED", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET TRAN ISOLATION LEVEL READ COMMITTED", expect: valid, engines: { sqlserver: {} } }

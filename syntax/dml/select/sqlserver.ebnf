@@ -11,9 +11,13 @@ statement ::= with_clause? statement_query order_clause? statement_tail
 statement_tail ::= for_clause? option_clause? | option_clause for_clause
 
 /* the query of a subquery, derived table or CTE: ORDER BY only with TOP, OFFSET or FOR XML / JSON (error 1033) */
-query ::= query_expression order_clause? for_clause?
+query ::= query_part ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_part )*
 
-/* INTERSECT binds tighter than UNION / EXCEPT; only UNION takes ALL. In parentheses no ORDER BY */
+/* here every operand can have its own ORDER BY, also in parentheses, but none after a parenthesis */
+query_part ::= query_specification order_clause? for_clause? | '(' query ')'
+
+/* the query of INSERT and of a cursor, where only the whole can be ordered. INTERSECT binds tighter than UNION / EXCEPT;
+   only UNION takes ALL */
 query_expression ::= query_primary ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_primary )*
 
 query_primary ::= query_specification | '(' query_expression ')'
@@ -55,7 +59,7 @@ select_item ::= ( qualified_name '.' )? '*' | expr ( 'AS'? column_alias )? | col
 statement_item ::= select_item | identity_function 'AS'? column_alias | column_alias '=' identity_function
 
 /* ||= since 2025 */
-assignment_item ::= variable ( '=' | compound_operator ) expr
+assignment_item ::= local_variable ( '=' | compound_operator ) expr
 
 compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|=' | /* @since 17 */ '||='
 
@@ -65,7 +69,7 @@ column_alias ::= unreserved_identifier | string_literal
 identity_function ::= 'IDENTITY' '(' type ( ',' ( '-' | '+' )? number ',' ( '-' | '+' )? number )? ')'
 
 /* creates a table, on a filegroup or partition scheme */
-into_clause ::= 'INTO' object_name ( 'ON' ( unreserved_identifier column_list? | string_literal ) )?
+into_clause ::= 'INTO' object_name ( 'ON' ( unreserved_identifier | string_literal ) column_list? )?
 
 /* --- FROM ------------------------------------------------------------------------------------------------------------ */
 
@@ -75,17 +79,17 @@ from_clause ::= 'FROM' table_reference ( ',' table_reference )*
 table_reference ::= table_factor ( join | pivot )*
 
 /* join hints (LOOP / HASH / MERGE / REMOTE) force the join algorithm (REMOTE only for an inner join, error 1072; the
-   REDUCE / REPLICATE / REDISTRIBUTE of Azure Synapse parse); APPLY calls a table expression per row; no NATURAL, no
+   REDUCE / REPLICATE / REDISTRIBUTE of Azure Synapse parse), only after INNER, LEFT, RIGHT or FULL; APPLY calls a table expression per row; no NATURAL, no
    USING */
 join ::= join_on | 'CROSS' 'JOIN' table_factor | ( 'CROSS' | 'OUTER' ) 'APPLY' table_factor
 
-join_on ::= ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? join_hint? 'JOIN' table_reference 'ON' condition
+join_on ::= ( ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? ) join_hint? )? 'JOIN' table_reference 'ON' condition
 
 join_hint ::= 'LOOP' | 'HASH' | 'MERGE' | 'REMOTE' | 'REDUCE' | 'REPLICATE' | 'REDISTRIBUTE'
 
 /* a derived table needs an alias; only a join can stand in parentheses without one */
 table_factor ::= base_table
-               | variable table_alias?
+               | local_variable table_alias?
                | '(' query ')' /* @since 15 */ graph_path? table_alias column_list?
                | '(' values_constructor ')' table_alias column_list?
                | table_function
@@ -102,7 +106,7 @@ odbc_outer_join ::= '{' 'OJ' ( table_factor ( join | pivot )* join_on | odbc_out
 base_table ::= object_name '(' old_hint ( ',' old_hint )* ')' table_alias?
              | object_name ( for_system_time table_alias? | /* @since 15 */ ( graph_path table_alias? )
                            | ( 'AS'? unreserved_identifier )? )
-               ( tablesample? table_hints? | '(' old_hint ')' )
+               ( tablesample? ( table_hints | '(' old_hint ')' )? )
 
 old_hint ::= hint_word | 'FORCESEEK'
 
@@ -121,7 +125,7 @@ for_system_time ::= 'FOR' 'SYSTEM_TIME' ( 'AS' 'OF' time_point | 'FROM' time_poi
                                         | 'BETWEEN' time_point 'AND' time_point
                                         | 'CONTAINED' 'IN' '(' time_point ',' time_point ')' | 'ALL' )
 
-time_point ::= string_literal | number | variable | '{' ( 'D' | 'T' | 'TS' ) string_literal '}'
+time_point ::= string_literal | number | variable | 'NULL' | odbc_literal
 
 values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
@@ -143,7 +147,7 @@ column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 /* user-defined and built-in table functions (STRING_SPLIT, GENERATE_SERIES, ...), the nodes() method of an xml column or
    variable (needs alias and column list, error 318), and those with a syntax of their own. No table hints */
 table_function ::= ( qualified_name - own_table_function | '::' unreserved_identifier | variable '.' unreserved_identifier )
-                   '(' argument_list? ')' ( table_alias column_list? )?
+                   '(' argument_list? ')' ( table_alias column_list? | column_list )?
                  | 'OPENJSON' '(' expr ( ',' expr )? ')' ( 'WITH' '(' json_column ( ',' json_column )* ')' )? table_alias?
                  | 'OPENXML' '(' variable ',' ( string_literal | variable ) ( ',' ( number | variable ) )? ')'
                    ( 'WITH' ( '(' xml_column ( ',' xml_column )* ')' | object_name ) )? table_alias?
@@ -153,18 +157,27 @@ table_function ::= ( qualified_name - own_table_function | '::' unreserved_ident
                  | 'CHANGETABLE' '(' ( 'CHANGES' object_name ',' ( '-'? number | variable | 'NULL' )
                                      | 'VERSION' object_name ',' column_list ',' '(' expr_list ')' ) ( ',' 'FORCESEEK' )? ')'
                    table_alias column_list?
-                 | 'PREDICT' '(' 'MODEL' '=' ( expr - ( /* @since 16 */ '(' query ')' ) ) ','
-                   'DATA' '=' ( object_name | '(' query ')' ) table_alias? ')' 'WITH' '(' xml_column ( ',' xml_column )* ')' table_alias?
+                 | 'PREDICT' '(' ( predict_model ',' predict_data | predict_data ',' predict_model ) ')' 'WITH' '(' xml_column ( ',' xml_column )* ')' table_alias?
                  | /* @since 17 */ ( 'AI_GENERATE_CHUNKS' '(' chunk_options ')' table_alias? )
+                 | /* @since 17 */ vector_search
+
+predict_model ::= 'MODEL' '=' ( expr - ( /* @since 16 */ '(' query ')' ) )
+
+predict_data ::= 'DATA' '=' ( object_name | '(' query ')' ) table_alias?
 
 own_table_function ::= 'OPENJSON' | 'CHANGETABLE' | 'PREDICT' | /* @since 17 */ 'AI_GENERATE_CHUNKS'
+
+/* approximate nearest neighbours through a vector index; a preview feature: without ALTER DATABASE SCOPED CONFIGURATION
+   SET PREVIEW_FEATURES = ON it is a syntax error (156) */
+vector_search ::= 'VECTOR_SEARCH' '(' 'TABLE' '=' object_name table_alias? ',' 'COLUMN' '=' unreserved_identifier ','
+                  'SIMILAR_TO' '=' expr ',' 'METRIC' '=' string_literal ',' 'TOP_N' '=' expr ')' table_alias?
 
 /* a column of the result: its type, the path in the document and AS JSON for an object or array */
 json_column ::= unreserved_identifier type collation? string_literal? ( 'AS' 'JSON' )?
 
 xml_column ::= unreserved_identifier type collation? string_literal?
 
-table_columns ::= '*' | unreserved_identifier | column_list | 'PROPERTY' '(' unreserved_identifier ',' string_literal ')'
+table_columns ::= '*' | '(' '*' ')' | unreserved_identifier | column_list | 'PROPERTY' '(' unreserved_identifier ',' string_literal ')'
 
 /* semantic search over a full-text index */
 semantic_function ::= 'SEMANTICKEYPHRASETABLE' '(' object_name ',' semantic_columns ( ',' semantic_key )? ')'
@@ -172,7 +185,7 @@ semantic_function ::= 'SEMANTICKEYPHRASETABLE' '(' object_name ',' semantic_colu
                     | 'SEMANTICSIMILARITYDETAILSTABLE' '(' object_name ',' unreserved_identifier ',' semantic_key ','
                       unreserved_identifier ',' semantic_key ')'
 
-semantic_columns ::= '*' | unreserved_identifier | column_list
+semantic_columns ::= '*' | '(' '*' ')' | unreserved_identifier | column_list
 
 semantic_key ::= '-'? number | string_literal | variable | 'NULL'
 
@@ -195,7 +208,7 @@ provider_table ::= 'OPENQUERY' '(' unreserved_identifier ',' string_literal ')'
 /* the server checks which options fit together (error 472) */
 bulk_option ::= 'SINGLE_BLOB' | 'SINGLE_CLOB' | 'SINGLE_NCLOB' | 'ORDER' '(' bulk_order ( ',' bulk_order )* ')' 'UNIQUE'?
               | ( 'FORMATFILE' | 'FORMATFILE_DATA_SOURCE' | 'DATA_SOURCE' | 'ERRORFILE' | 'ERRORFILE_DATA_SOURCE' | 'CODEPAGE'
-                | 'FORMAT' | 'FIELDQUOTE' | 'FIELDTERMINATOR' | 'ROWTERMINATOR' | 'ESCAPECHAR' | 'PARSER_VERSION' | 'DATAFILETYPE' ) '=' string_literal
+                | 'FORMAT' | 'FIELDQUOTE' | /* @since 16 */ ( 'FIELDTERMINATOR' | 'ROWTERMINATOR' | 'DATAFILETYPE' ) | /* @since 17 */ 'ESCAPECHAR' ) '=' string_literal
               | ( 'FIRSTROW' | 'LASTROW' | 'MAXERRORS' | 'ROWS_PER_BATCH' ) '=' number
 
 bulk_order ::= unreserved_identifier ( 'ASC' | 'DESC' )?
@@ -206,7 +219,7 @@ bulk_column ::= unreserved_identifier type collation? ( integer | string_literal
 
 /* locking happens through table hints (WITH (UPDLOCK, ROWLOCK), NOLOCK = READUNCOMMITTED); there is no FOR UPDATE.
    The commas can be missing */
-table_hints ::= 'WITH' '(' table_hint ( ','? table_hint )* ')'
+table_hints ::= 'WITH' '(' ( table_hint ( ','? table_hint )* | integer ) ')'
 
 table_hint ::= hint_word
              | 'INDEX' ( '(' index_value ( ',' index_value )* ')' | '=' index_value )
@@ -237,7 +250,7 @@ query_hint ::= ( 'HASH' | 'ORDER' ) 'GROUP'
              | 'TABLE' 'HINT' '(' object_name ( ',' table_hint ( ','? table_hint )* )? ')'
              | /* @since 15 @until 16 */ ( ( 'FORCE' | 'DISABLE' ) 'SCALEOUTEXECUTION' )
 
-optimize_value ::= variable ( 'UNKNOWN' | '=' ( '-'? number | string_literal | 'NULL' ) )
+optimize_value ::= variable ( 'UNKNOWN' | '=' constant )
 
 /* --- the other clauses ------------------------------------------------------------------------------------------------------ */
 

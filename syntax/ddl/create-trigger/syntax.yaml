@@ -380,7 +380,7 @@ examples:
   - { sql: "DROP TRIGGER IF EXISTS tg_s ON ALL SERVER", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t WITH ENCRYPTION, ENCRYPTION AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1039: an option twice."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS EXTERNAL NAME a.b", expect: invalid, engines: { sqlserver: {} } }
-  - { sql: "CREATE TRIGGER dbspecs.dbo.tg_a ON tg_t AFTER INSERT AS PRINT 1", expect: invalid, engines: { sqlserver: {} }, notes: ["166: no database name."] }
+  - { sql: "CREATE TRIGGER dbspecs.dbo.tg_a ON tg_t AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["166: no database name."] }
   - { sql: "CREATE TRIGGER tg_a ON dbspecs.dbo.tg_t AFTER INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER NOT FOR REPLICATION INSERT AS PRINT 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER #tg_a ON tg_t AFTER INSERT AS PRINT 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["208."] }
@@ -527,3 +527,10 @@ examples:
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER UPDATE AS IF a PRINT 'x'", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER DELETE AS UPDATE tg_t SET a = b = 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_d ON DATABASE FOR CREATE_TABLE AS SELECT EVENTDATA().value('(/EVENT_INSTANCE/ObjectName)[1]', 'nvarchar(max)')", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "CREATE TRIGGER tg_x ON tg_t FOR INSERT AS ;WITH c AS (SELECT 1 AS a) SELECT a FROM c", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_x ON tg_t FOR INSERT AS ;", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE FOR CREATE_TABLE AS ;PRINT 'x'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_x ON .tg_t FOR INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DISABLE TRIGGER tg_base ON dbspecs..tg_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TRIGGER .tg_base", expect: valid, engines: { sqlserver: {} } }

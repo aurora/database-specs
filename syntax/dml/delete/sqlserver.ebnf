@@ -4,5 +4,5 @@
 statement ::= with_clause? delete_statement option_clause?
 
 /* one target table, no alias: DELETE x FROM t AS x JOIN ... names the alias of the second FROM. deleted.col: the
-   removed values (inserted.* is error 4104); NOLOCK / READUNCOMMITTED are refused on the target (error 1065) */
+   removed values (inserted.* is error 107, inserted.col 4104); NOLOCK / READUNCOMMITTED are refused on the target (error 1065) */
 delete_statement ::= 'DELETE' dml_top? 'FROM'? dml_target output_clause? from_clause? dml_where?

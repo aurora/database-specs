@@ -64,6 +64,9 @@ grammars:
       - "Select items: expr [AS] alias, alias = expr, and @var = expr (assignment: then every item must assign and no result set is returned). SELECT INTO creates a table."
       - "Statements need no separator in a batch: SELECT 1 MINUS SELECT 2 runs as SELECT 1 (column alias MINUS) followed by SELECT 2, so a mistyped set operator does not fail."
       - "CROSS / OUTER APPLY, FULL JOIN, join hints (INNER HASH JOIN, ...), PIVOT / UNPIVOT, OPENJSON(...) WITH (schema). No NATURAL JOIN, no USING. A derived table needs an alias. UNION takes ALL, EXCEPT / INTERSECT do not. WITH needs no RECURSIVE; WITH XMLNAMESPACES declares XML prefixes. WINDOW since 2022 (with database compatibility level 160)."
+      - "ORDER BY, FOR XML and FOR JSON: at the end of the statement for the whole result; in a derived table, CTE or subquery each SELECT of a UNION may have its own ((SELECT TOP 1 ... ORDER BY a) UNION ALL (SELECT ...)), but none can follow a parenthesized SELECT there."
+      - "Database compatibility level: below 160 the server does not know the WINDOW clause and GENERATE_SERIES (208), below 170 REGEXP_MATCHES (208) and AI_GENERATE_CHUNKS (102), below 130 OPENJSON and STRING_SPLIT (208). The grammar assumes the level of the version. VECTOR_SEARCH (2025) needs the database option PREVIEW_FEATURES = ON; otherwise it is a syntax error."
+      - "White space of the server is more than the usual: no-break space, zero width space (U+200B) and control characters separate words too; typographic quotes and dashes are syntax errors."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
@@ -1893,7 +1896,7 @@ examples:
   - { sql: "SELECT count(*) FROM t1 HAVING count(*) > 0", expect: valid, engines: { sqlite: { since: "3.39" } } }
   - { sql: "SELECT * FROM t1 WHERE a = :élan AND b = $x(y.z)", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "WITH c AS (SELECT 1), recursive AS (SELECT 1) SELECT 1 FROM recursive", expect: valid, engines: { sqlite: {} } }
-  - { sql: "SELECT 1 FROM t1 /*", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["/* as the last two characters is no comment."] }
+  - { sql: "SELECT 1 FROM t1 /*", expect: invalid, engines: { sqlite: {} }, notes: ["/* as the last two characters is no comment."] }
   - { sql: "SELECT 1 FROM t1 /* x", expect: valid, engines: { sqlite: {} } }
   - { sql: "SELECT (with)", expect: invalid, engines: { sqlite: {} } }
   - { sql: "SELECT (with + 1)", expect: invalid, engines: { sqlite: {} } }
@@ -2038,3 +2041,71 @@ examples:
   - { sql: "SELECT $ a, $ AS b, $1x", expect: valid, engines: { sqlserver: {} } }
   - { sql: "SELECT $foo", expect: semantic-error, engines: { sqlserver: {} }, notes: ["An unknown pseudocolumn (126); the grammar reads the money value $ with the alias foo."] }
   - { sql: "SELECT $PARTITION", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar reads the money value $ with the alias PARTITION."] }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "SELECT * FROM CONTAINSTABLE(t1, (*), 'x') k", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', DATAFILETYPE = 'char') WITH (a int) x", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', DATAFILETYPE = 'char') WITH (a int) x", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT a FROM t1 GROUP BY a + cube", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["ROLLUP and CUBE are no column names inside GROUP BY; the grammar excludes only the plain forms."] }
+  - { sql: "SELECT * FROM (SELECT 1 a UNION ALL (SELECT TOP 1 id FROM t2 ORDER BY id)) x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 FOR SYSTEM_TIME AS OF {d '2020-01-01'}", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM dbo.(1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT\u0001a FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM ((SELECT TOP 5 id FROM t2 ORDER BY id) UNION ALL (SELECT TOP 5 id FROM t2 ORDER BY id DESC)) x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WITH c AS ((SELECT TOP 1 id FROM t2 ORDER BY id) UNION ALL (SELECT TOP 1 id FROM t2 ORDER BY id DESC)) SELECT * FROM c", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (SELECT TOP 1 id FROM t2 ORDER BY id UNION ALL SELECT 1) x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM ((SELECT TOP 5 id FROM t2 ORDER BY id)) x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WHERE EXISTS ((SELECT TOP 1 id FROM t2 ORDER BY id))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WHERE a IN ((SELECT TOP 1 id FROM t2 ORDER BY id) UNION (SELECT TOP 1 id FROM t2 ORDER BY id DESC))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT ((SELECT TOP 1 id FROM t2 ORDER BY id))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM ((SELECT TOP 1 id FROM t2 ORDER BY id FOR XML PATH)) x (a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT TOP 1 id FROM t2 ORDER BY id) UNION ALL (SELECT 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM ((SELECT 1 a) ORDER BY a OFFSET 0 ROWS) x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (SELECT 2 a UNION (SELECT 1) FOR XML PATH) x (a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM VECTOR_SEARCH(TABLE = dbo.t1 AS t, COLUMN = e, SIMILAR_TO = @q, METRIC = 'cosine', TOP_N = 2) AS s", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "SELECT * FROM VECTOR_SEARCH(TABLE = dbo.t1 AS t, COLUMN = e, SIMILAR_TO = @q, METRIC = 'cosine', TOP_N = 2) AS s", expect: invalid, gap: loose, engines: { sqlserver: { since: "17" } }, notes: ["Needs the database option PREVIEW_FEATURES = ON; while it is off (the default) the server reports a syntax error at TABLE. The grammar does not know the option."] }
+  - { sql: "SELECT * FROM t1 WITH (1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH (0, NOLOCK)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 x TABLESAMPLE (10 PERCENT) (NOLOCK)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 x TABLESAMPLE (10 PERCENT) REPEATABLE (205) (NOLOCK)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT NEXT VALUE FOR s1 OVER w FROM t1 WINDOW w AS (ORDER BY a)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SELECT NEXT VALUE FOR s1 OVER w FROM t1 WINDOW w AS (ORDER BY a)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT * FROM .t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM .no_such_function(1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT .t1.* FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT .dbo.t1.* FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT NEXT VALUE FOR .s1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a INTO #x ON 'PRIMARY' FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 FOR SYSTEM_TIME AS OF NULL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 WHERE a = 1 OPTION (OPTIMIZE FOR (@v = {d '2020-01-01'}))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 AS a HASH JOIN t2 AS b ON a.id = b.id", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 AS a LEFT HASH JOIN t2 AS b ON a.id = b.id", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 /* open", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 /* a /* b */", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 /*", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY rollup.a", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["ROLLUP and CUBE are no column names inside GROUP BY; the grammar excludes only the plain forms."] }
+  - { sql: "SELECT * FROM t1 GROUP BY rollup(a) + 1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["ROLLUP and CUBE stand alone or in GROUPING SETS; the grammar takes them for a function inside a larger expression."] }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', FIELDTERMINATOR = ',') WITH (a int) x", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', FIELDTERMINATOR = ',') WITH (a int) x", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', ESCAPECHAR = '\\') WITH (a int) x", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', ESCAPECHAR = '\\') WITH (a int) x", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK '/no/such', FORMAT = 'CSV', PARSER_VERSION = '2.0') WITH (a int) x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT @@SPID = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM @@SPID", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A system function is no table variable; the grammar takes any name with @."] }
+  - { sql: "SELECT TOP $5 a FROM t1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Without parentheses only a decimal number; the grammar takes any number token."] }
+  - { sql: "SELECT * FROM t1 FOR SYSTEM_TIME ALL (NOLOCK)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Hints after FOR SYSTEM_TIME need WITH; the grammar reads a table alias and the old hint form."] }
+  - { sql: "SELECT CASE WHEN a = 1 THEN throw ELSE 1 END FROM t1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM sys.OPENJSON('[]')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The name of this built-in function takes no schema; the grammar reads a table function."] }
+  - { sql: "WITH CHANGE_TRACKING_CONTEXT (1) DELETE FROM t2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (MIN_GRANT_PERCENT = 1e0)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A decimal number only; the grammar takes any number token."] }
+  - { sql: "SELECT\u00a0a FROM t1 WHERE a = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1\u200bWHERE a = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT “a” FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a – b FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a² FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WHERE MATCH(1) = 1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["MATCH takes a graph pattern only; the grammar also reads it as a function name."] }
+  # --- comments without an end --------------------------------------------------------------------
+  - { sql: "SELECT 1 /* open", expect: invalid, engines: { mysql: {}, mariadb: {}, postgresql: {} } }
+  - { sql: "SELECT 1 /* open", expect: valid, engines: { sqlite: {}, manticore: {}, sphinx: {} }, notes: ["The end of the text ends a comment."] }
+  - { sql: "SELECT 1 /*", expect: valid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "SELECT 1 /*", expect: invalid, engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} } }
+  - { sql: "SELECT 1 /*+ x", expect: invalid, engines: { manticore: {} }, notes: ["/*+ opens a hint, no comment."] }

@@ -52,7 +52,7 @@ grammars:
     since: "14"
     notes:
       - "DELETE [TOP (n) [PERCENT]] [FROM] target [WITH (hints)] [OUTPUT ...] [FROM ...] [WHERE ... | WHERE CURRENT OF [GLOBAL] cursor] [OPTION (...)]. The first FROM is optional; the target takes no alias - to delete through a join, name the table or the alias of the second FROM as the target (DELETE x FROM t AS x JOIN ...). One target table only. DELETE t FROM t AS x deletes through the alias (only the rows x matches; MySQL: error 1109). The target can also be a rowset function (OPENQUERY, OPENROWSET, OPENDATASOURCE), without table hints."
-      - "TOP needs parentheses. OUTPUT deleted.col returns the removed values (inserted.* is error 4104). NOLOCK / READUNCOMMITTED on the target are error 1065. No ORDER BY / LIMIT, no RETURNING; a derived table cannot be the target, a CTE can."
+      - "TOP needs parentheses. OUTPUT deleted.col returns the removed values (inserted.* is error 107, inserted.col 4104). NOLOCK / READUNCOMMITTED on the target are error 1065. No ORDER BY / LIMIT, no RETURNING; a derived table cannot be the target, a CTE can."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/delete-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
@@ -823,3 +823,8 @@ examples:
   - { sql: "DELETE x FROM t1 x CROSS APPLY (SELECT MAX(c) AS m FROM t2 WHERE t2.t1_id = x.id) y WHERE y.m > 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DELETE FROM t1 WHERE CURRENT OF @c", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "WITH CHANGE_TRACKING_CONTEXT (0x01) DELETE FROM t1 WHERE id = 1", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "DELETE FROM t1 OUTPUT deleted.id, deleted.a INTO t2 (t2.id, dbo.t2.c) WHERE id = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DELETE .no_such_function(0) WHERE a = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DELETE @@SPID", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DELETE FROM t1 OUTPUT inserted.id", expect: semantic-error, engines: { sqlserver: {} } }

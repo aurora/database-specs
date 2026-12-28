@@ -55,7 +55,8 @@ grammars:
     since: "14"
     notes:
       - "INTO is optional. TOP (n) [PERCENT] limits the inserted rows (parentheses required). OUTPUT inserted.* [INTO table / @table_variable] returns the new rows; the source may be EXECUTE (the result of a procedure or a dynamic statement)."
-      - "No upsert clause (MERGE is dml.merge, see capability dml.upsert) and no RETURNING. Explicit identity values need SET IDENTITY_INSERT t ON (error 544 otherwise). At most 1000 rows per VALUES list (error 10738). An EXECUTE source allows neither OUTPUT (error 483) nor OPTION. DEFAULT VALUES may follow a column list. No WITH after the column list."
+      - "No upsert clause (MERGE is dml.merge, see capability dml.upsert) and no RETURNING. Explicit identity values need SET IDENTITY_INSERT t ON (error 544 otherwise). At most 1000 rows per VALUES list (error 10738). An EXECUTE source allows neither OUTPUT (error 483) nor OPTION. DEFAULT VALUES may follow a column list. No WITH after the column list. The query may be in parentheses only after a column list (INSERT INTO t (SELECT 1) is error 156, INSERT INTO t (a) (SELECT 1) works), not after OUTPUT without INTO columns."
+      - "INSERT BULK t (col type, ...) [WITH (...)] is what bulk-copy clients send before the rows; the server then waits for the data in the protocol's bulk format, and the next statement on the connection fails with 4022 when none comes. Not for scripts."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/insert-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
@@ -877,3 +878,30 @@ examples:
   - { sql: "INSERT INTO t2 (id, a) EXEC p0 1 + 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "WITH c AS (SELECT 73 AS id, 1 AS a) INSERT INTO t2 SELECT id, a FROM c", expect: valid, engines: { sqlserver: {} } }
   - { sql: "INSERT INTO t2 x (id) VALUES (74)", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "INSERT INTO t2 SELECT .t1.id, .t1.a FROM t1 WHERE 1 = 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO ..no_such_function(1) (id, a) VALUES (5, 5)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id) EXEC (N'SELECT 9') WITH RESULT SETS NONE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t1 (id, a) OUTPUT inserted.id, inserted.a INTO t2 (t2.id, t2.a) VALUES (2, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t1 (id, a) OUTPUT inserted.id, inserted.a INTO t2 (dbo.t2.id, .a) VALUES (2, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t1 (id, a) OUTPUT inserted.a INTO td ($IDENTITY) VALUES (2, 2)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t1 (id, a) OUTPUT inserted.id INTO t2 () VALUES (2, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (SELECT 5, 5)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 WITH (TABLOCK) (SELECT 5, 5)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (SELECT 5, 5) UNION SELECT 6, 6", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 SELECT 5, 5 UNION (SELECT 6, 6)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 5, 5)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) OUTPUT inserted.id (SELECT 5, 5)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t1 (id, a) OUTPUT inserted.id, inserted.a INTO t2 (id, a) (SELECT 5, 5)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT TOP 1 id + 1, a FROM t1 ORDER BY id)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id) EXEC no_such_proc 1 WITH RECOMPILE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id) EXEC no_such_proc 1 WITH RESULT SETS ((y int))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT * FROM .no_such_function(0)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, DEFAULT) VALUES (1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (t2.$from_id) VALUES (1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT BULK t2 (id int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT BULK dbo.t2 (id int, a int NOT NULL) WITH (TABLOCK, CHECK_CONSTRAINTS, FIRE_TRIGGERS, KEEP_NULLS, KILOBYTES_PER_BATCH = 1, ROWS_PER_BATCH = 1, ORDER (id ASC))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT BULK t2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT BULK t2 (id int) WITH (KEEPNULLS)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT BULK INTO t2 (id int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT BULK t2 (id int) WITH (TABLOCK, TABLOCK)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Each option once; the grammar does not count them."] }

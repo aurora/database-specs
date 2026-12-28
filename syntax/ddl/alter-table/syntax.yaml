@@ -44,7 +44,7 @@ grammars:
   sqlserver:
     file: sqlserver.ebnf
     uses: [ddl.create-table]
-    overrides: [column_constraint, history_option]
+    overrides: [column_constraint]
     start: alter_table
     since: "14"
     notes:
@@ -1068,3 +1068,42 @@ examples:
   - { sql: "ALTER TABLE t_at ALTER COLUMN f double precision", expect: valid, engines: { sqlserver: {} } }
   - { sql: "ALTER TABLE t_at ALTER COLUMN b varchar(20) COLLATE Latin1_General_BIN2 NOT NULL", expect: valid, engines: { sqlserver: {} } }
   - { sql: "ALTER TABLE t_at SWITCH PARTITION 1 + 1 TO t_at_ref", expect: semantic-error, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "ALTER TABLE t_at REBUILD WITH (XML_COMPRESSION = ON)", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "ALTER TABLE t_at REBUILD WITH (XML_COMPRESSION = ON)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "ALTER TABLE t_at DISABLE FILETABLE_NAMESPACE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SET (LOCK_ESCALATION = FOO)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SWITCH TO t_at_ref WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTE, ABORT_AFTER_WAIT = NONE))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Here the unit is MINUTES or missing; the grammar uses the rule of the other statements, which take MINUTE too."] }
+  - { sql: "ALTER TABLE t_at SET (LEDGER = ON)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "ALTER TABLE t_at SET (LEDGER = ON)", expect: invalid, gap: loose, engines: { sqlserver: { since: "16" } }, notes: ["LEDGER is an option of CREATE TABLE only; the grammar takes any option name."] }
+  - { sql: "ALTER TABLE t_at SET (LOCK_ESCALATION = TABLE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SET (LOCK_ESCALATION = [TABLE])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD x_at int CONSTRAINT fk_at2 FOREIGN KEY (x_at) REFERENCES t_at_ref (id)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD INDEX ix_at HASH (a) WITH (BUCKET_COUNT = 3)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT x_at UNIQUE ($from_id, $to_id)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT x_at CONNECTION (t_at TO t_at)", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT x_at CONNECTION (t_at TO t_at)", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "ALTER TABLE t_at SET (REMOTE_DATA_ARCHIVE (MIGRATION_STATE = PAUSED))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f varchar(60) MASKED WITH (FUNCTION = 'default()')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN e ADD SPARSE WITH (ONLINE = ON)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f varchar(60) ADD MASKED", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f ADD MASKED", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f DROP MASKED WITH (FUNCTION = 'default()')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f varchar(10) COLLATE Latin1_General_BIN2 ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = no_such_key, ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NOT NULL WITH (ONLINE = ON)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f datetime2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f varbinary(max) FILESTREAM", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN a int WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE)))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at DROP CONSTRAINT no_such_pk WITH (MOVE TO [PRIMARY])", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at DROP CONSTRAINT no_such_pk WITH (MOVE TO ps(id), ONLINE = ON)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at DROP CONSTRAINT no_such_pk WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE)))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at DROP IF EXISTS x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD DEFAULT 1 FOR b WITH VALUES", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SWITCH TO t_at_ref WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SWITCH TO t_at_ref WITH (TRUNCATE_TARGET = ON)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER INDEX ix_at REBUILD WITH (BUCKET_COUNT = 128)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER INDEX ix_at REBUILD", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ENABLE FILETABLE_NAMESPACE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE .t_at ADD x_at int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at DISABLE CHANGE_TRACKING WITH (TRACK_COLUMNS_UPDATED = ON)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SET (NO_SUCH_OPTION = ON)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The option names are keywords of the server's parser; the grammar takes any name."] }

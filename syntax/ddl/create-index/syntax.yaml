@@ -48,7 +48,7 @@ grammars:
       - "Covers rowstore indexes only; COLUMNSTORE, XML, SPATIAL and FULLTEXT indexes use separate statement forms."
       - "No expression indexes: index a computed column. Filtered indexes (WHERE) allow only simple comparisons, IN, IS [NOT] NULL and AND."
       - "A table has at most one CLUSTERED index (the primary key is clustered by default)."
-      - "Index options: e.g. FILLFACTOR = n, ONLINE = ON (Enterprise/Developer), DATA_COMPRESSION = PAGE, DROP_EXISTING = ON."
+      - "Index options: in parentheses, or the old list without them (WITH FILLFACTOR = 80, PAD_INDEX, DROP_EXISTING; names without = ON); e.g. FILLFACTOR = n, ONLINE = ON (Enterprise/Developer), DATA_COMPRESSION = PAGE, DROP_EXISTING = ON."
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
@@ -451,3 +451,17 @@ examples:
   - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a IS DISTINCT FROM 1", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a IS DISTINCT FROM 1", expect: valid, engines: { sqlserver: { since: "16" } } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH FILLFACTOR = 80, IGNORE_DUP_KEY, STATISTICS_NORECOMPUTE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH PAD_INDEX, FILLFACTOR = 80", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH SORT_IN_TEMPDB", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH DROP_EXISTING", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH ONLINE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH PAD_INDEX = ON", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) ON 'PRIMARY'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON .t_idx (a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE UNIQUE INDEX i ON t_idx ($from_id, $to_id)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) INCLUDE ($node_id)", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) INCLUDE ($node_id)", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: semantic-error, engines: { sqlserver: { since: "16" } } }

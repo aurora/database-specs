@@ -1,7 +1,7 @@
 /* SQL Server - change settings (2017 - 2025): session SET options, sp_configure + RECONFIGURE (server options) and
    ALTER DATABASE SCOPED CONFIGURATION. SET TRANSACTION ISOLATION LEVEL (transactions.isolation-levels) and ALTER DATABASE ... SET (database options)
    belong to other specs. The values of SET @local_variable come from query.expressions, a cursor's query from
-   dml.cursors. Built-ins: identifier, unreserved_identifier, string_literal, integer, number, label. */
+   dml.cursors. Procedure arguments come from dml.call. Built-ins: word, unreserved_identifier, string_literal, integer, number, label. */
 
 statement ::= set_option | sp_configure | reconfigure | scoped_configuration | set_local_variable
 
@@ -19,48 +19,65 @@ set_option ::= 'SET' ( on_off_option ( ',' on_off_option )* ( 'ON' | 'OFF' )
                      | 'STATISTICS' statistics ( ',' statistics )* ( 'ON' | 'OFF' )
                      | 'FIPS_FLAGGER' ( string_literal | 'OFF' )
                      | 'OFFSETS' label ( ',' label )* ( 'ON' | 'OFF' )
-                     | 'DATEFORMAT' ( unreserved_identifier | string_literal | local_variable )
-                     | 'DATEFIRST' ( integer | local_variable )
-                     | 'LANGUAGE' ( identifier | string_literal | local_variable )
-                     | 'LOCK_TIMEOUT' ( '-'? integer | local_variable )
-                     | 'TEXTSIZE' ( '-'? integer | local_variable )
+                     | ( 'DATEFORMAT' | 'DATEFIRST' | 'LANGUAGE' | 'DEADLOCK_PRIORITY' | 'CONTEXT_INFO' ) set_value
+                     | ( 'LOCK_TIMEOUT' | 'TEXTSIZE' ) '-'? integer
                      | 'ROWCOUNT' ( integer | local_variable )
-                     | 'DEADLOCK_PRIORITY' ( 'LOW' | 'NORMAL' | 'HIGH' | '-'? integer | string_literal | local_variable )
-                     | 'QUERY_GOVERNOR_COST_LIMIT' '-'? integer
-                     | 'CONTEXT_INFO' ( number | string_literal | local_variable )
-                     | 'IDENTITY_INSERT' table_name ( 'ON' | 'OFF' ) )
+                     | 'QUERY_GOVERNOR_COST_LIMIT' '-'? number
+                     | 'ERRLVL' '-'? integer
+                     | 'IDENTITY_INSERT' object_name ( 'ON' | 'OFF' ) )
 
-/* SHOWPLAN_* (and FMTONLY / PARSEONLY in effect) must be the only statement in their batch */
+/* one rule for all five; a value of the wrong kind or range parses and has an error of its own (2742, 2743, 2755) */
+set_value ::= constant | unreserved_identifier | local_variable
+
+/* undocumented: AUTOPILOT, NO_BROWSETABLE (sent by drivers for key information), SHOWPLAN_XML_WITH_RECOMPILE, SET ERRLVL.
+   SHOWPLAN_* (and FMTONLY / PARSEONLY in effect) must be the only statement in their batch */
 on_off_option ::= 'ANSI_DEFAULTS' | 'ANSI_NULL_DFLT_OFF' | 'ANSI_NULL_DFLT_ON' | 'ANSI_NULLS' | 'ANSI_PADDING'
-                | 'ANSI_WARNINGS' | 'ARITHABORT' | 'ARITHIGNORE' | 'CONCAT_NULL_YIELDS_NULL' | 'CURSOR_CLOSE_ON_COMMIT'
-                | 'FMTONLY' | 'FORCEPLAN' | 'IMPLICIT_TRANSACTIONS' | 'NOCOUNT' | 'NOEXEC' | 'NUMERIC_ROUNDABORT'
+                | 'ANSI_WARNINGS' | 'ARITHABORT' | 'ARITHIGNORE' | 'AUTOPILOT' | 'CONCAT_NULL_YIELDS_NULL' | 'CURSOR_CLOSE_ON_COMMIT'
+                | 'FMTONLY' | 'FORCEPLAN' | 'IMPLICIT_TRANSACTIONS' | 'NOCOUNT' | 'NOEXEC' | 'NO_BROWSETABLE' | 'NUMERIC_ROUNDABORT'
                 | 'PARSEONLY' | 'QUOTED_IDENTIFIER' | 'REMOTE_PROC_TRANSACTIONS' | 'SHOWPLAN_ALL' | 'SHOWPLAN_TEXT'
-                | 'SHOWPLAN_XML' | 'XACT_ABORT'
+                | 'SHOWPLAN_XML' | 'SHOWPLAN_XML_WITH_RECOMPILE' | 'XACT_ABORT'
 
 statistics ::= 'IO' | 'PROFILE' | 'TIME' | 'XML'
 
-table_name ::= identifier ( '.' identifier )*
+/* without arguments it lists the options; EXEC may be left out only for the first statement of a batch. Arguments and
+   options are those of any procedure call (dml.call). Advanced options need show advanced options = 1 */
+sp_configure ::= ( ( 'EXEC' | 'EXECUTE' ) ( local_variable '=' )? )? config_procedure ( ';' integer )?
+                 ( exec_argument ( ',' exec_argument )* )? exec_options?
 
-/* without arguments it lists the options; EXEC may be left out only for the first statement of a batch. Advanced
-   options need show advanced options = 1 */
-sp_configure ::= ( 'EXEC' | 'EXECUTE' )? ( identifier '.' ( identifier? '.' )? )? 'sp_configure'
-                 ( config_argument ( ',' value_argument )? )?
-
-/* sys.sp_configure, dbo.sp_configure, master.dbo.sp_configure, master..sp_configure; arguments by position or by name */
-config_argument ::= config_name | '@' 'configname' '=' config_name
-
-value_argument ::= config_value | '@' 'configvalue' '=' config_value
-
-config_name ::= string_literal | local_variable
-
-config_value ::= '-'? number | string_literal | local_variable
+/* also with the parts of the name before it (sys.sp_configure, master..sp_configure); a quoted name is any (loose) */
+config_procedure ::= '.'* ( unreserved_identifier '.'+ )* ( 'sp_configure' | unreserved_identifier - word )
 
 /* makes the configured values current; WITH OVERRIDE also takes values outside the recommended range */
 reconfigure ::= 'RECONFIGURE' ( 'WITH' 'OVERRIDE' )?
 
-/* per database (the current one); FOR SECONDARY: the value for readable secondaries (PRIMARY = same as the primary) */
-scoped_configuration ::= 'ALTER' 'DATABASE' 'SCOPED' 'CONFIGURATION' ( 'FOR' 'SECONDARY' )?
-                         ( 'SET' ( word | 'MAXDOP' ) '=' scoped_value | 'CLEAR' 'PROCEDURE_CACHE' number? )
+/* per database (the current one); FOR SECONDARY: the value for readable secondaries (PRIMARY = same as the primary);
+   CLEAR PROCEDURE_CACHE takes the handle of one plan since 2019 */
+scoped_configuration ::= 'ALTER' 'DATABASE' 'SCOPED' 'CONFIGURATION'
+                         ( ( 'FOR' 'SECONDARY' )? 'SET' scoped_option | 'CLEAR' 'PROCEDURE_CACHE' /* @since 15 */ number? )
 
-/* one option per statement; the name is not quoted ([MAXDOP] is a syntax error), DEFAULT is not a value */
-scoped_value ::= '-'? number | 'ON' | 'OFF' | 'PRIMARY' | string_literal | unreserved_identifier
+/* one option per statement; the name is not quoted ([MAXDOP] is a syntax error), DEFAULT is not a value. A name this
+   list does not know is accepted with any value (loose) */
+scoped_option ::= ( 'MAXDOP' | /* @since 16 */ 'PAUSED_RESUMABLE_INDEX_ABORT_DURATION_MINUTES' | /* @since 17 */ 'FULLTEXT_INDEX_VERSION' )
+                  '=' ( '-'? number | 'PRIMARY' )
+                | scoped_switch '=' ( 'ON' | 'OFF' | 'PRIMARY' )
+                | /* @since 15 */ ( ( 'ELEVATE_ONLINE' | 'ELEVATE_RESUMABLE' ) '=' ( 'OFF' | 'WHEN_SUPPORTED' | 'FAIL_UNSUPPORTED' ) )
+                | /* @since 16 */ ( 'LEDGER_DIGEST_STORAGE_ENDPOINT' '=' ( 'OFF' | string_literal ) )
+                | word '=' ( '-'? number | 'ON' | 'OFF' | 'PRIMARY' | string_literal | unreserved_identifier )
+
+scoped_switch ::= 'IDENTITY_CACHE' | 'LEGACY_CARDINALITY_ESTIMATION' | 'PARAMETER_SNIFFING' | 'QUERY_OPTIMIZER_HOTFIXES'
+                | /* @since 15 */ ( 'ACCELERATED_PLAN_FORCING' | 'BATCH_MODE_ADAPTIVE_JOINS' | 'BATCH_MODE_MEMORY_GRANT_FEEDBACK'
+                  | 'BATCH_MODE_ON_ROWSTORE' | 'DEFERRED_COMPILATION_TV' | 'GLOBAL_TEMPORARY_TABLE_AUTO_DROP'
+                  | 'INTERLEAVED_EXECUTION_TVF' | 'ISOLATE_SECURITY_POLICY_CARDINALITY' | 'LAST_QUERY_PLAN_STATS'
+                  | 'LIGHTWEIGHT_QUERY_PROFILING' | 'OPTIMIZE_FOR_AD_HOC_WORKLOADS' | 'ROW_MODE_MEMORY_GRANT_FEEDBACK'
+                  | 'TSQL_SCALAR_UDF_INLINING' | 'VERBOSE_TRUNCATION_WARNINGS' | 'XTP_PROCEDURE_EXECUTION_STATISTICS'
+                  | 'XTP_QUERY_EXECUTION_STATISTICS' )
+                | /* @since 16 */ ( 'ASYNC_STATS_UPDATE_WAIT_AT_LOW_PRIORITY' | 'CE_FEEDBACK' | 'DOP_FEEDBACK'
+                  | 'EXEC_QUERY_STATS_FOR_SCALAR_FUNCTIONS' | 'FORCE_SHOWPLAN_RUNTIME_PARAMETER_COLLECTION'
+                  | 'MEMORY_GRANT_FEEDBACK_PERCENTILE_GRANT' | 'MEMORY_GRANT_FEEDBACK_PERSISTENCE' | 'OPTIMIZED_PLAN_FORCING'
+                  | 'PARAMETER_SENSITIVE_PLAN_OPTIMIZATION' )
+                | /* @since 17 */ ( 'CE_FEEDBACK_FOR_EXPRESSIONS' | 'OPTIMIZED_SP_EXECUTESQL' | 'OPTIONAL_PARAMETER_OPTIMIZATION'
+                  | 'PREVIEW_FEATURES' | 'READABLE_SECONDARY_TEMPORARY_STATS_AUTO_CREATE'
+                  | 'READABLE_SECONDARY_TEMPORARY_STATS_AUTO_UPDATE' )
+
+/* as in dml.select (dml.call brings the loose one of query.expressions) */
+query ::= query_part ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_part )*

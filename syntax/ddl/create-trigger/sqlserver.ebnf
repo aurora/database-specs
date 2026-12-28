@@ -3,7 +3,7 @@
    the pseudo tables inserted and deleted), AFTER the change or INSTEAD OF it. A DDL trigger runs on DDL events of the
    database (ON DATABASE) or the server (ON ALL SERVER), a logon trigger on LOGON. A CREATE / ALTER of a trigger must be
    the first statement of its batch and its body extends to the end of the batch (GO); the T-SQL statements of the
-   body are the same as in syntax ddl.create-routine, whose rules this grammar uses. Built-ins: identifier,
+   body are the same as in syntax ddl.create-routine, whose rules this grammar uses. Built-ins:
    unreserved_identifier, word, string_literal, tokens. */
 
 statement ::= create_dml_trigger | create_ddl_trigger | enable_disable | drop_trigger
@@ -36,9 +36,9 @@ create_ddl_trigger ::= create_or_alter 'TRIGGER' trigger_name 'ON' ( 'DATABASE' 
 ddl_option ::= 'ENCRYPTION' | ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | string_literal )
 
 /* the body must not be empty (102); a CLR trigger names an assembly method with three parts (a.b: 102) */
-trigger_body ::= statement_list
+trigger_body ::= ';'* statement_list
                | 'BEGIN' 'ATOMIC' 'WITH' '(' tokens ')' statement_list 'END' ';'?
-               | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier
+               | 'EXTERNAL' 'NAME' unreserved_identifier '.' unreserved_identifier '.' unreserved_identifier
 
 /* several triggers of one object, or ALL of them. A statement before ENABLE / DISABLE in the batch must end with ';'
    (102 otherwise) */
@@ -51,7 +51,7 @@ drop_trigger ::= 'DROP' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name ( ',' trigger_
 
 /* a DML trigger lives in its table's schema (another schema prefix: 2103); a database prefix is 166, a temporary
    name (#tg) 208 */
-trigger_name ::= unreserved_identifier ( '.' identifier )?
+trigger_name ::= qualified_name
 
 /* a temporary table (#t) is 167; the current database may prefix the table (dbspecs.dbo.tg_t) */
-trigger_table ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+trigger_table ::= qualified_name

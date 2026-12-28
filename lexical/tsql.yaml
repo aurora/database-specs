@@ -11,16 +11,21 @@ identifiers:
       when: { setting: QUOTED_IDENTIFIER, value: "OFF", effect: disables }
       notes: ["Delimited identifier while QUOTED_IDENTIFIER is ON (default for ODBC and most drivers); a string literal when OFF."]
   preferred_quote: "["
-  word_pattern: '[A-Za-z_#\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*'
-  unquoted_pattern: '^[A-Za-z_@#\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*$'
+  word_pattern: '[A-Za-z_#\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u09F1\u09F4-\u0E3E\u0E40-\u167F\u1681-\u17DA\u17DC-\u1FFF\u200C-\u200F\u202A-\u202E\u203F\u2040\u2060-\u209F\u20D0-\u2121\u2123-\u218F\u3005-\u3007\u3021-\uD7FF\uF900-\uFDFB\uFE00-\uFE23\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFEFF\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF65-\uFFDC\uFFF9-\uFFFB][A-Za-z0-9_@#$\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u09F1\u09F4-\u0E3E\u0E40-\u167F\u1681-\u17DA\u17DC-\u1FFF\u200C-\u200F\u202A-\u202E\u203F\u2040\u2060-\u209F\u20D0-\u2121\u2123-\u218F\u3005-\u3007\u3021-\uD7FF\uF900-\uFDFB\uFE00-\uFE23\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFEFF\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF65-\uFFDC\uFFF9-\uFFFB]*'
+  unquoted_pattern: '^[A-Za-z_#\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u0220\u0222-\u0233\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CE\u0400-\u0481\u048A-\u04CE\u3041-\u3094\u30A1-\u30FA\u4E00-\u9FA5\uAC00-\uD7A3][A-Za-z0-9_@#$\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u0220\u0222-\u0233\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CE\u0400-\u0481\u048A-\u04CE\u3041-\u3094\u30A1-\u30FA\u4E00-\u9FA5\uAC00-\uD7A3]*$'
   case_folding: none
   max_length: 128
   max_length_unit: characters
   notes:
+    - "Letters are those of an old Unicode version (every character of the Basic Multilingual Plane tried on 14.0.3570 and 17.0.5065). word_pattern covers all of them and leaves out white space, dashes, typographic quotes and most symbols; newer scripts, unassigned characters and combining marks at the start pass although the server refuses them. unquoted_pattern is narrow on purpose: Latin, Greek, Cyrillic, Kana, Hangul and Han letters; quote everything else, also names that start with @ (a variable)."
     - "Case sensitivity of identifiers (and data) depends on the database/column collation (e.g. _CI_ vs _CS_), not on quoting."
     - "Names starting with # are local temporary objects, ## global temporary; @ starts a variable or parameter."
     - "Temporary table names are limited to 116 characters."
     - "Objects are addressed as [server].[database].[schema].[object]; leading parts can be omitted (db..obj uses the default schema)."
+
+# U+0001 - U+0008, U+000E - U+001F and U+200B (zero width space) separate tokens like a space (observed 14.0.3570 and
+# 17.0.5065); U+0000, U+007F and U+0080 - U+009F (except U+0085) are syntax errors
+extra_whitespace: '[\u0001-\u0008\u000E-\u001F\u200B]'
 
 strings:
   - kind: string
@@ -36,7 +41,7 @@ strings:
     when: { setting: QUOTED_IDENTIFIER, value: "OFF", effect: enables }
 
 numbers:
-  - { kind: hex, pattern: '0[xX][0-9A-Fa-f]*', notes: ["Binary constant; 0x alone is an empty binary value."] }
+  - { kind: hex, pattern: '0[xX](?:[0-9A-Fa-f]|\\\r?\n)*', notes: ["Binary constant; 0x alone is an empty binary value; a backslash at the end of a line continues it on the next one."] }
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]*)?', notes: ["The exponent digits may be missing: 1e, 1e+ and 1e- are 1 (observed 14.0 - 17.0)."] }
   - kind: money
     pattern: '\$ *(?:[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)?|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*))'
@@ -44,8 +49,8 @@ numbers:
       - "$1.5, $ 1, $-2, $- (= 0): spaces (no tab or line break), a sign and digits may follow the currency sign (observed 14.0 - 17.0)."
       - "A lone $ is the money value 0 too, but stays a token of its own, no number token: directly before a word it starts a pseudocolumn ($action, $IDENTITY, $PARTITION)."
   - kind: money
-    pattern: '[\u00A2-\u00A5\u20A0-\u20CF](?: *(?:[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)?|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)))?'
-    notes: ["\u00A32, \u00A3 1, \u00A3 (= 0); observed 14.0 - 17.0."]
+    pattern: '[\u00A2-\u00A5\u09F2\u09F3\u0E3F\u17DB\u20A0-\u20B1\uFDFC\uFE69\uFF04\uFFE0\uFFE1\uFFE5\uFFE6\\](?: *(?:[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)?|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)))?'
+    notes: ["\u00A32, \u00A3 1, \u00A3 (= 0), \\5: the currency signs up to Unicode 3 and the backslash (every character tried on 14.0.3570 and 17.0.5065). U+20B2 and later (\u20B9, \u20BF) are syntax errors."]
 
 comments:
   - { kind: line, open: "--" }
@@ -57,10 +62,10 @@ comments:
 
 parameters:
   - { pattern: '\?', kind: positional, layer: client-library, notes: ["ODBC / OLE DB placeholders, rewritten by the driver."] }
-  - { pattern: '@[A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*', kind: named, layer: server, notes: ["Parameters of sp_executesql / stored procedures; same syntax as local variables."] }
+  - { pattern: '@[A-Za-z0-9_\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u09F1\u09F4-\u0E3E\u0E40-\u167F\u1681-\u17DA\u17DC-\u1FFF\u200C-\u200F\u202A-\u202E\u203F\u2040\u2060-\u209F\u20D0-\u2121\u2123-\u218F\u3005-\u3007\u3021-\uD7FF\uF900-\uFDFB\uFE00-\uFE23\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFEFF\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF65-\uFFDC\uFFF9-\uFFFB][A-Za-z0-9_@#$\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u09F1\u09F4-\u0E3E\u0E40-\u167F\u1681-\u17DA\u17DC-\u1FFF\u200C-\u200F\u202A-\u202E\u203F\u2040\u2060-\u209F\u20D0-\u2121\u2123-\u218F\u3005-\u3007\u3021-\uD7FF\uF900-\uFDFB\uFE00-\uFE23\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFEFF\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF65-\uFFDC\uFFF9-\uFFFB]*', kind: named, layer: server, notes: ["Parameters of sp_executesql / stored procedures; same syntax as local variables."] }
 
 variables:
-  - { pattern: '@[A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*', kind: local-variable, notes: ["Letters outside ASCII and a leading digit are accepted (@größe, @1a; observed 2022)."] }
+  - { pattern: '@[A-Za-z0-9_\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u09F1\u09F4-\u0E3E\u0E40-\u167F\u1681-\u17DA\u17DC-\u1FFF\u200C-\u200F\u202A-\u202E\u203F\u2040\u2060-\u209F\u20D0-\u2121\u2123-\u218F\u3005-\u3007\u3021-\uD7FF\uF900-\uFDFB\uFE00-\uFE23\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFEFF\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF65-\uFFDC\uFFF9-\uFFFB][A-Za-z0-9_@#$\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u09F1\u09F4-\u0E3E\u0E40-\u167F\u1681-\u17DA\u17DC-\u1FFF\u200C-\u200F\u202A-\u202E\u203F\u2040\u2060-\u209F\u20D0-\u2121\u2123-\u218F\u3005-\u3007\u3021-\uD7FF\uF900-\uFDFB\uFE00-\uFE23\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFEFF\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF65-\uFFDC\uFFF9-\uFFFB]*', kind: local-variable, notes: ["Letters outside ASCII and a leading digit are accepted (@größe, @1a; observed 2022)."] }
   - { pattern: '@@[A-Za-z_]+', kind: system-function, notes: ["@@ROWCOUNT, @@IDENTITY, @@TRANCOUNT, ... (functions, not variables)."] }
 
 operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<", ">>", "!<", "!>", "::", "||", "||=", "<=", ">=", "<>", "!="]

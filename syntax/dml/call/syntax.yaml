@@ -45,8 +45,8 @@ grammars:
     since: "14"
     notes:
       - "EXEC[UTE] [@status =] proc [args] [WITH RECOMPILE | RESULT SETS (...) | NONE | UNDEFINED]: no parentheses around the arguments. Arguments are constants, variables or DEFAULT - no expressions or subqueries (syntax errors). Positional ones first; after the first @name = value all must be named (error 119). @v OUTPUT passes a variable back (OUTPUT with a constant: error 179)."
-      - "Numbered procedures (EXEC p;2) are not described: the tokenizer ends the statement at ';'. An unquoted word is taken as a string (EXEC sp_help sysobjects); money constants ($1.00) and @@ functions are values too."
-      - "EXEC ('string' [+ ...] [, value ...]) [AS LOGIN | USER = 'name'] [AT linked_server | AT DATA_SOURCE name] [WITH RESULT SETS ...] runs dynamic SQL; the values after the string fill its ? placeholders on a linked server, AT DATA_SOURCE (an external data source) is parsed since 2019 (2017: syntax error). sp_executesql takes parameters. SQL Server has no CALL: CALL p is read as a call of a procedure named CALL (error 2812). A procedure name alone as the first statement of a batch also executes it (not described). EXECUTE AS switches the security context and is a different statement."
+      - "Numbered procedures (EXEC p;2) are described, but a statement splitter ends the unit at the ';' (EXEC p and 2); batches separated by GO are not affected. An unquoted word is taken as a string (EXEC sp_help sysobjects); money constants ($1.00) and @@ functions are values too."
+      - "EXEC ('string' [+ ...] [, value ...]) [AS LOGIN | USER = 'name'] [AT linked_server | AT DATA_SOURCE name] [WITH RESULT SETS ...] runs dynamic SQL; the values after the string fill its ? placeholders on a linked server, AT DATA_SOURCE (an external data source) is parsed since 2019 (2017: syntax error). sp_executesql takes parameters. SQL Server has no CALL: CALL p is read as a call of a procedure named CALL (error 2812). A procedure name alone as the first statement of a batch also executes it. EXECUTE AS switches the security context and is a different statement."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql" }]
   manticore:
     file: manticore.ebnf
@@ -104,8 +104,7 @@ examples:
     engines: { mysql: {}, mariadb: {} }
   - sql: CALL p0
     expect: invalid
-    engines: { postgresql: {}, sqlserver: {} }
-    notes: ["SQL Server reads it as a call of a procedure named CALL (error 2812)."]
+    engines: { postgresql: {} }
   - sql: CALL nosuch()
     expect: semantic-error
     engines: { mysql: {}, mariadb: {}, postgresql: {} }
@@ -562,3 +561,27 @@ examples:
   - { sql: "EXEC .p0", expect: valid, engines: { sqlserver: {} } }
   # --- SQL Server: expressions and conditions of query.expressions ---
   - { sql: "EXEC call_none $", expect: semantic-error, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "EXEC p0 WITH RESULT SETS NONE, RESULT SETS NONE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC (N'SELECT 1') WITH RESULT SETS UNDEFINED, RECOMPILE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0;1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0;2", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC p1;1 @a = 7 WITH RECOMPILE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "p0;1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0;x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC (N'SELECT 1', @x = 1) AT no_such_server", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC (N'SELECT 1', 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC (N'SELECT 1') WITH RECOMPILE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC (N'SELECT 1') WITH RESULT SETS UNDEFINED", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RECOMPILE, RECOMPILE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS UNDEFINED, RECOMPILE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS (AS OBJECT .t1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC @@SPID", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A system function is no procedure variable; the grammar takes any name with @."] }
+  - { sql: "EXEC p1 -0x01", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A minus sign only before decimal, float and money constants; the grammar takes any number token."] }
+  - { sql: "EXEC dbo.", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC dbo.key 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p1 key", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p1 [key]", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CALL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CALL 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CALL p0", expect: semantic-error, engines: { sqlserver: {} }, notes: ["A call of a procedure named CALL with the text p0 as its argument (2812: there is none)."] }

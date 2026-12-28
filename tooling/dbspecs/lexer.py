@@ -96,6 +96,8 @@ class Lexer:
         ok = lambda e: applies(e, v, s)  # noqa: E731
         word = self.word_pattern or lex["identifiers"].get("word_pattern")
         self.word_re = re.compile(word) if word else None
+        extra = lex.get("extra_whitespace")
+        self.extra_space = re.compile(extra) if extra else None
         self.idents = [q for q in lex["identifiers"]["quotes"] if ok(q)]
         self.strings = [q for q in lex["strings"] if ok(q)]
         self.comments = sorted((c for c in lex["comments"] if ok(c)), key=lambda c: -len(c["open"]))
@@ -114,6 +116,9 @@ class Lexer:
             count = r"(?:[ \t]+([0-9]+))?" if self.batch.get("count") else "()"
             flags = re.I if self.batch.get("case_insensitive") else 0
             self.batch_re = re.compile(rf"[ \t]*{kw}{count}[ \t]*(?=\r?\n|$)", flags)
+
+    def is_space(self, ch: str) -> bool:
+        return ch in WHITESPACE or bool(self.extra_space and self.extra_space.match(ch))
 
     # -- quotes --
 
@@ -173,7 +178,7 @@ class Lexer:
             end, value, unterminated = self._read_quoted(sql, j + len(q["open"]), q)
             while q.get("continuation") == "newline" and not unterminated:
                 k = end
-                while k < len(sql) and is_space(sql[k]):
+                while k < len(sql) and self.is_space(sql[k]):
                     k += 1
                 if "\n" not in sql[end:k] or not sql.startswith(q["open"], k):
                     break
@@ -190,7 +195,7 @@ class Lexer:
             if not sql.startswith(c["open"], i):
                 continue
             j = i + len(c["open"])
-            if c.get("requires_trailing_whitespace") and j < n and not (is_space(sql[j]) or ord(sql[j]) < 32):
+            if c.get("requires_trailing_whitespace") and j < n and not (self.is_space(sql[j]) or ord(sql[j]) < 32):
                 continue
             kind = c["kind"]
             if kind == "line":
@@ -282,9 +287,9 @@ class Lexer:
                 executable = None
                 i += len(executable_close)
                 continue
-            if is_space(ch):
+            if self.is_space(ch):
                 j = i + 1
-                while j < n and is_space(sql[j]):
+                while j < n and self.is_space(sql[j]):
                     if self.batch and sql[j] in "\r\n":
                         k = j + (2 if sql.startswith("\r\n", j) else 1)
                         if separator_at(k):
@@ -369,7 +374,7 @@ class Lexer:
                 if not (text.upper() == form.upper() if c.get("case_insensitive") else text == form):
                     continue
                 after = sql[i + len(form):i + len(form) + 1]
-                if c.get("word") and after and not (is_space(after) or after == ";"):
+                if c.get("word") and after and not (self.is_space(after) or after == ";"):
                     continue
                 if best is None or len(form) > len(best[1]):
                     best = (c, form)
@@ -386,7 +391,7 @@ class Lexer:
 
     def _line_start(self, sql: str, i: int) -> bool:
         line = sql.rfind("\n", 0, i) + 1
-        return all(is_space(c) for c in sql[line:i])
+        return all(self.is_space(c) for c in sql[line:i])
 
     def _delimiter_command(self, sql: str, i: int) -> Token | None:
         if not self._line_start(sql, i):
@@ -400,7 +405,7 @@ class Lexer:
         while k < len(sql) and sql[k] in " \t":
             k += 1
         start = k
-        while k < len(sql) and not is_space(sql[k]):
+        while k < len(sql) and not self.is_space(sql[k]):
             k += 1
         if k == start or start == j:
             return None

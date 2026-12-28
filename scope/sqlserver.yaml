@@ -329,6 +329,7 @@ rules:
     status: covered
     specs: ["syntax:dml.insert"]
     reason: "An ordinary INSERT with the pseudo-columns $node_id, $from_id and $to_id in the column list."
+  # INSERT BULK (the statement bulk-copy clients send) is part of dml.insert
   - match: ["docs:statements: INSERT*"]
     status: covered
     specs: ["syntax:dml.insert"]

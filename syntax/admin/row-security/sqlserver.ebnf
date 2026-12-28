@@ -2,7 +2,7 @@
    that binds predicates to tables (FILTER predicates also to views): a FILTER predicate hides rows from reads, UPDATE
    and DELETE, a BLOCK predicate refuses writes. A predicate is an inline table-valued function called with columns
    of the table (a row is visible or allowed when the function returns a row). Values come from
-   query.expressions. Built-ins: identifier. */
+   query.expressions. Built-ins: none. */
 
 statement ::= create_security_policy | alter_security_policy | drop_security_policy
 
@@ -32,12 +32,13 @@ block_operation ::= 'AFTER' ( 'INSERT' | 'UPDATE' ) | 'BEFORE' ( 'UPDATE' | 'DEL
    DEFAULT is a syntax error (156) */
 predicate_function ::= qualified_name '(' expr_list? ')'
 
-/* either changes predicates or switches the policy on / off: WITH (STATE = ...) stands alone, SCHEMABINDING and NOT
-   FOR REPLICATION cannot be changed (102 / 319 observed, 2017 - 2025). A missing policy is 33268, dropping or
+/* either changes predicates or switches the policy on / off or changes NOT FOR REPLICATION; WITH (STATE = ...) and ADD / DROP
+   NOT FOR REPLICATION stand alone, SCHEMABINDING cannot be changed (102 / 319 observed, 2017 - 2025). A missing policy is 33268, dropping or
    altering a predicate the policy lacks 33261 (the operation of a BLOCK predicate is part of its key). Each table /
    operation may appear once per statement: DROP and ADD of the same predicate in one ALTER is 33262 */
 alter_security_policy ::= 'ALTER' 'SECURITY' 'POLICY' object_name
-                          ( change_predicate ( ',' change_predicate )* | 'WITH' '(' 'STATE' '=' ( 'ON' | 'OFF' ) ')' )
+                          ( change_predicate ( ',' change_predicate )* | 'WITH' '(' 'STATE' '=' ( 'ON' | 'OFF' ) ')'
+                          | ( 'ADD' | 'DROP' ) 'NOT' 'FOR' 'REPLICATION' )
 
 change_predicate ::= ( 'ADD' | 'ALTER' ) security_predicate
                    | 'DROP' ( 'FILTER' 'PREDICATE' 'ON' object_name | 'BLOCK' 'PREDICATE' 'ON' object_name block_operation? )
@@ -50,4 +51,4 @@ drop_security_policy ::= 'DROP' 'SECURITY' 'POLICY' ( 'IF' 'EXISTS' )? object_na
 /* --- names --------------------------------------------------------------------------------------------------- */
 
 /* policies and tables: schema.name at most (a database name is 166) */
-object_name ::= identifier ( '.' identifier )?
+object_name ::= qualified_name

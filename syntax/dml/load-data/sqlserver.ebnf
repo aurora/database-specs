@@ -1,15 +1,23 @@
 /* SQL Server - BULK INSERT (2017 - 2025): a data file read by the server process (a path or UNC share on the server,
    or a DATA_SOURCE for Azure storage). OPENROWSET(BULK ...) in FROM is a table function of dml.select. Exports have no
-   SQL statement (bcp, SSIS). Built-ins: identifier, string_literal, integer. */
+   SQL statement (bcp, SSIS). Built-ins: unreserved_identifier,
+   string_literal, integer, number. */
 
-statement ::= 'BULK' 'INSERT' table_name 'FROM' string_literal ( 'WITH' '(' option ( ',' option )* ')' )?
+/* the file can also be a quoted name or a single word (FROM [/data/f.csv]) */
+statement ::= 'BULK' 'INSERT' table_name 'FROM' ( string_literal | unreserved_identifier ) ( 'WITH' '(' option ( ',' option )* ')' )?
 
-/* database..table takes the default schema */
-table_name ::= identifier ( '.' identifier ( '.' identifier )? | '.' '.' identifier )?
+/* parts before and between the dots can be empty: database..table takes the default schema */
+table_name ::= '.'* unreserved_identifier ( '.'+ unreserved_identifier )*
 
-/* names outside this list are a syntax error (102); CODEPAGE is not supported on Linux (16202) */
-option ::= ( 'BATCHSIZE' | 'FIRSTROW' | 'LASTROW' | 'MAXERRORS' | 'KILOBYTES_PER_BATCH' | 'ROWS_PER_BATCH' ) '=' integer
-         | ( 'CODEPAGE' | 'DATAFILETYPE' | 'DATA_SOURCE' | 'ERRORFILE' | 'ERRORFILE_DATA_SOURCE' | 'FIELDQUOTE'
-           | 'FIELDTERMINATOR' | 'FORMAT' | 'FORMATFILE' | 'FORMATFILE_DATA_SOURCE' | 'ROWTERMINATOR' ) '=' string_literal
+/* names outside this list are a syntax error (102), as is an option given twice; CODEPAGE is not supported on Linux
+   (16202). The numbers can have decimals (not 1e3 or 0x1, looser here), MAXERRORS and KILOBYTES_PER_BATCH cannot */
+option ::= ( 'BATCHSIZE' | 'FIRSTROW' | /* @since 16 */ 'FIRST_ROW' | 'LASTROW' | 'ROWS_PER_BATCH' ) '=' number
+         | ( 'MAXERRORS' | 'KILOBYTES_PER_BATCH' ) '=' integer
+         | 'CODEPAGE' '=' ( string_literal | integer )
+         | ( 'DATAFILETYPE' | 'DATA_SOURCE' | 'ERRORFILE' | 'ERRORFILE_DATA_SOURCE' | 'FIELDQUOTE' | 'FIELDTERMINATOR' | 'FORMAT'
+           | 'FORMATFILE' | 'FORMATFILE_DATA_SOURCE' | 'ROWTERMINATOR' | /* @since 16 */ ( 'CREDENTIAL' | 'STRING_DELIMITER' )
+           | /* @since 17 */ ( 'DATA_COMPRESSION' | 'ESCAPECHAR' ) ) '=' string_literal
          | 'CHECK_CONSTRAINTS' | 'FIRE_TRIGGERS' | 'KEEPIDENTITY' | 'KEEPNULLS' | 'TABLOCK'
-         | 'ORDER' '(' identifier ( 'ASC' | 'DESC' )? ( ',' identifier ( 'ASC' | 'DESC' )? )* ')'
+         | 'ORDER' '(' order_column ( ',' order_column )* ')'
+
+order_column ::= unreserved_identifier ( 'ASC' | 'DESC' )?

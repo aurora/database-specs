@@ -47,7 +47,7 @@ grammars:
     notes:
       - "A database is a separate catalog; schemas (dbo by default) are the namespaces inside it. CREATE SCHEMA must be the only statement of its batch."
       - "ALTER DATABASE does one kind of change per statement (MODIFY NAME, COLLATE, SET options, files / filegroups); SET ... WITH ROLLBACK IMMEDIATE disconnects other sessions first. ALTER SCHEMA only moves objects in (TRANSFER); owners change with ALTER AUTHORIZATION."
-      - "SET option names are not checked by the grammar. LEDGER (2022) is the only versioned option described."
+      - "SET option names are not checked by the grammar. ACCELERATED_DATABASE_RECOVERY, CATALOG_COLLATION and ENCRYPTION SUSPEND / RESUME are syntax errors before 2019, OPTIMIZED_LOCKING before 2025. ALTER AUTHORIZATION ON class::name: EXTERNAL LANGUAGE since 2019, EXTERNAL MODEL since 2025."
       - "Mirroring, availability groups (SET HADR), encryption keys, audit specifications and scoped configurations are not described here."
     sources: [{ evidence: tested }]
   sqlite:
@@ -505,3 +505,29 @@ examples:
   - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t (a int DEFAULT 1 + 1 CHECK (a > 0))", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t (a int CHECK (a))", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW v AS SELECT 1 AS a WHERE 1", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "ALTER AUTHORIZATION ON SEARCH PROPERTY LIST::no_such TO dbo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER AUTHORIZATION ON AVAILABILITY GROUP::no_such TO dbo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE no_such MODIFY FILEGROUP g AUTOGROW_ALL_FILES WITH NO_WAIT", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE DATABASE no_such ON (FILENAME = '/no/such.mdf') FOR ATTACH_FORCE_REBUILD_LOG", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE no_such SET ENCRYPTION SUSPEND", expect: invalid, gap: loose, engines: { sqlserver: { until: "15" } }, notes: ["Unknown before 2019; the grammar takes any option value."] }
+  - { sql: "ALTER DATABASE no_such SET ENCRYPTION SUSPEND", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "ALTER AUTHORIZATION ON SERVER ROLE::no_such TO dbo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER AUTHORIZATION ON FULLTEXT CATALOG::no_such TO dbo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER AUTHORIZATION ON SYMMETRIC KEY::no_such TO dbo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER AUTHORIZATION ON EXTERNAL LANGUAGE::no_such TO dbo", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "ALTER AUTHORIZATION ON EXTERNAL LANGUAGE::no_such TO dbo", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "ALTER AUTHORIZATION ON EXTERNAL MODEL::no_such TO dbo", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "ALTER AUTHORIZATION ON EXTERNAL MODEL::no_such TO dbo", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "ALTER AUTHORIZATION ON OBJECT::a.dbo.no_such TO dbo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER AUTHORIZATION ON FOO::no_such TO dbo", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The classes are keywords of the server's parser; the grammar takes any word."] }
+  - { sql: "ALTER DATABASE no_such MODIFY FILEGROUP g READ_ONLY WITH ROLLBACK IMMEDIATE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE no_such SET RECOVERY FULL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE no_such SET HADR AVAILABILITY GROUP = ag", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE no_such SET PARTNER SAFETY FULL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE no_such SET ACCELERATED_DATABASE_RECOVERY = ON", expect: invalid, gap: loose, engines: { sqlserver: { until: "15" } }, notes: ["Unknown before 2019; the grammar takes any option name."] }
+  - { sql: "ALTER DATABASE no_such SET ACCELERATED_DATABASE_RECOVERY = ON", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "ALTER DATABASE no_such SET OPTIMIZED_LOCKING = ON", expect: invalid, gap: loose, engines: { sqlserver: { until: "17" } }, notes: ["Unknown before 2025; the grammar takes any option name."] }
+  - { sql: "ALTER DATABASE no_such SET OPTIMIZED_LOCKING = ON", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW .v AS (SELECT TOP 1 1 AS a ORDER BY a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SCHEMA s_cs TRANSFER .no_such", expect: semantic-error, engines: { sqlserver: {} } }

@@ -816,3 +816,14 @@ examples:
   - { sql: "UPDATE TOP (1 + 1) PERCENT t1 SET a = 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "WITH CHANGE_TRACKING_CONTEXT (0x01) UPDATE t1 SET a = 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "WITH CHANGE_TRACKING_CONTEXT (0x01), c AS (SELECT * FROM t1) UPDATE c SET a = 1", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "UPDATE t1 SET a = 1 OUTPUT inserted.id, inserted.a INTO t2 (t2.id, t2.c) WHERE id = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE .no_such_function() SET a = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE dbo.no_such_function(x) SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE dbo.no_such_function(1 + 1) SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE dbo.no_such_function(-1, NULL, DEFAULT, {d '2020-01-01'}) SET a = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 (UPDLOCK, ROWLOCK) SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 (FORCESEEK) SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET @a = $IDENTITY = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE @@SPID SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a = 1 OUTPUT .t2.* FROM t1 JOIN t2 ON 1 = 1", expect: valid, engines: { sqlserver: {} } }

@@ -350,24 +350,31 @@ GRAMMAR_TOKEN = {"word": "word", "identifier": "qident", "string": "string", "nu
                  "operator": "punct", "punctuation": "punct", "terminator": "punct", "parameter": "punct"}
 
 
+def _may_stay_open(t) -> bool:
+    """A comment that the dialect lets run to the end of the input."""
+    allowed = t.rule.get("may_stay_open") if t.kind == "comment" and t.rule else None
+    return allowed == "always" or allowed == "with-content" and t.end - t.start > len(t.rule["open"])
+
+
 def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: str = "0",
              settings: dict | None = None) -> list[Tok]:
     """Grammar tokens: the reference lexer (lexer.py) without variables (grammars spell them out), comments and
     client commands dropped, a trailing ';' removed. A parameter is spelled out as its sign (one character) and the
     rest ($1: '$' and the integer 1; the lexer finds where it ends, so $1.f is $ 1 . f). Operator tokens of the
     lexer keep sub "operator" (built-in operator). word_pattern overrides what a bare word is (languages embedded
-    in strings). An unterminated quote raises ValueError."""
+    in strings). An unterminated quote or comment raises ValueError (a comment not where the dialect allows it:
+    may_stay_open)."""
     from .lexer import Lexer
     from .specs import parse_version
 
     lexer = Lexer(lexical, parse_version(version), settings or {}, word_pattern, grammar=True)
     out: list[Tok] = []
     for t in lexer.tokens(sql):
+        if t.unterminated and not _may_stay_open(t):
+            raise ValueError(f"unterminated {t.kind}")
         kind = GRAMMAR_TOKEN.get(t.kind)
         if kind is None:
             continue
-        if t.unterminated:
-            raise ValueError(f"unterminated {t.kind}")
         text = sql[t.start:t.end]
         if t.kind == "parameter":
             out.append(Tok("punct", text[0]))  # ? $ : @ - one character in every dialect

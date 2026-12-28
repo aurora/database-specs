@@ -53,10 +53,12 @@ grammars:
     start: create_table
     since: "14"
     notes:
-      - "No IF NOT EXISTS, no CREATE TABLE AS SELECT (use SELECT ... INTO), no TEMPORARY keyword: #name is a local, ##name a global temporary table."
+      - "No IF NOT EXISTS, no TEMPORARY keyword; for CREATE TABLE AS SELECT use SELECT ... INTO (2025 also runs CREATE TABLE t WITH (DISTRIBUTION = ROUND_ROBIN) AS SELECT ..., which is undocumented for this product; without WITH it is a syntax error): #name is a local, ##name a global temporary table."
       - "IDENTITY(seed, increment) gives auto-increment; computed columns are name AS expression [PERSISTED]; defaults and CHECKs are named constraints (generated names if CONSTRAINT is omitted)."
       - "Inline INDEX definitions in the column list since 2014; ON filegroup / TEXTIMAGE_ON / WITH (DATA_COMPRESSION = ..., SYSTEM_VERSIONING = ON (...)) follow the list."
       - "System-versioned tables (PERIOD FOR SYSTEM_TIME, GENERATED ALWAYS AS ROW START / END HIDDEN, WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = ...))); DROP TABLE needs SYSTEM_VERSIONING = OFF first. Ledger tables since 2022 (16)."
+      - "Graph tables: AS NODE and AS EDGE after the column list; an edge table needs no columns (CREATE TABLE e AS EDGE). Edge constraints CONNECTION (n1 TO n2) since 2019. AS FILETABLE takes no column list and needs a FILESTREAM filegroup (1969)."
+      - "SPARSE, FILESTREAM, MASKED, ENCRYPTED and GENERATED ALWAYS come directly after the type and COLLATE, before NULL / NOT NULL, IDENTITY and the constraints. A key constraint of a column may have a column list of its own (b int UNIQUE (a, b)), so a missing comma before a table constraint is no error."
       - "Memory-optimized tables (WITH (MEMORY_OPTIMIZED = ON)) need a NONCLUSTERED [HASH WITH (BUCKET_COUNT = n)] index and a MEMORY_OPTIMIZED_DATA filegroup, so they are in the grammar without an example."
       - "DEFAULT takes any value expression, also without parentheses (DEFAULT 1 + 1, DEFAULT getdate(), DEFAULT NEXT VALUE FOR s), but no subquery (1046), column (128) or variable; ON DELETE / UPDATE has no RESTRICT."
     sources: [{ evidence: tested }]
@@ -589,9 +591,8 @@ examples:
     engines: { sqlserver: { since: "16" } }
   - sql: CREATE TABLE t_ct (a int) WITH (LEDGER = ON (APPEND_ONLY = ON))
     expect: invalid
-    gap: loose
     engines: { sqlserver: { until: "16" } }
-    notes: ["Before 2022 LEDGER is an unknown table option (102); the grammar takes option names as names."]
+    notes: ["Before 2022 LEDGER is an unknown table option (102)."]
   - sql: CREATE TABLE t_ct (a json)
     expect: valid
     engines: { sqlserver: { since: "17" } }
@@ -1647,3 +1648,74 @@ examples:
   - { sql: "CREATE TABLE t_ct (a vector(3))", expect: valid, engines: { sqlserver: { since: "17" } } }
   # --- SQL Server: expressions and conditions of query.expressions ---
   - { sql: "CREATE TABLE t_ct (a money DEFAULT $ NOT NULL, b float DEFAULT 1e+ CHECK (b > $))", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "CREATE TABLE t_ct (id int, a AS (id) PERSISTED NOT NULL PRIMARY KEY (a))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a xml) WITH (XML_COMPRESSION = ON)", expect: invalid, gap: loose, engines: { sqlserver: { until: "16" } }, notes: ["Unknown before 2022; the grammar takes any option name."] }
+  - { sql: "CREATE TABLE t_ct (a xml) WITH (XML_COMPRESSION = ON)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i NONCLUSTERED COLUMNSTORE (a) ORDER (a))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i NONCLUSTERED COLUMNSTORE (a) ORDER (a))", expect: semantic-error, engines: { sqlserver: { since: "16", until: "17" } } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i NONCLUSTERED COLUMNSTORE (a) ORDER (a))", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CREATE TABLE t_ct (a int NOT NULL, INDEX i CLUSTERED (a) WITH (FILLFACTOR = 80, FILLFACTOR = 80))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE ..t_ct (a int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct WITH (DISTRIBUTION = ROUND_ROBIN) AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TABLE t_ct WITH (DISTRIBUTION = ROUND_ROBIN) AS SELECT 1 AS a", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CREATE TABLE t_ct WITH (DISTRIBUTION = HASH(a)) AS WITH c AS (SELECT 1 AS a) SELECT a FROM c", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TABLE t_ct WITH (DISTRIBUTION = HASH(a)) AS WITH c AS (SELECT 1 AS a) SELECT a FROM c", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CREATE TABLE t_ct WITH (DISTRIBUTION = ROUND_ROBIN)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int NOT NULL, b int NOT NULL PRIMARY KEY (a, b))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b int UNIQUE NONCLUSTERED (a, b DESC))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b int NOT NULL CONSTRAINT x_ct UNIQUE (a, b) CONSTRAINT y_ct CHECK (a > 0))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int CONSTRAINT x_ct FOREIGN KEY (a) REFERENCES t_ct_ref (id) ON DELETE CASCADE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int CONSTRAINT x_ct NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b int INDEX ix (a, b))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int INDEX ix NONCLUSTERED WHERE a > 0)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int INDEX ix WHERE a IS NOT NULL WITH (PAD_INDEX = ON) ON [PRIMARY])", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int INDEX i UNIQUE HASH WITH (BUCKET_COUNT = 3))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i HASH (a) WITH (BUCKET_COUNT = 3))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i CLUSTERED COLUMNSTORE WITH (COMPRESSION_DELAY = 60 MINUTES))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i CLUSTERED COLUMNSTORE ORDER (a))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX i CLUSTERED COLUMNSTORE ORDER (a))", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CREATE TABLE t_ct AS EDGE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct AS EDGE ON [PRIMARY]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct AS NODE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct AS FILETABLE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct AS FILETABLE WITH (FILETABLE_DIRECTORY = 'd', FILETABLE_COLLATE_FILENAME = database_default)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct AS FILETABLE (a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct AS NODE (id int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (w int, CONSTRAINT x_ct CONNECTION (t_ct_ref TO t_ct_ref) ON DELETE CASCADE) AS EDGE", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TABLE t_ct (w int, CONSTRAINT x_ct CONNECTION (t_ct_ref TO t_ct_ref) ON DELETE CASCADE) AS EDGE", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE TABLE t_ct (w int, INDEX ix UNIQUE ($from_id, $to_id)) AS EDGE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (w int, INDEX ix (w) INCLUDE ($node_id)) AS NODE", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TABLE t_ct (w int, INDEX ix (w) INCLUDE ($node_id)) AS NODE", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE TABLE t_ct (a xml) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a xml) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a int) WITH (LEDGER = ON (LEDGER_VIEW = dbo.v_ct (TRANSACTION_ID_COLUMN_NAME = a1, SEQUENCE_NUMBER_COLUMN_NAME = a2, OPERATION_TYPE_COLUMN_NAME = a3, OPERATION_TYPE_DESC_COLUMN_NAME = a4), APPEND_ONLY = ON))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a int) WITH (LEDGER = ON (LEDGER_VIEW = dbo.v_ct (TRANSACTION_ID_COLUMN_NAME = a1, SEQUENCE_NUMBER_COLUMN_NAME = a2, OPERATION_TYPE_COLUMN_NAME = a3, OPERATION_TYPE_DESC_COLUMN_NAME = a4), APPEND_ONLY = ON))", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a int) WITH (REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE .t_ct (a int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE a.b.c.t_ct (a int)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, [timestamp])", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, [foo])", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) ON 'PRIMARY'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) FILESTREAM_ON 'default' TEXTIMAGE_ON 'default'", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY WITH SORTED_DATA)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a ncharacter varying(5))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, CONSTRAINT x_ct FOREIGN KEY REFERENCES t_ct_ref)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, UNIQUE)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int NULL SPARSE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(9) NOT NULL COLLATE Latin1_General_BIN)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT 1 SPARSE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(9) COLLATE Latin1_General_BIN SPARSE MASKED WITH (FUNCTION = 'default()') NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a datetime2 HIDDEN)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a varbinary(max) SPARSE FILESTREAM)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int FILESTREAM)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser takes FILESTREAM after varbinary(max) only; the grammar does not check the type."] }
+  - { sql: "CREATE TABLE t_ct (a int REFERENCES t_ct_ref (id) ON DELETE CASCADE ON DELETE CASCADE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["ENCRYPTED needs all three settings; the grammar takes any list of them."] }
+  - { sql: "CREATE TABLE t_ct (merge int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, CONSTRAINT external CHECK (a > 0))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) WITH (NO_SUCH_OPTION = ON)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The option names are keywords of the server's parser; the grammar takes any name."] }
+  - { sql: "CREATE TABLE t_ct (a int) WITH (LOCK_ESCALATION = AUTO)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["An option of ALTER TABLE ... SET only; the grammar takes any option name."] }
+  - { sql: "CREATE TABLE t_ct (a int) WITH (DATA_DELETION = ON (FILTER_COLUMN = a, RETENTION_PERIOD = 1 WEEK))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["An option of other products (Azure SQL Edge); the grammar takes any option name."] }
+  - { sql: "CREATE TABLE t_ct (a bigint GENERATED ALWAYS AS TRANSACTION_ID START)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TABLE t_ct (a bigint GENERATED ALWAYS AS TRANSACTION_ID START)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CREATE TABLE t_ct WITH (HEAP) AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }

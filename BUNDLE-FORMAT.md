@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-28 - format_version 12 (breaking): extra white space, comments that may stay open
+
+- Lexical `extra_whitespace` (`schemas/lexical.schema.json`, breaking): a regex for one character that is whitespace for
+  this dialect besides the Unicode `White_Space` characters. SQL Server has U+0001 - U+0008, U+000E - U+001F and U+200B.
+  Breaking because without it `a<U+200B>FROM` has no valid tokens. Consumers: README, "Lexing and splitting", step 3.
+- Lexical `comments[].may_stay_open` (breaking): a block comment without its close is accepted by the server: `always`
+  (Manticore, Sphinx) or `with-content`, only if a character follows `open` (SQLite). Every other unterminated comment now makes a statement invalid in
+  the check against a grammar, like an unterminated string; before, such comments were dropped. Consumers: reject them in
+  the syntax check unless the rule allows it. The tokens of the lexer do not change.
+- Why, decisions, tests and known limits: `docs/handover/2026-12-28-format-12-sqlserver-white-space-and-open-comments.md`.
+
 ### 2026-12-28 - format_version 11 (breaking): a parameter is its sign and one more token in grammars
 
 - Grammar tokens: a `parameter` token of the lexer is spelled out as exactly two tokens, its first character (the sign:

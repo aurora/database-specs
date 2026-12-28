@@ -205,7 +205,8 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
    integer; the token includes the line break before the line, not the one after it.
 2. the close of an open **executable comment** (its `close`).
 3. **whitespace**: a run of characters with the Unicode `White_Space` property (whitespace everywhere in this
-   section; Python's `str.isspace` is wider).
+   section; Python's `str.isspace` is wider) or a match of the lexical spec's `extra_whitespace` (SQL Server: control
+   characters and U+200B).
 4. a **delimiter command** (`statements.client_delimiter_command`): at the start of a statement (only whitespace and
    comments since the start of the input, the last terminator, command or separator) and the first thing on its line,
    the keyword followed by spaces or tabs and a run of non-whitespace characters, which becomes the terminator; the
@@ -213,9 +214,9 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
 5. the current **terminator** (`statements.terminator` until a delimiter command changes it).
 6. a **comment**, the longest `open` first. `requires_trailing_whitespace`: the next character must be whitespace or a
    control character (U+0000-U+001F), or the input must end. A line comment ends before the next line feed. A block
-   comment ends at `close`, counting nested opens if `nestable`; unterminated, it runs to the end of the input. An
-   executable comment
-   takes `version_digits` after `open` (the longest run of digits up to `max`, if at least `min` long: major is the
+   comment ends at `close`, counting nested opens if `nestable`; unterminated, it runs to the end of the input (a syntax
+   error when a statement is checked against a grammar, unless `may_stay_open` is `always`, or `with-content` and a character follows `open`). An
+   executable comment takes `version_digits` after `open` (the longest run of digits up to `max`, if at least `min` long: major is the
    leading digits, then two each for minor and patch); if the server is older than that version, or
    the version is in `version_excluded` (`since` inclusive, `until` exclusive), it is a plain comment up to `close`. Otherwise `open` (with the digits) is a token of its own, the content is lexed as SQL (no
    further executable comments), and `close` at the start of a token ends it.

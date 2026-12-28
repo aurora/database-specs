@@ -8,8 +8,8 @@ statement ::= declare | open | fetch | close | deallocate
 /* a plain name (no @) after DECLARE is always a cursor; the two option forms cannot be mixed (error 1049) */
 declare ::= 'DECLARE' name ( iso_cursor | tsql_cursor )
 
-/* INSENSITIVE and SCROLL in either order */
-iso_cursor ::= ( 'INSENSITIVE' 'SCROLL'? | 'SCROLL' 'INSENSITIVE'? )? 'CURSOR' 'FOR' cursor_query
+/* in any order, also repeated */
+iso_cursor ::= ( 'INSENSITIVE' | 'SCROLL' )* 'CURSOR' 'FOR' cursor_query
 
 /* the options in any order; conflicting ones (LOCAL with GLOBAL, SCROLL with FORWARD_ONLY or FAST_FORWARD, two of
    STATIC / KEYSET / DYNAMIC / FAST_FORWARD, ...) are error 1048. LOCAL
@@ -31,7 +31,8 @@ update_of ::= 'FOR' 'UPDATE' ( 'OF' cursor_column ( ',' cursor_column )* )?
 
 cursor_column ::= column_ref | pseudo_column
 
-open ::= 'OPEN' cursor
+/* a cursor named master or symmetric needs brackets here (OPEN MASTER KEY, OPEN SYMMETRIC KEY) */
+open ::= 'OPEN' ( cursor - ( 'MASTER' | 'SYMMETRIC' ) )
 
 /* PRIOR / FIRST / LAST / ABSOLUTE / RELATIVE need a scrollable cursor (error 16911); no BACKWARD / FORWARD / ALL.
    A direction needs FROM; FETCH c and FETCH FROM c mean NEXT. Each FETCH is one result set (empty past the end) or
@@ -41,13 +42,10 @@ fetch ::= 'FETCH' ( direction? 'FROM' )? cursor ( 'INTO' local_variable ( ',' lo
 direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | ( 'ABSOLUTE' | 'RELATIVE' ) ( '-'? integer | local_variable )
 
 /* a closed cursor can be opened again; DEALLOCATE removes it */
-close ::= 'CLOSE' cursor
+close ::= 'CLOSE' ( cursor - ( 'MASTER' | 'SYMMETRIC' ) )
 
 deallocate ::= 'DEALLOCATE' cursor
 
 cursor ::= 'GLOBAL'? name | local_variable
 
 name ::= unreserved_identifier
-
-/* no @@name */
-local_variable ::= '@' label

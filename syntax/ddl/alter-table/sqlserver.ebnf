@@ -3,45 +3,56 @@
    SET (...) options, REBUILD, SWITCH PARTITION and change tracking. Renames go through sp_rename
    (operation ddl.rename-table). Column definitions and constraints are the rules of syntax
    ddl.create-table, expressions and types those of query.expressions. ADD INDEX is for memory-optimized tables only.
-   Built-ins: identifier, unreserved_identifier, string_literal, integer.
+   Built-ins: unreserved_identifier, string_literal, integer.
    Version annotations apply to the item that follows them. */
 
 alter_table ::= 'ALTER' 'TABLE' table_name action
 
-action ::= 'ALTER' 'COLUMN' identifier
-           ( type collation? 'SPARSE'? ( 'NOT'? 'NULL' )? online?
-           | ( 'ADD' | 'DROP' ) ( 'ROWGUIDCOL' | 'PERSISTED' | 'NOT' 'FOR' 'REPLICATION' | 'SPARSE' | 'HIDDEN' | 'MASKED' ( 'WITH' '(' 'FUNCTION' '=' string_literal ')' )? ) )
+action ::= 'ALTER' 'COLUMN' unreserved_identifier
+           ( type collation? type_property? ( 'NOT'? 'NULL' )? online?
+           | ( ( 'ADD' | 'DROP' ) ( 'ROWGUIDCOL' | 'PERSISTED' | 'NOT' 'FOR' 'REPLICATION' | 'SPARSE' | 'HIDDEN' )
+             | 'ADD' data_mask | 'DROP' 'MASKED' ) online? )
          | ( 'WITH' ( 'CHECK' | 'NOCHECK' ) )? 'ADD' add_element ( ',' add_element )*
          | 'DROP' drop_element ( ',' drop_element )*
-         | 'WITH' ( 'CHECK' | 'NOCHECK' ) ( 'CHECK' | 'NOCHECK' ) 'CONSTRAINT' ( 'ALL' | identifier ( ',' identifier )* )
-         | ( 'CHECK' | 'NOCHECK' ) 'CONSTRAINT' ( 'ALL' | identifier ( ',' identifier )* )
-         | ( 'ENABLE' | 'DISABLE' ) 'TRIGGER' ( 'ALL' | identifier ( ',' identifier )* )
-         | ( 'ENABLE' | 'DISABLE' ) 'CHANGE_TRACKING' ( 'WITH' '(' 'TRACK_COLUMNS_UPDATED' '=' ( 'ON' | 'OFF' ) ')' )?
-         | 'SET' '(' table_option ( ',' table_option )* ')'
+         | 'WITH' ( 'CHECK' | 'NOCHECK' ) ( 'CHECK' | 'NOCHECK' ) 'CONSTRAINT' ( 'ALL' | unreserved_identifier ( ',' unreserved_identifier )* )
+         | ( 'CHECK' | 'NOCHECK' ) 'CONSTRAINT' ( 'ALL' | unreserved_identifier ( ',' unreserved_identifier )* )
+         | ( 'ENABLE' | 'DISABLE' ) 'TRIGGER' ( 'ALL' | unreserved_identifier ( ',' unreserved_identifier )* )
+         | 'DISABLE' 'CHANGE_TRACKING'
+         | ( 'ENABLE' | 'DISABLE' ) 'FILETABLE_NAMESPACE'
+         | 'ALTER' 'INDEX' unreserved_identifier 'REBUILD' 'WITH' '(' table_option ( ',' table_option )* ')'
+         | 'ENABLE' 'CHANGE_TRACKING' ( 'WITH' '(' 'TRACK_COLUMNS_UPDATED' '=' ( 'ON' | 'OFF' ) ')' )?
+         | 'SET' '(' set_option ( ',' set_option )* ')'
          | 'REBUILD' ( 'PARTITION' '=' ( 'ALL' | expr ) )? ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
          | 'SWITCH' ( 'PARTITION' expr )? 'TO' table_name ( 'PARTITION' expr )?
-           ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
+           ( 'WITH' '(' low_priority_wait ')' )?
 
-/* WITH (ONLINE = ON) for ALTER COLUMN */
-online ::= 'WITH' '(' table_option ( ',' table_option )* ')'
+/* option names are not checked (loose), except that LOCK_ESCALATION takes unquoted values only */
+set_option ::= table_option - ( 'LOCK_ESCALATION' '=' ( unreserved_identifier | string_literal ) )
+             | 'LOCK_ESCALATION' '=' ( 'AUTO' | 'TABLE' | 'DISABLE' )
+             | 'REMOTE_DATA_ARCHIVE' option_list
+
+low_priority_wait ::= 'WAIT_AT_LOW_PRIORITY' option_list
+
+/* for ALTER COLUMN; ADD / DROP of a property take it too, but only SPARSE and MASKED can use it (153) */
+online ::= 'WITH' '(' 'ONLINE' '=' ( 'ON' | 'OFF' ) ')'
 
 add_element ::= column_definition | computed_column | table_constraint | table_index
-              | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')'
-              | 'CONSTRAINT' identifier 'DEFAULT' default_value 'FOR' identifier ( 'WITH' 'VALUES' )?
-              | 'DEFAULT' default_value 'FOR' identifier
+              | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' unreserved_identifier ',' unreserved_identifier ')'
+              | 'CONSTRAINT' unreserved_identifier 'DEFAULT' default_value 'FOR' unreserved_identifier ( 'WITH' 'VALUES' )?
+              | 'DEFAULT' default_value 'FOR' unreserved_identifier ( 'WITH' 'VALUES' )?
 
-/* DROP CONSTRAINT pk WITH (ONLINE = ON, MAXDOP = 2): options for dropping a clustered index */
-drop_element ::= 'CONSTRAINT'? ( 'IF' 'EXISTS' )? identifier ( 'WITH' '(' table_option ( ',' table_option )* ')' )?
-               | 'COLUMN' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
-               | 'INDEX' ( 'IF' 'EXISTS' )? identifier
+/* DROP CONSTRAINT pk WITH (ONLINE = ON, MAXDOP = 2): options for dropping a clustered index;
+   MOVE TO puts the table on another filegroup or partition scheme. Without CONSTRAINT there is no IF EXISTS */
+drop_element ::= ( 'CONSTRAINT' ( 'IF' 'EXISTS' )? )? unreserved_identifier ( 'WITH' '(' drop_option ( ',' drop_option )* ')' )?
+               | 'COLUMN' ( 'IF' 'EXISTS' )? unreserved_identifier ( ',' unreserved_identifier )*
+               | 'INDEX' ( 'IF' 'EXISTS' )? unreserved_identifier
                | 'PERIOD' 'FOR' 'SYSTEM_TIME'
 
-column_constraint ::= ( 'CONSTRAINT' identifier )?
-                      ( 'DEFAULT' default_value ( 'WITH' 'VALUES' )?
-                      | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? index_with? storage?
-                      | 'CHECK' not_for_replication? '(' condition ')'
-                      | ( 'FOREIGN' 'KEY' )? references )
+drop_option ::= 'ONLINE' '=' ( 'ON' | 'OFF' ) | unreserved_identifier '=' integer | 'MOVE' 'TO' ( unreserved_identifier ( '(' unreserved_identifier ')' )? | string_literal )
+              | 'FILESTREAM_ON' data_space | low_priority_wait
 
-/* also nested: ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE)) */
-history_option ::= unreserved_identifier '=' ( identifier ( '.' identifier )? | 'ON' | 'OFF' | integer identifier? )
-                 | unreserved_identifier '(' history_option ( ',' history_option )* ')'
+column_constraint ::= ( 'CONSTRAINT' unreserved_identifier )?
+                      ( 'DEFAULT' default_value ( 'WITH' 'VALUES' )?
+                      | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? index_with? index_storage?
+                      | 'CHECK' not_for_replication? '(' condition ')'
+                      | ( 'FOREIGN' 'KEY' name_list? )? references )

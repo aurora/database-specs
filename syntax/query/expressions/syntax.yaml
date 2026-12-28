@@ -79,6 +79,7 @@ grammars:
       - "Values and conditions are separate in the parser: a comparison has no value (SELECT (a = 1) is error 102; SELECT a = 1 names a column a) and a value is no condition (WHERE a, IIF(a, 1, 2), CASE WHEN a: error 4145). A condition gets a value through CASE or IIF. Tests do not chain (a = b = c, error 102); no row values; no boolean literals (TRUE is a column name)."
       - "Precedence from tightest to loosest: . (member), COLLATE / AT TIME ZONE, ~, * / %, + - (both signs and binary) & ^ | ||, comparison, NOT, AND, then BETWEEN / IN / LIKE / ANY / ALL / SOME and OR (documentation). The grammar is a flat run of operands and operators."
       - "Version boundaries (observed on 2017, 2019, 2022 and 2025): graph SHORTEST_PATH / LAST_NODE and WITHIN GROUP (GRAPH PATH) since 2019; IS [NOT] DISTINCT FROM, << and >>, IGNORE | RESPECT NULLS, named windows, TRIM (LEADING | TRAILING | BOTH ...), JSON_OBJECT and JSON_ARRAY since 2022; ||, REGEXP_LIKE, CURRENT_DATE, JSON_OBJECTAGG / JSON_ARRAYAGG, RETURNING, JSON_QUERY ... WITH ARRAY WRAPPER, vector(n, type) and AI_GENERATE_EMBEDDINGS since 2025. CURRENT_TIME exists only as {fn CURRENT_TIME()}."
+      - "Some forms also depend on the database compatibility level (the grammar assumes the level of the version): TRIM (LEADING | TRAILING | BOTH ...) needs 160 (102 below), REGEXP_LIKE 170 (195 below), STRING_AGG ... WITHIN GROUP, TRY_CONVERT, PARSE and IIF 110. Not dependent on it: named windows in OVER, ||, <<, IS DISTINCT FROM, the JSON constructors, IGNORE NULLS, CURRENT_DATE, vector(n) and json. vector(n, float16) needs the database option PREVIEW_FEATURES = ON."
       - "Functions: a built-in function has an unquoted name and takes no DEFAULT; a user-defined one needs its schema (dbo.f(1)) and takes DEFAULT for a parameter. (*) only for COUNT, COUNT_BIG, CHECKSUM and BINARY_CHECKSUM. No FILTER, no ORDER BY inside the arguments (STRING_AGG(...) WITHIN GROUP (ORDER BY ...); only JSON_ARRAYAGG has it), no named arguments. An unknown function is error 195 already at parse time, so it hides later errors."
       - "Methods and properties (xml: x.value(...), CLR types: g.STArea()) can follow any value; static ones use :: (geometry::Point(1, 2, 0)). ODBC escapes ({fn ...}, {d '...'}, {ts '...'}, {t '...'}, {guid '...'}, LIKE ... {ESCAPE '!'}) are read by the server itself, also without an ODBC driver."
       - "Name parts can be empty (db..t, .c). After a dot no reserved word without quotes (t.select is error 156)."
@@ -1604,7 +1605,7 @@ examples:
   - { sql: "@@ROWCOUNT + 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "@v", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "@v + @1", expect: semantic-error, engines: { sqlserver: {} } }
-  - { sql: "@", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "@", expect: semantic-error, engines: { sqlserver: {} }, notes: ["A variable name may be empty: @ is an undeclared variable (137)."] }
   - { sql: "$IDENTITY", expect: valid, engines: { sqlserver: {} } }
   - { sql: "t.$IDENTITY", expect: valid, engines: { sqlserver: {} } }
   - { sql: "IDENTITYCOL", expect: valid, engines: { sqlserver: {} } }
@@ -1836,3 +1837,22 @@ examples:
   - { sql: "1e+ + 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "1e+1.5", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "1e+.5", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server ---
+  - { sql: "0x1\\\n2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(NULL AS sys.int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(NULL AS sys.vector(3))", expect: semantic-error, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CAST(NULL AS sys.vector(3))", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "@@SPID += 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "\\5", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "\\", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "฿5.5", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "₹5", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "0x1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: ".geometry::STGeomFromText('POINT(1 1)', 0).STX", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn CURRENT_TIME(1 + 1)}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(NULL AS dbo.)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "b COLLATE external", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A reserved word is a syntax error here; the grammar takes any word as the collation name."] }
+  - { sql: "b COLLATE Data", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "dbo.no_agg(a) OVER (w PARTITION BY b)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "dbo.no_agg(a) OVER (w PARTITION BY b)", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "@@no_such_name", expect: semantic-error, engines: { sqlserver: {} } }

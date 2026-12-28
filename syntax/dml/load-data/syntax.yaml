@@ -56,7 +56,7 @@ grammars:
     start: statement
     since: "14"
     notes:
-      - "BULK INSERT table FROM 'path' WITH (...): the path is read by the server process (on Linux a path in the container or host). An unknown option name is a syntax error (102); CODEPAGE is not supported on Linux (16202); a missing file is error 4860. FORMAT = 'CSV' with FIELDQUOTE handles quoted fields."
+      - "BULK INSERT table FROM 'path' WITH (...): the path is read by the server process (on Linux a path in the container or host). An unknown option name is a syntax error (102), also one that is newer than the server: CREDENTIAL, FIRST_ROW and STRING_DELIMITER since 2022, ESCAPECHAR and DATA_COMPRESSION since 2025 (observed on 2017 - 2025; ESCAPECHAR gives 102 on 2025 too when the file is missing); CODEPAGE is not supported on Linux (16202); a missing file is error 4860. FORMAT = 'CSV' with FIELDQUOTE handles quoted fields."
       - "Defaults: FIELDTERMINATOR '\\t', ROWTERMINATOR '\\r\\n' (use '0x0a' for Unix files), no constraints checked and no triggers fired unless CHECK_CONSTRAINTS / FIRE_TRIGGERS. Needs ADMINISTER BULK OPERATIONS (or bulkadmin) plus INSERT on the table."
       - "OPENROWSET(BULK 'path', SINGLE_CLOB | SINGLE_BLOB | FORMATFILE = ...) reads a file as a table in FROM; there is no SQL statement to export to a file."
     sources:
@@ -657,3 +657,32 @@ examples:
   - { sql: "LOAD DATA INFILE '/nofile' INTO TABLE t1 SET order.a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
   - { sql: "SELECT 1 INTO OUTFILE '/tmp/dbs_x2' CHARACTER SET _latin1'utf8'", expect: invalid, engines: { mariadb: {} } }
   - { sql: "SELECT 1 INTO OUTFILE '/tmp/dbs_x3' CHARACTER SET N'utf8'", expect: invalid, engines: { mariadb: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "BULK INSERT .ld_line FROM '/no/such/file'", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT tempdb...ld_line FROM '/no/such/file'", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM [/no/such/file]", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM f", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM a.b", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT key FROM '/no/such/file'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (BATCHSIZE = 1.5, FIRSTROW = 1.0, LASTROW = 2.0, ROWS_PER_BATCH = 10.0)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (MAXERRORS = 1.0)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (KILOBYTES_PER_BATCH = 1.0)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (BATCHSIZE = 1e3)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A decimal number only; the grammar takes any number token."] }
+  - { sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (FORMAT = 'CSV', ESCAPECHAR = '\\')", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (FORMAT = 'CSV', ESCAPECHAR = '\\')", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (ESCAPECHAR = '\\')", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "BULK INSERT ld_line FROM '/etc/hostname' WITH (ESCAPECHAR = '\\')", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (FIRST_ROW = 1)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (FIRST_ROW = 1)", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (STRING_DELIMITER = 'x')", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (STRING_DELIMITER = 'x')", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (CREDENTIAL = 'no_such')", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (CREDENTIAL = 'no_such')", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (DATA_COMPRESSION = 'x')", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (DATA_COMPRESSION = 'x')", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (CODEPAGE = 65001)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (CODEPAGE = RAW)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (TABLOCK, TABLOCK)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Each option once; the grammar does not count them."] }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (FORMAT = 'PARQUET')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser checks the text of the value; the grammar takes any string."] }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (DATAFILETYPE = 'foo')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser checks the text of the value; the grammar takes any string."] }
+  - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (ORDER (key))", expect: invalid, engines: { sqlserver: {} } }

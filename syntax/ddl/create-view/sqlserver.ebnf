@@ -1,6 +1,6 @@
 /* SQL Server - CREATE / ALTER / DROP VIEW (2017 - 2025). CREATE VIEW must be the only statement of its batch.
    The query
-   comes from dml.select. Built-ins: identifier. */
+   comes from dml.select. Built-ins: none. */
 
 statement ::= create_view | drop_view
 
@@ -10,8 +10,9 @@ create_view ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) 'VIEW' view_name column
                 ( 'WITH' view_attribute ( ',' view_attribute )* )? 'AS' with_clause? query ( 'WITH' 'CHECK' 'OPTION' )? ';'?
 
 /* SCHEMABINDING is required for an indexed view (CREATE UNIQUE CLUSTERED INDEX on the view) */
-view_attribute ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'VIEW_METADATA'
+view_attribute ::= 'ENCRYPTION' | 'NATIVE_COMPILATION' | 'SCHEMABINDING' | 'VIEW_METADATA'
 
-view_name ::= identifier ( '.' identifier )?
+/* .v and ..v too; a database name is error 166 */
+view_name ::= qualified_name
 
 drop_view ::= 'DROP' 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )*

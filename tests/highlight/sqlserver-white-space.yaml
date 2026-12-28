@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlserver-white-space
+description: >
+  A no-break space, a zero width space and a control character separate words; a backslash and other old currency signs
+  start a money value; a binary constant continues after a backslash at the end of a line.
+engines: [sqlserver]
+script: "SELECT\u00A0\\5\u200BAS a,\u0001\u0E3F1.5 AS b,\n  0x1\\\n2 AS c"
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["\\5", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [",", punctuation]
+  - ["\u0E3F1.5", number]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]
+  - [",", punctuation]
+  - ["0x1\\\n2", number]
+  - ["AS", keyword.reserved]
+  - ["c", identifier]

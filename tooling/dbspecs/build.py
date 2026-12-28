@@ -10,7 +10,7 @@ from .specs import Specs
 from .grammar_coverage import coverage as grammar_coverage
 from .syntax import grammar_path
 
-FORMAT_VERSION = 11
+FORMAT_VERSION = 12
 
 
 def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:

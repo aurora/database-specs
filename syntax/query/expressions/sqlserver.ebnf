@@ -20,7 +20,7 @@ operand ::= ( '+' | '-' | '~' )* ( value collation? | next_value )
 binary_operator ::= '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^' | /* @since 17 */ '||'
                   | /* @since 16 */ '<<' | /* @since 16 */ '>>'
 
-/* the name is not quoted; DATABASE_DEFAULT and CATALOG_DEFAULT are names too */
+/* the name is not quoted (looser here); DATABASE_DEFAULT and CATALOG_DEFAULT are names too */
 collation ::= 'COLLATE' ( word | 'DATABASE_DEFAULT' | 'CATALOG_DEFAULT' )
 
 value ::= pseudo_column | primary member*
@@ -35,8 +35,22 @@ primary ::= literal | variable | column_ref | function_call | special_function |
    list: $foo, a pseudocolumn that does not exist, reads as $ with the alias foo) */
 literal ::= string_literal | number | '$' | 'NULL'
 
-/* @name and the system functions @@name; every word and also digits are a name */
-variable ::= '@' '@'* ( label | integer )
+/* a local variable or a system function (@@SPID); every word and also digits are a name, even none (DECLARE @ int) */
+variable ::= '@' '@'* ( label | integer )?
+
+/* a variable that can be assigned: @@name too, unless it is a system function */
+local_variable ::= '@' ( label | integer )? | '@' '@' '@'* ( label - system_function | integer )?
+
+system_function ::= 'CONNECTIONS' | 'CPU_BUSY' | 'CURSOR_ROWS' | 'DATEFIRST' | 'DBTS' | 'DEFAULT_LANGID' | 'DEF_SORTORDER_ID' | 'ERROR'
+                  | 'FETCH_STATUS' | 'IDENTITY' | 'IDLE' | 'IO_BUSY' | 'LANGID' | 'LANGUAGE' | 'LOCK_TIMEOUT' | 'MAX_CONNECTIONS'
+                  | 'MAX_PRECISION' | 'MICROSOFTVERSION' | 'NESTLEVEL' | 'OPTIONS' | 'PACKET_ERRORS' | 'PACK_RECEIVED' | 'PACK_SENT'
+                  | 'PROCID' | 'REMSERVER' | 'ROWCOUNT' | 'SERVERNAME' | 'SERVICENAME' | 'SPID' | 'TEXTSIZE' | 'TIMETICKS'
+                  | 'TOTAL_ERRORS' | 'TOTAL_READ' | 'TOTAL_WRITE' | 'TRANCOUNT' | 'VERSION'
+
+/* where no expression is allowed: arguments of EXECUTE, defaults of parameters, values of SET options, ... */
+constant ::= '-'? ( number | '$' ) | string_literal | 'NULL' | odbc_literal
+
+odbc_literal ::= '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
 
 /* any number of parts; leading ones and those between dots can be empty (db..t.c, .c); more than four parts read as
    properties of a CLR value */
@@ -57,7 +71,7 @@ pseudo_column ::= ( unreserved_identifier '.' ( unreserved_identifier? '.' ( unr
    user-defined scalar or aggregate function, or a method of a column */
 function_call ::= function_name '(' ( set_quantifier expr | expr_list )? ')' within_group? window_function?
                 | ( 'COUNT' | 'COUNT_BIG' | 'CHECKSUM' | 'BINARY_CHECKSUM' ) '(' '*' ')' over_clause?
-                | user_function '(' argument_list? ')' ( 'OVER' ( '(' partition_by? ')' | /* @since 16 */ unreserved_identifier ) )?
+                | user_function '(' argument_list? ')' ( 'OVER' ( '(' partition_by? ')' | /* @since 16 */ ( '(' unreserved_identifier partition_by ')' ) | /* @since 16 */ unreserved_identifier ) )?
                 | unreserved_identifier '.' ( unreserved_identifier '.' )? unreserved_identifier '(' set_quantifier expr_list ')'
 
 function_name ::= unreserved_identifier - special_function_name
@@ -152,16 +166,16 @@ niladic_function ::= 'CURRENT_TIMESTAMP' | 'CURRENT_USER' | 'SESSION_USER' | 'SY
 /* a static method or property of a CLR type: geometry::Point(1, 2, 0), hierarchyid::GetRoot() */
 static_member ::= qualified_name '::' unreserved_identifier ( '(' argument_list? ')' )?
 
-/* the value of a sequence; no COLLATE and no member after it */
-next_value ::= 'NEXT' 'VALUE' 'FOR' qualified_name ( 'OVER' '(' order_by ')' )?
+/* the value of a sequence, a named window since 2022; no COLLATE and no member after it */
+next_value ::= 'NEXT' 'VALUE' 'FOR' qualified_name ( 'OVER' ( '(' order_by ')' | /* @since 16 */ unreserved_identifier | /* @since 16 */ ( '(' unreserved_identifier order_by ')' ) ) )?
 
 /* {fn UCASE('a')}, {d '2024-01-02'}, {t '10:00:00'}, {ts '2024-01-02 10:00:00'}, {guid '...'}: the server reads them */
-odbc_escape ::= '{' 'FN' odbc_function '}' | '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
+odbc_escape ::= '{' 'FN' odbc_function '}' | odbc_literal
 
 /* the ODBC names of the functions (UCASE, LCASE, NOW, IFNULL, ...) work only here; the type is SQL_VARCHAR,
    SQL_INTEGER, ... */
 odbc_function ::= ( unreserved_identifier - ( 'EXTRACT' | 'CONVERT' ) | odbc_reserved_name ) '(' expr_list? ')'
-                | ( 'CURRENT_DATE' | 'DATABASE' | 'USER' ) '(' ')' | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' ) '(' integer? ')'
+                | ( 'CURRENT_DATE' | 'DATABASE' | 'USER' ) '(' ')' | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' ) '(' expr? ')'
                 | 'CONVERT' '(' expr ',' word ')'
                 | 'EXTRACT' '(' ( 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' ) 'FROM' expr ')'
 
@@ -175,17 +189,18 @@ case_expr ::= 'CASE' ( ( 'WHEN' condition 'THEN' expr )+ | expr ( 'WHEN' expr 'T
    type */
 type ::= qualified_name type_length?
        | 'DOUBLE' 'PRECISION' type_length?
-       | ( 'CHARACTER' | 'CHAR' | 'NCHAR' | 'BINARY' ) 'VARYING' type_length?
+       | ( 'CHARACTER' | 'CHAR' | 'NCHAR' | 'NCHARACTER' | 'BINARY' ) 'VARYING' type_length?
        | 'NATIONAL' ( ( 'CHARACTER' | 'CHAR' ) 'VARYING'? | 'TEXT' ) type_length?
        | ( unreserved_identifier '.' )? xml_type '(' ( 'CONTENT' | 'DOCUMENT' )? qualified_name ')'
-       | /* @since 17 */ ( 'VECTOR' '(' integer ',' word ')' )
+       | /* @since 17 */ ( ( unreserved_identifier '.' )? 'VECTOR' '(' integer ',' word ')' )
 
 type_length ::= '(' ( integer ( ',' integer )? | 'MAX' ) ')'
 
 /* xml or [xml] (any other quoted type name too: looser) */
 xml_type ::= 'XML' | unreserved_identifier - word
 
-qualified_name ::= unreserved_identifier ( '.' unreserved_identifier? ( '.' unreserved_identifier? )* )?
+/* parts before and between the dots can be empty (db..t, .t) */
+qualified_name ::= '.'* unreserved_identifier ( '.'+ unreserved_identifier )*
 
 /* --- conditions ------------------------------------------------------------------------------------------------------ */
 

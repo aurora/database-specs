@@ -64,17 +64,17 @@ grammars:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-do.html" }
   sqlserver:
     file: sqlserver.ebnf
-    uses: [dml.insert, dml.cursors, ddl.create-table]
+    uses: [dml.insert, dml.cursors, ddl.create-table, session.set-variable]
     overrides: [statement, query, table_factor]
     start: statement
     since: "14"
     notes:
       - "CREATE / ALTER / CREATE OR ALTER PROCEDURE and FUNCTION must be the first statement of a batch (111 otherwise), and the body takes the rest of the batch up to GO (statements/sqlserver.yaml, rule create-routine): a client sends each as a batch of its own. DROP and CREATE AGGREGATE are ordinary statements. Statements inside end with an optional ';'; a block needs at least one statement (BEGIN END is 102), and CREATE / ALTER of views, routines or triggers cannot be inside a body (156), nor USE (154)."
-      - "Procedures: parameters @name type [= default] [OUT | OUTPUT] [READONLY] with or without parentheses; a table-valued parameter must be READONLY (352), and READONLY is only for those (346); a cursor parameter is CURSOR VARYING OUTPUT. WITH ENCRYPTION (OBJECT_DEFINITION and sys.sql_modules then return NULL), RECOMPILE, EXECUTE AS CALLER | SELF | OWNER | 'user' (a missing user: 15151), NATIVE_COMPILATION, SCHEMABINDING; FOR REPLICATION; the body or EXTERNAL NAME assembly.class.method. Temporary procedures (#p, ##p) work like others."
+      - "Procedures: parameters @name type [= default] [OUT | OUTPUT] [READONLY] with or without parentheses (not empty ones); the name may be a reserved word (@user) or a number (@1), the default a constant, DEFAULT or an earlier parameter (functions: a constant only); a table-valued parameter must be READONLY (352), and READONLY is only for those (346); a cursor parameter is CURSOR VARYING OUTPUT. WITH ENCRYPTION (OBJECT_DEFINITION and sys.sql_modules then return NULL), RECOMPILE, EXECUTE AS CALLER | SELF | OWNER | 'user' (a missing user: 15151), NATIVE_COMPILATION, SCHEMABINDING; FOR REPLICATION; the body or EXTERNAL NAME assembly.class.method. Temporary procedures (#p, ##p) work like others."
       - "Functions: scalar (RETURNS type AS BEGIN ... RETURN value END; the last statement must be RETURN: 455; AS RETURN value alone is a syntax error), inline table-valued (RETURNS TABLE AS RETURN query), multi-statement table-valued (RETURNS @t TABLE (...) AS BEGIN ... RETURN END) and CLR table-valued (RETURNS TABLE (columns) EXTERNAL NAME ...). WITH SCHEMABINDING (two-part names required: 4512), ENCRYPTION, RETURNS NULL ON NULL INPUT / CALLED ON NULL INPUT, EXECUTE AS, INLINE = ON | OFF (since 2019, scalar functions only: 487; sys.sql_modules.is_inlineable shows whether inlining applies). A function may not return result sets (444) or have side effects (INSERT on tables, PRINT, RAISERROR, THROW, NEWID(): 443). A scalar function is called with its schema (dbo.f(1); f(1) is 195)."
       - "Deferred name resolution: a missing table is resolved when a procedure or a multi-statement function runs, but an inline table-valued function resolves its query at CREATE (208), columns of an existing table are checked at CREATE (207) and variables must be declared (137). An existing name is 2714 (CREATE OR ALTER replaces it, but neither it nor ALTER can change the module type - procedure / scalar / table-valued: 2010); ALTER of a missing routine 208, DROP 3701 (IF EXISTS: no error), DROP PROCEDURE of a function and the reverse 3705. DROP takes several names. sp_refreshsqlmodule refreshes the metadata of a module that is not schema-bound after its objects changed."
       - "Control of flow (also directly in a batch): BEGIN ... END, IF ... [ELSE] (each branch one statement or a block), WHILE with BREAK / CONTINUE, BEGIN TRY ... END TRY BEGIN CATCH ... END CATCH, THROW (without arguments: re-throw in CATCH), RAISERROR, labels and GOTO, RETURN [status], WAITFOR DELAY / TIME, PRINT, DECLARE @var (TABLE variables, cursor variables), SET @var = ... (also +=, -=, ...; SET @c = CURSOR FOR ...). EXECUTE AS LOGIN / USER switches the security context until REVERT (WITH COOKIE / NO REVERT). Their statement classes (procedural.control-flow, session.declare, session.execute-as, ...) have no syntax spec of their own: this grammar describes them."
-      - "CLR routines and aggregates need the assembly (6528), clr enabled = 1 (0 on the test images) and, since 2017, clr strict security; CREATE AGGREGATE exists only for CLR. Permissions (documented): CREATE PROCEDURE / FUNCTION in the database and ALTER on the schema; EXECUTE AS 'user' needs IMPERSONATE; ownership chaining skips permission checks on objects of the same owner. Numbered procedures (name;2, run as EXEC name;2) are not described: the tokenizer ends the statement at ';' (2730 needs group 1 first). Natively compiled routines (NATIVE_COMPILATION, BEGIN ATOMIC WITH (...)) need a MEMORY_OPTIMIZED_DATA filegroup in the database and cannot be created inside a user transaction (12331); not tested further."
+      - "CLR routines and aggregates need the assembly (6528), clr enabled = 1 (0 on the test images) and, since 2017, clr strict security; CREATE AGGREGATE exists only for CLR. Permissions (documented): CREATE PROCEDURE / FUNCTION in the database and ALTER on the schema; EXECUTE AS 'user' needs IMPERSONATE; ownership chaining skips permission checks on objects of the same owner. Numbered procedures (name;2, run as EXEC name;2; 2730 needs number 1 first) are deprecated; DROP PROCEDURE removes all numbers and takes none (102). Natively compiled routines (NATIVE_COMPILATION, BEGIN ATOMIC WITH (...)) need a MEMORY_OPTIMIZED_DATA filegroup in the database and cannot be created inside a user transaction (12331); not tested further."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-procedure-transact-sql" }
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql" }
@@ -818,3 +818,56 @@ examples:
   - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int AS BEGIN IF @a > 1 RETURN @a * 2 RETURN CASE WHEN @a = 1 THEN 1 END END", expect: valid, engines: { sqlserver: {} } }
   # --- SQL Server: expressions and conditions of query.expressions ---
   - { sql: "CREATE PROCEDURE rt_p @a money = $, @b money = -$, @c money = $ 1, @d float = 1e+ AS SELECT @a", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "CREATE PROCEDURE rt_p AS DECLARE @1 TABLE (a int); SELECT a FROM @1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS DECLARE @s int = 60 KILL @s", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["KILL takes a constant only; statements without a grammar of their own in a body are read loosely."] }
+  - { sql: "CREATE PROCEDURE rt_p AS UPDATE rt_t SET a = 1 WHERE a = 1 THROW 50000, 'x', 1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["THROW needs a semicolon after the statement before it (THROW is no reserved word); the grammar does not check it."] }
+  - { sql: "CREATE PROCEDURE rt_p AS CREATE DEFAULT d AS 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXECUTE AS CALLER WITH NO REVERT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE ..rt_p AS SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER PROCEDURE rt_base;1 AS SELECT 2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @user int, @table sysname = 'x', @from date = NULL, @1 int = 1 AS SELECT @user, @table, @from, @1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @order CURSOR VARYING OUTPUT AS SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS @table TABLE (a int) AS BEGIN RETURN END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f (@@a int, @1 int) RETURNS int AS BEGIN RETURN @1 END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @@SPID int AS SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS ;WITH c AS (SELECT 1 AS a) SELECT a FROM c", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS; SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN ;; SELECT 1 END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN TRY ;;SELECT 1 END TRY BEGIN CATCH ;;THROW END CATCH", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN ; END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @a int = 1, @b int = @a AS SELECT @b", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @a datetime = DEFAULT AS SELECT @a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f (@a int, @b int = @a) RETURNS int AS BEGIN RETURN 1 END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p;2 AS SELECT 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS EXEC dbo.rt_base;1 SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP PROCEDURE rt_base;1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXECUTE AS USER = @user", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXECUTE AS LOGIN = 'no_such' + '_login'", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXECUTE AS USER = 'no_such_user' WITH COOKIE INTO @user", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "REVERT WITH COOKIE = @key", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p () AS SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @a sysname OUTPUT READONLY AS SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE .rt_p AS SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE dbspecs.dbo.rt_p AS SELECT 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DROP AGGREGATE IF EXISTS rt_a, rt_a2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS ALTER TABLE rt_t ADD s datetime2 GENERATED ALWAYS AS ROW START NOT NULL DEFAULT '2020-01-01', e datetime2 GENERATED ALWAYS AS ROW END NOT NULL DEFAULT '9999-12-31 23:59:59.9999999', PERIOD FOR SYSTEM_TIME (s, e)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS ALTER TABLE rt_t ADD throw int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS DECLARE @1 int = 5; SET @1 = 6; SELECT @1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS SET NOCOUNT ON DROP TABLE #x CREATE INDEX i ON rt_t (a) SET ROWCOUNT 0 GRANT SELECT ON rt_t TO public BEGIN TRAN COMMIT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS SET NOCOUNT ON foo bar", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS DROP TABLE rt_t foo bar", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Statements without a grammar of their own in a body are read loosely up to the next statement."] }
+  - { sql: "CREATE PROCEDURE rt_p AS DENY SELECT, UPDATE (a) ON OBJECT::dbo.rt_t TO public CASCADE REVOKE GRANT OPTION FOR SELECT ON rt_t FROM public CASCADE SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS ALTER SCHEMA dbo TRANSFER dbo.rt_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS CREATE SCHEMA rt_s", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS PRINT 'x' THROW 50000, 'x', 1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["THROW needs a semicolon after the statement before it (THROW is no reserved word); the grammar does not check it. RECEIVE and SEND are the same."] }
+  - { sql: "CREATE PROCEDURE rt_p AS PRINT 'x'; THROW 50000, 'x', 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS ROLLBACK TRANSACTION THROW", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS SELECT 1 WITH c AS (SELECT 1 AS a) SELECT a FROM c", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A statement before WITH must end with a semicolon; the grammar does not check it."] }
+  - { sql: "RAISERROR ('x', @@SPID, 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "RAISERROR (0x5, 1, 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "RAISERROR ('x %s', 1, 1, NULL) WITH NOWAIT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WAITFOR DELAY 0", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "WAITFOR DELAY abc", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "THROW 50000, abc, 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "GOTO [l x]", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A label cannot be quoted; the grammar takes any name."] }

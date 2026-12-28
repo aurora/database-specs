@@ -1,36 +1,37 @@
 /* SQL Server - EXECUTE (2017 - 2025): calls a stored procedure (SQL Server has no CALL) or runs a string of dynamic SQL.
    Arguments are constants, variables or DEFAULT, never expressions. EXECUTE AS (switching the security context) is a
    different statement (syntax ddl.create-routine). Types and variables come from query.expressions.
-   Built-ins: identifier, unreserved_identifier, number, string_literal. */
+   Built-ins: unreserved_identifier, integer, string_literal. */
 
 statement ::= execute | bare_call
 
-execute ::= ( 'EXEC' | 'EXECUTE' ) ( module_call | dynamic_sql )
+execute ::= ( 'EXEC' | 'EXECUTE' ) ( module_call exec_options? | dynamic_sql ( 'WITH' result_sets )? )
 
-/* the first statement of a batch may call a procedure without EXEC (no return status, no name from a variable); CALL
-   is no procedure name there (CALL p0 is a syntax error) */
-bare_call ::= ( procedure_name - 'CALL' ) ( exec_argument ( ',' exec_argument )* )? exec_options?
+/* the first statement of a batch may call a procedure without EXEC (no return status, no name from a variable) */
+bare_call ::= procedure ( exec_argument ( ',' exec_argument )* )? exec_options?
 
-/* @status = procedure stores the return code; the procedure name may come from a variable
-   (numbered procedures p;2 are not described: ; ends the statement for the tokenizer) */
-module_call ::= ( variable '=' )? ( procedure_name | variable ) ( exec_argument ( ',' exec_argument )* )?
-                exec_options?
+/* @status = procedure stores the return code; the procedure name may come from a variable */
+module_call ::= ( local_variable '=' )? ( procedure | local_variable ( ';' integer )? ) ( exec_argument ( ',' exec_argument )* )?
 
-exec_options ::= 'WITH' exec_option ( ',' exec_option )*
+/* each option once */
+exec_options ::= 'WITH' ( 'RECOMPILE' ( ',' result_sets )? | result_sets ( ',' 'RECOMPILE' )? )
 
-/* up to four-part names: server.database.schema.procedure */
-procedure_name ::= '.'* unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+/* name;2 is one of several procedures of the same name (deprecated); the splitting of a batch into statements does not
+   know it and ends the statement at the ';' */
+procedure ::= procedure_name ( ';' integer )?
+
+/* up to four-part names (117): server.database.schema.procedure */
+procedure_name ::= qualified_name
 
 /* positional, then named (@name = value); after the first named argument all must be named (error 119); OUTPUT / OUT
    passes a variable back (after a constant it is error 179) */
 exec_argument ::= ( variable '=' )? exec_value ( 'OUTPUT' | 'OUT' )?
 
 /* an unquoted word is a string (EXEC sp_help sysobjects); $1.00 is a money constant, @@SPID a system function */
-exec_value ::= '-'? ( number | '$' ) | string_literal | variable | 'DEFAULT' | 'NULL' | identifier
-             | '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
+exec_value ::= constant | variable | 'DEFAULT' | unreserved_identifier
 
 /* RESULT SETS describes the result sets the procedure must return (NONE: none, else error 11535) */
-exec_option ::= 'RECOMPILE' | 'RESULT' 'SETS' ( 'UNDEFINED' | 'NONE' | '(' result_set ( ',' result_set )* ')' )
+result_sets ::= 'RESULT' 'SETS' ( 'UNDEFINED' | 'NONE' | '(' result_set ( ',' result_set )* ')' )
 
 result_set ::= '(' result_column ( ',' result_column )* ')' | 'AS' 'OBJECT' qualified_name | 'AS' 'TYPE' qualified_name
              | 'AS' 'FOR' 'XML'
@@ -38,10 +39,11 @@ result_set ::= '(' result_column ( ',' result_column )* ')' | 'AS' 'OBJECT' qual
 result_column ::= unreserved_identifier type collation? ( 'NOT'? 'NULL' )?
 
 /* a string (or a concatenation of strings / variables) run as a batch; AS LOGIN / USER runs it in another security
-   context, AT on a linked server (the values after the string fill its ? placeholders there), AT DATA_SOURCE (since
-   2019) on an external data source */
-dynamic_sql ::= '(' sql_part ( '+' sql_part )* ( ',' exec_value ( 'OUTPUT' | 'OUT' )? )* ')'
-                ( 'AS' ( 'LOGIN' | 'USER' ) '=' string_literal )? ( 'AT' ( /* @since 15 */ 'DATA_SOURCE' )? identifier )?
-                exec_options?
+   context, AT on a linked server (only there values can follow the string: they fill its ? placeholders), AT DATA_SOURCE
+   (since 2019) on an external data source */
+dynamic_sql ::= '(' sql_part ( '+' sql_part )* ')' sql_context?
+              | '(' sql_part ( '+' sql_part )* ( ',' exec_argument )* ')' sql_context? 'AT' ( /* @since 15 */ 'DATA_SOURCE' )? unreserved_identifier
+
+sql_context ::= 'AS' ( 'LOGIN' | 'USER' ) '=' string_literal
 
 sql_part ::= string_literal | variable

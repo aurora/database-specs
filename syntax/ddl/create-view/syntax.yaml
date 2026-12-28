@@ -57,7 +57,7 @@ grammars:
       - "CREATE / ALTER VIEW must be the only statement of its batch. CREATE OR ALTER replaces an existing view. ORDER BY needs TOP or OFFSET."
       - "WITH SCHEMABINDING ties the view to its tables (two-part names, no *), required for indexed views; ENCRYPTION hides the definition; VIEW_METADATA reports view instead of table metadata to clients."
       - "Views are renamed with sp_rename. There are no materialized views (indexed views instead) and no temporary views (#name is a semantic error); names have at most two parts."
-      - "Only WITH CHECK OPTION exists. CASCADED / LOCAL CHECK OPTION, OPTION (...) and SELECT ... INTO are syntax errors that the grammar does not see (the query is not parsed beyond its first keyword)."
+      - "Only WITH CHECK OPTION exists. CASCADED / LOCAL CHECK OPTION, OPTION (...) and SELECT ... INTO are syntax errors."
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
@@ -552,10 +552,10 @@ examples:
     expect: semantic-error
     engines: { sqlserver: {} }
   - sql: CREATE VIEW dbspecs.dbo.v_cv2 AS SELECT 1 AS c
-    expect: invalid
+    expect: semantic-error
     engines: { sqlserver: {} }
   - sql: DROP VIEW dbspecs.dbo.v_cv
-    expect: invalid
+    expect: semantic-error
     engines: { sqlserver: {} }
   - sql: CREATE VIEW v_cv2 AS SELECT id FROM dbo.t_cv ORDER BY id OFFSET 0 ROWS
     expect: valid
@@ -731,3 +731,11 @@ examples:
   - { sql: "CREATE VIEW v_cv2 AS SELECT id INTO x FROM dbo.t_cv", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE VIEW v_cv2 AS (WITH c AS (SELECT 1 AS a) SELECT a FROM c)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a SELECT 2 AS b", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "CREATE VIEW .v_cv2 AS SELECT 1 AS a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW ..v_cv2 AS SELECT 1 AS a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP VIEW .v_cv", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT TOP 1 a FROM t_cv ORDER BY a) UNION ALL SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 AS a UNION ALL SELECT 2) ORDER BY a OFFSET 0 ROWS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW dbo.key AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 WITH NATIVE_COMPILATION, SCHEMABINDING AS SELECT a FROM dbo.t_cv", expect: valid, engines: { sqlserver: {} } }

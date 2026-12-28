@@ -4,7 +4,8 @@
    statements also run directly in a batch. A CREATE / ALTER of a routine must be the first statement of its batch and
    its body extends to the end of the batch (GO). Statements end with an optional ';'. The query, the DML
    statements, EXECUTE, the cursor statements, CREATE TABLE, conditions and expressions of a body come from their own
-   specs; statements without a grammar here (other DDL, SET options, transactions, ...) are loose token runs. Version annotations apply to the next item. Built-ins: identifier, unreserved_identifier,
+   specs; statements without a grammar here (other DDL, permissions, BACKUP, ...) are loose
+   token runs. Version annotations apply to the next item. Built-ins: unreserved_identifier,
    string_literal, number, integer, token, tokens. */
 
 statement ::= create_procedure | create_function | drop_routine | create_aggregate | drop_aggregate
@@ -14,20 +15,19 @@ statement ::= create_procedure | create_function | drop_routine | create_aggrega
 control_statement ::= block | try_catch | if_statement | while_statement | return_statement | block_label ':' | 'GOTO' block_label
                     | throw_statement | raiserror | print | waitfor | declare_variables | set_variable
 
-/* numbered procedures (name;2) are not described: ';' ends the statement for the tokenizer */
-create_procedure ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) ( 'PROCEDURE' | 'PROC' ) routine_name
-                     ( '(' ( proc_param ( ',' proc_param )* )? ')' | proc_param ( ',' proc_param )* )?
+/* name;2 is one of several procedures of the same name (deprecated; DROP takes them all) */
+create_procedure ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) ( 'PROCEDURE' | 'PROC' ) routine_name ( ';' integer )?
+                     ( '(' proc_param ( ',' proc_param )* ')' | proc_param ( ',' proc_param )* )?
                      ( 'WITH' proc_option ( ',' proc_option )* )? ( 'FOR' 'REPLICATION' )?
-                     'AS' ( body | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier )
+                     'AS' ( body | 'EXTERNAL' 'NAME' unreserved_identifier '.' unreserved_identifier '.' unreserved_identifier )
 
-/* @name type [= default] [OUT | OUTPUT] [READONLY (table-valued parameters, which need it: 352)]; a cursor parameter
+/* @name type [= default] [OUT | OUTPUT | READONLY (table-valued parameters, which need it: 352)]; a cursor parameter
    is CURSOR VARYING OUTPUT */
-proc_param ::= '@' identifier ( 'AS' )? ( 'CURSOR' 'VARYING' ( 'OUT' | 'OUTPUT' )
-                                        | type ( 'NOT'? 'NULL' )? ( '=' param_default )? ( 'OUT' | 'OUTPUT' )? 'READONLY'? )
+proc_param ::= local_variable ( 'AS' )? ( 'CURSOR' 'VARYING' ( 'OUT' | 'OUTPUT' )
+                                        | type ( 'NOT'? 'NULL' )? ( '=' ( param_default | variable | 'DEFAULT' ) )? ( 'OUT' | 'OUTPUT' | 'READONLY' )? )
 
-param_default ::= '-'? ( number | '$' ) | string_literal | 'NULL' | identifier | '@' '@' label | odbc_literal
-
-odbc_literal ::= '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
+/* a word is a string; a variable takes the value of an earlier parameter (procedures only) */
+param_default ::= constant | unreserved_identifier
 
 proc_option ::= 'ENCRYPTION' | 'RECOMPILE' | 'NATIVE_COMPILATION' | 'SCHEMABINDING' | execute_as_clause
 
@@ -35,13 +35,13 @@ proc_option ::= 'ENCRYPTION' | 'RECOMPILE' | 'NATIVE_COMPILATION' | 'SCHEMABINDI
    (RETURNS @t TABLE (...) AS BEGIN ... RETURN END) */
 create_function ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) 'FUNCTION' routine_name
                     '(' ( func_param ( ',' func_param )* )? ')'
-                    ( 'RETURNS' type function_options? 'AS'? ( function_block | 'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier )
+                    ( 'RETURNS' type function_options? 'AS'? ( function_block | 'EXTERNAL' 'NAME' unreserved_identifier '.' unreserved_identifier '.' unreserved_identifier )
                     | 'RETURNS' 'TABLE' function_options? 'AS'? 'RETURN' ( '(' with_clause? query ')' | with_clause? query )
-                    | 'RETURNS' 'TABLE' '(' table_element ( ',' table_element )* ','? ')' ( 'ORDER' '(' tokens ')' )? function_options? 'AS'?
-                      'EXTERNAL' 'NAME' identifier '.' identifier '.' identifier
-                    | 'RETURNS' '@' identifier 'TABLE' '(' table_element ( ',' table_element )* ','? ')' function_options? 'AS'? function_block )
+                    | 'RETURNS' 'TABLE' '(' table_element ( ',' table_element )* ','? ')' function_options? ( 'ORDER' '(' tokens ')' )? 'AS'?
+                      'EXTERNAL' 'NAME' unreserved_identifier '.' unreserved_identifier '.' unreserved_identifier
+                    | 'RETURNS' local_variable 'TABLE' '(' table_element ( ',' table_element )* ','? ')' function_options? 'AS'? function_block )
 
-func_param ::= '@' label ( 'AS' )? type ( 'NOT'? 'NULL' )? ( '=' ( param_default - ( '@' '@' label ) ) )? 'READONLY'?
+func_param ::= local_variable ( 'AS' )? type ( 'NOT'? 'NULL' )? ( '=' param_default )? 'READONLY'?
 
 function_options ::= 'WITH' function_option ( ',' function_option )*
 
@@ -50,7 +50,7 @@ function_option ::= 'ENCRYPTION' | 'SCHEMABINDING' | 'NATIVE_COMPILATION' | 'RET
                   | 'CALLED' 'ON' 'NULL' 'INPUT' | execute_as_clause
                   | /* @since 15 */ ( 'INLINE' '=' ( 'ON' | 'OFF' ) )
 
-function_block ::= 'BEGIN' ( 'ATOMIC' 'WITH' '(' tokens ')' )? ';'? statement_list 'END' ';'?
+function_block ::= 'BEGIN' ( 'ATOMIC' 'WITH' '(' tokens ')' )? ';'* statement_list 'END' ';'*
 
 execute_as_clause ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | 'SELF' | 'OWNER' | string_literal )
 
@@ -59,24 +59,26 @@ drop_routine ::= 'DROP' ( 'PROCEDURE' | 'PROC' | 'FUNCTION' ) ( 'IF' 'EXISTS' )?
 
 /* CLR user-defined aggregates only */
 create_aggregate ::= 'CREATE' 'AGGREGATE' routine_name '(' func_param ( ',' func_param )* ')' 'RETURNS' type
-                     'EXTERNAL' 'NAME' identifier ( '.' identifier )?
+                     'EXTERNAL' 'NAME' unreserved_identifier ( '.' unreserved_identifier )?
 
-drop_aggregate ::= 'DROP' 'AGGREGATE' ( 'IF' 'EXISTS' )? routine_name
+drop_aggregate ::= 'DROP' 'AGGREGATE' ( 'IF' 'EXISTS' )? routine_name ( ',' routine_name )*
 
 /* switches the security context of the session (or module) until REVERT */
-execute_as ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | ( 'LOGIN' | 'USER' ) '=' string_literal
-               ( 'WITH' ( 'NO' 'REVERT' | 'COOKIE' 'INTO' '@' identifier ) )? )
+execute_as ::= ( 'EXECUTE' | 'EXEC' ) 'AS' ( 'CALLER' | ( 'LOGIN' | 'USER' ) '=' expr )
+               ( 'WITH' ( 'NO' 'REVERT' | 'COOKIE' 'INTO' local_variable ) )?
 
-revert ::= 'REVERT' ( 'WITH' 'COOKIE' '=' '@' identifier )?
+revert ::= 'REVERT' ( 'WITH' 'COOKIE' '=' expr )?
 
-routine_name ::= unreserved_identifier ( '.' identifier )?
+/* .p and ..p too; a database name is error 166 */
+routine_name ::= qualified_name
 
 /* --- T-SQL statements of a body -------------------------------------------------------------------------------- */
 
 /* the ATOMIC block of a natively compiled procedure */
 body ::= statements | 'BEGIN' 'ATOMIC' 'WITH' '(' tokens ')' statement_list 'END' ';'*
 
-statements ::= ( tsql_statement ';'* )*
+/* a body may start with ';' (AS ;WITH c AS ...) */
+statements ::= ';'* ( tsql_statement ';'* )*
 
 /* a block needs at least one statement (BEGIN END is error 102) */
 statement_list ::= ( tsql_statement ';'* )+
@@ -85,10 +87,10 @@ tsql_statement ::= block | try_catch | if_statement | while_statement | 'BREAK' 
                  | block_label ':' | 'GOTO' block_label | throw_statement | raiserror | print | waitfor | declare_variables | set_variable
                  | sql_statement | loose_statement
 
-block ::= 'BEGIN' ';'? statement_list 'END'
+block ::= 'BEGIN' ';'* statement_list 'END'
 
 /* only the CATCH block can be empty */
-try_catch ::= 'BEGIN' 'TRY' ';'? statement_list 'END' 'TRY' 'BEGIN' 'CATCH' ';'? statements 'END' 'CATCH'
+try_catch ::= 'BEGIN' 'TRY' ';'* statement_list 'END' 'TRY' 'BEGIN' 'CATCH' ( ';'* statement_list )? 'END' 'CATCH'
 
 /* ELSE belongs to the nearest IF; each branch is one statement (a block for several) */
 if_statement ::= 'IF' condition tsql_statement ';'* ( 'ELSE' tsql_statement )?
@@ -101,27 +103,25 @@ return_statement ::= 'RETURN' expr?
 block_label ::= unreserved_identifier
 
 /* THROW without arguments re-throws inside CATCH; with arguments: number (50000+), message, state */
-throw_statement ::= 'THROW' ( value_or_name ',' value_or_name ',' value_or_name )?
+throw_statement ::= 'THROW' ( whole_number ',' ( string_literal | local_variable ) ',' whole_number )?
+
+/* a decimal number is error 1080 */
+whole_number ::= '-'? integer | local_variable
 
 /* message number, string or variable, severity, state, then the values of the placeholders */
-raiserror ::= 'RAISERROR' '(' raise_argument ',' raise_argument ( ',' raise_argument )+ ')' ( 'WITH' identifier ( ',' identifier )* )?
-
-/* no expressions here */
-raise_argument ::= '-'? number | string_literal | variable | 'NULL'
+raiserror ::= 'RAISERROR' '(' ( whole_number | string_literal ) ',' whole_number ',' whole_number ( ',' ( constant | variable ) )* ')' ( 'WITH' unreserved_identifier ( ',' unreserved_identifier )* )?
 
 print ::= 'PRINT' expr
 
 /* the last form waits for a Service Broker message */
-waitfor ::= 'WAITFOR' ( ( 'DELAY' | 'TIME' ) value_or_name | '(' tokens ')' ( ',' 'TIMEOUT' value_or_name )? )
-
-value_or_name ::= '-'? number | string_literal | '@' label | identifier
+waitfor ::= 'WAITFOR' ( ( 'DELAY' | 'TIME' ) ( string_literal | local_variable ) | '(' tokens ')' ( ',' 'TIMEOUT' whole_number )? )
 
 /* variables and cursor variables; a table variable needs a DECLARE of its own (no named constraints, no foreign keys:
    156, looser here) */
 declare_variables ::= 'DECLARE' ( variable_definition ( ',' variable_definition )*
-                                | '@' label 'AS'? 'TABLE' '(' table_element ( ',' table_element )* ','? ')' )
+                                | local_variable 'AS'? 'TABLE' '(' table_element ( ',' table_element )* ','? ')' )
 
-variable_definition ::= '@' label 'AS'? ( 'CURSOR' | type ( '=' expr )? )
+variable_definition ::= local_variable 'AS'? ( 'CURSOR' | type ( '=' expr )? )
 
 /* SET @var = expr (also += -= ...), SET @cursor = CURSOR ... FOR query, SET @x.modify(...) */
 set_variable ::= 'SET' local_variable ( ( '.' unreserved_identifier )* ( '=' | compound_operator ) expr
@@ -131,31 +131,65 @@ set_variable ::= 'SET' local_variable ( ( '.' unreserved_identifier )* ( '=' | c
 /* the statements with a grammar of their own */
 sql_statement ::= with_clause? statement_query order_clause? statement_tail
                 | with_clause? ( insert_statement | update_statement | delete_statement | merge_statement ) option_clause?
-                | with_clause? insert_head execute
-                | execute | execute_as | revert | create_table
+                | with_clause? insert_head insert_execute | insert_bulk
+                | execute | execute_as | revert | create_table | set_option | set_isolation | transaction_statement
                 | declare | open | fetch | close | deallocate
 
-/* the other statements: SET options, DDL, transactions, ... up to the next statement word or ';' (loose after the first
-   words). CREATE / ALTER of views, routines and triggers cannot be part of a body (156) */
+set_isolation ::= 'SET' ( 'TRANSACTION' | 'TRAN' ) 'ISOLATION' 'LEVEL'
+                  ( 'READ' ( 'UNCOMMITTED' | 'COMMITTED' ) | 'REPEATABLE' 'READ' | 'SNAPSHOT' | 'SERIALIZABLE' )
+
+transaction_statement ::= 'BEGIN' 'DISTRIBUTED'? ( 'TRAN' | 'TRANSACTION' ) ( transaction_name ( 'WITH' 'MARK' string_literal? )? )?
+                        | 'COMMIT' ( 'WORK' | ( 'TRAN' | 'TRANSACTION' ) transaction_name? )? ( 'WITH' '(' 'DELAYED_DURABILITY' '=' ( 'ON' | 'OFF' ) ')' )?
+                        | 'ROLLBACK' ( 'WORK' | ( 'TRAN' | 'TRANSACTION' ) transaction_name? )?
+                        | 'SAVE' ( 'TRAN' | 'TRANSACTION' ) transaction_name
+
+transaction_name ::= unreserved_identifier | local_variable
+
+/* the other statements: DDL, permissions, BACKUP, Service Broker, ... up to the next statement word or ';' (loose after
+   the first words). CREATE / ALTER of views, routines, triggers, schemas, defaults and rules cannot be part of a body
+   (156) */
 loose_statement ::= loose_word loose_rest
-                  | 'SET' ( token - '@' ) loose_rest
+                  | 'DROP' token loose_rest
                   | 'UPDATE' 'STATISTICS' loose_rest
-                  | 'INSERT' 'BULK' loose_rest
+                  | 'BULK' 'INSERT' loose_rest
+                  | 'WRITETEXT' 'BULK'? loose_rest | 'UPDATETEXT' 'BULK'? loose_rest
                   | ( 'OPEN' | 'CLOSE' ) ( 'SYMMETRIC' | 'MASTER' | 'ALL' ) loose_rest
-                  | ( 'CREATE' ( token - ( module_word | 'TABLE' ) ) | 'ALTER' ( token - module_word ) ) loose_rest
-                  | 'BEGIN' ( 'TRAN' | 'TRANSACTION' | 'DISTRIBUTED' | 'DIALOG' | 'CONVERSATION' ) loose_rest
+                  | 'CREATE' ( token - ( module_word | 'TABLE' ) ) ( loose_token | 'SET' '(' tokens ')' )*
+                  | 'ALTER' ( token - ( 'VIEW' | 'PROCEDURE' | 'PROC' | 'FUNCTION' | 'TRIGGER' ) ) ( loose_token | alter_token )*
+                  | 'BEGIN' ( 'DIALOG' | 'CONVERSATION' ) loose_rest
                   | 'END' 'CONVERSATION' loose_rest
+                  | permission_statement
 
-loose_word ::= 'ADD' | 'BACKUP' | 'BULK' | 'CHECKPOINT' | 'COMMIT' | 'DBCC' | 'DENY' | 'DISABLE' | 'DROP' | 'ENABLE' | 'GET' | 'GRANT'
-             | 'KILL' | 'MOVE' | 'READTEXT' | 'RECEIVE' | 'RECONFIGURE' | 'RESTORE' | 'REVOKE' | 'ROLLBACK' | 'SAVE' | 'SEND'
-             | 'SETUSER' | 'SHUTDOWN' | 'TRUNCATE' | 'UPDATETEXT' | 'USE' | 'WRITETEXT' | 'LINENO'
+/* GRANT, DENY and REVOKE name permissions that are statement words elsewhere */
+permission_statement ::= ( 'GRANT' | 'DENY' | 'REVOKE' ( 'GRANT' 'OPTION' 'FOR' )? ) permission_token* ( 'TO' | 'FROM' )
+                         grantee ( ',' grantee )* 'CASCADE'?
+                         ( 'WITH' 'GRANT' 'OPTION' )? ( 'AS' unreserved_identifier )?
 
-loose_rest ::= ( ( token - inner_stop ) | '(' tokens? ')' | ',' | case_expr )*
+grantee ::= unreserved_identifier | 'PUBLIC'
 
-module_word ::= 'VIEW' | 'PROCEDURE' | 'PROC' | 'FUNCTION' | 'TRIGGER' | 'OR'
+permission_token ::= token - ( 'TO' | 'FROM' | 'GRANT' | 'DENY' | 'REVOKE' | 'BEGIN' | 'END' | 'IF' | 'SET' | 'DECLARE' | 'DROP' | 'RETURN' )
+                   | '(' tokens? ')' | ','
+
+loose_word ::= 'ADD' | 'BACKUP' | 'CHECKPOINT' | 'DBCC' | 'DISABLE' | 'ENABLE' | 'GET'
+             | 'KILL' | 'MOVE' | 'READTEXT' | 'RECEIVE' | 'RECONFIGURE' | 'RESTORE' | 'SEND'
+             | 'SETUSER' | 'SHUTDOWN' | 'TRUNCATE' | 'USE' | 'LINENO'
+
+loose_rest ::= loose_token*
+
+/* stops at the words that begin another statement, so that a body without ';' is read in one pass */
+loose_token ::= token - ( inner_stop | statement_word ) | 'IF' 'EXISTS' | '(' tokens? ')' | ',' | case_expr
+
+/* what ALTER ... contains besides: ALTER TABLE t ALTER COLUMN / DROP / ADD, SET (...), ON DELETE, GENERATED ALWAYS AS ROW END */
+alter_token ::= 'ALTER' ( 'COLUMN' | 'INDEX' ) | 'DROP' | 'SET' | 'ADD' 'THROW' | 'MERGE' | 'ROLLBACK' | 'UPDATE' 'POPULATION' | 'START' 'UPDATE'
+              | 'ON' ( 'DELETE' | 'UPDATE' ) | ( 'ROW' | 'TRANSACTION_ID' | 'SEQUENCE_NUMBER' ) 'END'
+
+module_word ::= 'VIEW' | 'PROCEDURE' | 'PROC' | 'FUNCTION' | 'TRIGGER' | 'OR' | 'SCHEMA' | 'DEFAULT' | 'RULE'
 
 inner_stop ::= 'BEGIN' | 'END' | 'ELSE' | 'WHILE' | 'BREAK' | 'CONTINUE' | 'RETURN' | 'GOTO' | 'THROW' | 'RAISERROR'
              | 'PRINT' | 'WAITFOR' | 'DECLARE' | 'CASE'
+
+statement_word ::= 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE' | 'MERGE' | 'CREATE' | 'ALTER' | 'DROP' | 'TRUNCATE' | 'EXEC' | 'EXECUTE'
+                 | 'SET' | 'IF' | 'GRANT' | 'DENY' | 'REVOKE' | 'COMMIT' | 'ROLLBACK' | 'SAVE' | 'FETCH' | 'DEALLOCATE'
 
 /* the versions of dml.insert (the source of INSERT ... SELECT may hold a DML statement with OUTPUT) and dml.select */
 table_factor ::= base_table
@@ -168,4 +202,4 @@ table_factor ::= base_table
                | '(' joined_table ')'
                | odbc_outer_join
 
-query ::= query_expression order_clause? for_clause?
+query ::= query_part ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_part )*

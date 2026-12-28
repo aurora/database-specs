@@ -83,6 +83,7 @@
         "notes": { "$ref": "common.schema.json#/$defs/notes" }
       }
     },
+    "extra_whitespace": { "type": "string", "description": "Regex for one character that is whitespace for this dialect besides the characters with the Unicode White_Space property. No capture groups. Portable regex subset." },
     "strings": {
       "type": "array",
       "items": { "$ref": "#/$defs/quote" }
@@ -103,6 +104,7 @@
           "close": { "type": "string", "minLength": 1, "description": "Block, executable and hint comments; a line comment ends before the line break." },
           "requires_trailing_whitespace": { "type": "boolean", "description": "Only a comment if open is followed by whitespace, a control character or the end of the input." },
           "nestable": { "type": "boolean" },
+          "may_stay_open": { "enum": ["always", "with-content"], "description": "Without its close the comment runs to the end of the input and the server accepts it; with-content: only if at least one character follows open. Missing: a syntax error." },
           "version_digits": {
             "description": "Executable comments: open may be followed directly by a version number (the longest run of digits up to max, if at least min long), read as major (the leading digits), minor (2 digits), patch (2 digits): 80013 = 8.0.13, 100500 = 10.5.0. The content is SQL only on servers of at least that version; otherwise the comment is a plain comment.",
             "type": "object",

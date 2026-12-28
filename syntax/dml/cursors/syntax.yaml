@@ -37,7 +37,7 @@ grammars:
     notes:
       - "Life cycle: DECLARE, OPEN (runs the query), FETCH, CLOSE (can be opened again), DEALLOCATE. ROLLBACK undoes none of them; but with the session option CURSOR_CLOSE_ON_COMMIT ON (the ANSI default, set by many drivers such as FreeTDS; OFF in SSMS) COMMIT or ROLLBACK closes the cursors opened inside the transaction (CLOSE then fails with 16917); OFF keeps them open. A second DECLARE of an existing name is error 16915, an unknown name 16916, OPEN of an open cursor 16905, CLOSE of a closed one 16917."
       - "GLOBAL cursors (the default) live until DEALLOCATE or the end of the connection; LOCAL ones end with their batch, stored procedure or trigger, so a client that sends DECLARE and OPEN as separate batches needs GLOBAL (the database option CURSOR_DEFAULT can make LOCAL the default)."
-      - "Two option forms that cannot be mixed (error 1049): ISO DECLARE c [INSENSITIVE] [SCROLL] CURSOR FOR ... [FOR READ ONLY | FOR UPDATE [OF ...]], and Transact-SQL DECLARE c CURSOR [LOCAL | GLOBAL] [FORWARD_ONLY | SCROLL] [STATIC | KEYSET | DYNAMIC | FAST_FORWARD] [READ_ONLY | SCROLL_LOCKS | OPTIMISTIC] [TYPE_WARNING] FOR ... [FOR UPDATE [OF ...]], whose options may come in any order. INSENSITIVE and SCROLL may also be swapped, and both forms take FOR READ ONLY. Conflicting options (LOCAL with GLOBAL, SCROLL with FORWARD_ONLY or FAST_FORWARD, two of STATIC / KEYSET / DYNAMIC / FAST_FORWARD) are error 1048."
+      - "Two option forms that cannot be mixed (error 1049): ISO DECLARE c [INSENSITIVE] [SCROLL] CURSOR FOR ... [FOR READ ONLY | FOR UPDATE [OF ...]], and Transact-SQL DECLARE c CURSOR [LOCAL | GLOBAL] [FORWARD_ONLY | SCROLL] [STATIC | KEYSET | DYNAMIC | FAST_FORWARD] [READ_ONLY | SCROLL_LOCKS | OPTIMISTIC] [TYPE_WARNING] FOR ... [FOR UPDATE [OF ...]], whose options may come in any order. INSENSITIVE and SCROLL may also be swapped and repeated, and both forms take FOR READ ONLY. Conflicting options (LOCAL with GLOBAL, SCROLL with FORWARD_ONLY or FAST_FORWARD, two of STATIC / KEYSET / DYNAMIC / FAST_FORWARD) are error 1048."
       - "FETCH without a direction (or FETCH FROM c) is NEXT; PRIOR, FIRST, LAST, ABSOLUTE n and RELATIVE n need a scrollable cursor (error 16911 on a forward-only one). There is no BACKWARD / FORWARD / ALL (error 155), and a direction needs FROM (FETCH NEXT c is a syntax error). Each FETCH returns one row as its own result set (an empty one past the end); @@FETCH_STATUS tells which (0 row, -1 past the end, -2 row deleted since OPEN for keyset cursors). FETCH ... INTO @a, @b stores the row in variables instead. GLOBAL before the name works with and without FROM (FETCH GLOBAL c). Some drivers (FreeTDS) see an extra hidden column in FETCH results."
       - "sys.dm_exec_cursors(@@SPID) lists the connection's cursors; CURSOR_STATUS('global', 'c') gives the state of one."
     sources:
@@ -435,3 +435,11 @@ examples:
   - { sql: "DECLARE c1 CURSOR LOCAL FOR SELECT id INTO x FROM cu_t", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "DECLARE c1 CURSOR LOCAL FOR SELECT id FROM cu_t FOR XML RAW", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "FETCH ABSOLUTE 1 + 1 FROM c1", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "DECLARE c1 SCROLL SCROLL CURSOR FOR SELECT id FROM cu_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE c1 INSENSITIVE SCROLL INSENSITIVE CURSOR FOR SELECT id FROM cu_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "OPEN master", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CLOSE master", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "OPEN symmetric", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "OPEN [master]", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DECLARE c1 CURSOR FOR (SELECT TOP 1 id FROM cu_t ORDER BY id) UNION ALL SELECT 1", expect: invalid, engines: { sqlserver: {} } }

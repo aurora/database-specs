@@ -2,10 +2,28 @@
    EXECUTE, OPTION. There is no upsert clause (MERGE is dml.merge) and no RETURNING (OUTPUT instead). The query comes
    from dml.select; its FROM may hold a DML statement with OUTPUT. Built-ins: string_literal. */
 
-/* EXECUTE as the source (dml.call): no OUTPUT clause (error 483) and no OPTION */
-statement ::= with_clause? insert_statement option_clause? | with_clause? insert_head execute
+/* EXECUTE as the source (dml.call): no OUTPUT clause (error 483), no RESULT SETS and no OPTION */
+statement ::= with_clause? insert_statement option_clause? | with_clause? insert_head insert_execute | insert_bulk
 
-insert_statement ::= insert_head ( 'VALUES' row ( ',' row )* | 'DEFAULT' 'VALUES' | query_expression order_clause? )
+/* the query can start with a parenthesis only after a column list (that of the table, or that of OUTPUT ... INTO);
+   INSERT INTO t (SELECT ...) is a syntax error */
+insert_statement ::= insert_head ( 'VALUES' row ( ',' row )* | 'DEFAULT' 'VALUES'
+                                 | query_specification ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_primary )* order_clause? )
+                   | 'INSERT' dml_top? 'INTO'? dml_target
+                     ( insert_columns | insert_columns? 'OUTPUT' output_item ( ',' output_item )* 'INTO' output_target into_columns )
+                     query_expression order_clause?
+
+insert_execute ::= ( 'EXEC' | 'EXECUTE' ) ( module_call ( 'WITH' 'RECOMPILE' )? | dynamic_sql )
+
+/* announces the rows of a bulk copy that the client then sends in the protocol (SqlBulkCopy, bcp); alone it waits for
+   them (error 4022) */
+insert_bulk ::= 'INSERT' 'BULK' object_name '(' insert_bulk_column ( ',' insert_bulk_column )* ')'
+                ( 'WITH' '(' insert_bulk_option ( ',' insert_bulk_option )* ')' )?
+
+insert_bulk_column ::= ( unreserved_identifier type | 'TIMESTAMP' ) collation? ( 'NOT'? 'NULL' )?
+
+insert_bulk_option ::= 'CHECK_CONSTRAINTS' | 'FIRE_TRIGGERS' | 'KEEP_NULLS' | 'TABLOCK' | 'ALLOW_ENCRYPTED_VALUE_MODIFICATIONS'
+                     | 'KILOBYTES_PER_BATCH' '=' integer | 'ROWS_PER_BATCH' '=' number | 'ORDER' '(' bulk_order ( ',' bulk_order )* ')'
 
 insert_head ::= 'INSERT' dml_top? 'INTO'? dml_target insert_columns? output_clause?
 
@@ -21,7 +39,7 @@ row ::= '(' argument_list ')'
 /* the rows a DML statement returns through OUTPUT (which it must have, error 10716), as the only table of the outer
    SELECT (error 10727) */
 table_factor ::= base_table
-               | variable table_alias?
+               | local_variable table_alias?
                | '(' query ')' /* @since 15 */ graph_path? table_alias column_list?
                | '(' ( insert_statement | update_statement | delete_statement | merge_statement ) ')' table_alias column_list?
                | '(' values_constructor ')' table_alias column_list?
@@ -31,4 +49,4 @@ table_factor ::= base_table
                | odbc_outer_join
 
 /* as in dml.select (dml.call brings the loose one of query.expressions) */
-query ::= query_expression order_clause? for_clause?
+query ::= query_part ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_part )*

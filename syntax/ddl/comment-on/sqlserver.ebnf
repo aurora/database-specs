@@ -1,42 +1,14 @@
 /* SQL Server - comments as extended properties (2017 - 2025): sp_addextendedproperty / sp_updateextendedproperty /
    sp_dropextendedproperty, by convention with the property name MS_Description. The object is given as up to
-   three (type, name) levels, e.g. SCHEMA dbo / TABLE t / COLUMN c; a level needs the levels above it.
-   A bracketed procedure name ([sys].[sp_addextendedproperty]) is any quoted name to the grammar (loose).
-   Built-ins: identifier, unreserved_identifier, string_literal, number. */
+   three (type, name) levels, e.g. SCHEMA dbo / TABLE t / COLUMN c; a level needs the levels above it. The arguments
+   are @name, @value (not for sp_dropextendedproperty), @level0type, @level0name, @level1type, @level1name, @level2type,
+   @level2name; an unknown or missing one is an error of the procedure, not of the syntax.
+   Arguments and options come from dml.call. Built-ins: unreserved_identifier, word, integer. */
 
 /* EXEC may be left out for the first statement of a batch; EXEC @rc = ... stores the return code */
-statement ::= ( exec ( variable '=' )? )? ( add_or_update | drop ) ( 'WITH' 'RECOMPILE' )?
+statement ::= ( ( 'EXEC' | 'EXECUTE' ) ( local_variable '=' )? )? property_procedure ( ';' integer )?
+              ( exec_argument ( ',' exec_argument )* )? exec_options?
 
-exec ::= 'EXEC' | 'EXECUTE'
-
-add_or_update ::= procedure_name ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' | quoted_name ) arguments_add
-
-drop ::= procedure_name ( 'sp_dropextendedproperty' | quoted_name ) arguments_drop
-
-/* a bracketed or quoted procedure name (any quoted name: loose); an unquoted word only if it is a keyword of this
-   grammar other than the three procedure names */
-quoted_name ::= identifier - ( word | 'sp_addextendedproperty' | 'sp_updateextendedproperty' | 'sp_dropextendedproperty' )
-
-/* sys. / dbo. / database.sys. / database.. prefix */
-procedure_name ::= ( identifier '.' ( identifier? '.' )? )?
-
-/* positional arguments first; once an argument is named, all following ones must be named */
-arguments_add ::= value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value )? )? )? )? )? )? )?
-                  ( ',' named_add ( ',' named_add )* )?
-                | named_add ( ',' named_add )*
-
-arguments_drop ::= value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value ( ',' value )? )? )? )? )? )?
-                   ( ',' named_drop ( ',' named_drop )* )?
-                 | named_drop ( ',' named_drop )*
-
-named_add ::= ( '@' 'value' | level_parameter ) '=' value
-
-named_drop ::= level_parameter '=' value
-
-level_parameter ::= '@' ( 'name' | 'level0type' | 'level0name' | 'level1type' | 'level1name' | 'level2type' | 'level2name' )
-
-/* constants, variables, @@ functions or bare names that are not reserved words - no expressions */
-value ::= string_literal | '-'? ( number | '$' ) | 'NULL' | 'DEFAULT' | variable | '@' '@' identifier
-        | unreserved_identifier
-
-variable ::= '@' identifier
+/* also with the parts of the name before it (sys., master.sys., db..); a quoted name is any (loose) */
+property_procedure ::= '.'* ( unreserved_identifier '.'+ )*
+                       ( 'sp_addextendedproperty' | 'sp_updateextendedproperty' | 'sp_dropextendedproperty' | unreserved_identifier - word )

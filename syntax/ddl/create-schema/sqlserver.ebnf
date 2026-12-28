@@ -2,7 +2,7 @@
    database files and filegroups, collation, SET options, schema elements and transfers.
    A database is a separate catalog; schemas are the namespaces inside it (dbo by default).
    Tables and views
-   come from ddl.create-table and ddl.create-view. Built-ins: identifier, unreserved_identifier, string_literal, integer, tokens.
+   come from ddl.create-table and ddl.create-view. Built-ins: unreserved_identifier, string_literal, integer, tokens.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_database | alter_database | drop_database | create_schema | alter_schema | drop_schema
@@ -10,48 +10,48 @@ statement ::= create_database | alter_database | drop_database | create_schema |
 
 /* CONTAINMENT = PARTIAL for contained databases; FOR ATTACH opens existing files; AS SNAPSHOT OF creates a
    read-only snapshot (its files must be listed with ON) */
-create_database ::= 'CREATE' 'DATABASE' identifier
+create_database ::= 'CREATE' 'DATABASE' unreserved_identifier
                     ( 'CONTAINMENT' '=' ( 'NONE' | 'PARTIAL' ) )?
                     ( 'ON' 'PRIMARY'? file_list ( ',' filegroup )* )?
                     ( 'LOG' 'ON' file_spec ( ',' file_spec )* )?
-                    ( 'COLLATE' identifier )?
+                    ( 'COLLATE' unreserved_identifier )?
                     ( 'WITH' db_option ( ',' db_option )* )?
-                    ( 'FOR' ( 'ATTACH' ( 'WITH' db_option ( ',' db_option )* )? | 'ATTACH_REBUILD_LOG' ) | 'AS' 'SNAPSHOT' 'OF' identifier )?
+                    ( 'FOR' ( 'ATTACH' ( 'WITH' db_option ( ',' db_option )* )? | 'ATTACH_REBUILD_LOG' | 'ATTACH_FORCE_REBUILD_LOG' ) | 'AS' 'SNAPSHOT' 'OF' unreserved_identifier )?
 
 file_list ::= file_spec ( ',' file_spec )*
 
-filegroup ::= 'FILEGROUP' identifier ( 'CONTAINS' ( 'FILESTREAM' | 'MEMORY_OPTIMIZED_DATA' ) )? 'DEFAULT'? file_list
+filegroup ::= 'FILEGROUP' unreserved_identifier ( 'CONTAINS' ( 'FILESTREAM' | 'MEMORY_OPTIMIZED_DATA' ) )? 'DEFAULT'? file_list
 
 /* ( NAME = d1, FILENAME = '/var/opt/mssql/data/d1.mdf', SIZE = 8MB, MAXSIZE = UNLIMITED, FILEGROWTH = 10% ) */
 file_spec ::= '(' file_option ( ',' file_option )* ')'
 
-file_option ::= ( 'NAME' | 'NEWNAME' ) '=' ( identifier | string_literal )
+file_option ::= ( 'NAME' | 'NEWNAME' ) '=' ( unreserved_identifier | string_literal )
               | 'FILENAME' '=' string_literal
               | ( 'SIZE' | 'MAXSIZE' | 'FILEGROWTH' ) '=' ( size | 'UNLIMITED' )
               | 'OFFLINE'
 
 /* 8MB, 8 MB, 512KB, 10% - KB / MB / GB / TB or % (a number glued to its unit is one word) */
-size ::= integer ( identifier | '%' )? | unreserved_identifier
+size ::= integer ( unreserved_identifier | '%' )? | unreserved_identifier
 
 /* DB_CHAINING ON, TRUSTWORTHY OFF, CATALOG_COLLATION = DATABASE_DEFAULT, FILESTREAM (...), ENABLE_BROKER,
    PERSISTENT_LOG_BUFFER = ON (DIRECTORY_NAME = '...'), LEDGER = ON (2022) */
 db_option ::= ( unreserved_identifier - 'LEDGER' | 'FILESTREAM' ) ( '=' option_value ( '(' tokens ')' )? | 'ON' | 'OFF' | '(' tokens ')' )?
             | /* @since 16 */ ( 'LEDGER' '=' ( 'ON' | 'OFF' ) )
 
-option_value ::= identifier | string_literal | integer | 'ON' | 'OFF' | 'NONE' | 'DEFAULT'
+option_value ::= unreserved_identifier | string_literal | integer | 'ON' | 'OFF' | 'NONE' | 'DEFAULT'
 
 /* CURRENT is the database of the connection */
-alter_database ::= 'ALTER' 'DATABASE' ( identifier | 'CURRENT' )
-                   ( 'MODIFY' 'NAME' '=' identifier
-                   | 'COLLATE' identifier
+alter_database ::= 'ALTER' 'DATABASE' ( unreserved_identifier | 'CURRENT' )
+                   ( 'MODIFY' 'NAME' '=' unreserved_identifier
+                   | 'COLLATE' unreserved_identifier
                    | 'SET' set_option ( ',' set_option )* ( 'WITH' termination )?
-                   | 'ADD' 'LOG'? 'FILE' file_list ( 'TO' 'FILEGROUP' identifier )?
-                   | 'REMOVE' 'FILE' identifier
+                   | 'ADD' 'LOG'? 'FILE' file_list ( 'TO' 'FILEGROUP' unreserved_identifier )?
+                   | 'REMOVE' 'FILE' unreserved_identifier
                    | 'MODIFY' 'FILE' file_spec
-                   | 'ADD' 'FILEGROUP' identifier ( 'CONTAINS' ( 'FILESTREAM' | 'MEMORY_OPTIMIZED_DATA' ) )?
-                   | 'REMOVE' 'FILEGROUP' identifier
-                   | 'MODIFY' 'FILEGROUP' identifier ( 'READ_ONLY' | 'READ_WRITE' | 'READONLY' | 'READWRITE' | 'DEFAULT'
-                                                     | 'NAME' '=' identifier | 'AUTOGROW_SINGLE_FILE' | 'AUTOGROW_ALL_FILES' ) )
+                   | 'ADD' 'FILEGROUP' unreserved_identifier ( 'CONTAINS' ( 'FILESTREAM' | 'MEMORY_OPTIMIZED_DATA' ) )?
+                   | 'REMOVE' 'FILEGROUP' unreserved_identifier
+                   | 'MODIFY' 'FILEGROUP' unreserved_identifier ( 'DEFAULT' | 'NAME' '=' unreserved_identifier
+                     | ( 'READ_ONLY' | 'READ_WRITE' | 'READONLY' | 'READWRITE' | 'AUTOGROW_SINGLE_FILE' | 'AUTOGROW_ALL_FILES' ) ( 'WITH' termination )? ) )
 
 /* COMPATIBILITY_LEVEL = 150, RECOVERY SIMPLE, READ_COMMITTED_SNAPSHOT ON, SINGLE_USER, READ_ONLY,
    ALLOW_SNAPSHOT_ISOLATION ON, QUERY_STORE = ON (OPERATION_MODE = READ_WRITE), QUERY_STORE CLEAR ALL,
@@ -60,27 +60,36 @@ alter_database ::= 'ALTER' 'DATABASE' ( identifier | 'CURRENT' )
 set_option ::= ( unreserved_identifier | 'READ_ONLY' | 'READ_WRITE' | 'FILESTREAM' | 'CONTAINMENT' )
                ( '='? option_value ( 'SECONDS' | 'MINUTES' | 'ALL' )? )? ( '(' tokens ')' )?
              | ( 'OFFLINE' | 'ONLINE' | 'EMERGENCY' )
+             | 'RECOVERY' 'FULL' | 'HADR' 'AVAILABILITY' 'GROUP' '=' unreserved_identifier
+             | 'PARTNER' ( 'SAFETY' ( 'FULL' | 'OFF' ) | 'TIMEOUT' integer )
 
 termination ::= 'ROLLBACK' ( 'IMMEDIATE' | 'AFTER' integer 'SECONDS'? ) | 'NO_WAIT'
 
-drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier ( ',' identifier )*
+drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? unreserved_identifier ( ',' unreserved_identifier )*
 
 /* the elements (CREATE TABLE / VIEW, GRANT / REVOKE / DENY) are created in the new schema; CREATE SCHEMA
    must be the only statement of its batch */
-create_schema ::= 'CREATE' 'SCHEMA' ( identifier ( 'AUTHORIZATION' identifier )? | 'AUTHORIZATION' identifier )
+create_schema ::= 'CREATE' 'SCHEMA' ( unreserved_identifier ( 'AUTHORIZATION' unreserved_identifier )? | 'AUTHORIZATION' unreserved_identifier )
                   schema_element*
 
 schema_element ::= create_table | create_view - ( 'ALTER' tokens ) | ( 'GRANT' | 'REVOKE' | 'DENY' ) tokens
 
 /* as in dml.select (ddl.create-table brings the loose one of query.expressions) */
-query ::= query_expression order_clause? for_clause?
+query ::= query_part ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_part )*
 
 /* moves an object (table, view, function, ...) or a type into the schema */
-alter_schema ::= 'ALTER' 'SCHEMA' identifier 'TRANSFER' ( ( 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' ) '::' )?
-                 identifier ( '.' identifier )?
+alter_schema ::= 'ALTER' 'SCHEMA' unreserved_identifier 'TRANSFER' ( ( 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' ) '::' )?
+                 qualified_name
 
-drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? identifier
+drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? unreserved_identifier
 
 /* changes the owner: ALTER AUTHORIZATION ON SCHEMA::s TO u, ON DATABASE::d TO login, ON t TO SCHEMA OWNER */
-alter_authorization ::= 'ALTER' 'AUTHORIZATION' 'ON' ( ( 'SCHEMA' | 'DATABASE' | 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' | unreserved_identifier ) '::' )? identifier ( '.' identifier )?
-                        'TO' ( identifier | 'SCHEMA' 'OWNER' )
+alter_authorization ::= 'ALTER' 'AUTHORIZATION' 'ON' ( owned_class '::' )? qualified_name
+                        'TO' ( unreserved_identifier | 'SCHEMA' 'OWNER' )
+
+/* ROLE, ASSEMBLY, CERTIFICATE, CONTRACT, ENDPOINT, ROUTE, SERVICE and any other single word (loose) */
+owned_class ::= 'SCHEMA' | 'DATABASE' ( 'SCOPED' 'CREDENTIAL' )? | 'OBJECT' | 'TYPE' | 'USER' | 'XML' 'SCHEMA' 'COLLECTION' | 'SERVER' 'ROLE'
+              | 'APPLICATION' 'ROLE' | ( 'SYMMETRIC' | 'ASYMMETRIC' ) 'KEY' | 'FULLTEXT' ( 'CATALOG' | 'STOPLIST' )
+              | 'SEARCH' 'PROPERTY' 'LIST' | 'MESSAGE' 'TYPE' | 'REMOTE' 'SERVICE' 'BINDING' | 'AVAILABILITY' 'GROUP'
+              | /* @since 15 */ ( 'EXTERNAL' 'LANGUAGE' ) | /* @since 17 */ ( 'EXTERNAL' 'MODEL' )
+              | unreserved_identifier

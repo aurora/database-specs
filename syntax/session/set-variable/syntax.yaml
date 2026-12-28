@@ -40,13 +40,13 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-set.html" }]
   sqlserver:
     file: sqlserver.ebnf
-    uses: [dml.cursors]
-    overrides: [statement]
+    uses: [dml.cursors, dml.call]
+    overrides: [statement, query]
     start: statement
     since: "14"
     notes:
-      - "Boolean options take ON / OFF without '=' and can be combined: SET ANSI_NULLS, QUOTED_IDENTIFIER ON; STATISTICS is a list of its own (SET STATISTICS IO, TIME ON) that does not mix with them. SET CONTEXT_INFO 'abc' fails at run time (binary only). Settings last until the end of the session, or of the procedure / trigger that set them. Invalid values are runtime errors (SET DATEFIRST 8, an unknown LANGUAGE)."
-      - "sp_configure changes the configured value only; RECONFIGURE makes it current (dynamic options) and a restart applies the others. ALTER DATABASE SCOPED CONFIGURATION works on the current database, one option per statement, DEFAULT and bracketed names are syntax errors; FOR SECONDARY sets the value for readable secondaries. sp_configure may be qualified (sys., dbo., master.dbo.) and take named arguments (@configname, @configvalue)."
+      - "Boolean options take ON / OFF without '=' and can be combined: SET ANSI_NULLS, QUOTED_IDENTIFIER ON; STATISTICS is a list of its own (SET STATISTICS IO, TIME ON) that does not mix with them. SET CONTEXT_INFO 'abc' fails at run time (binary only). Settings last until the end of the session, or of the procedure / trigger that set them. Invalid values are runtime errors (SET DATEFIRST 8, an unknown LANGUAGE). LOCK_TIMEOUT and TEXTSIZE take no variable (102). Undocumented options the parser knows: NO_BROWSETABLE, AUTOPILOT, ERRLVL, SHOWPLAN_XML_WITH_RECOMPILE."
+      - "sp_configure changes the configured value only; RECONFIGURE makes it current (dynamic options) and a restart applies the others. ALTER DATABASE SCOPED CONFIGURATION works on the current database, one option per statement, DEFAULT and bracketed names are syntax errors; FOR SECONDARY sets the value for readable secondaries (not with CLEAR). An option newer than the server is a syntax error (the names by version: grammar). sp_configure may be qualified (sys., dbo., master.dbo.) and take named arguments (@configname, @configvalue)."
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-statements-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
@@ -716,3 +716,46 @@ examples:
   - { sql: "SET @p.a.modify('x')", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "SET @c = CURSOR LOCAL SCROLL FOR SELECT id FROM sv_ident WHERE id > 1 FOR READ ONLY", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "SET @c = CURSOR FOR SELECT id FROM sv_ident WHERE id", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "SET IDENTITY_INSERT ..sv_ident ON", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET IDENTITY_INSERT .sv_ident OFF", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET IDENTITY_INSERT dbo.key ON", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET DEADLOCK_PRIORITY [LOW]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET DEADLOCK_PRIORITY foo", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DEADLOCK_PRIORITY 1.5", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DEADLOCK_PRIORITY NORMAL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET QUERY_GOVERNOR_COST_LIMIT 1.5", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET QUERY_GOVERNOR_COST_LIMIT 1e3", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A decimal number only; the grammar takes any number token."] }
+  - { sql: "SET CONTEXT_INFO -1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET CONTEXT_INFO $", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET CONTEXT_INFO NULL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DATEFIRST '1'", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DATEFIRST -1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DATEFIRST Monday", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DATEFIRST {d '2020-01-01'}", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET DATEFIRST DEFAULT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET DATEFORMAT 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET LANGUAGE 1033", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET LANGUAGE NULL", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET LANGUAGE key", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET NOCOUNT, NO_BROWSETABLE ON", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET NO_BROWSETABLE OFF", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET AUTOPILOT OFF", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET SHOWPLAN_XML_WITH_RECOMPILE OFF", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET ERRLVL 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SET LOCK_TIMEOUT @a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET TEXTSIZE @a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET LOCK_TIMEOUT 99999999999", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The number must fit into int; the grammar does not check the range."] }
+  - { sql: "SET FIPS_FLAGGER 'x'", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser checks the text of the value; the grammar takes any string."] }
+  - { sql: "SET OFFSETS [x] ON", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser checks the names; the grammar takes any name."] }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET TSQL_SCALAR_UDF_INLINING = ON", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET TSQL_SCALAR_UDF_INLINING = ON", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET DOP_FEEDBACK = OFF", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET DOP_FEEDBACK = OFF", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = OFF", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = OFF", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION FOR SECONDARY CLEAR PROCEDURE_CACHE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER DATABASE SCOPED CONFIGURATION CLEAR PROCEDURE_CACHE 1", expect: invalid, gap: loose, engines: { sqlserver: { since: "15" } }, notes: ["The plan handle is a binary constant; the grammar takes any number token."] }
+  - { sql: "EXEC [sp_configure] 'no such option', 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC .sp_configure @configvalue = 1, @configname = 'no such option'", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC sp_configure 'no such option', NULL WITH RESULT SETS UNDEFINED", expect: semantic-error, engines: { sqlserver: {} } }

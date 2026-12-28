@@ -30,7 +30,7 @@ grammars:
     since: "14"
     notes:
       - "A security policy is a schema object (sys.security_policies, its predicates in sys.security_predicates). Each predicate calls an inline table-valued function with columns of the table (FILTER predicates may also target a view, schema-bound when the policy is; BLOCK predicates user tables only, 33503): a FILTER predicate silently hides rows from SELECT, UPDATE and DELETE, a BLOCK predicate refuses writes (AFTER INSERT / AFTER UPDATE check the new row, BEFORE UPDATE / BEFORE DELETE the existing one; without an operation all four). A table may have one FILTER predicate and one BLOCK predicate per operation in a policy (a BLOCK predicate without an operation excludes the others; each table / operation once per ALTER: 33262) and be in only one enabled policy (33264, also with predicates that do not overlap, observed 2017 - 2025 although the row-level security page allows that)."
-      - "CREATE takes WITH (STATE = ON | OFF, SCHEMABINDING = ON | OFF) and NOT FOR REPLICATION in that order; ALTER changes predicates or the STATE alone (observed 2017 - 2025: SCHEMABINDING and NOT FOR REPLICATION cannot be altered, WITH after predicates is a syntax error). The reference pages show an optional comma between the CREATE options and NOT FOR REPLICATION for ALTER; both are syntax errors on 2017 - 2025. With SCHEMABINDING = ON (the default) the function must be schema-bound and its name and the table's two-part; with OFF the function may carry a database name, the table and the policy never (166). The table cannot be dropped while a policy uses it (3729); with SCHEMABINDING = ON the function cannot be dropped or altered either (3729) and a column used as an argument cannot be changed (5074). The statements are transactional."
+      - "CREATE takes WITH (STATE = ON | OFF, SCHEMABINDING = ON | OFF) and NOT FOR REPLICATION in that order; ALTER changes predicates, the STATE alone or NOT FOR REPLICATION (ALTER ... ADD | DROP NOT FOR REPLICATION, alone) (observed 2017 - 2025: SCHEMABINDING cannot be altered, WITH after predicates is a syntax error). The reference pages show an optional comma between the CREATE options and NOT FOR REPLICATION without ADD / DROP for ALTER; both are syntax errors on 2017 - 2025. With SCHEMABINDING = ON (the default) the function must be schema-bound and its name and the table's two-part; with OFF the function may carry a database name, the table and the policy never (166). The table cannot be dropped while a policy uses it (3729); with SCHEMABINDING = ON the function cannot be dropped or altered either (3729) and a column used as an argument cannot be changed (5074). The statements are transactional."
       - "Errors: a database name for a policy or table 166, an existing name 2714, a # name 33259, a missing table or policy 33268, a temporary table 33269, a BLOCK predicate on a view 33503, a function that is no inline table-valued function 33270, a second FILTER predicate for a table 33262, a predicate to drop or alter that does not exist 33261, a subquery argument 1046, a variable 137, an unknown column 207, a wrong number of arguments 313 / 8144, changing a bound column 5074, an option given twice 1039, a function that is not schema-bound 4513, one-part names with schema binding 4512, DROP of a missing policy 3701. No CREATE OR ALTER and no IF NOT EXISTS."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-security-policy-transact-sql" }
@@ -172,9 +172,9 @@ examples:
   - { sql: "DROP SECURITY POLICY rs_base", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DROP SECURITY POLICY IF EXISTS dbo.rs_base, rs_nosuch", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DROP SECURITY POLICY rs_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3701."] }
-  - { sql: "CREATE SECURITY POLICY dbspecs.dbo.rs_a", expect: invalid, engines: { sqlserver: {} }, notes: ["166: no database name."] }
-  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_g(a) ON dbspecs.dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: invalid, engines: { sqlserver: {} }, notes: ["166."] }
-  - { sql: "DROP SECURITY POLICY dbspecs.dbo.rs_base", expect: invalid, engines: { sqlserver: {} }, notes: ["166."] }
+  - { sql: "CREATE SECURITY POLICY dbspecs.dbo.rs_a", expect: semantic-error, engines: { sqlserver: {} }, notes: ["166: no database name."] }
+  - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbo.rs_g(a) ON dbspecs.dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["166."] }
+  - { sql: "DROP SECURITY POLICY dbspecs.dbo.rs_base", expect: semantic-error, engines: { sqlserver: {} }, notes: ["166."] }
   - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbspecs.dbo.rs_g(a) ON dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbspecs..rs_g(a) ON dbo.rs_u WITH (SCHEMABINDING = OFF)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE SECURITY POLICY rs_a ADD FILTER PREDICATE dbspecs.dbo.rs_f(a) ON dbo.rs_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4512."] }
@@ -193,7 +193,7 @@ examples:
   - { sql: "ALTER SECURITY POLICY rs_base WITH (STATE = ON, STATE = OFF)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "ALTER SECURITY POLICY rs_base DROP FILTER PREDICATE ON dbo.rs_t AFTER INSERT", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "ALTER SECURITY POLICY rs_base DROP FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_t", expect: invalid, engines: { sqlserver: {} } }
-  - { sql: "ALTER SECURITY POLICY dbspecs.dbo.rs_base WITH (STATE = OFF)", expect: invalid, engines: { sqlserver: {} }, notes: ["166."] }
+  - { sql: "ALTER SECURITY POLICY dbspecs.dbo.rs_base WITH (STATE = OFF)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["166."] }
   - { sql: "ALTER SECURITY POLICY rs_base ALTER BLOCK PREDICATE dbo.rs_f(b) ON dbo.rs_t", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33261: the existing BLOCK predicate is AFTER INSERT."] }
   - { sql: "ALTER SECURITY POLICY rs_base DROP FILTER PREDICATE ON dbo.rs_t, ADD FILTER PREDICATE dbo.rs_f(b) ON dbo.rs_t", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33262: each table / operation once per statement."] }
   - { sql: "DROP SECURITY POLICY rs_base, rs_nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3701."] }
@@ -207,3 +207,11 @@ examples:
   - { sql: "CREATE SECURITY POLICY dbo.rs_a ADD FILTER PREDICATE dbo.rs_f(a + 1) ON dbo.rs_u", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE SECURITY POLICY dbo.rs_a ADD FILTER PREDICATE dbo.rs_f(a = 1) ON dbo.rs_u", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE SECURITY POLICY dbo.rs_a ADD FILTER PREDICATE dbo.rs_f(a) + 1 ON dbo.rs_u", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "ALTER SECURITY POLICY dbo.rs_base ADD NOT FOR REPLICATION", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SECURITY POLICY dbo.rs_base DROP NOT FOR REPLICATION", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SECURITY POLICY dbo.rs_base ADD NOT FOR REPLICATION WITH (STATE = ON)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER SECURITY POLICY dbo.rs_base ADD NOT FOR REPLICATION, DROP FILTER PREDICATE ON dbo.rs_t", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY .rs_a ADD FILTER PREDICATE dbo.rs_f(a) ON dbo.rs_u", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP SECURITY POLICY .rs_base", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SECURITY POLICY key", expect: invalid, engines: { sqlserver: {} } }

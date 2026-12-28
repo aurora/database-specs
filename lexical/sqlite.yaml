@@ -22,7 +22,7 @@ strings:
 
 comments:
   - { kind: line, open: "--" }
-  - { kind: block, open: "/*", close: "*/", nestable: false, notes: ["An unterminated block comment runs to the end of the input without error; only /* as the very last two characters is a syntax error."] }
+  - { kind: block, open: "/*", close: "*/", nestable: false, may_stay_open: with-content, notes: ["An unterminated block comment runs to the end of the input without error; only /* as the very last two characters is a syntax error."] }
 
 numbers:
   - { kind: hex, pattern: '0[xX][0-9A-Fa-f]+' }

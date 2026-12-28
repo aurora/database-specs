@@ -46,6 +46,7 @@ files and fields involved), and what a consumer has to do.
   bundle): no terminator inside an open executable comment ends a unit. Consumers: README, "Splitting".
 - `dist/fixtures.json`: split cases have `options` (`schemas/split.schema.json`), the options to call the splitter with;
   empty means the defaults. Consumers: pass them, otherwise the cases with an option fail.
+- Why, decisions, tests and known limits: `docs/handover/2026-12-28-format-10-querymole-findings.md`.
 
 ### 2026-12-27 - format_version 9 (additive): grammar coverage
 

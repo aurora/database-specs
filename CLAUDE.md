@@ -111,6 +111,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   (SQLite) run `tooling/dbspecs/sqlite_worker.py` inside a `python:*-slim` image (that Debian's
   libsqlite3) or locally; setup entries can be `{sql, since, until}` for version-specific DDL.
 - `schemas/` JSON Schemas; `tooling/dbspecs/` Python tooling.
+- `docs/design/`: design notes for proposed changes to what the bundle can express (its README has the status table);
+  `docs/handover/`: why a change requested by a consumer was made, with decisions, tests, limits and what is open.
 
 ## Rules for changing specs
 
@@ -184,4 +186,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   `BUNDLE-FORMAT.md`, and bump `FORMAT_VERSION` in `build.py` if a consumer that ignores the change
   would give a wrong answer (new enum value, new transform kind, new template syntax, changed
   meaning). New engines, versions and facts are content and need no entry.
+- **Consumer requests**: a change requested by a consumer (libdbspec, QueryMole) that alters the bundle format or the
+  lexer, splitter, highlighting or completion rules gets a note in `docs/handover/` before it is merged: why, decision,
+  tests, known limits, what the consumer has to implement. A larger proposal starts as a design note in `docs/design/`
+  (see its README). Pure data corrections need only a commit message that names the cause and the evidence.
 - Keep JSON schemas hand-formatted (no re-dumping with json.dumps).

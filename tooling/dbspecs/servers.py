@@ -70,6 +70,12 @@ ENGINE_SETUP = {
     "sqlite": {"embedded": True, "schema": "main"},
 }
 
+# Data directories kept in memory (tmpfs). Every DDL statement of these servers waits for the disk (fsync), so with
+# several containers the tests waited for it and servers missed the start timeout. Not part of ENGINE_SETUP: where the
+# files are does not change an answer, so it must not change the key of the syntax cache. The size is a limit, only
+# used pages take memory (about 250 MB per server).
+MEMORY_DIRS = {"mysql": "/var/lib/mysql:rw,size=2g", "mariadb": "/var/lib/mysql:rw,size=2g"}
+
 WORKER_SOURCE = Path(__file__).with_name("sqlite_worker.py")
 
 
@@ -375,6 +381,8 @@ def running(target: dict, timeout: float = 180, run_id: str | None = None):
     args = [cli, "run", "-d", "--rm", *_labels(run_id), "-p", f"127.0.0.1::{setup['port']}"]
     for k, v in setup["env"].items():
         args += ["-e", f"{k}={v}"]
+    if target["engine"] in MEMORY_DIRS:
+        args += ["--tmpfs", MEMORY_DIRS[target["engine"]]]
     args.append(image)
     args += setup.get("args", [])  # server options after the image (passed to the server by the image's entrypoint)
     cid = subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()

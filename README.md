@@ -982,7 +982,8 @@ Options:
 - `--only KIND[:ID]` (repeatable, `fnmatch` patterns): run only these checks. `syntax:dml.update`,
   `probe:dml.*`, `test:ddl-roundtrip*`, `keywords`. `capability:` is an alias for `probe:`.
   `query:<id>` and `operation:<id>` select the test cases that use a matching query or operation.
-- `-j N`: test N targets at once. Each target is a container; SQL Server needs about 2 GB of memory.
+- `-j N`: test N targets at once. Each target is a container; SQL Server needs about 2 GB of memory, MySQL /
+  MariaDB keep about 250 MB of data in memory besides the server itself (see "Containers").
   Under heavy load a slow server start can fail a test (Manticore's Buddy, which runs RENAME, comes up
   after the daemon). Rerun that target alone before you change a spec.
 - `--resume`: continue the last run after it was interrupted (crash, disk full, Ctrl-C). Every run
@@ -995,8 +996,9 @@ Options:
   cache"); the answers are stored again.
 
 Containers: every container is labelled `dbspecs` (a `test` run adds `dbspecs.run=<run id>`) and is
-removed together with its anonymous volumes (`rm -f -v`; the MySQL / MariaDB images keep their data
-directory in one) when its target is done. Ctrl-C removes the containers of the interrupted run; after a
+removed together with its anonymous volumes (`rm -f -v`) when its target is done. The data directory of MySQL /
+MariaDB is a tmpfs (`MEMORY_DIRS` in `servers.py`), since each DDL statement waits for the disk otherwise (120 statements:
+0.2 s or less instead of 4 - 8 s). Ctrl-C removes the containers of the interrupted run; after a
 hard kill, `--resume` removes them. Only containers of the own run are touched, never those of a
 parallel run in another checkout. Images stay as a cache; volumes left by older versions of the runner:
 `docker volume prune` (removes only anonymous volumes no container uses).

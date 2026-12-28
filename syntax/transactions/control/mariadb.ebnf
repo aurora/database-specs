@@ -40,5 +40,3 @@ lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )* /* @s
 lock_item ::= table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'? | 'WRITE' 'CONCURRENT'? | 'LOW_PRIORITY' 'WRITE' )
 
 unlock_tables ::= 'UNLOCK' ( 'TABLES' | 'TABLE' )
-
-table_name ::= unreserved_identifier ( '.' identifier )?

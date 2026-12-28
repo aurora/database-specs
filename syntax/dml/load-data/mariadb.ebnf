@@ -1,54 +1,28 @@
 /* MariaDB - bulk import / export (10.2 - 13.x): LOAD DATA / LOAD XML and SELECT ... INTO OUTFILE / DUMPFILE. Server-side
    files are limited by secure_file_priv (empty in the official images: any path the server can read or write);
-   LOAD DATA LOCAL reads a file of the client (driver and local_infile must allow it). The query part of an export is
-   dml.select (loose here: any tokens without a second INTO). Separators take any string or a 0x / 0b number
-   (loose: N'' / charset-prefixed strings and decimal numbers are accepted, the server rejects them).
-   Built-ins: identifier, string_literal, text_string, integer, number, expression, tokens. */
+   LOAD DATA LOCAL reads a file of the client (driver and local_infile must allow it). The query of an export, the table
+   name, the file options and the SET expressions come from syntax dml.select / query.expressions (entry `uses`): the
+   export is a SELECT statement whose INTO clause names a file. Separators take any string or a 0x / 0b number
+   (loose: N'' / charset-prefixed strings are accepted, the server rejects them).
+   Built-ins: text_string, integer, token, tokens. */
 
 statement ::= load | export
 
 load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? 'LOCAL'? 'INFILE' text_string
-         ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? charset?
+         ( 'REPLACE' | 'IGNORE' )? 'INTO' 'TABLE' table_name partition? file_charset?
          ( 'ROWS' 'IDENTIFIED' 'BY' separator )?
-         fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? column_list? set_list?
+         fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? load_columns? set_list?
 
-table_name ::= identifier ( '.' identifier )?
+/* columns or user variables (@x) that receive the fields, in file order */
+load_columns ::= '(' ( load_target ( ',' load_target )* )? ')'
 
-partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+load_target ::= column_ref | user_variable
 
-charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( identifier | string_literal | 'BINARY' | 'DEFAULT' )
+set_list ::= 'SET' set_item ( ',' set_item )*
 
-/* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
-separator ::= string_literal | ( number - integer )
+set_item ::= column_ref ( '=' | ':=' ) row_value
 
-fields ::= ( 'FIELDS' | 'COLUMNS' ) field_option+
+/* a SELECT statement with INTO OUTFILE / DUMPFILE outside a subquery */
+export ::= select_statement - no_file
 
-field_option ::= 'TERMINATED' 'BY' separator
-               | 'OPTIONALLY'? 'ENCLOSED' 'BY' separator
-               | 'ESCAPED' 'BY' separator
-
-lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
-
-column_list ::= '(' ( target ( ',' target )* )? ')'
-
-target ::= column_ref | '@' ( identifier | text_string )
-
-column_ref ::= identifier ( '.' identifier ( '.' identifier )? )?
-
-set_list ::= 'SET' column_ref ( '=' | ':=' ) expression ( ',' column_ref ( '=' | ':=' ) expression )*
-
-/* (SELECT ...) INTO OUTFILE since 10.4; before, the INTO clause stood inside the parentheses */
-export ::= query_start query_part into_file tail?
-         | /* @since 10.4 */ ( '(' tokens ')' tokens? into_file tail? )
-         | /* @until 10.4 */ ( '(' query_start query_part into_file tail? ')' )
-
-query_start ::= 'SELECT' | 'WITH' | /* @since 10.4 */ 'VALUES'
-
-/* what may follow the INTO clause: the rest of the query, never another option of the file */
-tail ::= ( 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'LIMIT' | 'FOR' | 'LOCK' | 'UNION' | 'EXCEPT' | 'INTERSECT' ) query_part
-
-/* the query around the INTO clause (loose), which holds no other INTO */
-query_part ::= ( ( token - 'INTO' ) | ',' | '(' tokens? ')' )*
-
-/* the file must not exist */
-into_file ::= 'INTO' ( 'DUMPFILE' text_string | 'OUTFILE' text_string charset? fields? lines? )
+no_file ::= ( ( token - ( 'OUTFILE' | 'DUMPFILE' ) ) | ',' | '(' no_file ')' )*

@@ -28,6 +28,8 @@ grammars:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/select-into.html" }
   mariadb:
     file: mariadb.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "10.2"
     notes:
@@ -625,3 +627,20 @@ examples:
   - { sql: "(SELECT id INTO OUTFILE '/tmp/x23.csv' FROM ld_t LIMIT 1 INTO @y)", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
   - { sql: "(SELECT id INTO OUTFILE '/tmp/x23.csv' FROM ld_t LIMIT 1 INTO @y)", expect: semantic-error, engines: { mysql: { since: "8.0.19" } }, notes: ["3953: more than one INTO clause."] }
   - { sql: "LOAD DATA INFILE '/tmp/x60.csv' IGNORE INTO TABLE ld_t (id, @select)", expect: valid, engines: { mysql: {} }, setup: { mysql: ["SELECT id, name FROM ld_t INTO OUTFILE '/tmp/x60.csv'"] } }
+
+  # MariaDB: strict grammar on dml.select / query.expressions
+  - { sql: "LOAD DATA INFILE '/tmp/none' INTO TABLE ld_t (.ld_t.id, @b, @'c', @c.d) SET id := IGNORE, ld_t.id = 1 = 1, id = DEFAULT", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 13"] }
+  - { sql: "LOAD DATA INFILE '/tmp/none' INTO TABLE .ld_t (id) SET id = (SELECT 1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 13"] }
+  - { sql: "LOAD DATA INFILE '/tmp/none' INTO TABLE ld_t (id) SET id = DEFAULT + 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "LOAD DATA INFILE '/tmp/none' INTO TABLE ld_t (id) SET id = 1 AS x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "LOAD DATA INFILE '/tmp/none' INTO TABLE ld_t (ld_t.*)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 LIMIT 1 INTO OUTFILE '/tmp/f12'", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 LIMIT 1 INTO OUTFILE '/tmp/f12'", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT * FROM ld_t LIMIT 1 INTO OUTFILE '/tmp/f13'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 INTO OUTFILE '/tmp/f14' UNION SELECT 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "(SELECT 1) UNION (SELECT 2 INTO OUTFILE '/tmp/f15')", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1) UNION (SELECT 2 INTO OUTFILE '/tmp/f15')", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "(SELECT 1) UNION (SELECT 2) INTO OUTFILE '/tmp/f16'", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1) UNION (SELECT 2) INTO OUTFILE '/tmp/f16'", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 INTO OUTFILE '/tmp/f17' INTO OUTFILE '/tmp/f18'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ld_t WHERE id = 1 2 INTO OUTFILE '/tmp/f19'", expect: invalid, engines: { mariadb: {} } }

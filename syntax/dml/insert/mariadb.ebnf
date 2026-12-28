@@ -1,48 +1,50 @@
 /* MariaDB - INSERT and REPLACE (10.2 - 13.x): VALUES / VALUE rows, SET assignments, INSERT ... SELECT, ON DUPLICATE
-   KEY UPDATE and RETURNING. The query after the column list is dml.select; expressions are loose (any tokens up to
-   the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+   KEY UPDATE and RETURNING. The table name, the rows and queries and the expressions come from syntax dml.select and
+   query.expressions (entry `uses`). Built-ins: identifier. */
 
-statement ::= insert | replace
+statement ::= insert_statement | replace_statement
 
 /* DELAYED is rejected for InnoDB (error 1616); INTO is optional */
-insert ::= 'INSERT' ( 'LOW_PRIORITY' | 'DELAYED' | 'HIGH_PRIORITY' )? 'IGNORE'? 'INTO'? table_name partition?
-           ( column_list? ( source | query ) | set_assignments ) on_duplicate? /* @since 10.5 */ returning?
+insert_statement ::= 'INSERT' ( 'LOW_PRIORITY' | 'DELAYED' | 'HIGH_PRIORITY' )? 'IGNORE'? 'INTO'? table_name partition?
+                     ( insert_source | insert_set ) on_duplicate? /* @since 10.5 */ returning?
 
 /* REPLACE deletes the conflicting rows and inserts the new one; no ON DUPLICATE KEY UPDATE */
-replace ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? table_name partition?
-            ( column_list? ( source | query ) | set_assignments ) /* @since 10.5 */ returning?
+replace_statement ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? table_name partition?
+                      ( insert_source | insert_set ) /* @since 10.5 */ returning?
 
-table_name ::= unreserved_identifier ( '.' identifier )?
+/* until 10.3 the rows stand alone; since 10.4 they are a query (VALUES (1) UNION SELECT 2 ORDER BY 1 LIMIT 1), with
+   VALUE for VALUES only as the first word. (WITH ... SELECT ...) after a column list until 10.3 only, without one in
+   every version */
+insert_source ::= insert_columns? ( /* @until 10.4 */ insert_rows | /* @since 10.4 */ value_query | source_query )
+                | with_paren_query
+                | /* @until 10.4 */ ( insert_columns with_paren_query )
+                | /* @since 10.4 */ ( insert_columns value_paren value_tail )
 
-partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+/* a row may be empty (a row of defaults); DEFAULT / IGNORE take the column default */
+insert_rows ::= ( 'VALUES' | 'VALUE' ) values_row ( ',' values_row )*
 
-column_list ::= '(' ( column ( ',' column )* )? ')'
+value_query ::= 'VALUE' values_row ( ',' values_row )* value_tail
 
-column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+value_paren ::= '(' ( value_query | value_paren value_tail ) ')'
 
-/* VALUES () inserts a row of defaults; DEFAULT / IGNORE take the column default */
-source ::= ( 'VALUES' | 'VALUE' ) row ( ',' row )*
+value_tail ::= ( set_operator query_primary )* query_tail locking_clause?
 
-row ::= '(' ( value ( ',' value )* )? ')'
+/* columns may be qualified with the table name; t.* parses (1054) */
+insert_columns ::= '(' ( insert_column ( ',' insert_column )* )? ')'
 
-value ::= 'DEFAULT' | 'IGNORE' | expr
+insert_column ::= column_ref | qualified_wild
 
-/* INSERT ... SELECT (also WITH ... SELECT, parenthesized, set operations) */
-query ::= ( 'WITH' | 'SELECT' ) tokens | '(' ( 'SELECT' | 'WITH' | '(' ) tokens ')' tokens?
+insert_set ::= 'SET' insert_assignment ( ',' insert_assignment )*
 
-set_assignments ::= 'SET' assignment ( ',' assignment )*
+/* := works as = */
+insert_assignment ::= column_ref ( '=' | ':=' ) row_value
 
-assignment ::= column '=' value
+/* there are no row aliases */
+on_duplicate ::= 'ON' 'DUPLICATE' 'KEY' 'UPDATE' insert_assignment ( ',' insert_assignment )*
 
-/* the new values: VALUE(col) / VALUES(col); there are no row aliases */
-on_duplicate ::= 'ON' 'DUPLICATE' 'KEY' 'UPDATE' assignment ( ',' assignment )*
+/* replaces the rule of query.expressions: VALUES(col) and VALUE(col) are the new value in ON DUPLICATE KEY UPDATE (VALUE
+   since 10.3; loose: since 10.3 VALUES(col) is 1064 in the other parts of the statement) */
+inserted_value ::= ( 'VALUES' | /* @since 10.3 */ 'VALUE' ) '(' column_ref ')'
 
 /* the inserted rows; a subquery in RETURNING must not read the target table (error 1093) */
-returning ::= 'RETURNING' ( '*' | expr ( 'AS'? unreserved_identifier )? ) ( ',' ( '*' | expr ( 'AS'? unreserved_identifier )? ) )*
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-/* VALUE(col) / VALUES(col): the new value inside ON DUPLICATE KEY UPDATE */
-expr_atom ::= '(' tokens? ')' | ( 'VALUE' | 'VALUES' ) '(' tokens ')' | token - clause_keyword
-
-clause_keyword ::= 'ON' | 'AS' | 'SELECT' | 'VALUES' | 'VALUE' | 'SET' | 'RETURNING'
+returning ::= 'RETURNING' select_list

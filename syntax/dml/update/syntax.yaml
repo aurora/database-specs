@@ -4,7 +4,7 @@ title: UPDATE
 description: >
   Changing rows: single-table UPDATE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table updates over
   joins, FROM, TOP, OUTPUT / RETURNING, conflict resolution) and the literal-only attribute updates of Manticore and
-  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL and MySQL use that grammar (entry `uses`)
+  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL, MySQL and MariaDB use that grammar (entry `uses`)
   with the expressions of query.expressions, the other engines loose expressions (any tokens up to the next clause
   keyword, derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
   RETURNING / OUTPUT are also the capabilities dml.returning / dml.output-clause.
@@ -23,6 +23,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/update.html" }]
   mariadb:
     file: mariadb.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "10.2"
     notes:
@@ -30,7 +32,7 @@ grammars:
       - "WITH ... UPDATE since 12.3 (12.0 - 12.2 and earlier: syntax error, observed 12.0.2 / 12.1.2 / 12.2.2)."
       - "Single-table UPDATE ... RETURNING since 13.0 (observed 13.0.2, 13.1.2; 12.3.3: syntax error): the new values, OLD_VALUE(col) for the value before the update (error 1221 outside UPDATE ... RETURNING); no aggregates. Multi-table UPDATE ... RETURNING is parsed but rejected (error 1235)."
       - "Assignments run left to right unless sql_mode contains SIMULTANEOUS_ASSIGNMENT (since 10.3.5): then every assignment sees the old values (SET a = 20, b = a sets b to the old a). SET a = IGNORE leaves the column unchanged."
-      - "FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; single table only, before the alias) updates only that part of each row's period and inserts the remaining parts as new rows. JSON_TABLE (10.6) and FOR SYSTEM_TIME are not described."
+      - "FOR PORTION OF period FROM x TO y (10.4+, tables with an application-time PERIOD; single table only, before the alias) updates only that part of each row's period and inserts the remaining parts as new rows."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/update/" }]
   postgresql:
     file: postgresql.ebnf
@@ -687,3 +689,29 @@ examples:
   - { sql: "UPDATE t1, t2 FOR SYSTEM_TIME AS OF NOW() SET t1.a = 2", expect: semantic-error, engines: { mariadb: { since: "10.3" } } }
   - { sql: "UPDATE t_nosuch FOR SYSTEM_TIME ALL SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1146: the single-table form takes FOR SYSTEM_TIME too (on a table that is not system-versioned 10.3.7 - 10.3.17 and 10.4.6 / 10.4.7 run it, later ones refuse it with 4124)."] }
   - { sql: "UPDATE t1 JOIN t2 FOR SYSTEM_TIME ALL ON t2.id = t1.id SET t1.a = 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+
+  # MariaDB: strict grammar on dml.select / query.expressions
+  - { sql: "UPDATE t1 SET a = 1 = 1, b := (SELECT 'x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = DEFAULT + 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = DEFAULT(a) + 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET .t1.a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET t1.* = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = 1 AS x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE .t1 SET a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 'x' SET a = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = 1 LIMIT 1 + 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = 1 LIMIT 1 ROWS EXAMINED 5", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1, (SELECT 1 AS x) s SET a = s.x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1, (SELECT 1 AS x INTO @x) s SET a = s.x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE (t1, t2) SET a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 JOIN .t2 USING (id) SET a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = 1 WHERE CURRENT OF c", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = VALUES(a)", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "UPDATE t1 SET a = VALUES(a)", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "UPDATE t1 SET a = 1 ORDER BY id LIMIT 1 RETURNING id, a + 1 'x'", expect: invalid, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "UPDATE t1 SET a = 1 ORDER BY id LIMIT 1 RETURNING id, a + 1 'x'", expect: valid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "UPDATE (t1) SET a = 1 RETURNING *", expect: invalid, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "UPDATE (t1) SET a = 1 RETURNING *", expect: valid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING id, *", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT 1 AS x) UPDATE t1, c SET a = x", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "WITH c AS (SELECT 1 AS x) UPDATE t1, c SET a = x", expect: valid, engines: { mariadb: { since: "12.3" } } }

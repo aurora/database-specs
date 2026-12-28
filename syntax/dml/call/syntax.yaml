@@ -21,10 +21,12 @@ grammars:
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/call.html" }]
   mariadb:
     file: mariadb.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "10.2"
     notes:
-      - "As MySQL. A two-part name is db.procedure or package.procedure, a three-part one db.package.procedure; packages exist since 11.4 in the default sql_mode (10.3: CREATE PACKAGE only with sql_mode ORACLE). The ORACLE and MSSQL modes also take \"p\" / [p] as names (not described). name => value is not a named argument: 10.3 rejects it as a syntax error, 11.4 and 12.3 parse it as an expression (unknown column, error 1054); not described."
+      - "As MySQL. A two-part name is db.procedure or package.procedure, a three-part one db.package.procedure; packages exist since 11.4 in the default sql_mode (10.3: CREATE PACKAGE only with sql_mode ORACLE). The ORACLE and MSSQL modes also take \"p\" / [p] as names (not described). name => value is not a named argument: a syntax error (since 10.4 the unknown name is reported first, error 1054)."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/call/" }]
   postgresql:
     file: postgresql.ebnf
@@ -498,3 +500,12 @@ examples:
   - { sql: "dbo.p0", expect: valid, engines: { sqlserver: {} }, notes: ["The first statement of a batch calls a procedure without EXEC."] }
   - { sql: "dbo.p1 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "sp_configure 'show advanced options'", expect: valid, engines: { sqlserver: {} } }
+
+  # MariaDB: strict grammar on dml.select / query.expressions
+  - { sql: "CALL p1(1 = 1, @b, @c)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CALL p1((SELECT 1), @b, @c := 2)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1414"] }
+  - { sql: "CALL p1(SELECT 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CALL p1(1 2)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CALL p1(1,)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CALL p1(DEFAULT(1))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CALL p1(IGNORE)", expect: invalid, engines: { mariadb: {} } }

@@ -706,3 +706,8 @@ examples:
   - { sql: "SET autocommit = 1, @tx = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "SET autocommit = 0 + 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "SET @tx = 2, `autocommit` = DEFAULT", expect: valid, engines: { mysql: {}, mariadb: {} } }
+
+  # MariaDB
+  - { sql: "SET autocommit = 1 = 1, @x = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET autocommit = 1 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "LOCK TABLES .t_tx READ", expect: valid, engines: { mariadb: {} } }

@@ -89,11 +89,14 @@ primary ::= primary_base /* @since 13.1 */ ( ( '->' | '->>' ) text_string )?
 primary_base ::= literal | column_ref | variable | variable_assignment | '?'
                | '(' expr ')' | '(' expr ',' expr_list ')' | 'ROW' '(' expr ',' expr_list ')' | subquery | 'EXISTS' subquery
                | case_expr | cast_expr | function_call | 'DEFAULT' '(' column_ref ')'
-               | /* @until 10.3 */ ( 'VALUES' '(' column_ref ')' ) | /* @since 10.3 */ ( 'VALUE' '(' column_ref ')' )
+               | inserted_value
                | /* @since 10.3 */ sequence_function
                | 'INTERVAL' expr interval_unit '+' ( simple_expr | 'NOT' not_expr )
                | 'MATCH' ( match_columns | '(' match_columns ')' ) 'AGAINST' '(' bit_expr fulltext_options ')'
                | '{' unreserved_identifier expr '}'
+
+/* the value of an INSERT row; VALUES(col) too in ON DUPLICATE KEY UPDATE (dml.insert replaces this rule) */
+inserted_value ::= /* @until 10.3 */ ( 'VALUES' '(' column_ref ')' ) | /* @since 10.3 */ ( 'VALUE' '(' column_ref ')' )
 
 /* --- literals and names -------------------------------------------------------------------------------------- */
 

@@ -6,16 +6,29 @@
    Not covered: Oracle mode (MINUS, ...). Built-ins: identifier, unreserved_identifier, label, text_string, integer, number,
    string_literal, token, tokens. */
 
-/* INTO after a locking clause since 10.4; not after PROCEDURE ANALYSE (1064). Before 10.4 the INTO clause of a
-   parenthesized statement stands inside the parentheses; (SELECT ...) INTO is accepted on every version (loose: it is
-   1064 before 10.4) */
-statement ::= query_expression locking_clause?
-            | ( query_expression - analysed ) ( locking_clause /* @since 10.4 */ into_clause | into_clause locking_clause? )
-            | /* @until 10.4 */ ( '(' ( query_expression - analysed ) into_clause locking_clause? ')' )
+statement ::= select_statement
 
-analysed ::= tokens 'PROCEDURE' 'ANALYSE' tokens
+/* INTO and PROCEDURE ANALYSE belong to the whole statement: neither stands in a subquery, a derived table or a CTE, and
+   not both together (1064) */
+select_statement ::= query_expression procedure_analyse? locking_clause? | into_statement
 
-query_expression ::= with_clause? query_body order_clause? ( limit_clause | /* @since 10.6 */ fetch_clause )? procedure_analyse?
+/* since 10.4 at the end (before or after the locking clause) or after the select list of the last SELECT; until 10.3 at
+   the end only when the last SELECT has a FROM clause, and within the parentheses of a parenthesized query */
+into_statement ::= /* @since 10.4 */ ( query_expression ( locking_clause into_clause | into_clause locking_clause? ) )
+                 | into_list_query
+                 | /* @until 10.4 */ into_old_query
+
+into_list_query ::= with_clause? ( query_primary set_operator )* into_specification query_tail locking_clause?
+
+into_specification ::= 'SELECT' select_option* select_list into_clause ( from_clause clauses | /* @since 10.4 */ clauses )?
+
+into_old_query ::= with_clause? ( query_primary set_operator )*
+                   ( 'SELECT' select_option* select_list from_clause clauses query_tail into_clause locking_clause?
+                   | '(' ( into_list_query | into_old_query ) ')' query_tail )
+
+query_expression ::= with_clause? query_body query_tail
+
+query_tail ::= order_clause? ( limit_clause | /* @since 10.6 */ fetch_clause )?
 
 /* optional field / memory limits */
 procedure_analyse ::= 'PROCEDURE' 'ANALYSE' '(' ( integer ( ',' integer )? )? ')'
@@ -27,7 +40,9 @@ query_body ::= query_primary ( set_operator query_primary )*
 set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
                | /* @since 10.3 */ ( ( 'EXCEPT' | 'INTERSECT' ) ( /* @until 10.4 */ 'ALL' | /* @since 10.5 */ 'ALL' | 'DISTINCT' )? )
 
-query_primary ::= query_specification | '(' query_expression locking_clause? ')' | /* @since 10.3 */ values_constructor
+/* in parentheses no WITH in front ((WITH ...) and UNION (WITH ...) are 1064), except as a whole subquery / derived table */
+query_primary ::= query_specification | '(' ( ( query_expression locking_clause? ) - ( 'WITH' tokens ) ) ')'
+                | /* @since 10.3 */ values_constructor
 
 /* VALUES (...), (...) without ROW (since 10.3) */
 /* a row may hold DEFAULT / IGNORE or nothing (parse; 4172 / 4141 in a query) */
@@ -37,12 +52,15 @@ values_row ::= '(' ( row_value ( ',' row_value )* )? ')'
 
 row_value ::= expr | 'DEFAULT' | 'IGNORE'
 
-with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
+with_clause ::= 'WITH' ( cte ( ',' cte )* | 'RECURSIVE' recursive_cte ( ',' recursive_cte )* )
 
 cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
 
+/* CYCLE columns RESTRICT ends the recursion at a row whose columns were seen before; no parentheses */
+recursive_cte ::= cte /* @since 10.5 */ ( 'CYCLE' identifier ( ',' identifier )* 'RESTRICT' )?
+
 /* without FROM nothing may follow until 10.3 (WHERE / GROUP BY / HAVING without FROM since 10.4) */
-query_specification ::= 'SELECT' select_option* select_list into_clause? ( from_clause clauses | /* @since 10.4 */ clauses )?
+query_specification ::= 'SELECT' select_option* select_list ( from_clause clauses | /* @since 10.4 */ clauses )?
 
 clauses ::= where_clause? group_clause? having_clause? window_clause?
 
@@ -100,7 +118,8 @@ jt_column ::= 'NESTED' 'PATH' text_string jt_columns
             | unreserved_identifier 'FOR' 'ORDINALITY'
             | unreserved_identifier ( label - ( 'ENUM' | 'SET' | 'PATH' | 'EXISTS' ) ) expression
 
-table_name ::= unreserved_identifier ( '.' identifier )?
+/* after the dot any word, also a reserved one (db.select); .t is the table of the default database */
+table_name ::= unreserved_identifier ( '.' label )? | '.' label
 
 system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
                                     | 'FROM' time_point 'TO' time_point )
@@ -165,13 +184,21 @@ fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( '
 locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
                    ( /* @since 10.3 */ ( 'WAIT' number ) | /* @since 10.3 */ 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
 
-/* the hooks of query.expressions: a subquery is a full query expression, with a locking clause, but no INTO and no
-   PROCEDURE ANALYSE (1064); up to 10.4.8 no parenthesized query or locking inside a parenthesized set operation
-   there (looser) */
-subquery ::= '(' ( ( query_expression locking_clause? ) - into_anywhere ) ')'
-
-into_anywhere ::= ( tokens? into_before )? ( 'INTO' | 'PROCEDURE' | '(' into_anywhere ')' ) tokens?
-
-into_before ::= ( token - '.' ) | ',' | '(' tokens? ')'
+/* the hooks of query.expressions: a subquery is a full query expression with a locking clause; up to 10.4.8 no
+   parenthesized query or locking inside a parenthesized set operation there (looser) */
+subquery ::= '(' query_expression locking_clause? ')'
 
 query ::= query_expression
+
+/* the query of INSERT / REPLACE / CREATE TABLE ... SELECT, with its locking clause; until 10.3 no VALUES in front and an
+   INTO in a later member of a UNION */
+source_query ::= /* @until 10.4 */ ( ( query_expression locking_clause? ) - ( 'VALUES' tokens ) )
+               | /* @until 10.4 */ ( ( into_list_query | into_old_query ) - first_into )
+               | /* @since 10.4 */ ( query_expression locking_clause? )
+
+/* (WITH ... SELECT ...) in parentheses; until 10.3 set operators, ORDER BY and LIMIT may follow */
+with_paren_query ::= '(' with_clause query_body query_tail locking_clause? ')'
+                     /* @until 10.4 */ ( ( set_operator query_primary )* query_tail )
+
+/* INTO before the first top-level UNION */
+first_into ::= ( ( token - ( 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' ) ) | ',' | '(' tokens? ')' )* 'INTO' tokens?

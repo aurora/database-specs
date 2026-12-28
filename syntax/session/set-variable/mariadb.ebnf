@@ -1,39 +1,45 @@
 /* MariaDB - change settings (10.2 - 13.x): SET with system variables (GLOBAL / SESSION) and user variables, and SET
    STATEMENT ... FOR (settings for one statement). SET TRANSACTION (transactions.isolation-levels), SET PASSWORD / ROLE /
-   DEFAULT ROLE belong to other specs, SET PATH (12.3+) is here; SET NAMES / CHARACTER SET are assignments of the same list. Built-ins:
-   identifier, word, string_literal, expression, tokens, token. */
+   DEFAULT ROLE belong to other specs, SET PATH (12.3+) is here; SET NAMES / CHARACTER SET are assignments of the same
+   list. The values are expressions of syntax query.expressions (through dml.select, entry `uses`). Built-ins:
+   identifier, unreserved_identifier, text_string, tokens. */
 
-statement ::= set_statement | set_statement_for
+statement ::= set_statement | set_statement_for | /* @since 12.3 */ set_path
 
-set_statement ::= 'SET' assignment ( ',' assignment )*
+/* SET ROLE / DEFAULT ROLE (admin.user-management) may stand in the list too */
+set_statement ::= 'SET' assignment ( ',' ( assignment | role_item ) )*
 
-/* no scope = SESSION; no PERSIST in MariaDB */
-assignment ::= scope? variable_name assign value
-             | '@' '@' ( scope '.' )? variable_name assign value
-             | '@' user_variable assign ( expression - ( ( 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | 'ROW' | 'SYSTEM' ) tokens? ) )
-             | 'NAMES' ( charset | 'DEFAULT' ) ( 'COLLATE' ( charset | 'DEFAULT' ) )?
-             | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset | 'DEFAULT' )
-             | /* @since 12.3 */ ( 'PATH' value )
+role_item ::= 'DEFAULT'? 'ROLE' ( unreserved_identifier | text_string )
+
+/* no scope = SESSION; no PERSIST in MariaDB. A user variable (@name, @'my var', @a.b) takes an expression only, no
+   DEFAULT / ON */
+assignment ::= plain_variable assign value
+             | scope system_variable assign value
+             | '@' '@' ( scope '.' )? system_variable assign value
+             | user_variable assign expr
+             | 'NAMES' ( charset_name | 'DEFAULT' ) cast_collation?
+             | character_set ( charset_name | 'DEFAULT' )
 
 scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL'
 
 /* key cache name.key_buffer_size, DEFAULT.key_buffer_size */
-variable_name ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
+system_variable ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
 
-/* the lexer reads a user variable name with dots as one name: @a.b */
-user_variable ::= identifier ( '.' identifier )* | string_literal
-
-/* SET NAMES / CHARACTER SET (the connection character sets) as one assignment of the list */
-charset ::= word | string_literal
+/* these words start a form of their own when there is no scope (SET NAMES = 1, SET PATH = 'd' are 1064) */
+plain_variable ::= /* @until 12.3 */ ( system_variable - ( 'NAMES' | 'PASSWORD' ) )
+                 | /* @since 12.3 */ ( system_variable - ( 'NAMES' | 'PASSWORD' | 'PATH' ) )
 
 assign ::= '=' | ':='
 
-value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | expression
+/* ON / ALL / BINARY are keywords the server takes as plain words here */
+value ::= 'DEFAULT' | 'ON' | 'ALL' | 'BINARY' | expr
+
+/* the schemas searched for stored routines; without = and never in a list (with a scope or as @@path it is an ordinary
+   variable) */
+set_path ::= 'SET' 'PATH' value
 
 /* session values for one statement only, restored afterwards; only plain variable names (no @@, scope, user variables or
-   NAMES), and a list of variables the server refuses (autocommit) */
+   NAMES), and a list of variables the server refuses (autocommit). The statement is loose */
 set_statement_for ::= 'SET' 'STATEMENT' statement_assignment ( ',' statement_assignment )* 'FOR' tokens
 
-statement_assignment ::= variable_name assign statement_value
-
-statement_value ::= ( '(' tokens? ')' | token - 'FOR' )+
+statement_assignment ::= system_variable assign value

@@ -4,7 +4,7 @@ title: INSERT and REPLACE
 description: >
   Adding rows: INSERT with VALUES rows, SET assignments, DEFAULT VALUES or a query, the engines' conflict clauses
   (ON DUPLICATE KEY UPDATE, ON CONFLICT, INSERT OR ..., REPLACE), RETURNING / OUTPUT and the engine-specific options.
-  The query after INSERT is dml.select; PostgreSQL and MySQL use that grammar (entry `uses`) with the expressions of
+  The query after INSERT is dml.select; PostgreSQL, MySQL and MariaDB use that grammar (entry `uses`) with the expressions of
   query.expressions, the other engines loose expressions (any tokens up to the next clause keyword). Whether an
   upsert works atomically is the capability dml.upsert, RETURNING / OUTPUT are dml.returning / dml.output-clause, and
   the single-row INSERT a client generates is the operation dml.insert-row.
@@ -25,10 +25,13 @@ grammars:
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/insert.html" }]
   mariadb:
     file: mariadb.ebnf
+    uses: [dml.select]
+    overrides: [statement, inserted_value]
     start: statement
     since: "10.2"
     notes:
-      - "As MySQL without row aliases, VALUES ROW and TABLE; DELAYED is rejected for InnoDB (1616). VALUE(col) / VALUES(col) give the new values in ON DUPLICATE KEY UPDATE; IGNORE inside VALUES takes the default like DEFAULT."
+      - "As MySQL without row aliases, VALUES ROW and TABLE; DELAYED is rejected for InnoDB (1616). VALUE(col) / VALUES(col) give the new values in ON DUPLICATE KEY UPDATE (VALUE since 10.3); elsewhere 10.2 has VALUES(col), later versions VALUE(col). IGNORE inside VALUES takes the default like DEFAULT."
+      - "Since 10.4 the rows are a query expression: VALUES (1, 2) UNION SELECT 3, 4 ORDER BY 1 LIMIT 1, also (VALUES ...) in parentheses; VALUE for VALUES only as the first word. (WITH ... SELECT ...) in parentheses: until 10.3 anywhere, since 10.4 only without a column list and with nothing after it. INTO @var in the query: only until 10.3 and only after a UNION."
       - "RETURNING (INSERT and REPLACE) since 10.5; a subquery in RETURNING must not read the target table (error 1093)."
     sources: [{ evidence: tested, url: "https://mariadb.com/kb/en/insert/" }]
   postgresql:
@@ -655,3 +658,72 @@ examples:
   # SQL Server: rowset functions as the target
   - { sql: "INSERT INTO OPENQUERY(no_such_server, 'SELECT a FROM t') VALUES (1)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
   - { sql: "INSERT OPENQUERY(no_such_server, 'SELECT a FROM t') VALUES (1)", expect: semantic-error, engines: { sqlserver: {} } }
+
+  # MariaDB: strict grammar on dml.select / query.expressions
+  - { sql: "INSERT INTO t2 (id, a) VALUES (10, 1 = 1), (11, (SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id) VALUES (DEFAULT + 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id) VALUES (12 AS x)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id) VALUES (IGNORE + 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (13, 1 2)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 SET t2.id := 14, .t2.a = 4", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO .t2 (.t2.id) VALUES (15)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (t2.*) VALUES (16)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "INSERT INTO t2 (*) VALUES (17)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 18, 1 FOR UPDATE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: valid, engines: { mariadb: { since: "10.4.10" } } }
+  - { sql: "INSERT INTO t2 (id, a) ((SELECT 20, 1))", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) ((SELECT 20, 1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 21, 1 INTO @x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT id, a INTO @x FROM t1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT id, a FROM t1 INTO @x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 22, 1 UNION SELECT 23, 1 INTO @x, @y", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 22, 1 UNION SELECT 23, 1 INTO @x, @y", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 24, (SELECT 1 INTO @x)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT id, a FROM t1 PROCEDURE ANALYSE()", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (25, 1) UNION SELECT 26, 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (25, 1) UNION SELECT 26, 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (27, 1), (28, 1) ORDER BY 1 LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (27, 1), (28, 1) ORDER BY 1 LIMIT 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUE (29, 1) UNION SELECT 30, 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUE (29, 1) UNION SELECT 30, 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3", until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUE (32, 1)) LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUE (32, 1)) LIMIT 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (VALUE (33, 1))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 34, 1 UNION VALUES (35, 1)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 34, 1 UNION VALUES (35, 1)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 36, 1 UNION VALUE (37, 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 38 AS x) SELECT x, x FROM c)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) (WITH c AS (SELECT 39 AS x) SELECT x, x FROM c)", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (WITH c AS (SELECT 39 AS x) SELECT x, x FROM c)", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 40 AS x) SELECT x, x FROM c) LIMIT 1", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 40 AS x) SELECT x, x FROM c) LIMIT 1", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) WITH c AS (SELECT 41 AS x) VALUES (42, 1)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) WITH c AS (SELECT 41 AS x) VALUES (42, 1)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3", until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) WITH c AS (SELECT 41 AS x) VALUES (42, 1)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 43, 1 EXCEPT SELECT 44, 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 43, 1 EXCEPT SELECT 44, 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id) SELECT x.id FROM t1 x JOIN t1 y ON x.id = y.id ON DUPLICATE KEY UPDATE a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id) SELECT x.id FROM t1 x JOIN t1 y ON DUPLICATE KEY UPDATE a = 1", expect: invalid, gap: loose, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (50, 1) ON DUPLICATE KEY UPDATE a = VALUES(a) + 1 = 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (50, 1) ON DUPLICATE KEY UPDATE a = VALUE(a)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (50, 1) ON DUPLICATE KEY UPDATE a = VALUE(a)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (50, 1) ON DUPLICATE KEY UPDATE a := IGNORE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (45, VALUES(id))", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (45, VALUES(id))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: valid, engines: { mariadb: { since: "10.6.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (47, 1) RETURNING id, *", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 48, 1 RETURNING (SELECT 1)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 48, 1 RETURNING (SELECT 1)", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "REPLACE INTO t2 (id, a) VALUES (49, 1) UNION SELECT 50, 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "REPLACE INTO t2 (id, a) VALUES (49, 1) UNION SELECT 50, 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "REPLACE INTO t2 (id, a) SELECT 51, 1 INTO @x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT 1) INSERT INTO t2 (id, a) SELECT 52, 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.12" } }, notes: ["error 1051 'Unknown table': table.* in RETURNING works since 10.5.12 and 10.6.4 (observed; 10.5.11 / 10.6.3 reject it)"] }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: valid, engines: { mariadb: { since: "10.5.12", until: "10.6" } } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: semantic-error, engines: { mariadb: { since: "10.6", until: "10.6.4" } }, notes: ["error 1051 'Unknown table': table.* in RETURNING works since 10.5.12 and 10.6.4 (observed; 10.5.11 / 10.6.3 reject it)"] }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.10" } }, notes: ["error 1221 up to 10.4.8, accepted by 10.4.10 (10.4.9 has no image)"] }

@@ -4,7 +4,7 @@ title: DELETE
 description: >
   Removing rows: single-table DELETE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table deletes over
   joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. The table
-  references of multi-table forms follow dml.select; PostgreSQL and MySQL use that grammar (entry `uses`) with the expressions
+  references of multi-table forms follow dml.select; PostgreSQL, MySQL and MariaDB use that grammar (entry `uses`) with the expressions
   of query.expressions, the other engines loose expressions (any tokens up to the next clause keyword, derived tables
   loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
   emptying a whole table is ddl.truncate-table; RETURNING / OUTPUT are also the capabilities dml.returning /
@@ -24,6 +24,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/delete.html" }]
   mariadb:
     file: mariadb.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "10.2"
     notes:
@@ -749,3 +751,15 @@ examples:
   - { sql: "DELETE FROM tv FOR SYSTEM_TIME ALL", expect: invalid, engines: { mariadb: {} }, notes: ["Not after the single-table target (DELETE HISTORY removes history rows)."] }
   - { sql: "DELETE FROM t1 TABLESAMPLE SYSTEM (10)", expect: invalid, engines: { mysql: { since: "8.4" } }, notes: ["Single-table DELETE has no table sample."] }
   - { sql: "DELETE t1 FROM t1 TABLESAMPLE SYSTEM (10)", expect: semantic-error, engines: { mysql: { since: "8.4" } }, notes: ["Parsed in a multi-table DELETE, rejected (6033)."] }
+
+  # MariaDB: strict grammar on dml.select / query.expressions
+  - { sql: "DELETE FROM t1 WHERE a = 1 = 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM t1 WHERE a = 1 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM .t1 WHERE id = 99", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM t1 LIMIT 1 ROWS EXAMINED 5", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM t1 WHERE id = 99 RETURNING id, *", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM t1 WHERE id = 99 RETURNING *, id + 1 AS 'x'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1 FROM (SELECT 1 AS id) x JOIN t1 USING (id) WHERE t1.id = 99", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1 FROM (SELECT 1 AS id INTO @x) x JOIN t1 USING (id)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1 FROM t1 JOIN .t2 ON t1.id = t2.id = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1 x FROM t1 x", expect: invalid, engines: { mariadb: {} } }

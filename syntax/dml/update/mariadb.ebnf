@@ -1,89 +1,34 @@
 /* MariaDB - UPDATE (10.2 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
-   (13.0), multi-table UPDATE over a join, WITH (12.3). The table references follow dml.select (derived tables and JSON_TABLE loose; FOR
-   SYSTEM_TIME as there); expressions are loose (any tokens up to the next clause keyword).
-   Built-ins: identifier, unreserved_identifier, string_literal, integer, number, token, tokens. */
+   (13.0), multi-table UPDATE over a join, WITH (12.3). WITH, the table references (as in a FROM clause) and the
+   expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: identifier,
+   unreserved_identifier. */
 
-statement ::= /* @since 12.3 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'? ( single_table | multi_table )
+statement ::= update_statement
 
-with_clause ::= 'WITH' 'RECURSIVE'? unreserved_identifier column_list? 'AS' '(' tokens ')'
-                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+/* several tables (comma list or joins): every table in the SET list is updated, unlike MySQL also with ORDER BY / LIMIT
+   (10.2: error 1221), but no RETURNING (error 1235). LIMIT takes a count only (no offset). A derived table is no target
+   (error 1288), FOR SYSTEM_TIME neither (1099) */
+update_statement ::= /* @since 12.3 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'?
+                     ( table_reference ( ',' table_reference )* update_set update_tail
+                     | /* @since 10.4 */ ( portion_target update_set update_tail )
+                     | /* @since 13.0 */ ( ( table_factor | portion_target ) update_set update_tail returning ) )
 
-/* ORDER BY / LIMIT; LIMIT takes a count only (no offset). FOR PORTION OF updates the part of each row's application-time
-   period between the two values and keeps the rest of the period as new rows; single table only, before the alias */
-single_table ::= table_name partition? /* @since 10.3 */ system_time? /* @since 10.4 */ portion? ( 'AS'? unreserved_identifier )? index_hint* set_clause
-                 where_clause? order_clause? ( 'LIMIT' limit_value )? /* @since 13.0 */ returning?
+update_tail ::= where_clause? order_clause? ( 'LIMIT' limit_value )?
 
-portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' expr 'TO' expr
+/* FOR PORTION OF updates the part of each row's application-time period between the two values and keeps the rest of the
+   period as new rows; single table only, before the alias */
+portion_target ::= table_name partition? portion ( 'AS'? unreserved_identifier )? index_hint*
 
-/* several tables (comma list or joins); every table in the SET list is updated; unlike MySQL also ORDER BY / LIMIT.
-   No RETURNING (13.x: error 1235, not supported for multi-table UPDATE) */
-multi_table ::= table_reference ( ',' table_reference )* set_clause where_clause? order_clause? ( 'LIMIT' limit_value )?
-
-table_reference ::= table_factor join*
-
-table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? unreserved_identifier )? index_hint*
-               | '(' tokens ')' 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
-               | '(' table_reference ( ',' table_reference )* ')'
-               | '{' unreserved_identifier table_reference '}'
-               | /* @since 10.6 */ ( 'JSON_TABLE' '(' tokens ')' 'AS'? unreserved_identifier )
-
-join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
-       | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | /* @since 10.3.17 @until 10.4 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | /* @since 10.4.7 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | 'STRAIGHT_JOIN' table_factor join_condition?
-       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
-       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor
-
-join_condition ::= 'ON' expr | 'USING' column_list
-
-table_name ::= unreserved_identifier ( '.' identifier )?
-
-partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
-
-/* an empty list only for USE */
-index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
-             | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
-
-/* the primary key is PRIMARY, a reserved word */
-hint_index ::= identifier | 'PRIMARY'
-
-index_or_key ::= 'INDEX' | 'KEY'
-
-index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
-
-column_list ::= '(' identifier ( ',' identifier )* ')'
+/* operands without comparisons or logic (FROM 1 = 1 is 1064) */
+portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' bit_expr 'TO' bit_expr
 
 /* assignments run left to right, a later one sees the earlier result (sql_mode SIMULTANEOUS_ASSIGNMENT: all see the
-   old values); a column may be assigned twice. := works as =; DEFAULT and IGNORE (leave the column unchanged) as
-   values */
-set_clause ::= 'SET' assignment ( ',' assignment )*
+   old values); a column may be assigned twice */
+update_set ::= 'SET' update_assignment ( ',' update_assignment )*
 
-assignment ::= column ( '=' | ':=' ) ( 'DEFAULT' | 'IGNORE' | expr )
-
-column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
-
-where_clause ::= 'WHERE' expr
-
-order_clause ::= 'ORDER' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
-
-limit_value ::= integer | '?' | identifier
+/* := works as =; DEFAULT and IGNORE (leave the column unchanged) as values */
+update_assignment ::= column_ref ( '=' | ':=' ) row_value
 
 /* the new values: *, t.*, expressions with an optional alias; OLD_VALUE(column) is the value before the update. No
    aggregates (error 1111) */
-returning ::= 'RETURNING' returning_item ( ',' returning_item )*
-
-returning_item ::= '*' | expr ( 'AS'? unreserved_identifier )?
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-expr_atom ::= '(' tokens? ')' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')' | token - clause_keyword
-
-clause_keyword ::= 'SET' | 'WHERE' | 'ORDER' | 'LIMIT' | 'ASC' | 'DESC' | 'ON' | 'USING' | 'AS' | 'JOIN' | 'INNER' | 'CROSS'
-                 | 'LEFT' | 'RIGHT' | 'NATURAL' | 'STRAIGHT_JOIN' | 'FOR' | 'RETURNING' | 'FROM' | 'INTO' | 'TO'
-
-/* FOR SYSTEM_TIME (system-versioned tables, since 10.3), as in dml.select */
-system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
-                                    | 'FROM' time_point 'TO' time_point )
-
-time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? expr
+returning ::= 'RETURNING' select_list

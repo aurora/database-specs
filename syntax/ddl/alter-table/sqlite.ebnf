@@ -1,5 +1,5 @@
 /* SQLite - ALTER TABLE (3.27 - 3.x), after src/parse.y: RENAME TO, RENAME COLUMN, ADD COLUMN,
-   DROP COLUMN (3.35), and since 3.52 SET / DROP NOT NULL and CHECK constraints. Column definitions
+   DROP COLUMN (3.35), and since 3.53 SET / DROP NOT NULL and CHECK constraints. Column definitions
    are the rules of syntax ddl.create-table (entry `uses`). Version annotations apply to the item that follows them. */
 
 /* without the word COLUMN no column may be called so */
@@ -8,9 +8,9 @@ alter_table ::= 'ALTER' 'TABLE' table_name
                 | 'RENAME' any_column 'TO' name
                 | 'ADD' ( 'COLUMN' column_definition | plain_column column_type? column_constraint* )
                 | /* @since 3.35 */ ( 'DROP' any_column )
-                | /* @since 3.52 */ ( 'ALTER' any_column ( 'SET' 'NOT' 'NULL' conflict_clause? | 'DROP' 'NOT' 'NULL' ) )
-                | /* @since 3.52 */ ( 'ADD' ( 'CONSTRAINT' name )? 'CHECK' '(' expr ')' conflict_clause? )
-                | /* @since 3.52 */ ( 'DROP' 'CONSTRAINT' name ) )
+                | /* @since 3.53 */ ( 'ALTER' any_column ( 'SET' 'NOT' 'NULL' conflict_clause? | 'DROP' 'NOT' 'NULL' ) )
+                | /* @since 3.53 */ ( 'ADD' ( 'CONSTRAINT' name )? 'CHECK' '(' expr ')' conflict_clause? )
+                | /* @since 3.53 */ ( 'DROP' 'CONSTRAINT' name ) )
 
 any_column ::= 'COLUMN' name | plain_column
 

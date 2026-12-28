@@ -16,13 +16,13 @@ query_member ::= select_core | values_constructor
 
 values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
-/* without the word RECURSIVE no table may be called so */
+/* without the word RECURSIVE the first table may not be called so */
 with_clause ::= 'WITH' ( 'RECURSIVE' name | name - 'RECURSIVE' ) cte_body ( ',' name cte_body )*
 
 /* [NOT] MATERIALIZED since 3.35 */
 cte_body ::= column_list? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' query ')'
 
-/* HAVING without GROUP BY is an error until 3.39 */
+/* HAVING without GROUP BY is an error before 3.39, since then it needs an aggregate query */
 select_core ::= 'SELECT' ( 'DISTINCT' | 'ALL' )? select_list from_clause? where_clause? group_clause? having_clause?
                 window_clause?
 
@@ -36,13 +36,15 @@ select_alias ::= 'AS' name | short_name - like_operator
 
 from_clause ::= 'FROM' table_references
 
-/* an ON / USING belongs to the table before it (on the first table: an error after parsing) */
+/* an ON / USING belongs to the table before it (on the first table: 'a JOIN clause is required before ON') */
 table_references ::= table_item ( ( ',' | join_type? 'JOIN' ) table_item )*
 
 /* INDEXED BY makes the query fail if that index cannot be used; NOT INDEXED forbids indexes */
-table_item ::= ( table_name table_alias? index_choice?
+table_item ::= table_source join_condition?
+
+table_source ::= table_name table_alias? index_choice?
                | table_name '(' expr_list? ')' table_alias?
-               | '(' ( query | table_references ) ')' table_alias? ) join_condition?
+               | '(' ( query | table_references ) ')' table_alias?
 
 table_name ::= name ( '.' name )?
 
@@ -60,7 +62,7 @@ outer_word ::= 'NATURAL' | 'LEFT' | 'RIGHT' | 'FULL' | 'OUTER'
 
 outer_alone ::= ( 'NATURAL' | 'OUTER' )+
 
-/* until 3.38 both parse together */
+/* before 3.39 both parse together */
 join_condition ::= 'ON' expr /* @until 3.39 */ ( 'USING' column_list )? | 'USING' column_list
 
 column_list ::= '(' name ( ',' name )* ')'
@@ -71,7 +73,8 @@ group_clause ::= 'GROUP' 'BY' expr_list
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' window_name 'AS' '(' window ')' ( ',' window_name 'AS' '(' window ')' )*
+/* only the first name may not be FILTER or INDEXED */
+window_clause ::= 'WINDOW' window_name 'AS' '(' window ')' ( ',' name 'AS' '(' window ')' )*
 
 /* LIMIT count [OFFSET skip] or LIMIT skip, count; both are expressions (a negative count means no limit) */
 limit_clause ::= 'LIMIT' expr ( ( 'OFFSET' | ',' ) expr )?

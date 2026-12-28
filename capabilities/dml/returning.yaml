@@ -35,7 +35,7 @@ support:
     - since: "3.35"
       status: supported
       notes:
-        - "INSERT, UPDATE, DELETE (also UPSERT). Not usable inside triggers or as a subquery/CTE; the order of returned rows is not guaranteed."
+        - "INSERT, UPDATE, DELETE (also UPSERT). Not usable inside triggers or as a subquery/CTE; UPDATE and DELETE ... RETURNING are refused on virtual tables (FTS5, ...); the order of returned rows is not guaranteed."
   manticore:
     - status: unsupported
   sphinx:

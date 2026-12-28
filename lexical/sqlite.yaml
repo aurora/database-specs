@@ -22,7 +22,7 @@ strings:
 
 comments:
   - { kind: line, open: "--" }
-  - { kind: block, open: "/*", close: "*/", nestable: false, notes: ["An unterminated block comment runs to the end of the input without error."] }
+  - { kind: block, open: "/*", close: "*/", nestable: false, notes: ["An unterminated block comment runs to the end of the input without error; only /* as the very last two characters is a syntax error."] }
 
 numbers:
   - { kind: hex, pattern: '0[xX][0-9A-Fa-f]+' }
@@ -32,7 +32,7 @@ numbers:
 
 parameters:
   - { pattern: '\?[0-9]*', kind: positional, layer: server, notes: ["?NNN binds by number (1-based)."] }
-  - { pattern: '[:@$][A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*', kind: named, layer: server, notes: ["Letters outside ASCII, a leading digit and $ inside are accepted (:größe, :1a, :a$b; observed 3.55.0).", "$name may contain '::' and a (...) suffix (Tcl syntax)."] }
+  - { pattern: '[:@$](?:::)*[A-Za-z0-9_$\u0080-\uFFFF](?:[A-Za-z0-9_$\u0080-\uFFFF]|::)*(?:\([^) \t\n\r\x0B\x0C]*\))?', kind: named, layer: server, notes: ["Letters outside ASCII, a leading digit and $ inside are accepted (:größe, :1a, :a$b; observed 3.55.0).", "Name characters and '::' in any order, then an optional suffix in parentheses without white space (Tcl array syntax, $a::b(x.y)), after each of : @ $; the suffix may hold anything, also a lone quote (observed 3.27.2 - 3.53.1). # starts a parameter too (#a, not #1), undocumented and not described here."] }
 
 operators: ["||", "->", "->>", "==", "<>", "!=", "<=", ">=", "<<", ">>"]
 operator_words: [LIKE, GLOB, REGEXP, MATCH, IS]

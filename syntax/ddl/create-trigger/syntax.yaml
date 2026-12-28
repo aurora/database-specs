@@ -78,8 +78,8 @@ grammars:
     since: "3.27"
     notes:
       - "Triggers are always FOR EACH ROW and fire BEFORE (the default), AFTER or INSTEAD OF (views only; BEFORE / AFTER on a view and INSTEAD OF on a table are errors) one event: DELETE, INSERT or UPDATE [OF columns] (the columns are not checked). WHEN expr is checked per row. NEW / OLD are the row's values; using the one the event lacks, or an unknown column, is an error when the trigger fires, not at CREATE. Names may also be written as strings ('tg_t'), a compatibility quirk. A TEMP trigger lives in the temp schema and may watch a table of another attached schema; other triggers only tables of their own schema. No ALTER TRIGGER; DROP TABLE drops the table's triggers."
-      - "The body is a list of SELECT, INSERT, REPLACE, UPDATE and DELETE statements, each ended with ';' (at least one; an empty statement is a syntax error). Restrictions: the target table without a schema prefix, no INDEXED BY / NOT INDEXED, no ORDER BY / LIMIT in UPDATE and DELETE, no RETURNING ('cannot use RETURNING in a trigger' since 3.35, a syntax error before), no INSERT ... DEFAULT VALUES, common table expressions only in SELECT; UPDATE ... FROM since 3.33 (parser sources; observed 3.34.1, 3.27.2 rejects it); a table alias (UPDATE t AS a) since 3.52 and RAISE with any expression as message since 3.47 (parser sources; observed 3.53.1, 3.46.1 rejects both). Names in the body are resolved when it runs (a missing table is not an error at CREATE)."
-      - "RAISE(IGNORE) skips the rest of the trigger and the row; RAISE(ROLLBACK | ABORT | FAIL, message) ends the statement with that error (ROLLBACK also ends the transaction, FAIL keeps the changes made so far). Outside a trigger RAISE is an error when the statement runs. Recursive triggers (a trigger firing itself) need PRAGMA recursive_triggers = ON."
+      - "The body is a list of SELECT, INSERT, REPLACE, UPDATE and DELETE statements, each ended with ';' (at least one; an empty statement is a syntax error). Restrictions: the target table without a schema prefix (since 3.53 allowed in TEMP triggers), no INDEXED BY / NOT INDEXED, no ORDER BY / LIMIT in UPDATE and DELETE, no RETURNING ('cannot use RETURNING in a trigger' since 3.35, a syntax error before), no INSERT ... DEFAULT VALUES, common table expressions only in SELECT; UPDATE ... FROM since 3.33 (parser sources; observed 3.34.1, 3.27.2 rejects it); a table alias (UPDATE t AS a) since 3.53 and RAISE with any expression as message since 3.47 (parser sources; observed 3.53.1, 3.46.1 rejects both). Names in the body are resolved when it runs (a missing table is not an error at CREATE)."
+      - "RAISE(IGNORE) ends the trigger and skips what is left of the row's change without undoing anything: in a BEFORE trigger the row is not changed, in an AFTER trigger it already is; RAISE(ROLLBACK | ABORT | FAIL, message) ends the statement with that error (ROLLBACK also ends the transaction, FAIL keeps the changes made so far). Outside a trigger RAISE is an error when the statement runs. Recursive triggers (a trigger firing itself) need PRAGMA recursive_triggers = ON."
       - "Errors: an existing name ('trigger ... already exists'; IF NOT EXISTS skips it), a TEMP trigger with a schema prefix ('temporary trigger may not have qualified name'), a missing table, a system table ('cannot create trigger on system table'), an unknown trigger in DROP ('no such trigger'; IF EXISTS skips it)."
     sources:
       - { evidence: tested, url: "https://www.sqlite.org/lang_createtrigger.html" }
@@ -412,7 +412,8 @@ examples:
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT 1;; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH STATEMENT BEGIN SELECT 1; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT OR UPDATE ON tg_t BEGIN SELECT 1; END", expect: invalid, engines: { sqlite: {} } }
-  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO main.tg_log VALUES (1); END", expect: invalid, engines: { sqlite: {} }, notes: ["'qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers'."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO main.tg_log VALUES (1); END", expect: invalid, engines: { sqlite: { until: "3.53" } }, notes: ["'qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers'."] }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO main.tg_log VALUES (1); END", expect: semantic-error, engines: { sqlite: { since: "3.53" } }, notes: ["'qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers'."] }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM tg_log INDEXED BY x; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM tg_log NOT INDEXED; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log DEFAULT VALUES; END", expect: invalid, engines: { sqlite: {} } }
@@ -420,8 +421,8 @@ examples:
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN CREATE TABLE tg_z (a); END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log SET x = 1 FROM tg_t WHERE tg_log.x = tg_t.a; END", expect: valid, engines: { sqlite: { since: "3.33" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log SET x = 1 FROM tg_t WHERE tg_log.x = tg_t.a; END", expect: invalid, engines: { sqlite: { until: "3.33" } } }
-  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log AS l SET x = 1; DELETE FROM tg_log AS l WHERE l.x = 2; END", expect: valid, engines: { sqlite: { since: "3.52" } } }
-  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log AS l SET x = 1; DELETE FROM tg_log AS l WHERE l.x = 2; END", expect: invalid, engines: { sqlite: { until: "3.52" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log AS l SET x = 1; DELETE FROM tg_log AS l WHERE l.x = 2; END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log AS l SET x = 1; DELETE FROM tg_log AS l WHERE l.x = 2; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(FAIL, 'bad value ' || NEW.a); END", expect: valid, engines: { sqlite: { since: "3.47" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(FAIL, 'bad value ' || NEW.a); END", expect: invalid, engines: { sqlite: { until: "3.47" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN SELECT RAISE(IGNORE, 'x'); END", expect: invalid, engines: { sqlite: {} } }
@@ -484,13 +485,14 @@ examples:
   - { sql: "CREATE TEMP TRIGGER IF NOT EXISTS tg_a AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER main.tg_a AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log SELECT 1 WHERE 1 ON CONFLICT DO NOTHING; END", expect: valid, engines: { sqlite: {} } }
-  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log AS l VALUES (1); END", expect: invalid, engines: { sqlite: { until: "3.52" } } }
-  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log AS l VALUES (1); END", expect: valid, engines: { sqlite: { since: "3.52" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log AS l VALUES (1); END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log AS l VALUES (1); END", expect: valid, engines: { sqlite: { since: "3.53" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN REPLACE INTO tg_log (x) VALUES (1); END", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE OR FAIL tg_log SET x = 1 WHERE 1; END", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log NOT INDEXED SET x = 1; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE tg_log SET x = 1 RETURNING x; END", expect: invalid, engines: { sqlite: {} } }
-  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM main.tg_log; END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM main.tg_log; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM main.tg_log; END", expect: semantic-error, engines: { sqlite: { since: "3.53" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN WITH c AS (SELECT 1) SELECT * FROM c; END", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN WITH c AS (SELECT 1) DELETE FROM tg_log; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN CREATE TABLE x (a); END", expect: invalid, engines: { sqlite: {} } }
@@ -507,3 +509,14 @@ examples:
   - { sql: "CREATE TRIGGER main.if AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER IF NOT EXISTS if AFTER INSERT ON tg_t BEGIN SELECT 1; END", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE TRIGGER left AFTER INSERT ON tg_t WHEN left BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO main.tg_log VALUES (1); END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TEMP TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO main.tg_log VALUES (1); END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TEMP TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE main.tg_log SET x = 1; DELETE FROM main.tg_log; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TEMP TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE main.tg_log SET x = 1; DELETE FROM main.tg_log; END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TEMP TRIGGER tg_a AFTER INSERT ON tg_t BEGIN REPLACE INTO main.tg_log AS z (x) VALUES (1); END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TEMP TRIGGER tg_a AFTER INSERT ON tg_t BEGIN REPLACE INTO main.tg_log AS z (x) VALUES (1); END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TRIGGER temp.tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM main.tg_log; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TRIGGER temp.tg_a AFTER INSERT ON tg_t BEGIN DELETE FROM main.tg_log; END", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE main.tg_log SET x = 1; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE main.tg_log SET x = 1; END", expect: semantic-error, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log SELECT a FROM tg_t ON CONFLICT DO NOTHING; END", expect: invalid, engines: { sqlite: {} } }

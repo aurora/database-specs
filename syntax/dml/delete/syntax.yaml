@@ -59,7 +59,7 @@ grammars:
     since: "3.27"
     notes:
       - "DELETE FROM t [AS alias] [INDEXED BY i | NOT INDEXED] [WHERE ...] [RETURNING ...]; the alias needs AS. RETURNING since 3.35, without table.* wildcards (refused when the statement is prepared) and without the target's alias (x.id: no such column; the table name still works). 3.35 is from the release history: observed 3.34.1 without and 3.40.1 with RETURNING / MATERIALIZED. No USING / joins: restrict by a subquery. No conflict clause (DELETE OR ... is a syntax error)."
-      - "ORDER BY / LIMIT [OFFSET] after RETURNING exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not. ORDER BY needs LIMIT. The examples leave these forms out, because a version range cannot express a build option."
+      - "ORDER BY / LIMIT [OFFSET] after RETURNING exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not. ORDER BY needs LIMIT. The grammar accepts them in all versions; the examples have them only up to 3.46, because a version range cannot express a build option."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_delete.html" }]
   manticore:
     file: manticore.ebnf
@@ -807,3 +807,8 @@ examples:
   - { sql: "DELETE FROM t1 JOIN t2", expect: invalid, engines: { sqlite: {} } }
   - { sql: "WITH c AS (SELECT 1) DELETE FROM t1 WHERE a IN c", expect: valid, engines: { sqlite: {} } }
   - { sql: "DELETE FROM t1 WHERE a IN (SELECT 1) AND b LIKE 'x' ESCAPE '\\'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 RETURNING *", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "DELETE FROM t1 RETURNING *", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "DELETE FROM t1 LIMIT 1", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
+  - { sql: "DELETE FROM t1 WHERE id = 1 ORDER BY id LIMIT 1, 2", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
+  - { sql: "DELETE FROM t1 RETURNING id LIMIT 1", expect: valid, engines: { sqlite: { since: "3.35", until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }

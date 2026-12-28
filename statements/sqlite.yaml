@@ -29,12 +29,14 @@ rules:
     rows: "yes"
     writes: data
     transaction: transactional
+    notes: ["OR ROLLBACK, or ON CONFLICT ROLLBACK of a constraint, rolls back and ends the open transaction when a conflict occurs: ask the connection (sqlite3_get_autocommit) after a failed statement."]
   - id: insert
     class: dml.insert
     match: [[INSERT], [REPLACE]]
     rows: "no"
     writes: data
     transaction: transactional
+    notes: ["OR ROLLBACK, or ON CONFLICT ROLLBACK of a constraint, rolls back and ends the open transaction when a conflict occurs: ask the connection (sqlite3_get_autocommit) after a failed statement."]
   - id: update-returning
     class: dml.update
     match: [[UPDATE]]
@@ -43,12 +45,14 @@ rules:
     rows: "yes"
     writes: data
     transaction: transactional
+    notes: ["OR ROLLBACK, or ON CONFLICT ROLLBACK of a constraint, rolls back and ends the open transaction when a conflict occurs: ask the connection (sqlite3_get_autocommit) after a failed statement."]
   - id: update
     class: dml.update
     match: [[UPDATE]]
     rows: "no"
     writes: data
     transaction: transactional
+    notes: ["OR ROLLBACK, or ON CONFLICT ROLLBACK of a constraint, rolls back and ends the open transaction when a conflict occurs: ask the connection (sqlite3_get_autocommit) after a failed statement."]
   - id: delete-returning
     class: dml.delete
     match: [[DELETE]]

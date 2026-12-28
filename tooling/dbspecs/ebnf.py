@@ -353,7 +353,7 @@ GRAMMAR_TOKEN = {"word": "word", "identifier": "qident", "string": "string", "nu
 def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: str = "0",
              settings: dict | None = None) -> list[Tok]:
     """Grammar tokens: the reference lexer (lexer.py) without variables (grammars spell them out), comments and
-    client commands dropped, a trailing ';' removed. A parameter is spelled out as its leading punctuation and the
+    client commands dropped, a trailing ';' removed. A parameter is spelled out as its sign (one character) and the
     rest ($1: '$' and the integer 1; the lexer finds where it ends, so $1.f is $ 1 . f). Operator tokens of the
     lexer keep sub "operator" (built-in operator). word_pattern overrides what a bare word is (languages embedded
     in strings). An unterminated quote raises ValueError."""
@@ -370,10 +370,10 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: 
             raise ValueError(f"unterminated {t.kind}")
         text = sql[t.start:t.end]
         if t.kind == "parameter":
-            m = re.fullmatch(r"([^A-Za-z0-9_]*)(.*)", text, re.S)
-            out += [Tok("punct", c) for c in m.group(1)]
-            if m.group(2):
-                out.append(Tok("number" if m.group(2).isdigit() else "word", m.group(2)))
+            out.append(Tok("punct", text[0]))  # ? $ : @ - one character in every dialect
+            rest = text[1:]
+            if rest:
+                out.append(Tok("number" if re.fullmatch("[0-9]+", rest) else "word", rest))
             continue
         if kind == "qident":
             out.append(Tok("qident", t.value))

@@ -62,12 +62,13 @@ grammars:
   sqlite:
     file: sqlite.ebnf
     uses: [dml.select]
-    start: create_table
+    start: create_any_table
     since: "3.27"
     notes:
       - "The column type is optional free text; only its affinity matters, except in STRICT tables (3.37+), which allow INT, INTEGER, REAL, TEXT, BLOB and ANY."
-      - "INTEGER PRIMARY KEY makes the column the rowid alias; AUTOINCREMENT is allowed only there. WITHOUT ROWID tables need a PRIMARY KEY."
-      - "Generated columns (AS (expr) VIRTUAL | STORED) since 3.31. Constraints take a conflict clause (ON CONFLICT REPLACE / IGNORE / ...)."
+      - "INTEGER PRIMARY KEY makes the column the rowid alias; AUTOINCREMENT is allowed only there. Exception: INTEGER PRIMARY KEY DESC on the column is no alias (the table constraint PRIMARY KEY (a DESC) is). WITHOUT ROWID tables need a PRIMARY KEY."
+      - "Generated columns (AS (expr) VIRTUAL | STORED) since 3.31. PRIMARY KEY, NOT NULL and UNIQUE take a conflict clause (ON CONFLICT REPLACE / IGNORE / ...); on a table-level CHECK it parses and is ignored."
+      - "CREATE VIRTUAL TABLE t USING module(arguments): the arguments are free text for the module (FTS5, FTS4, R*Tree); the grammar takes any tokens with balanced parentheses. No TEMP (use the schema temp) and no table options."
       - "Foreign keys are only enforced with PRAGMA foreign_keys = ON. REFERENCES takes an unqualified table name (the referenced table is in the same schema)."
       - "Table constraints may follow each other without commas; names may also be string literals (legacy). A name written as an unquoted IF (CREATE TABLE main.if (a)) fails with 'malformed database schema'; quote it."
     sources: [{ evidence: tested }]
@@ -1597,3 +1598,25 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY), STRICT, WITHOUT ROWID", expect: valid, engines: { sqlite: { since: "3.37" } } }
   - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) WITHOUT ROWID, WITHOUT ROWID", expect: invalid, engines: { sqlite: { until: "3.37" } } }
   - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) WITHOUT ROWID, WITHOUT ROWID", expect: valid, engines: { sqlite: { since: "3.37" } } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING fts5(a, b)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE IF NOT EXISTS main.t_ct USING fts5(a, b UNINDEXED, tokenize = 'porter unicode61', prefix='2 3')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING fts4(a, tokenize=unicode61 \"tokenchars=.\")", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING rtree(id, x0, x1, +label TEXT)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING fts4", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING fts4()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING nosuch(a, (b, (c)), )", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING fts5(a, b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct USING fts5(a) STRICT", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct (a) USING fts5", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE t_ct", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP VIRTUAL TABLE t_ct USING fts5(a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIRTUAL TABLE main.if USING fts5(a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (b, a GENERATED ALWAYS AS (1) GENERATED ALWAYS AS (2))", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a GENERATED ALWAYS AS (1) GENERATED ALWAYS AS (2))", expect: invalid, gap: loose, engines: { sqlite: { since: "3.31" } }, notes: ["GENERATED right after AS (...) is read as the storage word."] }
+  - { sql: "CREATE TABLE t_ct (b, a AS (1) STORED GENERATED ALWAYS AS (2))", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a AS (1) STORED GENERATED ALWAYS AS (2))", expect: semantic-error, engines: { sqlite: { since: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (a varchar(1_000))", expect: invalid, engines: { sqlite: { until: "3.46" } } }
+  - { sql: "CREATE TABLE t_ct (a varchar(1_000))", expect: invalid, gap: loose, engines: { sqlite: { since: "3.46" } }, notes: ["No digit separator in a type; the grammar takes any number."] }
+  - { sql: "CREATE TABLE t_ct (a INTEGER PRIMARY KEY DESC AUTOINCREMENT)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT returning)", expect: valid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT returning)", expect: invalid, engines: { sqlite: { since: "3.35" } } }

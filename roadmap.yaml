@@ -27,8 +27,9 @@ items:
     notes: ["Manticore Buddy feature: a materialized view pipes a Kafka source into a table (... TO <table> AS SELECT ... FROM <source>); not a query view, so it is not part of ddl.create-view. Testing needs a Kafka broker container."]
   - id: admin.table-maintenance
     kind: operation
-    title: Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, UPDATE STATISTICS)
+    title: Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, REINDEX, UPDATE STATISTICS)
     priority: low
+    notes: ["SQLite: REINDEX [collation | table | index]; REINDEX EXPRESSIONS since 3.53 (observed 3.53.1; it parses as a name, so the inventory does not show it)."]
   - id: procedural.plpgsql
     kind: syntax
     title: PL/pgSQL, the language of function / procedure / DO bodies (an embedded language in the AS string)
@@ -52,7 +53,7 @@ items:
     engines: [postgresql, sqlserver]
   - id: ddl.create-virtual-table
     kind: syntax
-    title: CREATE VIRTUAL TABLE with the module arguments of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands
+    title: The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands
     priority: low
     engines: [sqlite]
 

@@ -60,8 +60,8 @@ grammars:
     since: "3.27"
     notes:
       - "UPDATE [OR ROLLBACK | ABORT | FAIL | IGNORE | REPLACE] t [AS alias] [INDEXED BY i | NOT INDEXED] SET ... [FROM ...] [WHERE ...] [RETURNING ...]. FROM since 3.33 (parser sources; observed 3.27.2: syntax error, 3.34.1: works), RETURNING since 3.35."
-      - "Columns unqualified, no DEFAULT; (a, b) = (1, 2) works. RETURNING takes no table.* wildcards. WITH ... AS [NOT] MATERIALIZED since 3.35."
-      - "ORDER BY / LIMIT [OFFSET] exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not (PRAGMA compile_options shows it). ORDER BY needs LIMIT. The examples leave these forms out, because a version range cannot express a build option."
+      - "Columns unqualified, no DEFAULT; (a, b) = (1, 2) works. RETURNING takes no table.* wildcards, does not know the target's alias (x.id: no such column; the table name works) nor the tables of FROM, and is refused on virtual tables. WITH ... AS [NOT] MATERIALIZED since 3.35."
+      - "ORDER BY / LIMIT [OFFSET] exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not (PRAGMA compile_options shows it). ORDER BY needs LIMIT. The grammar accepts them in all versions; the examples have them only up to 3.46, because a version range cannot express a build option."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_update.html" }]
   manticore:
     file: manticore.ebnf
@@ -776,3 +776,20 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 RETURNING t1.*", expect: invalid, engines: { sqlite: {} } }
   - { sql: "WITH c AS (SELECT 1) UPDATE t1 SET a = (SELECT * FROM c)", expect: valid, engines: { sqlite: {} } }
   - { sql: "UPDATE main.t1 SET a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET a = s.x FROM (SELECT 1 AS x) AS s WHERE t1.id = 1", expect: invalid, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = s.x FROM (SELECT 1 AS x) AS s WHERE t1.id = 1", expect: valid, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = j.value FROM json_each('[7]') AS j", expect: invalid, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = j.value FROM json_each('[7]') AS j", expect: valid, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "WITH c AS (SELECT 3 AS x) UPDATE t1 SET a = c.x FROM c", expect: invalid, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "WITH c AS (SELECT 3 AS x) UPDATE t1 SET a = c.x FROM c", expect: valid, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t1", expect: invalid, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t1", expect: semantic-error, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "UPDATE t1 AS x SET a = 1 RETURNING x.id", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "UPDATE t1 AS x SET a = 1 RETURNING x.id", expect: semantic-error, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "UPDATE t1 AS x SET a = 1 RETURNING t1.id", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "UPDATE t1 AS x SET a = 1 RETURNING t1.id", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t2 RETURNING c", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t2 RETURNING c", expect: semantic-error, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "UPDATE t1 SET a = 1 LIMIT 1", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
+  - { sql: "UPDATE t1 SET a = 1 WHERE id > 0 ORDER BY id LIMIT 1 OFFSET 1", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING id LIMIT 1", expect: valid, engines: { sqlite: { since: "3.35", until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }

@@ -494,3 +494,8 @@ examples:
   - { sql: "DETACH aux_cs, aux", expect: invalid, engines: { sqlite: {} } }
   - { sql: "DETACH DATABASE", expect: invalid, engines: { sqlite: {} } }
   - { sql: "ATTACH database AS aux", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ATTACH database || 'x' AS aux", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ATTACH database.x AS aux", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DETACH DATABASE = 'a'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DETACH DATABASE ()", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["Read as a function call; DATABASE is the keyword."] }
+  - { sql: "DETACH 'aux_cs'", expect: valid, engines: { sqlite: {} } }

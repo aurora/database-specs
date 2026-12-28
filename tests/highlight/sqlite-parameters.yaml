@@ -6,6 +6,7 @@ run: prepare
 script: |
   SELECT ? AS a, ?2 AS b;
   SELECT :a AS a, @b AS b, $c AS c, :größe AS d, @1a AS e;
+  SELECT :über, $::a, $a::b(x.y) AS f;
 tokens:
   - ["SELECT", keyword.reserved]
   - ["?", parameter]
@@ -36,4 +37,13 @@ tokens:
   - ["@1a", parameter]
   - ["AS", keyword.reserved]
   - ["e", identifier]
+  - [";", punctuation]
+  - ["SELECT", keyword.reserved]
+  - [":über", parameter]
+  - [",", punctuation]
+  - ["$::a", parameter]
+  - [",", punctuation]
+  - ["$a::b(x.y)", parameter]
+  - ["AS", keyword.reserved]
+  - ["f", identifier]
   - [";", punctuation]

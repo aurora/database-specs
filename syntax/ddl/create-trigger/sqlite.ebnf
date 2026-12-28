@@ -2,8 +2,8 @@
    kind and may be left out) that an INSERT, UPDATE or DELETE changes, BEFORE or AFTER the change on a table, or
    INSTEAD OF it on a view. NEW.col / OLD.col are the row's values; RAISE() in an expression ends the statement with an
    error or skips the row. The body may only hold SELECT, INSERT, UPDATE and DELETE, each ended with ';'; they are
-   those of syntax dml.select, dml.insert, dml.update and dml.delete (entry `uses`) without what trigger bodies do not
-   allow. Triggers cannot be altered: drop and
+   those of syntax dml.select, dml.insert, dml.update and dml.delete without what trigger bodies do not allow; the rules of
+   queries and INSERT come from dml.insert (entry `uses`). Triggers cannot be altered: drop and
    create them again.
    Version annotations apply to the next item. */
 
@@ -37,13 +37,13 @@ first_name ::= name - 'IF'
 
 /* --- the statements of a trigger body ------------------------------------------------------------------------- */
 
-/* no CREATE / DROP / PRAGMA / BEGIN ...; no RETURNING, no INSERT ... DEFAULT VALUES; the target table is not
-   schema-qualified ('qualified table names are not allowed ...') and has no INDEXED BY / NOT INDEXED; UPDATE and
+/* no CREATE / DROP / PRAGMA / BEGIN ...; no RETURNING, no INSERT ... DEFAULT VALUES; before 3.53 the target table is not
+   schema-qualified ('qualified table names are not allowed ...'), since then in TEMP triggers only; it has no INDEXED BY / NOT INDEXED; UPDATE and
    DELETE have no ORDER BY / LIMIT (syntax errors). A WITH clause only as part of a query; UPDATE ... FROM since 3.33 */
 trigger_statement ::= query
-                    | ( 'INSERT' ( 'OR' conflict_resolution )? | 'REPLACE' ) 'INTO' target column_list? query upsert_chain?
+                    | ( 'INSERT' ( 'OR' conflict_resolution )? | 'REPLACE' ) 'INTO' target column_list? insert_source
                     | 'UPDATE' ( 'OR' conflict_resolution )? target set_clause /* @since 3.33 */ from_clause? where_clause?
                     | 'DELETE' 'FROM' target where_clause?
 
-/* an alias (AS a) since 3.52 */
-target ::= name /* @since 3.52 */ ( 'AS' name )?
+/* a schema (TEMP triggers only, else an error) and an alias since 3.53 */
+target ::= name /* @since 3.53 */ ( '.' name )? /* @since 3.53 */ ( 'AS' name )?

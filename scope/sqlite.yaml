@@ -25,7 +25,7 @@ rules:
     reason: "INSERT OR ... / UPDATE OR ... conflict resolution (also dml.update); ON CONFLICT of column constraints shares resolvetype."
   - match: ["sql:expr: <expr> -> <expr>"]
     status: covered
-    specs: ["capability:query.json-operators"]
+    specs: ["capability:query.json-operators", "syntax:query.expressions"]
   - match: ["sql:joinop: *"]
     status: covered
     specs: ["syntax:dml.select", "capability:query.right-outer-join", "capability:query.full-outer-join"]
@@ -55,50 +55,50 @@ rules:
     specs: ["operation:ddl.drop-table"]
   - match: ["sql:cmd: ALTER TABLE <fullname> RENAME TO *"]
     status: covered
-    specs: ["operation:ddl.rename-table"]
+    specs: ["syntax:ddl.alter-table", "operation:ddl.rename-table"]
   - match: ["sql:cmd: ALTER TABLE <fullname> RENAME <kwcolumn_opt> *", "sql:kwcolumn_opt: *"]
     status: covered
-    specs: ["operation:ddl.rename-column"]
+    specs: ["syntax:ddl.alter-table", "operation:ddl.rename-column"]
   - match: ["sql:cmd: ALTER TABLE <add_column_fullname> ADD *", "sql:alter_add: *"]
     status: covered
-    specs: ["operation:ddl.add-column"]
+    specs: ["syntax:ddl.alter-table", "operation:ddl.add-column"]
   - match: ["sql:cmd: ALTER TABLE <fullname> DROP <kwcolumn_opt> *"]
     status: covered
-    specs: ["operation:ddl.drop-column"]
+    specs: ["syntax:ddl.alter-table", "operation:ddl.drop-column"]
   - match: ["sql:cmd: ALTER TABLE <fullname> ALTER <kwcolumn_opt> <nm> SET NOT NULL *",
             "sql:cmd: ALTER TABLE <fullname> ALTER <kwcolumn_opt> <nm> DROP NOT NULL"]
     status: covered
-    specs: ["operation:ddl.set-column-nullable"]
+    specs: ["syntax:ddl.alter-table", "operation:ddl.set-column-nullable"]
   - match: ["sql:cmd: ALTER TABLE <fullname> DROP CONSTRAINT *"]
     status: covered
-    specs: ["capability:ddl.check-constraints", "operation:ddl.set-column-nullable"]
+    specs: ["syntax:ddl.alter-table", "capability:ddl.check-constraints", "operation:ddl.set-column-nullable"]
     reason: "Drops named CHECK and NOT NULL constraints (observed 3.53.1); named UNIQUE / REFERENCES are refused there."
   - match: ["sql:cmd: ALTER TABLE <fullname> ADD CHECK *", "sql:cmd: ALTER TABLE <fullname> ADD CONSTRAINT <nm> CHECK *",
             "sql:ccons: CHECK *", "sql:tcons: CHECK *"]
     status: covered
-    specs: ["capability:ddl.check-constraints"]
+    specs: ["capability:ddl.check-constraints", "syntax:ddl.create-table", "syntax:ddl.alter-table"]
   - match: ["sql:explain: *", "sql:ecmd: *", "docs:SQL language: EXPLAIN"]
     status: covered
     specs: ["operation:query.explain"]
   - match: ["sql:with: *", "sql:select: WITH *", "sql:wqlist: *", "sql:wqitem: *", "sql:wqas: *", "docs:SQL language: WITH clause"]
     status: covered
-    specs: ["capability:query.cte", "capability:query.cte-recursive"]
+    specs: ["capability:query.cte", "capability:query.cte-recursive", "syntax:dml.select"]
   - match: ["sql:over_clause: *", "sql:window*", "sql:windowdefn: *", "sql:part_opt: *", "sql:frame_*", "sql:range_or_rows: *",
             "sql:filter_opt: *", "docs:SQL language: window functions"]
     status: covered
-    specs: ["capability:query.window-functions"]
+    specs: ["capability:query.window-functions", "syntax:query.expressions", "syntax:dml.select"]
   - match: ["sql:limit_opt: *"]
     status: covered
-    specs: ["capability:query.limit-offset"]
+    specs: ["capability:query.limit-offset", "syntax:dml.select", "syntax:dml.update", "syntax:dml.delete"]
   - match: ["sql:upsert: ON CONFLICT *", "docs:SQL language: UPSERT"]
     status: covered
     specs: ["capability:dml.upsert", "syntax:dml.insert"]
   - match: ["sql:returning: *", "sql:upsert: RETURNING *", "sql:where_opt_ret: *", "docs:SQL language: RETURNING clause"]
     status: covered
-    specs: ["capability:dml.returning", "syntax:dml.insert"]
+    specs: ["capability:dml.returning", "syntax:dml.insert", "syntax:dml.update", "syntax:dml.delete"]
   - match: ["sql:likeop: *", "sql:expr: <expr> <likeop> *"]
     status: covered
-    specs: ["lexical:sqlite", "syntax:fulltext.sqlite-fts5-query"]
+    specs: ["lexical:sqlite", "syntax:query.expressions", "syntax:fulltext.sqlite-fts5-query"]
     reason: "LIKE / GLOB / REGEXP / MATCH operators (MATCH is the full-text entry point of FTS tables)."
   - match: ["func:ROW_NUMBER", "func:RANK", "func:DENSE_RANK", "func:PERCENT_RANK", "func:CUME_DIST", "func:NTILE", "func:LAG",
             "func:LEAD", "func:FIRST_VALUE", "func:LAST_VALUE", "func:NTH_VALUE"]
@@ -115,8 +115,11 @@ rules:
             "sql:plus_num: *", "sql:minus_num: *", "docs:SQL language: CREATE TABLE"]
     status: covered
     specs: ["syntax:ddl.create-table", "types:sqlite"]
-  - match: ["sql:create_vtab: *", "sql:cmd: <create_vtab> *", "sql:vtabargtoken: *", "sql:anylist: *", "sql:lp: *",
-            "docs:SQL language: CREATE VIRTUAL TABLE", "module:*"]
+  - match: ["sql:create_vtab: *", "sql:cmd: <create_vtab> *", "sql:vtabargtoken: *", "sql:anylist: *", "sql:lp: *"]
+    status: covered
+    specs: ["syntax:ddl.create-table"]
+    reason: "The statement; its module arguments are free text there (roadmap item ddl.create-virtual-table)."
+  - match: ["docs:SQL language: CREATE VIRTUAL TABLE", "module:*"]
     status: planned
     roadmap: ddl.create-virtual-table
     reason: "capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec."
@@ -127,18 +130,19 @@ rules:
             "sql:foreach_clause: *", "sql:when_clause: *", "sql:raisetype: *", "sql:expr: RAISE *",
             "docs:SQL language: CREATE TRIGGER", "docs:SQL language: DROP TRIGGER"]
     status: covered
-    specs: ["syntax:ddl.create-trigger"]
+    specs: ["syntax:ddl.create-trigger", "syntax:query.expressions"]
   - match: ["sql:cmd: <with> <insert_cmd> *", "sql:insert_cmd: *", "sql:idlist_opt: *", "sql:values: *", "sql:mvalues: *",
             "docs:SQL language: INSERT", "docs:SQL language: REPLACE"]
     status: covered
-    specs: ["syntax:dml.insert"]
+    specs: ["syntax:dml.insert", "syntax:dml.select"]
   - match: ["sql:cmd: <with> UPDATE *", "sql:setlist: *", "docs:SQL language: UPDATE"]
     status: covered
     specs: ["syntax:dml.update"]
+    reason: "UPDATE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT; the grammar describes it."
   - match: ["sql:cmd: <with> DELETE *", "docs:SQL language: DELETE"]
     status: covered
     specs: ["syntax:dml.delete", "operation:dml.delete-row"]
-    reason: "DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT; the grammar describes it, the examples leave it out (a build option, not a version)."
+    reason: "DELETE ... ORDER BY / LIMIT needs SQLITE_ENABLE_UPDATE_DELETE_LIMIT; the grammar describes it."
   - match: ["docs:SQL language: comment"]
     status: covered
     specs: ["lexical:sqlite"]

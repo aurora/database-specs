@@ -62,10 +62,10 @@ grammars:
     since: "3.27"
     wrap: "SELECT {{sql}} FROM ex_t AS t"
     notes:
-      - "Precedence from tightest to loosest: ~ and unary + -, COLLATE, || -> ->>, * / %, + -, & | << >>, < <= > >=, = == <> != IS / IN / LIKE / GLOB / REGEXP / MATCH / BETWEEN / ISNULL / NOTNULL / NOT NULL, NOT, AND, OR. Precedence only groups: comparisons and predicates chain (1 < 2 < 3, a IS NULL IS NULL), a prefix NOT may be any operand (1 = NOT 2). ESCAPE belongs to a LIKE whose pattern holds only tighter operators: a LIKE b || c ESCAPE d parses, a LIKE b = c ESCAPE d is a syntax error."
+      - "Precedence from tightest to loosest: ~ and unary + -, COLLATE, || -> ->>, * / %, + -, & | << >>, < <= > >=, = == <> != IS / IN / LIKE / GLOB / REGEXP / MATCH / BETWEEN / ISNULL / NOTNULL / NOT NULL, NOT, AND, OR. Precedence only groups: comparisons and predicates chain (1 < 2 < 3, a IS NULL IS NULL), a prefix NOT may be any operand (1 = NOT 2). ESCAPE belongs to a LIKE whose pattern holds only tighter operators: a LIKE b || c ESCAPE d parses, a LIKE b = c ESCAPE d is a syntax error. a IS NULL + b is a IS (NULL + b), unlike a ISNULL."
       - "Version boundaries (parse.y at every release tag, observed on 3.27.2, 3.34.1, 3.40.1, 3.46.1 and 3.53.1): GROUPS, EXCLUDE and a base window name in OVER (...) since 3.28; FILTER without OVER and NULLS FIRST / LAST since 3.30; -> and ->> since 3.38; IS [NOT] DISTINCT FROM since 3.39; join words (left, right, ...) as function names since 3.42; ORDER BY inside a function call since 3.44; digit separators (1_000) since 3.46; any expression as the message of RAISE since 3.47 (before it a name or string). WITHIN GROUP since 3.47 exists only in builds with SQLITE_ENABLE_ORDERED_SET_AGGREGATES: the build tested rejects it, the grammar cannot tell builds apart."
       - "Names: most keywords are names wherever the keyword cannot stand (SELECT key, filter, over FROM t). A string stands for a name after a dot, as a table after IN, after AS and as a type or collation, not as a column on its own; a double-quoted text that is no column is taken as a string by builds without the DQS restriction. There is no typed literal: DATE '2020-01-01' as a select item is the column date with the alias '2020-01-01'."
-      - "Errors after parsing a client may meet: no such column / function, wrong number of arguments, row value misused, a REGEXP or MATCH without a function of that name, RAISE outside a trigger, misuse of a window function, sub-select returns n columns. TRUE and FALSE are the numbers 1 and 0 unless a column has that name."
+      - "Errors after parsing a client may meet: no such column / function, wrong number of arguments, row value misused, a REGEXP without a function of that name, MATCH outside a full-text table ('unable to use function MATCH in the requested context'), RAISE outside a trigger, misuse of a window function, sub-select returns n columns. TRUE and FALSE are the numbers 1 and 0 unless a column has that name."
     sources:
       - { evidence: tested, url: "https://www.sqlite.org/lang_expr.html" }
       - { evidence: tested, url: "https://www.sqlite.org/windowfunctions.html" }
@@ -1317,7 +1317,7 @@ examples:
   - { sql: "1.5e", expect: invalid, engines: { sqlite: {} } }
   - { sql: "12abc", expect: invalid, engines: { sqlite: {} } }
   - { sql: "x'41'", expect: valid, engines: { sqlite: {} } }
-  - { sql: "x'4'", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["An odd number of hexadecimal digits; the reference lexer does not check it."] }
+  - { sql: "x'4'", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["An odd number of digits or other characters than hexadecimal digits; the reference lexer does not check it."] }
   - { sql: "X'41' || 'b'", expect: valid, engines: { sqlite: {} } }
   - { sql: "'a'.'b'", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "'a'.\"b\"", expect: semantic-error, engines: { sqlite: {} } }
@@ -1340,8 +1340,8 @@ examples:
   - { sql: "window", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "over", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "filter", expect: semantic-error, engines: { sqlite: {} } }
-  - { sql: "returning", expect: semantic-error, engines: { sqlite: { until: "3.40" } } }
-  - { sql: "returning", expect: invalid, engines: { sqlite: { since: "3.40" } } }
+  - { sql: "returning", expect: semantic-error, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "returning", expect: invalid, engines: { sqlite: { since: "3.35" } } }
   - { sql: "nothing", expect: invalid, engines: { sqlite: {} } }
   - { sql: "end", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "like", expect: semantic-error, engines: { sqlite: {} } }
@@ -1500,3 +1500,38 @@ examples:
   - { sql: "a IN (SELECT 1 UNION SELECT 2)", expect: valid, engines: { sqlite: {} } }
   - { sql: "a IN (1, SELECT 1)", expect: invalid, engines: { sqlite: {} } }
   - { sql: "a IN (SELECT 1, 2)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":über", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$名前", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "@élan + 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$::a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$::a::b", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":::a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a::", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a::::b", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a::1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a(b.c)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a('x')", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a(\")", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a::b(c.d) + 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":$a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$$a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":$", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a (b)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "$ a", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["No space after the sign; the grammar does not see it."] }
+  - { sql: "$\"a\"", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A quoted name is no parameter name."] }
+  - { sql: ":[a]", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A quoted name is no parameter name."] }
+  - { sql: "@@a", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "(a, with)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "(-with)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "count(with)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN (with)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 IN (a, with)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS current.a PRECEDING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS unbounded.a PRECEDING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS current(1) PRECEDING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS unbounded() + 1 PRECEDING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS BETWEEN 1 + current PRECEDING AND CURRENT ROW)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "x'zz'", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["Not hexadecimal; the reference lexer does not check it."] }
+  - { sql: "CASE WHEN 1then 2 END", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
+  - { sql: "1 = 1and 2", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
+  - { sql: "a IS NULL + b", expect: valid, engines: { sqlite: {} } }

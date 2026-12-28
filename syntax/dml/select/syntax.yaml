@@ -71,7 +71,7 @@ grammars:
     since: "3.27"
     notes:
       - "The members of a compound select cannot be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error); ORDER BY / LIMIT apply to the whole compound and need a SELECT as last member (after VALUES: a syntax error). LIMIT and OFFSET take expressions; LIMIT -1 means no limit."
-      - "Boundaries: NULLS FIRST / LAST since 3.30, [NOT] MATERIALIZED CTEs since 3.35; RIGHT / FULL JOIN and HAVING without GROUP BY parse in older versions too, but fail there until 3.39 (not supported / a GROUP BY clause is required). ON and USING after the same table parse together until 3.38. An unknown combination of join words (LEFT INNER, OUTER alone) is the error 'unknown join type', raised while parsing."
+      - "Boundaries: NULLS FIRST / LAST since 3.30, [NOT] MATERIALIZED CTEs since 3.35; RIGHT / FULL JOIN and HAVING without GROUP BY parse in older versions too, but fail there before 3.39 (not supported / a GROUP BY clause is required); since then HAVING without GROUP BY needs an aggregate query. ON and USING after the same table parse together before 3.39. An unknown combination of join words (LEFT INNER, OUTER alone) is an error raised while parsing ('unknown join type' since 3.39, before it 'unknown or unsupported join type' or 'RIGHT and FULL OUTER JOINs are not currently supported')."
       - "No locking clauses and no SELECT INTO; INDEXED BY / NOT INDEXED control index use; table-valued functions (json_each(...)) in FROM."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_select.html" }]
   manticore:
@@ -1872,3 +1872,34 @@ examples:
   - { sql: "SELECT key, desc, offset FROM t1", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "SELECT a FROM t1 WHERE a = 'x' ESCAPE 'y'", expect: invalid, engines: { sqlite: {} } }
   - { sql: "SELECT ? 1", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["No space inside a parameter; the grammar does not see spaces."] }
+  - { sql: "SELECT 12abc", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
+  - { sql: "SELECT a FROM t1 WHERE a = 1and b = 2", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
+  - { sql: "SELECT 1.a", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
+  - { sql: "SELECT 1 returning", expect: valid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "SELECT 1 returning", expect: invalid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "SELECT returning FROM t1", expect: semantic-error, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "SELECT returning FROM t1", expect: invalid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS (), filter AS ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS (), indexed AS ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT sum(a) OVER (filter) FROM t1 WINDOW w AS (), filter AS ()", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "SELECT sum(a) OVER (filter) FROM t1 WINDOW w AS (), filter AS ()", expect: valid, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "SELECT 1 FROM (with)", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["WITH after ( starts a query."] }
+  - { sql: "SELECT 1 FROM (SELECT 1) over LEFT JOIN t1 ON 1", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["OVER after ) and before a join word is read as the keyword; with AS it is an alias."] }
+  - { sql: "SELECT 1 FROM (SELECT 1) AS over LEFT JOIN t1 ON 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (SELECT 1) over JOIN t1 ON 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT count(*) FROM t1 HAVING count(*) > 0", expect: semantic-error, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "SELECT count(*) FROM t1 HAVING count(*) > 0", expect: valid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "SELECT * FROM t1 WHERE a = :élan AND b = $x(y.z)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1), recursive AS (SELECT 1) SELECT 1 FROM recursive", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 /*", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["/* as the last two characters is no comment."] }
+  - { sql: "SELECT 1 FROM t1 /* x", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT (with)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT (with + 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT (with, 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 IN (with, 2)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT (with(1))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT (1 + with)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1_000", expect: invalid, gap: loose, engines: { sqlite: { until: "3.46" } }, notes: ["A number directly followed by a letter or _ is an invalid token; the reference lexer splits it."] }
+  - { sql: "SELECT 1_000", expect: valid, engines: { sqlite: { since: "3.46" } } }
+  - { sql: "SELECT 0x1g", expect: valid, engines: { sqlite: { until: "3.46" } }, notes: ["0x1 with the alias g."] }
+  - { sql: "SELECT 0x1g", expect: invalid, gap: loose, engines: { sqlite: { since: "3.46" } }, notes: ["A number directly followed by a letter or _ is an invalid token; the reference lexer splits it."] }

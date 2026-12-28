@@ -107,7 +107,8 @@ independent completeness review). See the [tutorial](docs/skills.md).
   Grammars match the tokens of the dialect's lexer (`lexical/<dialect>.yaml`, `operators` / `generic_operators`): an
   operator the lexer reads as one token is written as one literal (`'+='`, `':='`, `'=>'`, `'&&'`, PostgreSQL
   `'-|-'`), never as two (`'+' '='`), and a multi-character literal must be one token of the lexer. `validate`
-  reports both. A parameter is spelled out in grammars as its punctuation and the rest (`'$' integer`).
+  reports both. A parameter is spelled out in grammars as its sign (the first
+  character) and the rest as one word or number (`'$' integer`; `$::a` is `$` and the word `::a`).
   Keyword literals (`'SELECT'`) match a word ignoring case, and the built-ins `identifier` / `word` exclude the
   grammar's keywords in any case. A grammar entry with `case_sensitive_keywords: true` (embedded languages whose
   operator words count only in one spelling: FTS5 `AND`, Manticore `MAYBE`, `@@relaxed`) compares both exactly, so

@@ -34,7 +34,8 @@ support:
       status: supported
       notes:
         - "INSERT ... ON CONFLICT (cols) DO UPDATE SET col = excluded.col | DO NOTHING (PostgreSQL syntax). The conflict target is optional for the last clause since 3.35."
-        - "INSERT OR REPLACE deletes the old row (new rowid, cascades) - not an update."
+        - "INSERT OR REPLACE deletes the old row and inserts a new one - not an update: new rowid unless the INTEGER PRIMARY KEY itself conflicts, ON DELETE CASCADE applies, DELETE triggers fire only with PRAGMA recursive_triggers = ON."
+        - "The conflict target must match a PRIMARY KEY, UNIQUE constraint or unique index; NOT NULL and CHECK violations are not caught (OR IGNORE catches both). Not on virtual tables and views."
   manticore:
     - status: partial
       notes:

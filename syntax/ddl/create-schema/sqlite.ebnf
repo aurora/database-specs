@@ -12,4 +12,4 @@ attach ::= 'ATTACH' database_name 'AS' expr ( 'KEY' expr )?
 detach ::= 'DETACH' database_name
 
 /* a first word DATABASE is the keyword */
-database_name ::= 'DATABASE' expr | expr - 'DATABASE'
+database_name ::= 'DATABASE' expr | expr - ( 'DATABASE' ( '.' name ( '.' name )? )? expr_rest )

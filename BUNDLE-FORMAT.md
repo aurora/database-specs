@@ -25,6 +25,15 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-28 - format_version 11 (breaking): a parameter is its sign and one more token in grammars
+
+- Grammar tokens: a `parameter` token of the lexer is spelled out as exactly two tokens, its first character (the sign:
+  `?` `:` `@` `$`) and the rest: a number when the rest is ASCII digits only, else one word, whatever characters it holds;
+  a sign alone is one token. Before, all leading characters outside `[A-Za-z0-9_]` were split off one by one.
+- Breaking because the SQLite parameters now include `$::a`, `$a::b(x.y)` and `:$a`, and names that start with a
+  letter outside ASCII (`:über`): with the old split a consumer's syntax check rejects these valid statements.
+  Consumers: `:über` is `:` and the word `über`, `$::a` is `$` and the word `::a`, `$1` stays `$` and the integer 1.
+
 ### 2026-12-27 - format_version 10 (breaking): executable comments with excluded versions, names after a qualifier, hosts
 
 - Lexical `comments[]` of kind `executable` (`schemas/lexical.schema.json`): `version_excluded: { since, until }`, a

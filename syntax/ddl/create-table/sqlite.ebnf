@@ -4,9 +4,18 @@
    query.expressions (entry `uses`). Built-ins: unreserved_identifier, string_literal, text_string, number.
    Version annotations apply to the item that follows them. */
 
+create_any_table ::= create_table | create_virtual_table
+
 create_table ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TABLE'
                  ( new_name '(' column_definition ( ',' column_definition )* ( ',' table_constraint ( ','? table_constraint )* )? ')' table_options?
                  | copy_name 'AS' query )
+
+/* the arguments are free text for the module (columns and options): any tokens with balanced parentheses */
+create_virtual_table ::= 'CREATE' 'VIRTUAL' 'TABLE' new_name 'USING' name ( '(' module_arguments? ')' )?
+
+module_arguments ::= ( module_token | ',' | '(' module_arguments? ')' )+
+
+module_token ::= label | string_literal | number | '.' | '?' | ':' | '@' | '$' | '~' | '=' | '==' | '<>' | '!=' | tight_operator
 
 /* an object to create, with its schema (main.t, temp.t, an attached database). Without IF NOT EXISTS a first name IF is
    read as the start of that clause; as the name itself an unquoted IF breaks the stored definition ('malformed database
@@ -28,7 +37,8 @@ table_option ::= 'WITHOUT' 'ROWID' | /* @since 3.37 */ 'STRICT'
    rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
 column_definition ::= name column_type? column_constraint*
 
-/* GENERATED ALWAYS before AS (...) reads as part of the type; the server drops it from the type name */
+/* GENERATED ALWAYS before AS (...) reads as part of the type unless a (n) or a constraint stands before it; the server
+   drops the two words from the type name since 3.37 (before: int GENERATED ALWAYS), GENERATED alone never */
 column_type ::= short_name+ ( '(' signed_number ( ',' signed_number )? ')' )?
 
 /* CONSTRAINT name may even stand alone */
@@ -38,7 +48,7 @@ column_constraint ::= 'CONSTRAINT' name
                     | 'NULL' conflict_clause?
                     | 'UNIQUE' conflict_clause?
                     | 'CHECK' '(' expr ')'
-                    | 'DEFAULT' ( '(' expr ')' | ( '+' | '-' )? literal | unreserved_identifier - join_word )
+                    | 'DEFAULT' ( '(' expr ')' | ( '+' | '-' )? literal | plain_name - join_word )
                     | 'COLLATE' short_name
                     | references
                     | deferrable

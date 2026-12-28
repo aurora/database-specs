@@ -10,11 +10,11 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 66 | 82 | 80 | 64 | 55 | 48 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 7 | 3 | 3 | 3 |
+| ✅ tested against real servers | 70 | 66 | 82 | 80 | 63 | 55 | 48 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 21 | 26 | 13 | 7 | 5 | 3 | 3 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 15 | 14 | 9 | 15 | 34 | 40 | 51 |
-| ⬜ missing |  |  | 2 | 3 | 4 | 9 | 5 |
+| ⬜ missing |  |  | 2 | 3 | 3 | 9 | 5 |
 
 ## Capabilities
 
@@ -115,7 +115,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `ddl.collation` | CREATE / ALTER / DROP COLLATION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.comment-on` | Object and column comments | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `ddl.create-event` | CREATE / ALTER / DROP EVENT | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
-| `ddl.create-index` | CREATE INDEX | ✅ | ✅ | ✅ | ✅ | ◐ | ➖ | ⬜ | sqlite: known grammar gaps: 1 loose; sphinx: no grammar |
+| `ddl.create-index` | CREATE INDEX | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ⬜ | sphinx: no grammar |
 | `ddl.create-routine` | CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs) | ◐ | ◐ | ◐ | ✅ | ➖ | ➖ | ➖ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 15 loose; postgresql: known grammar gaps: 2 loose |
 | `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | sqlserver: known grammar gaps: 1 loose |
 | `ddl.create-table` | CREATE TABLE | ◐ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 27 loose; sqlserver: known grammar gaps: 1 loose |
@@ -125,16 +125,16 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ✅ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose |
 | `dml.cursors` | SQL cursors (DECLARE CURSOR, FETCH, MOVE, OPEN, CLOSE, DEALLOCATE) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `dml.delete` | DELETE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
-| `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose |
+| `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ✅ | ◐ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlite: known grammar gaps: 4 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ✅ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ✅ | ✅ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ✅ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 2 loose; sqlite: known grammar gaps: 1 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 7 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.postgresql-tsquery` | PostgreSQL tsquery input syntax (to_tsquery, tsquery literals) | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.sqlite-fts5-query` | SQLite FTS5 query language (MATCH on an FTS5 table) | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |  |
-| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: no grammar; sqlite: no grammar; manticore: no grammar; sphinx: no grammar |
+| `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ⬜ | ◐ | ⬜ | ⬜ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: no grammar; sqlite: known grammar gaps: 3 loose; manticore: no grammar; sphinx: no grammar |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ✅ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 2 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
 | `session.set-variable` | Change server and session settings | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 1 loose |
@@ -168,30 +168,30 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 |---|---|---|---|---|---|---|---|---|
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: function_call |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
-| `ddl.alter-table` | partial | incomplete | incomplete | partial | partial | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: action, column_constraint, computed_column, default_value, table_constraint, table_index, table_option; sqlite: alter_table, column_constraint |
+| `ddl.alter-table` | partial | incomplete | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: action, column_constraint, computed_column, default_value, table_constraint, table_index, table_option |
 | `ddl.collation` |  |  | complete |  |  |  |  |  |
 | `ddl.comment-on` | partial | partial | partial | complete |  |  |  | mysql: alter_event, comment_action; mariadb: alter_event, comment_action; postgresql: object, op_type, type_name |
 | `ddl.create-event` | partial | incomplete |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement |
-| `ddl.create-index` | complete | incomplete | partial | incomplete | partial |  |  | postgresql: cte_dml, group_item, grouping_call; sqlite: create_index, indexed_column |
+| `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, cte_dml, group_item, grouping_call, other_statement; sqlserver: case_expression, condition, create_function, declare, function_block, loose_expr, query, raiserror, set_variable, simple_statement, type |
-| `ddl.create-schema` | complete | complete | partial | partial | partial |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: db_option, schema_element, set_option; sqlite: operand |
-| `ddl.create-table` | partial | incomplete | partial | partial | partial | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: column_constraint, computed_column, default_value, table_constraint, table_index, table_option; sqlite: column_constraint, query, table_constraint |
-| `ddl.create-trigger` | partial | incomplete | partial | partial | partial |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: case_expression, condition, declare, loose_expr, raiserror, set_variable, simple_statement, trigger_body, type; sqlite: dml_run, raise_message, run, update_run, when_expression |
-| `ddl.create-view` | complete | incomplete | partial | partial | partial |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query; sqlite: query |
+| `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: db_option, schema_element, set_option |
+| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: column_constraint, computed_column, default_value, table_constraint, table_index, table_option |
+| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: case_expression, condition, declare, loose_expr, raiserror, set_variable, simple_statement, trigger_body, type |
+| `ddl.create-view` | complete | incomplete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
 | `dml.call` | complete | incomplete | partial | partial |  | incomplete | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: exec_option |
 | `dml.cursors` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
-| `dml.delete` | complete | incomplete | partial | partial | partial | partial | partial | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, from_clause, option_clause, rowset_function, statement, table_hints, with_clause; sqlite: cte, expr_atom; manticore: condition; sphinx: condition |
-| `dml.insert` | complete | incomplete | partial | partial | partial | partial | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, option_clause, rowset_function, source, statement, target, with_clause; sqlite: conflict_target, cte, expr_atom, source; manticore: statement |
+| `dml.delete` | complete | incomplete | partial | partial | complete | partial | partial | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, from_clause, option_clause, rowset_function, statement, table_hints, with_clause; manticore: condition; sphinx: condition |
+| `dml.insert` | complete | incomplete | partial | partial | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, option_clause, rowset_function, source, statement, target, with_clause; manticore: statement |
 | `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: copy_to, cte_dml, group_item, grouping_call |
 | `dml.merge` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: assignment, case_expr, expr_atom, function_call, insert_action, option_clause, statement, table_factor, table_hints, tablesample, with_clause |
-| `dml.select` | complete | incomplete | partial | partial | partial | incomplete | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, for_clause, function_call, group_item, option_clause, pivot, rowset_function, table_factor, table_hints, tablesample, top, values_constructor, window_clause, with_clause; sqlite: expr_atom, values_constructor, window_clause |
-| `dml.update` | complete | incomplete | partial | partial | partial | partial | partial | postgresql: cte_dml, group_item, grouping_call; sqlserver: assignment, expr_atom, from_clause, option_clause, rowset_function, statement, table_hints, with_clause; sqlite: cte, expr_atom, from_clause; manticore: assignment, condition; sphinx: assignment, condition |
+| `dml.select` | complete | incomplete | partial | partial | complete | incomplete | complete | postgresql: cte_dml, group_item, grouping_call; sqlserver: expr_atom, for_clause, function_call, group_item, option_clause, pivot, rowset_function, table_factor, table_hints, tablesample, top, values_constructor, window_clause, with_clause |
+| `dml.update` | complete | incomplete | partial | partial | complete | partial | partial | postgresql: cte_dml, group_item, grouping_call; sqlserver: assignment, expr_atom, from_clause, option_clause, rowset_function, statement, table_hints, with_clause; manticore: assignment, condition; sphinx: assignment, condition |
 | `fulltext.manticore-query` |  |  |  |  |  | complete | complete |  |
 | `fulltext.mysql-boolean-query` | complete | complete |  |  |  |  |  |  |
 | `fulltext.postgresql-tsquery` |  |  | complete |  |  |  |  |  |
 | `fulltext.sqlite-fts5-query` |  |  |  |  | partial |  |  | sqlite: query |
-| `query.expressions` | partial | partial | partial |  |  |  |  | mysql: query; mariadb: leading_interval, query; postgresql: query |
+| `query.expressions` | partial | partial | partial |  | partial |  |  | mysql: query; mariadb: leading_interval, query; postgresql: query; sqlite: query |
 | `query.fulltext-select` | complete | complete |  |  |  | complete | complete |  |
 | `query.search-extensions` |  |  |  |  |  | complete | complete |  |
 | `session.set-variable` | complete | incomplete | complete | partial | complete | incomplete | complete | sqlserver: set_local_variable |
@@ -345,11 +345,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 18.7 | 4760 (542 / 1701 / 2152 / 180 / 185) | 4142 | 281 | 60 | 277 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 439 | 41 | 256 | 125 |  |
 | sphinx | 3.9.1 | 451 (0 / 0 / 0 / 0 / 451) | 125 | 10 | 295 | 21 |  |
-| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 366 | 59 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 533 | 78 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 582 | 80 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 601 | 82 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 627 | 83 |  | 4 |  |
+| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 409 | 16 |  |  |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 577 | 34 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 628 | 34 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 648 | 35 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 676 | 34 |  | 4 |  |
 | sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1221 | 2629 | 45 | 157 |  |
 | sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1252 | 2725 | 45 | 167 |  |
 | sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1304 | 2931 | 46 | 169 |  |
@@ -2179,58 +2179,43 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `query.expressions` | 41 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 6 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
-| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
 
 ### sqlite 3.34.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `query.expressions` | 41 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.40.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `query.expressions` | 43 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.46.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 17 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.53.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `query.expressions` | 44 | `sql:between_op: BETWEEN`; `sql:between_op: NOT BETWEEN`; `sql:case_else: ELSE <expr>` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 16 | `sql:anylist: <anylist> ( <anylist> )`; `sql:cmd: <create_vtab> ( <vtabarglist> )`; `sql:create_vtab: <createkw> VIRTUAL TABLE <ifnotexists> <nm> <dbnm> USING <nm>` |
 | planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
-| planned | Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested). | 2 | `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> )`; `sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP ( ORDER BY <expr> ) <filter_over>` |
-| planned | Literal values of expr (expr ::= term), not only column defaults. | 2 | `sql:term: CURRENT_DATE\|CURRENT_TIME\|CURRENT_TIMESTAMP`; `sql:term: NULL\|<float>\|<blob>` |
-| planned | FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions. | 1 | `sql:filter_clause: FILTER ( WHERE <expr> )` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlserver 14.0.3570: open and planned
@@ -2343,7 +2328,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|---|
 | medium | protocol | `connection-parameters` | Connection parameters, authentication plugins and TLS modes per protocol | all |
 | medium | syntax | `procedural.plpgsql` | PL/pgSQL, the language of function / procedure / DO bodies (an embedded language in the AS string) | postgresql |
-| medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | sqlserver, sqlite, manticore, sphinx |
+| medium | syntax | `query.expressions` | Expression grammar (operators and precedence, predicates, CASE, literals, subquery predicates, casts) | sqlserver, manticore, sphinx |
 | low | engine | `azure-sql` | Azure SQL Database / Managed Instance | - |
 | low | engine | `cockroachdb` | CockroachDB (PostgreSQL protocol) | - |
 | low | engine | `percona` | Percona Server for MySQL | - |

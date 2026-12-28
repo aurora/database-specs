@@ -23,6 +23,7 @@ grammars:
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
+    uses: [ddl.create-table]
     start: alter_table
     since: "10.2"
     notes:
@@ -878,3 +879,47 @@ examples:
   - { sql: "ALTER TABLE 't_at' RENAME COLUMN 'a' TO 'a2'", expect: valid, engines: { sqlite: {} } }
   - { sql: "ALTER TABLE 't_at' RENAME 'a' TO 'a2'", expect: valid, engines: { sqlite: {} } }
   - { sql: "ALTER TABLE 't_at' DROP COLUMN 'b'", expect: valid, engines: { sqlite: { since: "3.35" } } }
+
+  # Definitions, defaults and options with the grammar of CREATE TABLE and the real expression grammar (MariaDB)
+  - { sql: "ALTER TABLE t_at ADD x INT CHECK (x > 0) FIRST", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD (x5 INT, KEY k5 (x5), CHECK (x5 > 0))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD x5 INT REFERENCES t_at_ref (id)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at MODIFY a INT REFERENCES t_at_ref (id)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at MODIFY a INT CHECK (a > 0) AFTER b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ALTER a SET DEFAULT 1 + 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ALTER a SET DEFAULT (1 + 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ALTER a SET DEFAULT abs(1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT IF NOT EXISTS ck2 CHECK (a = 1 = 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT IF NOT EXISTS ck3 UNIQUE (a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT u9 UNIQUE KEY IF NOT EXISTS u8 (a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD INDEX IF NOT EXISTS (c)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD INDEX IF NOT EXISTS k7 TYPE BTREE (c)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD FOREIGN KEY IF NOT EXISTS (a DESC) REFERENCES t_at_ref (id)", expect: semantic-error, engines: { mariadb: { until: "10.5" } }, notes: ["error 1005"] }
+  - { sql: "ALTER TABLE t_at ADD FOREIGN KEY IF NOT EXISTS (a DESC) REFERENCES t_at_ref (id)", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY a, t_at.b DESC", expect: valid, engines: { mariadb: { since: "10.3.14" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY a + 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ORDER BY 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at CONVERT TO CHAR SET 'latin1' COLLATE 'latin1_bin'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at CONVERT TO CHARACTER SET binary COLLATE binary", expect: invalid, engines: { mariadb: { until: "10.11.11" } } }
+  - { sql: "ALTER TABLE t_at CONVERT TO CHARACTER SET binary COLLATE binary", expect: valid, engines: { mariadb: { since: "11.7.2" } } }
+  - { sql: "ALTER TABLE t_at ENGINE=InnoDB ADD y INT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ALGORITHM=foo", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1800"] }
+  - { sql: "ALTER TABLE t_at LOCK=foo", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1801"] }
+  - { sql: "ALTER TABLE t_at DROP CONSTRAINT foo PRIMARY KEY", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD PARTITION", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1505"] }
+  - { sql: "ALTER TABLE t_at CHECK PARTITION p0 QUICK FAST", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1505"] }
+  - { sql: "ALTER TABLE t_at REPAIR PARTITION ALL QUICK EXTENDED", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1505"] }
+  - { sql: "ALTER TABLE t_at OPTIMIZE PARTITION LOCAL p0 LOCAL", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1505"] }
+  - { sql: "ALTER TABLE .t_at FORCE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP t_at.e", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at CHANGE a a INT NOT NULL DEFAULT abs(1) COMMENT 'x'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN g INT AS (a + 1) VIRTUAL AFTER a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD g INT AS (a + 1) NOT NULL", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD g INT AS (a + )", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD CHECK (a > )", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at foo 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at PARTITION BY HASH (id + 1) PARTITIONS 3", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1217"] }
+  - { sql: "ALTER TABLE t_at PARTITION BY HASH (id = 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ORDER BY a, t_at.b DESC", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.14" } }, notes: ["1105 'ORDER BY ignored' is an error up to 10.3.13."] }
+  - { sql: "ALTER TABLE t_at ORDER BY a, t_at.b DESC", expect: valid, engines: { mariadb: { until: "10.3" } } }

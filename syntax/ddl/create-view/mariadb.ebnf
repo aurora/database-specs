@@ -1,14 +1,15 @@
 /* MariaDB - CREATE / ALTER / DROP VIEW (10.2 - 13.x). The clauses before VIEW have a fixed order.
-   Built-ins: identifier, string_literal, tokens. Version annotations apply to the item that follows them. */
+   The query is a query expression of syntax dml.select with its locking clause (entry `uses`).
+   Built-ins: identifier, string_literal. Version annotations apply to the item that follows them. */
 
 statement ::= create_view | alter_view | drop_view
 
 /* OR REPLACE together with IF NOT EXISTS is a semantic error */
 create_view ::= 'CREATE' ( 'OR' 'REPLACE' )? view_head 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name
-                column_list? 'AS' query check_option?
+                column_list? 'AS' view_query check_option?
 
 /* ALTER VIEW replaces the definition; renaming is RENAME TABLE */
-alter_view ::= 'ALTER' view_head 'VIEW' view_name column_list? 'AS' query check_option?
+alter_view ::= 'ALTER' view_head 'VIEW' view_name column_list? 'AS' view_query check_option?
 
 /* RESTRICT / CASCADE are accepted and ignored */
 drop_view ::= 'DROP' 'VIEW' ( 'IF' 'EXISTS' )? view_name ( ',' view_name )* ( 'RESTRICT' | 'CASCADE' )?
@@ -20,13 +21,10 @@ view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
 /* 'user'@'host', a role name, CURRENT_USER, CURRENT_ROLE (both with optional parentheses) */
 user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE' ( '(' ')' )?
 
-view_name ::= identifier ( '.' identifier )?
+view_name ::= table_name
 
-column_list ::= '(' identifier ( ',' identifier )* ')'
-
-/* VALUES (1, 2): table value constructor (no ROW keyword), since 10.3 */
-query ::= ( 'SELECT' | 'WITH' ) tokens
-        | /* @since 10.3 */ ( 'VALUES' '(' tokens ')' tokens? )
-        | '(' tokens ')' tokens?
+/* no INTO, no PROCEDURE ANALYSE and no (WITH ...) in parentheses (1064); VALUES (1, 2) since 10.3. Looser: a ? placeholder
+   (1064) */
+view_query ::= query_expression locking_clause?
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

@@ -28,6 +28,8 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
+    uses: [ddl.create-routine]
+    overrides: [statement]
     since: "10.2"
     notes:
       - "One base table and one time (BEFORE / AFTER) per trigger, always FOR EACH ROW. Several events joined with OR since 12.0 (INSERT OR UPDATE OR DELETE; observed 12.0.2, 11.8 rejects it), UPDATE OF col, ... since 11.8 (fires only when the UPDATE sets one of the columns; unknown columns are not checked). OF follows the whole event list and needs UPDATE in it: UPDATE OR DELETE OF a, not UPDATE OF a OR DELETE (1064). Several triggers per table, time and event, ordered with FOLLOWS / PRECEDES (another table, time or event: 4031; with several events the other trigger must cover all of them, 4031). CREATE OR REPLACE replaces a trigger (with IF NOT EXISTS: 1221; a trigger of that name on another table: 1360). No ALTER TRIGGER."
@@ -453,3 +455,18 @@ examples:
   - { sql: "CREATE TRIGGER dbspecs.select BEFORE INSERT ON no_such_t FOR EACH ROW SET @x = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146 (no such table): after the schema a reserved word works as the trigger name."] }
   - { sql: "CREATE TRIGGER tg_x BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.a = DEFAULT", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["A NEW column takes no DEFAULT; the grammar cannot tell NEW.a from a system variable of a key cache (keycache.key_buffer_size = DEFAULT)."] }
   - { sql: "CREATE TRIGGER tg_x BEFORE UPDATE ON tg_t FOR EACH ROW SET NEW.a := OLD.a", expect: valid, engines: { mysql: {} } }
+
+  # The body with the statement and expression grammars (MariaDB)
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a +", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = NEW.a * 2, @x := NEW.b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.b = DEFAULT", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW IF NEW.a IS NULL OR NEW.a < 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'a < 0'; END IF", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW IF NEW.a IS NULL OR THEN SET NEW.a = 0; END IF", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW INSERT INTO tg_log SELECT NEW.a WHERE NEW.a > 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW INSERT INTO tg_log SELECT NEW.a WHERE NEW.a > 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW INSERT INTO tg_log VALUES (NEW.a, )", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH ROW BEGIN UPDATE tg_log SET x = NEW.a WHERE x = OLD.a; DELETE FROM tg_log WHERE x < OLD.b LIMIT 1; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER UPDATE ON tg_t FOR EACH ROW BEGIN DECLARE n INT DEFAULT NEW.a - OLD.a; SELECT max(x) INTO n FROM tg_log; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON .tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW FOO 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW SET @x = 1 2", expect: invalid, engines: { mariadb: {} } }

@@ -32,6 +32,8 @@ grammars:
   mariadb:
     file: mariadb.ebnf
     start: statement
+    uses: [ddl.create-routine]
+    overrides: [statement]
     since: "10.2"
     notes:
       - "Clauses in a fixed order as in MySQL; ALTER keeps every clause it does not name. Schedule expressions and their errors are the same (1525, 1542, 1543, 1235 for MICROSECOND units). Times after 2038-01-19 are 1525 until 11.5 (see introspection.list-events). CREATE OR REPLACE EVENT replaces an existing event; with IF NOT EXISTS it is 1221."
@@ -146,3 +148,18 @@ examples:
   - { sql: "CREATE EVENT ev_e ON SCHEDULE EVERY (SELECT 1) DAY DO SELECT 1", expect: valid, engines: { mysql: {} } }
   - { sql: "CREATE EVENT ev_e ON SCHEDULE AT NOW() INTERVAL 1 DAY DO SELECT 1", expect: invalid, engines: { mysql: {} } }
   - { sql: "ALTER EVENT ev_base DO INSERT INTO t VALUES (1", expect: invalid, engines: { mysql: {} } }
+
+  # Schedule expressions and the body with the expression and statement grammars (MariaDB)
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 2 DAY DO SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 + 1 DAY DO SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY day('2020-01-02') DAY DO SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY STARTS now() + INTERVAL 1 HOUR ENDS now() + INTERVAL 2 YEAR DO SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY STARTS now() INTERVAL 1 HOUR DO SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE AT now() INTERVAL 1 DAY DO SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE AT now() + DO SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO BEGIN DELETE FROM t WHERE d < now() - INTERVAL 1 DAY; CALL p(1); END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO DELETE FROM t WHERE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO IF (SELECT count(*) FROM t) > 1 THEN TRUNCATE t; END IF", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base DO INSERT INTO t VALUES (1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER EVENT ev_base DO UPDATE t SET a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO foo", expect: invalid, engines: { mariadb: {} } }

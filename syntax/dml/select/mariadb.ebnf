@@ -196,6 +196,11 @@ source_query ::= /* @until 10.4 */ ( ( query_expression locking_clause? ) - ( 'V
                | /* @until 10.4 */ ( ( into_list_query | into_old_query ) - first_into )
                | /* @since 10.4 */ ( query_expression locking_clause? )
 
+/* the same with VALUE for the first VALUES (10.4) */
+value_query ::= 'VALUE' values_row ( ',' values_row )* value_tail
+
+value_tail ::= ( set_operator query_primary )* query_tail locking_clause?
+
 /* (WITH ... SELECT ...) in parentheses; until 10.3 set operators, ORDER BY and LIMIT may follow */
 with_paren_query ::= '(' with_clause query_body query_tail locking_clause? ')'
                      /* @until 10.4 */ ( ( set_operator query_primary )* query_tail )

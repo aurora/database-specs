@@ -23,11 +23,7 @@ insert_source ::= insert_columns? ( /* @until 10.4 */ insert_rows | /* @since 10
 /* a row may be empty (a row of defaults); DEFAULT / IGNORE take the column default */
 insert_rows ::= ( 'VALUES' | 'VALUE' ) values_row ( ',' values_row )*
 
-value_query ::= 'VALUE' values_row ( ',' values_row )* value_tail
-
 value_paren ::= '(' ( value_query | value_paren value_tail ) ')'
-
-value_tail ::= ( set_operator query_primary )* query_tail locking_clause?
 
 /* columns may be qualified with the table name; t.* parses (1054) */
 insert_columns ::= '(' ( insert_column ( ',' insert_column )* )? ')'

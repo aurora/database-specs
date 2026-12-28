@@ -207,8 +207,11 @@ cast_collate ::= /* @until 10.3 */ cast_collation | /* @since 10.3.28 @until 10.
 
 cast_collation ::= 'COLLATE' ( unreserved_identifier | text_string | 'DEFAULT' | binary_collation )
 
-binary_collation ::= /* @since 10.11.11 @until 11.0 */ 'BINARY' | /* @since 11.4.5 @until 11.5 */ 'BINARY'
-                   | /* @since 11.7.2 */ 'BINARY'
+/* COLLATE binary: written as an exception, so that the rule matches nothing (and not an empty run) before that */
+binary_collation ::= 'BINARY' - no_binary_collation
+
+no_binary_collation ::= /* @until 10.11.11 */ 'BINARY' | /* @since 11.0 @until 11.4.5 */ 'BINARY'
+                      | /* @since 11.5 @until 11.7.2 */ 'BINARY'
 
 charset_option ::= character_set charset_name | 'ASCII' | 'UNICODE'
 

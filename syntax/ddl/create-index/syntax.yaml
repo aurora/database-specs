@@ -19,6 +19,7 @@ grammars:
     sources: [{ evidence: tested }]
   mariadb:
     file: mariadb.ebnf
+    uses: [ddl.create-table]
     start: create_index
     since: "10.2"
     notes:
@@ -367,3 +368,25 @@ examples:
   - { sql: "CREATE INDEX ix_r USING RTREE ON t_idx (a)", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses; the storage engine rejects RTREE for a B-tree column."] }
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "CREATE INDEX ix_g ON t_idx (b varchar_pattern_ops)", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["The indexed-column expression is loose."] }
+
+  # Key parts, options and the closing ALGORITHM / LOCK clauses (MariaDB)
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) COMMENT 'x' USING BTREE ALGORITHM=INPLACE LOCK=NONE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) LOCK DEFAULT ALGORITHM DEFAULT", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) LOCK=NONE LOCK=NONE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g USING BTREE ON t_idx (a + 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx ((a + 1))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON .t_idx (a DESC, b)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (t_idx.a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) foo=1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1911"] }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) KEY_BLOCK_SIZE=0x1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FULLTEXT INDEX ix_g USING BTREE ON t_idx (c)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FULLTEXT INDEX ix_g ON t_idx (c) USING BTREE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) WITH PARSER foo", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) COMMENT = 'x'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) ALGORITHM = foo", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1800"] }
+  - { sql: "CREATE INDEX ix_g ON t_idx (a) ALGORITHM = COPY COMMENT 'x'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE SPATIAL INDEX ix_g ON t_idx (g DESC)", expect: valid, engines: { mariadb: { until: "11.7" } } }
+  - { sql: "CREATE SPATIAL INDEX ix_g ON t_idx (g DESC)", expect: invalid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE SPATIAL INDEX ix_g ON t_idx (g) USING RTREE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE UNIQUE INDEX ix_g USING HASH ON t_idx (a, d) VISIBLE", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE UNIQUE INDEX ix_g USING HASH ON t_idx (a, d) VISIBLE", expect: valid, engines: { mariadb: { since: "10.5" } } }

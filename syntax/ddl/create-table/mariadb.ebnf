@@ -1,159 +1,269 @@
-/* MariaDB - CREATE TABLE (10.2 - 13.x), curated: columns, data types, column and table constraints,
-   inline indexes, system versioning and application-time periods, table options and partitioning
-   (RANGE / LIST [COLUMNS], RANGE COLUMNS ... INTERVAL (13.1), [LINEAR] HASH / KEY, SYSTEM_TIME, subpartitions).
-   Built-ins: identifier, word, string_literal, integer, number, expression, tokens.
-   Version annotations apply to the item that follows them. System versioning, INVISIBLE, COMPRESSED and sequences
-   (NEXT VALUE FOR) since 10.3. */
+/* MariaDB - CREATE TABLE (10.2 - 13.x), curated: columns, data types, column and table constraints, inline indexes,
+   system versioning and application-time periods, table options and partitioning (RANGE / LIST [COLUMNS], RANGE
+   COLUMNS ... INTERVAL (13.1), [LINEAR] HASH / KEY, SYSTEM_TIME, subpartitions). The table name, the query of CREATE
+   TABLE ... SELECT and the expressions (generated columns, CHECK, DEFAULT, partitioning) come from syntax dml.select
+   and query.expressions (entry `uses`). System versioning, INVISIBLE, COMPRESSED and sequences since 10.3.
+   Built-ins: identifier, unreserved_identifier, label, text_string, integer, number, tokens.
+   Version annotations apply to the item that follows them. */
 
 create_table ::= 'CREATE' ( 'OR' 'REPLACE' )? 'TEMPORARY'? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
-                 ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? select_part?
+                 ( '(' table_element ( ',' table_element )* ')' table_options? partition_by? ( select_part | /* @until 10.4 */ with_select )?
                  | 'LIKE' table_name
                  | '(' 'LIKE' table_name ')'
-                 | table_options? partition_by? select_part )
+                 | table_options? partition_by? ( select_part | with_select ) )
 
-table_name ::= identifier ( '.' identifier )?
+/* IGNORE / REPLACE decide what happens with rows that violate a unique key; WITH SYSTEM VERSIONING may follow the
+   query */
+select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? create_query /* @since 10.3 */ ( 'WITH' 'SYSTEM' 'VERSIONING' )?
 
-select_part ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? query
+/* until 10.3 no doubled parentheses around the whole query; VALUES since 10.4 (VALUE for VALUES only as the first word
+   and not in parentheses) */
+create_query ::= /* @until 10.4 */ ( source_query - double_paren ) | /* @since 10.4 */ ( source_query | value_query )
 
-query ::= 'SELECT' tokens
+/* (WITH ... SELECT ...) in parentheses: since 10.4 not after a column list (looser: after PARTITION BY 1064 in every
+   version) */
+with_select ::= ( 'IGNORE' | 'REPLACE' )? 'AS'? with_paren_query /* @since 10.3 */ ( 'WITH' 'SYSTEM' 'VERSIONING' )?
 
-table_element ::= column_definition | table_constraint | index_definition
+double_paren ::= '(' '(' tokens? ')' tokens? ')'
 
-column_definition ::= identifier data_type column_attribute*
+table_element ::= column_definition | table_constraint | index_definition | /* @since 10.3 */ period_definition
 
-/* type names are names, not keywords (INT, VARCHAR(20), DECIMAL(10,2), DATETIME(3), JSON, INET6, ...);
-   ENUM / SET take value lists; COMPRESSED belongs after the length (VARCHAR(100) COMPRESSED); before 10.3.17 / 10.4.7 it is only
-   a column attribute, so it cannot precede CHARACTER SET */
-data_type ::= ( 'ENUM' | 'SET' ) '(' string_literal ( ',' string_literal )* ')' charset*
-            | 'DOUBLE' 'PRECISION'? length? numeric_flag*
-            | 'NATIONAL'? ( ( 'CHAR' | 'CHARACTER' ) 'VARYING'? | 'VARCHAR' ) length? ( /* @since 10.3.17 @until 10.4 */ compressed | /* @since 10.4.7 */ compressed )? charset*
-            | 'BINARY' length?
-            | 'SERIAL'
-            | /* @since 11.7 */ ( 'VECTOR' '(' integer ')' )
-            | word length? numeric_flag* ( /* @since 10.3.17 @until 10.4 */ compressed | /* @since 10.4.7 */ compressed )? charset*
+/* the CHECK and then REFERENCES end the definition; CONSTRAINT name before REFERENCES since 10.5 (never before the
+   CHECK). A foreign key on a generated column is a syntax error since 10.5 */
+column_definition ::= column_spec | /* @until 10.5 */ ( column_spec references )
+                    | /* @since 10.5 */ ( column_name plain_body check_constraint? ( 'CONSTRAINT' identifier? )? references )
 
-compressed ::= 'COMPRESSED' ( '=' identifier )?
+/* the definition of MODIFY / CHANGE: without REFERENCES */
+column_spec ::= column_name column_body check_constraint?
 
-length ::= '(' integer ( ',' integer )? ')'
+/* the name may be qualified with the table (t.a, .a, schema.t.a) */
+column_name ::= identifier ( '.' label ( '.' label )? )? | '.' label
 
-numeric_flag ::= 'UNSIGNED' | 'SIGNED' | 'ZEROFILL'
+/* a generated column takes no attribute before AS and only the ones of generated_attribute after it */
+column_body ::= plain_body | data_type generated_column
 
-charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) identifier
-          | 'COLLATE' identifier
-          | 'BINARY' | 'ASCII' | 'UNICODE' | 'BYTE'
+plain_body ::= data_type column_attribute* | 'SERIAL' serial_attribute*
 
-column_attribute ::= 'NOT'? 'NULL'
+generated_column ::= ( 'GENERATED' 'ALWAYS' )? 'AS'
+                     ( ( '(' expr ( ',' expr_list )? ')' | subquery ) ( 'VIRTUAL' | 'STORED' | 'PERSISTENT' )? generated_attribute*
+                     | /* @since 10.3 */ ( 'ROW' ( 'START' | 'END' ) row_attribute* ) )
+
+generated_attribute ::= 'UNIQUE' 'KEY'? | 'COMMENT' text_string | /* @since 10.3 */ 'INVISIBLE'
+
+/* ENABLE after NOT NULL (10.5.9) is an Oracle spelling without effect */
+row_attribute ::= 'NOT' 'NULL' /* @since 10.5.9 */ 'ENABLE'? | 'PRIMARY'? 'KEY' | generated_attribute
+
+serial_attribute ::= row_attribute | engine_option
+                   | /* @since 10.3 */ ( ( 'WITH' | 'WITHOUT' ) 'SYSTEM' 'VERSIONING' )
+
+/* COMPRESSED as an attribute until 11.4 (since 11.5 only after the type) */
+column_attribute ::= 'NULL'
+                   | serial_attribute
                    | 'DEFAULT' default_value
                    | 'ON' 'UPDATE' current_timestamp
                    | 'AUTO_INCREMENT'
                    | 'SERIAL' 'DEFAULT' 'VALUE'
-                   | 'UNIQUE' 'KEY'?
-                   | 'PRIMARY'? 'KEY'
-                   | 'COMMENT' string_literal
-                   | 'COLLATE' identifier
-                   | ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'VIRTUAL' | 'STORED' | 'PERSISTENT' )?
-                   | /* @since 10.3 */ ( 'GENERATED' 'ALWAYS' 'AS' 'ROW' ( 'START' | 'END' ) )
-                   | /* @since 10.3 */ 'INVISIBLE'
+                   | 'COLLATE' ( unreserved_identifier | text_string | binary_collation )
                    | /* @since 10.3 @until 11.5 */ compressed
-                   | /* @since 10.3 */ ( ( 'WITH' | 'WITHOUT' ) 'SYSTEM' 'VERSIONING' )
-                   | ( 'CONSTRAINT' identifier? )? 'CHECK' '(' expression ')'
-                   | references
 
-/* a literal (also b'1', 0x01), CURRENT_TIMESTAMP[(n)], an expression in parentheses, a function call,
-   CURRENT_USER or NEXT VALUE FOR a sequence - but no bare operator expression (DEFAULT 1+1 is an error) */
-default_value ::= literal | current_timestamp | '(' expression ')'
-                | word '(' ( expression ( ',' expression )* )? ')'
-                | ( 'CURRENT_USER' | 'CURRENT_ROLE' ) ( '(' ')' )?
-                | /* @since 10.3 */ ( 'NEXT' 'VALUE' 'FOR' table_name )
+/* a literal, a signed number, an expression in parentheses or a single operand (a function call, CASE, CAST, @x, a
+   column, NEXT VALUE FOR a sequence, ...) - no operator outside parentheses (DEFAULT 1 + 1, NOT 1, BINARY 1: 1064) */
+default_value ::= ( '-' | '+' ) number | ( primary_base - interval_sum )
 
-current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'NOW' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )?
+interval_sum ::= 'INTERVAL' expr interval_unit '+' tokens
 
-literal ::= string_literal | ( '-' | '+' )? number | 'NULL' | 'TRUE' | 'FALSE'
+/* NOW only with parentheses (without them it is a name) */
+current_timestamp ::= ( 'CURRENT_TIMESTAMP' | 'LOCALTIME' | 'LOCALTIMESTAMP' ) ( '(' integer? ')' )? | 'NOW' '(' integer? ')'
 
+check_constraint ::= 'CHECK' '(' expr ')'
+
+/* --- data types ----------------------------------------------------------------------------------------------- */
+
+/* the built-in types, also qualified with mariadb_schema since 10.3.25 / 10.4.15 / 10.5.6 (another schema: 1105 / 4161). Since
+   10.5 any other name is a plugin type (INET6, UUID, VECTOR(n), ...; an unknown one: 4161), also a reserved word; until
+   10.4 the spatial types are the only other names */
+data_type ::= ( /* @since 10.3.25 @until 10.4 */ type_schema | /* @since 10.4.15 @until 10.5 */ type_schema | /* @since 10.5.6 */ type_schema )? builtin_type
+            | /* @until 10.5 */ ( spatial_type type_length? srid_option? )
+            | /* @since 10.5 */ ( type_name type_length? srid_option? /* @since 12.3 */ char_options? )
+
+type_schema ::= unreserved_identifier '.'
+
+builtin_type ::= ( 'INT' | 'INTEGER' | 'TINYINT' | 'SMALLINT' | 'MEDIUMINT' | 'MIDDLEINT' | 'BIGINT' | 'INT1' | 'INT2' | 'INT3'
+                 | 'INT4' | 'INT8' ) field_length? numeric_flags?
+               | ( 'DECIMAL' | 'DEC' | 'NUMERIC' | 'FIXED' | 'FLOAT' | 'FLOAT4' ) type_length? numeric_flags?
+               | ( 'REAL' | 'DOUBLE' 'PRECISION'? | 'FLOAT8' ) precision? numeric_flags?
+               | 'BIT' field_length? | 'BOOL' | 'BOOLEAN'
+               | 'YEAR' field_length? numeric_flags? | 'DATE' | ( 'TIME' | 'TIMESTAMP' | 'DATETIME' ) field_length?
+               | ( 'CHAR' | 'CHARACTER' ) field_length? char_options?
+               | ( 'NCHAR' | 'NATIONAL' ( 'CHAR' | 'CHARACTER' ) ) field_length? 'BINARY'?
+               | varchar_name field_length compressed_type? char_options?
+               | national_varchar field_length compressed_type? 'BINARY'?
+               | 'BINARY' field_length? | 'VARBINARY' field_length compressed_type?
+               | ( 'TINYBLOB' | 'BLOB' field_length? | 'MEDIUMBLOB' | 'LONGBLOB' | 'LONG' 'VARBINARY' | 'JSON' ) compressed_type?
+               | ( 'TINYTEXT' | 'TEXT' field_length? | 'MEDIUMTEXT' | 'LONGTEXT' | 'LONG' varchar_name? ) compressed_type? char_options?
+               | ( 'ENUM' | 'SET' ) '(' enum_value ( ',' enum_value )* ')' char_options?
+
+varchar_name ::= ( 'CHAR' | 'CHARACTER' ) 'VARYING' | 'VARCHAR' | 'VARCHARACTER'
+
+national_varchar ::= 'NATIONAL' varchar_name | 'NVARCHAR' | 'NCHAR' ( 'VARCHAR' | 'VARCHARACTER' | 'VARYING' )
+
+/* 'a', x'62', 0x62 or b'1', no adjacent strings (looser: N'a', _latin1'a' and a decimal number are 1064) */
+enum_value ::= string_literal | number - integer
+
+type_length ::= field_length | precision
+
+/* one of them, or UNSIGNED and ZEROFILL in any order */
+numeric_flags ::= 'SIGNED' | 'UNSIGNED' 'ZEROFILL'? | 'ZEROFILL' 'UNSIGNED'?
+
+spatial_type ::= 'GEOMETRY' | 'POINT' | 'LINESTRING' | 'POLYGON' | 'MULTIPOINT' | 'MULTILINESTRING' | 'MULTIPOLYGON'
+               | 'GEOMETRYCOLLECTION'
+
+srid_option ::= 'REF_SYSTEM_ID' '=' integer
+
+/* before CHARACTER SET / COLLATE since 10.3.17 / 10.4.7 */
+compressed_type ::= /* @since 10.3.17 @until 10.4 */ compressed | /* @since 10.4.7 */ compressed
+
+compressed ::= 'COMPRESSED' ( '='? identifier )?
+
+/* --- constraints and indexes ----------------------------------------------------------------------------------- */
+
+/* the name after PRIMARY KEY is accepted and ignored (the primary key is always called PRIMARY) */
 table_constraint ::= ( 'CONSTRAINT' identifier? )?
-                     ( 'PRIMARY' 'KEY' identifier? index_type? key_list index_option*
-                     | 'UNIQUE' ( 'KEY' | 'INDEX' )? identifier? index_type? key_list index_option*
-                     | 'FOREIGN' 'KEY' identifier? '(' identifier ( ',' identifier )* ')' references
-                     | 'CHECK' '(' expression ')' )
-                   | /* @since 10.3 */ ( 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' identifier ',' identifier ')' )
-                   | /* @since 10.4 */ ( 'PERIOD' 'FOR' identifier '(' identifier ',' identifier ')' )
+                     ( ( 'PRIMARY' 'KEY' | 'UNIQUE' ( 'KEY' | 'INDEX' )? ) name_and_type unique_key_list index_option*
+                     | 'FOREIGN' 'KEY' index_name? key_list references
+                     | check_constraint )
 
-index_definition ::= ( 'INDEX' | 'KEY' ) identifier? index_type? key_list index_option*
-                   | ( 'FULLTEXT' | 'SPATIAL' ) ( 'INDEX' | 'KEY' )? identifier? key_list index_option*
-                   | /* @since 11.7 */ ( 'VECTOR' ( 'INDEX' | 'KEY' )? identifier? key_list index_option* )
+index_definition ::= ( 'INDEX' | 'KEY' ) name_and_type key_list index_option*
+                   | 'FULLTEXT' ( 'INDEX' | 'KEY' )? index_name? key_list fulltext_option*
+                   | special_index ( 'INDEX' | 'KEY' )? index_name? special_key_list common_option*
+
+special_index ::= 'SPATIAL' | /* @since 11.7 */ 'VECTOR'
+
+/* one column without a direction since 11.7 */
+special_key_list ::= /* @until 11.7 */ key_list | /* @since 11.7 */ ( '(' identifier ')' )
+
+/* before the key list: [name] USING type, or name TYPE type (TYPE needs the name) */
+name_and_type ::= index_name? ( 'USING' index_algorithm )? | index_name 'TYPE' index_algorithm
+
+/* qualified names parse here too */
+index_name ::= column_name
+
+period_definition ::= /* @since 10.3 */ ( 'PERIOD' 'FOR' 'SYSTEM_TIME' period_columns )
+                    | /* @since 10.4 */ ( 'PERIOD' 'FOR' identifier period_columns )
+
+period_columns ::= '(' identifier ',' identifier ')'
+
+key_list ::= '(' key_part ( ',' key_part )* ')'
 
 /* UNIQUE (a, p WITHOUT OVERLAPS): application-time period p must not overlap per a */
-key_list ::= '(' key_part ( ',' key_part )* /* @since 10.5 */ ( ',' identifier 'WITHOUT' 'OVERLAPS' )? ')'
+unique_key_list ::= '(' key_part ( ',' key_part )* /* @since 10.5 */ ( ',' identifier 'WITHOUT' 'OVERLAPS' )? ')'
 
+/* a column or a prefix of it, no expression */
 key_part ::= identifier ( '(' integer ')' )? ( 'ASC' | 'DESC' )?
 
-index_type ::= 'USING' ( 'BTREE' | 'HASH' | 'RTREE' )
+/* TYPE is an old synonym of USING; RTREE parses (the storage engines ignore or reject it outside SPATIAL) */
+index_type ::= ( 'USING' | 'TYPE' ) index_algorithm
 
-/* engine options: VECTOR M = 6, DISTANCE = cosine */
-index_option ::= 'COMMENT' string_literal | index_type | 'KEY_BLOCK_SIZE' '='? integer
-               | 'WITH' 'PARSER' identifier
-               | /* @since 10.6 */ ( 'NOT'? 'IGNORED' )
-               | /* @since 10.5 */ 'VISIBLE'
-               | word '=' ( integer | word | string_literal )
+index_algorithm ::= 'BTREE' | 'HASH' | 'RTREE'
 
-references ::= 'REFERENCES' table_name '(' identifier ( ',' identifier )* ')'
+index_option ::= common_option | index_type
+
+fulltext_option ::= common_option | 'WITH' 'PARSER' identifier
+
+common_option ::= 'COMMENT' text_string | 'KEY_BLOCK_SIZE' '='? number
+                | /* @since 10.6 */ ( 'NOT'? 'IGNORED' )
+                | /* @since 10.5 */ 'VISIBLE'
+                | engine_option
+
+/* an option of the storage engine (VECTOR: M = 6, DISTANCE = cosine; ENCRYPTED = YES, PAGE_COMPRESSED = 1, ...); an
+   unknown one is error 1911. The = is required, the name a plain one (READ_ONLY, CONNECTION and WRAPPER since 11.3) */
+engine_option ::= option_name '=' ( text_string | identifier | number | 'DEFAULT' )
+
+option_name ::= plain_identifier | /* @since 11.3 */ ( 'READ_ONLY' | 'CONNECTION' | 'WRAPPER' )
+
+/* the column list may be left out (error 1005) */
+references ::= 'REFERENCES' table_name ( '(' identifier ( ',' identifier )* ')' )?
                ( 'MATCH' ( 'FULL' | 'PARTIAL' | 'SIMPLE' ) )?
-               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action )*
+               ( 'ON' 'DELETE' ref_action ( 'ON' 'UPDATE' ref_action )? | 'ON' 'UPDATE' ref_action ( 'ON' 'DELETE' ref_action )? )?
 
 ref_action ::= 'RESTRICT' | 'CASCADE' | 'SET' 'NULL' | 'SET' 'DEFAULT' | 'NO' 'ACTION'
 
-/* ENGINE = InnoDB, DEFAULT CHARSET = utf8mb4, AUTO_INCREMENT = 100, COMMENT = '...', ROW_FORMAT = DYNAMIC,
-   KEY_BLOCK_SIZE = 8, PAGE_COMPRESSED = 1, ... (options may be separated by commas) */
+/* --- table options --------------------------------------------------------------------------------------------- */
+
+/* ENGINE = InnoDB, DEFAULT CHARSET = utf8mb4, ... (options may be separated by commas) */
 table_options ::= table_option ( ','? table_option )*
 
-table_option ::= 'ENGINE' '='? ( identifier | string_literal )
+/* a number is any numeric token for some options and not hexadecimal for others (looser) */
+table_option ::= 'ENGINE' '='? ( identifier | text_string )
+               | ( 'AUTO_INCREMENT' | 'MAX_ROWS' | 'MIN_ROWS' | 'AVG_ROW_LENGTH' | 'KEY_BLOCK_SIZE' | 'CHECKSUM' | 'TABLE_CHECKSUM'
+                 | 'DELAY_KEY_WRITE' ) '='? number
+               | ( 'PACK_KEYS' | 'STATS_AUTO_RECALC' | 'STATS_PERSISTENT' | 'STATS_SAMPLE_PAGES' | 'PAGE_CHECKSUM' | 'TRANSACTIONAL'
+                 | /* @since 10.3 */ 'SEQUENCE' ) '='? ( number | 'DEFAULT' )
+               | ( 'COMMENT' | 'PASSWORD' | /* @until 12.3 */ 'CONNECTION' | ( 'DATA' | 'INDEX' ) 'DIRECTORY' ) '='? text_string
+               | 'ROW_FORMAT' '='? ( 'DEFAULT' | 'FIXED' | 'DYNAMIC' | 'COMPRESSED' | 'REDUNDANT' | 'COMPACT' | 'PAGE' )
+               | 'DEFAULT'? character_set '='? ( charset_name | 'DEFAULT' )
+               | 'DEFAULT'? 'COLLATE' '='? table_collation
+               | 'UNION' '='? '(' ( table_name ( ',' table_name )* )? ')'
+               | 'INSERT_METHOD' '='? ( 'NO' | 'FIRST' | 'LAST' )
+               | 'TABLESPACE' identifier
+               | 'STORAGE' ( 'DISK' | 'MEMORY' )
                | /* @since 10.3 */ ( 'WITH' 'SYSTEM' 'VERSIONING' )
-               | 'AUTO_INCREMENT' '='? integer
-               | 'KEY_BLOCK_SIZE' '='? integer
-               | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? identifier
-               | 'DEFAULT'? 'COLLATE' '='? identifier
-               | 'COMMENT' '='? string_literal
-               | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
-               | 'UNION' '='? '(' table_name ( ',' table_name )* ')'
-               | word '='? option_value
+               | engine_option
 
-option_value ::= 'DEFAULT' | identifier | integer identifier? | string_literal
+table_collation ::= unreserved_identifier | text_string | 'DEFAULT' | binary_collation
 
-partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' integer )?
-                 ( 'SUBPARTITION' 'BY' subpartition_type ( 'SUBPARTITIONS' integer )? )?
+/* --- partitioning ---------------------------------------------------------------------------------------------- */
+
+partition_by ::= 'PARTITION' 'BY' partition_type ( 'PARTITIONS' number )?
+                 ( 'SUBPARTITION' 'BY' subpartition_type ( 'SUBPARTITIONS' number )? )?
                  ( '(' partition_definition ( ',' partition_definition )* ')' )?
 
-/* SYSTEM_TIME partitions a system-versioned table into history partitions by INTERVAL or LIMIT */
-partition_type ::= subpartition_type
-                 | ( 'RANGE' | 'LIST' ) ( '(' expression ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
+partition_type ::= 'LINEAR'? 'HASH' '(' partition_expr ')'
+                 | 'LINEAR'? 'KEY' key_algorithm? '(' ( identifier ( ',' identifier )* )? ')'
+                 | ( 'RANGE' | 'LIST' ) ( '(' partition_expr ')' | 'COLUMNS' '(' identifier ( ',' identifier )* ')' )
                  | 'RANGE' 'COLUMNS' '(' identifier ')' /* @since 13.1 */ range_interval
-                 | /* @since 10.3 */ ( 'SYSTEM_TIME' ( 'INTERVAL' integer identifier ( 'STARTS' string_literal )? | 'LIMIT' integer )? )
+                 | /* @since 10.3 */ ( 'SYSTEM_TIME' history_rotation? )
+
+/* the column list of a KEY subpartition may not be empty */
+subpartition_type ::= 'LINEAR'? 'HASH' '(' partition_expr ')'
+                    | 'LINEAR'? 'KEY' key_algorithm? '(' identifier ( ',' identifier )* ')'
+
+/* a name (MYSQL51, MYSQL55, ...) since 12.3 */
+key_algorithm ::= 'ALGORITHM' '=' ( integer | /* @since 12.3 */ identifier )
+
+/* SYSTEM_TIME divides the history of a system-versioned table by time (from STARTS on, a literal; until 10.4 a number)
+   or number of rows; AUTO (10.9) creates the partitions as needed */
+history_rotation ::= ( 'INTERVAL' expr interval_unit ( 'STARTS' ( /* @until 10.5 */ number | /* @since 10.5 */ literal ) )?
+                     | 'LIMIT' number ) /* @since 10.9 */ 'AUTO'?
 
 /* interval partitioning: one DATE / DATETIME / TIMESTAMP column (other types: error 1659, several columns: 1655,
    LIST: 4265); a write adds partitions of this width up to the one holding the current date. NUMTODSINTERVAL takes
    DAY / HOUR / MINUTE / SECOND, NUMTOYMINTERVAL YEAR / MONTH (others: error 4127); SHOW CREATE TABLE writes
    INTERVAL n unit and drops AUTO. No MAXVALUE partition (error 4267) */
-range_interval ::= 'INTERVAL' ( ( integer | string_literal ) interval_unit 'AUTO'?
-                              | '(' ( 'NUMTODSINTERVAL' | 'NUMTOYMINTERVAL' ) '(' integer ',' string_literal ')' ')' )
+range_interval ::= 'INTERVAL' ( expr interval_unit 'AUTO'?
+                              | '(' ( 'NUMTODSINTERVAL' | 'NUMTOYMINTERVAL' ) '(' integer ',' text_string ')' ')' )
 
-interval_unit ::= 'MICROSECOND' | 'SECOND' | 'MINUTE' | 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR'
-                | 'SECOND_MICROSECOND' | 'MINUTE_MICROSECOND' | 'MINUTE_SECOND' | 'HOUR_MICROSECOND' | 'HOUR_SECOND'
-                | 'HOUR_MINUTE' | 'DAY_MICROSECOND' | 'DAY_SECOND' | 'DAY_MINUTE' | 'DAY_HOUR' | 'YEAR_MONTH'
-
-subpartition_type ::= 'LINEAR'? 'HASH' '(' expression ')'
-                    | 'LINEAR'? 'KEY' ( 'ALGORITHM' '=' integer )? '(' ( identifier ( ',' identifier )* )? ')'
-
-partition_definition ::= 'PARTITION' identifier
-                         ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' expression ( ',' expression )* ')' )
-                                    | 'IN' '(' expression ( ',' expression )* ')' )
+/* the word PARTITION may be left out since 10.7. VALUES LESS THAN (10) | LESS THAN MAXVALUE | LESS THAN (10, MAXVALUE)
+   for RANGE COLUMNS | IN (1, 2) | IN ((1, 2), (3, 4)) for LIST COLUMNS | DEFAULT for every other value of LIST */
+partition_definition ::= ( 'PARTITION' identifier | /* @since 10.7 */ identifier )
+                         ( 'VALUES' ( 'LESS' 'THAN' ( 'MAXVALUE' | '(' partition_value ( ',' partition_value )* ')' )
+                                    | 'IN' '(' partition_expr ( ',' partition_expr )* ')' )
+                         | 'DEFAULT'
                          | /* @since 10.3 */ 'HISTORY' | /* @since 10.3 */ 'CURRENT' )?
-                         partition_option*
+                         ( partition_option | /* @since 10.8 */ engine_option )*
                          ( '(' subpartition ( ',' subpartition )* ')' )?
 
-subpartition ::= 'SUBPARTITION' identifier partition_option*
+partition_value ::= partition_expr | 'MAXVALUE'
 
-partition_option ::= 'STORAGE'? 'ENGINE' '='? identifier
-                   | 'COMMENT' '='? string_literal
-                   | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal
-                   | ( 'MAX_ROWS' | 'MIN_ROWS' ) '='? integer
-                   | 'TABLESPACE' '='? identifier
+/* a bit_expr (no comparison, IN, NOT, AND / OR) without user variables; a subquery parses (error 1564). Looser: RAND()
+   is a syntax error */
+partition_expr ::= bit_expr - has_variable
+
+has_variable ::= tokens? ( '@' | '(' has_variable ')' ) tokens?
+
+subpartition ::= 'SUBPARTITION' ( identifier | text_string ) partition_option*
+
+partition_option ::= 'STORAGE'? 'ENGINE' '='? ( identifier | text_string )
+                   | ( 'COMMENT' | /* @until 12.3 */ 'CONNECTION' | ( 'DATA' | 'INDEX' ) 'DIRECTORY' ) '='? text_string
+                   | ( 'MAX_ROWS' | 'MIN_ROWS' | 'NODEGROUP' ) '='? number
+                   | 'TABLESPACE' '='? ( identifier | text_string )

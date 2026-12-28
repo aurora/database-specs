@@ -4,7 +4,7 @@ title: INSERT and REPLACE
 description: >
   Adding rows: INSERT with VALUES rows, SET assignments, DEFAULT VALUES or a query, the engines' conflict clauses
   (ON DUPLICATE KEY UPDATE, ON CONFLICT, INSERT OR ..., REPLACE), RETURNING / OUTPUT and the engine-specific options.
-  The query after INSERT is dml.select; PostgreSQL, MySQL and MariaDB use that grammar (entry `uses`) with the expressions of
+  The query after INSERT is dml.select; PostgreSQL, MySQL, MariaDB and SQLite use that grammar (entry `uses`) with the expressions of
   query.expressions, the other engines loose expressions (any tokens up to the next clause keyword). Whether an
   upsert works atomically is the capability dml.upsert, RETURNING / OUTPUT are dml.returning / dml.output-clause, and
   the single-row INSERT a client generates is the operation dml.insert-row.
@@ -57,11 +57,12 @@ grammars:
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/insert-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
-    start: statement
+    uses: [dml.select]
+    start: insert_statement
     since: "3.27"
     notes:
       - "INSERT OR ROLLBACK | ABORT | FAIL | IGNORE | REPLACE chooses the conflict handling; REPLACE = INSERT OR REPLACE. No DEFAULT inside VALUES (use DEFAULT VALUES or leave the column out)."
-      - "Upsert: ON CONFLICT [(target) [WHERE ...]] DO NOTHING | DO UPDATE SET ... [WHERE ...]; excluded.col is the proposed row. Before 3.35 one clause only and DO UPDATE needs a target; since 3.35 several clauses. A select that ends with a FROM clause needs a WHERE (WHERE true) before ON CONFLICT, otherwise ON is read as a join constraint (the loose grammar cannot tell). Since 3.35 only the last ON CONFLICT clause may omit the target."
+      - "Upsert: ON CONFLICT [(target) [WHERE ...]] DO NOTHING | DO UPDATE SET ... [WHERE ...]; excluded.col is the proposed row. Before 3.35 one clause only and DO UPDATE needs a target; since 3.35 several clauses. A select that ends with a FROM clause needs a WHERE (WHERE true) before ON CONFLICT, otherwise ON is read as a join constraint (the grammar accepts it: loose gap examples). Since 3.35 only the last ON CONFLICT clause may omit the target."
       - "RETURNING since 3.35 (no table.* there). VALUES rows may be followed by UNION / INTERSECT / EXCEPT; the source cannot be a parenthesized select."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_insert.html" }]
   manticore:
@@ -770,3 +771,64 @@ examples:
   - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1)", expect: valid, engines: { mariadb: {} } }
   - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1) UNION SELECT 8, 1", expect: valid, engines: { mariadb: { until: "10.4" } } }
   - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1) UNION SELECT 8, 1", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t1 VALUES (1, 2, 3)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT t1 VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO UPDATE SET a = 1", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO UPDATE SET a = 1", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO UPDATE SET a = excluded.a WHERE a > 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) WHERE a > 0 DO UPDATE SET a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO NOTHING ON CONFLICT (b) DO NOTHING", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO NOTHING ON CONFLICT (b) DO NOTHING", expect: semantic-error, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO NOTHING ON CONFLICT DO NOTHING", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO NOTHING ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO NOTHING ON CONFLICT (a) DO NOTHING", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO NOTHING RETURNING a", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO NOTHING RETURNING a", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO UPDATE SET a = 1 RETURNING *, a x", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT (a) DO UPDATE SET a = 1 RETURNING *, a x", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT ON CONSTRAINT x DO NOTHING", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON CONFLICT () DO NOTHING", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ON DUPLICATE KEY UPDATE a = 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 ON CONFLICT DO NOTHING", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["ON after a table of the FROM clause is read as a join condition; add WHERE true."] }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 WHERE 1 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 GROUP BY 1 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 ORDER BY 1 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 x ON CONFLICT DO NOTHING", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["ON after a table of the FROM clause is read as a join condition; add WHERE true."] }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 NOT INDEXED ON CONFLICT DO NOTHING", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["ON after a table of the FROM clause is read as a join condition; add WHERE true."] }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM (SELECT 1) ON CONFLICT DO NOTHING", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["ON after a table of the FROM clause is read as a join condition; add WHERE true."] }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 JOIN t1 x ON 1 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t1 JOIN t1 x USING (a) ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 DEFAULT VALUES", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) DEFAULT VALUES", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 DEFAULT VALUES RETURNING a", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 DEFAULT VALUES RETURNING a", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 DEFAULT VALUES ON CONFLICT DO NOTHING", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 () VALUES ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 AS x (a) VALUES (1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 x (a) VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO main.t1 (a) VALUES (1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) (SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (t1.a) VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 SET a = 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT OR IGNORE INTO t1 (a) VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "INSERT OR UPDATE INTO t1 (a) VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT IGNORE INTO t1 (a) VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "REPLACE INTO t1 (a) VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "REPLACE OR IGNORE INTO t1 (a) VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1) INSERT INTO t1 (a) SELECT * FROM c", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) WITH c AS (SELECT 1) SELECT * FROM c", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (DEFAULT)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) RETURNING t1.*", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) RETURNING t1.a", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) RETURNING t1.a", expect: semantic-error, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) RETURNING", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) RETURNING a INTO x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (1) ORDER BY 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 RETURNING a", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) SELECT 1 RETURNING a", expect: semantic-error, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) SELECT a FROM t1 RETURNING a", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "INSERT INTO t1 (a) SELECT a FROM t1 RETURNING a", expect: semantic-error, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "INSERT INTO 't1' ('a') VALUES (1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "INSERT INTO t1 INDEXED BY x VALUES (1)", expect: invalid, engines: { sqlite: {} } }

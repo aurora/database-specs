@@ -1,0 +1,135 @@
+/* SQLite - value expressions (3.27 - 3.x), after src/parse.y: literals, bind parameters, column references, operators,
+   predicates (IS, LIKE / GLOB / REGEXP / MATCH with ESCAPE, BETWEEN, IN with a list, a query or a table), CASE, CAST,
+   function calls with FILTER / OVER, row values, subqueries and RAISE(). Statement grammars use it through their
+   entry's `uses`; `query` is a hook they replace with their own query grammar (here: loose). Version annotations apply
+   to the next item. Built-ins: unreserved_identifier, label, string_literal, text_string, integer, number, tokens.
+
+   Precedence only groups, it rejects nothing: every operator chains, a prefix operator (also NOT) may stand before any
+   operand and a postfix test after any. So an expression is a flat run of operands and operators; a consumer must not
+   take the operator structure from it. The exceptions are ESCAPE (see like_pattern) and the lower bound of
+   BETWEEN (no AND / OR outside parentheses: BETWEEN 2 OR 3 AND 4 never finds its AND).
+
+   Names: a word that is a keyword in one place is a name wherever the keyword cannot stand (Lemon's %fallback), so most
+   keywords are names; the exceptions are written as A - B. */
+
+expr ::= operand expr_rest
+
+expr_rest ::= ( binary_operator operand | predicate | collation )*
+
+operand ::= ( 'NOT' | '+' | '-' | '~' )* primary
+
+binary_operator ::= 'OR' | 'AND' | tie_operator
+
+/* the operators that bind tighter than AND; = and == (<> and !=) are the same */
+tie_operator ::= '=' | '==' | '<>' | '!=' | tight_operator
+
+/* the operators that bind tighter than = and the predicates; -> and ->> (JSON) since 3.38 */
+tight_operator ::= '<' | '<=' | '>' | '>=' | '&' | '|' | '<<' | '>>' | '+' | '-' | '*' | '/' | '%' | '||'
+                 | /* @since 3.38 */ '->' | /* @since 3.38 */ '->>'
+
+/* IS NOT x is IS with the prefix operator NOT here; IS [NOT] DISTINCT FROM since 3.39 */
+predicate ::= 'ISNULL' | 'NOTNULL' | 'NOT' 'NULL'
+            | 'IS' ( operand | /* @since 3.39 */ ( 'NOT'? 'DISTINCT' 'FROM' operand ) )
+            | 'NOT'? 'BETWEEN' not_operand 'AND' operand
+            | 'NOT'? like_operator ( operand | like_pattern 'ESCAPE' operand )
+            | 'NOT'? 'IN' in_source
+
+/* REGEXP and MATCH need a function of that name (no such function: REGEXP) */
+like_operator ::= 'LIKE' | 'GLOB' | 'REGEXP' | 'MATCH'
+
+/* what may stand between LIKE and its ESCAPE: only operators that bind tighter than LIKE (a LIKE b = c ESCAPE d groups
+   as (a LIKE b) = c and then has no LIKE left for ESCAPE); a NOT takes everything up to AND / OR with it */
+like_pattern ::= ( sign* primary collation* tight_operator )* sign* ( primary collation* | 'NOT' not_operand )
+
+sign ::= '+' | '-' | '~'
+
+not_operand ::= operand ( tie_operator operand | predicate | collation )*
+
+collation ::= 'COLLATE' short_name
+
+/* the list may be empty; a table or a table-valued function stands for SELECT * FROM it */
+in_source ::= '(' ( query | expr_list )? ')' | name ( '.' name )? ( '(' expr_list? ')' )?
+
+expr_list ::= expr ( ',' expr )*
+
+/* a list in parentheses is a row value: only for comparisons, IN and UPDATE ... SET (row value misused) */
+primary ::= literal | parameter | column_ref | function_call | case_expr | cast_expr | raise
+          | '(' ( query | expr_list ) ')'
+          | 'EXISTS' '(' query ')'
+
+/* number: also hexadecimal, with _ between digits since 3.46; string_literal: 'text' and x'..'. TRUE and FALSE are names
+   that no column has */
+literal ::= number | string_literal | 'NULL' | time_word
+
+time_word ::= 'CURRENT_DATE' | 'CURRENT_TIME' | 'CURRENT_TIMESTAMP'
+
+/* ?, ?1, :name, @name, $name, also $a::b(suffix) as in Tcl (the suffix is any text without spaces; here a word or number) */
+parameter ::= '?' integer? | ( ':' | '@' | '$' ) ( label | integer ) ( ':' ':' label )* ( '(' ( label | number )? ')' )?
+
+/* CAST and RAISE start their own forms (a column of that name: quoted or after a dot) */
+column_ref ::= unreserved_identifier - own_form | ( name - own_form ) '.' name ( '.' name )?
+
+own_form ::= 'CAST' | 'RAISE' | time_word
+
+/* the join words LEFT, RIGHT, ... as function names since 3.42 */
+function_name ::= unreserved_identifier - ( own_form | /* @until 3.42 */ join_word )
+
+/* ORDER BY among the arguments since 3.44; FILTER without OVER since 3.30 (before it only with a window) */
+function_call ::= function_name '(' ( '*' | ( 'DISTINCT' | 'ALL' )? expr_list? /* @since 3.44 */ order_by? ) ')' within_group?
+                  ( filter_clause? over_clause | /* @since 3.30 */ filter_clause )?
+
+/* only in builds with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (the grammar cannot tell builds apart) */
+within_group ::= /* @since 3.47 */ ( 'WITHIN' 'GROUP' '(' 'ORDER' 'BY' expr ')' )
+
+filter_clause ::= 'FILTER' '(' 'WHERE' expr ')'
+
+over_clause ::= 'OVER' ( window_name | '(' window ')' )
+
+window_name ::= name - ( 'FILTER' | 'INDEXED' )
+
+/* the name of a window of the WINDOW clause to extend since 3.28 */
+window ::= /* @since 3.28 */ ( name - ( 'PARTITION' | frame_unit ) )? ( 'PARTITION' 'BY' expr_list )? order_by? frame?
+
+/* GROUPS and EXCLUDE since 3.28 */
+frame ::= frame_unit ( frame_start | 'BETWEEN' frame_start 'AND' frame_end )
+          /* @since 3.28 */ ( 'EXCLUDE' ( 'NO' 'OTHERS' | 'CURRENT' 'ROW' | 'GROUP' | 'TIES' ) )?
+
+frame_unit ::= 'ROWS' | 'RANGE' | /* @since 3.28 */ 'GROUPS'
+
+frame_start ::= 'UNBOUNDED' 'PRECEDING' | frame_bound
+
+frame_end ::= 'UNBOUNDED' 'FOLLOWING' | frame_bound
+
+frame_bound ::= 'CURRENT' 'ROW' | ( expr - ( ( 'CURRENT' | 'UNBOUNDED' ) expr_rest ) ) ( 'PRECEDING' | 'FOLLOWING' )
+
+order_by ::= 'ORDER' 'BY' sort_list
+
+sort_list ::= sort_item ( ',' sort_item )*
+
+sort_item ::= expr ( 'ASC' | 'DESC' )? /* @since 3.30 */ ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
+
+case_expr ::= 'CASE' expr? ( 'WHEN' expr 'THEN' expr )+ ( 'ELSE' expr )? 'END'
+
+/* the type is free text and may even be missing (CAST(a AS)); only its affinity counts */
+cast_expr ::= 'CAST' '(' expr 'AS' type_name? ')'
+
+type_name ::= short_name+ ( '(' signed_number ( ',' signed_number )? ')' )?
+
+signed_number ::= ( '+' | '-' )? number
+
+/* only inside a trigger (else an error after parsing); the message is a name or string until 3.46, any expression since
+   3.47 */
+raise ::= 'RAISE' '(' ( 'IGNORE' | ( 'ROLLBACK' | 'ABORT' | 'FAIL' ) ',' ( /* @until 3.47 */ name | /* @since 3.47 */ expr ) ) ')'
+
+/* --- names ------------------------------------------------------------------------------------------------------ */
+
+/* a string is a name too, wherever only a name can stand */
+name ::= unreserved_identifier | text_string
+
+/* a name in the places where a join could follow or that take no join word: aliases without AS, types, collations */
+short_name ::= unreserved_identifier - ( join_word | 'INDEXED' ) | text_string
+
+join_word ::= 'LEFT' | 'RIGHT' | 'FULL' | 'OUTER' | 'INNER' | 'CROSS' | 'NATURAL'
+
+/* replaced by the grammar that uses this one */
+query ::= ( 'SELECT' | 'VALUES' | 'WITH' ) tokens

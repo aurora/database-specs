@@ -4,7 +4,7 @@ title: UPDATE
 description: >
   Changing rows: single-table UPDATE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table updates over
   joins, FROM, TOP, OUTPUT / RETURNING, conflict resolution) and the literal-only attribute updates of Manticore and
-  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL, MySQL and MariaDB use that grammar (entry `uses`)
+  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL, MySQL, MariaDB and SQLite use that grammar (entry `uses`)
   with the expressions of query.expressions, the other engines loose expressions (any tokens up to the next clause
   keyword, derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
   RETURNING / OUTPUT are also the capabilities dml.returning / dml.output-clause.
@@ -55,10 +55,11 @@ grammars:
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/update-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
-    start: statement
+    uses: [dml.insert]
+    start: update_statement
     since: "3.27"
     notes:
-      - "UPDATE [OR ROLLBACK | ABORT | FAIL | IGNORE | REPLACE] t [AS alias] [INDEXED BY i | NOT INDEXED] SET ... [FROM ...] [WHERE ...] [RETURNING ...]. FROM since 3.33 (documented; 3.27.2: syntax error, 3.34.1: works), RETURNING since 3.35."
+      - "UPDATE [OR ROLLBACK | ABORT | FAIL | IGNORE | REPLACE] t [AS alias] [INDEXED BY i | NOT INDEXED] SET ... [FROM ...] [WHERE ...] [RETURNING ...]. FROM since 3.33 (parser sources; observed 3.27.2: syntax error, 3.34.1: works), RETURNING since 3.35."
       - "Columns unqualified, no DEFAULT; (a, b) = (1, 2) works. RETURNING takes no table.* wildcards. WITH ... AS [NOT] MATERIALIZED since 3.35."
       - "ORDER BY / LIMIT [OFFSET] exist only when SQLite is built with SQLITE_ENABLE_UPDATE_DELETE_LIMIT: the Debian builds in the python images (3.27 - 3.46) have it, the 3.53.1 build tested does not (PRAGMA compile_options shows it). ORDER BY needs LIMIT. The examples leave these forms out, because a version range cannot express a build option."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_update.html" }]
@@ -749,3 +750,29 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 LIMIT add", expect: invalid, engines: { mariadb: {} } }
   - { sql: "UPDATE t1 window SET a = 1", expect: invalid, engines: { mariadb: {} } }
   - { sql: "UPDATE t1 PARTITION (p0) SET a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1747"] }
+  - { sql: "UPDATE t1 SET a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET a == 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET (a, b) = (1, 2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET (a, b) = (SELECT 1, 2), a = 3", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET (a) = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET () = 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET a = DEFAULT", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET a = 1,", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET 'a' = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET (a, b) = 1, 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE OR IGNORE t1 SET a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 AS x SET a = 1 WHERE x.a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 x SET a = 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 INDEXED BY ka SET a = 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 AS x NOT INDEXED SET a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t1 y WHERE y.id = t1.id", expect: invalid, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t1 y WHERE y.id = t1.id", expect: valid, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t1 y JOIN t1 z ON 1, t1 w", expect: invalid, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = 1 FROM t1 y JOIN t1 z ON 1, t1 w", expect: valid, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "UPDATE t1 SET a = 1 WHERE 1 FROM t1 y", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1, t2 SET a = 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING a, *", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING a, *", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "UPDATE t1 SET a = 1 RETURNING t1.*", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1) UPDATE t1 SET a = (SELECT * FROM c)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "UPDATE main.t1 SET a = 1", expect: valid, engines: { sqlite: {} } }

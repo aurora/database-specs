@@ -4,8 +4,8 @@ title: SELECT
 description: >
   The structure of a query: WITH, set operations, the select list, FROM with joins and derived tables, WHERE,
   GROUP BY / HAVING, WINDOW, ORDER BY, paging (LIMIT / OFFSET / FETCH / TOP) and row locking - what a client needs to
-  generate, complete and check queries. PostgreSQL takes its expressions from syntax query.expressions (entry
-  `uses`); for the other engines expressions are still loose (any tokens up to the next clause keyword) until
+  generate, complete and check queries. PostgreSQL, MySQL, MariaDB and SQLite take their expressions from syntax
+  query.expressions (entry `uses`); for the other engines expressions are still loose (any tokens up to the next clause keyword) until
   their expression grammar exists. Manticore and Sphinx share the grammar of
   query.fulltext-select (their SELECT is built around MATCH()); the examples here cover the skeleton only.
 
@@ -65,11 +65,13 @@ grammars:
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
+    uses: [query.expressions]
+    overrides: [query]
     start: statement
     since: "3.27"
     notes:
-      - "The members of a compound select cannot be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error); ORDER BY / LIMIT apply to the whole compound. LIMIT and OFFSET take expressions; LIMIT -1 means no limit."
-      - "Boundaries: NULLS FIRST / LAST since 3.30, [NOT] MATERIALIZED CTEs since 3.35; RIGHT / FULL JOIN and HAVING without GROUP BY parse in older versions too, but fail there until 3.39 (not supported / a GROUP BY clause is required)."
+      - "The members of a compound select cannot be parenthesized ((SELECT 1) UNION SELECT 2 is a syntax error); ORDER BY / LIMIT apply to the whole compound and need a SELECT as last member (after VALUES: a syntax error). LIMIT and OFFSET take expressions; LIMIT -1 means no limit."
+      - "Boundaries: NULLS FIRST / LAST since 3.30, [NOT] MATERIALIZED CTEs since 3.35; RIGHT / FULL JOIN and HAVING without GROUP BY parse in older versions too, but fail there until 3.39 (not supported / a GROUP BY clause is required). ON and USING after the same table parse together until 3.38. An unknown combination of join words (LEFT INNER, OUTER alone) is the error 'unknown join type', raised while parsing."
       - "No locking clauses and no SELECT INTO; INDEXED BY / NOT INDEXED control index use; table-valued functions (json_each(...)) in FROM."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_select.html" }]
   manticore:
@@ -1682,3 +1684,191 @@ examples:
   - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' COLUMNS (a JSON FORMAT JSON PATH '$')) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
   - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' COLUMNS (a JSON FORMAT JSON PATH '$')) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "13.1" } }, notes: ["FORMAT JSON since 13.1."] }
   - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' COLUMNS (a JSON FORMAT JSON PATH '$')) x", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "SELECT 1 FROM t1 INNER JOIN t2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 INNER OUTER JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 NATURAL OUTER JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT INNER JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT RIGHT JOIN t2", expect: semantic-error, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 LEFT RIGHT JOIN t2", expect: valid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 LEFT NATURAL OUTER JOIN t2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 OUTER NATURAL LEFT JOIN t2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 CROSS INNER JOIN t2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT foo JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 foo JOIN t2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT foo bar JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 AS a b JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 INNER x JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 NATURAL NATURAL NATURAL NATURAL JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 FULL OUTER JOIN t2 ON 1", expect: semantic-error, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 FULL OUTER JOIN t2 ON 1", expect: valid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 RIGHT JOIN t2 USING (id)", expect: semantic-error, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 RIGHT JOIN t2 USING (id)", expect: valid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 LEFT 'x' JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT \"OUTER\" JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 JOIN t2 ON 1 USING (id)", expect: semantic-error, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 JOIN t2 ON 1 USING (id)", expect: invalid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "SELECT 1 FROM t1 JOIN t2 USING (id) ON 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1, t2 ON 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 ON 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 USING (id)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 STRAIGHT_JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT, t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 INDEXED BY ka", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 NOT INDEXED", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 AS x INDEXED BY ka WHERE a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 INDEXED BY ka AS x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 INDEXED BY ka JOIN t2 ON 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 JOIN t2 NOT INDEXED ON 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (t1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (t1, t2) AS x", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (t1 JOIN t2 ON 1) x WHERE 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM ((SELECT 1))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM ((SELECT 1) a JOIN t1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (SELECT 1) NOT INDEXED", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (SELECT 1) INDEXED BY x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM json_each('[1]') INDEXED BY x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM main.json_each('[1]') AS j", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM json_each()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM json_each('[1]', '$') j ON 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (VALUES (1), (2)) v", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM VALUES (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM (VALUES (1)) v (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1,", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM a.b.c", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM 't1'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM \"main\".\"t1\"", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 'x'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 'x'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 \"x\"", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 AS 'x'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 [x]", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT DISTINCT ALL 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT DISTINCT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT ALL 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT ALL DISTINCT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT DISTINCT DISTINCT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT *", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT *, 1 FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1, *, t1.* FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT t1.*, * x FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT t1.* AS x FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT main.t1.* FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 't1'.* FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1,", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 WHERE 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 WHERE 1 GROUP BY 1 HAVING 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 HAVING 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 HAVING count(*) > 0", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 GROUP BY 1, 2", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 GROUP BY 1 DESC", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 GROUP BY (1), ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 GROUP BY 1 WHERE 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 ORDER BY 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 ORDER BY 1 ASC NULLS FIRST, 1 DESC NULLS LAST", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "SELECT 1 ORDER BY 1 ASC NULLS FIRST, 1 DESC NULLS LAST", expect: valid, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "SELECT 1 ORDER BY 1 NULLS", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 ORDER BY 1 COLLATE nocase DESC", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1 OFFSET 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1, 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1 + 1 OFFSET (SELECT 0)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT ALL", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT ?", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1 ORDER BY 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 OFFSET 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 OFFSET", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1 LIMIT 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION SELECT 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION ALL SELECT 2 EXCEPT SELECT 3 INTERSECT SELECT 4", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 EXCEPT ALL SELECT 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 ORDER BY 1 UNION SELECT 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 LIMIT 1 UNION SELECT 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION SELECT 2 ORDER BY 1 LIMIT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION VALUES (1), (2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1) UNION SELECT 1 ORDER BY 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1), (2) UNION ALL VALUES (3)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1), (2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1, 2), (3)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "VALUES ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VALUES 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1) ORDER BY 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1) LIMIT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1), (2) LIMIT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VALUES (1) x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VALUES (DEFAULT)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "(SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION (SELECT 2)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 UNION WITH c AS (SELECT 1) SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1) SELECT * FROM c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1), d (x) AS (VALUES (1)) SELECT * FROM c, d", expect: valid, engines: { sqlite: {} } }
+  - { sql: "WITH RECURSIVE c (x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 3) SELECT * FROM c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS MATERIALIZED (SELECT 1) SELECT 1", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "WITH c AS MATERIALIZED (SELECT 1) SELECT 1", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "WITH c AS NOT MATERIALIZED (SELECT 1) SELECT 1", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "WITH c AS NOT MATERIALIZED (SELECT 1) SELECT 1", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "WITH c AS (WITH d AS (SELECT 1) SELECT * FROM d) SELECT * FROM c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "WITH c SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1), SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c () AS (SELECT 1) SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1) VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (DELETE FROM t1) SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH recursive AS (SELECT 1) SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH recursive, c AS (SELECT 1) SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH 'c' AS (SELECT 1) SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT sum(a) OVER w FROM t1 WINDOW w AS (ORDER BY a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS (ORDER BY a), v AS (w)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS (ORDER BY a), v AS (w)", expect: valid, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS (ORDER BY a) ORDER BY 1 LIMIT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 ORDER BY 1 WINDOW w AS ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 GROUP BY a WINDOW w AS ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS ORDER BY a", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 WINDOW w AS ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 WINDOW", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 window", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 window", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT over FROM t1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 over FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 filter FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT abs(1) filter FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT abs(1) over FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT count(*) filter (WHERE 1) over FROM t1", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "SELECT count(*) filter (WHERE 1) over FROM t1", expect: valid, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "SELECT 1 like", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 match", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 like", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT a INTO x FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT TOP 1 a FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM DUAL", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 AS a (x)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 x y", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT CASE WHEN 1 THEN 2 END x FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT a FROM t1 WHERE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT a FROM t1 WHERE a = 1 b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT (1) (2)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT a.b.c.d FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT t1.a x, b AS y FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT a isnull x FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT a not null x FROM t1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT a FROM t1 AS OF x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 TABLESAMPLE x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM LATERAL (SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 LEFT JOIN LATERAL (SELECT 1) ON 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT CAST.* FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT sum(a) OVER filter FROM t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 FROM t1 WINDOW filter AS ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT left.a FROM t1 AS left", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT * FROM t1 left", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT left(1)", expect: invalid, engines: { sqlite: { until: "3.42" } } }
+  - { sql: "SELECT left(1)", expect: semantic-error, engines: { sqlite: { since: "3.42" } } }
+  - { sql: "SELECT 1 AS left", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 left", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT 1 COLLATE left", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH left AS (SELECT 1) SELECT * FROM left", expect: valid, engines: { sqlite: {} } }
+  - { sql: "SELECT * FROM t1 indexed", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT key, desc, offset FROM t1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "SELECT a FROM t1 WHERE a = 'x' ESCAPE 'y'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT ? 1", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["No space inside a parameter; the grammar does not see spaces."] }

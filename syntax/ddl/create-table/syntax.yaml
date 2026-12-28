@@ -61,6 +61,7 @@ grammars:
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
+    uses: [dml.select]
     start: create_table
     since: "3.27"
     notes:
@@ -68,7 +69,7 @@ grammars:
       - "INTEGER PRIMARY KEY makes the column the rowid alias; AUTOINCREMENT is allowed only there. WITHOUT ROWID tables need a PRIMARY KEY."
       - "Generated columns (AS (expr) VIRTUAL | STORED) since 3.31. Constraints take a conflict clause (ON CONFLICT REPLACE / IGNORE / ...)."
       - "Foreign keys are only enforced with PRAGMA foreign_keys = ON. REFERENCES takes an unqualified table name (the referenced table is in the same schema)."
-      - "Table constraints may follow each other without commas; names may also be string literals (legacy, not in the grammar)."
+      - "Table constraints may follow each other without commas; names may also be string literals (legacy). A name written as an unquoted IF (CREATE TABLE main.if (a)) fails with 'malformed database schema'; quote it."
     sources: [{ evidence: tested }]
   manticore:
     file: manticore.ebnf
@@ -115,7 +116,7 @@ cleanup:
     - "DROP TABLE IF EXISTS #t_ct"
     - "DROP TABLE IF EXISTS ##t_ct"
     - DROP TABLE IF EXISTS t_ct_ref
-  sqlite: [DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
+  sqlite: ['DROP TABLE IF EXISTS "if"', DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
   manticore: [DROP TABLE IF EXISTS t_ct, DROP TABLE IF EXISTS t_ct_ref]
   sphinx: [DROP TABLE t_ct]
 
@@ -1455,3 +1456,144 @@ examples:
   - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY KEY (call)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE TABLE t_ct (a INT, KEY primary (a))", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE TABLE t_ct (a INT) DEFAULT CHARSET binary", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b text)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int,)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE IF NOT EXISTS t_ct (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE if (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE main.if (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE if.x (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE \"if\" (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP TABLE t_ct (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a PRIMARY KEY DESC ON CONFLICT IGNORE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a integer PRIMARY KEY AUTOINCREMENT)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a integer PRIMARY KEY AUTOINCREMENT NOT NULL)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a integer PRIMARY KEY ON CONFLICT FAIL AUTOINCREMENT)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a integer PRIMARY KEY AUTOINCREMENT ON CONFLICT FAIL)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a integer AUTOINCREMENT)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a NOT NULL ON CONFLICT ROLLBACK NULL UNIQUE ON CONFLICT ABORT)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a CHECK (a > 0) ON CONFLICT FAIL)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a CHECK a > 0)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a CHECK (a, 1))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a CHECK ())", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT -1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT - - 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT +'x')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT -x)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT x)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT \"x\")", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT x'41')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT CURRENT_TIMESTAMP)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT -CURRENT_TIMESTAMP)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT NULL)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT (1 + 1))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT -(1))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT 1 + 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT abs(1))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT ())", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT (1, 2))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT ?)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT TRUE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT 1 NOT NULL DEFAULT 2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a COLLATE nocase COLLATE binary)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES x)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES x (y) ON DELETE CASCADE ON UPDATE SET NULL MATCH FULL DEFERRABLE INITIALLY DEFERRED)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES x ON INSERT CASCADE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES x NOT DEFERRABLE INITIALLY IMMEDIATE NOT NULL)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES main.x)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES x ())", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a REFERENCES x DEFERRABLE DEFERRABLE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFERRABLE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a NOT DEFERRABLE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a CONSTRAINT x)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a CONSTRAINT x CONSTRAINT y UNIQUE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int GENERATED ALWAYS AS (1), b)", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (a int GENERATED ALWAYS AS (1), b)", expect: valid, engines: { sqlite: { since: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a int AS (b) STORED)", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a int AS (b) STORED)", expect: valid, engines: { sqlite: { since: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a AS (b) VIRTUAL)", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a AS (b) VIRTUAL)", expect: valid, engines: { sqlite: { since: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a AS (b) foo)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (b, a AS (b) \"stored\")", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (b, a AS (b) 'stored')", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (b, a int GENERATED AS (b))", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a int GENERATED AS (b))", expect: valid, engines: { sqlite: { since: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a int(3) GENERATED AS (b))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (b, a int(3) GENERATED ALWAYS AS (b) NOT NULL)", expect: invalid, engines: { sqlite: { until: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a int(3) GENERATED ALWAYS AS (b) NOT NULL)", expect: valid, engines: { sqlite: { since: "3.31" } } }
+  - { sql: "CREATE TABLE t_ct (b, a NOT NULL GENERATED AS (b))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (b, a AS b)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(10))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(10, 2))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(10, 2, 3))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar())", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(max))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(+10))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(1.5))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a varchar(10) unsigned)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a (10))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a 'my type')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, PRIMARY KEY (a))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, PRIMARY KEY (a AUTOINCREMENT))", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, PRIMARY KEY (a DESC AUTOINCREMENT) ON CONFLICT FAIL)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, PRIMARY KEY a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, PRIMARY KEY (a) UNIQUE (a))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, UNIQUE (a COLLATE nocase DESC))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, UNIQUE (a + 1))", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, UNIQUE (a NULLS FIRST))", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "CREATE TABLE t_ct (a, UNIQUE (a NULLS FIRST))", expect: semantic-error, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "CREATE TABLE t_ct (a, UNIQUE a (a))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, CHECK (a > 0) ON CONFLICT FAIL)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, CHECK (a > 0), b)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, CONSTRAINT x)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, CONSTRAINT x, CONSTRAINT y CHECK (1))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, CONSTRAINT x CONSTRAINT y CHECK (1))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, FOREIGN KEY (a) REFERENCES x DEFERRABLE)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, FOREIGN KEY (a) REFERENCES x (y, z) ON DELETE NO ACTION ON UPDATE RESTRICT)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, FOREIGN KEY x (a) REFERENCES x)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, FOREIGN KEY (a COLLATE nocase) REFERENCES x)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, FOREIGN KEY (a) REFERENCES x (y DESC))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, KEY (a))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a, INDEX (a))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a) WITHOUT ROWID", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a PRIMARY KEY) WITHOUT rowid", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) STRICT", expect: invalid, engines: { sqlite: { until: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int) STRICT", expect: valid, engines: { sqlite: { since: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) STRICT, WITHOUT ROWID", expect: invalid, engines: { sqlite: { until: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) STRICT, WITHOUT ROWID", expect: valid, engines: { sqlite: { since: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) STRICT WITHOUT ROWID", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) foo", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) WITHOUT foo", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int) 'strict'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int),", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct AS SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct AS VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct AS WITH c AS (SELECT 1) SELECT * FROM c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct AS (SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a) AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct AS SELECT 1 STRICT", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct LIKE x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE a.b.c (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE 't_ct' ('a' int)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE OR REPLACE TABLE t_ct (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE GLOBAL TABLE t_ct (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP TABLE main.t_ct (a)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE IF NOT EXISTS if (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE IF NOT EXISTS main.if (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE main.\"if\" (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE main.if AS SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP TABLE temp.if (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a GENERATED)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int GENERATED, b)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (left int)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a left)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (select int)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a DEFAULT left)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY), WITHOUT ROWID", expect: invalid, engines: { sqlite: { until: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY), WITHOUT ROWID", expect: valid, engines: { sqlite: { since: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY), STRICT, WITHOUT ROWID", expect: invalid, engines: { sqlite: { until: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY), STRICT, WITHOUT ROWID", expect: valid, engines: { sqlite: { since: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) WITHOUT ROWID, WITHOUT ROWID", expect: invalid, engines: { sqlite: { until: "3.37" } } }
+  - { sql: "CREATE TABLE t_ct (a int PRIMARY KEY) WITHOUT ROWID, WITHOUT ROWID", expect: valid, engines: { sqlite: { since: "3.37" } } }

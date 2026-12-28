@@ -4,7 +4,7 @@ title: DELETE
 description: >
   Removing rows: single-table DELETE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table deletes over
   joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. The table
-  references of multi-table forms follow dml.select; PostgreSQL, MySQL and MariaDB use that grammar (entry `uses`) with the expressions
+  references of multi-table forms follow dml.select; PostgreSQL, MySQL, MariaDB and SQLite use that grammar (entry `uses`) with the expressions
   of query.expressions, the other engines loose expressions (any tokens up to the next clause keyword, derived tables
   loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
   emptying a whole table is ddl.truncate-table; RETURNING / OUTPUT are also the capabilities dml.returning /
@@ -54,7 +54,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/delete-transact-sql" }]
   sqlite:
     file: sqlite.ebnf
-    start: statement
+    uses: [dml.insert]
+    start: delete_statement
     since: "3.27"
     notes:
       - "DELETE FROM t [AS alias] [INDEXED BY i | NOT INDEXED] [WHERE ...] [RETURNING ...]; the alias needs AS. RETURNING since 3.35, without table.* wildcards (refused when the statement is prepared) and without the target's alias (x.id: no such column; the table name still works). 3.35 is from the release history: observed 3.34.1 without and 3.40.1 with RETURNING / MATERIALIZED. No USING / joins: restrict by a subquery. No conflict clause (DELETE OR ... is a syntax error)."
@@ -794,3 +795,15 @@ examples:
   - { sql: "DELETE quick.t FROM quick.t", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
   - { sql: "DELETE IGNORE quick, t1 FROM t1", expect: invalid, engines: { mariadb: {} } }
   - { sql: "DELETE t1, HISTORY FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1109"] }
+  - { sql: "DELETE t1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 AS x WHERE x.a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 INDEXED BY ka WHERE a = 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 NOT INDEXED", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 WHERE 1 RETURNING *", expect: invalid, engines: { sqlite: { until: "3.35" } } }
+  - { sql: "DELETE FROM t1 WHERE 1 RETURNING *", expect: valid, engines: { sqlite: { since: "3.35" } } }
+  - { sql: "DELETE FROM t1 USING t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1, t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 JOIN t2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "WITH c AS (SELECT 1) DELETE FROM t1 WHERE a IN c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DELETE FROM t1 WHERE a IN (SELECT 1) AND b LIKE 'x' ESCAPE '\\'", expect: valid, engines: { sqlite: {} } }

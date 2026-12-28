@@ -51,13 +51,13 @@ grammars:
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
+    uses: [dml.select]
     start: create_index
-    since: "3.26"
+    since: "3.27"
     notes:
       - "The schema goes on the index name (CREATE INDEX main.i ON t ...); the table name must be unqualified."
       - "Any expression can be indexed without extra parentheses (since 3.9), e.g. (a + d) or lower(b)."
       - "Partial indexes (WHERE) since 3.8; the predicate may only reference columns of the table."
-      - "The grammar's expression built-in is loose: it also accepts some invalid indexed-column forms (e.g. 'b varchar_pattern_ops'), so such examples are not asserted for SQLite."
     sources: [{ evidence: tested }]
 
 not_applicable:
@@ -367,7 +367,7 @@ examples:
   - { sql: "CREATE FULLTEXT INDEX ix_f ON t_idx (c) WITH PARSER ngram", expect: valid, engines: { mysql: { since: "5.7" } } }
   - { sql: "CREATE INDEX ix_r USING RTREE ON t_idx (a)", expect: semantic-error, engines: { mysql: {} }, notes: ["Parses; the storage engine rejects RTREE for a B-tree column."] }
   # Known grammar gaps (README, Known grammar gaps)
-  - { sql: "CREATE INDEX ix_g ON t_idx (b varchar_pattern_ops)", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["The indexed-column expression is loose."] }
+  - { sql: "CREATE INDEX ix_g ON t_idx (b varchar_pattern_ops)", expect: invalid, engines: { sqlite: {} } }
 
   # Key parts, options and the closing ALGORITHM / LOCK clauses (MariaDB)
   - { sql: "CREATE INDEX ix_g ON t_idx (a) COMMENT 'x' USING BTREE ALGORITHM=INPLACE LOCK=NONE", expect: valid, engines: { mariadb: {} } }
@@ -411,3 +411,26 @@ examples:
   - { sql: "CREATE VECTOR INDEX i ON t_idx (c) M=8 DISTANCE=cosine", expect: semantic-error, engines: { mariadb: { since: "11.7" } }, notes: ["error 1210"] }
   - { sql: "CREATE VECTOR INDEX i ON t_idx (c, a)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE VECTOR INDEX i ON t_idx (c DESC)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE UNIQUE INDEX IF NOT EXISTS main.i ON t_idx (a DESC, b COLLATE nocase ASC)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON main.t_idx (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a + 1, abs(a)) WHERE a > 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx ((a), lower(b)) WHERE a IS NOT NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a NULLS LAST)", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a NULLS LAST)", expect: semantic-error, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a DESC NULLS LAST)", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a DESC NULLS LAST)", expect: semantic-error, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "CREATE INDEX i ON t_idx ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx USING btree (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) INCLUDE (b)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (b(10))", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a, )", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a varchar_ops)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx ('a')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (count(*) OVER ())", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX if ON t_idx (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE FULLTEXT INDEX i ON t_idx (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WHERE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (*)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX main.if ON t_idx (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE INDEX IF NOT EXISTS if ON t_idx (a)", expect: invalid, engines: { sqlite: {} } }

@@ -4,7 +4,7 @@ title: CREATE / ALTER / DROP VIEW
 description: >
   Curated syntax for views: CREATE / ALTER / DROP VIEW with column lists, check options, algorithm /
   definer / security clauses and view options, plus materialized views (PostgreSQL; MySQL 9.5+), MySQL
-  JSON duality views and PostgreSQL rules. For MySQL, MariaDB and PostgreSQL the query of a view is the query of
+  JSON duality views and PostgreSQL rules. For MySQL, MariaDB, PostgreSQL and SQLite the query of a view is the query of
   dml.select; for the other engines only its first keyword is described.
 
 grammars:
@@ -59,12 +59,14 @@ grammars:
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "3.27"
     notes:
       - "Views cannot be altered or renamed (ALTER TABLE rejects views); DROP VIEW takes one name. Views are read-only unless INSTEAD OF triggers handle writes."
       - "A column list with a different number of columns than the query is accepted by CREATE VIEW and fails on use. The column list takes plain names (COLLATE / ASC / DESC are syntax errors). DROP VIEW IF EXISTS on a table is an error."
-      - "There is no WITH CHECK OPTION (a syntax error); the grammar describes the query only by its first keyword and cannot reject it."
+      - "There is no WITH CHECK OPTION (a syntax error)."
     sources: [{ evidence: tested }]
 
 not_applicable:
@@ -701,3 +703,21 @@ examples:
   - { sql: "CREATE VIEW order.v AS SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1049"] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 FROM t_cv PROCEDURE ANALYSE()", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 FROM t_cv PROCEDURE ANALYSE())", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW v_cv2 (a, b) AS SELECT 1, 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW v_cv2 () AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW IF NOT EXISTS v_cv2 AS VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE OR REPLACE VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE TEMP VIEW v_cv2 AS WITH c AS (SELECT 1) SELECT * FROM c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 WITH CHECK OPTION", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW main.v_cv2 AS SELECT 1 ORDER BY 1 LIMIT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW v_cv2 (a COLLATE nocase) AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DROP VIEW IF EXISTS v_cv2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DROP VIEW v_cv2", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "DROP VIEW v_cv2, v_cv3", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DROP VIEW v_cv2 CASCADE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DROP VIEW if", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DROP VIEW IF EXISTS main.v_cv2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW main.if AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CREATE VIEW IF NOT EXISTS if AS SELECT 1", expect: invalid, engines: { sqlite: {} } }

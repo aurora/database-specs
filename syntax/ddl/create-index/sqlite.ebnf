@@ -1,11 +1,13 @@
-/* SQLite - CREATE INDEX (3.26 - 3.53)
-   Built-ins: identifier, string_literal, integer, expression.
-   Version annotations apply to the item that follows them. */
+/* SQLite - CREATE INDEX (3.27 - 3.x), after src/parse.y. The indexed columns are the sort list of syntax query.expressions
+   (through dml.select, entry `uses`): columns or expressions with COLLATE and ASC / DESC (NULLS FIRST / LAST parses, then
+   'unsupported use of NULLS FIRST'). */
 
-create_index ::= 'CREATE' 'UNIQUE'? 'INDEX' ( 'IF' 'NOT' 'EXISTS' )?
-                 index_name 'ON' identifier '(' indexed_column ( ',' indexed_column )* ')'
-                 ( 'WHERE' expression )?
+/* the schema goes on the index name, never on the table */
+create_index ::= 'CREATE' 'UNIQUE'? 'INDEX' new_name 'ON' name '(' sort_list ')' where_clause?
 
-index_name ::= identifier ( '.' identifier )?
+/* an object to create, with its schema (main.t, temp.t, an attached database). Without IF NOT EXISTS a first name IF is
+   read as the start of that clause; as the name itself an unquoted IF breaks the stored definition ('malformed database
+   schema') */
+new_name ::= ( 'IF' 'NOT' 'EXISTS' ( name '.' )? | ( first_name '.' )? ) first_name
 
-indexed_column ::= ( identifier | expression ) ( 'COLLATE' identifier )? ( 'ASC' | 'DESC' )?
+first_name ::= name - 'IF'

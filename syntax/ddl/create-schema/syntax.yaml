@@ -50,6 +50,8 @@ grammars:
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "3.27"
     notes:
@@ -481,3 +483,14 @@ examples:
   - { sql: "ALTER DATABASE db_cs RESET TIME ZONE", expect: valid, engines: { postgresql: {} } }
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "ALTER DATABASE db_cs SET no_such_option ON", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["SET option names are not checked by the grammar."] }
+  - { sql: "ATTACH ':mem' || 'ory:' AS aux", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ATTACH ':memory:' AS 'a' || 'ux'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ATTACH ':memory:' aux", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ATTACH ':memory:' AS aux KEY 'x' || 'y'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ATTACH ':memory:' AS aux, ':memory:' AS aux2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ATTACH (SELECT ':memory:') AS aux", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ATTACH IF NOT EXISTS ':memory:' AS aux", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DETACH DATABASE 'aux' || '_cs'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "DETACH aux_cs, aux", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "DETACH DATABASE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ATTACH database AS aux", expect: invalid, engines: { sqlite: {} } }

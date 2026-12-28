@@ -1,59 +1,62 @@
-/* SQLite - CREATE TABLE (3.27 - 3.53), after src/parse.y: columns with an optional free-form type
+/* SQLite - CREATE TABLE (3.27 - 3.x), after src/parse.y: columns with an optional free-form type
    name, column and table constraints with conflict clauses, generated columns (3.31),
-   WITHOUT ROWID and STRICT (3.37). Built-ins: identifier, string_literal, text_string, integer, number, expression, tokens.
+   WITHOUT ROWID and STRICT (3.37). The query of CREATE TABLE ... AS and the expressions are those of syntax dml.select and
+   query.expressions (entry `uses`). Built-ins: unreserved_identifier, string_literal, text_string, number.
    Version annotations apply to the item that follows them. */
 
-create_table ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TABLE' ( 'IF' 'NOT' 'EXISTS' )? table_name
-                 ( '(' column_definition ( ',' column_definition )* ( ',' table_constraint ( ','? table_constraint )* )? ')' table_options?
-                 | 'AS' query )
+create_table ::= 'CREATE' ( 'TEMP' | 'TEMPORARY' )? 'TABLE'
+                 ( new_name '(' column_definition ( ',' column_definition )* ( ',' table_constraint ( ','? table_constraint )* )? ')' table_options?
+                 | copy_name 'AS' query )
 
-/* the schema goes on the table name (main.t, temp.t, an attached database) */
-table_name ::= name ( '.' name )?
+/* an object to create, with its schema (main.t, temp.t, an attached database). Without IF NOT EXISTS a first name IF is
+   read as the start of that clause; as the name itself an unquoted IF breaks the stored definition ('malformed database
+   schema') */
+new_name ::= ( 'IF' 'NOT' 'EXISTS' ( name '.' )? | ( first_name '.' )? ) first_name
 
-/* a name; a string literal works as one too (legacy: CREATE TABLE 't' ('a' INT)) */
-name ::= identifier | text_string
+/* CREATE TABLE ... AS stores a definition with a quoted name */
+copy_name ::= 'IF' 'NOT' 'EXISTS' table_name | first_name ( '.' name )?
 
-query ::= ( 'SELECT' | 'VALUES' | 'WITH' ) tokens
+first_name ::= name - 'IF'
 
 /* table constraints may follow each other without a comma (parse.y: tconscomma is optional);
-   WITHOUT ROWID, STRICT (3.37), both separated by a comma; another word is "unknown table option" */
-table_options ::= table_option ( ',' table_option )*
+   WITHOUT ROWID, STRICT (3.37), both separated by a comma; another word is "unknown table option". A comma may
+   even stand before the first one */
+table_options ::= /* @since 3.37 */ ','? table_option /* @since 3.37 */ ( ',' table_option )*
 table_option ::= 'WITHOUT' 'ROWID' | /* @since 3.37 */ 'STRICT'
 
 /* the type is optional and free text: any words, optionally with (n) or (n, m) - only the affinity
    rules look at it (INTEGER PRIMARY KEY is the rowid alias) */
-column_definition ::= name type_name? column_constraint*
+column_definition ::= name column_type? column_constraint*
 
-type_name ::= name+ ( '(' signed_number ( ',' signed_number )? ')' )?
+/* GENERATED ALWAYS before AS (...) reads as part of the type; the server drops it from the type name */
+column_type ::= short_name+ ( '(' signed_number ( ',' signed_number )? ')' )?
 
-signed_number ::= ( '+' | '-' )? number
-
-column_constraint ::= ( 'CONSTRAINT' name )?
-                      ( 'PRIMARY' 'KEY' ( 'ASC' | 'DESC' )? conflict_clause? 'AUTOINCREMENT'?
-                      | 'NOT' 'NULL' conflict_clause?
-                      | 'NULL' conflict_clause?
-                      | 'UNIQUE' conflict_clause?
-                      | 'CHECK' '(' expression ')'
-                      | 'DEFAULT' ( '(' expression ')' | literal | identifier )
-                      | 'COLLATE' name
-                      | references
-                      | /* @since 3.31 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expression ')' ( 'STORED' | 'VIRTUAL' )? ) )
-
-literal ::= ( '+' | '-' )? number | string_literal | 'NULL' | 'TRUE' | 'FALSE'
-          | 'CURRENT_TIME' | 'CURRENT_DATE' | 'CURRENT_TIMESTAMP'
+/* CONSTRAINT name may even stand alone */
+column_constraint ::= 'CONSTRAINT' name
+                    | 'PRIMARY' 'KEY' ( 'ASC' | 'DESC' )? conflict_clause? 'AUTOINCREMENT'?
+                    | 'NOT' 'NULL' conflict_clause?
+                    | 'NULL' conflict_clause?
+                    | 'UNIQUE' conflict_clause?
+                    | 'CHECK' '(' expr ')'
+                    | 'DEFAULT' ( '(' expr ')' | ( '+' | '-' )? literal | unreserved_identifier - join_word )
+                    | 'COLLATE' short_name
+                    | references
+                    | deferrable
+                    | /* @since 3.31 */ ( ( 'GENERATED' 'ALWAYS' )? 'AS' '(' expr ')' ( 'STORED' | 'VIRTUAL' )? )
 
 conflict_clause ::= 'ON' 'CONFLICT' ( 'ROLLBACK' | 'ABORT' | 'FAIL' | 'IGNORE' | 'REPLACE' )
 
-table_constraint ::= ( 'CONSTRAINT' name )?
-                     ( 'PRIMARY' 'KEY' '(' indexed_column ( ',' indexed_column )* 'AUTOINCREMENT'? ')' conflict_clause?
-                     | 'UNIQUE' '(' indexed_column ( ',' indexed_column )* ')' conflict_clause?
-                     | 'CHECK' '(' expression ')' conflict_clause?
-                     | 'FOREIGN' 'KEY' '(' name ( ',' name )* ')' references )
+/* CONSTRAINT name may stand alone; expressions and NULLS FIRST in a key parse (errors after the grammar) */
+table_constraint ::= 'CONSTRAINT' name
+                   | 'PRIMARY' 'KEY' '(' sort_list 'AUTOINCREMENT'? ')' conflict_clause?
+                   | 'UNIQUE' '(' sort_list ')' conflict_clause?
+                   | 'CHECK' '(' expr ')' conflict_clause?
+                   | 'FOREIGN' 'KEY' column_list references deferrable?
 
-indexed_column ::= name ( 'COLLATE' name )? ( 'ASC' | 'DESC' )?
+/* the columns take no COLLATE or ASC / DESC; ON INSERT parses and has no effect */
+references ::= 'REFERENCES' name column_list?
+               ( 'ON' ( 'DELETE' | 'UPDATE' | 'INSERT' ) ref_action | 'MATCH' name )*
 
-references ::= 'REFERENCES' name ( '(' name ( ',' name )* ')' )?
-               ( 'ON' ( 'DELETE' | 'UPDATE' ) ref_action | 'MATCH' identifier )*
-               ( 'NOT'? 'DEFERRABLE' ( 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' ) )? )?
+deferrable ::= 'NOT'? 'DEFERRABLE' ( 'INITIALLY' ( 'DEFERRED' | 'IMMEDIATE' ) )?
 
 ref_action ::= 'SET' 'NULL' | 'SET' 'DEFAULT' | 'CASCADE' | 'RESTRICT' | 'NO' 'ACTION'

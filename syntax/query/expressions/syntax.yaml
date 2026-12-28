@@ -56,6 +56,20 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/operator-precedence/" }
       - { evidence: tested, url: "https://mariadb.com/kb/en/sql-statements-structure/" }
 
+  sqlite:
+    file: sqlite.ebnf
+    start: expr
+    since: "3.27"
+    wrap: "SELECT {{sql}} FROM ex_t AS t"
+    notes:
+      - "Precedence from tightest to loosest: ~ and unary + -, COLLATE, || -> ->>, * / %, + -, & | << >>, < <= > >=, = == <> != IS / IN / LIKE / GLOB / REGEXP / MATCH / BETWEEN / ISNULL / NOTNULL / NOT NULL, NOT, AND, OR. Precedence only groups: comparisons and predicates chain (1 < 2 < 3, a IS NULL IS NULL), a prefix NOT may be any operand (1 = NOT 2). ESCAPE belongs to a LIKE whose pattern holds only tighter operators: a LIKE b || c ESCAPE d parses, a LIKE b = c ESCAPE d is a syntax error."
+      - "Version boundaries (parse.y at every release tag, observed on 3.27.2, 3.34.1, 3.40.1, 3.46.1 and 3.53.1): GROUPS, EXCLUDE and a base window name in OVER (...) since 3.28; FILTER without OVER and NULLS FIRST / LAST since 3.30; -> and ->> since 3.38; IS [NOT] DISTINCT FROM since 3.39; join words (left, right, ...) as function names since 3.42; ORDER BY inside a function call since 3.44; digit separators (1_000) since 3.46; any expression as the message of RAISE since 3.47 (before it a name or string). WITHIN GROUP since 3.47 exists only in builds with SQLITE_ENABLE_ORDERED_SET_AGGREGATES: the build tested rejects it, the grammar cannot tell builds apart."
+      - "Names: most keywords are names wherever the keyword cannot stand (SELECT key, filter, over FROM t). A string stands for a name after a dot, as a table after IN, after AS and as a type or collation, not as a column on its own; a double-quoted text that is no column is taken as a string by builds without the DQS restriction. There is no typed literal: DATE '2020-01-01' as a select item is the column date with the alias '2020-01-01'."
+      - "Errors after parsing a client may meet: no such column / function, wrong number of arguments, row value misused, a REGEXP or MATCH without a function of that name, RAISE outside a trigger, misuse of a window function, sub-select returns n columns. TRUE and FALSE are the numbers 1 and 0 unless a column has that name."
+    sources:
+      - { evidence: tested, url: "https://www.sqlite.org/lang_expr.html" }
+      - { evidence: tested, url: "https://www.sqlite.org/windowfunctions.html" }
+
 setup:
   postgresql:
     - "CREATE TABLE ex_t (a int, b text, c boolean, d timestamptz, arr int[], j jsonb, x xml)"
@@ -68,10 +82,14 @@ setup:
     - "CREATE TABLE ex_t (a int, b varchar(20), c boolean, d datetime, j text, g point, FULLTEXT KEY (b))"
     - "INSERT INTO ex_t VALUES (1, 'b', true, '2020-01-01', '{\"k\": 1}', POINT(1, 2))"
     - { sql: "CREATE SEQUENCE ex_s", since: "10.3" }
+  sqlite:
+    - "CREATE TABLE ex_t (a int, b text, c int, d text, j text)"
+    - "INSERT INTO ex_t VALUES (1, 'b', 1, '2020-01-01', '{\"k\": 1}')"
 cleanup:
   postgresql: ["DROP TABLE IF EXISTS ex_t"]
   mysql: ["DROP TABLE IF EXISTS ex_t"]
   mariadb: ["DROP TABLE IF EXISTS ex_t", { sql: "DROP SEQUENCE IF EXISTS ex_s", since: "10.3" }]
+  sqlite: ["DROP TABLE IF EXISTS ex_t"]
 
 examples:
   # --- literals and names ----------------------------------------------------------------------------------------
@@ -1166,3 +1184,319 @@ examples:
   - { sql: "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY a DESC) OVER ()", expect: valid, engines: { mariadb: { since: "10.3" } } }
   - { sql: "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY a)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "GROUPING(a)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1305: no GROUPING() function."] }
+  - { sql: "1 = 2 = 3", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 < 2 < 3 IS NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IS NULL IS NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IS NOT NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IS NOT 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 NOT NULL NOT NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 ISNULL NOTNULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NOT NOT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "- NOT 1 = 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 = NOT 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 + NOT 2 + 3", expect: valid, engines: { sqlite: {} } }
+  - { sql: "~ -+1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IS DISTINCT FROM 2", expect: invalid, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "1 IS DISTINCT FROM 2", expect: valid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "1 IS NOT DISTINCT FROM 2 IS NULL", expect: invalid, engines: { sqlite: { until: "3.39" } } }
+  - { sql: "1 IS NOT DISTINCT FROM 2 IS NULL", expect: valid, engines: { sqlite: { since: "3.39" } } }
+  - { sql: "1 IS TRUE", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IS NOT FALSE", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 BETWEEN 2 AND 3", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 BETWEEN 2 AND 3 AND 4", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 BETWEEN 2 OR 3 AND 4", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 BETWEEN 2 BETWEEN 3 AND 4 AND 5", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 BETWEEN 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 BETWEEN NOT 2 AND 3", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 NOT BETWEEN 2 AND 3 IS NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' ESCAPE 'c'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' NOT LIKE 'b' ESCAPE 'c' || 'd'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' || 'c' ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' = 'c' ESCAPE 'd'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' < 'c' ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' IS NULL ESCAPE 'd'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' IN ('c') ESCAPE 'd'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' LIKE 'c' ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' ESCAPE 'c' ESCAPE 'd'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' ESCAPE 'c' LIKE 'e' ESCAPE 'f'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' ESCAPE 'c' = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE NOT 'b' = 'c' ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE NOT 'b' AND 'c' ESCAPE 'd'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE - NOT 'b' = 'c' ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'x' || NOT 'b' = 'c' ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE NOT 'b' BETWEEN 1 AND 2 ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' COLLATE nocase ESCAPE 'd'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a' LIKE 'b' AND 'c' ESCAPE 'd'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 = 'b' ESCAPE 'c'", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'a' GLOB 'b' ESCAPE 'c'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "'a' MATCH 'b'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "'a' REGEXP 'b'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "'a' NOT GLOB 'b'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a LIKE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 IN ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IN (1, 2) + 3", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 NOT IN (SELECT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IN (VALUES (1), (2))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IN (WITH c AS (SELECT 1) SELECT * FROM c)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IN ex_t", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN main.ex_t", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN main.ex_t()", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN json_each('[1]')", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN 'ex_t'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN left", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN main.left", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1 IN (1) IN (2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IN 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "(1, 2) = (3, 4)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "(1, 2)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "(1, 2) IN (VALUES (1, 2))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "(SELECT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "(SELECT 1, 2) = (1, 2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "(SELECT 1) + 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "((SELECT 1))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXISTS (SELECT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "NOT EXISTS (SELECT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXISTS (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXISTS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "(SELECT 1 UNION SELECT 2 ORDER BY 1 LIMIT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CASE a WHEN 1 THEN 2 END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CASE WHEN 1 THEN 2 ELSE 3 END + 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CASE a ELSE 1 END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CASE WHEN 1 THEN 2 WHEN 3 THEN 4 END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CASE WHEN 1 END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CASE 1, 2 WHEN 1 THEN 2 END", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CASE a WHEN 1 THEN 2 END CASE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS int)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS )", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS varchar(10))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS decimal(10, -2))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS unsigned big int)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS 'text')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS \"my type\"(3))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS int(a))", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS left)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS int(1_0))", expect: invalid, engines: { sqlite: { until: "3.46" } } }
+  - { sql: "CAST(a AS int(1_0))", expect: invalid, gap: loose, engines: { sqlite: { since: "3.46" } }, notes: ["No digit separator in a type; the grammar takes any number."] }
+  - { sql: "CAST(a AS int(1.5, 0x1))", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CAST(a, int)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS indexed)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CAST(a AS select)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "cast", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "cast + 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "raise", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "t.cast", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "cast.a", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "RAISE(IGNORE)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "RAISE(ABORT, 'x')", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "RAISE(ABORT, \"x\")", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "RAISE(ABORT, x)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "RAISE(ABORT, 'x' || 'y')", expect: invalid, engines: { sqlite: { until: "3.47" } } }
+  - { sql: "RAISE(ABORT, 'x' || 'y')", expect: semantic-error, engines: { sqlite: { since: "3.47" } } }
+  - { sql: "RAISE(FAIL, 1)", expect: invalid, engines: { sqlite: { until: "3.47" } } }
+  - { sql: "RAISE(FAIL, 1)", expect: semantic-error, engines: { sqlite: { since: "3.47" } } }
+  - { sql: "RAISE(ROLLBACK)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "RAISE(REPLACE, 'x')", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "CURRENT_DATE", expect: valid, engines: { sqlite: {} } }
+  - { sql: "CURRENT_TIMESTAMP || 'x'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "current_date.a", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "t.current_date", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "current_time()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "NULL", expect: valid, engines: { sqlite: {} } }
+  - { sql: "null.a", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "TRUE AND false", expect: valid, engines: { sqlite: {} } }
+  - { sql: "true.a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "1_000", expect: invalid, engines: { sqlite: { until: "3.46" } } }
+  - { sql: "1_000", expect: valid, engines: { sqlite: { since: "3.46" } } }
+  - { sql: "1__0", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "0x1F", expect: valid, engines: { sqlite: {} } }
+  - { sql: "0x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1.e5", expect: valid, engines: { sqlite: {} } }
+  - { sql: ".5", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1.5e", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "12abc", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "x'41'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "x'4'", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["An odd number of hexadecimal digits; the reference lexer does not check it."] }
+  - { sql: "X'41' || 'b'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'a'.'b'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "'a'.\"b\"", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "\"a\"", expect: valid, engines: { sqlite: {} } }
+  - { sql: "[a]", expect: valid, engines: { sqlite: {} } }
+  - { sql: "`a`", expect: valid, engines: { sqlite: {} } }
+  - { sql: "t.a", expect: valid, engines: { sqlite: {} } }
+  - { sql: "main.ex_t.a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "main . ex_t . a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "a.b.c.d", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "t.select", expect: invalid, engines: { sqlite: {} } }
+  - { sql: ".a", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "t.'a'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "'t'.a", expect: valid, engines: { sqlite: {} } }
+  - { sql: "t.left", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "left", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "left.a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "indexed", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "indexed.a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "window", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "over", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "filter", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "returning", expect: semantic-error, engines: { sqlite: { until: "3.40" } } }
+  - { sql: "returning", expect: invalid, engines: { sqlite: { since: "3.40" } } }
+  - { sql: "nothing", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "end", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "like", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "glob", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "match", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "regexp", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "like.a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "key", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "offset", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "desc", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "asc", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "rowid", expect: valid, engines: { sqlite: {} } }
+  - { sql: "t.rowid", expect: valid, engines: { sqlite: {} } }
+  - { sql: "abs(1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "abs(1) + 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "abs()", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "abs(DISTINCT 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "abs(ALL 1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "count(*)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "count(DISTINCT a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "count(DISTINCT *)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "count(DISTINCT)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "count(ALL)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "count(a, *)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "abs(*)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "main.abs(1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "'abs'(1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "\"abs\"(1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "[abs](1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "abs (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "left(1)", expect: invalid, engines: { sqlite: { until: "3.42" } } }
+  - { sql: "left(1)", expect: semantic-error, engines: { sqlite: { since: "3.42" } } }
+  - { sql: "right(1)", expect: invalid, engines: { sqlite: { until: "3.42" } } }
+  - { sql: "right(1)", expect: semantic-error, engines: { sqlite: { since: "3.42" } } }
+  - { sql: "full(1)", expect: invalid, engines: { sqlite: { until: "3.42" } } }
+  - { sql: "full(1)", expect: semantic-error, engines: { sqlite: { since: "3.42" } } }
+  - { sql: "like('a', 'b')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "glob('a', 'b')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "match('a', 'b')", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "regexp('a', 'b')", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "replace('a', 'b', 'c')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "row(1, 2)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "values(1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "exists(1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "between(1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "in(1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "indexed(1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "over(1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "filter(1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "window(1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "group_concat(a, ',' ORDER BY a)", expect: invalid, engines: { sqlite: { until: "3.44" } } }
+  - { sql: "group_concat(a, ',' ORDER BY a)", expect: valid, engines: { sqlite: { since: "3.44" } } }
+  - { sql: "group_concat(DISTINCT a ORDER BY a DESC NULLS LAST)", expect: invalid, engines: { sqlite: { until: "3.44" } } }
+  - { sql: "group_concat(DISTINCT a ORDER BY a DESC NULLS LAST)", expect: valid, engines: { sqlite: { since: "3.44" } } }
+  - { sql: "count(ORDER BY a)", expect: invalid, engines: { sqlite: { until: "3.44" } } }
+  - { sql: "count(ORDER BY a)", expect: valid, engines: { sqlite: { since: "3.44" } } }
+  - { sql: "count(* ORDER BY a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "abs(1 ORDER BY 1)", expect: invalid, engines: { sqlite: { until: "3.44" } } }
+  - { sql: "abs(1 ORDER BY 1)", expect: semantic-error, engines: { sqlite: { since: "3.44" } } }
+  - { sql: "count(*) FILTER (WHERE a > 0)", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "count(*) FILTER (WHERE a > 0)", expect: valid, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "count(*) FILTER (WHERE a > 0) OVER ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "count(*) FILTER (a > 0)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "count(*) FILTER (WHERE)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "abs(1) FILTER (WHERE 1)", expect: invalid, engines: { sqlite: { until: "3.30" } } }
+  - { sql: "abs(1) FILTER (WHERE 1)", expect: semantic-error, engines: { sqlite: { since: "3.30" } } }
+  - { sql: "count(*) OVER (ORDER BY a) FILTER (WHERE 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER ()", expect: valid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER w", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER 'w'", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (w)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (w)", expect: semantic-error, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (w ORDER BY a)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (w ORDER BY a)", expect: semantic-error, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (w PARTITION BY a)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (w PARTITION BY a)", expect: semantic-error, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (PARTITION BY a, b ORDER BY c DESC)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (PARTITION BY)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ORDER BY a PARTITION BY b)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS UNBOUNDED PRECEDING)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ORDER BY a ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ORDER BY a GROUPS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (ORDER BY a GROUPS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES)", expect: valid, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS CURRENT ROW EXCLUDE NO OTHERS)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS CURRENT ROW EXCLUDE NO OTHERS)", expect: valid, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS CURRENT ROW EXCLUDE GROUP)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS CURRENT ROW EXCLUDE GROUP)", expect: valid, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS CURRENT ROW EXCLUDE CURRENT ROW)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS CURRENT ROW EXCLUDE CURRENT ROW)", expect: valid, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (ROWS UNBOUNDED FOLLOWING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS 1 FOLLOWING)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS BETWEEN UNBOUNDED FOLLOWING AND CURRENT ROW)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS BETWEEN CURRENT ROW AND UNBOUNDED PRECEDING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS unbounded + 1 PRECEDING)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS BETWEEN 1 + 1 PRECEDING AND 2 * 2 FOLLOWING)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (ROWS 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (partition)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (range)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (groups)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER (current)", expect: invalid, engines: { sqlite: { until: "3.28" } } }
+  - { sql: "sum(a) OVER (current)", expect: semantic-error, engines: { sqlite: { since: "3.28" } } }
+  - { sql: "sum(a) OVER (partition ORDER BY a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "abs(1) OVER ()", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "(1) OVER ()", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) OVER + 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "sum(a) WITHIN GROUP (ORDER BY a)", expect: invalid, engines: { sqlite: { until: "3.47" } } }
+  - { sql: "sum(a) WITHIN GROUP (ORDER BY a)", expect: invalid, gap: loose, engines: { sqlite: { since: "3.47" } }, notes: ["Only in builds with SQLITE_ENABLE_ORDERED_SET_AGGREGATES."] }
+  - { sql: "a COLLATE nocase", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a COLLATE 'nocase'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a COLLATE \"nocase\" COLLATE binary", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a COLLATE left", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a COLLATE nocase = 'x'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a COLLATE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "j -> 'k'", expect: invalid, engines: { sqlite: { until: "3.38" } } }
+  - { sql: "j -> 'k'", expect: valid, engines: { sqlite: { since: "3.38" } } }
+  - { sql: "j ->> '$.k' = 1", expect: invalid, engines: { sqlite: { until: "3.38" } } }
+  - { sql: "j ->> '$.k' = 1", expect: valid, engines: { sqlite: { since: "3.38" } } }
+  - { sql: "j -> 'k' -> 'l'", expect: invalid, engines: { sqlite: { until: "3.38" } } }
+  - { sql: "j -> 'k' -> 'l'", expect: valid, engines: { sqlite: { since: "3.38" } } }
+  - { sql: "?", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "?1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "?1 + ?2", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "@a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a::b", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "$a::b(1)", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: ":a.b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "#1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a == 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a <> 1 != 2", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a !> 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a & 1 | 2 << 3 >> 4", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a % 2 * 3 / 4", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a ^ 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a || b || 'c'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a <=> 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a AND b OR c", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a && b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a XOR b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a DIV b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a::int", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a +", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "+", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 +* 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "INTERVAL 1 DAY", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "json_extract(j, '$.k')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "1 IS NOT DISTINCT 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 IS DISTINCT 2", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "1 IS NOT", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a NOT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a NOT b", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a BETWEEN 1 AND 2 BETWEEN 0 AND 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a NOT IN ex_t", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "a IN (SELECT 1 UNION SELECT 2)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "a IN (1, SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "a IN (SELECT 1, 2)", expect: semantic-error, engines: { sqlite: {} } }

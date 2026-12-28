@@ -12,12 +12,12 @@ rules:
     specs: ["capability:query.json-table"]
   # --- corrections from the SQLite audit (before the generic rules) --------------------------------
   - match: ["sql:expr: <idj> ( <distinct> <exprlist> ) WITHIN GROUP *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
     reason: "Only with SQLITE_ENABLE_ORDERED_SET_AGGREGATES (condition of the item; rejected by the 3.53.1 build tested)."
   - match: ["sql:term: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
     reason: "Literal values of expr (expr ::= term), not only column defaults."
   - match: ["sql:orconf: *", "docs:SQL language: ON CONFLICT clause"]
     status: covered
@@ -31,8 +31,8 @@ rules:
     specs: ["syntax:dml.select", "capability:query.right-outer-join", "capability:query.full-outer-join"]
     reason: "RIGHT / FULL OUTER JOIN since 3.39; the other join forms belong to dml.select."
   - match: ["sql:filter_clause: *"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
     reason: "FILTER on plain aggregates (3.30+); FILTER on window aggregates is described in query.window-functions."
   - match: ["func:SQLITE_VERSION", "func:LAST_INSERT_ROWID", "func:GROUP_CONCAT", "func:BM25", "func:HIGHLIGHT", "func:SNIPPET"]
     status: covered
@@ -144,8 +144,8 @@ rules:
     specs: ["lexical:sqlite"]
   - match: ["sql:expr: *", "sql:case_*", "sql:between_op: *", "sql:in_op: *", "sql:paren_exprlist: *",
             "docs:SQL language: expression"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["sql:oneselect: *", "sql:selcollist: *", "sql:from: *", "sql:seltablist: *", "sql:on_opt: *",
             "sql:on_using: *", "sql:using_opt: *", "sql:indexed_by: *", "sql:indexed_opt: *", "sql:where_opt: *",
             "sql:groupby_opt: *", "sql:having_opt: *", "sql:orderby_opt: *", "sql:nulls: *", "sql:distinct: *",

@@ -816,3 +816,5 @@ examples:
   - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE AS RETURN (SELECT a FROM rt_t WHERE a)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE FUNCTION rt_f () RETURNS @t TABLE (a int PRIMARY KEY, b AS a + 1) AS BEGIN INSERT @t (a) VALUES (1) RETURN END", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int AS BEGIN IF @a > 1 RETURN @a * 2 RETURN CASE WHEN @a = 1 THEN 1 END END", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE PROCEDURE rt_p @a money = $, @b money = -$, @c money = $ 1, @d float = 1e+ AS SELECT @a", expect: valid, engines: { sqlserver: {} } }

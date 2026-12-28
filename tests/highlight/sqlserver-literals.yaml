@@ -7,6 +7,7 @@ engines: [sqlserver]
 script: |
   SELECT 'it''s' AS [a]]b], N'nat' AS "q", 0x1F AS h, 42 AS i, 1.5e3 AS f, .5 AS g, $1.50 AS m -- line
   /* outer /* inner */ still outer */
+  SELECT $ -1 AS a, $- AS b, $ AS c, 1e+ AS d, £ 1 AS e
   GO
   SELECT 1 AS x
   GO 2
@@ -41,6 +42,26 @@ tokens:
   - ["m", identifier]
   - ["-- line", comment.line]
   - ["/* outer /* inner */ still outer */", comment.block]
+  - ["SELECT", keyword.reserved]
+  - ["$ -1", number]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [",", punctuation]
+  - ["$-", number]
+  - ["AS", keyword.reserved]
+  - ["b", identifier]
+  - [",", punctuation]
+  - ["$", unknown]
+  - ["AS", keyword.reserved]
+  - ["c", identifier]
+  - [",", punctuation]
+  - ["1e+", number]
+  - ["AS", keyword.reserved]
+  - ["d", identifier]
+  - [",", punctuation]
+  - ["£ 1", number]
+  - ["AS", keyword.reserved]
+  - ["e", identifier]
   - ["GO", client-command]
   - ["SELECT", keyword.reserved]
   - ["1", number]

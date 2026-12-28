@@ -36,7 +36,7 @@ named_drop ::= level_parameter '=' value
 level_parameter ::= '@' ( 'name' | 'level0type' | 'level0name' | 'level1type' | 'level1name' | 'level2type' | 'level2name' )
 
 /* constants, variables, @@ functions or bare names that are not reserved words - no expressions */
-value ::= string_literal | '-'? number | '$' '-'? number | 'NULL' | 'DEFAULT' | variable | '@' '@' identifier
+value ::= string_literal | '-'? ( number | '$' ) | 'NULL' | 'DEFAULT' | variable | '@' '@' identifier
         | unreserved_identifier
 
 variable ::= '@' identifier

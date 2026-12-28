@@ -25,7 +25,7 @@ create_procedure ::= ( 'CREATE' ( 'OR' 'ALTER' )? | 'ALTER' ) ( 'PROCEDURE' | 'P
 proc_param ::= '@' identifier ( 'AS' )? ( 'CURSOR' 'VARYING' ( 'OUT' | 'OUTPUT' )
                                         | type ( 'NOT'? 'NULL' )? ( '=' param_default )? ( 'OUT' | 'OUTPUT' )? 'READONLY'? )
 
-param_default ::= '-'? number | string_literal | 'NULL' | identifier | '@' '@' label | odbc_literal
+param_default ::= '-'? ( number | '$' ) | string_literal | 'NULL' | identifier | '@' '@' label | odbc_literal
 
 odbc_literal ::= '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
 

@@ -26,7 +26,7 @@ procedure_name ::= '.'* unreserved_identifier ( '.' identifier? ( '.' identifier
 exec_argument ::= ( variable '=' )? exec_value ( 'OUTPUT' | 'OUT' )?
 
 /* an unquoted word is a string (EXEC sp_help sysobjects); $1.00 is a money constant, @@SPID a system function */
-exec_value ::= '-'? number | string_literal | variable | 'DEFAULT' | 'NULL' | identifier
+exec_value ::= '-'? ( number | '$' ) | string_literal | variable | 'DEFAULT' | 'NULL' | identifier
              | '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
 
 /* RESULT SETS describes the result sets the procedure must return (NONE: none, else error 11535) */

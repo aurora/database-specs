@@ -37,8 +37,15 @@ strings:
 
 numbers:
   - { kind: hex, pattern: '0[xX][0-9A-Fa-f]*', notes: ["Binary constant; 0x alone is an empty binary value."] }
-  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
-  - { kind: money, pattern: '[$\u00A2-\u00A5\u20A0-\u20CF][+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)', notes: ["$1.5, \u00A32 (observed 17.0.5065)."] }
+  - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]*)?', notes: ["The exponent digits may be missing: 1e, 1e+ and 1e- are 1 (observed 14.0 - 17.0)."] }
+  - kind: money
+    pattern: '\$ *(?:[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)?|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*))'
+    notes:
+      - "$1.5, $ 1, $-2, $- (= 0): spaces (no tab or line break), a sign and digits may follow the currency sign (observed 14.0 - 17.0)."
+      - "A lone $ is the money value 0 too, but stays a token of its own, no number token: directly before a word it starts a pseudocolumn ($action, $IDENTITY, $PARTITION)."
+  - kind: money
+    pattern: '[\u00A2-\u00A5\u20A0-\u20CF](?: *(?:[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)?|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)))?'
+    notes: ["\u00A32, \u00A3 1, \u00A3 (= 0); observed 14.0 - 17.0."]
 
 comments:
   - { kind: line, open: "--" }

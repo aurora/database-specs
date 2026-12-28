@@ -1596,8 +1596,8 @@ examples:
   - { sql: "1.5e3 + .5 + 1. + 0x1F", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "$1.5 + $-2", expect: valid, engines: { sqlserver: {} } }
   - { sql: "£2", expect: valid, engines: { sqlserver: {} } }
-  - { sql: "$", expect: valid, gap: strict, engines: { sqlserver: {} }, notes: ["A lone currency sign is the money value 0; the grammar takes it for punctuation."] }
-  - { sql: "1e+", expect: valid, gap: strict, engines: { sqlserver: {} }, notes: ["The exponent may be empty (1e+ is 1); the reference lexer splits it."] }
+  - { sql: "$", expect: valid, engines: { sqlserver: {} }, notes: ["A lone currency sign is the money value 0."] }
+  - { sql: "1e+", expect: valid, engines: { sqlserver: {} }, notes: ["The exponent may be empty (1e+ is 1)."] }
   - { sql: "TRUE", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "DATE '2020-01-01'", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "@@SPID", expect: valid, engines: { sqlserver: {} } }
@@ -1816,3 +1816,23 @@ examples:
   - { sql: "b -> 'x'", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "INTERVAL '1' DAY", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "IF(a = 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  # --- SQL Server ---
+  - { sql: "$ 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "$ -1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "$-", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "$ + 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "$- 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "($) * 2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CASE WHEN $ = $ THEN $ END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "LEN($)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "£", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "£ 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "£ + 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "$.", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "$1e+", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "1e", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "1.e-", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "1e + 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "1e+ + 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "1e+1.5", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "1e+.5", expect: invalid, engines: { sqlserver: {} } }

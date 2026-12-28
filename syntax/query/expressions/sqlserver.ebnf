@@ -31,8 +31,9 @@ member ::= '.' unreserved_identifier ( '(' argument_list? ')' )?
 primary ::= literal | variable | column_ref | function_call | special_function | niladic_function | case_expr | odbc_escape
           | static_member | '(' expr ')' | '(' query ')'
 
-/* number: also 0x.. (binary) and $1.5 (money) */
-literal ::= string_literal | number | 'NULL'
+/* number: also 0x.. (binary) and $1.5 (money); a lone $ is the money value 0 (looser in a select
+   list: $foo, a pseudocolumn that does not exist, reads as $ with the alias foo) */
+literal ::= string_literal | number | '$' | 'NULL'
 
 /* @name and the system functions @@name; every word and also digits are a name */
 variable ::= '@' '@'* ( label | integer )

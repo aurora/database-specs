@@ -1645,3 +1645,5 @@ examples:
   - { sql: "CREATE TABLE t_ct (a cursor)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TABLE t_ct (a vector(3))", expect: semantic-error, engines: { sqlserver: { until: "17" } } }
   - { sql: "CREATE TABLE t_ct (a vector(3))", expect: valid, engines: { sqlserver: { since: "17" } } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE TABLE t_ct (a money DEFAULT $ NOT NULL, b float DEFAULT 1e+ CHECK (b > $))", expect: valid, engines: { sqlserver: {} } }

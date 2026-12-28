@@ -560,3 +560,5 @@ examples:
   - { sql: "EXEC p0 {d '2020-01-01'}", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "EXEC p0 LEN('x')", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "EXEC .p0", expect: valid, engines: { sqlserver: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "EXEC call_none $", expect: semantic-error, engines: { sqlserver: {} } }

@@ -2035,3 +2035,6 @@ examples:
   - { sql: "SELECT a FROM t1 OPTION (FOO)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "SELECT a FROM t1 OPTION (MERGE GROUP)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "SELECT TOP 1 DISTINCT a FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT $ a, $ AS b, $1x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT $foo", expect: semantic-error, engines: { sqlserver: {} }, notes: ["An unknown pseudocolumn (126); the grammar reads the money value $ with the alias foo."] }
+  - { sql: "SELECT $PARTITION", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar reads the money value $ with the alias PARTITION."] }

@@ -40,6 +40,7 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-call.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [query.expressions]
     start: statement
     since: "14"
     notes:
@@ -549,3 +550,13 @@ examples:
   - { sql: "CALL a.b.select()", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.7.4" } } }
   - { sql: "CALL a.b.select()", expect: semantic-error, engines: { mariadb: { since: "10.7.4" } }, notes: ["error 1305"] }
   - { sql: "CALL order()", expect: invalid, engines: { mariadb: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "EXEC sp_executesql N'SELECT 1 AS a' WITH RESULT SETS ((a int NOT NULL))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS (AS OBJECT dbo.t1, AS TYPE dbo.tt, AS FOR XML)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS ((a varchar(10) COLLATE Latin1_General_BIN2 NULL, b decimal(5, 2)), (c int))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS (a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS (())", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 WITH RESULT SETS ((a 1))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 {d '2020-01-01'}", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "EXEC p0 LEN('x')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXEC .p0", expect: valid, engines: { sqlserver: {} } }

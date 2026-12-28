@@ -4,7 +4,7 @@ title: INSERT and REPLACE
 description: >
   Adding rows: INSERT with VALUES rows, SET assignments, DEFAULT VALUES or a query, the engines' conflict clauses
   (ON DUPLICATE KEY UPDATE, ON CONFLICT, INSERT OR ..., REPLACE), RETURNING / OUTPUT and the engine-specific options.
-  The query after INSERT is dml.select; PostgreSQL, MySQL, MariaDB and SQLite use that grammar (entry `uses`) with the expressions of
+  The query after INSERT is dml.select; PostgreSQL, MySQL, MariaDB, SQLite and SQL Server use that grammar (entry `uses`) with the expressions of
   query.expressions, the other engines loose expressions (any tokens up to the next clause keyword). Whether an
   upsert works atomically is the capability dml.upsert, RETURNING / OUTPUT are dml.returning / dml.output-clause, and
   the single-row INSERT a client generates is the operation dml.insert-row.
@@ -49,6 +49,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-insert.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.update, dml.delete, dml.merge, dml.call]
+    overrides: [statement, table_factor, query]
     start: statement
     since: "14"
     notes:
@@ -853,3 +855,25 @@ examples:
   - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t2 UNION SELECT 2 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
   - { sql: "INSERT INTO t1 (a) SELECT 1 FROM t2 LIMIT 1 ON CONFLICT DO NOTHING", expect: valid, engines: { sqlite: {} } }
   - { sql: "INSERT INTO t1 (a) VALUES (3) ON CONFLICT (b) DO NOTHING", expect: semantic-error, engines: { sqlite: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "INSERT INTO t2 (id, a) VALUES (60, 1 + 1), (61, (SELECT MAX(a) FROM t1))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (62, a = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (62, DEFAULT + 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) VALUES (62, SELECT 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 () VALUES (63, 1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (t2.id, dbo.t2.a) VALUES (64, 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 ('id') VALUES (65)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t1 ($IDENTITY) VALUES (1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) OUTPUT inserted.id + 1 AS n, 'x' y, inserted.* VALUES (66, 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) OUTPUT n = inserted.id VALUES (67, 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) OUTPUT inserted.id INTO @o (id) OUTPUT inserted.a VALUES (68, 1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT x.id, 1 FROM (DELETE FROM t1 OUTPUT deleted.id) AS x WHERE x.id < 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT x.id, 1 FROM (MERGE t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN DELETE OUTPUT $action, deleted.id) AS x (act, id) WHERE x.id < 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT x.id, 1 FROM (WITH c AS (SELECT 1 AS a) DELETE FROM t1 OUTPUT deleted.id) AS x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 70, 1 UNION SELECT 71, 2) ORDER BY 1 OPTION (MAXDOP 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 1, 2 WHERE 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT id, a INTO #x FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) EXEC (N'SELECT ' + '72, 1')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 (id, a) EXEC p0 1 + 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "WITH c AS (SELECT 73 AS id, 1 AS a) INSERT INTO t2 SELECT id, a FROM c", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "INSERT INTO t2 x (id) VALUES (74)", expect: invalid, engines: { sqlserver: {} } }

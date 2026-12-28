@@ -12,6 +12,7 @@ notes:
   - "There is no inventory grammar for SQL Server, so the rules come from the T-SQL statement reference."
 syntax_parts:
   - { id: ddl.comment-on, reason: "Comments are extended properties set by EXEC sp_addextendedproperty (class dml.call)." }
+  - { id: query.expressions, reason: "Value expressions: a part of statements (the grammars that use it), never a statement of its own." }
 rules:
   # --- queries -------------------------------------------------------------------------------------------------------
   - id: select-assign

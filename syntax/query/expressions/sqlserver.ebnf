@@ -1,0 +1,254 @@
+/* SQL Server - value expressions and conditions (2017 - 2025): literals, variables, column references, operators, CASE,
+   casts, function calls with WITHIN GROUP / OVER, method calls of xml and CLR values, ODBC escapes, subqueries; search
+   conditions with the predicates (comparison, quantified comparison, LIKE, BETWEEN, IN, IS, EXISTS, CONTAINS / FREETEXT,
+   graph MATCH). Statement grammars use it through their entry's `uses`; `query` is a hook they replace with their own
+   query grammar (here: loose). Version annotations apply to the next item. Built-ins: unreserved_identifier, label,
+   word, string_literal, integer, number, tokens.
+
+   A value (expr) and a condition are two different things, already in the parser: a condition has no value (SELECT a = 1
+   names a column a, SELECT (a = 1) is a syntax error) and a value is no condition (WHERE a is error 4145).
+
+   Precedence only groups, it rejects nothing: a value is a flat run of operands and operators, a condition a flat run of
+   predicates with AND / OR; a consumer must not take the operator structure from it. */
+
+expr ::= operand ( ( binary_operator | 'AT' 'TIME' 'ZONE' ) operand )*
+
+/* one COLLATE per operand (a second one only after AT TIME ZONE) */
+operand ::= ( '+' | '-' | '~' )* ( value collation? | next_value )
+
+/* || (string concatenation) since 2025, the shift operators since 2022 */
+binary_operator ::= '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^' | /* @since 17 */ '||'
+                  | /* @since 16 */ '<<' | /* @since 16 */ '>>'
+
+/* the name is not quoted; DATABASE_DEFAULT and CATALOG_DEFAULT are names too */
+collation ::= 'COLLATE' ( word | 'DATABASE_DEFAULT' | 'CATALOG_DEFAULT' )
+
+value ::= pseudo_column | primary member*
+
+/* a property or method of an xml, geometry, geography, hierarchyid or other CLR value */
+member ::= '.' unreserved_identifier ( '(' argument_list? ')' )?
+
+primary ::= literal | variable | column_ref | function_call | special_function | niladic_function | case_expr | odbc_escape
+          | static_member | '(' expr ')' | '(' query ')'
+
+/* number: also 0x.. (binary) and $1.5 (money) */
+literal ::= string_literal | number | 'NULL'
+
+/* @name and the system functions @@name; every word and also digits are a name */
+variable ::= '@' '@'* ( label | integer )
+
+/* any number of parts; leading ones and those between dots can be empty (db..t.c, .c); more than four parts read as
+   properties of a CLR value */
+column_ref ::= '.'* ( unreserved_identifier - own_form ) ( '.'+ unreserved_identifier )*
+
+/* the word is a column name only before anything but ( */
+own_form ::= 'LEFT' | 'RIGHT'
+
+/* the column with the IDENTITY / ROWGUIDCOL property, the hidden columns of graph tables and, in MERGE, the action;
+   after the dollar sign no space (looser here) */
+pseudo_column ::= ( unreserved_identifier '.' ( unreserved_identifier? '.' ( unreserved_identifier? '.' )? )? )?
+                  ( 'IDENTITYCOL' | 'ROWGUIDCOL'
+                  | '$' ( 'IDENTITY' | 'ROWGUID' | 'ACTION' | 'NODE_ID' | 'EDGE_ID' | 'FROM_ID' | 'TO_ID' ) )
+
+/* --- function calls ------------------------------------------------------------------------------------------------ */
+
+/* a name without a dot is a built-in function (not quoted: [f](1) is a syntax error, looser here), with one a
+   user-defined scalar or aggregate function, or a method of a column */
+function_call ::= function_name '(' ( set_quantifier expr | expr_list )? ')' within_group? window_function?
+                | ( 'COUNT' | 'COUNT_BIG' | 'CHECKSUM' | 'BINARY_CHECKSUM' ) '(' '*' ')' over_clause?
+                | user_function '(' argument_list? ')' ( 'OVER' ( '(' partition_by? ')' | /* @since 16 */ unreserved_identifier ) )?
+                | unreserved_identifier '.' ( unreserved_identifier '.' )? unreserved_identifier '(' set_quantifier expr_list ')'
+
+function_name ::= unreserved_identifier - special_function_name
+
+/* these have a form of their own; TRIM and the JSON functions also take a plain argument list */
+special_function_name ::= 'CAST' | 'TRY_CAST' | 'PARSE' | 'TRY_PARSE' | 'IIF' | /* @since 16 */ 'JSON_OBJECT'
+
+user_function ::= unreserved_identifier ( '.' unreserved_identifier )+
+
+set_quantifier ::= 'DISTINCT' | 'ALL'
+
+/* DEFAULT stands for the parameter's default: only for a user-defined function or a method */
+argument_list ::= argument ( ',' argument )*
+
+argument ::= expr | 'DEFAULT'
+
+expr_list ::= expr ( ',' expr )*
+
+/* only for STRING_AGG, PERCENTILE_CONT / _DISC and APPROX_PERCENTILE_CONT / _DISC (else error 10757); GRAPH PATH since
+   2019, for the aggregates over a SHORTEST_PATH */
+within_group ::= 'WITHIN' 'GROUP' '(' ( order_by | /* @since 15 */ ( 'GRAPH' 'PATH' ) ) ')'
+
+window_function ::= /* @since 16 */ ( ( 'IGNORE' | 'RESPECT' ) 'NULLS' )? over_clause
+
+/* the name of a window of the WINDOW clause since 2022 */
+over_clause ::= 'OVER' ( '(' window ')' | /* @since 16 */ unreserved_identifier )
+
+/* a frame needs ORDER BY (error 10756) unless a named window is extended; (name) alone is a syntax error */
+window ::= partition_by? ( order_by frame? )?
+         | /* @since 16 */ ( unreserved_identifier ( partition_by order_by? frame? | order_by frame? | frame ) )
+
+partition_by ::= 'PARTITION' 'BY' expr_list
+
+order_by ::= 'ORDER' 'BY' order_item ( ',' order_item )*
+
+/* no NULLS FIRST / LAST */
+order_item ::= expr ( 'ASC' | 'DESC' )?
+
+/* no GROUPS and no EXCLUDE; the bound is an integer constant */
+frame ::= ( 'ROWS' | 'RANGE' ) ( frame_start | 'BETWEEN' frame_start 'AND' frame_end )
+
+frame_start ::= 'UNBOUNDED' 'PRECEDING' | frame_bound
+
+frame_end ::= 'UNBOUNDED' 'FOLLOWING' | frame_bound
+
+frame_bound ::= 'CURRENT' 'ROW' | integer ( 'PRECEDING' | 'FOLLOWING' )
+
+/* functions with an argument syntax of their own */
+special_function ::= ( 'CAST' | 'TRY_CAST' ) '(' expr 'AS' type ')'
+                   | ( 'CONVERT' | 'TRY_CONVERT' ) '(' type ',' expr ( ',' expr )? ')'
+                   | ( 'PARSE' | 'TRY_PARSE' ) '(' expr 'AS' type ( 'USING' expr )? ')'
+                   | 'COALESCE' '(' expr ( ',' expr )+ ')'
+                   | 'NULLIF' '(' expr ',' expr ')'
+                   | ( 'LEFT' | 'RIGHT' ) '(' expr ',' expr ')'
+                   | 'IIF' '(' condition ',' expr ',' expr ')'
+                   | 'TRIM' '(' trim_characters 'FROM' expr ')'
+                   | partition_function
+                   | /* @since 16 */ json_constructor
+                   | /* @since 17 */ json_function
+                   | /* @since 17 */ ( 'AI_GENERATE_EMBEDDINGS' '(' expr 'USE' 'MODEL' qualified_name ( 'PARAMETERS' expr )? ')' )
+
+/* LEADING / TRAILING / BOTH since 2022 (then no longer a column name here) */
+trim_characters ::= /* @since 16 */ ( trim_side expr ) | expr - ( /* @since 16 */ trim_side )
+
+trim_side ::= 'LEADING' | 'TRAILING' | 'BOTH'
+
+/* the partition number a partition function gives for a value */
+partition_function ::= ( unreserved_identifier '.' )? '$' 'PARTITION' '.' unreserved_identifier '(' expr_list ')'
+
+/* 2022 also takes the NULL clause without a member (JSON_OBJECT(NULL ON NULL)); RETURNING since 2025 */
+json_constructor ::= 'JSON_OBJECT' '(' ( json_member ( ',' json_member )* json_nulls? json_returning?
+                                       | /* @until 17 */ json_nulls )? ')'
+                   | 'JSON_ARRAY' '(' ( expr_list ( json_nulls json_returning? | json_returning ) | /* @until 17 */ json_nulls ) ')'
+
+/* name : value */
+json_member ::= expr ':' expr
+
+json_nulls ::= ( 'NULL' | 'ABSENT' ) 'ON' 'NULL'
+
+json_returning ::= /* @since 17 */ ( 'RETURNING' 'JSON' )
+
+/* JSON_VALUE ... RETURNING needs an argument of type json (after a string it is error 102) */
+json_function ::= 'JSON_OBJECTAGG' '(' json_member json_nulls? json_returning? ')' over_clause?
+                | 'JSON_ARRAYAGG' '(' expr ( order_by json_nulls? json_returning? | json_nulls json_returning? | json_returning ) ')' over_clause?
+                | 'JSON_VALUE' '(' expr ',' expr 'RETURNING' unreserved_identifier type_length? ')'
+                | 'JSON_QUERY' '(' expr ( ',' expr )? 'WITH' 'ARRAY' 'WRAPPER' ')' over_clause?
+
+/* without parentheses; CURRENT_DATE since 2025 */
+niladic_function ::= 'CURRENT_TIMESTAMP' | 'CURRENT_USER' | 'SESSION_USER' | 'SYSTEM_USER' | 'USER'
+                   | /* @since 17 */ 'CURRENT_DATE'
+
+/* a static method or property of a CLR type: geometry::Point(1, 2, 0), hierarchyid::GetRoot() */
+static_member ::= qualified_name '::' unreserved_identifier ( '(' argument_list? ')' )?
+
+/* the value of a sequence; no COLLATE and no member after it */
+next_value ::= 'NEXT' 'VALUE' 'FOR' qualified_name ( 'OVER' '(' order_by ')' )?
+
+/* {fn UCASE('a')}, {d '2024-01-02'}, {t '10:00:00'}, {ts '2024-01-02 10:00:00'}, {guid '...'}: the server reads them */
+odbc_escape ::= '{' 'FN' odbc_function '}' | '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
+
+/* the ODBC names of the functions (UCASE, LCASE, NOW, IFNULL, ...) work only here; the type is SQL_VARCHAR,
+   SQL_INTEGER, ... */
+odbc_function ::= ( unreserved_identifier - ( 'EXTRACT' | 'CONVERT' ) | odbc_reserved_name ) '(' expr_list? ')'
+                | ( 'CURRENT_DATE' | 'DATABASE' | 'USER' ) '(' ')' | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' ) '(' integer? ')'
+                | 'CONVERT' '(' expr ',' word ')'
+                | 'EXTRACT' '(' ( 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' ) 'FROM' expr ')'
+
+odbc_reserved_name ::= 'LEFT' | 'RIGHT' | 'INSERT' | 'TRUNCATE'
+
+/* --- CASE, types, names -------------------------------------------------------------------------------------------- */
+
+case_expr ::= 'CASE' ( ( 'WHEN' condition 'THEN' expr )+ | expr ( 'WHEN' expr 'THEN' expr )+ ) ( 'ELSE' expr )? 'END'
+
+/* a system type, an alias or CLR type (one schema prefix); the xml type takes a schema collection, vector (2025) a base
+   type */
+type ::= qualified_name type_length?
+       | 'DOUBLE' 'PRECISION' type_length?
+       | ( 'CHARACTER' | 'CHAR' | 'NCHAR' | 'BINARY' ) 'VARYING' type_length?
+       | 'NATIONAL' ( ( 'CHARACTER' | 'CHAR' ) 'VARYING'? | 'TEXT' ) type_length?
+       | ( unreserved_identifier '.' )? xml_type '(' ( 'CONTENT' | 'DOCUMENT' )? qualified_name ')'
+       | /* @since 17 */ ( 'VECTOR' '(' integer ',' word ')' )
+
+type_length ::= '(' ( integer ( ',' integer )? | 'MAX' ) ')'
+
+/* xml or [xml] (any other quoted type name too: looser) */
+xml_type ::= 'XML' | unreserved_identifier - word
+
+qualified_name ::= unreserved_identifier ( '.' unreserved_identifier? ( '.' unreserved_identifier? )* )?
+
+/* --- conditions ------------------------------------------------------------------------------------------------------ */
+
+condition ::= 'NOT'* predicate ( ( 'AND' | 'OR' ) 'NOT'* predicate )*
+
+/* UPDATE(column) only in a trigger (else error 140); REGEXP_LIKE since 2025; TSEQUAL is undocumented */
+predicate ::= '(' condition ')'
+            | expr test
+            | 'EXISTS' '(' query ')'
+            | full_text_predicate
+            | 'MATCH' '(' graph_pattern ( 'AND' graph_pattern )* ')'
+            | 'UPDATE' '(' unreserved_identifier ')'
+            | 'TSEQUAL' '(' expr ',' expr ')'
+            | /* @since 17 */ ( 'REGEXP_LIKE' '(' expr ',' expr ( ',' expr )? ')' )
+
+/* tests do not chain: a = b = c and a IS NULL = 1 are syntax errors */
+test ::= comparison ( expr | quantified )
+       | 'IS' 'NOT'? 'NULL'
+       | /* @since 16 */ ( 'IS' 'NOT'? 'DISTINCT' 'FROM' ( expr | quantified ) )
+       | 'NOT'? 'LIKE' expr ( 'ESCAPE' expr | '{' 'ESCAPE' expr '}' )?
+       | 'NOT'? 'BETWEEN' expr 'AND' expr
+       | 'NOT'? 'IN' '(' ( query | expr_list ) ')'
+
+quantified ::= ( 'ALL' | 'ANY' | 'SOME' ) '(' query ')'
+
+/* !< (not less than) is >=, !> is <= */
+comparison ::= '=' | '<>' | '!=' | '<' | '>' | '<=' | '>=' | '!<' | '!>' | spaced_comparison
+
+/* the server also takes the two characters with a space between them */
+spaced_comparison ::= ( '<' | '>' | '!' ) equals_sign | '<' greater_sign | '!' ( less_sign | greater_sign )
+
+equals_sign ::= '='
+
+less_sign ::= '<'
+
+greater_sign ::= '>'
+
+/* needs a full-text index; the condition is a string or a variable, never an expression. PROPERTY only for CONTAINS */
+full_text_predicate ::= ( 'CONTAINS' | 'FREETEXT' ) '(' full_text_columns ',' ( string_literal | variable )
+                        ( ',' 'LANGUAGE' full_text_language )? ')'
+
+full_text_columns ::= full_text_column | '(' ( full_text_star | full_text_column ( ',' full_text_column )* ) ')' | full_text_star
+                    | 'PROPERTY' '(' full_text_column ',' string_literal ')'
+
+full_text_column ::= column_ref | pseudo_column
+
+full_text_star ::= ( qualified_name '.' )? '*'
+
+full_text_language ::= number | string_literal | variable
+
+/* graph tables: node-(edge)->node, also longer chains; SHORTEST_PATH and LAST_NODE since 2019 */
+graph_pattern ::= graph_node ( graph_edge graph_node )+
+                | /* @since 15 */ ( last_node '=' last_node )
+                | /* @since 15 */ ( 'SHORTEST_PATH' '(' ( graph_node '(' ( graph_edge graph_node )+ ')' path_length
+                                                        | '(' ( graph_node graph_edge )+ ')' path_length graph_node ) ')' )
+
+graph_node ::= unreserved_identifier | /* @since 15 */ last_node
+
+last_node ::= 'LAST_NODE' '(' unreserved_identifier ')'
+
+graph_edge ::= '-' '(' unreserved_identifier ')' '-' '>' | '<' '-' '(' unreserved_identifier ')' '-'
+
+/* one or more, or up to n (the first number must be 1, error 13942) */
+path_length ::= '+' | '{' integer ',' integer? '}'
+
+/* replaced by the grammar that uses this one */
+query ::= 'SELECT' tokens | '(' query ')' ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' ) tokens )?

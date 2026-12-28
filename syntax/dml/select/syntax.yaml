@@ -4,7 +4,7 @@ title: SELECT
 description: >
   The structure of a query: WITH, set operations, the select list, FROM with joins and derived tables, WHERE,
   GROUP BY / HAVING, WINDOW, ORDER BY, paging (LIMIT / OFFSET / FETCH / TOP) and row locking - what a client needs to
-  generate, complete and check queries. PostgreSQL, MySQL, MariaDB and SQLite take their expressions from syntax
+  generate, complete and check queries. PostgreSQL, MySQL, MariaDB, SQLite and SQL Server take their expressions from syntax
   query.expressions (entry `uses`); for the other engines expressions are still loose (any tokens up to the next clause keyword) until
   their expression grammar exists. Manticore and Sphinx share the grammar of
   query.fulltext-select (their SELECT is built around MATCH()); the examples here cover the skeleton only.
@@ -54,6 +54,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-select.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [query.expressions]
+    overrides: [query]
     start: statement
     since: "14"
     notes:
@@ -1104,7 +1106,7 @@ examples:
   # SQL Server: rowset functions in FROM
   - { sql: "SELECT * FROM OPENQUERY(no_such_server, 'SELECT 1') AS q", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7202: no such linked server."] }
   - { sql: "SELECT * FROM OPENROWSET(BULK '/nonexistent', SINGLE_CLOB) AS q", expect: semantic-error, engines: { sqlserver: {} }, notes: ["4860: the file does not exist."] }
-  - { sql: "SELECT n1.id FROM no_such_node AS n1, no_such_edge AS e, no_such_node AS n2 WHERE MATCH(n1-(e)->n2)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["208: graph tables (MATCH is a loose expression to the grammar)."] }
+  - { sql: "SELECT n1.id FROM no_such_node AS n1, no_such_edge AS e, no_such_node AS n2 WHERE MATCH(n1-(e)->n2)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["208: the graph tables do not exist."] }
   - { sql: "SELECT * FROM (SELECT t1.into FROM t1) AS d", expect: semantic-error, engines: { mysql: {} }, notes: ["INTO after a dot is a column name (1054 here), not the INTO clause that a derived table may not have before 8.0.19."] }
   - { sql: "SELECT * FROM (SELECT a FROM t1 INTO @x) AS d", expect: invalid, engines: { mysql: { until: "8.0.19" } } }
   - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE) SELECT 1", expect: invalid, engines: { postgresql: { until: "15" } } }
@@ -1903,3 +1905,133 @@ examples:
   - { sql: "SELECT 1_000", expect: valid, engines: { sqlite: { since: "3.46" } } }
   - { sql: "SELECT 0x1g", expect: valid, engines: { sqlite: { until: "3.46" } }, notes: ["0x1 with the alias g."] }
   - { sql: "SELECT 0x1g", expect: invalid, gap: loose, engines: { sqlite: { since: "3.46" } }, notes: ["A number directly followed by a letter or _ is an invalid token; the reference lexer splits it."] }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "SELECT a FROM t1 WHERE a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 WHERE a = 1 = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 WHERE (a = 1) AND NOT (b LIKE 'x%' OR a IS NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a = 1 FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a x y FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a + FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT TOP 5 PERCENT WITH TIES a FROM t1 ORDER BY a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT TOP (SELECT 1) a FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT TOP (1 + 1) a FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT TOP @n a FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT TOP 0x1 a FROM t1", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Without parentheses only a decimal number; the grammar takes any number token."] }
+  - { sql: "SELECT dbo.t1.*, t2.a.* FROM t1, t2", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT .* FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT @v = a, @w += 1 FROM t1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT @v = a, b FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT (SELECT @v = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT IDENTITY(int, 1, 1) AS i, a INTO #x FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT i = IDENTITY(bigint), a INTO #x FROM t1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT IDENTITY(int, 1, 1) INTO #x FROM t1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a INTO #x FROM t1 UNION SELECT 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a INTO dbo.t9 ON nofg FROM t1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (SELECT a INTO #x FROM t1) d", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 AS 'x'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 x (a, b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH (NOLOCK, INDEX(1)) WHERE a = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH (NOLOCK INDEX = 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH (FORCESEEK (1 (id)))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH (NOLOCK) AS x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 (NOLOCK) x JOIN t2 y (NOLOCK) ON x.id = y.id", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 (NOLOCK, HOLDLOCK)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 x (NOLOCK, HOLDLOCK)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH NOLOCK", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 WITH (FOO)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 TABLESAMPLE SYSTEM (10 PERCENT) REPEATABLE (1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 x TABLESAMPLE (10 ROWS) WITH (NOLOCK)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 TABLESAMPLE (10) x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 FOR SYSTEM_TIME AS OF '2020-01-01' AS x", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 x FOR SYSTEM_TIME ALL", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 FOR PATH AS x", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "SELECT * FROM t1 FOR PATH AS x", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "SELECT * FROM @t AS x WHERE x.a = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM @t WITH (NOLOCK)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (t1 JOIN t2 ON t1.id = t2.t1_id)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (t1 JOIN t2 ON t1.id = t2.t1_id) x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (t1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 LEFT JOIN t2 JOIN t3 ON t2.c = t3.offset ON t1.id = t2.t1_id", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 CROSS JOIN t2 ON 1 = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 LEFT OUTER MERGE JOIN t2 ON t1.id = t2.id", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 HASH JOIN t2 ON t1.id = t2.id", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 CROSS HASH JOIN t2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM {oj t1 LEFT OUTER JOIN t2 ON t1.id = t2.t1_id}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM {oj t1 CROSS JOIN t2}", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 CROSS APPLY (SELECT TOP 1 c FROM t2 WHERE t2.t1_id = t1.id ORDER BY c) x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 OUTER APPLY STRING_SPLIT(b, ',') s", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 INNER APPLY t2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (VALUES (1, 'a'), (2, 'b')) v (n, s)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (VALUES (DEFAULT)) v (n)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM (VALUES (1))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 PIVOT (COUNT(id) FOR a IN ([1], [2])) AS p", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 PIVOT (COUNT(*) FOR a IN ([1])) AS p", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 PIVOT (COUNT(id) FOR a IN (1, 2)) AS p", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 PIVOT (COUNT(id) FOR a IN ([1]))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t2 UNPIVOT (v FOR n IN (t1_id, c)) AS u", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM GENERATE_SERIES(1, 5) g", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SELECT * FROM GENERATE_SERIES(1, 5) g", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT * FROM OPENJSON('[{\"a\":1}]') WITH (a int '$.a', o nvarchar(max) '$.o' AS JSON) j", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM OPENJSON('{}', '$') AS j (a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM OPENXML(@h, '/r', 1) WITH (a int '@a')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT n.v.value('.', 'int') FROM (SELECT CAST('<a/>' AS xml) AS x) s CROSS APPLY s.x.nodes('/a') AS n(v)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM @x.nodes('/a') n(v)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM CONTAINSTABLE(t1, b, 'x', LANGUAGE 1033, 5) k", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM FREETEXTTABLE(t1, (b), 'x') k", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM CHANGETABLE(CHANGES t1, 0) AS c", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM CHANGETABLE(VERSION t1, (id), (1)) AS c", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM CHANGETABLE(CHANGES t1, 0)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM PREDICT(MODEL = @m, DATA = t1 AS d) WITH (score float) AS p", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM AI_GENERATE_CHUNKS(SOURCE = 'some text', CHUNK_TYPE = FIXED, CHUNK_SIZE = 5) c", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "SELECT * FROM AI_GENERATE_CHUNKS(SOURCE = 'some text', CHUNK_TYPE = FIXED, CHUNK_SIZE = 5) c", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK 'nofile', SINGLE_CLOB) AS f", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK 'nofile', FORMAT = 'CSV') WITH (a int, b varchar(10) 2) AS f", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SELECT * FROM OPENROWSET(BULK 'nofile', FORMAT = 'CSV') WITH (a int, b varchar(10) 2) AS f", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT * FROM OPENQUERY(nosrv, 'SELECT 1') q", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM ::fn_helpcollations() c", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 AS a, t2 AS b WHERE MATCH(a-(e)->b)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 AS a, t2 AS b WHERE MATCH(SHORTEST_PATH(a(-(e)->b)+))", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "SELECT * FROM t1 AS a, t2 AS b WHERE MATCH(SHORTEST_PATH(a(-(e)->b)+))", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
+  - { sql: "SELECT * FROM t1 AS a WHERE MATCH(a-(e)->b AND b<-(e2)-c) OR a.a = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT * FROM t1 AS a WHERE MATCH(a-(e)->b OR b-(e)->a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a, COUNT(*) FROM t1 GROUP BY ROLLUP (a, (b, id))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a, b, COUNT(*) FROM t1 GROUP BY GROUPING SETS ((a, b), CUBE (a), (), b)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (GROUPING SETS (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY a, () WITH CUBE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 GROUP BY rollup", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT COUNT(*) FROM t1 HAVING COUNT(*) > 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 HAVING a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT SUM(a) OVER w FROM t1 WINDOW w AS (v ROWS 1 PRECEDING), v AS (ORDER BY id)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SELECT SUM(a) OVER w FROM t1 WINDOW w AS (v ROWS 1 PRECEDING), v AS (ORDER BY id)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT a FROM t1 WINDOW w AS ORDER BY id", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 ORDER BY a OFFSET (1 + 1) ROWS FETCH FIRST 1 ROW ONLY", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 ORDER BY a OFFSET 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 ORDER BY a FETCH NEXT 1 ROWS ONLY", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 ORDER BY a COLLATE Latin1_General_BIN2 ASC, id + 1 DESC", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "(SELECT 1 AS a) ORDER BY 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT 1 AS a ORDER BY 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 AS a UNION (SELECT 2 EXCEPT SELECT 3) ORDER BY 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 EXCEPT ALL SELECT 2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "WITH c (a) AS (SELECT 1), d AS (SELECT a FROM c) SELECT * FROM d", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WITH c () AS (SELECT 1) SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "WITH c AS (WITH d AS (SELECT 1 AS a) SELECT a FROM d) SELECT a FROM c", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "WITH XMLNAMESPACES ('urn:x' AS x, DEFAULT 'urn:y'), c AS (SELECT 1 AS a) SELECT a FROM c FOR XML AUTO", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WITH c AS (SELECT 1 AS a), XMLNAMESPACES ('urn:x' AS x) SELECT a FROM c", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 FOR XML PATH('r'), ROOT('x'), TYPE, ELEMENTS XSINIL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 FOR XML RAW, XMLSCHEMA('urn:x'), BINARY BASE64", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 FOR XML AUTO, FOO", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 FOR JSON PATH, INCLUDE_NULL_VALUES, ROOT('x') OPTION (MAXDOP 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (MAXDOP 1) FOR JSON AUTO, WITHOUT_ARRAY_WRAPPER", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 FOR JSON RAW", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 FOR XML RAW, TYPE, TYPE", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Each option once; the grammar does not count them."] }
+  - { sql: "SELECT a FROM t1 OPTION (RECOMPILE, HASH JOIN, FAST 5, MAXRECURSION 10, KEEPFIXED PLAN, USE HINT ('DISABLE_PARAMETER_SNIFFING'))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (OPTIMIZE FOR (@v = 1, @w UNKNOWN))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (OPTIMIZE FOR UNKNOWN, TABLE HINT (t1, NOLOCK))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (MAX_GRANT_PERCENT = 10, NO_PERFORMANCE_SPOOL, LABEL = 'x')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (DISABLE SCALEOUTEXECUTION)", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "SELECT a FROM t1 OPTION (DISABLE SCALEOUTEXECUTION)", expect: valid, engines: { sqlserver: { since: "15", until: "16" } } }
+  - { sql: "SELECT a FROM t1 OPTION (DISABLE SCALEOUTEXECUTION)", expect: invalid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SELECT a FROM t1 OPTION ()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (FOO)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT a FROM t1 OPTION (MERGE GROUP)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SELECT TOP 1 DISTINCT a FROM t1", expect: invalid, engines: { sqlserver: {} } }

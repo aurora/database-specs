@@ -1,59 +1,118 @@
 /* SQL Server - SELECT (2017 - 2025): WITH, set operations, ORDER BY with OFFSET / FETCH, the query specification
    (DISTINCT, TOP, select list with alias = expr and variable assignment, INTO a new table, FROM with joins, APPLY,
-   derived tables, table hints, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), FOR XML / JSON / BROWSE and
-   OPTION. Expressions are loose: any run of tokens and parenthesized groups that contains no clause keyword (the
-   expression grammar itself is not described; MATCH (graph) is such an expression). Not covered: the
-   content of query hints (query.optimizer-hints). WINDOW needs database compatibility level 160. Built-ins: identifier, unreserved_identifier,
-   string_literal, integer, token, tokens. */
+   derived tables, rowset functions, PIVOT, table hints, WHERE, GROUP BY with grouping sets, HAVING, WINDOW),
+   FOR XML / JSON / BROWSE and OPTION with the query hints. Expressions and conditions come from query.expressions.
+   The WINDOW clause needs database compatibility level 160. Built-ins: unreserved_identifier, word, string_literal,
+   integer, number. */
 
-statement ::= with_clause? query_expression for_clause? option_clause?
+statement ::= with_clause? statement_query order_clause? statement_tail
 
-/* ORDER BY in a derived table / view / CTE only with TOP, OFFSET or FOR XML / JSON */
-query_expression ::= query_body order_clause?
+/* in either order */
+statement_tail ::= for_clause? option_clause? | option_clause for_clause
 
-/* INTERSECT binds tighter than UNION / EXCEPT; only UNION takes ALL */
-query_body ::= query_primary ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_primary )*
+/* the query of a subquery, derived table or CTE: ORDER BY only with TOP, OFFSET or FOR XML / JSON (error 1033) */
+query ::= query_expression order_clause? for_clause?
+
+/* INTERSECT binds tighter than UNION / EXCEPT; only UNION takes ALL. In parentheses no ORDER BY */
+query_expression ::= query_primary ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) query_primary )*
 
 query_primary ::= query_specification | '(' query_expression ')'
 
-/* XMLNAMESPACES declares prefixes for FOR XML / xml methods, before the CTEs */
-with_clause ::= 'WITH' ( 'XMLNAMESPACES' '(' tokens ')' ( ',' cte )* | cte ( ',' cte )* )
+/* XMLNAMESPACES declares prefixes for FOR XML / xml methods; CHANGE_TRACKING_CONTEXT marks the changes of a DML
+   statement for change tracking. Both only before the CTEs */
+with_clause ::= 'WITH' ( change_context ( ',' xml_namespaces )? ( ',' cte )* | xml_namespaces ( ',' cte )* | cte ( ',' cte )* )
+
+change_context ::= 'CHANGE_TRACKING_CONTEXT' '(' ( number | variable ) ')'
+
+xml_namespaces ::= 'XMLNAMESPACES' '(' xml_namespace ( ',' xml_namespace )* ')'
+
+xml_namespace ::= string_literal 'AS' unreserved_identifier | 'DEFAULT' string_literal
 
 /* recursion needs no RECURSIVE keyword */
-cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
+cte ::= ( unreserved_identifier - ( 'XMLNAMESPACES' | 'CHANGE_TRACKING_CONTEXT' ) ) column_list? 'AS' '(' query ')'
 
-query_specification ::= 'SELECT' ( 'ALL' | 'DISTINCT' )? top? select_list into_clause? from_clause? where_clause?
-                        group_clause? having_clause? /* @since 16 */ window_clause?
+query_specification ::= 'SELECT' ( 'ALL' | 'DISTINCT' )? top? select_list table_expression
+
+table_expression ::= from_clause? where_clause? group_clause? having_clause? /* @since 16 */ window_clause?
+
+/* a statement of its own (no subquery, derived table or CTE) can also assign variables or create a table with INTO */
+statement_query ::= statement_primary ( ( 'UNION' 'ALL'? | 'EXCEPT' | 'INTERSECT' ) statement_primary )*
+
+statement_primary ::= '(' statement_query ')'
+                    | 'SELECT' ( 'ALL' | 'DISTINCT' )? top? ( assignment_list | statement_item ( ',' statement_item )* into_clause? ) table_expression
 
 /* TOP without parentheses only takes a number */
-top ::= 'TOP' ( '(' tokens ')' | integer ) 'PERCENT'? ( 'WITH' 'TIES' )?
+top ::= 'TOP' ( '(' ( expr | query ) ')' | number ) 'PERCENT'? ( 'WITH' 'TIES' )?
+
+/* variable assignments: then all items must assign and no rows are returned (error 141) */
+assignment_list ::= assignment_item ( ',' assignment_item )*
 
 select_list ::= select_item ( ',' select_item )*
 
-/* alias = expression; @variable = expression assigns (then all items must assign and no rows are returned) */
-select_item ::= '*' | qualified_wild | expr ( 'AS'? alias )? | alias '=' expr | '@' identifier ( '=' | compound_operator ) expr
+/* alias = expression names the column too */
+select_item ::= ( qualified_name '.' )? '*' | expr ( 'AS'? column_alias )? | column_alias '=' expr
 
-qualified_wild ::= unreserved_identifier ( '.' identifier )* '.' '*'
+statement_item ::= select_item | identity_function 'AS'? column_alias | column_alias '=' identity_function
 
-alias ::= unreserved_identifier | string_literal
+/* ||= since 2025 */
+assignment_item ::= variable ( '=' | compound_operator ) expr
 
-compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|='
+compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|=' | /* @since 17 */ '||='
 
-/* SELECT INTO creates a table */
-into_clause ::= 'INTO' table_name
+column_alias ::= unreserved_identifier | string_literal
+
+/* only in SELECT ... INTO: numbers the rows (seed, increment) */
+identity_function ::= 'IDENTITY' '(' type ( ',' ( '-' | '+' )? number ',' ( '-' | '+' )? number )? ')'
+
+/* creates a table, on a filegroup or partition scheme */
+into_clause ::= 'INTO' object_name ( 'ON' ( unreserved_identifier column_list? | string_literal ) )?
+
+/* --- FROM ------------------------------------------------------------------------------------------------------------ */
 
 from_clause ::= 'FROM' table_reference ( ',' table_reference )*
 
-table_reference ::= table_factor join*
+/* PIVOT / UNPIVOT applies to everything before it, joins included */
+table_reference ::= table_factor ( join | pivot )*
 
-/* a derived table needs an alias; PIVOT / UNPIVOT turn rows into columns and back */
-table_factor ::= table_name for_system_time? ( 'AS'? unreserved_identifier )? table_hints? tablesample? pivot*
-               | '(' query_expression ')' 'AS'? unreserved_identifier column_list? pivot*
-               | '(' values_constructor ')' 'AS'? unreserved_identifier column_list
-               | function_call ( 'WITH' '(' tokens ')' )? ( 'AS'? unreserved_identifier column_list? )?
-               | rowset_function ( 'AS'? unreserved_identifier column_list? )?
-               | '(' table_reference ')'
-               | '@' identifier ( 'AS'? unreserved_identifier )?
+/* join hints (LOOP / HASH / MERGE / REMOTE) force the join algorithm (REMOTE only for an inner join, error 1072; the
+   REDUCE / REPLICATE / REDISTRIBUTE of Azure Synapse parse); APPLY calls a table expression per row; no NATURAL, no
+   USING */
+join ::= join_on | 'CROSS' 'JOIN' table_factor | ( 'CROSS' | 'OUTER' ) 'APPLY' table_factor
+
+join_on ::= ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? join_hint? 'JOIN' table_reference 'ON' condition
+
+join_hint ::= 'LOOP' | 'HASH' | 'MERGE' | 'REMOTE' | 'REDUCE' | 'REPLICATE' | 'REDISTRIBUTE'
+
+/* a derived table needs an alias; only a join can stand in parentheses without one */
+table_factor ::= base_table
+               | variable table_alias?
+               | '(' query ')' /* @since 15 */ graph_path? table_alias column_list?
+               | '(' values_constructor ')' table_alias column_list?
+               | table_function
+               | rowset_function
+               | '(' joined_table ')'
+               | odbc_outer_join
+
+joined_table ::= table_factor ( join | pivot )* join | '(' joined_table ')' | odbc_outer_join
+
+odbc_outer_join ::= '{' 'OJ' ( table_factor ( join | pivot )* join_on | odbc_outer_join ) '}'
+
+/* the alias comes before TABLESAMPLE and the hints; (hint) without WITH is an old form: several hints only directly after
+   the name, then with the alias behind them */
+base_table ::= object_name '(' old_hint ( ',' old_hint )* ')' table_alias?
+             | object_name ( for_system_time table_alias? | /* @since 15 */ ( graph_path table_alias? )
+                           | ( 'AS'? unreserved_identifier )? )
+               ( tablesample? table_hints? | '(' old_hint ')' )
+
+old_hint ::= hint_word | 'FORCESEEK'
+
+table_alias ::= 'AS'? unreserved_identifier
+
+/* the table as a path of any length in MATCH(SHORTEST_PATH(...)) */
+graph_path ::= 'FOR' 'PATH'
+
+/* server.database.schema.object; parts between the dots can be empty */
+object_name ::= '.'* unreserved_identifier ( '.' '.'* unreserved_identifier )*
 
 /* temporal tables (system-versioned; on another table error 13544): a point in time is a string or number literal,
    a variable (also @@DBTS) or an ODBC literal ({d '...'}, {ts '...'}); a function call or any other expression is a
@@ -62,67 +121,158 @@ for_system_time ::= 'FOR' 'SYSTEM_TIME' ( 'AS' 'OF' time_point | 'FROM' time_poi
                                         | 'BETWEEN' time_point 'AND' time_point
                                         | 'CONTAINED' 'IN' '(' time_point ',' time_point ')' | 'ALL' )
 
-time_point ::= string_literal | number | '@' '@'? identifier | '{' identifier string_literal '}'
+time_point ::= string_literal | number | variable | '{' ( 'D' | 'T' | 'TS' ) string_literal '}'
 
-values_constructor ::= 'VALUES' '(' tokens ')' ( ',' '(' tokens ')' )*
+values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
-/* rowset functions of a linked server / OLE DB provider (OPENROWSET(BULK ...) reads a file; arguments loose) */
-rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
-                  | 'OPENROWSET' '(' tokens ')'
-                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
+tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' expr ( 'PERCENT' | 'ROWS' )? ')' ( 'REPEATABLE' '(' expr ')' )?
 
-function_call ::= unreserved_identifier ( '.' identifier )? '(' tokens? ')'
+pivot ::= 'PIVOT' '(' pivot_function '(' pivot_column ( ',' pivot_column )* ')' 'FOR' pivot_column
+          'IN' '(' pivot_column ( ',' pivot_column )* ')' ')' table_alias
+        | 'UNPIVOT' '(' pivot_column 'FOR' pivot_column 'IN' '(' pivot_column ( ',' pivot_column )* ')' ')' table_alias
 
-pivot ::= ( 'PIVOT' | 'UNPIVOT' ) '(' tokens ')' 'AS'? unreserved_identifier
+/* one aggregate function (no COUNT(*), no DISTINCT), also a user-defined one */
+pivot_function ::= qualified_name
 
-tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' tokens ')' ( 'REPEATABLE' '(' tokens ')' )?
+pivot_column ::= qualified_name
 
-/* OPENJSON / OPENXML take a result schema: WITH (col type 'path', ...) */
+column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
-/* locking happens through table hints (WITH (UPDLOCK, ROWLOCK), NOLOCK = READUNCOMMITTED); there is no FOR UPDATE */
-table_hints ::= 'WITH' '(' tokens ')'
+/* --- table functions --------------------------------------------------------------------------------------------------- */
 
-/* up to four-part names: server.database.schema.object */
-table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
+/* user-defined and built-in table functions (STRING_SPLIT, GENERATE_SERIES, ...), the nodes() method of an xml column or
+   variable (needs alias and column list, error 318), and those with a syntax of their own. No table hints */
+table_function ::= ( qualified_name - own_table_function | '::' unreserved_identifier | variable '.' unreserved_identifier )
+                   '(' argument_list? ')' ( table_alias column_list? )?
+                 | 'OPENJSON' '(' expr ( ',' expr )? ')' ( 'WITH' '(' json_column ( ',' json_column )* ')' )? table_alias?
+                 | 'OPENXML' '(' variable ',' ( string_literal | variable ) ( ',' ( number | variable ) )? ')'
+                   ( 'WITH' ( '(' xml_column ( ',' xml_column )* ')' | object_name ) )? table_alias?
+                 | ( 'CONTAINSTABLE' | 'FREETEXTTABLE' ) '(' object_name ',' table_columns ',' ( string_literal | variable )
+                   ( ',' 'LANGUAGE' full_text_language )? ( ',' ( integer | variable ) )? ')' table_alias?
+                 | semantic_function table_alias?
+                 | 'CHANGETABLE' '(' ( 'CHANGES' object_name ',' ( '-'? number | variable | 'NULL' )
+                                     | 'VERSION' object_name ',' column_list ',' '(' expr_list ')' ) ( ',' 'FORCESEEK' )? ')'
+                   table_alias column_list?
+                 | 'PREDICT' '(' 'MODEL' '=' ( expr - ( /* @since 16 */ '(' query ')' ) ) ','
+                   'DATA' '=' ( object_name | '(' query ')' ) table_alias? ')' 'WITH' '(' xml_column ( ',' xml_column )* ')' table_alias?
+                 | /* @since 17 */ ( 'AI_GENERATE_CHUNKS' '(' chunk_options ')' table_alias? )
 
-/* join hints (LOOP / HASH / MERGE / REMOTE) force the join algorithm; APPLY calls a table expression per row */
-join ::= ( 'INNER' join_hint? | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? join_hint? )? 'JOIN' table_reference 'ON' expr
-       | 'CROSS' 'JOIN' table_factor
-       | ( 'CROSS' | 'OUTER' ) 'APPLY' table_factor
+own_table_function ::= 'OPENJSON' | 'CHANGETABLE' | 'PREDICT' | /* @since 17 */ 'AI_GENERATE_CHUNKS'
 
-join_hint ::= 'LOOP' | 'HASH' | 'MERGE' | 'REMOTE'
+/* a column of the result: its type, the path in the document and AS JSON for an object or array */
+json_column ::= unreserved_identifier type collation? string_literal? ( 'AS' 'JSON' )?
 
-column_list ::= '(' identifier ( ',' identifier )* ')'
+xml_column ::= unreserved_identifier type collation? string_literal?
 
-where_clause ::= 'WHERE' expr
+table_columns ::= '*' | unreserved_identifier | column_list | 'PROPERTY' '(' unreserved_identifier ',' string_literal ')'
 
-/* WITH ROLLUP / WITH CUBE (old form); GROUP BY ALL (deprecated) */
-group_clause ::= 'GROUP' 'BY' 'ALL'? group_item ( ',' group_item )* ( 'WITH' ( 'ROLLUP' | 'CUBE' ) )?
+/* semantic search over a full-text index */
+semantic_function ::= 'SEMANTICKEYPHRASETABLE' '(' object_name ',' semantic_columns ( ',' semantic_key )? ')'
+                    | 'SEMANTICSIMILARITYTABLE' '(' object_name ',' semantic_columns ',' semantic_key ')'
+                    | 'SEMANTICSIMILARITYDETAILSTABLE' '(' object_name ',' unreserved_identifier ',' semantic_key ','
+                      unreserved_identifier ',' semantic_key ')'
 
-group_item ::= expr | '(' ')' | ( 'ROLLUP' | 'CUBE' ) '(' tokens ')' | 'GROUPING' 'SETS' '(' tokens ')'
+semantic_columns ::= '*' | unreserved_identifier | column_list
 
-having_clause ::= 'HAVING' expr
+semantic_key ::= '-'? number | string_literal | variable | 'NULL'
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' '(' tokens? ')' ( ',' unreserved_identifier 'AS' '(' tokens? ')' )*
+/* splits a text for embeddings (2025): the options in this order */
+chunk_options ::= 'SOURCE' '=' expr ',' 'CHUNK_TYPE' '=' 'FIXED' ',' 'CHUNK_SIZE' '=' expr ( ',' 'OVERLAP' '=' expr )?
+                  ( ',' 'ENABLE_CHUNK_SET_ID' '=' expr )?
 
-/* paging: OFFSET n ROWS [FETCH FIRST | NEXT n ROWS ONLY], only after ORDER BY */
-order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
-                 ( 'OFFSET' expr ( 'ROW' | 'ROWS' ) ( 'FETCH' ( 'FIRST' | 'NEXT' ) expr ( 'ROW' | 'ROWS' ) 'ONLY' )? )?
+/* rowset functions of a linked server / OLE DB provider; OPENROWSET(BULK ...) reads a file and needs an alias */
+rowset_function ::= provider_table table_alias?
+                  | 'OPENROWSET' '(' 'BULK' ( string_literal | /* @since 17 */ ( '(' string_literal ( ',' string_literal )* ')' ) )
+                    ( ',' bulk_option )* ')' /* @since 16 */ ( 'WITH' '(' bulk_column ( ',' bulk_column )* ')' )?
+                    table_alias column_list?
 
-order_item ::= expr ( 'ASC' | 'DESC' )?
+/* the part that INSERT / UPDATE / DELETE / MERGE can write to */
+provider_table ::= 'OPENQUERY' '(' unreserved_identifier ',' string_literal ')'
+                 | 'OPENROWSET' '(' string_literal ',' ( string_literal ';' string_literal ';' string_literal | string_literal ) ','
+                   ( string_literal | object_name ) ')'
+                 | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' '.' object_name
 
-/* result as XML / JSON, or BROWSE (needs a timestamp column and a unique index) */
-for_clause ::= 'FOR' ( 'XML' | 'JSON' ) tokens | 'FOR' 'BROWSE'
+/* the server checks which options fit together (error 472) */
+bulk_option ::= 'SINGLE_BLOB' | 'SINGLE_CLOB' | 'SINGLE_NCLOB' | 'ORDER' '(' bulk_order ( ',' bulk_order )* ')' 'UNIQUE'?
+              | ( 'FORMATFILE' | 'FORMATFILE_DATA_SOURCE' | 'DATA_SOURCE' | 'ERRORFILE' | 'ERRORFILE_DATA_SOURCE' | 'CODEPAGE'
+                | 'FORMAT' | 'FIELDQUOTE' | 'FIELDTERMINATOR' | 'ROWTERMINATOR' | 'ESCAPECHAR' | 'PARSER_VERSION' | 'DATAFILETYPE' ) '=' string_literal
+              | ( 'FIRSTROW' | 'LASTROW' | 'MAXERRORS' | 'ROWS_PER_BATCH' ) '=' number
 
-option_clause ::= 'OPTION' '(' tokens ')'
+bulk_order ::= unreserved_identifier ( 'ASC' | 'DESC' )?
 
-/* the first token may also be a clause keyword that is not reserved (a column named offset, window, ...) */
-expr ::= ( identifier | expr_atom ) expr_atom*
+bulk_column ::= unreserved_identifier type collation? ( integer | string_literal )?
 
-expr_atom ::= '(' tokens? ')' | 'IS' 'NOT'? 'DISTINCT' 'FROM' | ( 'LEFT' | 'RIGHT' ) '(' tokens ')'
-            | 'NEXT' 'VALUE' 'FOR' table_name | 'WITHIN' 'GROUP' '(' tokens ')' | token - clause_keyword
+/* --- hints --------------------------------------------------------------------------------------------------------------- */
 
-clause_keyword ::= 'SELECT' | 'FROM' | 'WHERE' | 'GROUP' | 'HAVING' | 'WINDOW' | 'ORDER' | 'OFFSET' | 'FETCH'
-                 | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'INTO' | 'FOR' | 'OPTION' | 'AS' | 'ON' | 'JOIN' | 'INNER'
-                 | 'CROSS' | 'OUTER' | 'APPLY' | 'LEFT' | 'RIGHT' | 'FULL' | 'ASC' | 'DESC' | 'WITH' | 'PIVOT'
-                 | 'UNPIVOT' | 'TABLESAMPLE' | 'NULLS'
+/* locking happens through table hints (WITH (UPDLOCK, ROWLOCK), NOLOCK = READUNCOMMITTED); there is no FOR UPDATE.
+   The commas can be missing */
+table_hints ::= 'WITH' '(' table_hint ( ','? table_hint )* ')'
+
+table_hint ::= hint_word
+             | 'INDEX' ( '(' index_value ( ',' index_value )* ')' | '=' index_value )
+             | 'FORCESEEK' ( '(' index_value '(' unreserved_identifier ( ',' unreserved_identifier )* ')' ')' )?
+             | 'SPATIAL_WINDOW_MAX_CELLS' '=' integer
+
+index_value ::= unreserved_identifier | integer
+
+/* the last four only on the target of INSERT ... SELECT * FROM OPENROWSET(BULK ...) */
+hint_word ::= 'NOLOCK' | 'READUNCOMMITTED' | 'READCOMMITTED' | 'READCOMMITTEDLOCK' | 'REPEATABLEREAD' | 'SERIALIZABLE' | 'HOLDLOCK'
+            | 'SNAPSHOT' | 'READPAST' | 'ROWLOCK' | 'PAGLOCK' | 'TABLOCK' | 'TABLOCKX' | 'UPDLOCK' | 'XLOCK' | 'NOWAIT' | 'NOEXPAND'
+            | 'FORCESCAN' | 'KEEPIDENTITY' | 'KEEPDEFAULTS' | 'IGNORE_CONSTRAINTS' | 'IGNORE_TRIGGERS'
+
+/* query hints; the names in USE HINT are checked after parsing (error 10715) */
+option_clause ::= 'OPTION' '(' query_hint ( ',' query_hint )* ')'
+
+query_hint ::= ( 'HASH' | 'ORDER' ) 'GROUP'
+             | ( 'CONCAT' | 'HASH' | 'MERGE' | 'KEEP' ) 'UNION'
+             | ( 'LOOP' | 'MERGE' | 'HASH' ) 'JOIN'
+             | ( 'FAST' | 'MAXDOP' | 'MAXRECURSION' | 'QUERYTRACEON' | 'USEPLAN' ) integer
+             | ( 'MAX_GRANT_PERCENT' | 'MIN_GRANT_PERCENT' ) '=' number
+             | 'FORCE' 'ORDER' | 'EXPAND' 'VIEWS' | ( 'KEEP' | 'KEEPFIXED' | 'ROBUST' ) 'PLAN'
+             | 'RECOMPILE' | 'NO_PERFORMANCE_SPOOL' | 'IGNORE_NONCLUSTERED_COLUMNSTORE_INDEX'
+             | 'LABEL' '=' string_literal
+             | 'OPTIMIZE' 'FOR' ( 'UNKNOWN' | '(' optimize_value ( ',' optimize_value )* ')' )
+             | 'USE' 'HINT' '(' string_literal ( ',' string_literal )* ')'
+             | 'USE' 'PLAN' string_literal
+             | 'TABLE' 'HINT' '(' object_name ( ',' table_hint ( ','? table_hint )* )? ')'
+             | /* @since 15 @until 16 */ ( ( 'FORCE' | 'DISABLE' ) 'SCALEOUTEXECUTION' )
+
+optimize_value ::= variable ( 'UNKNOWN' | '=' ( '-'? number | string_literal | 'NULL' ) )
+
+/* --- the other clauses ------------------------------------------------------------------------------------------------------ */
+
+where_clause ::= 'WHERE' condition
+
+/* WITH ROLLUP / WITH CUBE (old form); GROUP BY ALL (deprecated); DISTRIBUTED_AGG (Azure Synapse) parses */
+group_clause ::= 'GROUP' 'BY' 'ALL'? group_item ( ',' group_item )* ( 'WITH' ( 'ROLLUP' | 'CUBE' | '(' 'DISTRIBUTED_AGG' ')' ) )?
+
+group_item ::= group_element | '(' ')' | 'GROUPING' 'SETS' '(' grouping_set ( ',' grouping_set )* ')'
+
+group_element ::= plain_group | ( 'ROLLUP' | 'CUBE' ) '(' group_columns ( ',' group_columns )* ')'
+
+group_columns ::= plain_group | '(' expr_list ')'
+
+/* ROLLUP and CUBE are no function or column name here */
+plain_group ::= expr - ( ( 'ROLLUP' | 'CUBE' ) ( '(' expr_list? ')' )? )
+
+grouping_set ::= group_element | '(' ( group_element ( ',' group_element )* )? ')'
+
+having_clause ::= 'HAVING' condition
+
+window_clause ::= 'WINDOW' window_definition ( ',' window_definition )*
+
+/* here a frame needs no ORDER BY, and a window can be another name for one */
+window_definition ::= unreserved_identifier 'AS' '(' unreserved_identifier? partition_by? order_by? frame? ')'
+
+/* paging: OFFSET n ROWS [FETCH FIRST | NEXT n ROWS ONLY], only after ORDER BY; no FETCH without OFFSET */
+order_clause ::= order_by ( 'OFFSET' expr ( 'ROW' | 'ROWS' ) ( 'FETCH' ( 'FIRST' | 'NEXT' ) expr ( 'ROW' | 'ROWS' ) 'ONLY' )? )?
+
+/* result as XML / JSON, or BROWSE (needs a timestamp column and a unique index); each option once */
+for_clause ::= 'FOR' 'BROWSE'
+             | 'FOR' 'XML' ( ( 'RAW' | 'PATH' ) ( '(' string_literal ')' )? | 'AUTO' | 'EXPLICIT' ) ( ',' xml_option )*
+             | 'FOR' 'JSON' ( 'AUTO' | 'PATH' ) ( ',' json_option )*
+
+xml_option ::= 'ELEMENTS' ( 'XSINIL' | 'ABSENT' )? | 'ROOT' ( '(' string_literal ')' )? | 'TYPE' | 'BINARY' 'BASE64'
+             | 'XMLDATA' | 'XMLSCHEMA' ( '(' string_literal ')' )?
+
+json_option ::= 'ROOT' ( '(' string_literal ')' )? | 'INCLUDE_NULL_VALUES' | 'WITHOUT_ARRAY_WRAPPER'

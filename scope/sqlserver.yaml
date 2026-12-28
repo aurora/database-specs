@@ -291,8 +291,9 @@ rules:
     status: covered
     specs: ["syntax:admin.row-security"]
   - match: ["docs:queries: MATCH SQL GRAPH", "docs:queries: PREDICT"]
-    status: out-of-scope
-    reason: "Graph-table MATCH and machine-learning PREDICT: special-purpose extensions outside the general query syntax."
+    status: covered
+    specs: ["syntax:query.expressions", "syntax:dml.select"]
+    reason: "The graph predicate MATCH is a condition of query.expressions, PREDICT a table function of dml.select."
   - match: ["docs:queries: FROM"]
     status: covered
     specs: ["syntax:dml.select", "capability:query.lateral"]
@@ -316,17 +317,18 @@ rules:
             "docs:language-elements: STRING CONCATENATION EQUAL", "docs:language-elements: STRING OPERATORS",
             "docs:language-elements: SUBTRACT*", "docs:language-elements: UNARY OPERATORS *",
             "docs:language-elements: COMPOUND OPERATORS", "docs:language-elements: LANGUAGE ELEMENTS"]
-    status: planned
-    roadmap: query.expressions
+    status: covered
+    specs: ["syntax:query.expressions"]
   - match: ["docs:queries: HINTS*", "docs:queries: OPTION CLAUSE"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:dml.select"]
   - match: ["docs:queries: UPDATETEXT", "docs:queries: WRITETEXT", "docs:queries: READTEXT"]
     status: out-of-scope
     reason: "READTEXT / UPDATETEXT / WRITETEXT: deprecated piecewise access to text / image columns; clients use the (max) types."
   - match: ["docs:statements: INSERT SQL GRAPH"]
-    status: out-of-scope
-    reason: "INSERT into graph node / edge tables: graph-table extension (like MATCH)."
+    status: covered
+    specs: ["syntax:dml.insert"]
+    reason: "An ordinary INSERT with the pseudo-columns $node_id, $from_id and $to_id in the column list."
   - match: ["docs:statements: INSERT*"]
     status: covered
     specs: ["syntax:dml.insert"]

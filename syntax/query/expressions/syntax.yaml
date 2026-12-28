@@ -7,7 +7,7 @@ description: >
   casts, function calls with the aggregate and window clauses, the functions with their own syntax, array and row
   constructors and subqueries. A fragment, not a statement: statement grammars use it through their entry's `uses`
   and replace the hooks `query` / `subquery` with their own query grammar (`overrides`). The examples run as
-  SELECT <expression> FROM a one-row table.
+  SELECT <expression> FROM a one-row table (SQL Server: a condition inside IIF(...)).
 
 grammars:
   postgresql:
@@ -70,6 +70,20 @@ grammars:
       - { evidence: tested, url: "https://www.sqlite.org/lang_expr.html" }
       - { evidence: tested, url: "https://www.sqlite.org/windowfunctions.html" }
 
+  sqlserver:
+    file: sqlserver.ebnf
+    start: expr
+    since: "14"
+    wrap: "SELECT {{sql}} FROM dbo.ex_t AS t"
+    notes:
+      - "Values and conditions are separate in the parser: a comparison has no value (SELECT (a = 1) is error 102; SELECT a = 1 names a column a) and a value is no condition (WHERE a, IIF(a, 1, 2), CASE WHEN a: error 4145). A condition gets a value through CASE or IIF. Tests do not chain (a = b = c, error 102); no row values; no boolean literals (TRUE is a column name)."
+      - "Precedence from tightest to loosest: . (member), COLLATE / AT TIME ZONE, ~, * / %, + - (both signs and binary) & ^ | ||, comparison, NOT, AND, then BETWEEN / IN / LIKE / ANY / ALL / SOME and OR (documentation). The grammar is a flat run of operands and operators."
+      - "Version boundaries (observed on 2017, 2019, 2022 and 2025): graph SHORTEST_PATH / LAST_NODE and WITHIN GROUP (GRAPH PATH) since 2019; IS [NOT] DISTINCT FROM, << and >>, IGNORE | RESPECT NULLS, named windows, TRIM (LEADING | TRAILING | BOTH ...), JSON_OBJECT and JSON_ARRAY since 2022; ||, REGEXP_LIKE, CURRENT_DATE, JSON_OBJECTAGG / JSON_ARRAYAGG, RETURNING, JSON_QUERY ... WITH ARRAY WRAPPER, vector(n, type) and AI_GENERATE_EMBEDDINGS since 2025. CURRENT_TIME exists only as {fn CURRENT_TIME()}."
+      - "Functions: a built-in function has an unquoted name and takes no DEFAULT; a user-defined one needs its schema (dbo.f(1)) and takes DEFAULT for a parameter. (*) only for COUNT, COUNT_BIG, CHECKSUM and BINARY_CHECKSUM. No FILTER, no ORDER BY inside the arguments (STRING_AGG(...) WITHIN GROUP (ORDER BY ...); only JSON_ARRAYAGG has it), no named arguments. An unknown function is error 195 already at parse time, so it hides later errors."
+      - "Methods and properties (xml: x.value(...), CLR types: g.STArea()) can follow any value; static ones use :: (geometry::Point(1, 2, 0)). ODBC escapes ({fn ...}, {d '...'}, {ts '...'}, {t '...'}, {guid '...'}, LIKE ... {ESCAPE '!'}) are read by the server itself, also without an ODBC driver."
+      - "Name parts can be empty (db..t, .c). After a dot no reserved word without quotes (t.select is error 156)."
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/expressions-transact-sql" }]
+
 setup:
   postgresql:
     - "CREATE TABLE ex_t (a int, b text, c boolean, d timestamptz, arr int[], j jsonb, x xml)"
@@ -85,11 +99,16 @@ setup:
   sqlite:
     - "CREATE TABLE ex_t (a int, b text, c int, d text, j text)"
     - "INSERT INTO ex_t VALUES (1, 'b', 1, '2020-01-01', '{\"k\": 1}')"
+  sqlserver:
+    - "CREATE TABLE dbo.ex_t (a int, b varchar(20) COLLATE Latin1_General_CI_AS, d datetime, x xml, i int IDENTITY)"
+    - "INSERT INTO dbo.ex_t (a, b, d, x) VALUES (1, 'b', '2020-01-01', '<a/>')"
+    - "CREATE SEQUENCE dbo.ex_s"
 cleanup:
   postgresql: ["DROP TABLE IF EXISTS ex_t"]
   mysql: ["DROP TABLE IF EXISTS ex_t"]
   mariadb: ["DROP TABLE IF EXISTS ex_t", { sql: "DROP SEQUENCE IF EXISTS ex_s", since: "10.3" }]
   sqlite: ["DROP TABLE IF EXISTS ex_t"]
+  sqlserver: ["DROP TABLE IF EXISTS dbo.ex_t", "DROP SEQUENCE IF EXISTS dbo.ex_s"]
 
 examples:
   # --- literals and names ----------------------------------------------------------------------------------------
@@ -1535,3 +1554,265 @@ examples:
   - { sql: "CASE WHEN 1then 2 END", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
   - { sql: "1 = 1and 2", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["A number directly followed by a letter is an invalid token; the reference lexer splits it."] }
   - { sql: "a IS NULL + b", expect: valid, engines: { sqlite: {} } }
+  # --- SQL Server ---
+  - { sql: "1 + 2 * 3 - 4 / 5 % 6", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "a & 1 | 2 ^ 3", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "- - a + ~a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "-+-a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "a << 1", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "a << 1", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "a >> 1 + 1", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "a >> 1 + 1", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "b || 'x'", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "b || 'x'", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "b + 'x' COLLATE Latin1_General_BIN2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "b COLLATE Latin1_General_BIN2 COLLATE Latin1_General_BIN2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "b COLLATE DATABASE_DEFAULT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "b COLLATE [Latin1_General_BIN2]", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "b COLLATE 'Latin1_General_BIN2'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "d AT TIME ZONE 'UTC' AT TIME ZONE 'Central European Standard Time'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(a = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "NOT a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "a IS NULL", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "a AND 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "a ** 2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "a <> 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "a +", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "1 2 3", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "(a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "((a) + (1))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "(a, b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "NULL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "'it''s' + N'x'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "\"b\"", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "[a]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "t.[a]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "dbo.ex_t.a", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: ".a", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "t..a", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "a.", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "t.select", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "1.5e3 + .5 + 1. + 0x1F", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "$1.5 + $-2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "£2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "$", expect: valid, gap: strict, engines: { sqlserver: {} }, notes: ["A lone currency sign is the money value 0; the grammar takes it for punctuation."] }
+  - { sql: "1e+", expect: valid, gap: strict, engines: { sqlserver: {} }, notes: ["The exponent may be empty (1e+ is 1); the reference lexer splits it."] }
+  - { sql: "TRUE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DATE '2020-01-01'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "@@SPID", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "@@ROWCOUNT + 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "@v", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "@v + @1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "@", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "$IDENTITY", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "t.$IDENTITY", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IDENTITYCOL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "t.IDENTITYCOL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "$ROWGUID", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "$foo", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "t.$node_id", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "$PARTITION.pf1(a)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "$PARTITION.pf1()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "$PARTITION", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a = 1, 'x', 'y')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF((a = 1), 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(NOT NOT a = 1 AND (a > 0 OR b < 'x'), 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a = 1 = 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF((a = 1) = 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF((a, b) = (1, 2), 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a !< 1 AND a !> 1 AND a != 2 AND a >= 1 AND a <= 1, 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a < > 1 AND a ! = 2 AND a > = 1 AND a ! < 1, 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a == 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a <=> 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a IS NULL OR a IS NOT NULL, 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a IS TRUE, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a ISNULL, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a IS NOT DISTINCT FROM 1 AND a IS DISTINCT FROM NULL, 1, 2)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "IIF(a IS NOT DISTINCT FROM 1 AND a IS DISTINCT FROM NULL, 1, 2)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "IIF(b LIKE 'x%' AND b NOT LIKE 'a!%' ESCAPE '!', 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(b LIKE 'a!%' {ESCAPE '!'}, 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(b ILIKE 'x', 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a BETWEEN 1 AND 2 AND a NOT BETWEEN 3 AND 4 + 1, 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a BETWEEN SYMMETRIC 1 AND 2, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a IN (1, 2 + 3) OR a NOT IN (SELECT 1), 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a IN (), 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a IN 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(EXISTS (SELECT 1 UNION SELECT 2), 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a = ANY (SELECT 1) AND a >= SOME (SELECT 1) AND a <> ALL (SELECT 2), 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IIF(a = ANY (1, 2), 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(ANY (SELECT 1) = a, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(CONTAINS(b, 'x'), 1, 2)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "IIF(CONTAINS((b, a), N'\"x*\" OR y', LANGUAGE 1033) OR FREETEXT(*, 'x', LANGUAGE N'English'), 1, 2)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "IIF(CONTAINS(PROPERTY(b, 'title'), 'x'), 1, 2)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "IIF(CONTAINS(b, 'x' + 'y'), 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(CONTAINS(b), 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IIF(REGEXP_LIKE(b, '^x', 'i'), 1, 2)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "IIF(REGEXP_LIKE(b, '^x', 'i'), 1, 2)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "IIF(UPDATE(a), 1, 2)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "IIF(1 = 1 XOR 1 = 0, 1, 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CASE a WHEN 1 THEN 'x' WHEN 2 THEN 'y' ELSE 'z' END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CASE WHEN a = 1 THEN 'x' WHEN a > 1 AND b = 'x' THEN 'y' END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CASE a WHEN a = 1 THEN 1 END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CASE WHEN a THEN 1 END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CASE a END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CASE WHEN a = 1 THEN 1 ELSE 2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CAST(a AS varchar(10))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(a AS decimal(10, 2)) + CAST(b AS nvarchar(max))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CAST(a AS double precision)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(b AS character varying(5))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(b AS national character varying(5))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(b AS sys.nvarchar(5))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST(x AS xml(DOCUMENT dbo.sc1))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CAST('[1,2]' AS vector(2))", expect: semantic-error, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CAST('[1,2]' AS vector(2))", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CAST('[1,2]' AS vector(2, float16))", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CAST('[1,2]' AS vector(2, float16))", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CAST(a varchar)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CAST(a AS)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CAST(a, int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CAST(a AS varchar(a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CAST(a AS table)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "TRY_CAST(b AS int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CONVERT(varchar(10), d, 120)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "TRY_CONVERT(date, b)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CONVERT(d, date)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CONVERT(b USING utf8)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "PARSE('2020-01-01' AS date USING 'en-US')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "TRY_PARSE('1' AS int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "a::int", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "COALESCE(a, 1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "COALESCE(a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "NULLIF(a, 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "LEFT(b, 1) + RIGHT(b, 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "LEFT(b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "LEFT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "LEN(b) + ABS(-a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "[LEN](b)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The name of a built-in function cannot be quoted (in FROM it can); the grammar cannot tell it from a plain name."] }
+  - { sql: "LEN(b,)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "GETDATE()", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CURRENT_TIMESTAMP", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CURRENT_TIMESTAMP()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CURRENT_USER + SESSION_USER + SYSTEM_USER + USER", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CURRENT_DATE", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CURRENT_DATE", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CURRENT_TIME", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "TRIM(b)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "TRIM('x' FROM b)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "TRIM(LEADING 'x' FROM b)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "TRIM(LEADING 'x' FROM b)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "TRIM(BOTH FROM b)", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "TRIM(BOTH FROM b)", expect: invalid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SUBSTRING(b FROM 1 FOR 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "POSITION('x' IN b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "EXTRACT(YEAR FROM d)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DATEADD(day, 1, d)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "COUNT(*)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SUM(*)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CHECKSUM(*)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SUM(DISTINCT a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "COUNT(DISTINCT a, b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(ALL a) OVER ()", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "STRING_AGG(b, ',') WITHIN GROUP (ORDER BY a DESC)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "STRING_AGG(b, ',' ORDER BY a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY a) OVER (PARTITION BY b)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) WITHIN GROUP (ORDER BY a)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) FILTER (WHERE a > 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ROW_NUMBER() OVER (PARTITION BY a, b ORDER BY a DESC, b)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ROW_NUMBER() OVER (ORDER BY a NULLS LAST)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS UNBOUNDED PRECEDING)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ROWS UNBOUNDED PRECEDING)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS UNBOUNDED FOLLOWING)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a GROUPS CURRENT ROW)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS a PRECEDING)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER (ORDER BY a ROWS CURRENT ROW EXCLUDE TIES)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SUM(a) OVER w", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SUM(a) OVER w", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SUM(a) OVER (w ORDER BY b)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "SUM(a) OVER (w ORDER BY b)", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "SUM(a) OVER (w)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "LAST_VALUE(a) IGNORE NULLS OVER (ORDER BY i)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "LAST_VALUE(a) IGNORE NULLS OVER (ORDER BY i)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "LAST_VALUE(a IGNORE NULLS) OVER (ORDER BY i)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "LAST_VALUE(a) IGNORE NULLS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "dbo.f1(a, DEFAULT)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "dbo.f1(DISTINCT a)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "dbo.[f1](a) OVER (PARTITION BY b)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "dbo.f1(a) OVER (ORDER BY b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "LEN(DEFAULT)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "dbo.left(b)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "master.dbo.f1()", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "NEXT VALUE FOR dbo.ex_s", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "NEXT VALUE FOR dbo.ex_s OVER (ORDER BY a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "NEXT VALUE FOR dbo.ex_s COLLATE Latin1_General_BIN2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "NEXTVAL('ex_s')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "x.value('(/a)[1]', 'varchar(10)')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "t.x.query('/a').exist('/a')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CAST('<a/>' AS xml).query('/a')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT x FROM dbo.ex_t).value('(/a)[1]', 'int')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "geometry::Point(1, 2, 0).STX", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "geometry::STGeomFromText('POINT(1 1)', 0).STBuffer(1).STArea()", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "hierarchyid::GetRoot().ToString()", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "sys.geometry::[Null]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "geometry::", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT TOP (1) a FROM dbo.ex_t ORDER BY a)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT a FROM dbo.ex_t FOR XML PATH('r'), TYPE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "(SELECT 1 UNION ALL SELECT 2)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "(VALUES (1))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "(WITH c AS (SELECT 1 AS a) SELECT a FROM c)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "{d '2020-01-01'}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{ts '2020-01-01 10:00:00'}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{t '10:00:00'}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{guid '00000000-0000-0000-0000-000000000000'}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{x '1'}", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "{fn UCASE(b)} + {fn LEFT(b, 1)}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn NOW()}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn CONVERT(a, SQL_VARCHAR)}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn EXTRACT(YEAR FROM d)}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn CURRENT_DATE()}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn CURRENT_TIME(3)}", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "{fn CURRENT_DATE}", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "{fn dbo.f1(a)}", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "{fn [UCASE](b)}", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The function name cannot be quoted here; the grammar cannot tell it from a plain name."] }
+  - { sql: "UCASE(b)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "JSON_OBJECT('a': a, 'b': b NULL ON NULL)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_OBJECT('a': a, 'b': b NULL ON NULL)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "JSON_OBJECT()", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_OBJECT()", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "JSON_OBJECT('a', a)", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_OBJECT('a', a)", expect: invalid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "JSON_OBJECT('a': a RETURNING json)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_OBJECT('a': a RETURNING json)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_OBJECT(NULL ON NULL)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_OBJECT(NULL ON NULL)", expect: valid, engines: { sqlserver: { since: "16", until: "17" } } }
+  - { sql: "JSON_OBJECT(NULL ON NULL)", expect: invalid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_OBJECT(t.b: 1)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_OBJECT(t.b: 1)", expect: invalid, gap: loose, engines: { sqlserver: { since: "16", until: "17" } }, notes: ["2022 takes no dotted name as the key; the grammar takes any expression."] }
+  - { sql: "JSON_OBJECT(t.b: 1)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_ARRAY(a, b ABSENT ON NULL)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_ARRAY(a, b ABSENT ON NULL)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "JSON_ARRAY()", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "JSON_ARRAY()", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "JSON_ARRAY(a RETURNING json)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_ARRAY(a RETURNING json)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_OBJECTAGG(b: a ABSENT ON NULL)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_OBJECTAGG(b: a ABSENT ON NULL)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_ARRAYAGG(a ORDER BY a DESC NULL ON NULL RETURNING json)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_ARRAYAGG(a ORDER BY a DESC NULL ON NULL RETURNING json)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_VALUE('{\"a\":1}', '$.a')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "JSON_VALUE('{\"a\":1}', '$.a' RETURNING int)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_VALUE('{\"a\":1}', '$.a' RETURNING int)", expect: invalid, gap: loose, engines: { sqlserver: { since: "17" } }, notes: ["RETURNING needs an argument of type json (after a string it is reported as a syntax error); the grammar does not know types."] }
+  - { sql: "JSON_VALUE(CAST('{\"a\":1}' AS json), '$.a' RETURNING varchar(10))", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_VALUE(CAST('{\"a\":1}' AS json), '$.a' RETURNING varchar(10))", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "JSON_QUERY('{\"a\":[1]}', '$.a' WITH ARRAY WRAPPER)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "JSON_QUERY('{\"a\":[1]}', '$.a' WITH ARRAY WRAPPER)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "AI_GENERATE_EMBEDDINGS(b USE MODEL m1)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "AI_GENERATE_EMBEDDINGS(b USE MODEL m1)", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "ARRAY[1, 2]", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "b -> 'x'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "INTERVAL '1' DAY", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IF(a = 1, 1, 2)", expect: invalid, engines: { sqlserver: {} } }

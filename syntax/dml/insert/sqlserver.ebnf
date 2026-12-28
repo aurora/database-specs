@@ -1,47 +1,34 @@
 /* SQL Server - INSERT (2017 - 2025): WITH, TOP, table hints, OUTPUT [INTO], VALUES / DEFAULT VALUES / a query /
-   EXECUTE, OPTION. There is no upsert clause (MERGE is dml.merge) and no RETURNING (OUTPUT instead). Expressions are
-   loose (any tokens up to the next clause keyword). Built-ins: identifier, unreserved_identifier, token, tokens. */
+   EXECUTE, OPTION. There is no upsert clause (MERGE is dml.merge) and no RETURNING (OUTPUT instead). The query comes
+   from dml.select; its FROM may hold a DML statement with OUTPUT. Built-ins: string_literal. */
 
-statement ::= with_clause? 'INSERT' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'INTO'? target column_list? output_clause?
-              source option_clause?
+/* EXECUTE as the source (dml.call): no OUTPUT clause (error 483) and no OPTION */
+statement ::= with_clause? insert_statement option_clause? | with_clause? insert_head execute
 
-with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
-                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+insert_statement ::= insert_head ( 'VALUES' row ( ',' row )* | 'DEFAULT' 'VALUES' | query_expression order_clause? )
 
-/* a table (up to four-part name) with table hints, a table variable, or an updatable view */
-/* a table (with hints), a table variable or a rowset function of a linked server / OLE DB provider */
-target ::= table_name ( 'WITH' '(' tokens ')' )? | '@' identifier | rowset_function
+insert_head ::= 'INSERT' dml_top? 'INTO'? dml_target insert_columns? output_clause?
 
-rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
-                  | 'OPENROWSET' '(' tokens ')'
-                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
+/* the list may be empty; a name may carry the table as prefix or be a string */
+insert_columns ::= '(' ( insert_column ( ',' insert_column )* )? ')'
 
-table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
-
-column_list ::= '(' identifier ( ',' identifier )* ')'
-
-/* inserted.col / inserted.*: the new rows; OUTPUT ... INTO a table or table variable */
-output_clause ::= 'OUTPUT' output_list ( 'INTO' ( table_name | '@' identifier ) column_list? output_clause? )?
-
-output_list ::= output_item ( ',' output_item )*
-
-output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
+insert_column ::= set_column | string_literal
 
 /* identity columns need SET IDENTITY_INSERT t ON for explicit values (error 544); at most 1000 rows per VALUES list
-   (error 10738); DEFAULT VALUES may follow a column list; an EXECUTE source allows no OUTPUT and no OPTION */
-source ::= 'VALUES' row ( ',' row )*
-         | 'DEFAULT' 'VALUES'
-         | 'SELECT' tokens | '(' ( 'SELECT' | '(' ) tokens ')' tokens?
-         | ( 'EXEC' | 'EXECUTE' ) tokens
+   (error 10738) */
+row ::= '(' argument_list ')'
 
-row ::= '(' value ( ',' value )* ')'
+/* the rows a DML statement returns through OUTPUT (which it must have, error 10716), as the only table of the outer
+   SELECT (error 10727) */
+table_factor ::= base_table
+               | variable table_alias?
+               | '(' query ')' /* @since 15 */ graph_path? table_alias column_list?
+               | '(' ( insert_statement | update_statement | delete_statement | merge_statement ) ')' table_alias column_list?
+               | '(' values_constructor ')' table_alias column_list?
+               | table_function
+               | rowset_function
+               | '(' joined_table ')'
+               | odbc_outer_join
 
-value ::= 'DEFAULT' | expr
-
-option_clause ::= 'OPTION' '(' tokens ')'
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-expr_atom ::= '(' tokens? ')' | token - clause_keyword
-
-clause_keyword ::= 'OUTPUT' | 'INTO' | 'VALUES' | 'SELECT' | 'OPTION' | 'AS' | 'DEFAULT' | 'EXEC' | 'EXECUTE'
+/* as in dml.select (dml.call brings the loose one of query.expressions) */
+query ::= query_expression order_clause? for_clause?

@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: sqlserver-concat
-description: The string concatenation operators || and ||= (SQL Server 2025).
+description: The string concatenation operators || and ||= and the shift operators << and >> (SQL Server 2025; the shifts since 2022).
 engines: [sqlserver]
 versions: { sqlserver: { since: "17" } }
 script: |
   DECLARE @s varchar(10) = 'a';
   SET @s ||= 'b';
-  SELECT @s || 'c' AS s;
+  SELECT @s || 'c' AS s, 1 << 2 >> 1 AS n;
 tokens:
   - ["DECLARE", keyword.reserved]
   - ["@s", variable]
@@ -28,4 +28,12 @@ tokens:
   - ["'c'", string]
   - ["AS", keyword.reserved]
   - ["s", identifier]
+  - [",", punctuation]
+  - ["1", number]
+  - ["<<", operator]
+  - ["2", number]
+  - [">>", operator]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["n", identifier]
   - [";", punctuation]

@@ -56,7 +56,7 @@ variables:
   - { pattern: '@[A-Za-z0-9_\u0080-\uFFFF][A-Za-z0-9_@#$\u0080-\uFFFF]*', kind: local-variable, notes: ["Letters outside ASCII and a leading digit are accepted (@größe, @1a; observed 2022)."] }
   - { pattern: '@@[A-Za-z_]+', kind: system-function, notes: ["@@ROWCOUNT, @@IDENTITY, @@TRANCOUNT, ... (functions, not variables)."] }
 
-operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "!<", "!>", "::", "||", "||=", "<=", ">=", "<>", "!="]
+operators: ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<", ">>", "!<", "!>", "::", "||", "||=", "<=", ">=", "<>", "!="]
 
 setting_changes:
   - setting: QUOTED_IDENTIFIER
@@ -92,7 +92,7 @@ statements:
       notes: ["The commands sqlcmd also takes without ':'."]
       sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility" }]
   notes:
-    - "|| (string concatenation) and ||= exist since 2025 (17.x); 2017 rejects them (observed by the inventory audit on 14.0.3570 / 17.0.5065)."
+    - "|| (string concatenation) and ||= exist since 2025 (17.x); 2017 rejects them (observed by the inventory audit on 14.0.3570 / 17.0.5065). << and >> (bit shifts) exist since 2022 (16.x); 2019 rejects them (observed 15.0.4510)."
     - "Literals beyond the usual: money with a currency symbol ($1.5, £2), binary 0xFF (a backslash at line end continues it: 0x1\\<newline>2 = 0x12), float 1e3, and ODBC escapes {fn UCASE('a')}, {d '2024-01-02'}, {ts '...'} that the server parses itself (observed 17.0.5065)."
     - "sqlcmd mode (:r, :setvar, :on error, $(var) scripting variables) is a client-side layer like GO, not T-SQL; client_commands recognises the commands, $(var) substitution is not described."
     - "';' is optional in most places but required before WITH (CTE) / WITH XMLNAMESPACES when another statement precedes it, after MERGE, and before THROW."

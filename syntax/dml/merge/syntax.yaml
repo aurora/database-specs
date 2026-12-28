@@ -4,9 +4,9 @@ title: MERGE
 description: >
   Synchronizing a target table with a source in one statement: the source rows are joined to the target with ON, and
   WHEN MATCHED / WHEN NOT MATCHED [BY TARGET | BY SOURCE] clauses decide per row whether to update, delete or insert.
-  The source is a table reference as in dml.select. PostgreSQL uses the grammar of dml.select (and its expressions
-  from query.expressions); for SQL Server expressions are loose (any tokens up to the next clause keyword). The engines without MERGE have other forms of "insert or update": INSERT ... ON DUPLICATE KEY
-  UPDATE / ON CONFLICT and REPLACE (dml.insert, capability dml.upsert).
+  The source is a table reference as in dml.select. PostgreSQL and SQL Server use the grammar of dml.select
+  (and its expressions from query.expressions). The engines without MERGE have other forms of "insert or update":
+  INSERT ... ON DUPLICATE KEY UPDATE / ON CONFLICT and REPLACE (dml.insert, capability dml.upsert).
 
 grammars:
   postgresql:
@@ -22,6 +22,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-merge.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.update]
+    overrides: [statement]
     start: statement
     since: "14"
     notes:
@@ -450,3 +452,10 @@ examples:
   - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN INSERT DEFAULT VALUES", expect: invalid, engines: { postgresql: {} } }
   - { sql: "MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} } }
   - { sql: "MERGE INTO t1 USING ROWS FROM (generate_series(1, 2)) WITH ORDINALITY AS g (n, o) ON t1.id = g.n WHEN MATCHED THEN DO NOTHING", expect: valid, engines: { postgresql: { since: "15" } } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "MERGE t1 USING t2 ON t1.id = t2.id AND t2.a IN (1, 20) WHEN MATCHED AND t2.a IS NOT NULL THEN UPDATE SET a = t2.a * 2, b = CONCAT(t1.b, 'x');", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "MERGE t1 USING t2 ON t1.id WHEN MATCHED THEN DELETE;", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "MERGE t1 USING t2 ON t1.id = t2.id WHEN MATCHED AND t2.a THEN DELETE;", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "MERGE t1 USING (SELECT id, a FROM t2 WHERE a > 1) AS s (i, n) ON t1.id = s.i WHEN NOT MATCHED THEN INSERT (id, a) VALUES (s.i, s.n + 1) OUTPUT $action + 'd' AS act, inserted.id;", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "MERGE t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN INSERT () VALUES (t2.id, 1);", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "MERGE t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN INSERT (id, a) VALUES (t2.id, a = 1);", expect: invalid, engines: { sqlserver: {} } }

@@ -4,7 +4,7 @@ title: UPDATE
 description: >
   Changing rows: single-table UPDATE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table updates over
   joins, FROM, TOP, OUTPUT / RETURNING, conflict resolution) and the literal-only attribute updates of Manticore and
-  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL, MySQL, MariaDB and SQLite use that grammar (entry `uses`)
+  Sphinx. The table references after FROM / in a join follow dml.select; PostgreSQL, MySQL, MariaDB, SQLite and SQL Server use that grammar (entry `uses`)
   with the expressions of query.expressions, the other engines loose expressions (any tokens up to the next clause
   keyword, derived tables loose). The single-row UPDATE a client generates for the data grid is the operation dml.update-row;
   RETURNING / OUTPUT are also the capabilities dml.returning / dml.output-clause.
@@ -47,6 +47,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-update.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "14"
     notes:
@@ -793,3 +795,24 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 LIMIT 1", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
   - { sql: "UPDATE t1 SET a = 1 WHERE id > 0 ORDER BY id LIMIT 1 OFFSET 1", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
   - { sql: "UPDATE t1 SET a = 1 RETURNING id LIMIT 1", expect: valid, engines: { sqlite: { since: "3.35", until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "UPDATE t1 SET a = a + 1, b = CASE WHEN a > 1 THEN 'x' ELSE b END WHERE a BETWEEN 1 AND 2 OR b IN ('a')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a = 1 WHERE a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a = a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a = DEFAULT + 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a += (SELECT MAX(c) FROM t2), a.b.c = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET s.WRITE('x', 0, 1) WHERE id = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET g.STX = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET t1.s.WRITE('x', 0, 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET s ||= 'x'", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "UPDATE t1 SET s ||= 'x'", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "UPDATE t1 SET @v = a += 1, @w += a", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET (a, b) = (1, 'x')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a = 1 OUTPUT inserted.a - deleted.a AS diff, deleted.* WHERE id = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 SET a = 1 OUTPUT (SELECT 1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 AS x SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE x SET a = y.c FROM t1 x WITH (UPDLOCK) JOIN t2 AS y ON x.id = y.t1_id WHERE x.id = 1 OPTION (LOOP JOIN)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE t1 (TABLOCK) SET a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE TOP (1 + 1) PERCENT t1 SET a = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WITH CHANGE_TRACKING_CONTEXT (0x01) UPDATE t1 SET a = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WITH CHANGE_TRACKING_CONTEXT (0x01), c AS (SELECT * FROM t1) UPDATE c SET a = 1", expect: valid, engines: { sqlserver: {} } }

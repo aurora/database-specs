@@ -1,50 +1,8 @@
 /* SQL Server - DELETE (2017 - 2025): WITH, TOP, table hints, OUTPUT [INTO], a second FROM with joins, WHERE or WHERE
-   CURRENT OF, OPTION. No ORDER BY / LIMIT. Expressions are loose. Built-ins: identifier, unreserved_identifier,
-   token, tokens. */
+   CURRENT OF, OPTION. No ORDER BY / LIMIT. The target, OUTPUT and WHERE come from dml.update, tables from dml.select. */
 
-statement ::= with_clause? 'DELETE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? 'FROM'? target output_clause?
-              from_clause? ( 'WHERE' ( 'CURRENT' 'OF' 'GLOBAL'? cursor_name | expr ) )? option_clause?
+statement ::= with_clause? delete_statement option_clause?
 
-with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
-                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
-
-/* a table, a view, a CTE, a table variable, or the alias of a table in the second FROM (DELETE x FROM t AS x JOIN ...);
-   no alias here, one table only; or a rowset function of a linked server / OLE DB provider (arguments of OPENROWSET
-   loose; table hints only after a table name) */
-target ::= table_name table_hints? | '@' identifier | rowset_function
-
-rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
-                  | 'OPENROWSET' '(' tokens ')'
-                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
-
-table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
-
-/* locking hints such as TABLOCK, ROWLOCK; NOLOCK / READUNCOMMITTED are refused on the target (error 1065) */
-table_hints ::= 'WITH' '(' tokens ')'
-
-column_list ::= '(' identifier ( ',' identifier )* ')'
-
-/* deleted.col: the removed values (inserted.* is not available, error 4104) */
-/* after OUTPUT ... INTO a second OUTPUT without INTO may follow */
-output_clause ::= 'OUTPUT' output_item ( ',' output_item )*
-                  ( 'INTO' ( table_name | '@' identifier ) column_list? ( 'OUTPUT' output_item ( ',' output_item )* )? )?
-
-output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
-
-/* the table references of dml.select; the target may appear here with an alias (DELETE t FROM t AS x deletes through
-   x). No OUTPUT, ORDER BY, GROUP BY etc. after it */
-from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' | 'OUTPUT' | from_end ) | ',' )+
-
-from_end ::= 'ORDER' | 'GROUP' | 'HAVING' | 'LIMIT' | 'RETURNING' | 'UNION' | 'EXCEPT' | 'INTERSECT' | 'FOR'
-
-cursor_name ::= unreserved_identifier | '@' identifier
-
-option_clause ::= 'OPTION' '(' tokens ')'
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-expr_atom ::= '(' tokens? ')' | token - clause_keyword
-
-/* FOR stays allowed in expressions (NEXT VALUE FOR seq), so FOR XML / FOR BROWSE after WHERE are not excluded */
-clause_keyword ::= 'FROM' | 'WHERE' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'ORDER' | 'LIMIT' | 'RETURNING' | 'GROUP'
-                 | 'HAVING' | 'UNION' | 'EXCEPT' | 'INTERSECT'
+/* one target table, no alias: DELETE x FROM t AS x JOIN ... names the alias of the second FROM. deleted.col: the
+   removed values (inserted.* is error 4104); NOLOCK / READUNCOMMITTED are refused on the target (error 1065) */
+delete_statement ::= 'DELETE' dml_top? 'FROM'? dml_target output_clause? from_clause? dml_where?

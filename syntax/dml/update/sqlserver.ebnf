@@ -1,57 +1,35 @@
 /* SQL Server - UPDATE (2017 - 2025): WITH, TOP, table hints, SET with compound operators, .WRITE and variable
-   assignment, OUTPUT [INTO], FROM with joins, WHERE or WHERE CURRENT OF, OPTION. No ORDER BY / LIMIT. Expressions are
-   loose. Built-ins: identifier, unreserved_identifier, token, tokens. */
+   assignment, OUTPUT [INTO], FROM with joins, WHERE or WHERE CURRENT OF, OPTION. No ORDER BY / LIMIT. Tables, hints and
+   WITH come from dml.select, expressions from query.expressions. DELETE, MERGE and INSERT use the rules for the target
+   and OUTPUT. Built-ins: unreserved_identifier, string_literal. */
 
-statement ::= with_clause? 'UPDATE' ( 'TOP' '(' tokens ')' 'PERCENT'? )? target set_clause output_clause?
-              from_clause? ( 'WHERE' ( 'CURRENT' 'OF' 'GLOBAL'? cursor_name | expr ) )? option_clause?
+statement ::= with_clause? update_statement option_clause?
 
-with_clause ::= 'WITH' unreserved_identifier column_list? 'AS' '(' tokens ')'
-                ( ',' unreserved_identifier column_list? 'AS' '(' tokens ')' )*
+update_statement ::= 'UPDATE' dml_top? dml_target 'SET' assignment ( ',' assignment )* output_clause? from_clause? dml_where?
 
-/* a table, a view, a CTE, a table variable, or the alias of a table in FROM (UPDATE x SET ... FROM t AS x); no alias
-   here */
-/* a table (with hints), a table variable or a rowset function of a linked server / OLE DB provider */
-target ::= table_name table_hints? | '@' identifier | rowset_function
+/* parentheses required, no WITH TIES */
+dml_top ::= 'TOP' '(' ( expr | query ) ')' 'PERCENT'?
 
-rowset_function ::= 'OPENQUERY' '(' identifier ',' string_literal ')'
-                  | 'OPENROWSET' '(' tokens ')'
-                  | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' ( '.' identifier? )* '.' identifier
+/* a table (with hints), a view, a CTE, a table variable, or the alias of a table in FROM (UPDATE x SET ... FROM t AS x);
+   an inline table function; a rowset function of a linked server / OLE DB provider. No alias here */
+dml_target ::= object_name table_hints? | variable | qualified_name '(' ( argument_list - hint_word )? ')' | provider_table
 
-table_name ::= unreserved_identifier ( '.' identifier? ( '.' identifier? ( '.' identifier )? )? )?
-
-table_hints ::= 'WITH' '(' tokens ')'
-
-column_list ::= '(' identifier ( ',' identifier )* ')'
-
-set_clause ::= 'SET' assignment ( ',' assignment )*
+dml_where ::= 'WHERE' ( condition | 'CURRENT' 'OF' ( 'GLOBAL'? unreserved_identifier | variable ) )
 
 /* col += expr etc.; col.WRITE(expr, offset, length) changes part of a (max) value, col.Method(...) calls a mutator of a
-   CLR user-defined type (col.prop = expr sets a property); @v = col = expr / @v = col += expr also stores the new value
-   in a variable, @v += expr changes only the variable */
-assignment ::= column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
-             | column '.' identifier '(' tokens? ')'
-             | '@' identifier ( '=' ( column ( '=' | compound_operator ) )? | compound_operator ) expr
+   CLR user-defined type or modify() of xml (col.prop = expr sets a property); @v = col = expr / @v = col += expr also
+   stores the new value in a variable, @v += expr changes only the variable */
+assignment ::= set_column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
+             | unreserved_identifier '.' unreserved_identifier '(' argument_list? ')'
+             | variable '=' ( set_column ( '=' | compound_operator ) ( 'DEFAULT' | expr ) | expr )
+             | variable compound_operator expr
 
-compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|='
+/* $IDENTITY, $ROWGUID and the graph columns are names too */
+set_column ::= object_name | '$' ( 'IDENTITY' | unreserved_identifier )
 
-column ::= unreserved_identifier ( '.' identifier )*
-
-/* after OUTPUT ... INTO a second OUTPUT without INTO may follow */
+/* inserted.col: new value, deleted.col: old value; after OUTPUT ... INTO a second OUTPUT without INTO may follow */
 output_clause ::= 'OUTPUT' output_item ( ',' output_item )*
-                  ( 'INTO' ( table_name | '@' identifier ) column_list? ( 'OUTPUT' output_item ( ',' output_item )* )? )?
+                  ( 'INTO' ( object_name | variable ) column_list? ( 'OUTPUT' output_item ( ',' output_item )* )? )?
 
-/* inserted.col: new value, deleted.col: old value */
-output_item ::= unreserved_identifier '.' '*' | expr ( 'AS'? unreserved_identifier )?
-
-/* the table references of dml.select; the target may appear here with an alias */
-from_clause ::= 'FROM' ( '(' tokens? ')' | token - ( 'WHERE' | 'OPTION' ) | ',' )+
-
-cursor_name ::= unreserved_identifier | '@' identifier
-
-option_clause ::= 'OPTION' '(' tokens ')'
-
-expr ::= ( identifier | expr_atom ) expr_atom*
-
-expr_atom ::= '(' tokens? ')' | token - clause_keyword
-
-clause_keyword ::= 'SET' | 'FROM' | 'WHERE' | 'OUTPUT' | 'OPTION' | 'AS' | 'INTO' | 'ORDER' | 'LIMIT' | 'RETURNING'
+/* no alias = expr here; a subquery is error 10705 */
+output_item ::= qualified_name '.' '*' | expr ( 'AS'? column_alias )?

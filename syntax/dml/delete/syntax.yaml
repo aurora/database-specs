@@ -4,7 +4,7 @@ title: DELETE
 description: >
   Removing rows: single-table DELETE with WHERE, the engines' extensions (ORDER BY / LIMIT, multi-table deletes over
   joins, USING, TOP, OUTPUT / RETURNING, DELETE HISTORY) and the document deletes of Manticore and Sphinx. The table
-  references of multi-table forms follow dml.select; PostgreSQL, MySQL, MariaDB and SQLite use that grammar (entry `uses`) with the expressions
+  references of multi-table forms follow dml.select; PostgreSQL, MySQL, MariaDB, SQLite and SQL Server use that grammar (entry `uses`) with the expressions
   of query.expressions, the other engines loose expressions (any tokens up to the next clause keyword, derived tables
   loose). The single-row DELETE a client generates for the data grid is the operation dml.delete-row;
   emptying a whole table is ddl.truncate-table; RETURNING / OUTPUT are also the capabilities dml.returning /
@@ -46,6 +46,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-delete.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.update]
+    overrides: [statement]
     start: statement
     since: "14"
     notes:
@@ -812,3 +814,12 @@ examples:
   - { sql: "DELETE FROM t1 LIMIT 1", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
   - { sql: "DELETE FROM t1 WHERE id = 1 ORDER BY id LIMIT 1, 2", expect: valid, engines: { sqlite: { until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
   - { sql: "DELETE FROM t1 RETURNING id LIMIT 1", expect: valid, engines: { sqlite: { since: "3.35", until: "3.47" } }, notes: ["Needs a build with SQLITE_ENABLE_UPDATE_DELETE_LIMIT (the Debian builds up to 3.46.1 have it, the 3.53.1 build tested does not)."] }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "DELETE FROM t1 WHERE a IN (SELECT c FROM t2) AND NOT EXISTS (SELECT 1 FROM t2 WHERE t2.t1_id = t1.id)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DELETE FROM t1 WHERE a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DELETE FROM t1 WHERE a = 1 = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DELETE FROM t1 OUTPUT deleted.a * 2 AS n, deleted.b COLLATE Latin1_General_BIN2 WHERE id = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DELETE FROM t1 OUTPUT n = deleted.a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DELETE x FROM t1 x CROSS APPLY (SELECT MAX(c) AS m FROM t2 WHERE t2.t1_id = x.id) y WHERE y.m > 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DELETE FROM t1 WHERE CURRENT OF @c", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "WITH CHANGE_TRACKING_CONTEXT (0x01) DELETE FROM t1 WHERE id = 1", expect: valid, engines: { sqlserver: {} } }

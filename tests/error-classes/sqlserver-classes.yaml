@@ -99,8 +99,9 @@ scenarios:
     class: deadlock
     code: 1205
     retry: transaction
-    notes: ["b closes the cycle and is the victim (observed on every target)."]
+    notes: ["Both transactions cost the same, so the server may choose either as the victim (observed: usually b, which closes the cycle, a once each on 2017 and 2019); DEADLOCK_PRIORITY LOW makes it b."]
     steps:
+      - {session: b, sql: SET DEADLOCK_PRIORITY LOW}
       - {sql: BEGIN TRANSACTION}
       - {session: b, sql: BEGIN TRANSACTION}
       - {sql: "UPDATE ec_p SET v = v + 1 WHERE id = 1"}

@@ -40,6 +40,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-set.html" }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.cursors]
+    overrides: [statement]
     start: statement
     since: "14"
     notes:
@@ -701,3 +703,16 @@ examples:
   - { sql: "SET session.x = 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 4081"] }
   - { sql: "SET names.x = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
   - { sql: "SET path.x = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "SET @v = 1 + (SELECT COUNT(*) FROM sv_ident)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET @v ||= 'x'", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "SET @v ||= 'x'", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
+  - { sql: "SET @v = v = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET @v = 1, @w = 2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET @v = DEFAULT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET @v 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET @x.modify('delete /a')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET @p.STX.STY = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET @p.a.modify('x')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "SET @c = CURSOR LOCAL SCROLL FOR SELECT id FROM sv_ident WHERE id > 1 FOR READ ONLY", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "SET @c = CURSOR FOR SELECT id FROM sv_ident WHERE id", expect: invalid, engines: { sqlserver: {} } }

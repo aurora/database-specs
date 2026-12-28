@@ -49,6 +49,7 @@ grammars:
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [query.expressions]
     start: create_table
     since: "14"
     notes:
@@ -57,7 +58,7 @@ grammars:
       - "Inline INDEX definitions in the column list since 2014; ON filegroup / TEXTIMAGE_ON / WITH (DATA_COMPRESSION = ..., SYSTEM_VERSIONING = ON (...)) follow the list."
       - "System-versioned tables (PERIOD FOR SYSTEM_TIME, GENERATED ALWAYS AS ROW START / END HIDDEN, WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = ...))); DROP TABLE needs SYSTEM_VERSIONING = OFF first. Ledger tables since 2022 (16)."
       - "Memory-optimized tables (WITH (MEMORY_OPTIMIZED = ON)) need a NONCLUSTERED [HASH WITH (BUCKET_COUNT = n)] index and a MEMORY_OPTIMIZED_DATA filegroup, so they are in the grammar without an example."
-      - "DEFAULT takes literals (also N'x'), function calls (DEFAULT dateadd(day, 1, getdate())) and parenthesized expressions; ON DELETE / UPDATE has no RESTRICT."
+      - "DEFAULT takes any value expression, also without parentheses (DEFAULT 1 + 1, DEFAULT getdate(), DEFAULT NEXT VALUE FOR s), but no subquery (1046), column (128) or variable; ON DELETE / UPDATE has no RESTRICT."
     sources: [{ evidence: tested }]
   sqlite:
     file: sqlite.ebnf
@@ -1620,3 +1621,27 @@ examples:
   - { sql: "CREATE TABLE t_ct (a INTEGER PRIMARY KEY DESC AUTOINCREMENT)", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "CREATE TABLE t_ct (a DEFAULT returning)", expect: valid, engines: { sqlite: { until: "3.35" } } }
   - { sql: "CREATE TABLE t_ct (a DEFAULT returning)", expect: invalid, engines: { sqlite: { since: "3.35" } } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT 1 + 1 NOT NULL, b varchar(10) DEFAULT 'a' + 'b', c int DEFAULT ~1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a sysname DEFAULT CURRENT_USER, b int DEFAULT @@SPID, c datetime DEFAULT {fn NOW()})", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT CASE WHEN 1 = 1 THEN 1 END, b datetimeoffset DEFAULT GETDATE() AT TIME ZONE 'UTC')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT NEXT VALUE FOR dbo.no_seq)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT dbo.no_fn(1))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT b)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT @v)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT (SELECT 1))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT (1 = 1))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int DEFAULT 1 FOR a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int CHECK (a > 1 AND (a < 5 OR a IS NULL)) CHECK (a <> 3))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int CHECK (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, CHECK (EXISTS (SELECT 1)))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b AS a = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b AS CASE WHEN a > 1 THEN 1 ELSE 0 END PERSISTED, c AS a * 2 UNIQUE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX ix (a) WHERE a > 1 AND a IS NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, INDEX ix (a) WHERE a > 1 OR a < 0)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a double precision, b national char varying(5), c [int], d sys.int, e char varying(3))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, timestamp)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int IDENTITY(+1, -1))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a cursor)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a vector(3))", expect: semantic-error, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TABLE t_ct (a vector(3))", expect: valid, engines: { sqlserver: { since: "17" } } }

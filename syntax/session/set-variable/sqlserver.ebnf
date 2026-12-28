@@ -1,28 +1,33 @@
 /* SQL Server - change settings (2017 - 2025): session SET options, sp_configure + RECONFIGURE (server options) and
    ALTER DATABASE SCOPED CONFIGURATION. SET TRANSACTION ISOLATION LEVEL (transactions.isolation-levels) and ALTER DATABASE ... SET (database options)
-   belong to other specs. SET @variable (T-SQL variables) is loose here. Built-ins: identifier, word,
-   string_literal, integer, number, tokens. */
+   belong to other specs. The values of SET @local_variable come from query.expressions, a cursor's query from
+   dml.cursors. Built-ins: identifier, unreserved_identifier, string_literal, integer, number, label. */
 
 statement ::= set_option | sp_configure | reconfigure | scoped_configuration | set_local_variable
 
-/* SET @v = expression (also += -= ...), SET @c = CURSOR ..., SET @x.Method(): loose after the variable */
-set_local_variable ::= 'SET' '@' identifier tokens
+/* SET @v = expression (also += -= ..., ||= since 2025), SET @c = CURSOR ... FOR query, SET @x.modify(...) or another
+   mutator method, SET @p.Field = value (a property of a CLR value); one variable per SET */
+set_local_variable ::= 'SET' local_variable ( ( '.' unreserved_identifier )* ( '=' | compound_operator ) expr
+                                            | '.' unreserved_identifier '(' argument_list? ')'
+                                            | '=' cursor_value )
+
+cursor_value ::= 'CURSOR' tsql_option* 'FOR' cursor_query
 
 /* the ON / OFF options combine in one list; STATISTICS has its own list (SET STATISTICS IO, TIME ON) that does not mix
    with the others */
 set_option ::= 'SET' ( on_off_option ( ',' on_off_option )* ( 'ON' | 'OFF' )
                      | 'STATISTICS' statistics ( ',' statistics )* ( 'ON' | 'OFF' )
                      | 'FIPS_FLAGGER' ( string_literal | 'OFF' )
-                     | 'OFFSETS' word ( ',' word )* ( 'ON' | 'OFF' )
-                     | 'DATEFORMAT' ( word | string_literal | variable )
-                     | 'DATEFIRST' ( integer | variable )
-                     | 'LANGUAGE' ( identifier | string_literal | variable )
-                     | 'LOCK_TIMEOUT' ( '-'? integer | variable )
-                     | 'TEXTSIZE' ( '-'? integer | variable )
-                     | 'ROWCOUNT' ( integer | variable )
-                     | 'DEADLOCK_PRIORITY' ( 'LOW' | 'NORMAL' | 'HIGH' | '-'? integer | string_literal | variable )
+                     | 'OFFSETS' label ( ',' label )* ( 'ON' | 'OFF' )
+                     | 'DATEFORMAT' ( unreserved_identifier | string_literal | local_variable )
+                     | 'DATEFIRST' ( integer | local_variable )
+                     | 'LANGUAGE' ( identifier | string_literal | local_variable )
+                     | 'LOCK_TIMEOUT' ( '-'? integer | local_variable )
+                     | 'TEXTSIZE' ( '-'? integer | local_variable )
+                     | 'ROWCOUNT' ( integer | local_variable )
+                     | 'DEADLOCK_PRIORITY' ( 'LOW' | 'NORMAL' | 'HIGH' | '-'? integer | string_literal | local_variable )
                      | 'QUERY_GOVERNOR_COST_LIMIT' '-'? integer
-                     | 'CONTEXT_INFO' ( number | string_literal | variable )
+                     | 'CONTEXT_INFO' ( number | string_literal | local_variable )
                      | 'IDENTITY_INSERT' table_name ( 'ON' | 'OFF' ) )
 
 /* SHOWPLAN_* (and FMTONLY / PARSEONLY in effect) must be the only statement in their batch */
@@ -36,8 +41,6 @@ statistics ::= 'IO' | 'PROFILE' | 'TIME' | 'XML'
 
 table_name ::= identifier ( '.' identifier )*
 
-variable ::= '@' identifier
-
 /* without arguments it lists the options; EXEC may be left out only for the first statement of a batch. Advanced
    options need show advanced options = 1 */
 sp_configure ::= ( 'EXEC' | 'EXECUTE' )? ( identifier '.' ( identifier? '.' )? )? 'sp_configure'
@@ -48,16 +51,16 @@ config_argument ::= config_name | '@' 'configname' '=' config_name
 
 value_argument ::= config_value | '@' 'configvalue' '=' config_value
 
-config_name ::= string_literal | variable
+config_name ::= string_literal | local_variable
 
-config_value ::= '-'? number | string_literal | variable
+config_value ::= '-'? number | string_literal | local_variable
 
 /* makes the configured values current; WITH OVERRIDE also takes values outside the recommended range */
 reconfigure ::= 'RECONFIGURE' ( 'WITH' 'OVERRIDE' )?
 
 /* per database (the current one); FOR SECONDARY: the value for readable secondaries (PRIMARY = same as the primary) */
 scoped_configuration ::= 'ALTER' 'DATABASE' 'SCOPED' 'CONFIGURATION' ( 'FOR' 'SECONDARY' )?
-                         ( 'SET' word '=' scoped_value | 'CLEAR' 'PROCEDURE_CACHE' number? )
+                         ( 'SET' ( word | 'MAXDOP' ) '=' scoped_value | 'CLEAR' 'PROCEDURE_CACHE' number? )
 
 /* one option per statement; the name is not quoted ([MAXDOP] is a syntax error), DEFAULT is not a value */
-scoped_value ::= '-'? number | 'ON' | 'OFF' | 'PRIMARY' | string_literal | word - 'DEFAULT'
+scoped_value ::= '-'? number | 'ON' | 'OFF' | 'PRIMARY' | string_literal | unreserved_identifier

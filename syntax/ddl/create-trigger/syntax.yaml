@@ -58,6 +58,8 @@ grammars:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/event-trigger-matrix.html" }
   sqlserver:
     file: sqlserver.ebnf
+    uses: [ddl.create-routine]
+    overrides: [statement]
     start: statement
     since: "14"
     notes:
@@ -342,7 +344,7 @@ examples:
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS BEGIN END", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT", expect: invalid, engines: { sqlserver: {} } }
-  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS PRINT 1 WITH APPEND", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["319 (a syntax error): the loose body takes WITH APPEND; the server reads WITH as the start of a common table expression."] }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS PRINT 1 WITH APPEND", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS RETURN 1", expect: semantic-error, engines: { sqlserver: {} }, notes: ["178."] }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS CREATE VIEW tg_xv AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER INSERT AS ALTER DATABASE CURRENT SET RECOVERY FULL", expect: semantic-error, engines: { sqlserver: {} }, notes: ["287."] }
@@ -520,3 +522,8 @@ examples:
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE main.tg_log SET x = 1; END", expect: invalid, engines: { sqlite: { until: "3.53" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN UPDATE main.tg_log SET x = 1; END", expect: semantic-error, engines: { sqlite: { since: "3.53" } } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t BEGIN INSERT INTO tg_log SELECT a FROM tg_t ON CONFLICT DO NOTHING; END", expect: invalid, engines: { sqlite: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER UPDATE AS IF UPDATE(a) OR COLUMNS_UPDATED() > 0 INSERT INTO tg_log SELECT a FROM inserted WHERE a > 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER UPDATE AS IF a PRINT 'x'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_a ON tg_t AFTER DELETE AS UPDATE tg_t SET a = b = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TRIGGER tg_d ON DATABASE FOR CREATE_TABLE AS SELECT EVENTDATA().value('(/EVENT_INSTANCE/ObjectName)[1]', 'nvarchar(max)')", expect: valid, engines: { sqlserver: {} } }

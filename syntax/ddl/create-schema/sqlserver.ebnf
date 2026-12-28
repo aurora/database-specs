@@ -1,7 +1,8 @@
 /* SQL Server - CREATE / ALTER / DROP DATABASE and SCHEMA, ALTER AUTHORIZATION (2017 - 2025), curated:
    database files and filegroups, collation, SET options, schema elements and transfers.
    A database is a separate catalog; schemas are the namespaces inside it (dbo by default).
-   Built-ins: identifier, word, string_literal, integer, tokens.
+   Tables and views
+   come from ddl.create-table and ddl.create-view. Built-ins: identifier, unreserved_identifier, string_literal, integer, tokens.
    Version annotations apply to the item that follows them. */
 
 statement ::= create_database | alter_database | drop_database | create_schema | alter_schema | drop_schema
@@ -30,11 +31,11 @@ file_option ::= ( 'NAME' | 'NEWNAME' ) '=' ( identifier | string_literal )
               | 'OFFLINE'
 
 /* 8MB, 8 MB, 512KB, 10% - KB / MB / GB / TB or % (a number glued to its unit is one word) */
-size ::= integer ( identifier | '%' )? | word
+size ::= integer ( identifier | '%' )? | unreserved_identifier
 
 /* DB_CHAINING ON, TRUSTWORTHY OFF, CATALOG_COLLATION = DATABASE_DEFAULT, FILESTREAM (...), ENABLE_BROKER,
    PERSISTENT_LOG_BUFFER = ON (DIRECTORY_NAME = '...'), LEDGER = ON (2022) */
-db_option ::= ( word | 'FILESTREAM' ) ( '=' option_value ( '(' tokens ')' )? | 'ON' | 'OFF' | '(' tokens ')' )?
+db_option ::= ( unreserved_identifier - 'LEDGER' | 'FILESTREAM' ) ( '=' option_value ( '(' tokens ')' )? | 'ON' | 'OFF' | '(' tokens ')' )?
             | /* @since 16 */ ( 'LEDGER' '=' ( 'ON' | 'OFF' ) )
 
 option_value ::= identifier | string_literal | integer | 'ON' | 'OFF' | 'NONE' | 'DEFAULT'
@@ -56,7 +57,7 @@ alter_database ::= 'ALTER' 'DATABASE' ( identifier | 'CURRENT' )
    ALLOW_SNAPSHOT_ISOLATION ON, QUERY_STORE = ON (OPERATION_MODE = READ_WRITE), QUERY_STORE CLEAR ALL,
    TARGET_RECOVERY_TIME = 60 SECONDS, FILESTREAM (NON_TRANSACTED_ACCESS = OFF), AUTO_CLOSE OFF, ...
    Option names are not checked */
-set_option ::= ( word | 'READ_ONLY' | 'READ_WRITE' | 'FILESTREAM' | 'CONTAINMENT' )
+set_option ::= ( unreserved_identifier | 'READ_ONLY' | 'READ_WRITE' | 'FILESTREAM' | 'CONTAINMENT' )
                ( '='? option_value ( 'SECONDS' | 'MINUTES' | 'ALL' )? )? ( '(' tokens ')' )?
              | ( 'OFFLINE' | 'ONLINE' | 'EMERGENCY' )
 
@@ -69,7 +70,10 @@ drop_database ::= 'DROP' 'DATABASE' ( 'IF' 'EXISTS' )? identifier ( ',' identifi
 create_schema ::= 'CREATE' 'SCHEMA' ( identifier ( 'AUTHORIZATION' identifier )? | 'AUTHORIZATION' identifier )
                   schema_element*
 
-schema_element ::= 'CREATE' ( 'TABLE' | 'VIEW' ) tokens | ( 'GRANT' | 'REVOKE' | 'DENY' ) tokens
+schema_element ::= create_table | create_view - ( 'ALTER' tokens ) | ( 'GRANT' | 'REVOKE' | 'DENY' ) tokens
+
+/* as in dml.select (ddl.create-table brings the loose one of query.expressions) */
+query ::= query_expression order_clause? for_clause?
 
 /* moves an object (table, view, function, ...) or a type into the schema */
 alter_schema ::= 'ALTER' 'SCHEMA' identifier 'TRANSFER' ( ( 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' ) '::' )?
@@ -78,5 +82,5 @@ alter_schema ::= 'ALTER' 'SCHEMA' identifier 'TRANSFER' ( ( 'OBJECT' | 'TYPE' | 
 drop_schema ::= 'DROP' 'SCHEMA' ( 'IF' 'EXISTS' )? identifier
 
 /* changes the owner: ALTER AUTHORIZATION ON SCHEMA::s TO u, ON DATABASE::d TO login, ON t TO SCHEMA OWNER */
-alter_authorization ::= 'ALTER' 'AUTHORIZATION' 'ON' ( ( 'SCHEMA' | 'DATABASE' | 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' | word ) '::' )? identifier ( '.' identifier )?
+alter_authorization ::= 'ALTER' 'AUTHORIZATION' 'ON' ( ( 'SCHEMA' | 'DATABASE' | 'OBJECT' | 'TYPE' | 'XML' 'SCHEMA' 'COLLECTION' | unreserved_identifier ) '::' )? identifier ( '.' identifier )?
                         'TO' ( identifier | 'SCHEMA' 'OWNER' )

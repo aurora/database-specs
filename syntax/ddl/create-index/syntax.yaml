@@ -41,6 +41,7 @@ grammars:
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [ddl.create-table]
     start: create_index
     since: "14"
     notes:
@@ -439,3 +440,14 @@ examples:
   - { sql: "CREATE INDEX i ON t_idx (a) WHERE a = ?", expect: semantic-error, engines: { sqlite: {} } }
   - { sql: "CREATE INDEX i ON t_idx (\"nosuch\")", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE INDEX i ON t_idx ('nosuch')", expect: semantic-error, engines: { sqlite: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a > 1 AND (b = 'x' AND c IS NOT NULL) AND d IN (1, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a = CONVERT(int, 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a > 1 OR d = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE NOT a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a BETWEEN 1 AND 2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (b) WHERE b LIKE 'x%'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a + 1 = 2", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a IS DISTINCT FROM 1", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a IS DISTINCT FROM 1", expect: valid, engines: { sqlserver: { since: "16" } } }

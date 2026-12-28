@@ -1,7 +1,8 @@
 /* SQL Server - row-level security (2017 - 2025): CREATE / ALTER / DROP SECURITY POLICY. A policy is a schema object
    that binds predicates to tables (FILTER predicates also to views): a FILTER predicate hides rows from reads, UPDATE
    and DELETE, a BLOCK predicate refuses writes. A predicate is an inline table-valued function called with columns
-   of the table (a row is visible or allowed when the function returns a row). Built-ins: identifier, tokens. */
+   of the table (a row is visible or allowed when the function returns a row). Values come from
+   query.expressions. Built-ins: identifier. */
 
 statement ::= create_security_policy | alter_security_policy | drop_security_policy
 
@@ -17,19 +18,19 @@ create_security_policy ::= 'CREATE' 'SECURITY' 'POLICY' object_name ( add_predic
 
 policy_option ::= ( 'STATE' | 'SCHEMABINDING' ) '=' ( 'ON' | 'OFF' )
 
-add_predicate ::= 'ADD' predicate
+add_predicate ::= 'ADD' security_predicate
 
 /* a BLOCK predicate without an operation blocks all four; a FILTER predicate takes none (102). BLOCK predicates on
    user tables only (a view: 33503) */
-predicate ::= 'FILTER' 'PREDICATE' function_call 'ON' object_name
-            | 'BLOCK' 'PREDICATE' function_call 'ON' object_name block_operation?
+security_predicate ::= 'FILTER' 'PREDICATE' predicate_function 'ON' object_name
+            | 'BLOCK' 'PREDICATE' predicate_function 'ON' object_name block_operation?
 
 block_operation ::= 'AFTER' ( 'INSERT' | 'UPDATE' ) | 'BEFORE' ( 'UPDATE' | 'DELETE' )
 
 /* columns of the table, constants or expressions as arguments (the list is required, () for a function without
    parameters). A subquery is 1046, a variable 137, an unknown column 207, a wrong number of arguments 313 / 8144;
-   DEFAULT is a syntax error (156) this grammar lets through */
-function_call ::= function_name '(' tokens? ')'
+   DEFAULT is a syntax error (156) */
+predicate_function ::= qualified_name '(' expr_list? ')'
 
 /* either changes predicates or switches the policy on / off: WITH (STATE = ...) stands alone, SCHEMABINDING and NOT
    FOR REPLICATION cannot be changed (102 / 319 observed, 2017 - 2025). A missing policy is 33268, dropping or
@@ -38,7 +39,7 @@ function_call ::= function_name '(' tokens? ')'
 alter_security_policy ::= 'ALTER' 'SECURITY' 'POLICY' object_name
                           ( change_predicate ( ',' change_predicate )* | 'WITH' '(' 'STATE' '=' ( 'ON' | 'OFF' ) ')' )
 
-change_predicate ::= ( 'ADD' | 'ALTER' ) predicate
+change_predicate ::= ( 'ADD' | 'ALTER' ) security_predicate
                    | 'DROP' ( 'FILTER' 'PREDICATE' 'ON' object_name | 'BLOCK' 'PREDICATE' 'ON' object_name block_operation? )
 
 /* a list of policies; a missing one is 3701 (IF EXISTS skips it). The table of a policy cannot be dropped (3729);
@@ -50,6 +51,3 @@ drop_security_policy ::= 'DROP' 'SECURITY' 'POLICY' ( 'IF' 'EXISTS' )? object_na
 
 /* policies and tables: schema.name at most (a database name is 166) */
 object_name ::= identifier ( '.' identifier )?
-
-/* a function may name its database (also db..f) with SCHEMABINDING = OFF; with ON it needs two parts (4512) */
-function_name ::= identifier ( '.' identifier )? | identifier '.' identifier? '.' identifier

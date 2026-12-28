@@ -4,7 +4,7 @@ title: CREATE / ALTER / DROP VIEW
 description: >
   Curated syntax for views: CREATE / ALTER / DROP VIEW with column lists, check options, algorithm /
   definer / security clauses and view options, plus materialized views (PostgreSQL; MySQL 9.5+), MySQL
-  JSON duality views and PostgreSQL rules. For MySQL, MariaDB, PostgreSQL and SQLite the query of a view is the query of
+  JSON duality views and PostgreSQL rules. For MySQL, MariaDB, PostgreSQL, SQLite and SQL Server the query of a view is the query of
   dml.select; for the other engines only its first keyword is described.
 
 grammars:
@@ -49,6 +49,8 @@ grammars:
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "14"
     notes:
@@ -645,7 +647,7 @@ examples:
   # Known grammar gaps (README, Known grammar gaps)
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a INTO OUTFILE '/tmp/v1'", expect: semantic-error, engines: { mysql: {} }, notes: ["1350: a view query cannot have INTO."] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT ?", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["The expression grammar accepts ? (a placeholder of prepared statements)."] }
-  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a WITH CASCADED CHECK OPTION", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The view query is described only by its first keyword."] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a WITH CASCADED CHECK OPTION", expect: invalid, engines: { sqlserver: {} } }
 
   # The query is the grammar of dml.select (MariaDB)
   - { sql: "CREATE VIEW v_cv2 AS SELECT 1 FOR UPDATE", expect: valid, engines: { mariadb: {} } }
@@ -721,3 +723,11 @@ examples:
   - { sql: "DROP VIEW IF EXISTS main.v_cv2", expect: valid, engines: { sqlite: {} } }
   - { sql: "CREATE VIEW main.if AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
   - { sql: "CREATE VIEW IF NOT EXISTS if AS SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE VIEW v_cv2 AS WITH c AS (SELECT id, a FROM dbo.t_cv) SELECT id, a + 1 AS n FROM c WHERE a BETWEEN 1 AND 5", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 AS a) UNION ALL (SELECT 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT id FROM dbo.t_cv WHERE a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT id FROM dbo.t_cv OPTION (RECOMPILE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT id INTO x FROM dbo.t_cv", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (WITH c AS (SELECT 1 AS a) SELECT a FROM c)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 AS a SELECT 2 AS b", expect: invalid, engines: { sqlserver: {} } }

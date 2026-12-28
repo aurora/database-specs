@@ -43,6 +43,8 @@ grammars:
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [ddl.create-table]
+    overrides: [column_constraint, history_option]
     start: alter_table
     since: "14"
     notes:
@@ -1056,3 +1058,13 @@ examples:
   - { sql: "ALTER TABLE t_at ADD COLUMN x int NOT NULL", expect: valid, engines: { sqlite: { since: "3.32" } } }
   - { sql: "ALTER TABLE t_at ADD COLUMN x int DEFAULT (1 + 1)", expect: semantic-error, engines: { sqlite: { until: "3.32" } }, notes: ["The table is empty; since 3.32 this is an error only when it has rows."] }
   - { sql: "ALTER TABLE t_at ADD COLUMN x int DEFAULT (1 + 1)", expect: valid, engines: { sqlite: { since: "3.32" } } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "ALTER TABLE t_at ADD g int NOT NULL DEFAULT 1 + 1 WITH VALUES", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT df_x DEFAULT 1 + 1 FOR a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD CHECK (a > 1 OR b LIKE 'x%')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD CHECK (a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD g AS a + 1 PERSISTED", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ADD g AS a = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN f double precision", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at ALTER COLUMN b varchar(20) COLLATE Latin1_General_BIN2 NOT NULL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER TABLE t_at SWITCH PARTITION 1 + 1 TO t_at_ref", expect: semantic-error, engines: { sqlserver: {} } }

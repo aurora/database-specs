@@ -1,7 +1,7 @@
 /* SQL Server - cursors (2017 - 2025): DECLARE ... CURSOR (ISO and Transact-SQL forms), OPEN, FETCH, CLOSE,
    DEALLOCATE. Cursor variables are T-SQL variable statements (DECLARE @c CURSOR; SET @c = CURSOR FOR ...); the
-   statements here take them by name (@c). The query is dml.select (loose here).
-   Built-ins: identifier, unreserved_identifier, integer, tokens. */
+   statements here take them by name (@c). The query comes from dml.select.
+   Built-ins: identifier, unreserved_identifier, integer. */
 
 statement ::= declare | open | fetch | close | deallocate
 
@@ -9,40 +9,45 @@ statement ::= declare | open | fetch | close | deallocate
 declare ::= 'DECLARE' name ( iso_cursor | tsql_cursor )
 
 /* INSENSITIVE and SCROLL in either order */
-iso_cursor ::= ( 'INSENSITIVE' 'SCROLL'? | 'SCROLL' 'INSENSITIVE'? )? 'CURSOR' 'FOR' query ( read_only | update_of )?
+iso_cursor ::= ( 'INSENSITIVE' 'SCROLL'? | 'SCROLL' 'INSENSITIVE'? )? 'CURSOR' 'FOR' cursor_query
 
 /* the options in any order; conflicting ones (LOCAL with GLOBAL, SCROLL with FORWARD_ONLY or FAST_FORWARD, two of
    STATIC / KEYSET / DYNAMIC / FAST_FORWARD, ...) are error 1048. LOCAL
    cursors end with their batch: a client that sends DECLARE and OPEN separately needs GLOBAL (the default unless the
    database option CURSOR_DEFAULT is LOCAL) */
-tsql_cursor ::= 'CURSOR' tsql_option* 'FOR' query ( read_only | update_of )?
+tsql_cursor ::= 'CURSOR' tsql_option* 'FOR' cursor_query
 
 tsql_option ::= 'LOCAL' | 'GLOBAL' | 'FORWARD_ONLY' | 'SCROLL' | 'STATIC' | 'KEYSET' | 'DYNAMIC' | 'FAST_FORWARD'
               | 'READ_ONLY' | 'SCROLL_LOCKS' | 'OPTIMISTIC' | 'TYPE_WARNING'
 
+/* no INTO, no variables (154), no FOR XML / JSON (6819); OPTION before or after the FOR clause */
+cursor_query ::= with_clause? query_expression order_clause? ( option_clause cursor_for? | cursor_for option_clause? )?
+
+cursor_for ::= read_only | update_of
+
 read_only ::= 'FOR' 'READ' 'ONLY'
 
-update_of ::= 'FOR' 'UPDATE' ( 'OF' identifier ( ',' identifier )* )?
+update_of ::= 'FOR' 'UPDATE' ( 'OF' cursor_column ( ',' cursor_column )* )?
 
-query ::= ( 'SELECT' | 'WITH' ) tokens
-        | '(' tokens ')' tokens?
+cursor_column ::= column_ref | pseudo_column
 
 open ::= 'OPEN' cursor
 
 /* PRIOR / FIRST / LAST / ABSOLUTE / RELATIVE need a scrollable cursor (error 16911); no BACKWARD / FORWARD / ALL.
    A direction needs FROM; FETCH c and FETCH FROM c mean NEXT. Each FETCH is one result set (empty past the end) or
    fills INTO variables; @@FETCH_STATUS: 0 row fetched, -1 past the end, -2 row deleted (keyset cursors) */
-fetch ::= 'FETCH' ( direction? 'FROM' )? cursor ( 'INTO' variable ( ',' variable )* )?
+fetch ::= 'FETCH' ( direction? 'FROM' )? cursor ( 'INTO' local_variable ( ',' local_variable )* )?
 
-direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | ( 'ABSOLUTE' | 'RELATIVE' ) ( '-'? integer | variable )
+direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | ( 'ABSOLUTE' | 'RELATIVE' ) ( '-'? integer | local_variable )
 
 /* a closed cursor can be opened again; DEALLOCATE removes it */
 close ::= 'CLOSE' cursor
 
 deallocate ::= 'DEALLOCATE' cursor
 
-cursor ::= 'GLOBAL'? name | variable
+cursor ::= 'GLOBAL'? name | local_variable
 
 name ::= unreserved_identifier
 
-variable ::= '@' identifier
+/* no @@name */
+local_variable ::= '@' label

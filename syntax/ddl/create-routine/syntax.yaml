@@ -64,6 +64,8 @@ grammars:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-do.html" }
   sqlserver:
     file: sqlserver.ebnf
+    uses: [dml.insert, dml.cursors, ddl.create-table]
+    overrides: [statement, query, table_factor]
     start: statement
     since: "14"
     notes:
@@ -777,3 +779,40 @@ examples:
   - { sql: "CREATE PACKAGE BODY rt_pkg PROCEDURE a() SELECT 1; DECLARE b INT; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg PROCEDURE a(); END"] } }
   - { sql: "CREATE FUNCTION rt_f RETURNS DOUBLE PRECISION SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE FUNCTION rt_f RETURNS FLOAT8 SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "IF EXISTS (SELECT 1 FROM rt_t WHERE a > 1) OR 1 = 0 SELECT 1 ELSE SELECT 2", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "IF 1 SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "IF 1 = 1 SELECT 1 x y", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN SELECT a FROM rt_t WHERE a END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN INSERT INTO rt_t VALUES (1 + 1) UPDATE rt_t SET a += 1 WHERE a = 2 DELETE FROM rt_t END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN UPDATE rt_t SET a = a = 1 END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN WITH c AS (SELECT 1 AS a) SELECT a FROM c; EXEC rt_base; EXEC ('SELECT 1') END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN MERGE rt_t USING (SELECT 1 AS a) s ON rt_t.a = s.a WHEN NOT MATCHED THEN INSERT (a) VALUES (s.a); END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN CREATE TABLE #rt_x (a int DEFAULT 1 + 1) DROP TABLE #rt_x END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN CREATE TABLE #rt_x (a int CHECK (a)) END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN rt_base END", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN SELECT 1;; SELECT 2 END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN TRY; SELECT 1 END TRY BEGIN CATCH END CATCH", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "BEGIN TRY END TRY BEGIN CATCH SELECT 1 END CATCH", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE @a int = 1 + 1, @b varchar(max) = 'x' + CAST(2 AS varchar(5)), @c double precision", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE @a int = 1 = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE @t TABLE (a int PRIMARY KEY, b AS a + 1, CHECK (a > 1))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE @t TABLE (a int), @b int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE @b int, @t TABLE (a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE @t TABLE (a int CONSTRAINT pk_x PRIMARY KEY)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A table variable takes no named constraints (and no foreign keys); the grammar uses the elements of CREATE TABLE."] }
+  - { sql: "BEGIN DECLARE c1 CURSOR LOCAL FOR SELECT a FROM rt_t WHERE a > 1 OPEN c1 CLOSE c1 DEALLOCATE c1 END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "PRINT 'a' + 'b'", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "PRINT 1 = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "PRINT 'a', 'b'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "RAISERROR('x' + 'y', 10, 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "RAISERROR('x', 10)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "RAISERROR('x %d', 10, 1, -5) WITH NOWAIT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "WAITFOR (RECEIVE TOP (1) * FROM no_queue), TIMEOUT 10", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @a int NULL = 1, @b datetime = {d '2020-01-01'}, @c int = @@SPID AS SELECT @a WHERE @a > 0", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p @a int = 1 + 1 AS SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE PROCEDURE rt_p AS SELECT a FROM rt_t WHERE a", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE AS RETURN WITH c AS (SELECT 1 AS a) SELECT a FROM c", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE AS RETURN (SELECT 1 AS a UNION SELECT 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS TABLE AS RETURN (SELECT a FROM rt_t WHERE a)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f () RETURNS @t TABLE (a int PRIMARY KEY, b AS a + 1) AS BEGIN INSERT @t (a) VALUES (1) RETURN END", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE FUNCTION rt_f (@a int) RETURNS int AS BEGIN IF @a > 1 RETURN @a * 2 RETURN CASE WHEN @a = 1 THEN 1 END END", expect: valid, engines: { sqlserver: {} } }

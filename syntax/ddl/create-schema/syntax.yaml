@@ -40,6 +40,8 @@ grammars:
     sources: [{ evidence: tested }]
   sqlserver:
     file: sqlserver.ebnf
+    uses: [ddl.create-table, ddl.create-view]
+    overrides: [statement, query]
     start: statement
     since: "14"
     notes:
@@ -499,3 +501,7 @@ examples:
   - { sql: "DETACH DATABASE = 'a'", expect: invalid, engines: { sqlite: {} } }
   - { sql: "DETACH DATABASE ()", expect: invalid, gap: loose, engines: { sqlite: {} }, notes: ["Read as a function call; DATABASE is the keyword."] }
   - { sql: "DETACH 'aux_cs'", expect: valid, engines: { sqlite: {} } }
+  # --- SQL Server: expressions and conditions of query.expressions ---
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t (a int DEFAULT 1 + 1 CHECK (a > 0))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE TABLE t (a int CHECK (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW v AS SELECT 1 AS a WHERE 1", expect: invalid, engines: { sqlserver: {} } }

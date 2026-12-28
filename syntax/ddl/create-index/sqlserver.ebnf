@@ -1,19 +1,17 @@
 /* SQL Server - CREATE INDEX for rowstore indexes (2017 - 2025)
    Columnstore, XML, spatial and full-text indexes have their own statements.
-   Built-ins: identifier, string_literal, integer, expression.
+   The filter comes from ddl.create-table, its values from query.expressions.
+   Built-ins: identifier, string_literal, integer.
    Version annotations apply to the item that follows them. */
 
 create_index ::= 'CREATE' 'UNIQUE'? ( 'CLUSTERED' | 'NONCLUSTERED' )? 'INDEX' identifier
                  'ON' table_name '(' index_column ( ',' index_column )* ')'
                  ( 'INCLUDE' '(' identifier ( ',' identifier )* ')' )?
-                 ( 'WHERE' expression )?
+                 filter?
                  ( 'WITH' '(' index_option ( ',' index_option )* ')'
                  | 'WITH' 'FILLFACTOR' '=' integer )?
                  ( 'ON' identifier ( '(' identifier ')' )? )?
                  ( 'FILESTREAM_ON' identifier )?
-
-/* #local / ##global temporary tables too */
-table_name ::= ( identifier '.' ( identifier? '.' )? )? identifier
 
 index_column ::= identifier ( 'ASC' | 'DESC' )?
 

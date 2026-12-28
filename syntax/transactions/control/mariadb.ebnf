@@ -27,7 +27,7 @@ completion ::= 'AND' 'CHAIN' ( 'NO' 'RELEASE' )?
 /* SET with autocommit: an assignment list of syntax session.set-variable (entry `uses`) with at least one assignment
    to autocommit (a backquoted name, expressions and other assignments work too; any quoted name counts as
    autocommit) */
-set_autocommit ::= 'SET' ( assignment ',' )* autocommit_assignment ( ',' assignment )*
+set_autocommit ::= 'SET' ( set_item ',' )* autocommit_assignment ( ',' set_item )*
 
 autocommit_assignment ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? autocommit_name assign value
                         | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? autocommit_name assign value
@@ -35,8 +35,8 @@ autocommit_assignment ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? autocommit_name as
 autocommit_name ::= 'AUTOCOMMIT' | ( identifier - word )
 
 /* WAIT n / NOWAIT: how long to wait for the metadata locks (since 10.3) */
-lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )* /* @since 10.3 */ ( 'WAIT' number | 'NOWAIT' )?
+lock_tables ::= 'LOCK' ( 'TABLES' | 'TABLE' ) lock_item ( ',' lock_item )* /* @since 10.3 */ ( 'WAIT' ulong_num | 'NOWAIT' )?
 
-lock_item ::= table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'? | 'WRITE' 'CONCURRENT'? | 'LOW_PRIORITY' 'WRITE' )
+lock_item ::= table_name table_alias? ( 'READ' 'LOCAL'? | 'WRITE' 'CONCURRENT'? | 'LOW_PRIORITY' 'WRITE' )
 
 unlock_tables ::= 'UNLOCK' ( 'TABLES' | 'TABLE' )

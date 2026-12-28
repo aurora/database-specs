@@ -449,7 +449,7 @@ examples:
     expect: semantic-error
     engines: { mariadb: { since: "13.0" } }
   - sql: UPDATE t1 JOIN t2 ON t1.id = t2.t1_id SET t1.a = t2.c RETURNING t1.id
-    expect: invalid
+    expect: semantic-error
     engines: { mariadb: { since: "13.0" } }
   - sql: UPDATE t1 SET a = 1 RETURNING old.a, new.a
     expect: valid
@@ -715,3 +715,37 @@ examples:
   - { sql: "UPDATE t1 SET a = 1 RETURNING id, *", expect: invalid, engines: { mariadb: {} } }
   - { sql: "WITH c AS (SELECT 1 AS x) UPDATE t1, c SET a = x", expect: invalid, engines: { mariadb: { until: "12.3" } } }
   - { sql: "WITH c AS (SELECT 1 AS x) UPDATE t1, c SET a = x", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "UPDATE t1 SET order.a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "UPDATE order.t SET a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "UPDATE t1 = x SET x.a = 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1, t2 SET t1.a = 1 WHERE t1.id = t2.id RETURNING t1.a", expect: invalid, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "UPDATE t1, t2 SET t1.a = 1 WHERE t1.id = t2.id RETURNING t1.a", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["error 1235"] }
+  - { sql: "UPDATE t1 JOIN t2 ON 1 SET t1.a = 1 RETURNING t1.a", expect: invalid, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "UPDATE t1 JOIN t2 ON 1 SET t1.a = 1 RETURNING t1.a", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["error 1235"] }
+  - { sql: "UPDATE { OJ t1 LEFT JOIN t2 ON 1 } SET t1.a = 6", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE { OJ t1 } SET t1.a = 6", expect: valid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 FOR PORTION OF add FROM 1 TO 2 SET a = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM 1 TO 2 = x SET a = 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM 1 TO 2 = x SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.4" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a TO 1 SET a = 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.4" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.16" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.16", until: "10.4.26" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.4.34", until: "10.5.7" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5.7", until: "10.5.17" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.5.29", until: "10.6" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "10.6.9" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.6.16", until: "10.7" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.7", until: "10.8.4" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.8.8", until: "10.9" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.9", until: "10.9.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.9.8", until: "10.10" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.10", until: "10.10.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.10.7", until: "10.11" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: invalid, gap: loose, engines: { mariadb: { since: "10.11", until: "10.11.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "UPDATE t1 FOR PORTION OF p FROM INTERVAL 1 DAY + a IS TRUE TO 1 SET a = 1", expect: semantic-error, engines: { mariadb: { since: "10.11.6" } }, notes: ["error 4156"] }
+  - { sql: "UPDATE t1 SET create = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 SET a = 1 LIMIT add", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 window SET a = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "UPDATE t1 PARTITION (p0) SET a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1747"] }

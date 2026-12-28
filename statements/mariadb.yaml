@@ -130,6 +130,23 @@ rules:
     writes: "no"
     transaction: non-transactional
     changes: [current-schema]
+  - id: set-default-role-list
+    class: session.set-variable
+    match: [[SET, DEFAULT, ROLE]]
+    contains: [","]
+    rows: "no"
+    writes: schema
+    transaction: implicit-commit
+    notes: ["In a list with other settings (SET DEFAULT ROLE r FOR u, @a = 1)."]
+  - id: set-role-list
+    class: session.set-variable
+    match: [[SET, ROLE], [SET, [ROLE, TRANSACTION], ["=", ":="]]]
+    contains: [",", "=", ":="]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["ROLE in a list with other settings (SET ROLE r, @a = 1); ROLE and TRANSACTION as names of system variables (error 1193)."]
   - id: set-transaction
     class: transactions.isolation-levels
     match: [[SET, TRANSACTION]]

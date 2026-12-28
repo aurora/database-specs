@@ -470,3 +470,4 @@ examples:
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON .tg_t FOR EACH ROW SET @x = 1", expect: valid, engines: { mariadb: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW FOO 1", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE TRIGGER tg_a AFTER INSERT ON tg_t FOR EACH ROW SET @x = 1 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TRIGGER tg_x BEFORE INSERT ON tg_t FOR EACH ROW SET NEW.key = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }

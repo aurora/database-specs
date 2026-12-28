@@ -1,44 +1,51 @@
 /* MariaDB - DELETE (10.2 - 13.x): single-table DELETE with ORDER BY / LIMIT, RETURNING and FOR PORTION OF (10.4),
    multi-table DELETE (DELETE t1, t2 FROM ... and DELETE FROM t1, t2 USING ...; ORDER BY / LIMIT since 11.8), DELETE
    HISTORY for system-versioned tables, WITH (12.3). WITH, the table references (as in a FROM clause) and the
-   expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: identifier,
-   unreserved_identifier, tokens. */
+   expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins:
+   unreserved_identifier, label, tokens. */
 
 statement ::= delete_statement
 
 /* right after DELETE, HISTORY is the keyword (since 10.3; 10.2 reads DELETE HISTORY FROM t as a multi-table DELETE of a
-   table named HISTORY); after a delete option it is a table name */
+   table named HISTORY); before a dot (HISTORY.t) and after a delete option it is a table name */
 delete_statement ::= /* @since 12.3 */ with_clause? 'DELETE' ( /* @since 10.3 */ ( 'HISTORY' delete_history )
                                                              | delete_option* ( delete_single | delete_using )
-                                                             | delete_option+ delete_multi
-                                                             | /* @since 10.3 */ ( delete_multi - ( 'HISTORY' tokens ) )
-                                                             | /* @until 10.3 */ delete_multi )
+                                                             | delete_option+ ( delete_multi - quick_table )
+                                                             | /* @since 10.3 */ ( delete_multi - ( quick_table | history_table ) )
+                                                             | /* @until 10.3 */ ( delete_multi - quick_table ) )
+
+/* read as the option, not as a table (QUICK.t is one) */
+quick_table ::= 'QUICK' ( 'FROM' | ',' | '.' '*' ) tokens
+
+history_table ::= 'HISTORY' ( 'FROM' | ',' | '.' '*' ) tokens
 
 delete_option ::= 'LOW_PRIORITY' | 'QUICK' | 'IGNORE'
 
 /* alias (11.6), index hints (11.8) and partition list in this order; FOR PORTION OF (tables with an application-time
    PERIOD) deletes only that part of each row's period and keeps the rest as new rows; LIMIT takes a count only. No
    WHERE CURRENT OF, no FOR SYSTEM_TIME */
-delete_single ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifier )? /* @since 11.8 */ index_hint*
+delete_single ::= 'FROM' table_name /* @since 11.6 */ table_alias? /* @since 11.8 */ index_hint*
                   partition? /* @since 10.4 */ portion? where_clause? order_clause? ( 'LIMIT' limit_value )? returning?
 
 /* operands without comparisons or logic (FROM 1 = 1 is 1064) */
-portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' bit_expr 'TO' bit_expr
+portion ::= 'FOR' 'PORTION' 'OF' unreserved_identifier 'FROM' portion_bound 'TO' portion_bound
+
+portion_bound ::= bit_expr | 'INTERVAL' expr interval_unit '+' expr
 
 /* the listed tables (names or aliases of the FROM list) lose their matching rows; no RETURNING. Since 11.8 ORDER BY and
    the full LIMIT clause of SELECT (LIMIT n, m / OFFSET, ROWS EXAMINED, FETCH FIRST), unlike the single-table form */
-delete_multi ::= table_wild ( ',' table_wild )* 'FROM' table_reference ( ',' table_reference )* where_clause?
+delete_multi ::= table_wild ( ',' table_wild )* 'FROM' table_item ( ',' table_item )* where_clause?
                  /* @since 11.8 */ ( order_clause? ( limit_clause | fetch_clause )? )
 
-delete_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_reference ( ',' table_reference )* where_clause?
+delete_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_item ( ',' table_item )* where_clause?
                  /* @since 11.8 */ ( order_clause? ( limit_clause | fetch_clause )? )
 
-/* t, t.*, db.t, db.t.* - no alias here */
-table_wild ::= unreserved_identifier ( '.' identifier )? ( '.' '*' )?
+/* t, t.*, db.t, db.t.* - no alias here; next to the dot between the names any word (db.select) */
+table_wild ::= ( unreserved_identifier | label '.' label ) ( '.' '*' )?
 
 /* rows of the history of a system-versioned table (all, or those that ended before a point in time / a transaction);
    no WHERE and no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table HISTORY) */
-delete_history ::= 'FROM' table_name /* @since 11.6 */ ( 'AS'? unreserved_identifier )? /* @since 11.8 */ index_hint*
+delete_history ::= 'FROM' table_name /* @since 11.6 */ table_alias? /* @since 11.8 */ index_hint*
                    partition? ( 'BEFORE' 'SYSTEM_TIME' time_point )?
 
 /* *, t.*, expressions with an optional alias; no aggregates */

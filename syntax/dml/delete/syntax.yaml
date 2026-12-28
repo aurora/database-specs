@@ -763,3 +763,34 @@ examples:
   - { sql: "DELETE t1 FROM (SELECT 1 AS id INTO @x) x JOIN t1 USING (id)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "DELETE t1 FROM t1 JOIN .t2 ON t1.id = t2.id = 1", expect: valid, engines: { mariadb: {} } }
   - { sql: "DELETE t1 x FROM t1 x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM order.t", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "DELETE t1 FROM t1 = x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1109"] }
+  - { sql: "DELETE x FROM t1 = x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE FROM t1 = x", expect: invalid, engines: { mariadb: { until: "11.6" } } }
+  - { sql: "DELETE FROM t1 = x", expect: valid, engines: { mariadb: { since: "11.6" } } }
+  - { sql: "DELETE FROM t1 = x WHERE x.a = 1", expect: invalid, engines: { mariadb: { until: "11.6" } } }
+  - { sql: "DELETE FROM t1 = x WHERE x.a = 1", expect: valid, engines: { mariadb: { since: "11.6" } } }
+  - { sql: "DELETE HISTORY.t FROM HISTORY.t", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "DELETE HISTORY, t1 FROM t1", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1109"] }
+  - { sql: "DELETE HISTORY, t1 FROM t1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "DELETE HISTORY.* FROM t1 HISTORY", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "DELETE HISTORY.* FROM t1 HISTORY", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "DELETE a.select FROM a.select", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "DELETE select.a FROM select.a", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "DELETE FROM a.select.* USING t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1109"] }
+  - { sql: "DELETE order.* FROM t1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE quick, t1 FROM t1 quick", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE quick FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1, quick FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1109"] }
+  - { sql: "DELETE quick FROM t1 quick", expect: invalid, engines: { mariadb: { until: "11.6" } } }
+  - { sql: "DELETE quick FROM t1 quick", expect: valid, engines: { mariadb: { since: "11.6" } } }
+  - { sql: "DELETE low_priority, t1 FROM t1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE {oj t1} FROM t1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1 FROM {oj t1 LEFT JOIN t2 ON 1}", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1 FROM t1 LIMIT 1", expect: invalid, engines: { mariadb: { until: "11.8" } } }
+  - { sql: "DELETE t1 FROM t1 LIMIT 1", expect: valid, engines: { mariadb: { since: "11.8" } } }
+  - { sql: "DELETE FROM t1 WHERE order.a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "DELETE IGNORE HISTORY, t1 FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1109"] }
+  - { sql: "DELETE quick.t FROM quick.t", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "DELETE IGNORE quick, t1 FROM t1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DELETE t1, HISTORY FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1109"] }

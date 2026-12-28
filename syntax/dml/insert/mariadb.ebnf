@@ -5,12 +5,15 @@
 statement ::= insert_statement | replace_statement
 
 /* DELAYED is rejected for InnoDB (error 1616); INTO is optional */
-insert_statement ::= 'INSERT' ( 'LOW_PRIORITY' | 'DELAYED' | 'HIGH_PRIORITY' )? 'IGNORE'? 'INTO'? table_name partition?
+insert_statement ::= 'INSERT' ( 'LOW_PRIORITY' | 'DELAYED' | 'HIGH_PRIORITY' )? 'IGNORE'? 'INTO'? insert_target partition?
                      ( insert_source | insert_set ) on_duplicate? /* @since 10.5 */ returning?
 
 /* REPLACE deletes the conflicting rows and inserts the new one; no ON DUPLICATE KEY UPDATE */
-replace_statement ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? table_name partition?
+replace_statement ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? insert_target partition?
                       ( insert_source | insert_set ) /* @since 10.5 */ returning?
+
+/* a table named VALUE needs quotes since 10.4 */
+insert_target ::= table_name - ( /* @since 10.4 */ 'VALUE' )
 
 /* until 10.3 the rows stand alone; since 10.4 they are a query (VALUES (1) UNION SELECT 2 ORDER BY 1 LIMIT 1), with
    VALUE for VALUES only as the first word. (WITH ... SELECT ...) after a column list until 10.3 only, without one in

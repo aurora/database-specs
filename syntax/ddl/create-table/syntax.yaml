@@ -328,7 +328,7 @@ examples:
     engines: { mariadb: { since: "13.1" } }
     notes: ["The unit is required, also for integer columns (which interval partitioning rejects anyway, error 1659)."]
   - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY LIST COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES IN ('2026-01-01'))
-    expect: invalid
+    expect: semantic-error
     engines: { mariadb: { since: "13.1" } }
     notes: ["The server parses it and rejects it with error 4265 (LIST does not support INTERVAL); the grammar has no INTERVAL for LIST."]
   - sql: CREATE TABLE t_ct (id INT, d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN (MAXVALUE))
@@ -1241,3 +1241,217 @@ examples:
   - { sql: "CREATE TABLE t_ct AS VALUE (1)", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.10" } }, notes: ["error 1113 up to 10.4.8, accepted by 10.4.10 (10.4.9 has no image)"] }
   - { sql: "CREATE TABLE t_ct AS VALUE (1) UNION SELECT 2", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.10" } }, notes: ["error 1113 up to 10.4.8, accepted by 10.4.10 (10.4.9 has no image)"] }
   - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL '1:1' HOUR_MINUTE PARTITIONS 2", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5", until: "10.5.18" } }, notes: ["A server fault: 1064 at the quotes the server drops when it writes the interval back (10.5.4 - 10.5.17, also 10.6.9, 10.7.5, 10.8.4 and 10.9.3); the newest 10.5 and 10.6 and 10.10 accept it."] }
+  - { sql: "CREATE TABLE t_ct (a INT) ENGINE:=InnoDB COMMENT:='x' MAX_ROWS:=5 CHARSET:=utf8mb4 ROW_FORMAT:=DYNAMIC", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PAGE_COMPRESSED:=1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE:=8", expect: valid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE:=8", expect: semantic-error, engines: { mariadb: { since: "10.6", until: "10.6.4" } }, notes: ["error 4047"] }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE:=8", expect: valid, engines: { mariadb: { since: "10.6.7" } } }
+  - { sql: "CREATE TABLE t_ct (a INT x:=1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1911"] }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(10) COMPRESSED:=zlib)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(10) COMPRESSED:=zlib)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(10) COMPRESSED zlib)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) DEFAULT COLLATE:=utf8mb4_bin UNION:=() INSERT_METHOD:=NO STATS_PERSISTENT:=1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION p0 COMMENT:='x' ENGINE:=InnoDB MAX_ROWS:=1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY KEY ALGORITHM:=2 (a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a GEOMETRY REF_SYSTEM_ID:=1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a GEOMETRY REF_SYSTEM_ID=0x1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct ENGINE=InnoDB", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1113"] }
+  - { sql: "CREATE TABLE t_ct", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1113"] }
+  - { sql: "CREATE TABLE IF NOT EXISTS t_ct COMMENT 'x' PARTITION BY HASH (a)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1113"] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (SELECT 1 AS a)", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["After PARTITION BY ( starts the partition list; with AS the query works."] }
+  - { sql: "CREATE TABLE t_ct (a INT) MAX_ROWS=+5 AUTO_INCREMENT=+5", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) MAX_ROWS=+5 AUTO_INCREMENT=+5", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE +1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE +1", expect: valid, engines: { mariadb: { since: "10.3", until: "10.6" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE +1", expect: semantic-error, engines: { mariadb: { since: "10.6", until: "10.6.4" } }, notes: ["error 4047"] }
+  - { sql: "CREATE TABLE t_ct (a INT) KEY_BLOCK_SIZE +1", expect: valid, engines: { mariadb: { since: "10.6.7" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) STATS_SAMPLE_PAGES=+1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) STATS_SAMPLE_PAGES=+1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) CHECKSUM=+1 DELAY_KEY_WRITE=+1 AVG_ROW_LENGTH=+1 MIN_ROWS=+1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) CHECKSUM=+1 DELAY_KEY_WRITE=+1 AVG_ROW_LENGTH=+1 MIN_ROWS=+1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) PACK_KEYS=+1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) PACK_KEYS=+1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) STATS_PERSISTENT=+1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) STATS_PERSISTENT=+1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) PAGE_CHECKSUM=+1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) PAGE_CHECKSUM=+1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) TRANSACTIONAL=+1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) TRANSACTIONAL=+1", expect: valid, engines: { mariadb: { since: "10.3", until: "10.3.28" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) TRANSACTIONAL=+1", expect: semantic-error, engines: { mariadb: { since: "10.3.28", until: "10.4" } }, notes: ["error 1478"] }
+  - { sql: "CREATE TABLE t_ct (a INT) TRANSACTIONAL=+1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) x=+1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION p0 MAX_ROWS=+1 MIN_ROWS=+1 NODEGROUP=+1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) PARTITIONS +2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT +100 (PARTITION p0 HISTORY, PARTITION p1 CURRENT)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT +100 (PARTITION p0 HISTORY, PARTITION p1 CURRENT)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT, CONSTRAINT n.c CHECK (a > 0))", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1103"] }
+  - { sql: "CREATE TABLE t_ct (a INT, CONSTRAINT .c UNIQUE (a))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, CONSTRAINT t.c PRIMARY KEY (a))", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1103"] }
+  - { sql: "CREATE TABLE t_ct (a INT CONSTRAINT n.c REFERENCES t_ct_ref (id))", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a INT CONSTRAINT n.c REFERENCES t_ct_ref (id))", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 1103"] }
+  - { sql: "CREATE TABLE t_ct (a INT, CONSTRAINT .c FOREIGN KEY (a) REFERENCES t_ct_ref (id))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.POINT)", expect: invalid, engines: { mariadb: { until: "10.3.24" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.POINT)", expect: valid, engines: { mariadb: { since: "10.3.25", until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.POINT)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.14" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.POINT)", expect: valid, engines: { mariadb: { since: "10.4.15", until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.POINT)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.POINT)", expect: valid, engines: { mariadb: { since: "10.5.6" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.GEOMETRY(3) REF_SYSTEM_ID=1)", expect: invalid, engines: { mariadb: { until: "10.3.24" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.GEOMETRY(3) REF_SYSTEM_ID=1)", expect: valid, engines: { mariadb: { since: "10.3.25", until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.GEOMETRY(3) REF_SYSTEM_ID=1)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.14" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.GEOMETRY(3) REF_SYSTEM_ID=1)", expect: valid, engines: { mariadb: { since: "10.4.15", until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.GEOMETRY(3) REF_SYSTEM_ID=1)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.GEOMETRY(3) REF_SYSTEM_ID=1)", expect: valid, engines: { mariadb: { since: "10.5.6" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INT)", expect: invalid, engines: { mariadb: { until: "10.3.24" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INT)", expect: valid, engines: { mariadb: { since: "10.3.25", until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INT)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.14" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INT)", expect: valid, engines: { mariadb: { since: "10.4.15", until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INT)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INT)", expect: valid, engines: { mariadb: { since: "10.5.6" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.VARCHAR(10) CHARSET latin1)", expect: invalid, engines: { mariadb: { until: "10.3.24" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.VARCHAR(10) CHARSET latin1)", expect: valid, engines: { mariadb: { since: "10.3.25", until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.VARCHAR(10) CHARSET latin1)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.14" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.VARCHAR(10) CHARSET latin1)", expect: valid, engines: { mariadb: { since: "10.4.15", until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.VARCHAR(10) CHARSET latin1)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.VARCHAR(10) CHARSET latin1)", expect: valid, engines: { mariadb: { since: "10.5.6" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.SERIAL)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.SERIAL)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.SERIAL)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5.6" } }, notes: ["Not every type takes the schema name; the grammar allows it before each."] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INET6)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INET6)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a mariadb_schema.INET6)", expect: valid, engines: { mariadb: { since: "10.5.6" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP(0) DEFAULT 0 ON UPDATE CURRENT_TIMESTAMP(0x0))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP(3) DEFAULT 0 ON UPDATE CURRENT_TIMESTAMP(0x3))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP(3) DEFAULT 0 ON UPDATE CURRENT_TIMESTAMP(3.0))", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The number must be an integer; the grammar takes any number."] }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT 0 ON UPDATE LOCALTIME)", expect: valid, engines: { mariadb: { until: "11.6" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT 0 ON UPDATE LOCALTIME)", expect: invalid, engines: { mariadb: { since: "11.6" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT 0 ON UPDATE LOCALTIME())", expect: valid, engines: { mariadb: { until: "11.6" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT 0 ON UPDATE LOCALTIME())", expect: invalid, engines: { mariadb: { since: "11.6" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT 0 ON UPDATE LOCALTIMESTAMP)", expect: valid, engines: { mariadb: { until: "11.7" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT 0 ON UPDATE LOCALTIMESTAMP)", expect: invalid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT LOCALTIME)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a TIMESTAMP DEFAULT LOCALTIMESTAMP)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY KEY ALGORITHM=0x2 (a)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (@@x)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a + @@x)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a + @x)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a + (@x))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a + (@@x))", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "CREATE TABLE t_ct (d DATE, e DATE) PARTITION BY RANGE COLUMNS (d, e) INTERVAL 1 MONTH (PARTITION p0 VALUES LESS THAN ('2026-01-01', '2026-01-01'))", expect: semantic-error, engines: { mariadb: { since: "13.1" } }, notes: ["error 1655"] }
+  - { sql: "CREATE TABLE t_ct (d DATE) PARTITION BY LIST COLUMNS (d) INTERVAL 1 MONTH (PARTITION p0 VALUES IN ('2026-01-01'))", expect: semantic-error, engines: { mariadb: { since: "13.1" } }, notes: ["error 4265"] }
+  - { sql: "CREATE TABLE t_ct (a INT) CONNECTION=x", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) CONNECTION=x", expect: semantic-error, engines: { mariadb: { since: "12.3" } }, notes: ["error 1911"] }
+  - { sql: "CREATE TABLE t_ct (a INT CONNECTION=x)", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT CONNECTION=x)", expect: semantic-error, engines: { mariadb: { since: "12.3" } }, notes: ["error 1911"] }
+  - { sql: "CREATE TABLE t_ct (a INT, KEY (a) CONNECTION=x)", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT, KEY (a) CONNECTION=x)", expect: semantic-error, engines: { mariadb: { since: "12.3" } }, notes: ["error 1911"] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION p0 CONNECTION=x)", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION p0 CONNECTION=x)", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) WRAPPER=x", expect: invalid, engines: { mariadb: { until: "11.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) WRAPPER=x", expect: semantic-error, engines: { mariadb: { since: "11.3" } }, notes: ["error 1911"] }
+  - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS 1577836800 (PARTITION p0 HISTORY, PARTITION p1 CURRENT)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS 1577836800 (PARTITION p0 HISTORY, PARTITION p1 CURRENT)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4127"] }
+  - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS '2020-01-01' (PARTITION p0 HISTORY, PARTITION p1 CURRENT)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS '2020-01-01' (PARTITION p0 HISTORY, PARTITION p1 CURRENT)", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a INT COMPRESSED)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT COMPRESSED)", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.17" } }, notes: ["error 1063"] }
+  - { sql: "CREATE TABLE t_ct (a INT COMPRESSED)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.17", until: "10.4" } }, notes: ["Only the VARCHAR, VARBINARY, TEXT and BLOB types can be compressed."] }
+  - { sql: "CREATE TABLE t_ct (a INT COMPRESSED)", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.7" } }, notes: ["error 1063"] }
+  - { sql: "CREATE TABLE t_ct (a INT COMPRESSED)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.7", until: "11.5" } }, notes: ["Only the VARCHAR, VARBINARY, TEXT and BLOB types can be compressed."] }
+  - { sql: "CREATE TABLE t_ct (a INT COMPRESSED)", expect: invalid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a CHAR(3) COMPRESSED)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a CHAR(3) COMPRESSED)", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.17" } }, notes: ["error 1063"] }
+  - { sql: "CREATE TABLE t_ct (a CHAR(3) COMPRESSED)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.17", until: "10.4" } }, notes: ["Only the VARCHAR, VARBINARY, TEXT and BLOB types can be compressed."] }
+  - { sql: "CREATE TABLE t_ct (a CHAR(3) COMPRESSED)", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.7" } }, notes: ["error 1063"] }
+  - { sql: "CREATE TABLE t_ct (a CHAR(3) COMPRESSED)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.7", until: "11.5" } }, notes: ["Only the VARCHAR, VARBINARY, TEXT and BLOB types can be compressed."] }
+  - { sql: "CREATE TABLE t_ct (a CHAR(3) COMPRESSED)", expect: invalid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED COMPRESSED)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED COMPRESSED)", expect: valid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED COMPRESSED)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.17", until: "10.4" } }, notes: ["Only once, right after the type; the grammar keeps it as an attribute until 11.4."] }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED COMPRESSED)", expect: valid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED COMPRESSED)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.7", until: "11.5" } }, notes: ["Only once, right after the type; the grammar keeps it as an attribute until 11.4."] }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED COMPRESSED)", expect: invalid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT NOT NULL COMPRESSED)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT NOT NULL COMPRESSED)", expect: valid, engines: { mariadb: { since: "10.3", until: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT NOT NULL COMPRESSED)", expect: invalid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED NOT NULL)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a TEXT COMPRESSED NOT NULL)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) NOT NULL COLLATE BINARY)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY NOT NULL)", expect: invalid, engines: { mariadb: { until: "10.11.8" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY NOT NULL)", expect: valid, engines: { mariadb: { since: "10.11.11", until: "11.0" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY NOT NULL)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.4.3" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY NOT NULL)", expect: valid, engines: { mariadb: { since: "11.4.5", until: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY NOT NULL)", expect: invalid, engines: { mariadb: { since: "11.5", until: "11.7" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY NOT NULL)", expect: valid, engines: { mariadb: { since: "11.7.2" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY)", expect: invalid, engines: { mariadb: { until: "10.11.8" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY)", expect: valid, engines: { mariadb: { since: "10.11.11", until: "11.0" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.4.3" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY)", expect: valid, engines: { mariadb: { since: "11.4.5", until: "11.5" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY)", expect: invalid, engines: { mariadb: { since: "11.5", until: "11.7" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) COLLATE BINARY)", expect: valid, engines: { mariadb: { since: "11.7.2" } } }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(3) NOT NULL COLLATE DEFAULT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT DEFAULT -0x1)", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No sign before a hexadecimal number."] }
+  - { sql: "CREATE TABLE t_ct (a INT DEFAULT -1.5)", expect: valid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INT DEFAULT -1.5)", expect: semantic-error, engines: { mariadb: { since: "12.3" } }, notes: ["error 1067"] }
+  - { sql: "CREATE TABLE t_ct (a INT DEFAULT ?)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT DEFAULT (?))", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No placeholder in a table definition."] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) PARTITIONS 3.0", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The number must be an integer; the grammar takes any number."] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION p0 MAX_ROWS=1.5)", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The number must be an integer; the grammar takes any number."] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION p0 MAX_ROWS=0x1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, b INT) PARTITION BY LIST COLUMNS (a,b) (PARTITION p0 VALUES IN (1,2))", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Each value needs parentheses with one entry per column."] }
+  - { sql: "CREATE TABLE t_ct (a INT, b INT) PARTITION BY LIST COLUMNS (a,b) (PARTITION p0 VALUES IN ((1,2),3))", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Each value needs parentheses with one entry per column."] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN ((1=1)))", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Not allowed in a partition expression."] }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (NOW())", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Not allowed in a partition expression."] }
+  - { sql: "CREATE TABLE t_ct (a INT) VALUE (1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (SELECT 1 UNION SELECT 2)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (SELECT 1 UNION SELECT 2)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (SELECT 1) UNION (SELECT 2 UNION SELECT 3)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (SELECT 1) UNION (SELECT 2 UNION SELECT 3)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct AS (WITH c AS (SELECT 1) SELECT * FROM c UNION SELECT 2)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct AS (WITH c AS (SELECT 1) SELECT * FROM c UNION SELECT 2)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct AS (WITH c AS (SELECT 1) (SELECT * FROM c))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct AS (WITH c AS (SELECT 1) (SELECT * FROM c))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (SELECT 1 AS a) WITH SYSTEM VERSIONING", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE TABLE t_ct (SELECT 1 AS a) WITH SYSTEM VERSIONING", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3", until: "10.4" } }, notes: ["In 10.3 not after a query in parentheses."] }
+  - { sql: "CREATE TABLE t_ct (SELECT 1 AS a) WITH SYSTEM VERSIONING", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (VALUES (1))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (VALUES (1))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4", until: "10.4.9" } }, notes: ["Early releases of the series reject VALUES in parentheses here."] }
+  - { sql: "CREATE TABLE t_ct (VALUES (1))", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) (VALUES (1))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT) (VALUES (1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE TABLE t_ct (a INT(0x3))", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Digits only here; the grammar takes a hexadecimal number."] }
+  - { sql: "CREATE TABLE t_ct (a INT) AUTO_INCREMENT=0x10", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Digits only here; the grammar takes a hexadecimal number."] }
+  - { sql: "CREATE TABLE t_ct (a TEXT, FULLTEXT (a) WITH PARSER simple)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a TEXT, FULLTEXT (a) WITH PARSER `simple`)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1128"] }
+  - { sql: "CREATE TABLE t_ct (a TEXT, FULLTEXT (a) WITH PARSER full)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a FUNCTION)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a WINDOW)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a VECTOR)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a VECTOR)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "11.7" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a VECTOR)", expect: invalid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE TABLE t_ct (a VECTOR(3))", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a VECTOR(3))", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "11.7" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a VECTOR(3))", expect: valid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE TABLE t_ct (a CONVERSION)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a CONVERSION)", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "12.3" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a CONVERSION)", expect: invalid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "CREATE TABLE t_ct (a INTERVAL)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a INTERVAL)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a EXPLAIN)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE TABLE t_ct (a EXPLAIN)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE TABLE t_ct (a SQL_TSI_YEAR)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (returning INT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (call INT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (order.a INT)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1103"] }
+  - { sql: "CREATE TABLE t_ct (t_ct.order INT)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, KEY call (a))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, CONSTRAINT call UNIQUE (a))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, KEY k (call))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, FOREIGN KEY (a) REFERENCES t_ct_ref (call))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) ENGINE=call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) ENGINE=DEFAULT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) x=call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY HASH (a) (PARTITION call)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) PARTITION BY KEY (call)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT, KEY primary (a))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) DEFAULT CHARSET binary", expect: valid, engines: { mariadb: {} } }

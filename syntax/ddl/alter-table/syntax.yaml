@@ -923,3 +923,86 @@ examples:
   - { sql: "ALTER TABLE t_at PARTITION BY HASH (id = 1)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "ALTER TABLE t_at ORDER BY a, t_at.b DESC", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.14" } }, notes: ["1105 'ORDER BY ignored' is an error up to 10.3.13."] }
   - { sql: "ALTER TABLE t_at ORDER BY a, t_at.b DESC", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ENGINE:=InnoDB, ALGORITHM:=COPY, LOCK:=SHARED", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at WAIT +5 ADD x INT", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at WAIT +5 ADD x INT", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at WAIT 0x5 ADD x INT", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at WAIT 0x5 ADD x INT", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY a, ADD x INT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD x INT, ORDER BY a", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ADD x INT, ORDER BY a", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.14" } }, notes: ["error 1105"] }
+  - { sql: "ALTER TABLE t_at ADD x INT, ORDER BY a", expect: valid, engines: { mariadb: { since: "10.3.14" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY a, b DESC", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY a, b DESC", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.14" } }, notes: ["error 1105"] }
+  - { sql: "ALTER TABLE t_at ORDER BY a, b DESC", expect: valid, engines: { mariadb: { since: "10.3.14" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY a PARTITION BY HASH (id)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1217"] }
+  - { sql: "ALTER TABLE t_at ORDER BY a ENGINE=InnoDB", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ENGINE=InnoDB ORDER BY a", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ORDER BY t_at.order", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ORDER BY t_at.order", expect: semantic-error, engines: { mariadb: { since: "10.3", until: "10.3.14" } }, notes: ["error 1105"] }
+  - { sql: "ALTER TABLE t_at ORDER BY t_at.order", expect: valid, engines: { mariadb: { since: "10.3.14" } } }
+  - { sql: "ALTER TABLE t_at ADD (INDEX IF NOT EXISTS i (a))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD (x INT, UNIQUE IF NOT EXISTS i (a), FOREIGN KEY IF NOT EXISTS fk (a) REFERENCES t_at_ref (id))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD (CONSTRAINT IF NOT EXISTS ck2 CHECK (a > 0))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD (PRIMARY KEY IF NOT EXISTS (id))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD (IF NOT EXISTS x INT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT t.c UNIQUE INDEX IF NOT EXISTS u (b)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1103"] }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT .c FOREIGN KEY (a) REFERENCES t_at_ref (id)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD CONSTRAINT .c FOREIGN KEY IF NOT EXISTS (a) REFERENCES t_at_ref (id)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_atp REPAIR PARTITION ALL FORCE", expect: invalid, engines: { mariadb: { until: "11.5" } } }
+  - { sql: "ALTER TABLE t_atp REPAIR PARTITION ALL FORCE", expect: valid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "ALTER TABLE t_atp REPAIR PARTITION p0 QUICK FORCE", expect: invalid, engines: { mariadb: { until: "11.5" } } }
+  - { sql: "ALTER TABLE t_atp REPAIR PARTITION p0 QUICK FORCE", expect: valid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "ALTER TABLE t_atp CHECK PARTITION ALL FORCE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD PERIOD IF NOT EXISTS FOR SYSTEM_TIME (s, e)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP PERIOD IF EXISTS FOR SYSTEM_TIME", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD PERIOD FOR SYSTEM_TIME (s, e)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ADD PERIOD FOR SYSTEM_TIME (s, e)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at DROP PERIOD FOR SYSTEM_TIME", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at DROP PERIOD FOR SYSTEM_TIME", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 4124"] }
+  - { sql: "ALTER TABLE t_at ADD PERIOD INT", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ADD PERIOD INT", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at DROP PERIOD", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1091"] }
+  - { sql: "ALTER TABLE t_at DROP PERIOD", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ADD SYSTEM INT", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ADD SYSTEM INT", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at DROP system", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1091"] }
+  - { sql: "ALTER TABLE t_at DROP system", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ALTER TABLE t_at ADD COLUMN period INT", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP COLUMN period", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1091"] }
+  - { sql: "ALTER TABLE t_at ADD IF NOT EXISTS period INT", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD IF NOT EXISTS system INT", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP IF EXISTS period", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP IF EXISTS system", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP COLUMN IF EXISTS period", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD system.x INT", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1103"] }
+  - { sql: "ALTER TABLE t_at DROP period.x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1103"] }
+  - { sql: "ALTER TABLE t_at MODIFY period INT", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "ALTER TABLE t_at ADD (period INT)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_atp CONVERT TABLE t_atx TO p3 VALUES LESS THAN (30)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_atp CONVERT TABLE t_atx TO PARTITION p3 VALUES LESS THAN (30)", expect: invalid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "ALTER TABLE t_atp CONVERT TABLE t_atx TO PARTITION p3 VALUES LESS THAN (30)", expect: valid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "ALTER TABLE t_atp CONVERT TABLE t_atx TO PARTITION PARTITION p3 VALUES LESS THAN (30)", expect: invalid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "ALTER TABLE t_atp CONVERT TABLE t_atx TO PARTITION PARTITION p3 VALUES LESS THAN (30)", expect: valid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "ALTER TABLE t_atp ADD PARTITION PARTITIONS 1.5", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The number must be an integer; the grammar takes any number."] }
+  - { sql: "ALTER TABLE t_atp ADD PARTITION PARTITIONS 0x1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1492"] }
+  - { sql: "ALTER TABLE t_atp COALESCE PARTITION 1.5", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The number must be an integer; the grammar takes any number."] }
+  - { sql: "ALTER TABLE t_atp COALESCE PARTITION 0x1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1509"] }
+  - { sql: "ALTER TABLE t_at ADD call INT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP INDEX call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP CONSTRAINT call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at DROP FOREIGN KEY call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_atp DROP PARTITION call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD x INT AFTER call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at RENAME COLUMN a TO call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at RENAME INDEX call TO x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at RENAME order.t", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1025"] }
+  - { sql: "ALTER TABLE t_at RENAME := t_at_new", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ALTER TABLE t_at ADD x mariadb_schema.INT", expect: invalid, engines: { mariadb: { until: "10.3.24" } } }
+  - { sql: "ALTER TABLE t_at ADD x mariadb_schema.INT", expect: valid, engines: { mariadb: { since: "10.3.25", until: "10.4" } } }
+  - { sql: "ALTER TABLE t_at ADD x mariadb_schema.INT", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.14" } } }
+  - { sql: "ALTER TABLE t_at ADD x mariadb_schema.INT", expect: valid, engines: { mariadb: { since: "10.4.15", until: "10.5" } } }
+  - { sql: "ALTER TABLE t_at ADD x mariadb_schema.INT", expect: semantic-error, engines: { mariadb: { since: "10.5", until: "10.5.5" } }, notes: ["error 4161"] }
+  - { sql: "ALTER TABLE t_at ADD x mariadb_schema.INT", expect: valid, engines: { mariadb: { since: "10.5.6" } } }
+  - { sql: "ALTER TABLE t_at CONVERT TO CHARACTER SET call", expect: invalid, engines: { mariadb: {} } }

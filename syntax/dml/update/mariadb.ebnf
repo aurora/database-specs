@@ -1,26 +1,26 @@
 /* MariaDB - UPDATE (10.2 - 13.x): single-table UPDATE with ORDER BY / LIMIT, FOR PORTION OF (10.4) and RETURNING
    (13.0), multi-table UPDATE over a join, WITH (12.3). WITH, the table references (as in a FROM clause) and the
-   expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: identifier,
-   unreserved_identifier. */
+   expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
 
 statement ::= update_statement
 
 /* several tables (comma list or joins): every table in the SET list is updated, unlike MySQL also with ORDER BY / LIMIT
-   (10.2: error 1221), but no RETURNING (error 1235). LIMIT takes a count only (no offset). A derived table is no target
+   (10.2: error 1221); RETURNING parses (error 1235). LIMIT takes a count only (no offset). A derived table is no target
    (error 1288), FOR SYSTEM_TIME neither (1099) */
 update_statement ::= /* @since 12.3 */ with_clause? 'UPDATE' 'LOW_PRIORITY'? 'IGNORE'?
-                     ( table_reference ( ',' table_reference )* update_set update_tail
-                     | /* @since 10.4 */ ( portion_target update_set update_tail )
-                     | /* @since 13.0 */ ( ( table_factor | portion_target ) update_set update_tail returning ) )
+                     ( table_item ( ',' table_item )* | /* @since 10.4 */ portion_target )
+                     update_set update_tail /* @since 13.0 */ returning?
 
 update_tail ::= where_clause? order_clause? ( 'LIMIT' limit_value )?
 
 /* FOR PORTION OF updates the part of each row's application-time period between the two values and keeps the rest of the
    period as new rows; single table only, before the alias */
-portion_target ::= table_name partition? portion ( 'AS'? unreserved_identifier )? index_hint*
+portion_target ::= table_name partition? portion table_alias? index_hint*
 
 /* operands without comparisons or logic (FROM 1 = 1 is 1064) */
-portion ::= 'FOR' 'PORTION' 'OF' identifier 'FROM' bit_expr 'TO' bit_expr
+portion ::= 'FOR' 'PORTION' 'OF' unreserved_identifier 'FROM' portion_bound 'TO' portion_bound
+
+portion_bound ::= bit_expr | 'INTERVAL' expr interval_unit '+' expr
 
 /* assignments run left to right, a later one sees the earlier result (sql_mode SIMULTANEOUS_ASSIGNMENT: all see the
    old values); a column may be assigned twice */

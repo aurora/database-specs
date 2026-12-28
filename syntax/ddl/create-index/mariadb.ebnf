@@ -1,5 +1,5 @@
 /* MariaDB - CREATE INDEX (10.2 - 13.x). The key parts, index types and index options are those of syntax ddl.create-table
-   (entry `uses`). Built-ins: identifier, unreserved_identifier, number.
+   (entry `uses`). Built-ins: unreserved_identifier, number.
    Version annotations apply to the item that follows them. */
 
 /* USING before ON and among the options only for plain and UNIQUE indexes, WITH PARSER only for FULLTEXT */
@@ -10,12 +10,12 @@ create_index ::= 'CREATE' ( 'OR' 'REPLACE' )?
                  | special_index 'INDEX' index_target 'ON' table_name special_key_list /* @since 10.3 */ wait_option? common_option* )
                  ( algorithm_option lock_option? | lock_option algorithm_option? )?
 
-index_target ::= ( 'IF' 'NOT' 'EXISTS' )? identifier
+index_target ::= ( 'IF' 'NOT' 'EXISTS' )? unreserved_identifier
 
-wait_option ::= 'WAIT' number | 'NOWAIT'
+wait_option ::= 'WAIT' ulong_num | 'NOWAIT'
 
 /* the values are names resolved by the server (an unknown one: 1800 / 1801); INSTANT is rejected for index builds (1846),
    NOCOPY works (since 10.3; 10.2 knows neither name: error 1800) */
-algorithm_option ::= 'ALGORITHM' '='? ( 'DEFAULT' | 'INPLACE' | 'COPY' | 'NOCOPY' | 'INSTANT' | unreserved_identifier )
+algorithm_option ::= 'ALGORITHM' equal? ( 'DEFAULT' | 'INPLACE' | 'COPY' | 'NOCOPY' | 'INSTANT' | unreserved_identifier )
 
-lock_option ::= 'LOCK' '='? ( 'DEFAULT' | 'NONE' | 'SHARED' | 'EXCLUSIVE' | unreserved_identifier )
+lock_option ::= 'LOCK' equal? ( 'DEFAULT' | 'NONE' | 'SHARED' | 'EXCLUSIVE' | unreserved_identifier )

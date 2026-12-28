@@ -618,3 +618,86 @@ examples:
   - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: semantic-error, engines: { mariadb: { since: "11.4.5", until: "11.5" } }, notes: ["error 1253"] }
   - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: invalid, engines: { mariadb: { since: "11.5", until: "11.7.2" } } }
   - { sql: "SET NAMES utf8mb4 COLLATE binary", expect: semantic-error, engines: { mariadb: { since: "11.7.2" } }, notes: ["error 1253"] }
+  - { sql: "SET @@global.'sort_buffer_size' = 2097152", expect: invalid, engines: { mariadb: { until: "10.3.8" } } }
+  - { sql: "SET @@global.'sort_buffer_size' = 2097152", expect: valid, engines: { mariadb: { since: "10.3.10" } } }
+  - { sql: "SET @@session.'sort_buffer_size' = 2097152", expect: invalid, engines: { mariadb: { until: "10.3.8" } } }
+  - { sql: "SET @@session.'sort_buffer_size' = 2097152", expect: valid, engines: { mariadb: { since: "10.3.10" } } }
+  - { sql: "SET @@'sort_buffer_size' = 2097152", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET global 'sort_buffer_size' = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET @a = 1, ROLE NONE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET ROLE NONE, @a = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET @a = 1, ROLE nosuchrole", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1959"] }
+  - { sql: "SET @a = 1, DEFAULT ROLE nosuchrole", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1959"] }
+  - { sql: "SET @a = 1, DEFAULT ROLE nosuchrole FOR nosuch", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1959"] }
+  - { sql: "SET @a = 1, DEFAULT ROLE nosuchrole FOR 'nosuch'@'h'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1959"] }
+  - { sql: "SET @a = 1, DEFAULT ROLE CURRENT_ROLE() FOR nosuch", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1960"] }
+  - { sql: "SET @a = 1, DEFAULT ROLE CURRENT_ROLE FOR nosuch", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1960"] }
+  - { sql: "SET @a = 1, ROLE CURRENT_ROLE", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SET @a = 1, ROLE DEFAULT", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SET @a = 1, ROLE = NONE", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET DEFAULT ROLE NONE FOR nosuch, @a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1960"] }
+  - { sql: "SET NAMES utf8mb4, ROLE NONE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET kc.select = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
+  - { sql: "SET select.key_buffer_size = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1229"] }
+  - { sql: "SET default.key_buffer_size = 1048576", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1229"] }
+  - { sql: "SET global default.key_buffer_size = 1048576", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET global kc.key_buffer_size = 1048576", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET select.a = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
+  - { sql: "SET OFFSET = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET DEFAULT = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET GLOBAL DEFAULT = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET @@global = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET @@session = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET GLOBAL = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET global global = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET global.x = 1", expect: invalid, gap: loose, engines: { mariadb: { until: "10.3" } }, notes: ["A scope word is no name before the dot in 10.2."] }
+  - { sql: "SET global.x = 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 4081"] }
+  - { sql: "SET @@global.global = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET create = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET global create = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET @@create = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET AUTHORIZATION = 1", expect: semantic-error, engines: { mariadb: { until: "12.0" } }, notes: ["error 1193"] }
+  - { sql: "SET AUTHORIZATION = 1", expect: invalid, engines: { mariadb: { since: "12.0" } } }
+  - { sql: "SET SESSION authorization = 1", expect: semantic-error, engines: { mariadb: { until: "12.0" } }, notes: ["error 1193"] }
+  - { sql: "SET SESSION authorization = 1", expect: invalid, engines: { mariadb: { since: "12.0" } } }
+  - { sql: "SET GLOBAL authorization = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET @@session.authorization = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET @@authorization = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET STATEMENT = 1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "SET STATEMENT = 1", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 1193"] }
+  - { sql: "SET GLOBAL STATEMENT = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET role = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET GLOBAL role = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET GLOBAL names = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET @@names = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET @@role = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET path = 1", expect: semantic-error, engines: { mariadb: { until: "12.3" } }, notes: ["error 1193"] }
+  - { sql: "SET path = 1", expect: invalid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "SET @1 = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET @a.b = 1, @select = 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET @a..b = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET CHARACTER SET create", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET NAMES create", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SET NAMES utf8mb4 COLLATE create", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET default.x = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
+  - { sql: "SET @@default.key_buffer_size = 1048576", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1229"] }
+  - { sql: "SET transaction = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET x.y.z = 1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SET @a := 1, @b = 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET STATEMENT select.x = 1 FOR SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
+  - { sql: "SET STATEMENT global = 1 FOR SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET STATEMENT names = 1 FOR SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET STATEMENT offset = 1 FOR SELECT 1", expect: semantic-error, engines: { mariadb: { until: "10.6" } }, notes: ["error 1193"] }
+  - { sql: "SET STATEMENT offset = 1 FOR SELECT 1", expect: invalid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SET STATEMENT create = 1 FOR SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET LOCAL authorization = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET GLOBAL offset = 1", expect: semantic-error, engines: { mariadb: { until: "10.6" } }, notes: ["error 1193"] }
+  - { sql: "SET GLOBAL offset = 1", expect: invalid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SET @@offset = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET @@session.offset = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET @@local = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SET local = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SET session.x = 1", expect: invalid, gap: loose, engines: { mariadb: { until: "10.3" } }, notes: ["A scope word is no name before the dot in 10.2."] }
+  - { sql: "SET session.x = 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 4081"] }
+  - { sql: "SET names.x = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }
+  - { sql: "SET path.x = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193 / 4081"] }

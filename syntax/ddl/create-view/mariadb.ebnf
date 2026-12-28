@@ -1,6 +1,6 @@
 /* MariaDB - CREATE / ALTER / DROP VIEW (10.2 - 13.x). The clauses before VIEW have a fixed order.
    The query is a query expression of syntax dml.select with its locking clause (entry `uses`).
-   Built-ins: identifier, string_literal. Version annotations apply to the item that follows them. */
+   Built-ins: unreserved_identifier, text_string. Version annotations apply to the item that follows them. */
 
 statement ::= create_view | alter_view | drop_view
 
@@ -18,13 +18,15 @@ view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
               ( 'DEFINER' '=' user )?
               ( 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )?
 
-/* 'user'@'host', a role name, CURRENT_USER, CURRENT_ROLE (both with optional parentheses) */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE' ( '(' ')' )?
+/* 'user'@'host', a role name, CURRENT_USER, CURRENT_ROLE (both with optional parentheses); the
+   host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @ (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )? | 'CURRENT_ROLE' ( '(' ')' )?
 
 view_name ::= table_name
 
-/* no INTO, no PROCEDURE ANALYSE and no (WITH ...) in parentheses (1064); VALUES (1, 2) since 10.3. Looser: a ? placeholder
+/* no INTO, no PROCEDURE ANALYSE and no (WITH ...) in parentheses (1064); until 10.3 no set operation in
+   parentheses; VALUES (1, 2) since 10.3. Looser: a ? placeholder
    (1064) */
-view_query ::= query_expression locking_clause?
+view_query ::= /* @until 10.4 */ old_query | /* @since 10.4 */ ( query_expression locking_clause? )
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'

@@ -1,33 +1,47 @@
 /* MariaDB - change settings (10.2 - 13.x): SET with system variables (GLOBAL / SESSION) and user variables, and SET
    STATEMENT ... FOR (settings for one statement). SET TRANSACTION (transactions.isolation-levels), SET PASSWORD / ROLE /
-   DEFAULT ROLE belong to other specs, SET PATH (12.3+) is here; SET NAMES / CHARACTER SET are assignments of the same
+   DEFAULT ROLE as statements of their own and SET SESSION AUTHORIZATION (12.0) belong to other specs
+   (admin.user-management), SET PATH (12.3+) is here; SET NAMES / CHARACTER SET are assignments of the same
    list. The values are expressions of syntax query.expressions (through dml.select, entry `uses`). Built-ins:
-   identifier, unreserved_identifier, text_string, tokens. */
+   unreserved_identifier, label, text_string, tokens. */
 
 statement ::= set_statement | set_statement_for | /* @since 12.3 */ set_path
 
-/* SET ROLE / DEFAULT ROLE (admin.user-management) may stand in the list too */
-set_statement ::= 'SET' assignment ( ',' ( assignment | role_item ) )*
+/* ROLE, DEFAULT ROLE and PASSWORD may stand anywhere in the list; alone they are statements of admin.user-management */
+set_statement ::= 'SET' ( assignment ( ',' set_item )* | account_item ( ',' set_item )+ )
 
-role_item ::= 'DEFAULT'? 'ROLE' ( unreserved_identifier | text_string )
+set_item ::= assignment | account_item
+
+account_item ::= 'ROLE' ( unreserved_identifier | text_string | 'NONE' )
+               | 'DEFAULT' 'ROLE' ( unreserved_identifier | text_string | 'NONE' | 'CURRENT_ROLE' ( '(' ')' )? ) ( 'FOR' user )?
+               | 'PASSWORD' ( 'FOR' user )? assign ( text_string | ( 'PASSWORD' | 'OLD_PASSWORD' ) '(' text_string ')' )
+
+/* name@host; the host without quotes is a run of letters, digits, '.', '_' and '$' (root@127.0.0.1) directly after the
+   @ (looser: spaces); CURRENT_ROLE needs an active role (1446 until 12, 1959 since) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | ( 'CURRENT_USER' | 'CURRENT_ROLE' ) ( '(' ')' )?
 
 /* no scope = SESSION; no PERSIST in MariaDB. A user variable (@name, @'my var', @a.b) takes an expression only, no
    DEFAULT / ON */
 assignment ::= plain_variable assign value
-             | scope system_variable assign value
-             | '@' '@' ( scope '.' )? system_variable assign value
+             | ( ( scope system_variable ) - session_authorization ) assign value
+             | '@' '@' ( scope '.' ( system_variable | /* @since 10.3.10 */ text_string ) | system_variable - scope
+                         | /* @since 10.6 */ 'OFFSET' ) assign value
              | user_variable assign expr
              | 'NAMES' ( charset_name | 'DEFAULT' ) cast_collation?
              | character_set ( charset_name | 'DEFAULT' )
 
 scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL'
 
-/* key cache name.key_buffer_size, DEFAULT.key_buffer_size */
-system_variable ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
+session_authorization ::= /* @since 12.0 */ ( 'SESSION' 'AUTHORIZATION' )
 
-/* these words start a form of their own when there is no scope (SET NAMES = 1, SET PATH = 'd' are 1064) */
-plain_variable ::= /* @until 12.3 */ ( system_variable - ( 'NAMES' | 'PASSWORD' ) )
-                 | /* @since 12.3 */ ( system_variable - ( 'NAMES' | 'PASSWORD' | 'PATH' ) )
+/* key cache name.key_buffer_size, DEFAULT.key_buffer_size; next to the dot any word (NEW.key in a trigger) */
+system_variable ::= unreserved_identifier | label '.' label
+
+/* these words start a form of their own when there is no scope (SET NAMES = 1, SET PATH = 'd' are 1064; with a local
+   variable of that name in a stored program 1453) */
+plain_variable ::= system_variable - ( 'NAMES' | 'PASSWORD' | /* @until 10.5 */ 'STATEMENT'
+                                     | /* @since 12.0 */ 'AUTHORIZATION' | /* @since 12.3 */ 'PATH' )
+                 | /* @since 10.6 */ 'OFFSET'
 
 assign ::= '=' | ':='
 

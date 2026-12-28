@@ -104,7 +104,7 @@ setup:
 cleanup:
   sqlserver: ["REVERT", "DROP PROCEDURE IF EXISTS rt_base, rt_p, #rt_tmp", "DROP PROCEDURE IF EXISTS dbo.rt_p", "DROP VIEW IF EXISTS rt_v", "DROP FUNCTION IF EXISTS rt_fbase, rt_f", "DROP AGGREGATE IF EXISTS rt_a", "DROP TABLE IF EXISTS rt_t"]
   postgresql: ["DROP FUNCTION IF EXISTS rt_fbase(text)", "DROP ROUTINE IF EXISTS rt_fbase, rt_f, rt_pbase, rt_p", "DROP FUNCTION IF EXISTS rt_f", "DROP FUNCTION IF EXISTS rt_f", "DROP FUNCTION IF EXISTS public.left(int)", "DROP AGGREGATE IF EXISTS rt_abase(int), rt_a(int), rt_a(ORDER BY int)", "DROP TABLE IF EXISTS rt_t CASCADE"]
-  mariadb: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP PACKAGE IF EXISTS rt_pkg"]
+  mariadb: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP PACKAGE IF EXISTS rt_pkg", "DROP PROCEDURE IF EXISTS `count`"]
   mysql: ["DROP PROCEDURE IF EXISTS rt_base", "DROP PROCEDURE IF EXISTS rt_p", "DROP FUNCTION IF EXISTS rt_fbase", "DROP FUNCTION IF EXISTS rt_f", "DROP TABLE IF EXISTS rt_t", "DROP LIBRARY IF EXISTS rt_lib"]
 
 examples:
@@ -569,3 +569,211 @@ examples:
   - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN (1) .. (3) DO SELECT 1; END FOR; END", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } } }
   - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR () FOR SELECT 1; END", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE PROCEDURE rt_p() comment: BEGIN END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN -1..3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN -1..3 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..2 + 3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..2 + 3 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1 + 1..2 + 3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1 + 1..2 + 3 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..10 - 1 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..10 - 1 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1.5..3.5 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1.5..3.5 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 0x1..0x3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 0x1..0x3 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..(2 + 3) DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..(2 + 3) DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..(SELECT 3) DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..(SELECT 3) DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN (1)..3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN (1)..3 DO SELECT i; END FOR; END", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["The lower bound does not start with a parenthesis."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1 .3 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1 .3 DO SELECT i; END FOR; END", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["Two numbers; the reference lexer reads 1..3 the same way (1. and .3)."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN @a..@b DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN @a..@b DO SELECT i; END FOR; END", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["The server reads a.. as part of the variable name."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..3 * 2 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 1..3 * 2 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(a INT) BEGIN FOR i IN a..a + 2 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(a INT) BEGIN FOR i IN a..a + 2 DO SELECT i; END FOR; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN FOR i IN 5 DO SELECT i; END FOR; END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SIGNAL SQLSTATE '45000' SET ROW_NUMBER = 5", expect: invalid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() SIGNAL SQLSTATE '45000' SET ROW_NUMBER = 5", expect: valid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() RESIGNAL SET ROW_NUMBER = 5", expect: invalid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() RESIGNAL SET ROW_NUMBER = 5", expect: valid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() GET DIAGNOSTICS CONDITION 1 @r = ROW_NUMBER", expect: invalid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() GET DIAGNOSTICS CONDITION 1 @r = ROW_NUMBER", expect: valid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "CREATE PROCEDURE rt_p() GET DIAGNOSTICS @r = ROW_NUMBER", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE select.p() SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1049"] }
+  - { sql: "CREATE PROCEDURE test.select() SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1049"] }
+  - { sql: "DROP PROCEDURE test.table", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "ALTER PROCEDURE test.table COMMENT 'x'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE r ROW (`key` INT); SET r.key = 1; SELECT 1 INTO r.key; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE r ROW (`key` INT); SET r.key = 1; SELECT 1 INTO r.key; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x TYPE OF t2.key; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x TYPE OF t2.key; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x TYPE OF d.t2.key; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x TYPE OF d.t2.key; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x ROW TYPE OF d.table; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x ROW TYPE OF d.table; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x ROW TYPE OF d.t.a; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x ROW TYPE OF d.t.a; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE y INT; DECLARE x TYPE OF y; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE y INT; DECLARE x TYPE OF y; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(x TYPE OF t) SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(x TYPE OF t.a) SELECT 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(x TYPE OF t.a) SELECT 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(x ROW TYPE OF d.t.a) SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(x ROW TYPE OF t) SELECT 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p(x ROW TYPE OF t) SELECT 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TYPE OF t RETURN 1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TYPE OF t RETURN 1", expect: invalid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TYPE OF t.a RETURN 1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS TYPE OF t.a RETURN 1", expect: valid, engines: { mariadb: { since: "11.7" } } }
+  - { sql: "CREATE DEFINER = root@127.0.0.1 PROCEDURE rt_p() SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER = root@localhost.localdomain PROCEDURE rt_p() SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT 1 INTO 'v'; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE v INT; SELECT 1 INTO \"v\"; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SELECT 1 INTO @a.b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() GET DIAGNOSTICS @a.b = NUMBER", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() GET DIAGNOSTICS @'a b' = NUMBER", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x d.po.rt; END", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x d.po.rt; END", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE PROCEDURE rt_p(x d.po.rt) SELECT 1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p(x d.po.rt) SELECT 1", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS d.po.rt RETURN 1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE FUNCTION rt_f() RETURNS d.po.rt RETURN 1", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE PROCEDURE rt_p() SET @x = 1, PASSWORD = 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SET @x = 1, PASSWORD FOR a = 'x'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SET @x = 1, PASSWORD FOR a@h = PASSWORD('x')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SET @x = 1, DEFAULT ROLE x FOR u", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SET PASSWORD = 'a', @x = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SET @x = 1, PASSWORD := 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE `offset` INT; SET offset = 1; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE names INT; SET names = 1; END", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1453"] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CONDITION FOR 0x10; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CONDITION FOR 1062.5; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CONDITION FOR +1062; END", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CONDITION FOR +1062; END", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE EXIT HANDLER FOR 0x10 SELECT 1; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR (OUT a INT) FOR SELECT a; END", expect: invalid, engines: { mariadb: { until: "10.8" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR (OUT a INT) FOR SELECT a; END", expect: semantic-error, engines: { mariadb: { since: "10.8" } }, notes: ["error 1235"] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR (IN a INT) FOR SELECT a; END", expect: invalid, engines: { mariadb: { until: "10.8" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR (IN a INT) FOR SELECT a; END", expect: valid, engines: { mariadb: { since: "10.8" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR SELECT 1 USING 1; END", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR SELECT 1 USING 1; END", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR SELECT 1 USING 1; END", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 1 = 1; END", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 1 = 1; END", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 1 = 1; END", expect: valid, engines: { mariadb: { since: "12.3", until: "13.1" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 1 = 1; END", expect: invalid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR NOT 1; END", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR NOT 1; END", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR NOT 1; END", expect: valid, engines: { mariadb: { since: "12.3", until: "13.1" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR NOT 1; END", expect: invalid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 'SELECT ?' USING 1; END", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 'SELECT ?' USING 1; END", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 'SELECT ?' USING 1; END", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 'SELECT ?' USING DEFAULT; END", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c SYS_REFCURSOR; OPEN c FOR 'SELECT ?' USING DEFAULT; END", expect: invalid, engines: { mariadb: { since: "12.0" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR s; OPEN c USING DEFAULT; END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR s; PREPARE s FROM 'SELECT ?'; OPEN c USING 1, 2; END", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR s; PREPARE s FROM 'SELECT ?'; OPEN c USING 1, 2; END", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT SET @a = 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT INSERT INTO t VALUES (1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT SIGNAL SQLSTATE '45000'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT IF x THEN RETURN 1; ELSE RETURN 2; END IF", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT CASE x WHEN 1 THEN RETURN 1; ELSE RETURN 2; END CASE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT l: LOOP RETURN 1; END LOOP l", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT LOOP RETURN 1; END LOOP", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT l: BEGIN RETURN 1; END l", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT BEGIN NOT ATOMIC RETURN 1; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f(x INT) RETURNS INT WHILE 1 DO RETURN 1; END WHILE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() l: BEGIN NOT ATOMIC END l", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN NOT ATOMIC END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN BEGIN NOT ATOMIC END; END", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE PACKAGE select.x END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE select.x END", expect: semantic-error, engines: { mariadb: { since: "11.4" } }, notes: ["error 1049"] }
+  - { sql: "CREATE PACKAGE test.select END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE test.select END", expect: semantic-error, engines: { mariadb: { since: "11.4" } }, notes: ["error 1049"] }
+  - { sql: "DROP PACKAGE body", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "DROP PACKAGE BODY body", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "DROP PACKAGE BODY body", expect: semantic-error, engines: { mariadb: { since: "11.4" } }, notes: ["error 1305"] }
+  - { sql: "DROP PACKAGE IF EXISTS body", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "DROP PACKAGE IF EXISTS body", expect: valid, engines: { mariadb: { since: "11.4" } } }
+  - { sql: "DROP PACKAGE BODY IF EXISTS x", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "DROP PACKAGE BODY IF EXISTS x", expect: valid, engines: { mariadb: { since: "11.4" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE trigger INT; END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO read; END", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p(usage INT) SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SIGNAL column", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() PREPARE each FROM 'SELECT 1'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SELECT 1 INTO infile", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f RETURNS DOUBLE SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f RETURNS NUMERIC SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f RETURNS foo SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f RETURNS INT SONAME 'x.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1126"] }
+  - { sql: "CREATE FUNCTION rt_f RETURNS INT4 SONAME 'x.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1126"] }
+  - { sql: "CREATE FUNCTION rt_f RETURNS DEC SONAME 'x.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1126"] }
+  - { sql: "CREATE FUNCTION rt_f RETURNS STRING SONAME 'x.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1126"] }
+  - { sql: "CREATE FUNCTION rt_f RETURNS REAL SONAME 'x.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1126"] }
+  - { sql: "CREATE FUNCTION rt_f RETURNS DECIMAL SONAME 'x.so'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1126"] }
+  - { sql: "CREATE PROCEDURE count() SELECT 1", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["A function name directly before the parenthesis is no name (with a space it is); the grammar does not see spaces."] }
+  - { sql: "CREATE PROCEDURE count () SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER = root @ localhost PROCEDURE rt_p() SELECT 1", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No spaces around the @; the grammar does not see them."] }
+  - { sql: "CREATE PROCEDURE rt_p() UPDATE t SET a = VALUES(a)", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE PROCEDURE rt_p() UPDATE t SET a = VALUES(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["VALUES() works only in ON DUPLICATE KEY UPDATE."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x mariadb_schema.date; END", expect: invalid, engines: { mariadb: { until: "10.3.24" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x mariadb_schema.date; END", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.25", until: "10.4" } }, notes: ["Not every type takes the schema name; the grammar allows it before each."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x mariadb_schema.date; END", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.14" } } }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x mariadb_schema.date; END", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.15", until: "10.5" } }, notes: ["Not every type takes the schema name; the grammar allows it before each."] }
+  - { sql: "CREATE PROCEDURE rt_p() BEGIN DECLARE x mariadb_schema.date; END", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "CREATE PROCEDURE rt_p() SET SESSION AUTHORIZATION 'a'", expect: invalid, engines: { mariadb: { since: "10.3", until: "12.0" } } }
+  - { sql: "CREATE PROCEDURE rt_p() SET SESSION AUTHORIZATION 'a'", expect: invalid, gap: loose, engines: { mariadb: { since: "12.0" } }, notes: ["Statements of other specs are described loosely in a routine."] }
+  - { sql: "CREATE PROCEDURE rt_p() SET TRANSACTION READ ONLY, @a = 1", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Statements of other specs are described loosely in a routine."] }
+  - { sql: "CREATE PROCEDURE rt_p() HANDLER := 1", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Statements of other specs are described loosely in a routine."] }
+  - { sql: "CREATE PROCEDURE rt_p() SET statement = 1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE PROCEDURE rt_p() SET statement = 1", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 1193"] }
+  - { sql: "CREATE PROCEDURE rt_p() DROP", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Statements of other specs are described loosely in a routine."] }
+  - { sql: "CREATE PROCEDURE rt_p() EXECUTE IMMEDIATE 'SELECT 1'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SIGNAL SQLSTATE '45000'", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1644"] }
+  - { sql: "RESIGNAL", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1645"] }
+  - { sql: "GET DIAGNOSTICS @x = NUMBER", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXECUTE IMMEDIATE 'SELECT 1'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXECUTE IMMEDIATE (SELECT 'x')", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4.9" } }, notes: ["Up to 10.4.8 no subquery here (later 1970)."] }
+  - { sql: "EXECUTE IMMEDIATE (SELECT 'x')", expect: semantic-error, engines: { mariadb: { since: "10.4.12" } }, notes: ["error 1970"] }
+  - { sql: "PREPARE s FROM 'SELECT 1'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DEALLOCATE PREPARE s", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1243"] }
+  - { sql: "EXECUTE s", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1243"] }
+  - { sql: "LEAVE x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "RETURN 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "OPEN c", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "EXECUTE IMMEDIATE CONCAT('SELECT ', 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXECUTE IMMEDIATE 'SELECT ?' USING (SELECT 1)", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4.9" } }, notes: ["Up to 10.4.8 no subquery here (later 1970)."] }
+  - { sql: "EXECUTE IMMEDIATE 'SELECT ?' USING (SELECT 1)", expect: semantic-error, engines: { mariadb: { since: "10.4.12" } }, notes: ["error 1970"] }
+  - { sql: "CREATE PACKAGE BODY rt_pkg PROCEDURE a(); PROCEDURE a() SELECT 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg PROCEDURE a(); PROCEDURE a() SELECT 1; END", expect: valid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg PROCEDURE a(); END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg FUNCTION a() RETURNS INT; FUNCTION a() RETURNS INT RETURN 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg FUNCTION a() RETURNS INT; FUNCTION a() RETURNS INT RETURN 1; END", expect: valid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg FUNCTION a() RETURNS INT; END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg PROCEDURE a(); END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg SELECT 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg SELECT 1; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE a INT; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE a INT; END", expect: valid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE a INT; SELECT 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE a INT; SELECT 1; END", expect: valid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE a INT; PROCEDURE b() SELECT 1; SET a = 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE a INT; PROCEDURE b() SELECT 1; SET a = 1; END", expect: valid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE c CURSOR FOR SELECT 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE c CURSOR FOR SELECT 1; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE c CONDITION FOR 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE c CONDITION FOR 1; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE EXIT HANDLER FOR 1 SELECT 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg DECLARE EXIT HANDLER FOR 1 SELECT 1; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg FUNCTION a() RETURNS INT SELECT 1; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg FUNCTION a() RETURNS INT SELECT 1; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg FUNCTION a() RETURNS INT; END"] } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg PROCEDURE a() SELECT 1; DECLARE b INT; END", expect: invalid, engines: { mariadb: { until: "11.4" } } }
+  - { sql: "CREATE PACKAGE BODY rt_pkg PROCEDURE a() SELECT 1; DECLARE b INT; END", expect: invalid, engines: { mariadb: { since: "11.4" } }, setup: { mariadb: ["CREATE PACKAGE rt_pkg PROCEDURE a(); END"] } }
+  - { sql: "CREATE FUNCTION rt_f RETURNS DOUBLE PRECISION SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE FUNCTION rt_f RETURNS FLOAT8 SONAME 'x.so'", expect: invalid, engines: { mariadb: {} } }

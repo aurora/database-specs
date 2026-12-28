@@ -59,18 +59,18 @@ json_predicate ::= 'JSON' ( 'VALUE' | 'ARRAY' | 'OBJECT' | 'SCALAR' )? ( ( 'WITH
 
 /* the predicates chain, and their right sides are predicates again (a LIKE b LIKE c, a BETWEEN b LIKE c AND d); NOT
    only before IN / BETWEEN / LIKE / REGEXP (NOT SOUNDS LIKE: 1064); RLIKE is the lexer's synonym of REGEXP */
-chained_predicate ::= bit_expr ( 'NOT'? 'IN' ( subquery | '(' expr_list ')' )
+chained_predicate ::= bit_expr ( 'NOT'? 'IN' ( operand_subquery | '(' expr_list ')' )
                                | 'NOT'? 'BETWEEN' chained_predicate 'AND' bit_expr
-                               | 'NOT'? 'LIKE' bit_expr ( 'ESCAPE' bit_expr )?
+                               | 'NOT'? 'LIKE' ( bit_expr | chained_predicate 'ESCAPE' bit_expr )
                                | 'NOT'? ( 'REGEXP' | 'RLIKE' ) bit_expr
                                | 'SOUNDS' 'LIKE' bit_expr )*
 
 /* the older form: one predicate (1 LIKE 'a' LIKE 'b': 1064); BETWEEN ends in a predicate; up to 10.3.10 only a simple
-   operand follows LIKE (1 LIKE 'a' + 1: 1064) */
-single_predicate ::= bit_expr ( 'NOT'? 'IN' ( subquery | '(' expr_list ')' )
+   operand follows LIKE (1 LIKE 'a' + 1: 1064), and ESCAPE takes a simple operand in all of them */
+single_predicate ::= bit_expr ( 'NOT'? 'IN' ( operand_subquery | '(' expr_list ')' )
                               | 'NOT'? 'BETWEEN' bit_expr 'AND' single_predicate
                               | 'NOT'? 'LIKE' ( /* @until 10.3.11 */ simple_expr | /* @since 10.3.11 */ bit_expr )
-                                ( 'ESCAPE' bit_expr )?
+                                ( 'ESCAPE' simple_expr )?
                               | 'NOT'? ( 'REGEXP' | 'RLIKE' ) bit_expr
                               | 'SOUNDS' 'LIKE' bit_expr )?
 
@@ -79,15 +79,19 @@ bit_expr ::= simple_expr ( bit_operator simple_expr | ( '+' | '-' ) 'INTERVAL' e
 
 bit_operator ::= '|' | '&' | '<<' | '>>' | '+' | '-' | '*' | '/' | '%' | 'DIV' | 'MOD' | '^'
 
-/* unary + - ~ ! and BINARY (a binary string) apply to a simple operand; COLLATE follows one (a name or a string) */
-simple_expr ::= ( '+' | '-' | '~' | '!' | 'BINARY' ) simple_expr
+/* unary + - ~ ! and BINARY (a binary string) apply to a simple operand; COLLATE follows one (a name or a string). Since
+   10.3 INTERVAL 1 DAY + x is no operand of ~, ! and BINARY */
+simple_expr ::= ( '+' | '-' ) simple_expr
+              | ( '~' | '!' | 'BINARY' ) ( /* @until 10.3 */ simple_expr | /* @since 10.3 */ ( simple_expr - leading_interval ) )
               | primary ( 'COLLATE' ( unreserved_identifier | text_string ) )*
+
+leading_interval ::= 'INTERVAL' ( token | '(' tokens ')' )+ interval_unit '+' ( token | '(' tokens? ')' )+
 
 /* col -> 'path' / ->> (13.1): after any operand, not repeated (j->'$.a'->'$.b': 1064), the path one plain string */
 primary ::= primary_base /* @since 13.1 */ ( ( '->' | '->>' ) text_string )?
 
 primary_base ::= literal | column_ref | variable | variable_assignment | '?'
-               | '(' expr ')' | '(' expr ',' expr_list ')' | 'ROW' '(' expr ',' expr_list ')' | subquery | 'EXISTS' subquery
+               | '(' expr ')' | '(' expr ',' expr_list ')' | 'ROW' '(' expr ',' expr_list ')' | operand_subquery | 'EXISTS' subquery
                | case_expr | cast_expr | function_call | 'DEFAULT' '(' column_ref ')'
                | inserted_value
                | /* @since 10.3 */ sequence_function
@@ -116,16 +120,23 @@ introducer ::= '_armscii8' | '_ascii' | '_big5' | '_binary' | '_cp1250' | '_cp12
              | '_latin5' | '_latin7' | '_macce' | '_macroman' | '_sjis' | '_swe7' | '_tis620' | '_ucs2' | '_ujis'
              | '_utf16' | '_utf16le' | '_utf32' | '_utf8' | '_utf8mb3' | '_utf8mb4'
 
-/* a column, table.column or schema.table.column, also .table.column; after a dot any word (t.select) */
-column_ref ::= unreserved_identifier ( '.' label ( '.' label )? )? | '.' label '.' label
+/* a column, table.column or schema.table.column, also .table.column. Next to a dot any word is a name, also a reserved
+   one (t.select, order.id); looser: with a space before the dot (order . id) the server reads the reserved word (1064) */
+column_ref ::= unreserved_identifier | label '.' label ( '.' label )? | '.' label '.' label
 
 match_columns ::= column_ref ( ',' column_ref )*
 
-/* @name (the lexer reads dots into the name: @a.b), @'name', @@name, @@global.name (also session / local) */
-variable ::= user_variable | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label ( '.' label )?
+/* @name, @'name', @@name, @@global.name (also session / local; after them any word or a string), @@cache.key_buffer_size */
+variable ::= user_variable
+           | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' ( label | text_string ) ( '.' label )?
+                     | ( unreserved_identifier - ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) | /* @since 10.6 */ 'OFFSET' ) ( '.' label )? )
 
 /* a bare @ (an empty name) is accepted up to 10.6 (1064 since 10.7) */
-user_variable ::= '@' ( label ( '.' label )* | text_string ) | /* @until 10.7 */ '@'
+user_variable ::= '@' variable_name | /* @until 10.7 */ '@'
+
+/* the server's lexer reads letters, digits, '.', '_' and '$' after the @ as one name: @a.b, @1, @1.2, @.a, @a..b,
+   @select; no space inside (looser) */
+variable_name ::= ( label | number | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string
 
 /* @a := value inside an expression; := binds loosest (1 + @a := 1 OR 0 assigns 1 OR 0) */
 variable_assignment ::= user_variable ':=' expr
@@ -134,6 +145,12 @@ expr_list ::= expr ( ',' expr )*
 
 /* hooks for the statement grammar that uses this one (overrides): a query and a parenthesized query */
 subquery ::= '(' query ')'
+
+/* a subquery as an operand (not after EXISTS): until 10.4.8 (10.4.10 with; 10.4.9 not observed) nothing follows a
+   parenthesized query inside it, ((SELECT 1) UNION (SELECT 2)) and ((SELECT 1) LIMIT 1) are 1064 */
+operand_subquery ::= /* @until 10.4.9 */ ( subquery - continued_bracket ) | /* @since 10.4.9 */ subquery
+
+continued_bracket ::= '(' '(' tokens ')' tokens ')'
 
 query ::= ( 'SELECT' | 'WITH' | 'VALUES' ) tokens? | '(' tokens ')' tokens?
 
@@ -154,12 +171,15 @@ fulltext_options ::= ( 'IN' 'NATURAL' 'LANGUAGE' 'MODE' )? ( 'WITH' 'QUERY' 'EXP
    NEXTVAL() and friends are plain calls (1305) */
 sequence_function ::= ( 'NEXT' | 'PREVIOUS' ) 'VALUE' 'FOR' sequence_name
                     | ( 'NEXTVAL' | 'LASTVAL' ) '(' sequence_name ')'
-                    | 'SETVAL' '(' sequence_name ',' ( '+' | '-' )? number ( ',' boolean_value ( ',' integer )? )? ')'
+                    | 'SETVAL' '(' sequence_name ',' ( '+' | '-' )? integer ( ',' boolean_value ( ',' ulong_num )? )? ')'
 
 /* seq, schema.seq or .seq */
-sequence_name ::= unreserved_identifier ( '.' label )? | '.' label
+sequence_name ::= unreserved_identifier | label '.' label | '.' label
 
-boolean_value ::= 'TRUE' | 'FALSE' | integer
+boolean_value ::= 'TRUE' | 'FALSE' | ulong_num
+
+/* the server's ulong_num: digits, hexadecimal (0x1F), also 1.5 and 1e3; a + in front since 10.3 */
+ulong_num ::= /* @since 10.3 */ '+'? number
 
 /* --- casts --------------------------------------------------------------------------------------------------- */
 
@@ -168,29 +188,34 @@ cast_expr ::= 'CAST' '(' expr 'AS' cast_type ')'
             | 'CONVERT' '(' expr 'USING' charset_name ')'
 
 /* VARCHAR since 10.3.11, FLOAT since 10.3.16, INTERVAL DAY_SECOND(n) since 10.4, a plugin type (INET6, UUID, ...,
-   any name: 4161 for an unknown one) since 10.5 and with character set / collation options since 12.3; INTEGER is the
-   lexer's synonym of INT. No JSON, YEAR, REAL, BIGINT, DOUBLE PRECISION or FLOAT(n) (1064) */
-cast_type ::= 'BINARY' field_length? | 'CHAR' field_length? char_options? | 'NCHAR' field_length?
-            | /* @since 10.3.11 */ ( 'VARCHAR' field_length char_options? )
-            | 'INT' | 'INTEGER' | 'SIGNED' ( 'INT' | 'INTEGER' )? | 'UNSIGNED' ( 'INT' | 'INTEGER' )?
-            | ( 'DECIMAL' | 'DEC' ) ( field_length | precision )? | 'DOUBLE' precision? | /* @since 10.3.16 */ 'FLOAT'
+   any name: 4161 for an unknown one) since 10.5 and with character set / collation options since 12.3. Synonyms of the
+   lexer: INTEGER / INT4 = INT, CHARACTER = CHAR, VARCHARACTER = VARCHAR, FLOAT4 = FLOAT, FLOAT8 = DOUBLE. No JSON, YEAR, REAL, BIGINT, DOUBLE PRECISION or FLOAT(n) (1064) */
+cast_type ::= 'BINARY' field_length? | ( 'CHAR' | 'CHARACTER' ) field_length? char_options? | 'NCHAR' field_length?
+            | /* @since 10.3.11 */ ( ( 'VARCHAR' | 'VARCHARACTER' ) field_length char_options? )
+            | int_word | ( 'SIGNED' | 'UNSIGNED' ) int_word?
+            | ( 'DECIMAL' | 'DEC' ) ( field_length | precision )? | ( 'DOUBLE' | 'FLOAT8' ) precision?
+            | /* @since 10.3.16 */ ( 'FLOAT' | 'FLOAT4' )
             | 'DATE' | ( 'TIME' | 'DATETIME' ) field_length?
             | /* @since 10.4 */ ( 'INTERVAL' 'DAY_SECOND' field_length )
             | /* @since 10.5 */ ( type_name /* @since 12.3 */ char_options? )
+
+int_word ::= 'INT' | 'INTEGER' | 'INT4'
 
 /* a plugin data type (gram: udt_name): any name, also a reserved word (CAST(1 AS SELECT): 4161 unknown type), but no
    data type keyword (CAST(x AS JSON / YEAR / TEXT / BOOLEAN / REAL / BIGINT) is 1064), with no length. A qualified
    name is 1064 (CAST(1 AS INET6.x)); the grammar takes it (looser), because the server reports CAST(1 AS d.INET6) as
    the unknown type d (4161) before it reaches the dot */
 type_name ::= ( label - ( 'BINARY' | 'CHAR' | 'NCHAR' | 'VARCHAR' | 'INT' | 'INTEGER' | 'SIGNED' | 'UNSIGNED' | 'DECIMAL'
-                        | 'DEC' | 'DOUBLE' | 'FLOAT' | 'DATE' | 'TIME' | 'DATETIME' | 'INTERVAL' | 'BIT' | 'BOOLEAN'
+                        | 'DEC' | 'DOUBLE' | 'FLOAT' | 'DATE' | 'TIME' | 'DATETIME' | 'BIT' | 'BOOLEAN'
                         | 'BOOL' | 'CLOB' | 'ENUM' | 'FIXED' | 'JSON' | 'MEDIUM' | 'NATIONAL' | 'NUMBER' | 'NVARCHAR'
                         | 'RAW' | 'ROW' | 'SERIAL' | 'TEXT' | 'TIMESTAMP' | 'VARCHAR2' | 'YEAR' | 'BIGINT' | 'BLOB'
-                        | 'CHARACTER' | 'COLUMN' | 'CONDITION' | 'CURSOR' | 'DELAYED' | 'DISTINCTROW' | 'EXIT'
-                        | 'EXPLAIN' | 'FLOAT4' | 'FLOAT8' | 'FOR' | 'FORCE' | 'HIGH_PRIORITY' | 'INT1' | 'INT2' | 'INT3'
+                        | 'CHARACTER' | 'COLUMN' | 'CONDITION' | 'CURSOR' | 'DELAYED' | 'EXIT' | 'FUNCTION'
+                        | 'FLOAT4' | 'FLOAT8' | 'FOR' | 'FORCE' | 'HIGH_PRIORITY' | 'INT1' | 'INT2' | 'INT3'
                         | 'INT4' | 'INT8' | 'LONG' | 'LONGBLOB' | 'LONGTEXT' | 'MEDIUMBLOB' | 'MEDIUMINT' | 'MEDIUMTEXT'
-                        | 'MIDDLEINT' | 'NUMERIC' | 'REAL' | 'SCHEMAS' | 'SET' | 'SMALLINT' | 'SQL_CALC_FOUND_ROWS'
-                        | 'TINYBLOB' | 'TINYINT' | 'TINYTEXT' | 'VARBINARY' | 'VARCHARACTER' | 'WRITE' ) )
+                        | 'MIDDLEINT' | 'NUMERIC' | 'REAL' | 'SET' | 'SQL_TSI_YEAR' | 'WINDOW' | 'SMALLINT' | 'SQL_CALC_FOUND_ROWS'
+                        | 'TINYBLOB' | 'TINYINT' | 'TINYTEXT' | 'VARBINARY' | 'VARCHARACTER' | 'WRITE' | /* @since 10.11 */ ( 'MASTER_DEMOTE_TO_REPLICA' | 'MASTER_DEMOTE_TO_SLAVE' )
+                        | /* @since 11.4 */ ( 'SQL_AFTER_GTIDS' | 'SQL_BEFORE_GTIDS' ) | /* @since 11.8 */ 'LOCALTIMESTAMP'
+                        | /* @since 12.3 */ 'CONVERSION' | /* @since 13.1 */ 'DENY' ) )
               ( '.' label )?
 
 /* a length (a number, also 1.5: the parser takes any numeric token) */
@@ -227,20 +252,25 @@ function_call ::= keyword_function | dynamic_column_function | aggregate | windo
                 | generic_call | /* @since 10.4 */ ( generic_call over_window )
 
 /* a name that is no keyword (see function_name for the versions that also take most non-reserved keywords: data(),
-   action(); not comment(), 1064 - looser than the server) and no function word of the lexer; its arguments may carry an alias (UDF arguments: f(a AS x),
+   action(); not comment(), 1064) and no function word of the lexer; its arguments may carry an alias (UDF arguments: f(a AS x),
    1583 for a native function); a qualified name (schema.f) takes plain arguments. f(...).field (12.1) reads a field of
    a function result (1054 for an unknown one). A stored function with OVER (10.4) is a stored aggregate function (any
    other: 1064, looser than the server). schema.TRIM / SUBSTRING / MID with their own operands came with the releases of
    function_name (10.4 / 10.5: 10.4.34 / 10.5.29 with, 10.4.25 / 10.5.16 without; taken from 10.4.26 / 10.5.17) */
 generic_call ::= function_name '(' ( udf_argument ( ',' udf_argument )* )? ')' /* @since 12.1 */ ( '.' label )?
-               | unreserved_identifier '.' label '(' expr_list? ')'
-               | unreserved_identifier '.' label '.' label '(' expr_list? ')'
+               | label '.' label '(' expr_list? ')'
+               | /* @since 10.3.35 @until 10.4 */ package_call | /* @since 10.4.25 @until 10.5 */ package_call
+               | /* @since 10.5.16 @until 10.6 */ package_call | /* @since 10.6.8 @until 10.7 */ package_call
+               | /* @since 10.7.4 */ package_call
                | /* @since 10.4.26 @until 10.5 */ schema_special_call | /* @since 10.5.17 @until 10.6 */ schema_special_call
                | /* @since 10.6.17 @until 10.7 */ schema_special_call | /* @since 10.11.7 @until 11.0 */ schema_special_call
                | /* @since 11.0.5 @until 11.1 */ schema_special_call | /* @since 11.1.4 @until 11.2 */ schema_special_call
                | /* @since 11.2.3 */ schema_special_call
 
-schema_special_call ::= unreserved_identifier '.' ( 'TRIM' '(' trim_operands ')' | ( 'SUBSTRING' | 'SUBSTR' | 'MID' ) '('
+/* schema.package.function(...) */
+package_call ::= label '.' label '.' label '(' expr_list? ')'
+
+schema_special_call ::= label '.' ( 'TRIM' '(' trim_operands ')' | ( 'SUBSTRING' | 'SUBSTR' | 'MID' ) '('
                                                     substring_operands ')' )
 
 /* a plain name (IDENT_sys), and since the releases of February 2024 (10.6.17, 10.11.7, 11.0.5, 11.1.4, 11.2.3; 10.6.16,
@@ -253,12 +283,12 @@ function_name ::= /* @until 10.6.17 */ plain_function_name | /* @since 10.6.17 @
 
 plain_function_name ::= plain_identifier - function_word
 
-keyword_function_name ::= unreserved_identifier - ( function_word | special_function_word )
+keyword_function_name ::= unreserved_identifier - ( function_word | special_function_word | no_function_word )
 
 udf_argument ::= expr ( 'AS'? ( unreserved_identifier | text_string ) )?
 
 /* the lexer's function words: tokens of their own only when a ( follows */
-function_word ::= 'ADDDATE' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT' | 'CUME_DIST' | 'CURDATE' | 'CURTIME'
+function_word ::= 'ADDDATE' | 'AVG' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT' | 'CUME_DIST' | 'CURDATE' | 'CURTIME'
                 | 'DATE_ADD' | 'DATE_SUB' | 'DENSE_RANK' | 'EXTRACT' | 'FIRST_VALUE' | 'GROUP_CONCAT' | 'LAG' | 'LEAD'
                 | 'MAX' | 'MID' | 'MIN' | 'NOW' | 'NTH_VALUE' | 'NTILE' | 'PERCENT_RANK' | 'POSITION' | 'RANK'
                 | 'ROW_NUMBER' | 'SESSION_USER' | 'STD' | 'STDDEV' | 'STDDEV_POP' | 'STDDEV_SAMP' | 'SUBDATE' | 'SUBSTR'
@@ -269,22 +299,40 @@ function_word ::= 'ADDDATE' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT
 
 /* keywords with calls of their own (keyword_function): no generic call */
 special_function_word ::= 'ASCII' | 'CHARSET' | 'LAST_VALUE' | 'PASSWORD' | 'REPEAT' | 'REPLACE' | 'TRUNCATE'
-                        | 'WEIGHT_STRING' | 'CURRENT_ROLE' | 'CURRENT_USER' | 'CURRENT_PATH' | 'DAY' | 'HOUR'
+                        | 'WEIGHT_STRING' | 'CURRENT_ROLE' | 'CURRENT_USER' | /* @since 12.3 */ 'CURRENT_PATH' | 'DAY' | 'HOUR'
                         | 'MINUTE' | 'MONTH' | 'SECOND' | 'TIME' | 'TIMESTAMP' | 'USER' | 'YEAR' | 'DATE'
                         | 'COLUMN_ADD' | 'COLUMN_CREATE' | 'COLUMN_DELETE' | 'COLUMN_GET' | 'GET_FORMAT'
                         | 'LOCALTIMESTAMP' | 'LOCALTIME' | 'UTC_DATE' | 'UTC_TIME' | 'UTC_TIMESTAMP' | 'CURRENT_DATE'
                         | 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' | 'TIMESTAMPADD' | 'TIMESTAMPDIFF' | 'ROWNUM'
-                        | 'NEXTVAL' | 'LASTVAL' | 'SETVAL' | 'ROW' | /* @since 13.0 */ 'OLD_VALUE'
+                        | 'NEXTVAL' | 'LASTVAL' | 'SETVAL' | 'ROW' | 'SQL_TSI_DAY' | 'SQL_TSI_HOUR'
+                        | 'SQL_TSI_MINUTE' | 'SQL_TSI_MONTH' | 'SQL_TSI_SECOND' | 'SQL_TSI_YEAR' | /* @since 13.0 */ 'OLD_VALUE'
+
+/* non-reserved keywords that are never a function name */
+no_function_word ::= 'ANY' | 'BACKUP' | 'BEGIN' | 'BINLOG' | 'BIT' | 'BOOL' | 'BOOLEAN' | 'BYTE' | 'CACHE'
+                   | 'CHECKPOINT' | 'CHECKSUM' | 'CLOB' | 'CLOSE' | 'CODE' | 'COMMENT' | 'COMMIT' | 'COMPRESSED'
+                   | 'DATETIME' | 'DEALLOCATE' | 'DO' | 'END' | 'ENUM' | 'EXAMINED' | 'EXCLUDE' | 'EXECUTE'
+                   | 'FIXED' | 'FLUSH' | 'FOLLOWING' | 'FOLLOWS' | 'FUNCTION' | 'GET' | 'GLOBAL' | 'HANDLER'
+                   | 'HELP' | 'ID' | 'IGNORED' | 'INSTALL' | 'JSON' | 'LANGUAGE' | 'LOCAL' | 'MEDIUM' | 'NAMES'
+                   | 'NATIONAL' | 'NCHAR' | 'NO' | 'NUMBER' | 'NVARCHAR' | 'OPEN' | 'OPTION' | 'OPTIONS' | 'OTHERS'
+                   | 'PARSER' | 'PERIOD' | 'PORT' | 'PRECEDES' | 'PRECEDING' | 'PREPARE' | 'RAW' | 'REMOVE'
+                   | 'REPAIR' | 'REPLICA' | 'REPLICAS' | 'RESET' | 'ROLE' | 'ROLLBACK' | 'SAVEPOINT' | 'SECURITY'
+                   | 'SERIAL' | 'SERVER' | 'SESSION' | 'SHUTDOWN' | 'SIGNED' | 'SLAVE' | 'SLAVES' | 'SOME'
+                   | 'SONAME' | 'SOUNDS' | 'START' | 'STOP' | 'STORED' | 'TEXT' | 'TIES' | 'UNBOUNDED' | 'UNICODE'
+                   | 'UNINSTALL' | 'UPGRADE' | 'VALUE' | 'VARCHAR2' | 'WINDOW' | 'WRAPPER' | 'XA'
+                   | /* @until 11.7 */ ( 'HOST' | 'OWNER' | 'SOCKET' ) | /* @until 12.0 */ 'RESTORE' | /* @since 11.8 */ 'RECORD'
+                   | /* @since 12.0 */ 'AUTHORIZATION' | /* @since 12.3 */ 'PATH' | /* @since 13.0 */ 'REF'
 
 /* the calls of keywords and function words with their own argument syntax (gram: function_call_keyword / nonkeyword /
    conflict, geometry_function). COALESCE / COLLATION / DATABASE / FORMAT / MICROSECOND / OLD_PASSWORD / QUARTER /
    REVERSE / ROW_COUNT / WEEK have a fixed number of arguments (1064 for another) until they became native functions
-   (1582) with the same releases as function_name below, up to 10.4 CONTAINS / WITHIN / POINT / LINESTRING / POLYGON / ... (since 10.5 native functions) */
-keyword_function ::= 'CHAR' '(' expr_list ( 'USING' charset_name )? ')'
+   (1582) with the same releases as function_name above; the precision of NOW() and the like is digits or hexadecimal
+   (NOW(1.5) is 1064, looser), up to 10.4 CONTAINS / WITHIN / POINT / LINESTRING / POLYGON / ... (since 10.5 native functions) */
+keyword_function ::= ( 'CHAR' | 'CHARACTER' ) '(' expr_list ( 'USING' charset_name )? ')'
                    | ( 'CURRENT_USER' | 'CURRENT_ROLE' | /* @since 12.3 */ 'CURRENT_PATH' ) ( '(' ')' )?
                    | ( 'USER' | 'SESSION_USER' | 'SYSTEM_USER' | 'ROWNUM' ) '(' ')'
                    | ( 'DATE' | 'DAY' | 'HOUR' | 'MINUTE' | 'MONTH' | 'SECOND' | 'TIME' | 'YEAR' | 'ASCII' | 'CHARSET'
-                     | 'PASSWORD' ) '(' expr ')'
+                     | 'PASSWORD' | 'SQL_TSI_DAY' | 'SQL_TSI_HOUR' | 'SQL_TSI_MINUTE' | 'SQL_TSI_MONTH' | 'SQL_TSI_SECOND'
+                     | 'SQL_TSI_YEAR' ) '(' expr ')'
                    | 'TIMESTAMP' '(' expr ( ',' expr )? ')'
                    | ( 'LEFT' | 'RIGHT' | 'MOD' | 'REPEAT' | 'TRUNCATE' ) '(' expr ',' expr ')'
                    | 'INSERT' '(' expr ',' expr ',' expr ',' expr ')'
@@ -301,11 +349,11 @@ keyword_function ::= 'CHAR' '(' expr_list ( 'USING' charset_name )? ')'
                    | 'GET_FORMAT' '(' ( 'DATE' | 'TIME' | 'TIMESTAMP' | 'DATETIME' ) ',' expr ')'
                    | ( 'CURRENT_DATE' | 'UTC_DATE' | 'CURDATE' ) ( '(' ')' )?
                    | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' | 'LOCALTIME' | 'LOCALTIMESTAMP' | 'UTC_TIME' | 'UTC_TIMESTAMP'
-                     | 'CURTIME' | 'NOW' ) ( '(' integer? ')' )?
-                   | 'SYSDATE' '(' integer? ')'
-                   | 'WEIGHT_STRING' '(' expr ( 'AS' 'CHAR' '(' integer ')' weight_levels? | 'AS' 'BINARY' '(' integer ')'
-                                              | weight_levels? ) ')'
-                   | 'WEIGHT_STRING' '(' expr ',' integer ',' integer ',' integer ')'
+                     | 'CURTIME' | 'NOW' ) ( '(' number? ')' )?
+                   | 'SYSDATE' '(' number? ')'
+                   | 'WEIGHT_STRING' '(' expr ( 'AS' ( 'CHAR' | 'CHARACTER' ) '(' number ')' weight_levels?
+                                              | 'AS' 'BINARY' '(' number ')' | weight_levels? ) ')'
+                   | 'WEIGHT_STRING' '(' expr ',' ulong_num ',' ulong_num ',' ulong_num ')'
                    | /* @since 12.3 */ ( 'TO_DATE' '(' expr ( 'DEFAULT' expr 'ON' 'CONVERSION' 'ERROR' )? ',' expr
                                          ( ',' text_string )? ')' )
                    | /* @until 10.6.17 */ fixed_function | /* @since 10.6.17 @until 10.7 */ native_function
@@ -326,56 +374,59 @@ native_function ::= ( 'COALESCE' | 'COLLATION' | 'DATABASE' | 'SCHEMA' | 'FORMAT
                     | 'QUARTER' | 'REVERSE' | 'ROW_COUNT' | 'WEEK' ) '(' expr_list? ')'
 
 fixed_function ::= 'COALESCE' '(' expr_list ')'
-                 | ( 'COLLATION' | 'MICROSECOND' | 'OLD_PASSWORD' | 'QUARTER' | 'REVERSE' ) '(' expr ')'
+                 | ( 'COLLATION' | 'MICROSECOND' | 'OLD_PASSWORD' | 'QUARTER' | 'REVERSE' | 'SQL_TSI_QUARTER' ) '(' expr ')'
                  | ( 'DATABASE' | 'SCHEMA' | 'ROW_COUNT' ) '(' ')'
                  | 'FORMAT' '(' expr ',' expr ( ',' expr )? ')'
-                 | 'WEEK' '(' expr ( ',' expr )? ')'
+                 | ( 'WEEK' | 'SQL_TSI_WEEK' ) '(' expr ( ',' expr )? ')'
 
 geometry_function ::= ( 'CONTAINS' | 'WITHIN' | 'POINT' ) '(' expr ',' expr ')'
                     | ( 'GEOMETRYCOLLECTION' | 'LINESTRING' | 'MULTILINESTRING' | 'MULTIPOINT' | 'MULTIPOLYGON'
                       | 'POLYGON' ) '(' expr_list ')'
 
 /* WEIGHT_STRING(s LEVEL 1, 2 DESC REVERSE) or LEVEL 1-3 */
-weight_levels ::= 'LEVEL' ( weight_level ( ',' weight_level )* | integer '-' integer )
+weight_levels ::= 'LEVEL' ( weight_level ( ',' weight_level )* | number '-' number )
 
-weight_level ::= integer ( ( 'ASC' | 'DESC' ) 'REVERSE'? | 'REVERSE' )?
+weight_level ::= number ( ( 'ASC' | 'DESC' ) 'REVERSE'? | 'REVERSE' )?
 
 /* dynamic columns: COLUMN_CREATE(name, value [AS type], ...), COLUMN_ADD(blob, name, value [AS type], ...),
    COLUMN_DELETE(blob, name, ...), COLUMN_GET(blob, name AS cast type) */
 dynamic_column_function ::= 'COLUMN_CREATE' '(' dynamic_element ( ',' dynamic_element )* ')'
                           | 'COLUMN_ADD' '(' expr ',' dynamic_element ( ',' dynamic_element )* ')'
                           | 'COLUMN_DELETE' '(' expr ',' expr_list ')'
+                          | 'COLUMN_CHECK' '(' expr ')'
                           | 'COLUMN_GET' '(' expr ',' expr 'AS' cast_type ')'
 
 dynamic_element ::= expr ',' expr ( 'AS' dynamic_type )?
 
 /* the types of a dynamic column value (not SIGNED, BINARY, VARCHAR or a plugin type: 1064) */
-dynamic_type ::= 'INT' | 'INTEGER' | 'UNSIGNED' ( 'INT' | 'INTEGER' ) | 'DOUBLE' | 'REAL' | 'FLOAT'
+dynamic_type ::= int_word | 'UNSIGNED' int_word | 'DOUBLE' | 'REAL' | 'FLOAT'
                | ( 'DECIMAL' | 'DEC' ) ( field_length | precision )? | 'DATE' | ( 'TIME' | 'DATETIME' ) field_length?
-               | 'CHAR' field_length? char_options? | 'NCHAR' field_length?
+               | ( 'CHAR' | 'CHARACTER' ) field_length? char_options? | 'NCHAR'
 
 /* aggregates (OVER for all of them, but GROUP_CONCAT, COUNT(DISTINCT) and the JSON aggregates as windows are 1235):
-   DISTINCT for AVG / COUNT / MIN / MAX / SUM / GROUP_CONCAT / JSON_ARRAYAGG / ST_COLLECT (AVG / MIN / MAX / SUM /
+   DISTINCT (or its synonym DISTINCTROW) for AVG / COUNT / MIN / MAX / SUM / GROUP_CONCAT / JSON_ARRAYAGG / ST_COLLECT (AVG / MIN / MAX / SUM /
    ST_COLLECT also DISTINCT ALL), ALL for the others; COUNT(*),
    COUNT(DISTINCT a, b), GROUP_CONCAT(... ORDER BY ... SEPARATOR '...' LIMIT n) (LIMIT since 10.3), JSON_ARRAYAGG /
    JSON_OBJECTAGG since 10.5 (before: plain calls), ST_COLLECT since 12.0 */
-aggregate ::= ( ( 'AVG' | 'MIN' | 'MAX' | 'SUM' ) '(' ( 'ALL' | 'DISTINCT' 'ALL'? )? expr ')'
+aggregate ::= ( ( 'AVG' | 'MIN' | 'MAX' | 'SUM' ) '(' ( 'ALL' | distinct 'ALL'? )? expr ')'
               | ( 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'STD' | 'STDDEV' | 'STDDEV_POP' | 'STDDEV_SAMP' | 'VARIANCE' | 'VAR_POP'
                 | 'VAR_SAMP' ) '(' 'ALL'? expr ')'
-              | 'COUNT' '(' ( 'ALL'? ( '*' | expr ) | 'DISTINCT' expr_list ) ')'
-              | 'GROUP_CONCAT' '(' 'DISTINCT'? expr_list ( 'ORDER' 'BY' order_list )? ( 'SEPARATOR' separator_string )?
+              | 'COUNT' '(' ( 'ALL'? ( '*' | expr ) | distinct expr_list ) ')'
+              | 'GROUP_CONCAT' '(' distinct? expr_list ( 'ORDER' 'BY' order_list )? ( 'SEPARATOR' separator_string )?
                 /* @since 10.3 */ group_limit? ')'
-              | /* @since 10.5 */ ( 'JSON_ARRAYAGG' '(' 'DISTINCT'? expr_list ( 'ORDER' 'BY' order_list )? group_limit? ')' )
+              | /* @since 10.5 */ ( 'JSON_ARRAYAGG' '(' distinct? expr_list ( 'ORDER' 'BY' order_list )? group_limit? ')' )
               | /* @since 10.5 */ ( 'JSON_OBJECTAGG' '(' expr ',' expr ')' )
-              | /* @since 12.0 */ ( 'ST_COLLECT' '(' 'DISTINCT'? 'ALL'? expr ')' ) ) over_window?
+              | /* @since 12.0 */ ( 'ST_COLLECT' '(' distinct? 'ALL'? expr ')' ) ) over_window?
+
+distinct ::= 'DISTINCT' | 'DISTINCTROW'
 
 /* a string, also X'..' / B'..' or 0x.. / 0b.. (text_string of the parser; N'..' and an introducer are 1064, looser) */
 separator_string ::= string_literal | ( number - integer )
 
-/* a number or (in stored programs) a local variable; no ? (1064) */
+/* a number, ? or (in stored programs) a local variable */
 group_limit ::= 'LIMIT' group_limit_value ( ( ',' | 'OFFSET' ) group_limit_value )?
 
-group_limit_value ::= integer | unreserved_identifier ( '.' label )?
+group_limit_value ::= integer | '?' | unreserved_identifier | label '.' label
 
 order_list ::= expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
 

@@ -439,7 +439,7 @@ examples:
   - { sql: "SELECT 1 FROM t1 WHERE a IN (SELECT 1 INTO @x)", expect: invalid, engines: { mariadb: {} }, notes: ["No INTO in a subquery."] }
   - { sql: "SELECT EXISTS (SELECT 1 PROCEDURE ANALYSE())", expect: invalid, engines: { mariadb: {} }, notes: ["No PROCEDURE ANALYSE in a subquery."] }
   - { sql: "SELECT 1 FROM t1 WHERE a IN (SELECT t3.into FROM t3)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1054: a column named into after a dot is no INTO clause."] }
-  - { sql: "SELECT 1 FROM t1 WHERE a IN ((SELECT 1) UNION (SELECT 2))", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4.9" } }, notes: ["Up to 10.4.8 no parenthesized query in a parenthesized set operation of a subquery (10.4.12 takes it; 10.4.9 - 10.4.11 not pinned); the grammar takes it."] }
+  - { sql: "SELECT 1 FROM t1 WHERE a IN ((SELECT 1) UNION (SELECT 2))", expect: invalid, engines: { mariadb: { until: "10.4.9" } }, notes: ["Up to 10.4.8 no parenthesized query in a parenthesized set operation of a subquery (10.4.12 takes it; 10.4.9 - 10.4.11 not pinned); the grammar takes it."] }
   - { sql: "SELECT 1 FROM t1 WHERE a IN ((SELECT 1) UNION (SELECT 2))", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
   - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF (SELECT NOW())", expect: valid, engines: { mariadb: { since: "10.3" } } }
   - { sql: "SELECT * FROM t_nosuch FOR SYSTEM_TIME AS OF id + 1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1146: the time point is an expression of any type (whether an INT column is refused with 4079 differs between point releases)."] }
@@ -1173,3 +1173,512 @@ examples:
   - { sql: "SELECT * FROM .t1 JOIN .t2", expect: valid, engines: { mariadb: {} } }
   - { sql: "SELECT .t1.* FROM t1", expect: invalid, engines: { mariadb: {} } }
   - { sql: "SELECT * FROM t1.select", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "SELECT t1.a FROM t1 AS `order` WHERE order.a = 1 ORDER BY order.id", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT order.* FROM t1 AS `order`", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT order . a FROM t1 AS `order`", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No spaces here; the grammar does not see them."] }
+  - { sql: "SELECT 1 FROM select.t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "SELECT select.f(1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "SELECT 1 FROM t1 WHERE t1.select = 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT test.select.a FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT NEXTVAL(select.s)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT NEXT VALUE FOR select.s", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT NEXT VALUE FOR select.s", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 1146 / 4091"] }
+  - { sql: "SELECT 1 UNION DISTINCTROW SELECT 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 EXCEPT DISTINCTROW SELECT 2", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 EXCEPT DISTINCTROW SELECT 2", expect: valid, engines: { mariadb: { since: "10.3", until: "10.4" } } }
+  - { sql: "SELECT 1 EXCEPT DISTINCTROW SELECT 2", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.5" } } }
+  - { sql: "SELECT 1 EXCEPT DISTINCTROW SELECT 2", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "SELECT 1 INTERSECT DISTINCTROW SELECT 2", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 INTERSECT DISTINCTROW SELECT 2", expect: valid, engines: { mariadb: { since: "10.3", until: "10.4" } } }
+  - { sql: "SELECT 1 INTERSECT DISTINCTROW SELECT 2", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.5" } } }
+  - { sql: "SELECT 1 INTERSECT DISTINCTROW SELECT 2", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "SELECT COUNT(DISTINCTROW a), SUM(DISTINCTROW a), AVG(DISTINCTROW a), MIN(DISTINCTROW a), GROUP_CONCAT(DISTINCTROW a) FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 FOR UPDATE) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 LOCK IN SHARE MODE) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 FOR UPDATE NOWAIT) x", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 FOR UPDATE NOWAIT) x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM (SELECT a FROM t1 UNION SELECT 1 FOR UPDATE) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT a FROM t1 FOR UPDATE) SELECT * FROM c", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT a FROM t1 UNION SELECT 1 LOCK IN SHARE MODE) SELECT * FROM c", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS ((SELECT 1) FOR UPDATE) SELECT 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "WITH c AS ((SELECT 1) FOR UPDATE) SELECT 1", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.9" } }, notes: ["error 1221"] }
+  - { sql: "WITH c AS ((SELECT 1) FOR UPDATE) SELECT 1", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT * FROM ((SELECT a FROM t1) FOR UPDATE) x", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT * FROM ((SELECT a FROM t1) FOR UPDATE) x", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 WHERE 1 IN (SELECT a FROM t1 FOR UPDATE)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 WHERE 1 IN (SELECT a FROM t1 FOR UPDATE)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT (SELECT 1 FROM t1 FOR UPDATE)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(65 AS CHARACTER(3)), CONVERT(1, CHARACTER)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(65 AS CHARACTER(3) CHARACTER SET latin1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS INT4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS UNSIGNED INT4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS SIGNED INT4)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS FLOAT8)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS FLOAT4)", expect: invalid, engines: { mariadb: { until: "10.3.16" } } }
+  - { sql: "SELECT CAST(1 AS FLOAT4)", expect: valid, engines: { mariadb: { since: "10.3.16" } } }
+  - { sql: "SELECT CAST(1 AS VARCHARACTER(5))", expect: invalid, engines: { mariadb: { until: "10.3.11" } } }
+  - { sql: "SELECT CAST(1 AS VARCHARACTER(5))", expect: valid, engines: { mariadb: { since: "10.3.11" } } }
+  - { sql: "SELECT CAST(1 AS INT1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS INT8)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS UNSIGNED INT8)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS INT3)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS MIDDLEINT)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS DEC(5,2)), CAST(1 AS FIXED(5,2)), CAST(1 AS NUMERIC(5,2))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CHARACTER(65)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CHARACTER(65 USING latin1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' FIELDS (a INT PATH '$')) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' FIELDS (a INT PATH '$')) x", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' FIELDS (a INT PATH '$', NESTED PATH '$' FIELDS (b INT PATH '$'))) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' FIELDS (a INT PATH '$', NESTED PATH '$' FIELDS (b INT PATH '$'))) x", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT UNIQUE a FROM t1", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "SELECT UNIQUE a FROM t1", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "SELECT 1 INTO @a.b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 INTO @1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 INTO @select", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 INTO @a.b.c, @x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1222"] }
+  - { sql: "SELECT @1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @1.2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @1e5", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @0x1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @1a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @.a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @a..b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @a.", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @", expect: valid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "SELECT @", expect: invalid, engines: { mariadb: { since: "10.7" } } }
+  - { sql: "SELECT @a.1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @a.1b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @$a, @_a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @1 + 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @1 := 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @a.b.c := 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @a .b", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No spaces here; the grammar does not see them."] }
+  - { sql: "SELECT @a. b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @ a", expect: valid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "SELECT @ a", expect: invalid, gap: loose, engines: { mariadb: { since: "10.7" } }, notes: ["No spaces here; the grammar does not see them."] }
+  - { sql: "SELECT 1 INTO @1.2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 INTO @.a", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 INTO @a..b", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 = x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (SELECT 1) = x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 = x JOIN t2 = y ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 = x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$')) = x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$')) = x", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT * FROM t1 FOR SYSTEM_TIME ALL = x", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM t1 FOR SYSTEM_TIME ALL = x", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 4124"] }
+  - { sql: "SELECT * FROM t1 := x", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 NATURAL STRAIGHT_JOIN t2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.3.17", until: "10.4" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 LEFT JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 LEFT JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 LEFT JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.3.17", until: "10.4" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 LEFT JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 LEFT JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 NATURAL JOIN tp ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.3.17", until: "10.4" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 NATURAL JOIN tp ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.3.17", until: "10.4" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 LEFT JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 LEFT JOIN t2 NATURAL JOIN tp ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 JOIN t2 NATURAL STRAIGHT_JOIN tp ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.3.17", until: "10.4" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 STRAIGHT_JOIN t2 STRAIGHT_JOIN tp ON 1 ON 1", expect: valid, engines: { mariadb: { since: "10.4.7" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE UNION SELECT 2", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE UNION SELECT 2", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 LOCK IN SHARE MODE UNION SELECT 2", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 LOCK IN SHARE MODE UNION SELECT 2", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 LIMIT 1 FOR UPDATE UNION SELECT 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (SELECT 1 FROM t1 FOR UPDATE UNION SELECT 2) x", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT * FROM (SELECT 1 FROM t1 FOR UPDATE UNION SELECT 2) x", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT COLUMN_CHECK('a')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE INTO @x FOR UPDATE", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE INTO @x FOR UPDATE", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 INTO @x FOR UPDATE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE INTO @x", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE INTO @x", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 INTO @x FROM t1 FOR UPDATE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE WAIT +1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE WAIT +1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE WAIT 0x1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE WAIT 0x1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE WAIT 1.5", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 FROM t1 FOR UPDATE WAIT 1.5", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT NOW(0x3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT NOW(+3)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CURTIME(0x3), UTC_TIME(0x3), SYSDATE(0x3), UTC_TIMESTAMP(0x3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT WEIGHT_STRING('a', 0x1, 2, 3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT WEIGHT_STRING('a', +1, 2, 3)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT WEIGHT_STRING('a', +1, 2, 3)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT WEIGHT_STRING('a' LEVEL 0x1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT SETVAL(s, 1, +1, 5)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT SETVAL(s, 1, 1.5, 5)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT SETVAL(s, 1, 0x1, 5)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT SETVAL(s, 1, 0, +5)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT SETVAL(s, +1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT SETVAL(s, 1.5)", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1305"] }
+  - { sql: "SELECT SETVAL(s, 1.5)", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT SETVAL(s, 0x1)", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1305"] }
+  - { sql: "SELECT SETVAL(s, 0x1)", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT SETVAL(s, -1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146 / 1305 / 4091"] }
+  - { sql: "SELECT @@global.'sort_buffer_size'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@'sort_buffer_size'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@session.\"sort_buffer_size\"", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { until: "10.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.26", until: "10.3.36" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.3.39", until: "10.4" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.16", until: "10.4.26" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.4.34", until: "10.5" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5.7", until: "10.5.17" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.5.29", until: "10.6" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "10.6.9" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.6.16", until: "10.7" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.7", until: "10.7.5" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.7.8", until: "10.8" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.8", until: "10.8.4" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.8.8", until: "10.9" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.9", until: "10.9.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.9.8", until: "10.10" } } }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.10", until: "10.10.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' NOT LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: valid, engines: { mariadb: { since: "10.10.7" } } }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { until: "10.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.39", until: "10.4" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.9" } } }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.34", until: "10.5" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.5" } } }
+  - { sql: "SELECT 'a' LIKE 'b' LIKE 'c' ESCAPE 'd' ESCAPE 'e'", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5.29" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { until: "10.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.3", until: "10.3.26" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3.26", until: "10.3.36" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.3.39", until: "10.4.16" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4.16", until: "10.4.26" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.4.34", until: "10.5.7" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.5.7", until: "10.5.17" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.5.29", until: "10.6" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "10.6.9" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.6.16", until: "10.7" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.7", until: "10.7.5" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.7.8", until: "10.8" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.8", until: "10.8.4" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.8.8", until: "10.9" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.9", until: "10.9.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.9.8", until: "10.10" } } }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.10", until: "10.10.3" } }, notes: ["Accepted or rejected depending on the maintenance release (a change of the operator precedences in the parser)."] }
+  - { sql: "SELECT 1 = 1 NOT IN (2)", expect: valid, engines: { mariadb: { since: "10.10.7" } } }
+  - { sql: "SELECT 1 NOT IN (2) = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.26" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: valid, engines: { mariadb: { since: "10.3.26", until: "10.4" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.16" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: valid, engines: { mariadb: { since: "10.4.16", until: "10.5" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.7" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE 1+1", expect: valid, engines: { mariadb: { since: "10.5.7" } } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE CONCAT('a')", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE @x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 'a' LIKE 'b' ESCAPE -1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1210"] }
+  - { sql: "SELECT a.b.f(1)", expect: invalid, engines: { mariadb: { until: "10.3.29" } } }
+  - { sql: "SELECT a.b.f(1)", expect: semantic-error, engines: { mariadb: { since: "10.3.35", until: "10.4" } }, notes: ["error 1305"] }
+  - { sql: "SELECT a.b.f(1)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.19" } } }
+  - { sql: "SELECT a.b.f(1)", expect: semantic-error, engines: { mariadb: { since: "10.4.25", until: "10.5" } }, notes: ["error 1305"] }
+  - { sql: "SELECT a.b.f(1)", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.10" } } }
+  - { sql: "SELECT a.b.f(1)", expect: semantic-error, engines: { mariadb: { since: "10.5.16", until: "10.6" } }, notes: ["error 1305"] }
+  - { sql: "SELECT a.b.f(1)", expect: invalid, engines: { mariadb: { since: "10.6", until: "10.6.8" } } }
+  - { sql: "SELECT a.b.f(1)", expect: semantic-error, engines: { mariadb: { since: "10.6.8", until: "10.7" } }, notes: ["error 1305"] }
+  - { sql: "SELECT a.b.f(1)", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.7.4" } } }
+  - { sql: "SELECT a.b.f(1)", expect: semantic-error, engines: { mariadb: { since: "10.7.4" } }, notes: ["error 1305"] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "10.6.9" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "10.6.16", until: "10.7" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.7", until: "10.7.5" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "10.7.8", until: "10.8" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.8", until: "10.8.4" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT 1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "10.8.8" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "10.6.18" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "10.6.28", until: "10.7" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.7", until: "10.11.8" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "10.11.11", until: "11.0" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "11.0", until: "11.2.4" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "11.2.6", until: "11.3" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "11.3", until: "11.4.3" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "11.4.5", until: "11.5" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: invalid, gap: loose, engines: { mariadb: { since: "11.5", until: "11.6" } }, notes: ["Earlier releases of the series take only a string after DEFAULT."] }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', '$[*]' COLUMNS (a INT PATH '$' DEFAULT -1 ON EMPTY)) x", expect: valid, engines: { mariadb: { since: "11.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', N'$[*]' COLUMNS (a INT PATH '$')) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT * FROM JSON_TABLE('[]', N'$[*]' COLUMNS (a INT PATH '$')) x", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SELECT 1 FROM t1 PROCEDURE foo()", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1106"] }
+  - { sql: "SELECT 1 FROM t1 PROCEDURE ANALYSE('a')", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1108"] }
+  - { sql: "SELECT 1 FROM t1 PROCEDURE ANALYSE(1+1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1108"] }
+  - { sql: "SELECT 1 FROM t1 PROCEDURE ANALYSE(1,2,3)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1107"] }
+  - { sql: "(SELECT 1 FROM t1 PROCEDURE ANALYSE())", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1 FROM t1 PROCEDURE ANALYSE())", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 PROCEDURE ANALYSE()", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 PROCEDURE ANALYSE()", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "(SELECT 1 FROM t1) PROCEDURE ANALYSE()", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1 FROM t1) PROCEDURE ANALYSE()", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 UNION SELECT 1 FROM t1 PROCEDURE ANALYSE()", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 UNION SELECT 1 FROM t1 PROCEDURE ANALYSE()", expect: semantic-error, engines: { mariadb: { since: "10.4" } }, notes: ["error 1234"] }
+  - { sql: "SELECT 1 FROM t1 ORDER BY a LIMIT 1 PROCEDURE ANALYSE()", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1386"] }
+  - { sql: "SELECT 1 INTO x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1327"] }
+  - { sql: "SELECT SQL_TSI_DAY(1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT CURRENT_PATH()", expect: semantic-error, engines: { mariadb: { until: "12.3" } }, notes: ["error 1305"] }
+  - { sql: "SELECT CURRENT_PATH()", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "SELECT SUBSTRING (1)", expect: semantic-error, gap: strict, engines: { mariadb: {} }, notes: ["error 1630", "With a space the word is the name of a stored function; the grammar does not see spaces (without it: 1064)."] }
+  - { sql: "SELECT RANK (1)", expect: semantic-error, gap: strict, engines: { mariadb: {} }, notes: ["error 1630", "With a space the word is the name of a stored function; the grammar does not see spaces (without it: 1064)."] }
+  - { sql: "SELECT CAST(1 AS INTERVAL)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "SELECT CAST(1 AS INTERVAL)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "SELECT CAST(1 AS EXPLAIN)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "SELECT CAST(1 AS EXPLAIN)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4161"] }
+  - { sql: "SELECT 1 AS row_number", expect: valid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "SELECT 1 AS row_number", expect: invalid, engines: { mariadb: { since: "10.7", until: "11.8.10" } } }
+  - { sql: "SELECT 1 AS row_number", expect: valid, engines: { mariadb: { since: "11.8.10", until: "12.0" } } }
+  - { sql: "SELECT 1 AS row_number", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3.4" } } }
+  - { sql: "SELECT 1 AS row_number", expect: valid, engines: { mariadb: { since: "12.3.4", until: "13.0" } } }
+  - { sql: "SELECT 1 AS row_number", expect: invalid, engines: { mariadb: { since: "13.0", until: "13.1" } } }
+  - { sql: "SELECT 1 AS row_number", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: valid, engines: { mariadb: { until: "10.7" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: invalid, engines: { mariadb: { since: "10.7", until: "11.8.10" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: valid, engines: { mariadb: { since: "11.8.10", until: "12.0" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3.4" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: valid, engines: { mariadb: { since: "12.3.4", until: "13.0" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: invalid, engines: { mariadb: { since: "13.0", until: "13.1" } } }
+  - { sql: "SELECT ROW_NUMBER() OVER () AS row_number", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "SELECT 1 AS to_date", expect: valid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "SELECT 1 AS to_date", expect: invalid, engines: { mariadb: { since: "12.3", until: "12.3.4" } } }
+  - { sql: "SELECT 1 AS to_date", expect: valid, engines: { mariadb: { since: "12.3.4", until: "13.0" } } }
+  - { sql: "SELECT 1 AS to_date", expect: invalid, engines: { mariadb: { since: "13.0", until: "13.1" } } }
+  - { sql: "SELECT 1 AS to_date", expect: valid, engines: { mariadb: { since: "13.1" } } }
+  - { sql: "SELECT select.t1.* FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1051"] }
+  - { sql: "SELECT test.order.* FROM t1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1051"] }
+  - { sql: "((SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "(SELECT 1) LIMIT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "((SELECT 1) LIMIT 1) LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "((SELECT 1) LIMIT 1) LIMIT 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2) LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2) LIMIT 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2) UNION SELECT 3", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1 UNION SELECT 2) UNION SELECT 3", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 UNION (SELECT 2 UNION SELECT 3)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 UNION (SELECT 2 UNION SELECT 3)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 UNION ((SELECT 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "(SELECT 1 LIMIT 1) UNION (SELECT 2 LIMIT 1) LIMIT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "(SELECT 1) UNION SELECT 2 ORDER BY 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 LIMIT 1 UNION SELECT 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 ORDER BY 1 UNION SELECT 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "(SELECT 1) FOR UPDATE", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "(SELECT 1) FOR UPDATE", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.9" } }, notes: ["error 1221"] }
+  - { sql: "(SELECT 1) FOR UPDATE", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "(SELECT a FROM t1 FOR UPDATE) UNION SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 UNION (SELECT 1) FOR UPDATE", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 UNION (SELECT 1) FOR UPDATE", expect: semantic-error, engines: { mariadb: { since: "10.4" } }, notes: ["error 1221"] }
+  - { sql: "(SELECT 1) UNION SELECT a FROM t1 FOR UPDATE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "VALUES (1) FOR UPDATE", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "VALUES (1) FOR UPDATE", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "(VALUES (1))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "(VALUES (1))", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "(VALUES (1)) LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "(VALUES (1)) LIMIT 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "VALUES (1) UNION VALUES (2)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "VALUES (1) UNION VALUES (2)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "VALUES (1) UNION SELECT 1 ORDER BY 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "VALUES (1) UNION SELECT 1 ORDER BY 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT 1 UNION VALUES (1) LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 UNION VALUES (1) LIMIT 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT 1 UNION (VALUES (1))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT 1 UNION (VALUES (1))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3", until: "10.3.15" } }, notes: ["Early releases of the series reject VALUES in parentheses here."] }
+  - { sql: "SELECT 1 UNION (VALUES (1))", expect: valid, engines: { mariadb: { since: "10.3.15" } } }
+  - { sql: "(VALUES (1)) UNION SELECT 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "(VALUES (1)) UNION SELECT 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "VALUES (1) ORDER BY 1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "VALUES (1) ORDER BY 1", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "WITH c AS (SELECT 1) (SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT 1) (SELECT 1) UNION SELECT 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT 1) (SELECT 1) LIMIT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT 1) VALUES (1)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "WITH c AS (SELECT 1) VALUES (1)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "WITH c AS ((SELECT 1)) SELECT * FROM c", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS ((SELECT 1) UNION (SELECT 2)) SELECT * FROM c", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH c AS (SELECT 1 LIMIT 1) SELECT * FROM c", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ((SELECT 1)) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ((SELECT 1) UNION (SELECT 2)) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ((SELECT 1) LIMIT 1) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (SELECT 1 UNION SELECT 2) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ((SELECT 1 UNION SELECT 2)) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ((SELECT 1 UNION SELECT 2) UNION SELECT 3) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (((SELECT 1))) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (VALUES (1)) x", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM (VALUES (1)) x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM ((VALUES (1))) x", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM ((VALUES (1))) x", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT ((SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT (((SELECT 1)))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT ((SELECT 1) LIMIT 1)", expect: invalid, engines: { mariadb: { until: "10.4.9" } } }
+  - { sql: "SELECT ((SELECT 1) LIMIT 1)", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT ((SELECT 1) UNION (SELECT 1))", expect: invalid, engines: { mariadb: { until: "10.4.9" } } }
+  - { sql: "SELECT ((SELECT 1) UNION (SELECT 1))", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT ((SELECT 1) UNION (SELECT 1)) + 1", expect: invalid, engines: { mariadb: { until: "10.4.9" } } }
+  - { sql: "SELECT ((SELECT 1) UNION (SELECT 1)) + 1", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT ((SELECT 1) FOR UPDATE)", expect: invalid, engines: { mariadb: { until: "10.4.9" } } }
+  - { sql: "SELECT ((SELECT 1) FOR UPDATE)", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT (SELECT 1 UNION SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT ((SELECT 1 UNION SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT ((SELECT 1 UNION SELECT 1) UNION SELECT 1)", expect: invalid, engines: { mariadb: { until: "10.4.9" } } }
+  - { sql: "SELECT ((SELECT 1 UNION SELECT 1) UNION SELECT 1)", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT 1 IN ((SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 IN ((SELECT 1) UNION (SELECT 2))", expect: invalid, engines: { mariadb: { until: "10.4.9" } } }
+  - { sql: "SELECT 1 IN ((SELECT 1) UNION (SELECT 2))", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "SELECT 1 IN ((SELECT 1 UNION SELECT 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT EXISTS ((SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT EXISTS ((SELECT 1) UNION (SELECT 2))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT EXISTS ((SELECT 1) LIMIT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 = ANY ((SELECT 1))", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT (VALUES (1))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT (VALUES (1))", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT ((VALUES (1)))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT ((VALUES (1)))", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT 1 UNION SELECT 2 INTO @x FROM t1", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 UNION SELECT 2 INTO @x FROM t1", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "WITH c AS (SELECT 1) SELECT 1 INTO @x FROM c", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "WITH c AS (SELECT 1) SELECT 1 INTO @x FROM c", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4", until: "10.4.9" } }, notes: ["Fails only up to 10.4.8."] }
+  - { sql: "WITH c AS (SELECT 1) SELECT 1 INTO @x FROM c", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "WITH c AS (SELECT 1) SELECT 1 UNION SELECT 2 INTO @x FROM c", expect: semantic-error, engines: { mariadb: { until: "10.4" } }, notes: ["error 1172"] }
+  - { sql: "WITH c AS (SELECT 1) SELECT 1 UNION SELECT 2 INTO @x FROM c", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 UNION SELECT 2 INTO @x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1172"] }
+  - { sql: "SELECT 1 INTO @x FROM t1 UNION SELECT 2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 LEFT JOIN t2 JOIN tp ON 1 USING (id)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 USING (id)", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1052"] }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 USING (id)", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.3.17" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 USING (id)", expect: semantic-error, engines: { mariadb: { since: "10.3.17", until: "10.4" } }, notes: ["error 1052"] }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 USING (id)", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.7" } } }
+  - { sql: "SELECT * FROM t1 JOIN t2 JOIN tp ON 1 USING (id)", expect: semantic-error, engines: { mariadb: { since: "10.4.7" } }, notes: ["error 1052"] }
+  - { sql: "SELECT * FROM t1 LEFT JOIN (t2 JOIN tp ON 1) USING (c)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT * FROM t1 LEFT JOIN t2 JOIN tp USING (id) ON 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 JOIN {oj t2} ON 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM {oj {oj t1}}", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM {oj t1}, t2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM ({oj t1}, t2)", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT * FROM ({oj t1}, t2)", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT * FROM ({oj t1})", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT * FROM ({oj t1})", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT * FROM {oj t1} JOIN t2", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM {oj t1 LEFT JOIN t2 ON 1}, tp", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM (t1, {oj t2})", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT * FROM (t1, {oj t2})", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 WINDOW w AS ()", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 FROM t1 WINDOW w AS ()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 FROM DUAL WINDOW w AS ()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 WHERE 1 WINDOW w AS ()", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 WHERE 1 WINDOW w AS ()", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT 1 HAVING 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "SELECT 1 HAVING 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "SELECT * FROM t1 window", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 AS window", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 ref", expect: valid, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "SELECT * FROM t1 ref", expect: invalid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "SELECT * FROM t1 AS ref", expect: valid, engines: { mariadb: { until: "13.0" } } }
+  - { sql: "SELECT * FROM t1 AS ref", expect: invalid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "SELECT 1 AS sounds", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 sounds", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 sounds", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 AS window", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 window", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 ref", expect: valid, engines: { mariadb: {} } }
+  - { sql: "WITH cube AS (SELECT 1) SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "WITH rollup AS (SELECT 1) SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "WITH system AS (SELECT 1) SELECT 1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "WITH system AS (SELECT 1) SELECT 1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "WITH c AS (SELECT 1) SELECT * FROM c AS cube", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM system", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "SELECT * FROM t1 AS system", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT SQL_NO_CACHE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT SQL_CACHE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT SQL_BUFFER_RESULT, 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT SQL_BUFFER_RESULT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT SQL_NO_CACHE, 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 + SQL_NO_CACHE", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT SQL_NO_CACHE + 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 LIKE 's' ESCAPE", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["ESCAPE needs a value; the grammar reads it as an alias."] }
+  - { sql: "SELECT ESCAPE", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "SELECT 1 AS escape", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 escape", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP('2020-01-01')", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP('2020-01-01')", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP('2020-01-01') + INTERVAL 1 DAY", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP(1) + 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP NOW() + INTERVAL 1 DAY", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP NOW() + INTERVAL 1 DAY", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TRANSACTION (1)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TRANSACTION (1)", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 4111"] }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP'2020-01-01'", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP'2020-01-01'", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 1525"] }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP '2020-01-01' + INTERVAL 1 DAY", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF TIMESTAMP '2020-01-01' + INTERVAL 1 DAY", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 1525"] }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF NOW() - INTERVAL 1 DAY", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT * FROM tv FOR SYSTEM_TIME AS OF NOW() - INTERVAL 1 DAY", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT ~ INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT ~ INTERVAL 1 DAY + a FROM t1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT ! INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT ! INTERVAL 1 DAY + a FROM t1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT BINARY INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT BINARY INTERVAL 1 DAY + a FROM t1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT - INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT INTERVAL 1 DAY + NOT a FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 + INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 * INTERVAL 1 DAY + a FROM t1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@select", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@global", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@session", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@global.select", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SELECT @@session.sql_mode", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@default.key_buffer_size", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@create", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@kc.key_buffer_size", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@select.key_buffer_size", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT @@kc.select", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SELECT @@window", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1193"] }
+  - { sql: "SELECT 1 = ANY (1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT ANY (1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT SOME (1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT ANY(SELECT 1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT REPLACE(VALUES(a),1,1) FROM t1", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "SELECT REPLACE(VALUES(a),1,1) FROM t1", expect: invalid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SELECT COLUMN_CREATE('a', 1 AS NCHAR(3))", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT COLUMN_CREATE('a', 1 AS NCHAR)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 LIMIT 99999999999999999999999", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["The number overflows."] }
+  - { sql: "SELECT CAST(1 AS FUNCTION)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS WINDOW)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT CAST(1 AS SQL_TSI_YEAR)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT GROUP_CONCAT(a LIMIT add) FROM t1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 USE INDEX (add)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 LIMIT create", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 LIMIT x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1327"] }
+  - { sql: "SELECT * FROM t1 LIMIT x.create", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1327"] }
+  - { sql: "SELECT * FROM t1 LIMIT create.x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1327"] }
+  - { sql: "SELECT * FROM tp PARTITION (create)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT * FROM t1 JOIN t2 USING (create)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT 1 FROM t1 INTO OUTFILE '/tmp/dbs_x1' CHARACTER SET create", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' COLUMNS (a JSON FORMAT JSON PATH '$')) x", expect: invalid, engines: { mariadb: { until: "10.6" } } }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' COLUMNS (a JSON FORMAT JSON PATH '$')) x", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6", until: "13.1" } }, notes: ["FORMAT JSON since 13.1."] }
+  - { sql: "SELECT a FROM JSON_TABLE('[]', '$[*]' COLUMNS (a JSON FORMAT JSON PATH '$')) x", expect: valid, engines: { mariadb: { since: "13.1" } } }

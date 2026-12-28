@@ -10,19 +10,37 @@ statement ::= select_statement
 
 /* INTO and PROCEDURE ANALYSE belong to the whole statement: neither stands in a subquery, a derived table or a CTE, and
    not both together (1064) */
-select_statement ::= query_expression procedure_analyse? locking_clause? | into_statement
+select_statement ::= /* @until 10.4 */ ( old_query | with_clause? old_analyse ) | /* @since 10.4 */ ( query_expression procedure_analyse? locking_clause? )
+                   | into_statement
+
+/* the statement until 10.3: parentheses hold one SELECT (or another pair of parentheses), no set operation, and nothing
+   follows inner ones ((SELECT 1 UNION SELECT 2) and ((SELECT 1) LIMIT 1) are 1064); each SELECT has its own locking
+   clause (not a parenthesized one, not VALUES); PROCEDURE ANALYSE only in a single SELECT with a FROM clause, also in
+   parentheses. Derived tables and CTEs take the forms of 10.4 */
+old_query ::= with_clause? ( old_member set_operator )* old_last_member
+
+old_member ::= query_specification locking_clause? | old_bracket | /* @since 10.3 */ values_constructor
+
+old_last_member ::= query_specification query_tail locking_clause? | ( old_bracket | /* @since 10.3 */ values_constructor ) query_tail
+
+old_bracket ::= '(' ( query_specification query_tail locking_clause? | /* @since 10.3 */ ( values_constructor query_tail )
+                    | old_bracket ) ')'
+
+old_analyse ::= 'SELECT' select_option* select_list from_clause clauses query_tail procedure_analyse locking_clause?
+              | '(' old_analyse ')'
 
 /* since 10.4 at the end (before or after the locking clause) or after the select list of the last SELECT; until 10.3 at
-   the end only when the last SELECT has a FROM clause, and within the parentheses of a parenthesized query */
-into_statement ::= /* @since 10.4 */ ( query_expression ( locking_clause into_clause | into_clause locking_clause? ) )
+   the end only when the last SELECT has a FROM clause, and within the parentheses of a parenthesized query. Since 10.4 no
+   FROM follows the INTO of a set operation's last SELECT (1064) */
+into_statement ::= /* @since 10.4 */ ( query_expression locking_clause? into_clause locking_clause? )
                  | into_list_query
                  | /* @until 10.4 */ into_old_query
 
-into_list_query ::= with_clause? ( query_primary set_operator )* into_specification query_tail locking_clause?
+into_list_query ::= with_clause? /* @until 10.4 */ ( old_member set_operator )* into_specification query_tail locking_clause?
 
 into_specification ::= 'SELECT' select_option* select_list into_clause ( from_clause clauses | /* @since 10.4 */ clauses )?
 
-into_old_query ::= with_clause? ( query_primary set_operator )*
+into_old_query ::= with_clause? ( old_member set_operator )*
                    ( 'SELECT' select_option* select_list from_clause clauses query_tail into_clause locking_clause?
                    | '(' ( into_list_query | into_old_query ) ')' query_tail )
 
@@ -30,18 +48,26 @@ query_expression ::= with_clause? query_body query_tail
 
 query_tail ::= order_clause? ( limit_clause | /* @since 10.6 */ fetch_clause )?
 
-/* optional field / memory limits */
-procedure_analyse ::= 'PROCEDURE' 'ANALYSE' '(' ( integer ( ',' integer )? )? ')'
+/* ANALYSE is the only procedure, with two optional numbers (field / memory limits); any name and any expressions parse
+   (1106, 1107, 1108) */
+procedure_analyse ::= 'PROCEDURE' unreserved_identifier '(' expr_list? ')'
 
-/* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default */
-query_body ::= query_primary ( set_operator query_primary )*
+/* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default. Until 10.3 each SELECT may have a locking clause */
+query_body ::= ( ( query_primary | /* @until 10.4 */ ( query_specification locking_clause ) ) set_operator )* query_primary
 
-/* EXCEPT / INTERSECT since 10.3; their ALL since 10.5 (10.3 parses ALL and rejects it, 1221, 10.4 does not parse it) */
-set_operator ::= 'UNION' ( 'ALL' | 'DISTINCT' )?
-               | /* @since 10.3 */ ( ( 'EXCEPT' | 'INTERSECT' ) ( /* @until 10.4 */ 'ALL' | /* @since 10.5 */ 'ALL' | 'DISTINCT' )? )
+/* a query of its own locking clause: subquery, derived table, CTE. Until 10.3 not after a last member in parentheses */
+locked_query ::= query_expression | /* @since 10.4 */ ( query_expression locking_clause )
+               | /* @until 10.4 */ ( with_clause? ( ( query_primary | query_specification locking_clause ) set_operator )*
+                                     query_specification query_tail locking_clause )
+
+/* EXCEPT / INTERSECT since 10.3; their ALL since 10.5 (10.3 parses ALL and rejects it, 1221, 10.4 does not parse it);
+   DISTINCTROW is a synonym of DISTINCT, after EXCEPT / INTERSECT not in 10.4 */
+set_operator ::= 'UNION' ( 'ALL' | distinct )?
+               | /* @since 10.3 */ ( ( 'EXCEPT' | 'INTERSECT' ) ( /* @until 10.4 */ 'ALL' | /* @since 10.5 */ 'ALL' | 'DISTINCT'
+                                                              | /* @until 10.4 */ 'DISTINCTROW' | /* @since 10.5 */ 'DISTINCTROW' )? )
 
 /* in parentheses no WITH in front ((WITH ...) and UNION (WITH ...) are 1064), except as a whole subquery / derived table */
-query_primary ::= query_specification | '(' ( ( query_expression locking_clause? ) - ( 'WITH' tokens ) ) ')'
+query_primary ::= query_specification | '(' ( locked_query - ( 'WITH' tokens ) ) ')'
                 | /* @since 10.3 */ values_constructor
 
 /* VALUES (...), (...) without ROW (since 10.3) */
@@ -54,34 +80,44 @@ row_value ::= expr | 'DEFAULT' | 'IGNORE'
 
 with_clause ::= 'WITH' ( cte ( ',' cte )* | 'RECURSIVE' recursive_cte ( ',' recursive_cte )* )
 
-cte ::= unreserved_identifier column_list? 'AS' '(' query_expression ')'
+cte ::= ( unreserved_identifier - ( 'CUBE' | 'ROLLUP' | /* @since 10.3 */ 'SYSTEM' ) ) column_list? 'AS' '(' locked_query ')'
 
 /* CYCLE columns RESTRICT ends the recursion at a row whose columns were seen before; no parentheses */
-recursive_cte ::= cte /* @since 10.5 */ ( 'CYCLE' identifier ( ',' identifier )* 'RESTRICT' )?
+recursive_cte ::= cte /* @since 10.5 */ ( 'CYCLE' unreserved_identifier ( ',' unreserved_identifier )* 'RESTRICT' )?
 
-/* without FROM nothing may follow until 10.3 (WHERE / GROUP BY / HAVING without FROM since 10.4) */
-query_specification ::= 'SELECT' select_option* select_list ( from_clause clauses | /* @since 10.4 */ clauses )?
+/* without FROM nothing may follow until 10.3 (WHERE / GROUP BY / HAVING without FROM since 10.4,
+   WINDOW only after one of them) */
+query_specification ::= 'SELECT' select_option* ( select_list - option_start )
+                        ( from_clause clauses | /* @since 10.4 */ ( clauses - window_clause ) )?
 
 clauses ::= where_clause? group_clause? having_clause? window_clause?
 
+/* UNIQUE (= DISTINCT) since 10.5 */
 select_option ::= 'ALL' | 'DISTINCT' | 'DISTINCTROW' | 'HIGH_PRIORITY' | 'STRAIGHT_JOIN' | 'SQL_SMALL_RESULT'
                 | 'SQL_BIG_RESULT' | 'SQL_BUFFER_RESULT' | 'SQL_CACHE' | 'SQL_NO_CACHE' | 'SQL_CALC_FOUND_ROWS'
+                | /* @since 10.5 */ 'UNIQUE'
+
+/* the options that are no reserved words: at the start of the list never a column */
+option_start ::= ( 'SQL_BUFFER_RESULT' | 'SQL_CACHE' | 'SQL_NO_CACHE' ) ( ( ( token - '.' ) | ',' | '(' tokens? ')' ) tokens? )?
 
 /* a bare * only as the first item */
 select_list ::= ( '*' | select_item ) ( ',' select_item )*
 
-select_item ::= qualified_wild | expr ( 'AS'? alias )?
+select_item ::= qualified_wild | expr ( 'AS'? text_string | 'AS' unreserved_identifier | unreserved_identifier - 'SOUNDS' )?
 
-qualified_wild ::= unreserved_identifier ( '.' identifier )? '.' '*'
+/* a reserved word is a name next to a dot between names (select.t.*), not directly before .* (select.*: 1064) */
+qualified_wild ::= ( unreserved_identifier | label '.' label ) '.' '*'
 
-alias ::= unreserved_identifier | text_string
+/* user variables or a file (the file must not exist). A name (INTO x) is a local variable of a stored program: outside of
+   one 1327, so it is not taken here */
+into_clause ::= 'INTO' ( into_target ( ',' into_target )* | into_file )
 
-/* user variables (local variables exist only in stored programs) or a file (the file must not exist) */
-into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
+/* a plain name is a variable of a stored program (1327 elsewhere) */
+into_target ::= '@' variable_name | unreserved_identifier
 
 into_file ::= 'DUMPFILE' text_string | 'OUTFILE' text_string file_charset? fields? lines?
 
-file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( identifier | string_literal | 'BINARY' | 'DEFAULT' )
+file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( unreserved_identifier | text_string | 'BINARY' | 'DEFAULT' )
 
 /* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
 separator ::= string_literal | ( number - integer )
@@ -94,65 +130,75 @@ field_option ::= 'TERMINATED' 'BY' separator
 
 lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 
-variable_name ::= identifier | text_string
+from_clause ::= 'FROM' ( 'DUAL' | table_item ( ',' table_item )* )
 
-from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
+/* the ODBC form { oj a LEFT JOIN b ON ... }: a whole item of the list, not the operand of a join and not nested */
+table_item ::= table_reference | '{' unreserved_identifier table_reference '}'
 
 table_reference ::= table_factor join*
 
 /* PARTITION, then FOR SYSTEM_TIME (system-versioned tables, since 10.3), then the alias; a derived table needs an alias, its
    column list since 11.7 */
-table_factor ::= table_name partition? /* @since 10.3 */ system_time? ( 'AS'? unreserved_identifier )? index_hint*
-               | '(' query_expression ')' /* @since 10.3 */ system_time? 'AS'? unreserved_identifier /* @since 11.7 */ column_list?
-               | '(' table_reference ( ',' table_reference )* ')'
-               | '{' unreserved_identifier table_reference '}'
+table_factor ::= table_name partition? /* @since 10.3 */ system_time? table_alias? index_hint*
+               | '(' locked_query ')' /* @since 10.3 */ system_time? table_alias /* @since 11.7 */ column_list?
+               | '(' ( table_reference ( ',' table_reference )* | /* @until 10.4 */ ( table_item ( ',' table_item )* ) ) ')'
                | /* @since 10.6 */ json_table
 
-/* No ENUM / SET columns. JSON_TABLE(document, path COLUMNS (...)) [AS] alias (without an alias error 4177); a column is a name, a type
-   and any run of tokens (the type's attributes, PATH, ON EMPTY / ON ERROR) */
-json_table ::= 'JSON_TABLE' '(' expr ',' text_string jt_columns ')' ( 'AS'? unreserved_identifier )?
+/* the server also takes = as the AS of a table alias (FROM t = x) */
+table_alias ::= ( 'AS' | '=' )? ( unreserved_identifier - ( 'WINDOW' | /* @since 13.0 */ 'REF' ) )
 
-jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
+/* No ENUM / SET columns. JSON_TABLE(document, path COLUMNS | FIELDS (...)) [AS] alias (without an alias error 4177); a column is a name, a type
+   and any run of tokens (the type's attributes, PATH, ON EMPTY / ON ERROR) */
+json_table ::= 'JSON_TABLE' '(' expr ',' string_literal jt_columns ')' table_alias?
+
+jt_columns ::= ( 'COLUMNS' | 'FIELDS' ) '(' jt_column ( ',' jt_column )* ')'
 
 jt_column ::= 'NESTED' 'PATH' text_string jt_columns
             | unreserved_identifier 'FOR' 'ORDINALITY'
             | unreserved_identifier ( label - ( 'ENUM' | 'SET' | 'PATH' | 'EXISTS' ) ) expression
 
-/* after the dot any word, also a reserved one (db.select); .t is the table of the default database */
-table_name ::= unreserved_identifier ( '.' label )? | '.' label
+/* next to the dot any word, also a reserved one (db.select, order.t); .t is the table of the default database */
+table_name ::= unreserved_identifier | label '.' label | '.' label
 
 system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
                                     | 'FROM' time_point 'TO' time_point )
 
-/* an operand without comparisons or logic (gram: history_point ... bit_expr; AS OF 1 = 1 is 1064) */
-time_point ::= ( 'TIMESTAMP' | 'TRANSACTION' )? bit_expr
+/* an operand without comparisons or logic (gram: history_point ... bit_expr; AS OF 1 = 1 is 1064); TIMESTAMP(...) is the
+   function, and nothing follows it (TIMESTAMP(x) + INTERVAL 1 DAY: 1064) */
+time_point ::= 'TIMESTAMP' '(' expr ( ',' expr )? ')' | ( ( 'TIMESTAMP' | 'TRANSACTION' )? bit_expr ) - ( 'TIMESTAMP' '(' tokens ')' tokens? )
 
-partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+partition ::= 'PARTITION' '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
 /* an empty list only for USE */
 index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
              | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
 
 /* the primary key is PRIMARY, a reserved word */
-hint_index ::= identifier | 'PRIMARY'
+hint_index ::= unreserved_identifier | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 
 index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
 
-/* CROSS / INNER / plain JOIN take an optional condition, or a nested join (t1 JOIN t2 JOIN t3 ON ... ON ...;
-   10.3 before 10.3.17 and 10.4 before 10.4.7 reject that nested form, LEFT / RIGHT JOIN keep it); outer joins need ON or USING; no FULL JOIN */
-join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
-       | /* @until 10.3 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | /* @since 10.3.17 @until 10.4 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | /* @since 10.4.7 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | 'STRAIGHT_JOIN' table_factor join_condition?
-       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
-       | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' table_factor
+/* CROSS / INNER / plain JOIN and STRAIGHT_JOIN take an optional condition, or a nested join (t1 JOIN t2 JOIN t3 ON ... ON
+   ...; 10.3 before 10.3.17 and 10.4 before 10.4.7 take only NATURAL joins in that nested form, LEFT / RIGHT JOIN keep it);
+   outer joins need ON, or USING after a single table; no FULL JOIN */
+join ::= inner_join table_factor join_condition?
+       | /* @until 10.3 */ ( inner_join table_reference join_condition )
+       | /* @since 10.3 @until 10.3.17 */ ( inner_join table_factor natural_join+ join_condition )
+       | /* @since 10.3.17 @until 10.4 */ ( inner_join table_reference join_condition )
+       | /* @since 10.4 @until 10.4.7 */ ( inner_join table_factor natural_join+ join_condition )
+       | /* @since 10.4.7 */ ( inner_join table_reference join_condition )
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' ( table_reference 'ON' expr | table_factor 'USING' column_list )
+       | natural_join
+
+inner_join ::= ( 'CROSS' | 'INNER' )? 'JOIN' | 'STRAIGHT_JOIN'
+
+natural_join ::= 'NATURAL' ( ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' | 'STRAIGHT_JOIN' ) table_factor
 
 join_condition ::= 'ON' expr | 'USING' column_list
 
-column_list ::= '(' identifier ( ',' identifier )* ')'
+column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
 where_clause ::= 'WHERE' expr
 
@@ -172,7 +218,7 @@ limit_clause ::= 'LIMIT' ( limit_value ( ( ',' | 'OFFSET' ) limit_value )? ( 'RO
                          | 'ROWS' 'EXAMINED' limit_value )
 
 /* literals, ? placeholders or (in stored programs) local variables, also row.field - no @user variables */
-limit_value ::= integer | '?' | identifier ( '.' identifier )?
+limit_value ::= integer | '?' | unreserved_identifier | label '.' label
 
 /* standard form: OFFSET n ROW[S] and / or FETCH FIRST | NEXT [n] ROW[S] ONLY | WITH TIES (WITH TIES needs ORDER BY) */
 fetch_clause ::= 'OFFSET' limit_value ( 'ROW' | 'ROWS' ) fetch_first?
@@ -182,17 +228,17 @@ fetch_first ::= 'FETCH' ( 'FIRST' | 'NEXT' ) limit_value? ( 'ROW' | 'ROWS' ) ( '
 
 /* one locking clause; WAIT n / NOWAIT since 10.3, SKIP LOCKED since 10.6; no FOR SHARE, no OF */
 locking_clause ::= ( 'FOR' 'UPDATE' | 'LOCK' 'IN' 'SHARE' 'MODE' )
-                   ( /* @since 10.3 */ ( 'WAIT' number ) | /* @since 10.3 */ 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
+                   ( /* @since 10.3 */ ( 'WAIT' ulong_num ) | /* @since 10.3 */ 'NOWAIT' | /* @since 10.6 */ ( 'SKIP' 'LOCKED' ) )?
 
-/* the hooks of query.expressions: a subquery is a full query expression with a locking clause; up to 10.4.8 no
-   parenthesized query or locking inside a parenthesized set operation there (looser) */
-subquery ::= '(' query_expression locking_clause? ')'
+/* the hooks of query.expressions: a subquery is a full query expression with a locking clause */
+subquery ::= '(' locked_query ')'
 
 query ::= query_expression
 
-/* the query of INSERT / REPLACE / CREATE TABLE ... SELECT, with its locking clause; until 10.3 no VALUES in front and an
-   INTO in a later member of a UNION */
-source_query ::= /* @until 10.4 */ ( ( query_expression locking_clause? ) - ( 'VALUES' tokens ) )
+/* the query of INSERT / REPLACE / CREATE TABLE ... SELECT, with its locking clause; until 10.3 no VALUES in front, no
+   parenthesized query after WITH, and an INTO in a later member of a UNION */
+source_query ::= /* @until 10.4 */ ( old_query - ( 'VALUES' tokens | '(' 'VALUES' tokens ')' tokens?
+                                                                | with_clause '(' tokens ')' tokens? ) )
                | /* @until 10.4 */ ( ( into_list_query | into_old_query ) - first_into )
                | /* @since 10.4 */ ( query_expression locking_clause? )
 
@@ -201,8 +247,9 @@ value_query ::= 'VALUE' values_row ( ',' values_row )* value_tail
 
 value_tail ::= ( set_operator query_primary )* query_tail locking_clause?
 
-/* (WITH ... SELECT ...) in parentheses; until 10.3 set operators, ORDER BY and LIMIT may follow */
-with_paren_query ::= '(' with_clause query_body query_tail locking_clause? ')'
+/* (WITH ... SELECT ...) in parentheses; until 10.3 one SELECT without parentheses in them, and set operators, ORDER BY
+   and LIMIT may follow */
+with_paren_query ::= '(' with_clause ( /* @until 10.4 */ query_specification | /* @since 10.4 */ query_body ) query_tail locking_clause? ')'
                      /* @until 10.4 */ ( ( set_operator query_primary )* query_tail )
 
 /* INTO before the first top-level UNION */

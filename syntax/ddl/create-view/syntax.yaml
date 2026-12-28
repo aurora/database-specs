@@ -667,3 +667,37 @@ examples:
   - { sql: "CREATE VIEW v_cv2 AS (SELECT id FROM t_cv) WITH LOCAL CHECK OPTION", expect: valid, engines: { mariadb: {} } }
   - { sql: "CREATE VIEW v_cv2 AS SELECT @x", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1351"] }
   - { sql: "CREATE VIEW v_cv2 AS SELECT ?", expect: invalid, gap: loose, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@127.0.0.1 VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@db1.example.com VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@x_y.z VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=x@select VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@my-host VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root @ localhost VIEW v_cv2 AS SELECT 1", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No spaces around the @; the grammar does not see them."] }
+  - { sql: "CREATE DEFINER=root @localhost VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@'%' VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@`localhost` VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER='root'@localhost VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=\"root\"@\"localhost\" VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=N'root'@localhost VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@N'localhost' VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER:=root@localhost VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=call@localhost VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@::1 VIEW v_cv2 AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER=root@ VIEW v_cv2 AS SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 (delete) AS SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 (id) AS SELECT order.a FROM t_cv AS `order`", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 UNION DISTINCTROW SELECT 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 UNION SELECT 2)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 UNION SELECT 2)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1) UNION (SELECT 2)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT * FROM (SELECT 1 FOR UPDATE) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 FROM t_cv FOR UPDATE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (VALUES (1))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE VIEW v_cv2 AS (VALUES (1))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3", until: "10.3.15" } }, notes: ["Early releases of the series reject VALUES in parentheses here."] }
+  - { sql: "CREATE VIEW v_cv2 AS (VALUES (1))", expect: valid, engines: { mariadb: { since: "10.3.15" } } }
+  - { sql: "CREATE VIEW v_cv2 AS VALUES (1)", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE VIEW v_cv2 AS VALUES (1)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE VIEW order.v AS SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1049"] }
+  - { sql: "CREATE VIEW v_cv2 AS SELECT 1 FROM t_cv PROCEDURE ANALYSE()", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 FROM t_cv PROCEDURE ANALYSE())", expect: invalid, engines: { mariadb: {} } }

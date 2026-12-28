@@ -825,7 +825,7 @@ examples:
   - { sql: "@`c`", expect: valid, engines: { mariadb: {} } }
   - { sql: "@a.b", expect: valid, engines: { mariadb: {} } }
   - { sql: "@`c`.b", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["A quoted user variable name takes no further parts; the grammar takes them."] }
-  - { sql: "@@default.key_buffer_size", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["DEFAULT is no component of a system variable; the grammar takes any word."] }
+  - { sql: "@@default.key_buffer_size", expect: invalid, engines: { mariadb: {} }, notes: ["DEFAULT is no component of a system variable here (SET takes it)."] }
   - { sql: "@@max_connections", expect: valid, engines: { mariadb: {} } }
   - { sql: "@@global.max_connections", expect: valid, engines: { mariadb: {} } }
   - { sql: "@@session.sql_mode", expect: valid, engines: { mariadb: {} } }
@@ -947,15 +947,15 @@ examples:
   - { sql: "data(a)", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
   - { sql: "data(a)", expect: semantic-error, engines: { mariadb: { since: "11.2.3" } } }
   - { sql: "comment(a)", expect: invalid, engines: { mariadb: { until: "10.6.17" } } }
-  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.6.17", until: "10.7" } }, notes: ["Some non-reserved keywords are no function names; the grammar takes them all."] }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "10.6.17", until: "10.7" } }, notes: ["Some non-reserved keywords are no function names."] }
   - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.11.7" } } }
-  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.11.7", until: "11.0" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "10.11.7", until: "11.0" } } }
   - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.5" } } }
-  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "11.0.5", until: "11.1" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.0.5", until: "11.1" } } }
   - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.1", until: "11.1.4" } } }
-  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "11.1.4", until: "11.2" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.1.4", until: "11.2" } } }
   - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
-  - { sql: "comment(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "11.2.3" } } }
+  - { sql: "comment(a)", expect: invalid, engines: { mariadb: { since: "11.2.3" } } }
   - { sql: "abs(a).x", expect: invalid, engines: { mariadb: { until: "12.1" } } }
   - { sql: "abs(a).x", expect: semantic-error, engines: { mariadb: { since: "12.1" } }, notes: ["1054: the result has no field x."] }
   - { sql: "abs(a).x.y", expect: invalid, engines: { mariadb: {} } }

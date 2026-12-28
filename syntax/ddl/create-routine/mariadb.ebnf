@@ -4,15 +4,15 @@
    anchored TYPE OF / ROW TYPE OF types, ROW types, conditions, cursors with parameters, handlers), cursor statements,
    SIGNAL / RESIGNAL / GET DIAGNOSTICS and dynamic SQL (PREPARE / EXECUTE [IMMEDIATE] / DEALLOCATE). SELECT / VALUES,
    INSERT / REPLACE, UPDATE, DELETE, CALL and SET inside a body are the grammars of dml.select, dml.insert, dml.update,
-   dml.delete, dml.call and session.set-variable, the data types those of ddl.create-table, conditions and other
+   dml.delete, dml.call and session.set-variable (also `user`, the account after DEFINER), the data types those of ddl.create-table, conditions and other
    expressions those of query.expressions (entry `uses`); INTO also takes local variables. Other statements (DDL,
    transaction control, ...) are loose token runs. Names are resolved when the routine runs. Version annotations apply
-   to the next item. Built-ins: identifier, unreserved_identifier, string_literal, text_string, integer, number, token,
-   tokens. */
+   to the next item. Built-ins: unreserved_identifier, label, text_string, integer, number, token, tokens. */
 
-/* IF / CASE / loops and BEGIN NOT ATOMIC also run as statements of their own (without a label there) */
+/* IF / CASE / loops (without a label), BEGIN NOT ATOMIC, SIGNAL / RESIGNAL, GET DIAGNOSTICS, PREPARE, EXECUTE [IMMEDIATE] and
+   DEALLOCATE PREPARE also run as statements of their own */
 statement ::= create_procedure | create_function | create_loadable_function | alter_routine | drop_routine | anonymous_block
-            | if_statement | case_statement | loop_body
+            | if_statement | case_statement | loop_body | signal_statement | get_diagnostics | dynamic_sql
             | /* @since 11.4 */ create_package | /* @since 11.4 */ create_package_body | /* @since 11.4 */ drop_package
 
 /* OR REPLACE and IF NOT EXISTS together: 1221 */
@@ -22,12 +22,15 @@ create_procedure ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'PROCEDURE' ( 'IF' 'N
 /* AGGREGATE (10.3+): a function over a group, which reads its rows with FETCH GROUP NEXT ROW */
 create_function ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? /* @since 10.3 */ 'AGGREGATE'? 'FUNCTION' ( 'IF' 'NOT' 'EXISTS' )?
                     routine_name '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' return_type characteristic*
-                    sp_statement
+                    function_body
+
+/* the body of a function: RETURN, a block, IF, CASE or a loop; any other single statement is 1064 */
+function_body ::= return_statement | block | if_statement | case_statement | loop_statement
 
 /* a loadable (C) function from a shared library in the plugin directory (an unknown library: error 1126); the return
    types are STRING, INTEGER, REAL and DECIMAL */
-create_loadable_function ::= 'CREATE' ( 'OR' 'REPLACE' )? 'AGGREGATE'? 'FUNCTION' ( 'IF' 'NOT' 'EXISTS' )? identifier
-                             'RETURNS' label 'SONAME' text_string
+create_loadable_function ::= 'CREATE' ( 'OR' 'REPLACE' )? 'AGGREGATE'? 'FUNCTION' ( 'IF' 'NOT' 'EXISTS' )? unreserved_identifier
+                             'RETURNS' ( 'STRING' | 'INT' | 'INTEGER' | 'INT4' | 'REAL' | 'DECIMAL' | 'DEC' ) 'SONAME' text_string
 
 alter_routine ::= 'ALTER' ( 'PROCEDURE' | 'FUNCTION' ) routine_name alter_characteristic*
 
@@ -43,44 +46,50 @@ create_package ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'PACKAGE' ( 'IF' 'NOT' 
                    ( 'COMMENT' text_string | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )*
                    ( package_routine_head characteristic* ';' )* 'END'
 
+/* variables, then routines, at least one of them; a routine without a body is a forward declaration */
 create_package_body ::= 'CREATE' ( 'OR' 'REPLACE' )? definer? 'PACKAGE' 'BODY' ( 'IF' 'NOT' 'EXISTS' )? routine_name
                         ( 'COMMENT' text_string | 'SQL' 'SECURITY' ( 'DEFINER' | 'INVOKER' ) )*
-                        ( declaration ';' )* ( package_routine_head characteristic* sp_statement ';' )*
+                        ( ( variable_declaration ';' )+ ( package_routine ';' )* | ( package_routine ';' )+ )
                         ( sp_statement ';' )* 'END'
+
+package_routine ::= procedure_head characteristic* sp_statement? | function_head characteristic* function_body?
 
 /* the statements before the final END of a body (the initialization section) run once per session, at first use */
 
-package_routine_head ::= 'PROCEDURE' identifier '(' ( proc_param ( ',' proc_param )* )? ')'
-                       | 'FUNCTION' identifier '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' return_type
+package_routine_head ::= procedure_head | function_head
 
-drop_package ::= 'DROP' 'PACKAGE' 'BODY'? ( 'IF' 'EXISTS' )? routine_name
+procedure_head ::= 'PROCEDURE' unreserved_identifier '(' ( proc_param ( ',' proc_param )* )? ')'
+
+function_head ::= 'FUNCTION' unreserved_identifier '(' ( func_param ( ',' func_param )* )? ')' 'RETURNS' return_type
+
+drop_package ::= 'DROP' 'PACKAGE' ( 'BODY' ( 'IF' 'EXISTS' )? routine_name | 'IF' 'EXISTS' routine_name | routine_name - 'BODY' )
 
 definer ::= 'DEFINER' '=' user
 
-/* 'user'@'host', CURRENT_USER, CURRENT_USER(), CURRENT_ROLE (needs an active role: 1446 until 12, 1959 since) */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
-       | 'CURRENT_ROLE' ( '(' ')' )?
-
-routine_name ::= unreserved_identifier ( '.' identifier )?
+/* next to the dot any word is a name (db.select) */
+routine_name ::= unreserved_identifier | label '.' label
 
 /* DEFAULT values for parameters since 11.8 */
-proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' expr )?
+proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? unreserved_identifier param_type /* @since 11.8 */ ( 'DEFAULT' expr )?
 
 /* IN / OUT / INOUT for function parameters since 10.8 */
-func_param ::= /* @since 10.8 */ ( 'IN' | 'OUT' | 'INOUT' )? identifier param_type /* @since 11.8 */ ( 'DEFAULT' expr )?
+func_param ::= /* @since 10.8 */ ( 'IN' | 'OUT' | 'INOUT' )? unreserved_identifier param_type /* @since 11.8 */ ( 'DEFAULT' expr )?
 
 /* data_type: ddl.create-table (since 10.5 any other name is a plugin type, 4161 for an unknown one); COLLATE after every
    type (since 10.3.28, 10.4.18 and 10.5.9 only after a character type: looser) */
-routine_type ::= data_type cast_collation?
+routine_type ::= data_type cast_collation? | /* @since 10.5 */ package_type
+
+/* schema.package.type: a type of a package made in sql_mode=ORACLE (13.1); parsed since 10.5, any other name: 4161 */
+package_type ::= label '.' label '.' label
 
 param_type ::= routine_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
 
-row_type ::= 'ROW' '(' identifier data_type ( ',' identifier data_type )* ')'
+row_type ::= 'ROW' '(' unreserved_identifier data_type ( ',' unreserved_identifier data_type )* ')'
 
 /* TYPE OF table.column / ROW TYPE OF table (10.3+); as a RETURNS type since 11.7 (10.5 - 11.6: 4161 'Unknown data
-   type', 10.3 / 10.4: a syntax error) */
-anchored_type ::= 'TYPE' 'OF' identifier ( '.' identifier ( '.' identifier )? )?
-                | 'ROW' 'TYPE' 'OF' identifier ( '.' identifier )?
+   type', 10.3 / 10.4: a syntax error). DECLARE also takes TYPE OF variable and ROW TYPE OF cursor / schema.table.column
+   (1054 / 1146 for unknown ones) */
+anchored_type ::= 'TYPE' 'OF' label '.' label ( '.' label )? | 'ROW' 'TYPE' 'OF' ( unreserved_identifier | label '.' label )
 
 return_type ::= routine_type | /* @since 11.7 */ anchored_type | /* @since 11.7 */ row_type
 
@@ -102,11 +111,11 @@ sql_data_access ::= 'CONTAINS' 'SQL' | 'NO' 'SQL' | 'READS' 'SQL' 'DATA' | 'MODI
 sp_statement ::= block | if_statement | case_statement | loop_statement | leave_iterate | return_statement
                | cursor_statement | signal_statement | get_diagnostics | dynamic_sql | simple_statement
 
-/* label: BEGIN [NOT ATOMIC] ... END label; declarations first: variables and conditions, then cursors, then handlers
+/* label: BEGIN ... END label; NOT ATOMIC only without a label; declarations first: variables and conditions, then cursors, then handlers
    (another order is 1337 / 1338 after parsing) */
-block ::= block_label ':' 'BEGIN' block_content 'END' block_label? | 'BEGIN' block_content 'END'
+block ::= block_label ':' 'BEGIN' block_content 'END' block_label? | 'BEGIN' ( 'NOT' 'ATOMIC' )? block_content 'END'
 
-block_content ::= ( 'NOT' 'ATOMIC' )? ( declaration ';' )* ( sp_statement ';' )*
+block_content ::= ( declaration ';' )* ( sp_statement ';' )*
 
 /* not the words the server keeps out of labels (looser: words excluded in some versions only, such as REPLICA) */
 block_label ::= unreserved_identifier - label_keyword
@@ -120,23 +129,27 @@ label_keyword ::= 'ASCII' | 'BACKUP' | 'BEGIN' | 'BINLOG' | 'BYTE' | 'CACHE' | '
                 | 'SIGNED' | 'SLAVE' | 'SLAVES' | 'SONAME' | 'START' | 'STOP' | 'STORED' | 'TIES' | 'TRUNCATE'
                 | 'UNBOUNDED' | 'UNICODE' | 'UNINSTALL' | 'UPGRADE' | 'WINDOW' | 'WRAPPER' | 'XA'
 
-declaration ::= 'DECLARE' identifier ( ',' identifier )* declared_type ( 'DEFAULT' expr )?
-              | 'DECLARE' identifier 'CONDITION' 'FOR' condition_value
-              | 'DECLARE' identifier 'CURSOR' /* @since 10.3 */ ( '(' cursor_param ( ',' cursor_param )* ')' )?
-                'FOR' ( cursor_query | /* @since 12.3 */ identifier )
+declaration ::= variable_declaration
+              | 'DECLARE' unreserved_identifier 'CONDITION' 'FOR' condition_value
+              | 'DECLARE' unreserved_identifier 'CURSOR' /* @since 10.3 */ ( '(' cursor_param ( ',' cursor_param )* ')' )?
+                'FOR' ( cursor_query | /* @since 12.3 */ unreserved_identifier )
               | 'DECLARE' ( 'CONTINUE' | 'EXIT' ) 'HANDLER' 'FOR' handler_condition ( ',' handler_condition )* sp_statement
 
+variable_declaration ::= 'DECLARE' unreserved_identifier ( ',' unreserved_identifier )* declared_type ( 'DEFAULT' expr )?
+
 /* ROW (field type, ...) since 10.3; SYS_REFCURSOR (a cursor variable for OPEN ... FOR) since 12.0 */
-declared_type ::= routine_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ row_type
+declared_type ::= routine_type | /* @since 10.3 */ anchored_type | /* @since 10.3 */ ( 'TYPE' 'OF' unreserved_identifier )
+                | /* @since 10.3 */ ( 'ROW' 'TYPE' 'OF' label '.' label '.' label ) | /* @since 10.3 */ row_type
 
-/* IN since 10.8 */
-cursor_param ::= /* @since 10.8 */ 'IN'? identifier param_type
+/* IN since 10.8 (OUT / INOUT parse: 1235) */
+cursor_param ::= /* @since 10.8 */ ( 'IN' | 'OUT' | 'INOUT' )? unreserved_identifier param_type
 
-condition_value ::= integer | sqlstate
+/* an error number: digits, hexadecimal, also 1062.0 */
+condition_value ::= ulong_num | sqlstate
 
 sqlstate ::= 'SQLSTATE' 'VALUE'? text_string
 
-handler_condition ::= condition_value | identifier | 'SQLWARNING' | 'NOT' 'FOUND' | 'SQLEXCEPTION'
+handler_condition ::= condition_value | unreserved_identifier | 'SQLWARNING' | 'NOT' 'FOUND' | 'SQLEXCEPTION'
 
 statements ::= ( sp_statement ';' )+
 
@@ -146,16 +159,16 @@ if_statement ::= 'IF' expr 'THEN' statements ( 'ELSEIF' expr 'THEN' statements )
 case_statement ::= 'CASE' expr? ( 'WHEN' expr 'THEN' statements )+ ( 'ELSE' statements )? 'END' 'CASE'
 
 /* FOR (10.3+): an integer range (lower .. upper, REVERSE counts down), a cursor (with arguments) or a query in
-   parentheses. The server's lexer has '..' as one token; the reference lexer reads 1..3 as the numbers 1. and .3 and
-   1 .. 3 as two '.', so the grammar takes both. A bound does not start with a parenthesis (looser) */
+   parentheses. The server's lexer has '..' as one token; the reference lexer reads 1..3 as the numbers 1. and .3,
+   1.5..3.5 as 1.5 . .3 .5 and 1 .. 3 as two '.', so the grammar takes all of them (looser: 1 .3). The lower bound does not start with a parenthesis (looser) */
 loop_statement ::= block_label ':' loop_body block_label? | loop_body
 
 loop_body ::= 'LOOP' statements 'END' 'LOOP'
             | 'REPEAT' statements 'UNTIL' expr 'END' 'REPEAT'
             | 'WHILE' expr 'DO' statements 'END' 'WHILE'
-            | /* @since 10.3 */ ( 'FOR' identifier 'IN' 'REVERSE'? for_bounds 'DO' statements 'END' 'FOR' )
+            | /* @since 10.3 */ ( 'FOR' unreserved_identifier 'IN' 'REVERSE'? for_bounds 'DO' statements 'END' 'FOR' )
 
-for_bounds ::= expr '.' '.' expr | number number | number '.' expr | expr '.' number | identifier ( '(' expr_list? ')' )?
+for_bounds ::= expr '.' '.' expr | expr expr | expr '.' expr | expr '.' number ( number | unreserved_identifier ) | unreserved_identifier ( '(' expr_list? ')' )?
              | '(' cursor_query ')'
 
 leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) block_label
@@ -163,25 +176,26 @@ leave_iterate ::= ( 'LEAVE' | 'ITERATE' ) block_label
 return_statement ::= 'RETURN' expr
 
 /* OPEN c USING (a cursor over a prepared statement) since 12.3; OPEN c FOR query since 12.0, FOR expression / 'string'
-   [USING ...] since 12.3, FOR PREPARE s / FOR LOCAL v since 13.1 */
-cursor_statement ::= 'OPEN' identifier /* @since 10.3 */ ( '(' expr_list ')' )?
-                   | /* @since 12.3 */ ( 'OPEN' identifier 'USING' execute_value ( ',' execute_value )* )
-                   | /* @since 12.0 */ ( 'OPEN' identifier 'FOR' cursor_query )
-                   | /* @since 12.3 */ ( 'OPEN' identifier 'FOR' bit_expr ( 'USING' execute_value ( ',' execute_value )* )? )
-                   | /* @since 13.1 */ ( 'OPEN' identifier 'FOR' ( 'PREPARE' | 'LOCAL' ) identifier
-                                         ( 'USING' execute_value ( ',' execute_value )* )? )
-                   | 'FETCH' ( 'NEXT'? 'FROM' )? identifier 'INTO' identifier ( ',' identifier )*
+   [USING ...] since 12.3, FOR PREPARE s / FOR LOCAL v since 13.1; the USING of a query parses and has no effect */
+cursor_statement ::= 'OPEN' unreserved_identifier /* @since 10.3 */ ( '(' expr_list ')' )?
+                   | /* @since 12.3 */ ( 'OPEN' unreserved_identifier 'USING' expr_list )
+                   | /* @since 12.0 */ ( 'OPEN' unreserved_identifier 'FOR' cursor_query /* @since 12.3 */ ( 'USING' expr_list )? )
+                   | /* @since 12.3 */ ( 'OPEN' unreserved_identifier 'FOR' ( /* @until 13.1 */ expr | /* @since 13.1 */ bit_expr )
+                                         ( 'USING' expr_list )? )
+                   | /* @since 13.1 */ ( 'OPEN' unreserved_identifier 'FOR' ( 'PREPARE' | 'LOCAL' ) unreserved_identifier
+                                         ( 'USING' expr_list )? )
+                   | 'FETCH' ( 'NEXT'? 'FROM' )? unreserved_identifier 'INTO' unreserved_identifier ( ',' unreserved_identifier )*
                    | /* @since 10.3 */ ( 'FETCH' 'GROUP' 'NEXT' 'ROW' )
-                   | 'CLOSE' identifier
+                   | 'CLOSE' unreserved_identifier
 
-signal_statement ::= 'SIGNAL' ( identifier | sqlstate ) signal_set?
-                   | 'RESIGNAL' ( identifier | sqlstate )? signal_set?
+signal_statement ::= 'SIGNAL' ( unreserved_identifier | sqlstate ) signal_set?
+                   | 'RESIGNAL' ( unreserved_identifier | sqlstate )? signal_set?
 
 signal_set ::= 'SET' signal_item '=' signal_value ( ',' signal_item '=' signal_value )*
 
 signal_item ::= 'CLASS_ORIGIN' | 'SUBCLASS_ORIGIN' | 'MESSAGE_TEXT' | 'MYSQL_ERRNO' | 'CONSTRAINT_CATALOG'
               | 'CONSTRAINT_SCHEMA' | 'CONSTRAINT_NAME' | 'CATALOG_NAME' | 'SCHEMA_NAME' | 'TABLE_NAME' | 'COLUMN_NAME'
-              | 'CURSOR_NAME'
+              | 'CURSOR_NAME' | /* @since 10.7 */ 'ROW_NUMBER'
 
 /* a literal, a variable or a routine parameter (a function call is taken as an undeclared variable: 1327) */
 signal_value ::= literal | variable | column_ref
@@ -191,7 +205,7 @@ get_diagnostics ::= 'GET' 'CURRENT'? 'DIAGNOSTICS'
                     ( diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) ( ',' diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) )*
                     | 'CONDITION' signal_value diag_target '=' signal_item_name ( ',' diag_target '=' signal_item_name )* )
 
-diag_target ::= identifier | '@' ( identifier | text_string )
+diag_target ::= unreserved_identifier | '@' variable_name
 
 signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
 
@@ -200,10 +214,10 @@ signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
 /* DEFAULT and IGNORE too */
 execute_value ::= row_value
 
-dynamic_sql ::= 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier 'FROM' expr
-              | 'EXECUTE' /* @since 13.1 */ 'LOCAL'? identifier ( 'USING' execute_value ( ',' execute_value )* )?
+dynamic_sql ::= 'PREPARE' /* @since 13.1 */ 'LOCAL'? unreserved_identifier 'FROM' expr
+              | 'EXECUTE' /* @since 13.1 */ 'LOCAL'? unreserved_identifier ( 'USING' execute_value ( ',' execute_value )* )?
               | 'EXECUTE' 'IMMEDIATE' expr ( 'USING' execute_value ( ',' execute_value )* )?
-              | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' /* @since 13.1 */ 'LOCAL'? identifier
+              | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' /* @since 13.1 */ 'LOCAL'? unreserved_identifier
 
 /* a statement of the dml / session grammars, or any other statement up to the ';' of the enclosing block (loose: DDL,
    transaction control, and the SET forms of other specs such as SET TRANSACTION). Another statement starts with one of
@@ -221,16 +235,17 @@ other_word ::= 'ALTER' | 'ANALYZE' | 'BINLOG' | 'CACHE' | 'CHANGE' | 'CHECK' | '
              | 'ROLLBACK' | 'SAVEPOINT' | 'SHOW' | 'SHUTDOWN' | 'START' | 'STOP' | 'TRUNCATE' | 'UNINSTALL' | 'UNLOCK'
              | 'USE' | 'XA' | /* @since 10.4 */ 'BACKUP' | /* @since 13.1 */ 'DENY'
 
-other_set ::= 'SET' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'TRANSACTION' | 'PASSWORD' | 'DEFAULT'? 'ROLE'
+/* SET names = 1 with a local variable of that name: 1453 */
+other_set ::= 'SET' ( 'NAMES' ( '=' | ':=' ) expr | ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? 'TRANSACTION' | 'PASSWORD' | 'DEFAULT'? 'ROLE'
                     | /* @since 12.0 */ ( 'SESSION' 'AUTHORIZATION' ) ) ( token | '(' tokens? ')' | ',' )*
 
 /* the query of a cursor; INTO parses (1323) */
 cursor_query ::= select_statement
 
-/* INTO also takes local variables and parameters (names without @, row.field) */
+/* INTO also takes local variables and parameters (names without @, also as a string; row.field) */
 into_clause ::= 'INTO' ( into_variable ( ',' into_variable )* | into_file )
 
-into_variable ::= '@' variable_name | identifier ( '.' identifier )?
+into_variable ::= '@' variable_name | unreserved_identifier | label '.' label | text_string
 
 /* as in dml.insert (VALUES(col) / VALUE(col) in ON DUPLICATE KEY UPDATE); looser in the other statements of a body */
 inserted_value ::= ( 'VALUES' | /* @since 10.3 */ 'VALUE' ) '(' column_ref ')'

@@ -509,3 +509,43 @@ examples:
   - { sql: "CALL p1(1,)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CALL p1(DEFAULT(1))", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CALL p1(IGNORE)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CALL order.p()", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CALL a.select(1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CALL order.select", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CALL count()", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["A function name directly before the parenthesis is no name (with a space it is); the grammar does not see spaces."] }
+  - { sql: "CALL count", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CALL test.count()", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CALL now()", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["A function name directly before the parenthesis is no name (with a space it is); the grammar does not see spaces."] }
+  - { sql: "CALL database()", expect: invalid, engines: { mariadb: { until: "10.6.17" } } }
+  - { sql: "CALL database()", expect: semantic-error, engines: { mariadb: { since: "10.6.17", until: "10.7" } }, notes: ["error 1305"] }
+  - { sql: "CALL database()", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.11.7" } } }
+  - { sql: "CALL database()", expect: semantic-error, engines: { mariadb: { since: "10.11.7", until: "11.0" } }, notes: ["error 1305"] }
+  - { sql: "CALL database()", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.5" } } }
+  - { sql: "CALL database()", expect: semantic-error, engines: { mariadb: { since: "11.0.5", until: "11.1" } }, notes: ["error 1305"] }
+  - { sql: "CALL database()", expect: invalid, engines: { mariadb: { since: "11.1", until: "11.1.4" } } }
+  - { sql: "CALL database()", expect: semantic-error, engines: { mariadb: { since: "11.1.4", until: "11.2" } }, notes: ["error 1305"] }
+  - { sql: "CALL database()", expect: invalid, engines: { mariadb: { since: "11.2", until: "11.2.3" } } }
+  - { sql: "CALL database()", expect: semantic-error, engines: { mariadb: { since: "11.2.3" } }, notes: ["error 1305"] }
+  - { sql: "CALL user()", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1305"] }
+  - { sql: "CALL left()", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CALL select.a.b()", expect: invalid, engines: { mariadb: { until: "10.3.29" } } }
+  - { sql: "CALL select.a.b()", expect: semantic-error, engines: { mariadb: { since: "10.3.35", until: "10.4" } }, notes: ["error 1305"] }
+  - { sql: "CALL select.a.b()", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.19" } } }
+  - { sql: "CALL select.a.b()", expect: semantic-error, engines: { mariadb: { since: "10.4.25", until: "10.5" } }, notes: ["error 1305"] }
+  - { sql: "CALL select.a.b()", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.10" } } }
+  - { sql: "CALL select.a.b()", expect: semantic-error, engines: { mariadb: { since: "10.5.16", until: "10.6" } }, notes: ["error 1305"] }
+  - { sql: "CALL select.a.b()", expect: invalid, engines: { mariadb: { since: "10.6", until: "10.6.8" } } }
+  - { sql: "CALL select.a.b()", expect: semantic-error, engines: { mariadb: { since: "10.6.8", until: "10.7" } }, notes: ["error 1305"] }
+  - { sql: "CALL select.a.b()", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.7.4" } } }
+  - { sql: "CALL select.a.b()", expect: semantic-error, engines: { mariadb: { since: "10.7.4" } }, notes: ["error 1305"] }
+  - { sql: "CALL a.b.select()", expect: invalid, engines: { mariadb: { until: "10.3.29" } } }
+  - { sql: "CALL a.b.select()", expect: semantic-error, engines: { mariadb: { since: "10.3.35", until: "10.4" } }, notes: ["error 1305"] }
+  - { sql: "CALL a.b.select()", expect: invalid, engines: { mariadb: { since: "10.4", until: "10.4.19" } } }
+  - { sql: "CALL a.b.select()", expect: semantic-error, engines: { mariadb: { since: "10.4.25", until: "10.5" } }, notes: ["error 1305"] }
+  - { sql: "CALL a.b.select()", expect: invalid, engines: { mariadb: { since: "10.5", until: "10.5.10" } } }
+  - { sql: "CALL a.b.select()", expect: semantic-error, engines: { mariadb: { since: "10.5.16", until: "10.6" } }, notes: ["error 1305"] }
+  - { sql: "CALL a.b.select()", expect: invalid, engines: { mariadb: { since: "10.6", until: "10.6.8" } } }
+  - { sql: "CALL a.b.select()", expect: semantic-error, engines: { mariadb: { since: "10.6.8", until: "10.7" } }, notes: ["error 1305"] }
+  - { sql: "CALL a.b.select()", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.7.4" } } }
+  - { sql: "CALL a.b.select()", expect: semantic-error, engines: { mariadb: { since: "10.7.4" } }, notes: ["error 1305"] }
+  - { sql: "CALL order()", expect: invalid, engines: { mariadb: {} } }

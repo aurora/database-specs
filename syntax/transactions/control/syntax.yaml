@@ -711,3 +711,14 @@ examples:
   - { sql: "SET autocommit = 1 = 1, @x = 1", expect: valid, engines: { mariadb: {} } }
   - { sql: "SET autocommit = 1 2", expect: invalid, engines: { mariadb: {} } }
   - { sql: "LOCK TABLES .t_tx READ", expect: valid, engines: { mariadb: {} } }
+  - { sql: "LOCK TABLES order.t READ", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "LOCK TABLES t = x READ", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "LOCK TABLES t READ WAIT +1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "LOCK TABLES t READ WAIT +1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 1146"] }
+  - { sql: "LOCK TABLES t READ WAIT 0x1", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "LOCK TABLES t READ WAIT 0x1", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 1146"] }
+  - { sql: "SET ROLE NONE, autocommit = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET autocommit = 1, ROLE NONE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET autocommit = 1, DEFAULT ROLE NONE", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SET autocommit = 1, @@global.'sort_buffer_size' = 2097152", expect: invalid, engines: { mariadb: { until: "10.3.8" } } }
+  - { sql: "SET autocommit = 1, @@global.'sort_buffer_size' = 2097152", expect: valid, engines: { mariadb: { since: "10.3.10" } } }

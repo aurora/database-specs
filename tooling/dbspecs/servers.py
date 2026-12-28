@@ -394,7 +394,7 @@ def running(target: dict, timeout: float = 180, run_id: str | None = None):
         wait_ready(server, timeout)
         yield server
     finally:
-        # -v: also the anonymous volumes of the image's VOLUME (MySQL / MariaDB data directory); an explicit rm
+        # -v: also the anonymous volumes of the image's VOLUME (not the directories of MEMORY_DIRS); an explicit rm
         # pre-empts --rm, which would remove them, so without -v every run leaves one volume per target behind
         subprocess.run([cli, "rm", "-f", "-v", cid], capture_output=True)
 

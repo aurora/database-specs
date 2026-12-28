@@ -670,7 +670,7 @@ examples:
   - { sql: "INSERT INTO t2 (t2.*) VALUES (16)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
   - { sql: "INSERT INTO t2 (*) VALUES (17)", expect: invalid, engines: { mariadb: {} } }
   - { sql: "INSERT INTO t2 (id, a) SELECT 18, 1 FOR UPDATE", expect: valid, engines: { mariadb: {} } }
-  - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: invalid, engines: { mariadb: { until: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: valid, engines: { mariadb: { since: "10.4.10" } } }
   - { sql: "INSERT INTO t2 (id, a) ((SELECT 20, 1))", expect: invalid, gap: loose, engines: { mariadb: { until: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) ((SELECT 20, 1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
@@ -688,7 +688,7 @@ examples:
   - { sql: "INSERT INTO t2 (id, a) VALUE (29, 1) UNION SELECT 30, 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) VALUE (29, 1) UNION SELECT 30, 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
-  - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3", until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: invalid, engines: { mariadb: { since: "10.3", until: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) (VALUES (31, 1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) (VALUE (32, 1)) LIMIT 1", expect: invalid, engines: { mariadb: { until: "10.4" } } }
   - { sql: "INSERT INTO t2 (id, a) (VALUE (32, 1)) LIMIT 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
@@ -727,3 +727,46 @@ examples:
   - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: valid, engines: { mariadb: { since: "10.5.12", until: "10.6" } } }
   - { sql: "INSERT INTO t2 (id, a) VALUES (46, 1) RETURNING *, id + 1 AS 'x', t2.*", expect: semantic-error, engines: { mariadb: { since: "10.6", until: "10.6.4" } }, notes: ["error 1051 'Unknown table': table.* in RETURNING works since 10.5.12 and 10.6.4 (observed; 10.5.11 / 10.6.3 reject it)"] }
   - { sql: "INSERT INTO t2 (id, a) (SELECT 19, 1) FOR UPDATE", expect: semantic-error, engines: { mariadb: { since: "10.4", until: "10.4.10" } }, notes: ["error 1221 up to 10.4.8, accepted by 10.4.10 (10.4.9 has no image)"] }
+  - { sql: "INSERT INTO order.t VALUES (1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "INSERT INTO t1 (order.a) VALUES (1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1054"] }
+  - { sql: "INSERT INTO t1 SELECT 1 UNION DISTINCTROW SELECT 2", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1136"] }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 5, 1 UNION SELECT 6, 1)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 5, 1 UNION SELECT 6, 1)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) WITH c AS (SELECT 1) (SELECT 7, 1)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) WITH c AS (SELECT 1) (SELECT 7, 1)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) WITH c AS (SELECT 1) SELECT 7, 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (1, 1)) UNION SELECT 2, 2", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (1, 1)) UNION SELECT 2, 2", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (VALUES (1, 1))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (VALUES (1, 1))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.4", until: "10.4.9" } }, notes: ["Early releases of the series reject VALUES in parentheses here."] }
+  - { sql: "INSERT INTO t2 (VALUES (1, 1))", expect: valid, engines: { mariadb: { since: "10.4.12" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (1, 1))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (VALUES (1, 1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (SELECT 5, 1 UNION SELECT 6, 1)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (SELECT 5, 1 UNION SELECT 6, 1)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 5, 1) UNION (SELECT 6, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 5, 1 UNION (SELECT 6, 1 UNION SELECT 7, 1)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 5, 1 UNION (SELECT 6, 1 UNION SELECT 7, 1)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) (SELECT 1, 1 FROM t1 PROCEDURE ANALYSE())", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 1, 1 FROM t1 FOR UPDATE UNION SELECT 2, 1", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 1, 1 FROM t1 FOR UPDATE UNION SELECT 2, 1", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO value VALUES (1)", expect: semantic-error, engines: { mariadb: { until: "10.4" } }, notes: ["error 1146"] }
+  - { sql: "INSERT INTO value VALUES (1)", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO value (a) VALUES (1)", expect: semantic-error, engines: { mariadb: { until: "10.4" } }, notes: ["error 1146"] }
+  - { sql: "INSERT INTO value (a) VALUES (1)", expect: invalid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t1 (create) VALUES (1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t1 (a) VALUES (VALUES(a))", expect: semantic-error, engines: { mariadb: { until: "10.3" } }, notes: ["error 1364"] }
+  - { sql: "INSERT INTO t1 (a) VALUES (VALUES(a))", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["VALUES() works only in ON DUPLICATE KEY UPDATE."] }
+  - { sql: "INSERT INTO t1 (a) VALUES (VALUE(a))", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "INSERT INTO t1 (a) VALUES (VALUE(a))", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["error 1364"] }
+  - { sql: "INSERT INTO t1 SET a := 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1364"] }
+  - { sql: "INSERT INTO t1 (id) VALUES (3) RETURNING order.id", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "INSERT INTO t1 (id) VALUES (3) RETURNING order.id", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 1054"] }
+  - { sql: "INSERT INTO t2 (id, a) SELECT 1, 1 FROM (SELECT 1 FROM t1 FOR UPDATE) x", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1 UNION SELECT 8, 1)", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1 UNION SELECT 8, 1)", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) (SELECT 7, 1))", expect: invalid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) (SELECT 7, 1))", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1) UNION SELECT 8, 1", expect: valid, engines: { mariadb: { until: "10.4" } } }
+  - { sql: "INSERT INTO t2 (WITH c AS (SELECT 1) SELECT 7, 1) UNION SELECT 8, 1", expect: invalid, engines: { mariadb: { since: "10.4" } } }

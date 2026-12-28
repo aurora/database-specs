@@ -61,7 +61,7 @@ setup:
   mariadb: ["CREATE EVENT ev_base ON SCHEDULE EVERY 1 DAY DO SELECT 1"]
 cleanup:
   mysql: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b", "DROP EVENT IF EXISTS ev_e"]
-  mariadb: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b"]
+  mariadb: ["DROP EVENT IF EXISTS ev_base", "DROP EVENT IF EXISTS ev_a", "DROP EVENT IF EXISTS ev_b", "DROP EVENT IF EXISTS `select`", "DROP EVENT IF EXISTS `table`"]
 
 examples:
   - { sql: "CREATE EVENT ev_a ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 HOUR DO SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
@@ -163,3 +163,10 @@ examples:
   - { sql: "ALTER EVENT ev_base DO INSERT INTO t VALUES (1", expect: invalid, engines: { mariadb: {} } }
   - { sql: "ALTER EVENT ev_base DO UPDATE t SET a = 1", expect: valid, engines: { mariadb: {} } }
   - { sql: "CREATE EVENT ev_a ON SCHEDULE EVERY 1 DAY DO foo", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT ev_a ON SCHEDULE AT NOW() DO SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT select.ev ON SCHEDULE AT NOW() DO SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1049"] }
+  - { sql: "CREATE EVENT dbspecs.select ON SCHEDULE AT NOW() DO SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE EVENT call ON SCHEDULE AT NOW() DO SELECT 1", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE DEFINER = root@127.0.0.1 EVENT ev_a ON SCHEDULE AT NOW() DO SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "DROP EVENT dbspecs.table", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1539"] }
+  - { sql: "ALTER EVENT ev_base RENAME TO dbspecs.table", expect: valid, engines: { mariadb: {} } }

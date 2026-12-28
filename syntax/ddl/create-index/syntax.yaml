@@ -390,3 +390,24 @@ examples:
   - { sql: "CREATE SPATIAL INDEX ix_g ON t_idx (g) USING RTREE", expect: invalid, engines: { mariadb: {} } }
   - { sql: "CREATE UNIQUE INDEX ix_g USING HASH ON t_idx (a, d) VISIBLE", expect: invalid, engines: { mariadb: { until: "10.5" } } }
   - { sql: "CREATE UNIQUE INDEX ix_g USING HASH ON t_idx (a, d) VISIBLE", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) ALGORITHM:=COPY LOCK:=SHARED", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) COMMENT:='x'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) KEY_BLOCK_SIZE:=8", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WAIT +5", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WAIT +5", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WAIT 0x5", expect: invalid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WAIT 0x5", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "CREATE INDEX call ON t_idx (a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (call)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE INDEX i ON order.t (a)", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1146"] }
+  - { sql: "CREATE INDEX i ON t_idx (a) CONNECTION=x", expect: invalid, engines: { mariadb: { until: "12.3" } } }
+  - { sql: "CREATE INDEX i ON t_idx (a) CONNECTION=x", expect: semantic-error, engines: { mariadb: { since: "12.3" } }, notes: ["error 1911"] }
+  - { sql: "CREATE INDEX i ON t_idx (a) ALGORITHM=call", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE UNIQUE INDEX i ON t_idx (a, p WITHOUT OVERLAPS)", expect: invalid, engines: { mariadb: { until: "10.5" } } }
+  - { sql: "CREATE UNIQUE INDEX i ON t_idx (a, p WITHOUT OVERLAPS)", expect: semantic-error, engines: { mariadb: { since: "10.5" } }, notes: ["error 4156"] }
+  - { sql: "CREATE VECTOR INDEX i ON t_idx (c)", expect: invalid, engines: { mariadb: { until: "11.7" } } }
+  - { sql: "CREATE VECTOR INDEX i ON t_idx (c)", expect: semantic-error, engines: { mariadb: { since: "11.7" } }, notes: ["error 1210"] }
+  - { sql: "CREATE VECTOR INDEX i ON t_idx (c) M=8 DISTANCE=cosine", expect: invalid, engines: { mariadb: { until: "11.7" } } }
+  - { sql: "CREATE VECTOR INDEX i ON t_idx (c) M=8 DISTANCE=cosine", expect: semantic-error, engines: { mariadb: { since: "11.7" } }, notes: ["error 1210"] }
+  - { sql: "CREATE VECTOR INDEX i ON t_idx (c, a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CREATE VECTOR INDEX i ON t_idx (c DESC)", expect: invalid, engines: { mariadb: {} } }

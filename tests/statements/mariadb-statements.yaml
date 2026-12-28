@@ -46,6 +46,10 @@ cases:
   - { sql: "BINLOG 'AAAA'", class: admin.replication, rule: binlog, run: false, notes: ["An invalid event fails before committing: nothing to check."] }
   - { sql: "SET DEFAULT ROLE NONE FOR 'ecs_u'@'%'", class: admin.user-management, rule: set-default-role, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "SET ROLE NONE", class: admin.user-management, rule: set-role }
+  - { sql: "SET ROLE NONE, @a = 1", class: session.set-variable, rule: set-role-list, effect: "SELECT IFNULL(@a, 0)", effect_session: true }
+  - { sql: "SET role = 1", class: session.set-variable, rule: set-role-list, error: true }
+  - { sql: "SET transaction = 1", class: session.set-variable, rule: set-role-list, error: true }
+  - { sql: "SET DEFAULT ROLE NONE FOR 'ecs_u'@'%', @a = 1", class: session.set-variable, rule: set-default-role-list, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER 'ecs_u'@'%'"] }
   - { sql: "CREATE OR REPLACE ROLE ecs_r", class: admin.user-management, rule: account, cleanup: ["DROP ROLE IF EXISTS ecs_r"], effect: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_r' AND is_role = 'Y'" }
   - { sql: "RENAME USER 'ecs_u'@'%' TO 'ecs_v'@'%'", class: admin.user-management, rule: account, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%', 'ecs_v'@'%'"], effect: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_v'" }
   - { sql: "DROP USER 'ecs_u'@'%'", class: admin.user-management, rule: account, setup: ["CREATE USER IF NOT EXISTS 'ecs_u'@'%'"], cleanup: ["DROP USER IF EXISTS 'ecs_u'@'%'"], effect_gone: "SELECT COUNT(*) FROM mysql.user WHERE user = 'ecs_u'" }

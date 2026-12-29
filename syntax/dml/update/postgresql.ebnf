@@ -1,30 +1,4 @@
-/* PostgreSQL - UPDATE (11 - 18): WITH, ONLY / *, table alias, SET with single and multi-column assignments, FROM,
-   WHERE or WHERE CURRENT OF, RETURNING. No ORDER BY / LIMIT. WITH, the FROM list, the select list of RETURNING and
-   the expressions come from syntax dml.select and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
+/* PostgreSQL - UPDATE (11 - 18): WITH, ONLY / *, table alias, SET, FROM, WHERE or WHERE CURRENT OF, RETURNING; no ORDER BY / LIMIT.
+   The rules stand in the grammar of dml.select (entry `uses`), because a CTE may hold this statement. */
 
 statement ::= update_statement
-
-/* further tables in FROM are joined to the target (the join condition goes into WHERE) */
-update_statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-                     target_alias? set_clause from_clause?
-                     ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
-
-/* the target column is never qualified with the table (SET t.a = 1 means field a of a column t); a column may be
-   assigned once only; generated columns only to DEFAULT */
-set_clause ::= 'SET' assignment ( ',' assignment )*
-
-/* (a, b) = (...) needs a row constructor or a sub-select on the right (the server reports anything else after
-   parsing); DEFAULT for a column's default */
-assignment ::= target_column '=' expr | '(' target_column ( ',' target_column )* ')' '=' expr
-
-target_column ::= unreserved_identifier indirection*
-
-/* RETURNING old / new values (OLD.col, NEW.col, WITH (OLD AS o, NEW AS n)) since 18 */
-returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' returning_option )* ')' )?
-              select_item ( ',' select_item )*
-
-returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
-
-/* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
-   precedence: 42601); AS set works */
-target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'

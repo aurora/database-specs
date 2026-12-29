@@ -1,9 +1,9 @@
 /* PostgreSQL - COPY (11 - 18). A file name is read or written by the server process (superuser or the
    pg_read_server_files / pg_write_server_files roles; PROGRAM: pg_execute_server_program); STDIN / STDOUT run the copy
    sub-protocol, which the client driver must handle (psql's \copy is a client command built on it). The query of
-   COPY (...) TO comes from dml.select / dml.insert / dml.update / dml.delete, the WHERE condition is an expression
-   of syntax query.expressions (entry `uses`). Built-ins: unreserved_identifier, label, string_literal, text_string,
-   number, tokens. */
+   COPY (...) TO comes from dml.select (also INSERT, UPDATE, DELETE, MERGE), the WHERE condition is an expression of
+   syntax query.expressions (entry `uses`). Built-ins: unreserved_identifier, label, string_literal, text_string,
+   number. */
 
 statement ::= copy_from | copy_to
 
@@ -46,6 +46,3 @@ legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE
                 | ( 'DELIMITER' | 'NULL' | 'QUOTE' | 'ESCAPE' ) 'AS'? string_literal
                 | 'ENCODING' string_literal
                 | 'FORCE' ( 'QUOTE' ( column_names | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names | /* @since 17 */ '*' ) )
-
-/* loose in dml.select, which the grammars of these statements use (a cycle there) */
-cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

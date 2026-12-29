@@ -41,8 +41,8 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/select-into-outfile/" }
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.insert, dml.update, dml.delete, dml.merge]
-    overrides: [statement, cte_dml]
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:

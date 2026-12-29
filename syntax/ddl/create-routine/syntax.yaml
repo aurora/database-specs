@@ -47,8 +47,8 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/create-package/" }
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.insert, dml.update, dml.delete, dml.merge]
-    overrides: [statement, cte_dml]
+    uses: [dml.select]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:
@@ -476,6 +476,10 @@ examples:
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE) SELECT 1; END", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1; END", expect: invalid, engines: { postgresql: { until: "17" } } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1; END", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC REPLACE INTO rt_t VALUES (1); SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC rt_t SET a = 1; SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC FROM DELETE rt_t; SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC 'x'; SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH s AS (SELECT FROM WHERE) SELECT 1; SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH s AS (SELECT 1) CREATE TABLE x (a int); SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = pg_catalog.int4pl, STYPE = int, SORTOP = >)", expect: valid, engines: { postgresql: {} } }

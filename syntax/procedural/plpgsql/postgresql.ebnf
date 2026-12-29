@@ -1,7 +1,8 @@
 /* PostgreSQL - PL/pgSQL (11 - 18), the text of a function, procedure or DO body: compiler options, one block, an
-   optional semicolon. Expressions and embedded SQL statements come from syntax query.expressions, dml.select,
-   dml.insert, dml.update, dml.delete and dml.merge (entry `uses`); other SQL statements are loose. Names are not resolved: whether
-   a word is a variable, a cursor or a label is not syntax here, though the server reports it while parsing.
+   optional semicolon. Expressions and embedded SQL statements come from syntax query.expressions and
+   dml.select (also INSERT, UPDATE, DELETE and MERGE; entry `uses`); other SQL statements are loose. Names are
+   not resolved: whether a word is a variable, a cursor or a label is not syntax here, though the server reports it
+   while parsing.
    Built-ins: label, unreserved_identifier, text_string, integer, token, word. */
 
 statement ::= compiler_option* block ';'?
@@ -154,7 +155,8 @@ fetch_count ::= pl_expression - ( pl_text ( 'FROM' | 'IN' ) pl_text
                                  | ( 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | 'ABSOLUTE' | 'RELATIVE' | 'FORWARD' | 'BACKWARD' ) pl_text )
 
 /* the server cuts INTO and its variables out before the SQL parser reads the rest, so it may stand almost anywhere;
-   described here are the places between the clauses and after the select list. STRICT: exactly one row. In a query
+   described exactly are the places between the clauses and after the select list, any other makes the statement loose
+   (moved_into). STRICT: exactly one row. In a query
    that is not a statement of its own (a cursor, FOR, RETURN QUERY) INTO is the SQL one */
 into_clause ::= 'INTO' 'STRICT'? pl_targets
 
@@ -183,7 +185,7 @@ delete_statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '
                      target_alias? into_clause? using_clause? into_clause?
                      ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
 
-/* as in dml.merge */
+/* as in dml.select, with INTO between the clauses */
 merge_statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
                     into_clause? target_alias? into_clause? 'USING' table_reference into_clause? 'ON' expr into_clause?
                     ( when_clause into_clause? )+ /* @since 17 */ returning?
@@ -199,10 +201,31 @@ returning ::= into_clause? 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_op
 cursor_query ::= sql_statement | ( 'FETCH' | 'MOVE' | 'COMMIT' | 'END' | 'ROLLBACK' ) sql_text
 
 sql_statement ::= query_expression into_clause?
+                | moved_into
                 | ( insert_statement | update_statement | delete_statement ) into_clause? | /* @since 15 */ merge_statement
                 | 'CALL' func_name '(' ( '*' | func_args )? ')'
                 | 'CREATE' ( 'OR' 'REPLACE' )? ( 'FUNCTION' | 'PROCEDURE' ) sql_text /* @since 14 */ routine_body?
                 | sql_command sql_text
+
+/* INTO at an unusual place: the rest of the statement is not checked. In INSERT, UPDATE, DELETE and MERGE any place but
+   the end (UPDATE INTO n t SET a = 1); in a query only where it cannot be a slip in SELECT ... INTO n FROM: in
+   parentheses, after a word that wants an operand, before an operator (WHERE id INTO n = 1). The INTO of INSERT and
+   MERGE is their own */
+moved_into ::= ( with_clause? ( 'INSERT' 'INTO' into_text | /* @since 15 */ ( 'MERGE' 'INTO' into_text ) | ( 'UPDATE' | 'DELETE' ) into_text ) )
+               - ( pl_text into_clause )
+             | 'WITH' with_into | ( 'SELECT' | 'WITH' | 'VALUES' | 'TABLE' ) query_into | '(' into_text ')' sql_text
+
+into_text ::= ( sql_text - ( pl_text? ( 'INSERT' | 'MERGE' ) ) ) 'INTO' sql_text | into_nested
+
+into_nested ::= sql_text ( '(' into_text ')' | '[' into_text ']' ) sql_text
+
+with_into ::= into_clause sql_text
+            | sql_text into_clause ( 'AS' | '(' sql_nested ')' | 'INSERT' | 'UPDATE' | 'DELETE' | /* @since 15 */ 'MERGE' ) sql_text
+            | sql_text '(' sql_nested ')' into_clause 'SELECT' sql_text
+
+query_into ::= into_nested
+             | sql_text ( 'FROM' | 'JOIN' | 'ON' | 'WHERE' | 'AND' | 'OR' | 'NOT' | 'BY' | 'HAVING' | 'BETWEEN' | 'WHEN' | 'THEN' | 'ELSE' ) into_clause sql_text
+             | sql_text into_clause ( operator - '*' ) sql_text
 
 /* the SQL body of a routine holds semicolons */
 routine_body ::= 'BEGIN' 'ATOMIC' ( sql_text ';' )* 'END'
@@ -219,6 +242,3 @@ sql_command ::= 'ABORT' | 'ALTER' | 'ANALYZE' | 'ANALYSE' | 'CHECKPOINT' | 'CLUS
 sql_text ::= ( token | ',' | '[' | ']' | '(' sql_nested ')' )*
 
 sql_nested ::= ( token | ',' | /* @since 14 */ ';' | '[' | ']' | '(' sql_nested ')' )*
-
-/* dml.select has it loose, its importing grammars cannot be imported there */
-cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

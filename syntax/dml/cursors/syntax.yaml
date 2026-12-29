@@ -443,3 +443,4 @@ examples:
   - { sql: "OPEN symmetric", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "OPEN [master]", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "DECLARE c1 CURSOR FOR (SELECT TOP 1 id FROM cu_t ORDER BY id) UNION ALL SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DECLARE cu_x CURSOR WITH HOLD FOR WITH c AS (DELETE cu_t) SELECT 1", expect: invalid, engines: { postgresql: {} } }

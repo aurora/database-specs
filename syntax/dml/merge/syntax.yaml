@@ -461,3 +461,4 @@ examples:
   - { sql: "MERGE t1 USING t2 ON t1.id = t2.id WHEN NOT MATCHED THEN INSERT (id, a) VALUES (t2.id, a = 1);", expect: invalid, engines: { sqlserver: {} } }
   # --- SQL Server: characters, names, options and clauses checked against the parser ---
   - { sql: "MERGE t1 USING t2 AS s ON t1.id = s.id WHEN MATCHED THEN DELETE OUTPUT deleted.id INTO t2 (t2.id);", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "WITH c AS (DELETE t1) MERGE INTO t1 USING t2 ON t1.id = t2.id WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} } }

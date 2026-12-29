@@ -37,8 +37,8 @@ grammars:
     sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain" }]
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.insert, dml.update, dml.delete, dml.merge, dml.cursors, ddl.create-table, ddl.create-view]
-    overrides: [statement, cte_dml]
+    uses: [dml.select, dml.cursors, ddl.create-table, ddl.create-view]
+    overrides: [statement]
     start: statement
     since: "11"
     notes:

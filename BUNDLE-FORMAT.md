@@ -28,9 +28,9 @@ files and fields involved), and what a consumer has to do.
 ### 2026-12-29 - format_version 14 (additive): a used grammar may start later
 
 - `grammars.<engine>.uses` (`schemas/syntax.schema.json`) may name a spec whose `since` is later than the using entry's.
-  First: `admin.explain`, `dml.load-data`, `ddl.create-routine` and `procedural.plpgsql` (PostgreSQL, 11) use `dml.merge`
-  (15). Every reference that reaches a rule of the later grammar is annotated (`/* @since 15 */`), `validate` checks it,
-  so the filtered grammar of an older version never gets there.
+  Every reference that reaches a rule of the later grammar is annotated (`/* @since 15 */`); `validate` checks it, also
+  for rules that a later grammar overrides, so the filtered grammar of an older version never gets there. No grammar
+  needs it at present.
 - Consumer: nothing to do when the merge follows the entry of 2026-12-24: merge all rules whatever the used entry's
   `since` says, then filter by version. A consumer that skips a used grammar because of its `since` must not leave a
   reference undefined in the versions it covers.

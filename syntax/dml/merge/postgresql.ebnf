@@ -1,46 +1,4 @@
-/* PostgreSQL - MERGE (15 - 18): WITH, target with ONLY / alias, one source (a table reference as in dml.select), ON,
-   WHEN [NOT] MATCHED clauses with UPDATE / DELETE / INSERT / DO NOTHING; BY SOURCE / BY TARGET and RETURNING since 17.
-   No MERGE before 15. WITH, the source, the select list of RETURNING and the expressions come from syntax dml.select
-   and query.expressions (entry `uses`). Built-ins: unreserved_identifier. */
+/* PostgreSQL - MERGE (15 - 18): WITH, the target, one source, ON, WHEN clauses (BY SOURCE / BY TARGET since 17), RETURNING (17).
+   The rules stand in the grammar of dml.select (entry `uses`), because a CTE may hold this statement. */
 
 statement ::= merge_statement
-
-/* one source (no comma list): a table, a subquery or VALUES (no alias needed since 16), a function (also ROWS FROM),
-   or tables joined; LATERAL cannot refer to the target. WITH RECURSIVE is parsed but refused for MERGE */
-merge_statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-                    target_alias? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
-
-/* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING (the condition and the
-   values cannot refer to the target); WHEN NOT MATCHED BY SOURCE (17+): target rows without a source row, UPDATE /
-   DELETE / DO NOTHING (cannot refer to the source). Clauses are tried in order; a clause after an unconditional one of
-   the same kind is an error */
-when_clause ::= 'WHEN' 'MATCHED' condition? 'THEN' matched_action
-              | 'WHEN' 'NOT' 'MATCHED' /* @since 17 */ ( 'BY' 'TARGET' )? condition? 'THEN' insert_action
-              | /* @since 17 */ ( 'WHEN' 'NOT' 'MATCHED' 'BY' 'SOURCE' condition? 'THEN' matched_action )
-
-condition ::= 'AND' expr
-
-matched_action ::= 'UPDATE' 'SET' assignment ( ',' assignment )* | 'DELETE' | 'DO' 'NOTHING'
-
-/* one row only (no VALUES list, no SELECT); target columns may take subscripts / fields (arr[1]) */
-insert_action ::= 'INSERT' ( '(' target_column ( ',' target_column )* ')' )? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )?
-                  'VALUES' '(' expr_list ')'
-                | 'INSERT' 'DEFAULT' 'VALUES'
-                | 'DO' 'NOTHING'
-
-/* as in dml.update: target columns unqualified; (a) = (5) with one column needs ROW or a sub-select (reported after
-   parsing) */
-assignment ::= target_column '=' expr | '(' target_column ( ',' target_column )* ')' '=' expr
-
-target_column ::= unreserved_identifier indirection*
-
-/* merge_action() returns INSERT / UPDATE / DELETE; old / new values (OLD.col, WITH (OLD AS o, NEW AS n)) since 18.
-   The items are those of a select list (after AS any word is an alias, AS when) */
-returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' returning_option )* ')' )?
-              select_item ( ',' select_item )*
-
-returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
-
-/* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
-   precedence: 42601); AS set works */
-target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'

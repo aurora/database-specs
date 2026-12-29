@@ -973,7 +973,7 @@ examples:
   - { sql: "WITH c AS (WITH d AS (SELECT 1 AS x) DELETE FROM t1 WHERE id IN (SELECT x FROM d) RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
   - { sql: "WITH c AS (UPDATE t1 SET a = 1 RETURNING id) SELECT * FROM c", expect: valid, engines: { postgresql: {} } }
   - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: valid, engines: { postgresql: { since: "17" } } }
-  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES (901) RETURNING) SELECT * FROM c", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["INSERT / UPDATE / DELETE / MERGE inside a CTE are loose after their keyword (dml.insert uses this grammar, importing it here would be a cycle)."] }
+  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES (901) RETURNING) SELECT * FROM c", expect: invalid, engines: { postgresql: {} } }
   - { sql: "WITH c AS (CREATE TABLE x (a int)) SELECT * FROM c", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT a FROM t1 GROUP BY ROLLUP (a, (a, b))", expect: valid, engines: { postgresql: {} } }
   - { sql: "SELECT a FROM t1 GROUP BY CUBE (a, a + 1)", expect: valid, engines: { postgresql: {} } }
@@ -1120,7 +1120,12 @@ examples:
   - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE) SELECT 1", expect: semantic-error, engines: { postgresql: { since: "15", until: "17" } }, notes: ["MERGE parses as a CTE body since 15; 15 and 16 reject it in analysis (0A000)."] }
   - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } }, notes: ["Since 17 MERGE is a data-modifying CTE body, also without RETURNING."] }
   - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: invalid, engines: { postgresql: { until: "15" } } }
-  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: invalid, gap: loose, engines: { postgresql: { since: "15", until: "17" } }, notes: ["MERGE ... RETURNING is new in 17; the CTE body is loose after MERGE."] }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2 ON t2.id = t1.id WHEN MATCHED THEN DELETE RETURNING t1.id) SELECT * FROM c", expect: invalid, engines: { postgresql: { since: "15", until: "17" } } }
+  - { sql: "WITH c AS (DELETE t1) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (UPDATE t1 SET) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (INSERT INTO t1 (id) VALUES) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (MERGE INTO t1 USING t2) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (WITH d AS (DELETE FROM t1 WHERE false RETURNING *) SELECT 1) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: only at the top level."] }
   - { sql: "SELECT a FROM t1 GROUP BY rollup(a) + 1", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT a FROM t1 GROUP BY CUBE (a)::text", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT a FROM t1 GROUP BY GROUPING SETS (rollup(a) + 1)", expect: invalid, engines: { postgresql: {} } }

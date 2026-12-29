@@ -879,3 +879,4 @@ examples:
 
   # --- names next to a dot, hosts without quotes ------------------------------------------------------------
   - { sql: "UPDATE nosuchdb.order SET a.select = 1, select.order.group = 2", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
+  - { sql: "WITH c AS (INSERT INTO t1 VALUES) UPDATE t1 SET a = 1", expect: invalid, engines: { postgresql: {} } }

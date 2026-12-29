@@ -856,3 +856,4 @@ examples:
   - { sql: "DELETE FROM nosuchdb.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
   - { sql: "DELETE select.order, a.group.* FROM information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
   - { sql: "DELETE FROM select.order.* USING information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "WITH c AS (UPDATE t1 SET) DELETE FROM t2", expect: invalid, engines: { postgresql: {} } }

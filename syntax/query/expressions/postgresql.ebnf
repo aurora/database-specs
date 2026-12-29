@@ -59,9 +59,12 @@ closed_tail ::= ( '::' type_name | is_test )* ( closed_op pattern | pattern_suff
 closed_op ::= comparison_op | '+' | '-' | '*' | '/' | '%' | '^' | generic_op
 
 /* any other operator (||, ~, @>, ->>, &&, user-defined ones, OPERATOR(schema.op)), left-associative; postfix
-   operators (5 !) up to 13 (gone in 14), which casts and IS tests may follow */
+   operators (5 !) up to 13 (gone in 14), which casts, IS tests, COLLATE and further operators may follow (5 ! * 2) */
 other_expr ::= additive ( generic_op ( additive | quantified ) )*
-               /* @until 14 */ ( generic_op ( '::' type_name | is_test )* )?
+               /* @until 14 */ ( generic_op ( '::' type_name | is_test | 'COLLATE' collation_name )*
+                                  ( tail_op ( other_expr | quantified closed_tail ) )? )?
+
+tail_op ::= '+' | '-' | '*' | '/' | '%' | '^' | generic_op
 
 additive ::= multiplicative ( ( '+' | '-' ) ( multiplicative | quantified ) )*
 
@@ -101,7 +104,7 @@ b_expr ::= b_comparison ( 'IS' 'NOT'? 'DISTINCT' 'FROM' b_comparison )?
 
 b_comparison ::= b_other ( comparison_op b_other )?
 
-b_other ::= b_additive ( generic_op b_additive )* /* @until 14 */ ( generic_op b_test* )?
+b_other ::= b_additive ( generic_op b_additive )* /* @until 14 */ ( generic_op b_test* ( tail_op b_other )? )?
 
 b_additive ::= b_multiplicative ( ( '+' | '-' ) b_multiplicative )*
 

@@ -2,9 +2,10 @@
    the query specification (DISTINCT ON, select list, INTO a new table, FROM with ONLY, joins, LATERAL, derived tables,
    functions in FROM, TABLESAMPLE, WHERE, GROUP BY with grouping sets, HAVING, WINDOW), TABLE / VALUES and locking
    clauses. Expressions come from syntax query.expressions (entry `uses`), whose subquery hooks this grammar fills
-   with its query expression; the DML statements use this grammar for their queries and table references. Not
-   covered: cursors (DECLARE / FETCH), INSERT / UPDATE / DELETE / MERGE as the body of a CTE (loose after the
-   statement keyword). Built-ins: unreserved_identifier, plain_identifier, label, text_string, number, tokens. */
+   with its query expression. A CTE may hold INSERT / UPDATE / DELETE / MERGE, whose queries and CTEs are those of this
+   grammar again, so their rules stand here too (at the end); the specs dml.insert, dml.update, dml.delete and dml.merge
+   start at them. Not covered: cursors (DECLARE / FETCH). Built-ins: unreserved_identifier, plain_identifier, label,
+   text_string, number. */
 
 statement ::= query_expression
 
@@ -28,9 +29,8 @@ cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERI
 
 cte_body ::= query_expression | cte_dml
 
-/* INSERT / UPDATE / DELETE / MERGE (with RETURNING to be referenced; MERGE since 15, its RETURNING since 17): their
-   grammars use this one, so importing them would be a cycle; loose after the statement keyword */
-cte_dml ::= with_clause? ( 'INSERT' | 'UPDATE' | 'DELETE' | /* @since 15 */ 'MERGE' ) tokens
+/* with RETURNING to be referenced; MERGE since 15, its RETURNING since 17 */
+cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement
 
 search_clause ::= 'SEARCH' ( 'DEPTH' | 'BREADTH' ) 'FIRST' 'BY' column_names 'SET' unreserved_identifier
 
@@ -189,3 +189,96 @@ locking_clause ::= 'FOR' ( 'UPDATE' | 'NO' 'KEY' 'UPDATE' | 'SHARE' | 'KEY' 'SHA
 subquery ::= '(' query_expression ')'
 
 query ::= query_expression
+
+/* --- INSERT --- */
+
+/* DEFAULT VALUES takes no column list and no OVERRIDING; VALUES is a full query (set operations, ORDER BY / LIMIT
+   may follow), DEFAULT stands for a column's default inside it */
+insert_statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifier )?
+                     ( 'DEFAULT' 'VALUES' | target_columns? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )? query_expression )
+                     on_conflict? returning?
+
+/* plain column names; a field or element of a composite / array column: col.field, col[1] */
+target_columns ::= '(' target_column ( ',' target_column )* ')'
+
+target_column ::= unreserved_identifier indirection*
+
+/* DO UPDATE needs a conflict target (columns / expressions of a unique index, or ON CONSTRAINT name; without one the
+   server reports it after parsing, with SQLSTATE 42601); EXCLUDED is the row proposed for insertion. One ON CONFLICT
+   clause only. 19 adds DO SELECT, not covered yet */
+on_conflict ::= 'ON' 'CONFLICT' conflict_target? 'DO' ( 'NOTHING' | 'UPDATE' set_clause where_clause? )
+
+/* the elements of a CREATE INDEX column list, with an optional index predicate */
+conflict_target ::= '(' conflict_element ( ',' conflict_element )* ')' where_clause? | 'ON' 'CONSTRAINT' unreserved_identifier
+
+/* a column (unqualified), a call without OVER / FILTER / WITHIN GROUP or a parenthesized expression; COLLATE and the
+   operator class (with options since 13) take part in the inference, ASC / DESC / NULLS parse but are 42P10 */
+conflict_element ::= ( unreserved_identifier | function_call | '(' expr ')' ) ( 'COLLATE' collation_name )?
+                     ( opclass_name /* @since 13 */ ( '(' opclass_option ( ',' opclass_option )* ')' )? )?
+                     ( 'ASC' | 'DESC' )? ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
+
+opclass_name ::= unreserved_identifier ( '.' label )*
+
+/* gram.y reloption_elem: name [. name] [= value] */
+opclass_option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | text_string | label ) )?
+
+/* (a, b) = (...) needs a row constructor or a sub-select on the right (the server reports anything else after
+   parsing); DEFAULT for a column's default. The target column is never qualified with the table (SET t.a = 1 means
+   field a of a column t); a column may be assigned once only; generated columns only to DEFAULT */
+set_clause ::= 'SET' assignment ( ',' assignment )*
+
+assignment ::= target_column '=' expr | '(' target_column ( ',' target_column )* ')' '=' expr
+
+/* RETURNING old / new values (OLD.col, NEW.col, WITH (OLD AS o, NEW AS n)) since 18, for MERGE since 17 with
+   merge_action(); INTO after RETURNING exists in PL/pgSQL only. The items are those of a select list (*, t.*,
+   expressions with an alias; after AS any word) */
+returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' returning_option )* ')' )?
+              select_item ( ',' select_item )*
+
+returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
+
+/* --- UPDATE --- */
+
+/* further tables in FROM are joined to the target (the join condition goes into WHERE) */
+update_statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+                     target_alias? set_clause from_clause?
+                     ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
+
+/* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
+   precedence: 42601); AS set works */
+target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'
+
+/* --- DELETE --- */
+
+delete_statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+                     target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
+                     returning?
+
+/* further tables joined to the target (the join condition goes into WHERE); the target itself may appear only under
+   another alias */
+using_clause ::= 'USING' table_reference ( ',' table_reference )*
+
+/* --- MERGE (since 15) --- */
+
+/* one source (no comma list): a table, a subquery or VALUES (no alias needed since 16), a function (also ROWS FROM),
+   or tables joined; LATERAL cannot refer to the target. WITH RECURSIVE is parsed but refused for MERGE */
+merge_statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+                    target_alias? 'USING' table_reference 'ON' expr when_clause+ /* @since 17 */ returning?
+
+/* WHEN MATCHED: UPDATE / DELETE / DO NOTHING; WHEN NOT MATCHED [BY TARGET]: INSERT / DO NOTHING (the condition and the
+   values cannot refer to the target); WHEN NOT MATCHED BY SOURCE (17+): target rows without a source row, UPDATE /
+   DELETE / DO NOTHING (cannot refer to the source). Clauses are tried in order; a clause after an unconditional one of
+   the same kind is an error */
+when_clause ::= 'WHEN' 'MATCHED' condition? 'THEN' matched_action
+              | 'WHEN' 'NOT' 'MATCHED' /* @since 17 */ ( 'BY' 'TARGET' )? condition? 'THEN' insert_action
+              | /* @since 17 */ ( 'WHEN' 'NOT' 'MATCHED' 'BY' 'SOURCE' condition? 'THEN' matched_action )
+
+condition ::= 'AND' expr
+
+matched_action ::= 'UPDATE' 'SET' assignment ( ',' assignment )* | 'DELETE' | 'DO' 'NOTHING'
+
+/* one row only (no VALUES list, no SELECT); target columns may take subscripts / fields (arr[1]) */
+insert_action ::= 'INSERT' ( '(' target_column ( ',' target_column )* ')' )? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )?
+                  'VALUES' '(' expr_list ')'
+                | 'INSERT' 'DEFAULT' 'VALUES'
+                | 'DO' 'NOTHING'

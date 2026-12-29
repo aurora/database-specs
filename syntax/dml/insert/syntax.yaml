@@ -909,3 +909,5 @@ examples:
   # --- names next to a dot, hosts without quotes ------------------------------------------------------------
   - { sql: "INSERT INTO nosuchdb.order (id) VALUES (1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
   - { sql: "INSERT INTO select.a (select.a, a.order) VALUES (1, 2)", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "WITH c AS (DELETE t1) INSERT INTO t2 (id) VALUES (900)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "WITH c AS (UPDATE t1 SET a = a RETURNING id) INSERT INTO t2 (id) SELECT id + 900 FROM c", expect: valid, engines: { postgresql: {} } }

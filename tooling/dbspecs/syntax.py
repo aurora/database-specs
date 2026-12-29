@@ -238,10 +238,13 @@ def late_rules(specs: Specs, syn_id: str, engine: str) -> list[str]:
             todo += specs.get("syntax", sid)["grammars"][engine].get("uses", [])
     if all(parse_version(since(sid)) <= first for sid in chain):
         return []
-    starts: dict[str, tuple[str, str]] = {}  # rule -> (oldest since, spec) of the grammars that define it
+    # a rule belongs to the oldest grammar whose definition is the merged one: an override of a later grammar replaces
+    # the older definition everywhere, so that rule starts with the later grammar
+    merged = load_grammar(specs, syn_id, engine).rules
+    starts: dict[str, tuple[str, str]] = {}  # rule -> (since, spec)
     for sid in chain:
-        for name in own_grammar(specs, sid, engine).rules:
-            if name not in starts or parse_version(since(sid)) < parse_version(starts[name][0]):
+        for name, node in own_grammar(specs, sid, engine).rules.items():
+            if merged[name] == node and (name not in starts or parse_version(since(sid)) < parse_version(starts[name][0])):
                 starts[name] = (since(sid), sid)
     last = max(parse_version(s) for s, _ in starts.values())
     points = sorted({since(syn_id)} | {v for v in grammar_versions(specs, syn_id, engine)
@@ -257,11 +260,11 @@ def late_rules(specs: Specs, syn_id: str, engine: str) -> list[str]:
             seen.add(name)
             start, sid = starts[name]
             if parse_version(start) > parse_version(version):
-                out.setdefault(sid, f"reaches rule '{name}' of {sid}, which starts at {start}, in version {version}: "
-                                    f"put /* @since {start} */ before the reference")
+                out.setdefault(name, f"reaches rule '{name}' of {sid}, which starts at {start}, in version {version}: "
+                                     f"put /* @since {start} */ before the reference")
             else:
                 todo += Grammar({name: rules[name]}, []).references()
-    return [out[sid] for sid in sorted(out)]
+    return [out[name] for name in sorted(out)]
 
 
 def examples_for(syn: dict, engine: str, version: str):

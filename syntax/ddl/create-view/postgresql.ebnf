@@ -1,7 +1,7 @@
 /* PostgreSQL - views, materialized views and rules (11 - 18): CREATE / ALTER / DROP VIEW, CREATE / ALTER /
    REFRESH / DROP MATERIALIZED VIEW, CREATE / ALTER / DROP RULE.
-   The query, the rule actions and the expressions come from syntax dml.select / insert / update / delete and
-   query.expressions (entry `uses`). Names are ColId (no reserved or type / function keyword). Built-ins:
+   The query, the rule actions and the expressions come from syntax dml.select (also INSERT, UPDATE and
+   DELETE) and query.expressions (entry `uses`). Names are ColId (no reserved or type / function keyword). Built-ins:
    unreserved_identifier, label, text_string, integer, number.
    Version annotations apply to the item that follows them. */
 

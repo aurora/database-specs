@@ -2,8 +2,8 @@
    string literal (AS '...' / AS $$ ... $$) in the routine's language - SQL, PL/pgSQL, C (AS 'library', 'symbol') or
    another installed language - or, since 14, an SQL-standard body (RETURN expression / BEGIN ATOMIC ... END) of
    SQL statements. The string's own language is not described here (PL/pgSQL: a later spec). Types, defaults, the
-   RETURN expression and the queries / INSERT / UPDATE / DELETE of a BEGIN ATOMIC body come from syntax dml.select /
-   insert / update / delete / merge and query.expressions (entry `uses`); other statements in the body (NOTIFY, ...) are loose
+   RETURN expression and the queries / INSERT / UPDATE / DELETE / MERGE of a BEGIN ATOMIC body come from syntax
+   dml.select and query.expressions (entry `uses`); other statements in the body (NOTIFY, ...) are loose
    token runs. Version annotations apply to the next item. Built-ins: unreserved_identifier, plain_identifier, label,
    text_string, number, integer, token, tokens. */
 
@@ -121,15 +121,17 @@ qualified_name ::= unreserved_identifier ( '.' label )*
 role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
 /* a statement of a BEGIN ATOMIC body: a query, INSERT / UPDATE / DELETE / MERGE, RETURN (strict), or another
-   statement (loose: CREATE TABLE, NOTIFY and others parse and are 0A000 'not yet supported in unquoted SQL function body') */
+   statement (loose after its first word: CREATE TABLE, NOTIFY and others parse and are 0A000 'not yet supported in unquoted SQL function body') */
 body_statement ::= query_expression | insert_statement | update_statement | delete_statement
                  | /* @since 15 */ merge_statement | 'RETURN' expr | other_statement
 
-other_statement ::= ( token - ( 'END' | 'SELECT' | 'VALUES' | 'TABLE' | 'INSERT' | 'UPDATE' | 'DELETE' | 'RETURN' | '('
-                               | 'WITH' | 'MERGE' ) )
-                    ( token | '(' tokens? ')' | '[' tokens? ']' | ',' | case_expression )*
+other_statement ::= command_word ( token | '(' tokens? ')' | '[' tokens? ']' | ',' | case_expression )*
+
+/* the first words of the other statements (every keyword observed on 14, 16 and 18); BEGIN and END are none here */
+command_word ::= 'ABORT' | 'ALTER' | 'ANALYSE' | 'ANALYZE' | 'CALL' | 'CHECKPOINT' | 'CLOSE' | 'CLUSTER' | 'COMMENT'
+               | 'COMMIT' | 'COPY' | 'CREATE' | 'DEALLOCATE' | 'DECLARE' | 'DISCARD' | 'DO' | 'DROP' | 'EXECUTE'
+               | 'EXPLAIN' | 'FETCH' | 'GRANT' | 'IMPORT' | 'LISTEN' | 'LOAD' | 'LOCK' | 'MOVE' | 'NOTIFY' | 'PREPARE'
+               | 'REASSIGN' | 'REFRESH' | 'REINDEX' | 'RELEASE' | 'RESET' | 'REVOKE' | 'ROLLBACK' | 'SAVEPOINT'
+               | 'SECURITY' | 'SET' | 'SHOW' | 'START' | 'TRUNCATE' | 'UNLISTEN' | 'VACUUM'
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
-
-/* loose in dml.select, which the grammars of these statements use (a cycle there) */
-cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

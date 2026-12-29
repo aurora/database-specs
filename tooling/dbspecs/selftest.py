@@ -99,6 +99,16 @@ def check(specs: Specs) -> list[str]:
     expect(late("s ::= 'T' o\n") == [], "an unreachable rule of a later grammar is accepted")
     between = ("mid", ("x ::= m\n", {"since": "11", "uses": ["new"]}))
     expect(len(late("s ::= x\n", between)) == 1, "a later grammar reached through another used grammar is reported")
+    expect(len(late("s ::= 'T' o | m | m2\n", ("new2", ("m2 ::= 'M2'\n", {"since": "15"})))) == 2,
+           "every unguarded rule is reported")
+    hook = {"base": ("x ::= hook 'X'\nhook ::= 'H'\n", {"since": "11"}),
+            "new": ("m ::= x\nhook ::= 'NEW'\n", {"since": "15", "uses": ["base"], "overrides": ["hook"]}),
+            "top": ("s ::= 'T' x\n", {"since": "11", "uses": ["new"]})}
+    with tempfile.TemporaryDirectory() as tmp:
+        from .syntax import late_rules
+
+        expect(len(late_rules(_Specs(Path(tmp), hook), "top", "e")) == 1,
+               "a rule of an older grammar that a later one overrides is reported")
     # merged keywords: identifier excludes keywords of the used grammar too, label does not
     g = _load({"d": ("e ::= 'CASE'\n", {}), "top": ("s ::= 'AS' ( identifier | 'X' e )\nt ::= 'AS' label\n",
                                                     {"uses": ["d"]})}, "top")

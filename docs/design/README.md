@@ -17,17 +17,18 @@ Alternatives.
 | [Context rules](2026-12-13-context-rules.md) | Accepted | `lexical.highlight-context`, `lexical.completion-context`, `lexical.completion-corpus` | 2, 2a |
 | [Errors and statement classification](2026-12-13-errors-and-statement-classification.md) | Accepted | `errors.location-patterns`, `errors.catalogue`, `syntax.statement-classification` | 3 |
 | [Grammar coverage, diagnostics and identifier roles](2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md) | Accepted | `syntax.grammar-coverage`, `syntax.matcher-diagnostics`, `syntax.identifier-roles`, `query.expressions` | 4 |
+| [Connection parameters, authentication and TLS](2026-12-29-connection-parameters.md) | Proposed | `connection-parameters` | - |
 
 ## Common background
 
-All five come from libdbspec (the Rust library with a C ABI over `dist/db-specs.json`), whose first consumer is
+The first five come from libdbspec (the Rust library with a C ABI over `dist/db-specs.json`), whose first consumer is
 QueryMole's SQL editor. libdbspec keeps no engine knowledge in code: each request here is data plus a Python
 reference in database-specs first, tested on the real servers, and libdbspec implements against that reference with
 generated fixtures. The requests and their order are in libdbspec's `docs/roadmap.md` ("What database-specs needs to
 collect") and `docs/libdbspec-requests.md`; completion is split by libdbspec ADR-0004 (the library answers the
 context at an offset and the spec candidates, the client owns the schema).
 
-Rules all five follow, from libdbspec and from this project:
+Rules all of them follow, from libdbspec and from this project:
 
 - **Unknown is not wrong.** Where the data says nothing, a consumer answers unknown; data may never let it report an
   error it cannot prove.

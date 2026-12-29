@@ -20,6 +20,114 @@ notes:
   - "ENUM and SET arrive as STRING (254) with ENUM_FLAG / SET_FLAG set, not as their own codes."
   - "MariaDB JSON is an alias for LONGTEXT with a CHECK(json_valid()) constraint; on the wire it is a BLOB-family text column, not 245. Its utf8mb4_bin collation sets the BINARY flag although the value is text: decide binary vs text by charsetnr = 63, not by the flag."
 
+connection:
+  tls:
+    start: in-handshake
+    modes: [disable, prefer, require, verify-ca, verify-full]
+    notes:
+      - "The greeting itself is plain text: a client that needs TLS must stop when the greeting has no SSL flag, before it sends the user name."
+  parameters:
+    - { id: user, title: User name, type: string, required: true, wire: "HandshakeResponse username" }
+    - { id: password, title: Password, type: string, secret: true, wire: "HandshakeResponse auth response and the packets after it, as the authentication method defines" }
+    - { id: database, title: Default database, type: string, wire: "HandshakeResponse database, flag CONNECT_WITH_DB" }
+    - { id: charset, title: Character set of the connection, type: string, wire: "HandshakeResponse character set: the number of a collation (one byte)", notes: ["The packet has a collation id; the name of the character set exists only in the client."] }
+    - { id: application-name, title: Name of the client program, type: string, wire: "connection attribute program_name, flag CONNECT_ATTRS" }
+    - { id: attributes, title: Connection attributes, type: map, wire: "HandshakeResponse connection attributes, flag CONNECT_ATTRS", notes: ["Names that start with an underscore are the client library's own."] }
+    - { id: found-rows, title: Affected rows count the rows found, type: boolean, wire: "flag FOUND_ROWS", notes: ["Changes what a client shows after an UPDATE that leaves values as they are: rows matched instead of rows changed."] }
+    - { id: ignore-space, title: Spaces allowed between a function name and its parenthesis, type: boolean, wire: "flag IGNORE_SPACE", notes: ["Adds IGNORE_SPACE to sql_mode, which changes the lexer: more function names are reserved."] }
+    - { id: interactive, title: Idle timeout of an interactive client, type: boolean, wire: "flag INTERACTIVE" }
+    - { id: multi-statements, title: Several statements per query, type: boolean, wire: "flag MULTI_STATEMENTS" }
+    - { id: local-files, title: LOAD DATA LOCAL allowed, type: boolean, wire: "flag LOCAL_FILES", notes: ["The server asks for a file name of its choice: leave it off unless the user needs it."] }
+    - { id: compression, title: Compression, type: boolean, wire: "flag COMPRESS (zlib) or ZSTD_COMPRESSION_ALGORITHM" }
+  notes:
+    - "A flag has an effect only when the server announces it too."
+
+authentication:
+  - id: mysql_native_password
+    secret: challenge
+    engines:
+      mysql:
+        - { until: "8.4", status: supported }
+        - { since: "8.4", until: "9.0", status: partial, notes: ["The plugin is there but disabled (mysql_native_password=ON at the server start enables it)."] }
+        - { since: "9.0", status: unsupported }
+      mariadb: [{ status: supported }]
+      manticore: [{ status: supported, notes: ["Any password is accepted while no authentication is configured."] }]
+      sphinx:
+        - { until: "3", status: supported, notes: ["The greeting names no method; the server does not check the answer."] }
+        - { since: "3", status: supported, notes: ["The server does not check the answer with default settings."] }
+  - id: mysql_old_password
+    secret: challenge
+    notes: ["The hash of servers before 4.1, broken long ago: a client does not need it."]
+    engines:
+      mysql:
+        - { until: "5.7", status: partial, notes: ["The plugin is active; secure_auth refuses such logins by default."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { since: "5.7", status: unsupported, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+      mariadb: [{ status: partial, notes: ["The plugin is active; secure_auth refuses such logins by default (error 1275)."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }]
+      manticore: [{ status: unsupported, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }]
+      sphinx: [{ status: unsupported, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }]
+  - id: sha256_password
+    secret: cleartext-or-rsa
+    engines:
+      mysql:
+        - { until: "5.7", status: partial, notes: ["Needs TLS or a configured RSA key pair; the server has neither by default."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { since: "5.7", status: supported, notes: ["Deprecated in favour of caching_sha2_password."] }
+      mariadb:
+        - { status: unsupported }
+        - { since: "11.4.13", until: "11.5", status: partial, notes: ["Comes as a plugin that has to be installed (auth_mysql_sha2)."], sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "plugin file in the official image" }] }
+        - { since: "11.8.9", until: "12", status: partial, notes: ["Comes as a plugin that has to be installed (auth_mysql_sha2)."], sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "plugin file in the official image" }] }
+        - { since: "12.1", status: partial, notes: ["Comes as a plugin that has to be installed (auth_mysql_sha2)."], sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "plugin file in the official image" }] }
+  - id: caching_sha2_password
+    secret: cleartext-or-rsa
+    notes:
+      - "The first login of an account sends the password (inside TLS, or encrypted with the server's RSA key); after that the server has it cached and a challenge is enough."
+      - "Without TLS a client has to ask the server for its RSA key; an attacker in between can answer with another key."
+    engines:
+      mysql:
+        - { until: "8.0", status: unsupported }
+        - { since: "8.0", status: supported }
+      mariadb:
+        - { status: unsupported }
+        - { since: "11.4.13", until: "11.5", status: partial, notes: ["Comes as a plugin that has to be installed (auth_mysql_sha2)."], sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "plugin file in the official image" }] }
+        - { since: "11.8.9", until: "12", status: partial, notes: ["Comes as a plugin that has to be installed (auth_mysql_sha2)."], sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "plugin file in the official image" }] }
+        - { since: "12.1", status: partial, notes: ["Comes as a plugin that has to be installed (auth_mysql_sha2)."], sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "plugin file in the official image" }] }
+  - id: mysql_clear_password
+    secret: cleartext
+    notes: ["Sends the password as it is: a client must refuse it without TLS."]
+    engines:
+      mysql: [{ status: partial, notes: ["For accounts that PAM or LDAP checks (Enterprise plugins)."], sources: [{ evidence: unverified }] }]
+      mariadb: [{ status: partial, notes: ["For accounts that the PAM plugin checks, when it is set to use it."], sources: [{ evidence: unverified }] }]
+  - id: dialog
+    secret: cleartext
+    notes: ["The server sends prompts and the client answers them, for example a password and a one-time code."]
+    engines:
+      mariadb: [{ status: partial, notes: ["For accounts that the PAM plugin checks; the plugin has to be installed."], sources: [{ evidence: unverified }] }]
+  - id: client_ed25519
+    secret: challenge
+    engines:
+      mariadb: [{ status: partial, notes: ["The server side (ed25519) comes with the server but has to be installed."], sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/plugins/authentication-plugins/authentication-plugin-ed25519" }] }]
+  - id: parsec
+    secret: challenge
+    engines:
+      mariadb:
+        - { until: "11.6", status: unsupported, sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "no plugin file in the official image" }] }
+        - { since: "11.6", status: partial, notes: ["Comes with the server but has to be installed."], sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/plugins/authentication-plugins/authentication-plugin-parsec" }] }
+  - id: authentication_ldap_sasl_client
+    secret: challenge
+    engines:
+      mysql: [{ since: "5.7", status: partial, notes: ["LDAP; the server side is an Enterprise plugin."], sources: [{ evidence: unverified }] }]
+  - id: authentication_kerberos_client
+    secret: none
+    engines:
+      mysql: [{ since: "8.0.26", status: partial, notes: ["Kerberos; the server side is an Enterprise plugin. The first version is the first one whose image had the client plugin."], sources: [{ evidence: unverified }] }]
+  - id: authentication_webauthn_client
+    secret: none
+    engines:
+      mysql: [{ since: "8.2", status: partial, notes: ["A security key; the server side is an Enterprise plugin."], sources: [{ evidence: unverified }] }]
+  - id: authentication_openid_connect_client
+    secret: token
+    engines:
+      mysql: [{ since: "9.1", status: partial, notes: ["An OpenID Connect token; the server side is an Enterprise plugin."], sources: [{ evidence: unverified }] }]
+
 type_codes:
   - { code: 0,   name: DECIMAL,     category: decimal }
   - { code: 1,   name: TINY,        category: integer, notes: ["TINYINT; BOOL/BOOLEAN are aliases of TINYINT(1)."] }

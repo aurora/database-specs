@@ -20,6 +20,38 @@ notes:
   - "rowversion/timestamp is binary(8), not a date/time type."
   - "json (2025) and vector (2025) type codes are not listed yet (verify with msodbcsql 18)."
 
+connection:
+  tls:
+    start: prelogin
+    modes: [disable, prefer, require, verify-ca, verify-full]
+    notes:
+      - "PRELOGIN negotiates it: the TLS handshake travels inside PRELOGIN packets. If either side only wants the login encrypted, TLS ends after the login packet (encryption 'off' is not 'none')."
+      - "TDS 8.0 (server from 2022 on) starts TLS before PRELOGIN, with the ALPN protocol 'tds/8.0', and always checks the certificate: the Encrypt=strict of the drivers."
+  parameters:
+    - { id: user, title: Login name, type: string, wire: "LOGIN7 UserName", max_bytes: 256, notes: ["Not sent with an integrated or token login."] }
+    - { id: password, title: Password, type: string, secret: true, wire: "LOGIN7 Password", max_bytes: 256, notes: ["Only obscured (swapped nibbles, XOR), not encrypted: without TLS anyone can read it."] }
+    - { id: database, title: Database, type: string, wire: "LOGIN7 Database", max_bytes: 256, notes: ["Default: the default database of the login."] }
+    - { id: application-name, title: Name of the client program, type: string, wire: "LOGIN7 AppName", max_bytes: 256 }
+    - { id: host-name, title: Name of the client computer, type: string, wire: "LOGIN7 HostName", max_bytes: 256 }
+    - { id: language, title: Language of messages and dates, type: string, wire: "LOGIN7 Language", max_bytes: 256, notes: ["Also sets DATEFORMAT, so it changes how a date literal is read."] }
+    - { id: read-only-intent, title: The session only reads, type: boolean, wire: "LOGIN7 TypeFlags fReadOnlyIntent", notes: ["Lets an availability group send the session to a readable secondary."] }
+
+authentication:
+  - id: sql-login
+    secret: cleartext
+    engines:
+      sqlserver: [{ status: supported, notes: ["Only when the server allows SQL logins (mixed mode); the Linux images do."] }]
+  - id: windows
+    secret: none
+    engines:
+      sqlserver: [{ status: supported, notes: ["Kerberos or NTLM (SSPI); a server on Linux has to be joined to a domain."], sources: [{ evidence: unverified }] }]
+  - id: entra
+    secret: token
+    engines:
+      sqlserver:
+        - { until: "16", status: unsupported, sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview" }] }
+        - { since: "16", status: partial, notes: ["Microsoft Entra ID; the server has to be connected to Azure Arc or run on an Azure VM."], sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview" }] }
+
 type_codes:
   - { code: 1,    name: SQL_CHAR,           category: string,   notes: ["char"] }
   - { code: 2,    name: SQL_NUMERIC,        category: decimal,  notes: ["numeric"] }

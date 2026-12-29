@@ -7,6 +7,36 @@ extends: mysql@5.5
 protocols:
   - id: mysql
     default_port: 3306
+    connection:
+      default_authentication:
+        - { id: mysql_native_password }
+      tls_offered:
+        - { offered: when-configured, until: "11.4" }
+        - { offered: by-default, since: "11.4", notes: ["With a certificate the server makes at its start: a client that checks it against a list of issuers fails."] }
+      tls_query: { sql: "SHOW STATUS LIKE 'Ssl_version'", column: Value, encrypted: "." }
+      parameters:
+        - id: user
+          effect: used
+          rejects: [{ value: dbspecs_nobody, code: 1045 }]
+        - { id: password, effect: used, rejects: [{ value: wrong, code: 1045 }] }
+        - id: database
+          effect: used
+          example: dbspecs
+          verify: { sql: "SELECT DATABASE()" }
+          rejects: [{ value: dbspecs_nosuch, code: 1049 }]
+        - { id: charset, effect: used, example: latin1, verify: { sql: "SELECT @@character_set_client" } }
+        - { id: application-name, effect: used, example: dbspecs, notes: ["Readable only with performance_schema, which is off by default."] }
+        - { id: attributes, effect: used, notes: ["Readable only with performance_schema, which is off by default."] }
+        - { id: found-rows, effect: used, sources: [{ evidence: unverified }] }
+        - { id: ignore-space, effect: used, example: "true", verify: { sql: "SELECT @@sql_mode LIKE '%IGNORE_SPACE%'", returns: "1" } }
+        - id: interactive
+          effect: used
+          example: "true"
+          verify: { sql: "SELECT @@wait_timeout = @@interactive_timeout", returns: "1" }
+          notes: ["The session's wait_timeout starts with the value of interactive_timeout; both have the same default, so it shows only where they differ."]
+        - { id: multi-statements, effect: used, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { id: local-files, effect: used, notes: ["The server's local_infile has to allow it too."], sources: [{ evidence: unverified }] }
+        - { id: compression, effect: used, sources: [{ evidence: unverified }] }
     type_mapping:
       - { type: "TINYINT", code: 1 }
       - { type: "BOOL", code: 1, notes: ["Alias of TINYINT(1); indistinguishable on the wire (check the column type)."] }

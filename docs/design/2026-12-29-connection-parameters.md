@@ -1,6 +1,6 @@
 # Connection parameters, authentication and TLS
 
-- Status: Proposed
+- Status: Accepted (2026-12-29), implemented with format 14
 - Date: 2026-12-29
 - Deciders: the owner
 - Requested by: nobody yet (roadmap item of this project; libdbspec has not asked for it)
@@ -84,13 +84,29 @@ started with a certificate: one extra target per engine with a throwaway certifi
 - Out of scope: Unix sockets and named pipes, Kerberos / LDAP / Entra ID beyond their name (no test server), connection
   pools, and the option names of client libraries.
 
-## Open questions
+## Decisions
 
-1. **Option names of client libraries** (`sslmode=verify-full`, `--ssl-mode=VERIFY_IDENTITY`, `Encrypt=strict`): in the
-   bundle or not? Recommendation: no. They belong to a library and its version, not to the server, and this project
-   must not depend on one. The neutral modes are enough for a client to map them itself.
-2. **Is there a consumer?** libdbspec works on SQL text today. The data is useful for a connection dialog in QueryMole,
-   but only if QueryMole is to take it from the bundle.
+1. **Option names of client libraries** (`sslmode=verify-full`, `Encrypt=strict`) stay out. They belong to a library and
+   its version, not to the server; the neutral modes are enough for a client to map them itself.
+2. **Consumer**: the connection dialog of QueryMole. libdbspec has not asked for the data.
+
+## What the implementation changed
+
+- `support` of a parameter became `effect` (`used`, `ignored`, `refused`): Manticore and Sphinx accept nearly everything
+  without using it, which is neither supported nor unsupported.
+- `secret` has two more values, `token` and `none`.
+- `tls_query` is new: whether a session is encrypted is a question every client shows an answer to.
+- The servers with a certificate are targets with `role: connect`; PostgreSQL has two (16 and 18), because TLS without a
+  request exists from 17 on.
+- Observed on all 144 server targets: the boundaries are MySQL 5.7 (TLS), 8.0 (`caching_sha2_password`), 8.4 and 9.0
+  (`mysql_native_password` disabled, gone), MariaDB 11.4 (TLS) and PostgreSQL 14 (SCRAM in the official image).
+
+## Known limits
+
+- Methods the test clients do not have (PAM, LDAP, Kerberos, WebAuthn, OpenID Connect, ed25519, PARSEC, GSSAPI, Entra)
+  are documented or `unverified`, not tested; their entries say so in `sources`.
+- `found-rows`, `local-files`, `compression` and `read-only-intent` are `used` without a test of the effect.
+- TLS of Manticore is documented, not tested: no target has a certificate.
 
 ## Alternatives
 

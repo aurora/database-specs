@@ -14,6 +14,63 @@ notes:
   - "Only built-in type OIDs are stable. Enums, domains, composite types and extension types (e.g. PostGIS geometry, pgvector vector, hstore, citext) get per-database OIDs; resolve them via pg_type at runtime and cache per connection."
   - "Array types have their own OIDs (pg_type.typarray); the list below includes only a few."
 
+connection:
+  tls:
+    start: request
+    modes: [disable, prefer, require, verify-ca, verify-full]
+    notes:
+      - "The client sends SSLRequest and the server answers S or N in one byte. Bytes that arrive together with the answer must be refused: they were not encrypted."
+      - "From 17 on a client can start TLS at once, without the request, with the ALPN protocol 'postgresql'."
+  parameters:
+    - { id: user, title: User name, type: string, required: true, wire: "startup message: user", max_bytes: 63 }
+    - { id: password, title: Password, type: string, secret: true, wire: "PasswordMessage or SASL messages, as the authentication method defines" }
+    - { id: database, title: Database, type: string, wire: "startup message: database", max_bytes: 63, notes: ["Default: the user name. A session cannot change it: another database needs another connection."] }
+    - { id: application-name, title: Name of the client program, type: string, wire: "startup message: application_name", max_bytes: 63, notes: ["Longer names are cut."] }
+    - { id: charset, title: Client encoding, type: string, wire: "startup message: client_encoding" }
+    - { id: options, title: Command line options of the session, type: string, wire: "startup message: options", notes: ["Arguments such as -c name=value; a space inside a value needs a backslash."] }
+    - { id: settings, title: Session settings, type: map, wire: "startup message: any configuration parameter by its name" }
+    - { id: replication, title: Replication connection, type: string, wire: "startup message: replication", notes: ["true or database; the session then takes replication commands."] }
+
+authentication:
+  - id: trust
+    secret: none
+    notes: ["The server lets the client in without a question; ident, peer and certificate logins look the same on the wire."]
+    engines:
+      postgresql: [{ status: supported, sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/auth-methods.html" }] }]
+  - id: password
+    secret: cleartext
+    notes: ["Also what the server asks for when LDAP, PAM or RADIUS checks the password. A client must refuse it without TLS."]
+    engines:
+      postgresql: [{ status: supported, sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/protocol-message-formats.html" }] }]
+  - id: md5
+    secret: challenge
+    engines:
+      postgresql:
+        - { until: "14", status: supported }
+        - { since: "14", status: partial, notes: ["The official image asks for SCRAM; pg_hba.conf has to allow md5 for the account."] }
+  - id: scram-sha-256
+    secret: challenge
+    notes:
+      - "SASL. Over TLS the server also offers SCRAM-SHA-256-PLUS, which binds the login to the TLS channel."
+      - "An account whose stored password is a SCRAM secret is asked for SCRAM even where pg_hba.conf says md5."
+    engines:
+      postgresql: [{ status: supported }]
+  - id: gss
+    secret: none
+    engines:
+      postgresql: [{ status: partial, notes: ["Kerberos; needs a server built and configured for it."], sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/protocol-message-formats.html" }] }]
+  - id: sspi
+    secret: none
+    engines:
+      postgresql: [{ status: partial, notes: ["Servers on Windows."], sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/protocol-message-formats.html" }] }]
+  - id: oauthbearer
+    secret: token
+    notes: ["SASL."]
+    engines:
+      postgresql:
+        - { until: "18", status: unsupported, sources: [{ evidence: unverified }] }
+        - { since: "18", status: partial, notes: ["pg_hba.conf method oauth; needs a validator library in the server."], sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/auth-methods.html" }] }
+
 type_codes:
   - { code: 16,   name: bool,        category: boolean }
   - { code: 17,   name: bytea,       category: binary }

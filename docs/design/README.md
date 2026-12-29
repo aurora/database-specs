@@ -17,7 +17,7 @@ Alternatives.
 | [Context rules](2026-12-13-context-rules.md) | Accepted | `lexical.highlight-context`, `lexical.completion-context`, `lexical.completion-corpus` | 2, 2a |
 | [Errors and statement classification](2026-12-13-errors-and-statement-classification.md) | Accepted | `errors.location-patterns`, `errors.catalogue`, `syntax.statement-classification` | 3 |
 | [Grammar coverage, diagnostics and identifier roles](2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md) | Accepted | `syntax.grammar-coverage`, `syntax.matcher-diagnostics`, `syntax.identifier-roles`, `query.expressions` | 4 |
-| [Connection parameters, authentication and TLS](2026-12-29-connection-parameters.md) | Proposed | `connection-parameters` | - |
+| [Connection parameters, authentication and TLS](2026-12-29-connection-parameters.md) | Accepted | `connection-parameters` | 14 |
 
 ## Common background
 

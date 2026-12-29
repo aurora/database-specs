@@ -13,7 +13,6 @@ protocols:
     handshake:
       server_version: "2.x: '2.2.11-id64-release (95ae9a6)'; 3.x: '3.9.1 (commit 141d2ea31)' - version and source commit."
       capabilities: [CONNECT_WITH_DB, PROTOCOL_41, SECURE_CONNECTION]
-      tls: "Not announced (no CLIENT_SSL) by either line with default settings."
       notes:
         - "3.x additionally announces PLUGIN_AUTH (mysql_native_password); 2.2.11 sends no auth plugin name."
         - "No MULTI_RESULTS capability, but SELECT ... FACET still returns several result sets."
@@ -21,6 +20,24 @@ protocols:
     notes:
       - "SELECT * on an empty index returns only the id column: take the column list from DESCRIBE, not from an empty result."
       - "COUNT(*) is LONG (3) in 2.2, LONGLONG (8) in 3.x; AVG() is FLOAT (4), where Manticore sends DOUBLE. No UNSIGNED flags (Manticore sets them since 27.1)."
+    connection:
+      default_authentication:
+        - { id: mysql_native_password, since: "3" }
+      tls_offered:
+        - { offered: never, sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "the ssl settings in the binaries (mysql_ssl_ca, ...) are for a MySQL data source" }] }
+      parameters:
+        - { id: user, effect: ignored, example: dbspecs_nobody }
+        - { id: password, effect: ignored, example: wrong }
+        - { id: database, effect: ignored, example: dbspecs_nosuch }
+        - { id: charset, effect: ignored, example: latin1, notes: ["Text is always UTF-8."] }
+        - { id: application-name, effect: ignored, example: dbspecs }
+        - { id: attributes, effect: ignored, sources: [{ evidence: unverified }] }
+        - { id: found-rows, effect: ignored, example: "true" }
+        - { id: ignore-space, effect: ignored, example: "true" }
+        - { id: interactive, effect: ignored, example: "true" }
+        - { id: multi-statements, effect: ignored }
+        - { id: local-files, effect: ignored }
+        - { id: compression, effect: ignored }
     type_mapping:
       - { type: bigint, code: 8, binary: false, notes: ["Also the id column."] }
       - { type: uint, code: 3, notes: ["Unsigned 32 bit, but no UNSIGNED flag: 4294967295 arrives as text 4294967295."] }

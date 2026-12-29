@@ -30,6 +30,7 @@ uv run dbspecs show complete -e mysql -v 8.4 --sql 'SELECT o.| FROM orders o'   
 uv run dbspecs show errors -e postgresql -v 17 --sql 'SELECT 1 FORM t' --param code=42601 --param position=15   # where a server error points
 uv run dbspecs show errors -e mysql -v 8.4 --param code=1213     # an error's name and class (deadlock, retry the transaction)
 uv run dbspecs show statement -e mysql -v 8.4 --sql 'CREATE TABLE t (a INT)'   # class and facts (rows, implicit commit, ...)
+uv run dbspecs show connection -e mysql -v 8.4                    # authentication, TLS and parameters of a connection (README, "Connecting")
 uv run dbspecs show list                                          # all ids
 ```
 
@@ -63,7 +64,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
 - `engines/`, `protocols/`, `lexical/`: one YAML per engine / wire protocol / dialect. An engine lists
   its protocols as profiles (`protocols: [{ id: mysql, default_port: 9306, handshake, type_mapping,
   type_probe }]`): the wire format stays shared, engine differences live in the profile, and
-  `type_probe` verifies the type codes / flags on every test target.
+  `type_probe` verifies the type codes / flags on every test target. What a client can send while it connects is in the
+  protocol (`connection`, `authentication`), what an engine does with it in the profile's `connection` (README, "Connecting").
 - `capabilities/<area>/<name>.yaml`: id = `<area>.<name>`, versioned support + executable probes.
 - `operations/<area>/<name>.yaml`: SQL templates for things a client generates.
 - `queries/<area>/<name>/`: `query.yaml` (contract) + one `.sql` per engine/version variant.
@@ -166,7 +168,7 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   the matrix shows ➖ instead of a gap.
 - Test results are kept per target (`dist/verification/<target>.json`); a run with `--target`
   only replaces those targets, a run with `--only kind[:id]` (fnmatch: `syntax:dml.*`, `probe:dml.returning`,
-  `test:ddl-*`, `keywords`, `inventory`, `protocol`, `ident`) only replaces those results; the matrix uses the
+  `test:ddl-*`, `keywords`, `inventory`, `protocol`, `connect`, `ident`) only replaces those results; the matrix uses the
   latest result of every target. Which selection to run after which change: README, "Testing" (table "What to
   run after a change"), which also names the selection for each part of `tooling/` (a full
   `test --extended -j 4 --no-cache` after changes to the runner or servers, without `--no-cache` after build or `schemas/`; syntax answers are otherwise reused from `dist/cache/syntax-results/` for 7 days, README "Syntax result cache"). Syntax results are keyed

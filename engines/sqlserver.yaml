@@ -8,6 +8,27 @@ description: >
 protocols:
   - id: tds
     default_port: 1433
+    connection:
+      tls_offered:
+        - { offered: by-default, notes: ["With a certificate the server made and signed itself: a client that checks it fails. A client that offers no encryption is let in without it unless the server forces it."] }
+      tls_query:
+        sql: "SELECT encrypt_option FROM sys.dm_exec_connections WHERE session_id = @@SPID"
+        column: encrypt_option
+        encrypted: "^TRUE$"
+        notes: ["Needs the permission VIEW SERVER STATE."]
+      parameters:
+        - { id: user, effect: used, rejects: [{ value: dbspecs_nobody, code: 18456 }] }
+        - { id: password, effect: used, rejects: [{ value: wrong, code: 18456 }] }
+        - id: database
+          effect: used
+          example: tempdb
+          verify: { sql: "SELECT DB_NAME()" }
+          rejects: [{ value: dbspecs_nosuch, code: 4060 }]
+          notes: ["The server sends 4060 and then 18456: a client that shows only the last error reports a wrong password."]
+        - { id: application-name, effect: used, example: dbspecs, verify: { sql: "SELECT APP_NAME()" } }
+        - { id: host-name, effect: used, notes: ["HOST_NAME()"], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { id: language, effect: used, rejects: [{ value: dbspecs_nosuch, code: 4019 }] }
+        - { id: read-only-intent, effect: used, sources: [{ evidence: unverified }] }
 lexical: tsql
 catalogs: [sys, INFORMATION_SCHEMA]
 

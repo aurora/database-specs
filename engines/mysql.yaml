@@ -6,6 +6,41 @@ description: Oracle MySQL Community/Enterprise Server.
 protocols:
   - id: mysql
     default_port: 3306
+    connection:
+      default_authentication:
+        - { id: mysql_native_password, until: "8.0" }
+        - { id: caching_sha2_password, since: "8.0" }
+      tls_offered:
+        - { offered: when-configured, until: "5.7" }
+        - { offered: by-default, since: "5.7", notes: ["With a certificate the server made and signed itself: a client that checks it fails."] }
+      tls_query: { sql: "SHOW STATUS LIKE 'Ssl_version'", column: Value, encrypted: "." }
+      parameters:
+        - id: user
+          effect: used
+          rejects: [{ value: dbspecs_nobody, code: 1045, until: "8.4" }, { value: dbspecs_nobody, code: 1045, since: "8.4.13" }]
+          notes: ["8.4.0 answers about a third of the unknown names with 1524 (plugin mysql_native_password is not loaded) instead of 1045; 8.4.13 does not."]
+        - { id: password, effect: used, rejects: [{ value: wrong, code: 1045 }] }
+        - id: database
+          effect: used
+          example: dbspecs
+          verify: { sql: "SELECT DATABASE()" }
+          rejects: [{ value: dbspecs_nosuch, code: 1049 }]
+        - { id: charset, effect: used, example: latin1, verify: { sql: "SELECT @@character_set_client" } }
+        - id: application-name
+          effect: used
+          example: dbspecs
+          verify: { sql: "SELECT ATTR_VALUE FROM performance_schema.session_connect_attrs WHERE PROCESSLIST_ID = CONNECTION_ID() AND ATTR_NAME = 'program_name'" }
+        - { id: attributes, effect: used, notes: ["performance_schema.session_connect_attrs has them."] }
+        - { id: found-rows, effect: used, sources: [{ evidence: unverified }] }
+        - { id: ignore-space, effect: used, example: "true", verify: { sql: "SELECT @@sql_mode LIKE '%IGNORE_SPACE%'", returns: "1" } }
+        - id: interactive
+          effect: used
+          example: "true"
+          verify: { sql: "SELECT @@wait_timeout = @@interactive_timeout", returns: "1" }
+          notes: ["The session's wait_timeout starts with the value of interactive_timeout; both have the same default, so it shows only where they differ."]
+        - { id: multi-statements, effect: used, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { id: local-files, effect: used, notes: ["The server's local_infile has to allow it too (off by default from 8.0 on)."], sources: [{ evidence: unverified }] }
+        - { id: compression, effect: used, sources: [{ evidence: unverified }] }
     type_mapping:
       - { type: "TINYINT", code: 1 }
       - { type: "BOOL", code: 1, notes: ["Alias of TINYINT(1); indistinguishable on the wire (check the column type)."] }

@@ -25,6 +25,19 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-29 - format_version 14 (breaking): connecting
+
+- Protocol `connection` (`schemas/protocol.schema.json`, new): `tls` (how it starts, the modes a client can offer) and
+  `parameters` (what a client can send while it connects, with neutral ids and the field that carries it).
+- Protocol `authentication` (in the schema before, used by no file): now filled for `mysql`, `postgresql` and `tds`,
+  with a new required `secret`: `challenge`, `cleartext`, `cleartext-or-rsa`, `token` or `none`.
+- Engine `protocols[].connection` (`schemas/engine.schema.json`, new): `default_authentication`, `tls_offered`,
+  `tls_query` and `parameters` (`effect`, `example`, `verify`, `rejects`), all versioned, the last match wins.
+- Breaking because `protocols[].handshake.auth_plugins` and `handshake.tls` (free text, Manticore and Sphinx only) are
+  removed. Consumers: read `default_authentication` and `tls_offered`. Everything else is new and can be ignored.
+- Meaning and the order of a connection: README, "Connecting"; decisions:
+  `docs/design/2026-12-29-connection-parameters.md`.
+
 ### 2026-12-29 - format_version 13 (breaking): a number ends before a stop text
 
 - Lexical `number_stop` (`schemas/lexical.schema.json`, breaking): a number token ends before this text, also where the

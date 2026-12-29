@@ -470,6 +470,10 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         if not (engine and version):
             raise ShowError("keywords needs --engine and --version")
         return resolve_keywords(engine, version, ident)
+    if kind in ("connection", "connect"):
+        if not (engine and version):
+            raise ShowError("connection needs --engine and --version")
+        return resolve_connection(specs, engine, version)
     if kind in ("functions", "function"):
         if not (engine and version):
             raise ShowError("functions needs --engine and --version")
@@ -656,15 +660,37 @@ def render_text(res: dict) -> str:
             out.append("  " + " ".join(res["nonreserved"]))
         return "\n".join(out)
 
+    if k == "connection":
+        out.append(f"{res['engine']} {res['version']}")
+        for p in res["protocols"]:
+            out.append(f"protocol {p['id']}, default port {p['default_port']}")
+            tls = p["tls"]
+            out.append(f"  TLS: offered {tls['offered']}, starts {tls['start']}; modes {', '.join(tls['modes'])}")
+            out += ["  " + line for line in _bullets(tls["notes"])]
+            if "query" in tls:
+                out.append(f"  encrypted? {tls['query']['sql']} -> {tls['query']['column']} matches {tls['query']['encrypted']}")
+            out.append("  authentication:")
+            for a in p["authentication"]:
+                first = " - offered first" if a["default"] else ""
+                out.append(f"    {a['status']:<11} {a['id']} (secret: {a['secret']}){first}")
+                out += ["      " + line for line in _bullets(a["notes"])]
+            out.append("  parameters:")
+            for a in p["parameters"]:
+                need = ", required" if a["required"] else ""
+                out.append(f"    {a['effect']:<8} {a['id']} ({a['type']}{need}): {a['wire']}")
+                out += [f"      {r['value']!r} -> error {r['code']}" for r in a["rejects"]]
+                out += ["      " + line for line in _bullets(a["notes"])]
+            out += ["  " + line for line in _bullets(p["notes"])]
+        return "\n".join(out)
+
     if k == "profile":
         out.append(f"{res['name']} {res['version']}  (engine: {res['engine']})")
         for prof in res["protocols"]:
             port = f", default port {prof['default_port']}" if prof.get("default_port") else ""
             out.append(f"protocol {prof['id']}{port}")
             hs = prof.get("handshake", {})
-            for key in ("server_version", "tls"):
-                if hs.get(key):
-                    out.append(f"  {key}: {hs[key]}")
+            if hs.get("server_version"):
+                out.append(f"  server_version: {hs['server_version']}")
             if hs.get("capabilities"):
                 out.append("  capabilities: " + ", ".join(hs["capabilities"]))
             for m in prof.get("type_mapping", []):
@@ -819,6 +845,42 @@ def render_text(res: dict) -> str:
     else:  # engine / lexical / protocol: the document itself
         out = [yaml.safe_dump(res["document"], sort_keys=False, allow_unicode=True, width=110).rstrip()]
     return "\n".join(out)
+
+
+def resolve_connection(specs: Specs, engine: str, version: str) -> dict:
+    """What an engine version offers and takes while a client connects (README, "Connecting"): the protocol's lists
+    with the entries of the engine's profile that apply. Nothing said about a parameter: effect `unknown`."""
+    protocols = []
+    for prof in specs.get("engine", engine)["protocols"]:
+        proto, spec = specs.get("protocol", prof["id"]), prof.get("connection")
+        if not spec:
+            continue
+        wire, offered = proto["connection"], statement_for(spec["tls_offered"], version) or {}
+        default = statement_for(spec.get("default_authentication", []), version) or {}
+        methods = []
+        for a in proto.get("authentication", []):
+            st = statement_for(a["engines"].get(engine, []), version)
+            if st:
+                methods.append({"id": a["id"], "status": st["status"], "secret": a["secret"], "default": a["id"] == default.get("id"),
+                                "notes": a.get("notes", []) + st.get("notes", [])})
+        params = []
+        for p in wire["parameters"]:
+            st = statement_for([e for e in spec["parameters"] if e["id"] == p["id"]], version) or {}
+            params.append({"id": p["id"], "title": p["title"], "type": p["type"], "required": p.get("required", False),
+                           "secret": p.get("secret", False), "wire": p["wire"], "max_bytes": p.get("max_bytes"),
+                           "effect": st.get("effect", "unknown"), "verify": st.get("verify"),
+                           "rejects": [r for r in st.get("rejects", []) if in_range(version, r)],
+                           "notes": p.get("notes", []) + st.get("notes", [])})
+        tls = {"offered": offered.get("offered", "unknown"), "start": wire["tls"]["start"], "modes": wire["tls"]["modes"],
+               "notes": wire["tls"].get("notes", []) + offered.get("notes", [])}
+        if "tls_query" in spec:
+            tls["query"] = spec["tls_query"]
+        protocols.append({"id": prof["id"], "default_port": prof.get("default_port", proto.get("default_port")), "tls": tls,
+                          "authentication": methods, "parameters": params,
+                          "notes": wire.get("notes", []) + spec.get("notes", [])})
+    if not protocols:
+        raise ShowError(f"no connection data for {engine} (an embedded engine has no connection)")
+    return {"kind": "connection", "engine": engine, "version": version, "protocols": protocols}
 
 
 def resolve_errors(specs: Specs, engine: str | None, version: str | None, sql: str | None, params: dict,

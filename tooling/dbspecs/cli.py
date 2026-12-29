@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from .build import build
+from .connect import run_connect
 from .runner import (Report, report_json, run_error_codes, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
                      run_completion, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
 from .servers import running
@@ -183,6 +184,8 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
     lines = [f"== {target['id']} ({target.get('image') or target.get('build') or 'local Python'})"]
     report, version, started = Report(), "", time.monotonic()
     user_only = only
+    if target.get("role") == "connect":  # a server with other settings (TLS): only the connection checks
+        only = ["connect"] if selected(user_only, "connect") else ["-"]
     if target.get("role") == "boundary" and not full:
         from .boundary import selection
         patterns, summary = selection(specs, target)
@@ -209,7 +212,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
             run_statements(specs, server, report, only)
             for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions),
                               ("inventory", run_inventory), ("error-codes", run_error_codes),
-                              ("protocol", run_protocol), ("ident", run_identification)):
+                              ("protocol", run_protocol), ("connect", run_connect), ("ident", run_identification)):
                 if selected(only, kind):
                     run(specs, server, report, only) if kind == "functions" else run(specs, server, report)
             report.results = [r for r in report.results if selected(only, r.kind, r.id)]
@@ -289,7 +292,7 @@ def cmd_test(args) -> int:
     only = expand_only(specs, args.only)
     if only != args.only:
         print("--only " + " ".join(only), flush=True)
-    targets = select_targets(args.target, args.extended)
+    targets = select_targets(args.target, args.extended, connect=True)
     for target in targets:  # build missing images up front, not in parallel threads
         if target.get("build"):
             from .servers import build_image
@@ -365,12 +368,14 @@ def start_run(targets: list[dict], only: list[str] | None, extended: bool, resum
     return run_id, targets
 
 
-def select_targets(wanted: list[str] | None, extended: bool) -> list[dict]:
+def select_targets(wanted: list[str] | None, extended: bool, connect: bool = False) -> list[dict]:
     """Targets by id or engine. tier: extended targets (older versions, range boundaries) only run
-    with --extended or when named by id."""
+    with --extended or when named by id. role: connect targets only for `test` (`connect`)."""
     targets = load_yaml(ROOT / "tests" / "targets.yaml")["targets"]
     out = []
     for t in targets:
+        if t.get("role") == "connect" and not connect:
+            continue
         core = t.get("tier", "core") == "core"
         if wanted:
             if t["id"] in wanted or (t["engine"] in wanted and (core or extended)):
@@ -655,6 +660,8 @@ SHOW_HELP = """\
 kinds:
   list [KIND]                 ids and titles (all kinds, or one)
   profile                     everything for --engine/--version at a glance
+  connection                  what --engine/--version offers and takes while a client connects: authentication, TLS,
+                              parameters (README, "Connecting")
   capability ID               feature status (resolved with --engine/--version)
   query ID                    query contract (+ SQL variant with --engine/--version; --param NAME=VALUE: SQL with
                               inline parameters and placeholder positions; --rows FILE: transformed raw rows)
@@ -707,7 +714,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, inventory, protocol, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.add_argument("--resume", action="store_true",
                    help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")
@@ -747,7 +754,7 @@ def main(argv=None) -> int:
     p.set_defaults(func=cmd_inventory_diff)
     p = sub.add_parser("show", help="resolve specs for an engine/version (for people and agents)",
                        epilog=SHOW_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("kind", help="list, profile, capability, query, operation, syntax, engine, lexical, protocol")
+    p.add_argument("kind", help="list, profile, connection, capability, query, operation, syntax, engine, lexical, protocol")
     p.add_argument("id", nargs="?", help="spec id (or kind for 'list')")
     p.add_argument("--engine", "-e")
     p.add_argument("--version", "-v", help="server version, e.g. 8.0.13 (range bounds: since incl., until excl.)")

@@ -208,6 +208,14 @@ def matrix(specs: Specs) -> dict:
             continue
         cells[e] = _tested(res.outcomes(e, "protocol", lambda i: i.endswith(".type-mapping")), Cell("📄", "probe not run"))
     sections["Protocol"] = [{"id": "protocol-profile", "title": "Wire type codes / flags per column type", "cells": cells}]
+    cells = {}
+    for e in engines:
+        profs = specs.get("engine", e)["protocols"]
+        if all("connection" not in specs.get("protocol", p["id"]) for p in profs):
+            cells[e] = Cell("➖", "embedded: no connection")
+        else:
+            cells[e] = _tested(res.outcomes(e, "connect", lambda i: True), Cell("📄", "not run"))
+    sections["Protocol"].append({"id": "connection", "title": "Connecting: authentication, TLS, parameters", "cells": cells})
 
     # engine identification ------------------------------------------------------------------
     cells = {}

@@ -12,14 +12,35 @@ protocols:
     default_port: 9306
     handshake:
       server_version: "The full VERSION() text (version, commit, build date, library versions) - not a MySQL-like 8.x version."
-      capabilities: [CONNECT_WITH_DB, COMPRESS, PROTOCOL_41, SECURE_CONNECTION, MULTI_RESULTS, PLUGIN_AUTH, CONNECT_ATTRS, DEPRECATE_EOF]
-      auth_plugins: [mysql_native_password]
-      tls: "Only when searchd is configured with SSL certificates; the default container announces no CLIENT_SSL, so a client requiring TLS fails."
+      capabilities: [CONNECT_WITH_DB, COMPRESS, PROTOCOL_41, SECURE_CONNECTION, MULTI_RESULTS, PLUGIN_AUTH, CONNECT_ATTRS, DEPRECATE_EOF, ZSTD_COMPRESSION_ALGORITHM]
       notes:
         - "Without authentication configured, any user name and password are accepted."
         - "No CLIENT_MULTI_STATEMENTS: several statements per query only as SELECT ... FROM ...; SHOW META (the server's own multi-statement list of SELECT / SHOW / SET); 'SELECT 1; SELECT 2' is a syntax error."
         - "COM_STMT_PREPARE answers OK with the parameter count but no column metadata; executing prepared statements is not verified. Text-protocol queries must not contain '?'."
         - "MULTI_RESULTS is needed for SELECT ... FACET (one result set per facet)."
+    connection:
+      default_authentication:
+        - { id: mysql_native_password }
+      tls_offered:
+        - { offered: when-configured, sources: [{ evidence: docs, url: "https://manual.manticoresearch.com/Security/SSL" }] }
+      parameters:
+        - { id: user, effect: ignored, example: dbspecs_nobody, notes: ["As long as no authentication is configured."] }
+        - { id: password, effect: ignored, example: wrong, notes: ["As long as no authentication is configured."] }
+        - id: database
+          effect: used
+          example: Manticore
+          verify: { sql: "SELECT DATABASE()" }
+          rejects: [{ value: dbspecs_nosuch, code: 1046 }]
+          notes: ["The only database is Manticore."]
+        - { id: charset, effect: ignored, example: latin1, notes: ["Text is always UTF-8."] }
+        - { id: application-name, effect: ignored, example: dbspecs }
+        - { id: attributes, effect: ignored, sources: [{ evidence: unverified }] }
+        - { id: found-rows, effect: ignored, example: "true" }
+        - { id: ignore-space, effect: ignored, example: "true" }
+        - { id: interactive, effect: ignored, example: "true" }
+        - { id: multi-statements, effect: ignored }
+        - { id: local-files, effect: ignored }
+        - { id: compression, effect: used, sources: [{ evidence: unverified }] }
     type_mapping:
       - { type: bigint, code: 8, notes: ["Also the id column; signed 64 bit."] }
       - { type: int, code: 3, flags: [UNSIGNED], since: "27.1", notes: ["INT is unsigned 32 bit (DESCRIBE: uint): inserting -1 stores 4294967295."] }

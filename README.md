@@ -830,6 +830,48 @@ that runs must show the rule's facts on the server:
 `run: false` cases are classified only (statements that stop the server or need replication). `build` puts the cases
 into `dist/fixtures.json` (`statements`).
 
+## Connecting
+
+What a client has to know before any SQL runs: which fields its connection form offers, which authentication methods it
+must implement, whether the server takes TLS, and what a refused connection means. `dbspecs show connection -e mysql -v 8.4`
+prints the resolved answer. The data has two parts:
+
+- **The protocol** (`protocols/<id>.yaml`) says what the wire format allows. `connection.parameters` lists what a client
+  can send, with a neutral `id` that is the same in every protocol (`user`, `password`, `database`, `application-name`,
+  `charset`, ...), the field that carries it (`wire`) and whether it is `secret`. `connection.tls` says how TLS starts.
+  `authentication` lists the methods with their support per engine and version.
+- **The engine's profile** (`engines/<id>.yaml` `protocols[].connection`) says what the server does with it. `effect` of
+  a parameter: `used`, `ignored` (accepted without effect) or `refused`. `rejects` has values the server refuses the
+  connection for, with the error code; `errors/<engine>.yaml` gives the code its class.
+
+`secret` of a method says how the password travels, so that a client can refuse a method without TLS:
+
+| `secret` | What is sent | Without TLS |
+|---|---|---|
+| `challenge` | an answer computed from the password | acceptable |
+| `cleartext` | the password itself | refuse |
+| `cleartext-or-rsa` | the password over TLS, else encrypted with the server's RSA key | only with a key the client already trusts |
+| `token` | an access token | refuse |
+| `none` | nothing: a certificate, a ticket or the operating system names the user | depends on the method |
+
+TLS modes are neutral; a client maps them to the options of its library:
+
+| Mode | Encrypted | Certificate checked | Falls back to plain text |
+|---|---|---|---|
+| `disable` | no | - | - |
+| `prefer` | if offered | no | yes |
+| `require` | yes | no | no |
+| `verify-ca` | yes | issuer | no |
+| `verify-full` | yes | issuer and host name | no |
+
+`tls_offered` is `by-default`, `when-configured` or `never`: `by-default` means the settings of the official image, whose
+certificate is signed by itself, so the `verify-*` modes fail there. `tls_query` tells whether the session is encrypted.
+`default_authentication` is the method the server names first; the account decides in the end, so a client implements every
+method that is `supported` and shows the name of one it does not know. An engine without the field (`tds`) names none.
+
+Not covered: Unix sockets and named pipes, connection pools, and the option names of client libraries (`sslmode`,
+`Encrypt`): those belong to a library and its version, not to the server.
+
 ## Queries and templates
 
 How a consumer runs a query contract (`schemas/query.schema.json`) and renders an operation template
@@ -960,6 +1002,7 @@ image, or the local Python). Against it, `test` runs:
 | `functions` | the stored function list still matches the server (README, "Functions") | `<engine>` |
 | `inventory` | an inventory exists for the server version | `<engine>` |
 | `protocol` | the protocol profile's type codes and flags (`type_probe`) | `<protocol>.type-mapping` |
+| `connect` | the server's first answer (method, TLS, capability flags), a session with and without TLS, a login with each method the test clients have, every parameter with an `example` or `rejects` (README, "Connecting") | `<protocol>.greeting`, `.tls`, `.authentication.<method>`, `.parameter.<id>` |
 | `ident` | `version_pattern` and the full engine detection (README, "Engine detection") | `identification`, `<protocol>.detection` |
 | `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
 | `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
@@ -1069,12 +1112,15 @@ Point releases that pin a version boundary would multiply the run time if each r
   for split / highlight / completion the dialect's `lexical/` and `context/` files, for errors / error-classes /
   statements the engine's `errors/` or `statements/` file. Prose ("observed 11.4.13") does not count. The whole
   spec runs (all its examples), never a single example. The generated-list checks (`keywords`, `types`,
-  `functions`, `inventory`, `error-codes`) and `protocol` / `ident` always run. The output names the interval and
+  `functions`, `inventory`, `error-codes`) and `protocol` / `connect` / `ident` always run. The output names the interval and
   the number of specs. `--full` runs everything; `--only` narrows the boundary selection further.
 - A boundary run without `--only` replaces the target's file, so it holds only the boundary results.
   `COVERAGE.md` counts a result as tested when any target of the engine ran it, so the specs a boundary target
   skips are no gap.
 - `validate` checks that a boundary target has an `X.Y.Z` image tag and a full-suite target in its series.
+
+**Connection targets** (`role: connect`, e.g. `postgresql-18-tls`) are servers with other settings (`tls: true`: with a
+certificate made when the image is built). Only the `connect` checks run on them; the generators skip them.
 
 How deep to bisect depends on the release model:
 
@@ -1104,6 +1150,7 @@ selection costs little more than the syntax part it needs.
 | `tests/cases/<case>.yaml` | `test --extended -j 4 --only test:<case>` |
 | `engines/*.yaml` identification, `protocols/*.yaml` `detection_order` | `test --extended -j 4 --only ident` (all targets of the protocol) |
 | protocol `type_mapping`, engine `type_probe` | `test --extended -j 4 --only protocol --target <engine>` |
+| protocol `connection` / `authentication`, engine `connection`, `tooling/dbspecs/connect.py` | `test --extended -j 4 --only connect` |
 | `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split --only highlight` (the lexer and reserved words affect every grammar, the splitter and the token classes) |
 | only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*' --only highlight` (only the splitter reads them; setup scripts and highlight scripts are split too) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |

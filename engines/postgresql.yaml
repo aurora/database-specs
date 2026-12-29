@@ -5,6 +5,34 @@ vendor: PostgreSQL Global Development Group
 protocols:
   - id: postgresql
     default_port: 5432
+    connection:
+      default_authentication:
+        - { id: md5, until: "14", notes: ["The official image; pg_hba.conf decides per account, database and address."] }
+        - { id: scram-sha-256, since: "14", notes: ["The official image; pg_hba.conf decides per account, database and address."] }
+      tls_offered:
+        - { offered: when-configured }
+      tls_query: { sql: "SELECT CASE WHEN ssl THEN 'on' ELSE 'off' END AS ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()", column: ssl, encrypted: "^on$" }
+      parameters:
+        - { id: user, effect: used, rejects: [{ value: dbspecs_nobody, code: "28P01" }] }
+        - { id: password, effect: used, rejects: [{ value: wrong, code: "28P01" }] }
+        - id: database
+          effect: used
+          example: postgres
+          verify: { sql: "SELECT current_database()" }
+          rejects: [{ value: dbspecs_nosuch, code: "3D000" }]
+        - { id: application-name, effect: used, example: dbspecs, verify: { sql: "SHOW application_name" } }
+        - { id: charset, effect: used, example: LATIN1, verify: { sql: "SHOW client_encoding" }, rejects: [{ value: dbspecs_nosuch, code: "22023" }] }
+        - { id: options, effect: used, example: "-c work_mem=5MB", verify: { sql: "SHOW work_mem", returns: "5MB" }, rejects: [{ value: "-c dbspecs_nosuch=1", code: "42704" }] }
+        - id: settings
+          effect: used
+          rejects: [{ value: "dbspecs_nosuch=1", code: "42704" }, { value: "work_mem=x", code: "22023" }]
+          notes: ["An unknown name is refused after the login, so a wrong password hides it."]
+        - id: replication
+          effect: used
+          example: database
+          verify: { sql: "SELECT backend_type FROM pg_stat_activity WHERE pid = pg_backend_pid()", returns: walsender }
+          rejects: [{ value: dbspecs_nosuch, code: "22023" }]
+          notes: ["The account needs the REPLICATION attribute."]
 lexical: postgresql
 catalogs: [pg_catalog, information_schema]
 

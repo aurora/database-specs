@@ -3,6 +3,7 @@
 # role: boundary = a point release pinning a version boundary (not the GA or newest of its series): runs only the
 # specs with a version between its neighbouring targets of the series + the generated lists (README, "Testing");
 # `dbspecs test --full` runs the whole suite on it.
+# role: connect = a server with other settings (tls: true = with a certificate); only the checks of connections run on it.
 targets:
   - { id: mysql-5.7,      engine: mysql,      image: docker.io/library/mysql:5.7 }
   - { id: mysql-8.0,      engine: mysql,      image: docker.io/library/mysql:8.0 }
@@ -156,3 +157,6 @@ targets:
   - { id: sqlite-3.40,    engine: sqlite,     image: docker.io/library/python:3.12-slim-bookworm }
   - { id: sqlite-3.46,    engine: sqlite,     image: docker.io/library/python:3.13-slim-trixie }
   - { id: sqlite-local,   engine: sqlite }
+  - { id: postgresql-16-tls, engine: postgresql, build: tests/images/postgresql-16-tls, tier: extended, role: connect, tls: true }
+  - { id: postgresql-18-tls, engine: postgresql, build: tests/images/postgresql-18-tls, tier: extended, role: connect, tls: true }
+  - { id: mariadb-10.6-tls, engine: mariadb, build: tests/images/mariadb-10.6-tls, tier: extended, role: connect, tls: true }

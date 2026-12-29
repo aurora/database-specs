@@ -34,10 +34,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id"],
+        "required": ["id", "secret", "engines"],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
+          "id": { "type": "string", "description": "The method's name on the wire (mysql: the plugin name) or, where the protocol has only a number, a common name." },
+          "secret": {
+            "description": "How the password travels: challenge (only an answer computed from it), cleartext (the password itself: only over TLS or a local socket), cleartext-or-rsa (the password itself over TLS, encrypted with the server's RSA key without), token (an access token instead of a password), none (the identity comes from elsewhere: certificate, ticket, operating system).",
+            "enum": ["challenge", "cleartext", "cleartext-or-rsa", "token", "none"]
+          },
           "engines": {
             "type": "object",
             "additionalProperties": {
@@ -47,6 +51,51 @@
           },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         }
+      }
+    },
+    "connection": {
+      "description": "What a client can send while it connects (README, 'Connecting'). What an engine does with it: connection in its protocol profile (engines/<id>.yaml).",
+      "type": "object",
+      "required": ["tls", "parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "tls": {
+          "type": "object",
+          "required": ["start", "modes"],
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "description": "How TLS begins: in-handshake (mysql: the server announces it in its greeting, the client answers with a short packet and starts TLS), request (postgresql: the client asks first, the server answers S or N), prelogin (tds: negotiated in PRELOGIN, the TLS handshake travels inside its packets).",
+              "enum": ["in-handshake", "request", "prelogin"]
+            },
+            "modes": {
+              "description": "The modes a client can offer over this protocol (README, 'Connecting', has their meaning).",
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["disable", "prefer", "require", "verify-ca", "verify-full"] }
+            },
+            "notes": { "$ref": "common.schema.json#/$defs/notes" }
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "type", "wire"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Neutral name; the same thing has the same id in every protocol." },
+              "title": { "type": "string" },
+              "type": { "enum": ["string", "integer", "boolean", "map"] },
+              "required": { "type": "boolean", "default": false },
+              "secret": { "type": "boolean", "default": false, "description": "Never log or show it." },
+              "wire": { "type": "string", "description": "The field, key or flag that carries it." },
+              "max_bytes": { "type": "integer" },
+              "notes": { "$ref": "common.schema.json#/$defs/notes" }
+            }
+          }
+        },
+        "notes": { "$ref": "common.schema.json#/$defs/notes" }
       }
     },
     "type_codes": {

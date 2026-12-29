@@ -37,6 +37,31 @@ def _inventories(specs: Specs) -> dict[str, dict[str, dict]]:
     return out
 
 
+def _check_connection(rel, eid: str, prof: dict, proto: dict) -> list[str]:
+    """connection of a protocol profile against the lists of its protocol."""
+    spec, wire = prof.get("connection"), proto.get("connection")
+    if spec is None:
+        return [f"{rel}: {prof['id']}: no connection data"] if wire else []
+    if wire is None:
+        return [f"{rel}: {prof['id']}: connection, but protocols/{prof['id']}.yaml has none"]
+    where, errors = f"{rel}: {prof['id']} connection", []
+    methods = {a["id"]: a["engines"].get(eid, []) for a in proto.get("authentication", [])}
+    known = {p["id"] for p in wire["parameters"]}
+    for d in spec.get("default_authentication", []):
+        if not methods.get(d["id"]):
+            errors.append(f"{where}: default_authentication {d['id']} is not in authentication of protocols/{prof['id']}.yaml for {eid}")
+    seen = set()
+    for p in spec["parameters"]:
+        seen.add(p["id"])
+        if p["id"] not in known:
+            errors.append(f"{where}: unknown parameter {p['id']}")
+        if "verify" in p and "example" not in p:
+            errors.append(f"{where}: parameter {p['id']}: verify needs an example")
+    for pid in sorted(known - seen):
+        errors.append(f"{where}: parameter {pid} is missing (effect used, ignored or refused)")
+    return errors
+
+
 def validate(specs: Specs) -> list[str]:
     errors: list[str] = []
     registry, schemas = _registry(specs.root)
@@ -84,6 +109,7 @@ def validate(specs: Specs) -> list[str]:
             if proto is None:
                 errors.append(f"{rel}: unknown protocol '{prof['id']}'")
                 continue
+            errors += _check_connection(rel, eid, prof, proto)
             codes = {t["code"] for t in proto.get("type_codes", [])}
             flags = {f["name"] for f in proto.get("column_flags", [])}
             mapped = {m["type"] for m in prof.get("type_mapping", [])}

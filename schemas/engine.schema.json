@@ -84,9 +84,106 @@
           "properties": {
             "server_version": { "type": "string", "description": "What the handshake reports as server version." },
             "capabilities": { "type": "array", "items": { "type": "string" }, "description": "Capability flags the server announces (observed with default settings)." },
-            "auth_plugins": { "type": "array", "items": { "type": "string" } },
-            "tls": { "type": "string", "description": "When TLS is available." },
             "notes": { "$ref": "common.schema.json#/$defs/notes" }
+          }
+        },
+        "connection": {
+          "description": "What the engine does while a client connects (README, 'Connecting'); of the entries that apply to a version the last one wins. dbspecs test checks it on every target.",
+          "type": "object",
+          "required": ["tls_offered", "parameters"],
+          "additionalProperties": false,
+          "properties": {
+            "default_authentication": {
+              "description": "The method the server offers first with default settings (ids of the protocol's authentication list). The account decides in the end: the server can ask for another one.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string" },
+                  "since": { "$ref": "common.schema.json#/$defs/version" },
+                  "until": { "$ref": "common.schema.json#/$defs/version" },
+                  "notes": { "$ref": "common.schema.json#/$defs/notes" }
+                }
+              }
+            },
+            "tls_offered": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["offered"],
+                "additionalProperties": false,
+                "properties": {
+                  "offered": {
+                    "description": "by-default: with the default settings of the official image / installation; when-configured: only with a certificate in the configuration; never: the server has no TLS.",
+                    "enum": ["by-default", "when-configured", "never"]
+                  },
+                  "since": { "$ref": "common.schema.json#/$defs/version" },
+                  "until": { "$ref": "common.schema.json#/$defs/version" },
+                  "notes": { "$ref": "common.schema.json#/$defs/notes" },
+                  "sources": { "$ref": "common.schema.json#/$defs/sources" }
+                }
+              }
+            },
+            "tls_query": {
+              "description": "Is this session encrypted? The value of `column` in the first row matches `encrypted` if it is.",
+              "type": "object",
+              "required": ["sql", "column", "encrypted"],
+              "additionalProperties": false,
+              "properties": {
+                "sql": { "type": "string" },
+                "column": { "type": "string" },
+                "encrypted": { "type": "string", "description": "Regular expression (portable subset, README)." },
+                "notes": { "$ref": "common.schema.json#/$defs/notes" }
+              }
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "effect"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string", "description": "A parameter of the protocol (protocols/<id>.yaml connection.parameters)." },
+                  "effect": {
+                    "description": "used: it takes effect; ignored: accepted without effect; refused: the connection fails.",
+                    "enum": ["used", "ignored", "refused"]
+                  },
+                  "since": { "$ref": "common.schema.json#/$defs/version" },
+                  "until": { "$ref": "common.schema.json#/$defs/version" },
+                  "example": { "type": "string" },
+                  "verify": {
+                    "description": "A query whose first value is `returns` (default: the example) in a session opened with the example.",
+                    "type": "object",
+                    "required": ["sql"],
+                    "additionalProperties": false,
+                    "properties": { "sql": { "type": "string" }, "returns": { "type": "string" } }
+                  },
+                  "rejects": {
+                    "description": "Values the server refuses the connection for, with its error code (errors/<engine>.yaml has the classes).",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["value", "code"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": { "type": "string" },
+                        "code": { "type": ["integer", "string"] },
+                        "since": { "$ref": "common.schema.json#/$defs/version" },
+                        "until": { "$ref": "common.schema.json#/$defs/version" },
+                        "notes": { "$ref": "common.schema.json#/$defs/notes" }
+                      }
+                    }
+                  },
+                  "notes": { "$ref": "common.schema.json#/$defs/notes" },
+                  "sources": { "$ref": "common.schema.json#/$defs/sources" }
+                }
+              }
+            },
+            "notes": { "$ref": "common.schema.json#/$defs/notes" },
+            "sources": { "$ref": "common.schema.json#/$defs/sources" }
           }
         },
         "type_mapping": {

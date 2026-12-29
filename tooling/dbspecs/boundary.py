@@ -19,7 +19,7 @@ from pathlib import Path
 from .specs import ROOT, Specs, load_yaml
 
 # results a boundary target always runs: generated lists and server-level checks, cheap and version-exact
-ALWAYS = ("keywords", "types", "functions", "inventory", "error-codes", "protocol", "ident")
+ALWAYS = ("keywords", "types", "functions", "inventory", "error-codes", "protocol", "connect", "ident")
 
 # result kind -> spec kind (Specs.docs) whose documents produce those results, one result id per document id
 SPEC_KINDS = {
@@ -175,10 +175,10 @@ def check_targets(targets: list[dict]) -> list[str]:
     errors = []
     for t in targets:
         role = t.get("role")
-        if role is None:
+        if role in (None, "connect"):
             continue
         if role != "boundary":
-            errors.append(f"tests/targets.yaml: {t['id']}: unknown role {role!r} (only 'boundary')")
+            errors.append(f"tests/targets.yaml: {t['id']}: unknown role {role!r} (boundary or connect)")
             continue
         v = tag_version(t)
         if v is None or v[2] == INF:

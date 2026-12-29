@@ -11,10 +11,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
 | ✅ tested against real servers | 69 | 66 | 83 | 75 | 62 | 54 | 46 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 24 | 28 | 15 | 14 | 6 | 7 | 8 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 25 | 29 | 15 | 14 | 6 | 7 | 8 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 17 | 37 | 41 | 52 |
-| ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
+| ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 18 | 37 | 42 | 53 |
+| ⬜ missing |  |  | 3 | 2 | 4 | 8 | 4 |
 
 ## Capabilities
 
@@ -109,6 +109,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
+| `admin.explain` | EXPLAIN of a statement | ◐ | ◐ | ⬜ | ➖ | ⬜ | ➖ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 1 loose; postgresql: no grammar; sqlite: no grammar |
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ◐ | mysql: known grammar gaps: 7 loose; mariadb: known grammar gaps: 11 loose; manticore: known grammar gaps: 5 loose; sphinx: known grammar gaps: 1 loose |
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 2 loose; mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
@@ -169,6 +170,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
+| `admin.explain` | complete | incomplete |  |  |  |  |  |  |
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
 | `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
@@ -263,83 +265,83 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | mariadb | 10.7.8 | 3541 (745 / 1575 / 355 / 41 / 825) | 3287 | 67 | 11 | 176 |  |
 | mariadb | 10.8.3 | 3448 (745 / 1573 / 355 / 41 / 734) | 3241 | 34 | 8 | 165 |  |
 | mariadb | 10.8.8 | 3540 (745 / 1572 / 356 / 41 / 826) | 3286 | 67 | 11 | 176 |  |
-| mariadb | 10.9.2 | 3457 (745 / 1581 / 356 / 41 / 734) | 3248 | 34 | 10 | 165 |  |
-| mariadb | 10.9.8 | 3551 (745 / 1581 / 357 / 41 / 827) | 3294 | 68 | 13 | 176 |  |
-| mariadb | 10.10.2 | 3552 (746 / 1582 / 358 / 41 / 825) | 3295 | 67 | 13 | 177 |  |
-| mariadb | 10.10.7 | 3555 (745 / 1580 / 360 / 41 / 829) | 3297 | 68 | 13 | 177 |  |
-| mariadb | 10.11.2 | 3557 (746 / 1582 / 359 / 41 / 829) | 3300 | 67 | 13 | 177 |  |
-| mariadb | 10.11.6 | 3557 (745 / 1580 / 360 / 41 / 831) | 3299 | 68 | 13 | 177 |  |
-| mariadb | 10.11.7 | 3558 (741 / 1571 / 374 / 41 / 831) | 3300 | 68 | 13 | 177 |  |
-| mariadb | 10.11.11 | 3562 (742 / 1574 / 374 / 41 / 831) | 3304 | 68 | 13 | 177 |  |
-| mariadb | 10.11.19 | 3741 (742 / 1574 / 374 / 41 / 1010) | 3467 | 35 | 20 | 219 |  |
-| mariadb | 11.0.2 | 3557 (746 / 1581 / 360 / 41 / 829) | 3300 | 67 | 13 | 177 |  |
-| mariadb | 11.0.4 | 3559 (745 / 1580 / 361 / 41 / 832) | 3301 | 68 | 13 | 177 |  |
-| mariadb | 11.0.5 | 3560 (741 / 1571 / 375 / 41 / 832) | 3302 | 68 | 13 | 177 |  |
-| mariadb | 11.0.6 | 3561 (742 / 1571 / 375 / 41 / 832) | 3303 | 68 | 13 | 177 |  |
-| mariadb | 11.1.2 | 3561 (746 / 1581 / 361 / 41 / 832) | 3303 | 68 | 13 | 177 |  |
-| mariadb | 11.1.3 | 3559 (745 / 1579 / 362 / 41 / 832) | 3301 | 68 | 13 | 177 |  |
-| mariadb | 11.1.4 | 3562 (741 / 1570 / 376 / 41 / 834) | 3304 | 68 | 13 | 177 |  |
-| mariadb | 11.1.6 | 3563 (742 / 1570 / 376 / 41 / 834) | 3305 | 68 | 13 | 177 |  |
-| mariadb | 11.2.2 | 3563 (745 / 1579 / 366 / 41 / 832) | 3305 | 68 | 13 | 177 |  |
-| mariadb | 11.2.3 | 3569 (741 / 1570 / 380 / 41 / 837) | 3311 | 68 | 13 | 177 |  |
-| mariadb | 11.2.6 | 3570 (742 / 1570 / 380 / 41 / 837) | 3312 | 68 | 13 | 177 |  |
-| mariadb | 11.3.2 | 3577 (743 / 1574 / 381 / 42 / 837) | 3317 | 68 | 13 | 179 |  |
-| mariadb | 11.4.2 | 3593 (745 / 1588 / 381 / 42 / 837) | 3333 | 68 | 13 | 179 |  |
-| mariadb | 11.4.5 | 3596 (745 / 1591 / 381 / 42 / 837) | 3336 | 68 | 13 | 179 |  |
-| mariadb | 11.4.13 | 3596 (745 / 1591 / 381 / 42 / 837) | 3336 | 68 | 13 | 179 |  |
-| mariadb | 11.5.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3340 | 69 | 13 | 181 |  |
-| mariadb | 11.6.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3340 | 69 | 13 | 181 |  |
-| mariadb | 11.7.2 | 3625 (747 / 1611 / 388 / 42 / 837) | 3361 | 69 | 13 | 182 |  |
-| mariadb | 11.8.2 | 3629 (748 / 1612 / 390 / 42 / 837) | 3365 | 69 | 13 | 182 |  |
-| mariadb | 11.8.9 | 3625 (746 / 1610 / 390 / 42 / 837) | 3364 | 69 | 13 | 179 |  |
-| mariadb | 11.8.10 | 3959 (746 / 1610 / 390 / 42 / 1171) | 3590 | 36 | 21 | 312 |  |
-| mariadb | 12.0.2 | 3666 (761 / 1618 / 408 / 42 / 837) | 3379 | 91 | 13 | 183 |  |
-| mariadb | 12.1.2 | 3689 (774 / 1627 / 409 / 42 / 837) | 3383 | 103 | 13 | 190 |  |
-| mariadb | 12.2.2 | 3696 (778 / 1627 / 412 / 42 / 837) | 3386 | 107 | 13 | 190 |  |
-| mariadb | 12.3.2 | 3728 (784 / 1652 / 413 / 42 / 837) | 3416 | 107 | 13 | 192 |  |
-| mariadb | 12.3.3 | 3724 (782 / 1650 / 413 / 42 / 837) | 3415 | 107 | 13 | 189 |  |
-| mariadb | 12.3.4 | 4058 (782 / 1650 / 413 / 42 / 1171) | 3641 | 74 | 21 | 322 |  |
-| mariadb | 13.0.2 | 3724 (783 / 1651 / 411 / 42 / 837) | 3416 | 107 | 13 | 188 |  |
-| mariadb | 13.1.2 | 4079 (786 / 1667 / 413 / 42 / 1171) | 3663 | 74 | 21 | 321 |  |
+| mariadb | 10.9.2 | 3457 (745 / 1581 / 356 / 41 / 734) | 3249 | 34 | 9 | 165 |  |
+| mariadb | 10.9.8 | 3551 (745 / 1581 / 357 / 41 / 827) | 3295 | 68 | 12 | 176 |  |
+| mariadb | 10.10.2 | 3552 (746 / 1582 / 358 / 41 / 825) | 3296 | 67 | 12 | 177 |  |
+| mariadb | 10.10.7 | 3555 (745 / 1580 / 360 / 41 / 829) | 3298 | 68 | 12 | 177 |  |
+| mariadb | 10.11.2 | 3557 (746 / 1582 / 359 / 41 / 829) | 3301 | 67 | 12 | 177 |  |
+| mariadb | 10.11.6 | 3557 (745 / 1580 / 360 / 41 / 831) | 3300 | 68 | 12 | 177 |  |
+| mariadb | 10.11.7 | 3558 (741 / 1571 / 374 / 41 / 831) | 3301 | 68 | 12 | 177 |  |
+| mariadb | 10.11.11 | 3562 (742 / 1574 / 374 / 41 / 831) | 3305 | 68 | 12 | 177 |  |
+| mariadb | 10.11.19 | 3741 (742 / 1574 / 374 / 41 / 1010) | 3468 | 35 | 19 | 219 |  |
+| mariadb | 11.0.2 | 3557 (746 / 1581 / 360 / 41 / 829) | 3301 | 67 | 12 | 177 |  |
+| mariadb | 11.0.4 | 3559 (745 / 1580 / 361 / 41 / 832) | 3302 | 68 | 12 | 177 |  |
+| mariadb | 11.0.5 | 3560 (741 / 1571 / 375 / 41 / 832) | 3303 | 68 | 12 | 177 |  |
+| mariadb | 11.0.6 | 3561 (742 / 1571 / 375 / 41 / 832) | 3304 | 68 | 12 | 177 |  |
+| mariadb | 11.1.2 | 3561 (746 / 1581 / 361 / 41 / 832) | 3304 | 68 | 12 | 177 |  |
+| mariadb | 11.1.3 | 3559 (745 / 1579 / 362 / 41 / 832) | 3302 | 68 | 12 | 177 |  |
+| mariadb | 11.1.4 | 3562 (741 / 1570 / 376 / 41 / 834) | 3305 | 68 | 12 | 177 |  |
+| mariadb | 11.1.6 | 3563 (742 / 1570 / 376 / 41 / 834) | 3306 | 68 | 12 | 177 |  |
+| mariadb | 11.2.2 | 3563 (745 / 1579 / 366 / 41 / 832) | 3306 | 68 | 12 | 177 |  |
+| mariadb | 11.2.3 | 3569 (741 / 1570 / 380 / 41 / 837) | 3312 | 68 | 12 | 177 |  |
+| mariadb | 11.2.6 | 3570 (742 / 1570 / 380 / 41 / 837) | 3313 | 68 | 12 | 177 |  |
+| mariadb | 11.3.2 | 3577 (743 / 1574 / 381 / 42 / 837) | 3318 | 68 | 12 | 179 |  |
+| mariadb | 11.4.2 | 3593 (745 / 1588 / 381 / 42 / 837) | 3334 | 68 | 12 | 179 |  |
+| mariadb | 11.4.5 | 3596 (745 / 1591 / 381 / 42 / 837) | 3337 | 68 | 12 | 179 |  |
+| mariadb | 11.4.13 | 3596 (745 / 1591 / 381 / 42 / 837) | 3337 | 68 | 12 | 179 |  |
+| mariadb | 11.5.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3341 | 69 | 12 | 181 |  |
+| mariadb | 11.6.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3341 | 69 | 12 | 181 |  |
+| mariadb | 11.7.2 | 3625 (747 / 1611 / 388 / 42 / 837) | 3362 | 69 | 12 | 182 |  |
+| mariadb | 11.8.2 | 3629 (748 / 1612 / 390 / 42 / 837) | 3366 | 69 | 12 | 182 |  |
+| mariadb | 11.8.9 | 3625 (746 / 1610 / 390 / 42 / 837) | 3365 | 69 | 12 | 179 |  |
+| mariadb | 11.8.10 | 3959 (746 / 1610 / 390 / 42 / 1171) | 3591 | 36 | 20 | 312 |  |
+| mariadb | 12.0.2 | 3666 (761 / 1618 / 408 / 42 / 837) | 3380 | 91 | 12 | 183 |  |
+| mariadb | 12.1.2 | 3689 (774 / 1627 / 409 / 42 / 837) | 3384 | 103 | 12 | 190 |  |
+| mariadb | 12.2.2 | 3696 (778 / 1627 / 412 / 42 / 837) | 3387 | 107 | 12 | 190 |  |
+| mariadb | 12.3.2 | 3728 (784 / 1652 / 413 / 42 / 837) | 3417 | 107 | 12 | 192 |  |
+| mariadb | 12.3.3 | 3724 (782 / 1650 / 413 / 42 / 837) | 3416 | 107 | 12 | 189 |  |
+| mariadb | 12.3.4 | 4058 (782 / 1650 / 413 / 42 / 1171) | 3642 | 74 | 20 | 322 |  |
+| mariadb | 13.0.2 | 3724 (783 / 1651 / 411 / 42 / 837) | 3417 | 107 | 12 | 188 |  |
+| mariadb | 13.1.2 | 4079 (786 / 1667 / 413 / 42 / 1171) | 3664 | 74 | 20 | 321 |  |
 | mysql | 5.6.51 | 2743 (634 / 1205 / 272 / 31 / 601) | 2540 | 25 |  | 178 |  |
-| mysql | 5.7.44 | 3009 (684 / 1306 / 330 / 31 / 658) | 2730 | 68 | 1 | 210 |  |
-| mysql | 8.0.11 | 3158 (748 / 1404 / 318 / 46 / 642) | 2821 | 90 | 1 | 246 |  |
-| mysql | 8.0.12 | 3162 (748 / 1406 / 320 / 46 / 642) | 2825 | 90 | 1 | 246 |  |
-| mysql | 8.0.13 | 3198 (754 / 1423 / 321 / 46 / 654) | 2855 | 94 | 1 | 248 |  |
-| mysql | 8.0.14 | 3222 (758 / 1439 / 321 / 50 / 654) | 2871 | 94 | 1 | 256 |  |
-| mysql | 8.0.15 | 3222 (758 / 1439 / 321 / 50 / 654) | 2871 | 94 | 1 | 256 |  |
-| mysql | 8.0.16 | 3268 (762 / 1469 / 329 / 52 / 656) | 2912 | 94 | 1 | 261 |  |
-| mysql | 8.0.17 | 3307 (764 / 1475 / 333 / 55 / 680) | 2950 | 94 | 1 | 262 |  |
-| mysql | 8.0.18 | 3330 (770 / 1488 / 333 / 56 / 683) | 2965 | 98 | 1 | 266 |  |
-| mysql | 8.0.19 | 3358 (774 / 1501 / 339 / 56 / 688) | 2990 | 98 | 1 | 269 |  |
-| mysql | 8.0.20 | 3377 (784 / 1513 / 339 / 57 / 684) | 2990 | 113 | 1 | 273 |  |
-| mysql | 8.0.21 | 3404 (790 / 1533 / 339 / 58 / 684) | 3009 | 113 | 1 | 281 |  |
-| mysql | 8.0.22 | 3426 (796 / 1545 / 341 / 58 / 686) | 3026 | 117 | 1 | 282 |  |
-| mysql | 8.0.23 | 3529 (823 / 1605 / 343 / 62 / 696) | 3067 | 117 | 1 | 344 |  |
-| mysql | 8.0.24 | 3546 (825 / 1615 / 346 / 62 / 698) | 3082 | 117 | 1 | 346 |  |
-| mysql | 8.0.25 | 3546 (825 / 1615 / 346 / 62 / 698) | 3082 | 117 | 1 | 346 |  |
-| mysql | 8.0.26 | 3547 (825 / 1615 / 347 / 62 / 698) | 3083 | 117 | 1 | 346 |  |
-| mysql | 8.0.27 | 3568 (834 / 1623 / 347 / 65 / 699) | 3103 | 117 | 1 | 347 |  |
-| mysql | 8.0.28 | 3569 (834 / 1623 / 347 / 66 / 699) | 3104 | 117 | 1 | 347 |  |
-| mysql | 8.0.29 | 3571 (834 / 1624 / 347 / 67 / 699) | 3107 | 117 | 1 | 346 |  |
-| mysql | 8.0.30 | 3573 (834 / 1625 / 347 / 68 / 699) | 3109 | 117 | 1 | 346 |  |
-| mysql | 8.0.31 | 3573 (835 / 1624 / 347 / 68 / 699) | 3108 | 117 | 1 | 347 |  |
-| mysql | 8.0.32 | 3587 (838 / 1633 / 347 / 68 / 701) | 3121 | 117 | 1 | 348 |  |
-| mysql | 8.0.33 | 3592 (838 / 1637 / 347 / 69 / 701) | 3122 | 117 | 1 | 352 |  |
-| mysql | 8.0.34 | 3592 (838 / 1637 / 347 / 69 / 701) | 3122 | 117 | 1 | 352 |  |
-| mysql | 8.0.46 | 3594 (838 / 1637 / 347 / 69 / 703) | 3124 | 117 | 1 | 352 |  |
-| mysql | 8.2.0 | 3607 (843 / 1651 / 347 / 71 / 695) | 3131 | 117 | 3 | 356 |  |
-| mysql | 8.3.0 | 3612 (844 / 1653 / 347 / 72 / 696) | 3136 | 117 | 3 | 356 |  |
-| mysql | 8.4.0 | 3527 (821 / 1593 / 347 / 73 / 693) | 3118 | 117 | 3 | 289 |  |
-| mysql | 8.4.13 | 3528 (821 / 1593 / 348 / 73 / 693) | 3119 | 117 | 3 | 289 |  |
-| mysql | 9.0.1 | 3532 (822 / 1594 / 352 / 73 / 691) | 3123 | 117 | 3 | 289 |  |
-| mysql | 9.1.0 | 3539 (822 / 1594 / 352 / 73 / 698) | 3130 | 117 | 3 | 289 |  |
-| mysql | 9.2.0 | 3562 (825 / 1613 / 352 / 74 / 698) | 3153 | 117 | 3 | 289 |  |
-| mysql | 9.3.0 | 3567 (825 / 1618 / 352 / 74 / 698) | 3158 | 117 | 3 | 289 |  |
-| mysql | 9.4.0 | 3618 (842 / 1650 / 354 / 74 / 698) | 3209 | 117 | 3 | 289 |  |
-| mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3215 | 117 | 3 | 289 |  |
-| mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3224 | 117 | 3 | 289 |  |
-| mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3234 | 117 | 3 | 291 |  |
+| mysql | 5.7.44 | 3009 (684 / 1306 / 330 / 31 / 658) | 2731 | 68 |  | 210 |  |
+| mysql | 8.0.11 | 3158 (748 / 1404 / 318 / 46 / 642) | 2822 | 90 |  | 246 |  |
+| mysql | 8.0.12 | 3162 (748 / 1406 / 320 / 46 / 642) | 2826 | 90 |  | 246 |  |
+| mysql | 8.0.13 | 3198 (754 / 1423 / 321 / 46 / 654) | 2856 | 94 |  | 248 |  |
+| mysql | 8.0.14 | 3222 (758 / 1439 / 321 / 50 / 654) | 2872 | 94 |  | 256 |  |
+| mysql | 8.0.15 | 3222 (758 / 1439 / 321 / 50 / 654) | 2872 | 94 |  | 256 |  |
+| mysql | 8.0.16 | 3268 (762 / 1469 / 329 / 52 / 656) | 2913 | 94 |  | 261 |  |
+| mysql | 8.0.17 | 3307 (764 / 1475 / 333 / 55 / 680) | 2951 | 94 |  | 262 |  |
+| mysql | 8.0.18 | 3330 (770 / 1488 / 333 / 56 / 683) | 2966 | 98 |  | 266 |  |
+| mysql | 8.0.19 | 3358 (774 / 1501 / 339 / 56 / 688) | 2991 | 98 |  | 269 |  |
+| mysql | 8.0.20 | 3377 (784 / 1513 / 339 / 57 / 684) | 2991 | 113 |  | 273 |  |
+| mysql | 8.0.21 | 3404 (790 / 1533 / 339 / 58 / 684) | 3010 | 113 |  | 281 |  |
+| mysql | 8.0.22 | 3426 (796 / 1545 / 341 / 58 / 686) | 3027 | 117 |  | 282 |  |
+| mysql | 8.0.23 | 3529 (823 / 1605 / 343 / 62 / 696) | 3068 | 117 |  | 344 |  |
+| mysql | 8.0.24 | 3546 (825 / 1615 / 346 / 62 / 698) | 3083 | 117 |  | 346 |  |
+| mysql | 8.0.25 | 3546 (825 / 1615 / 346 / 62 / 698) | 3083 | 117 |  | 346 |  |
+| mysql | 8.0.26 | 3547 (825 / 1615 / 347 / 62 / 698) | 3084 | 117 |  | 346 |  |
+| mysql | 8.0.27 | 3568 (834 / 1623 / 347 / 65 / 699) | 3104 | 117 |  | 347 |  |
+| mysql | 8.0.28 | 3569 (834 / 1623 / 347 / 66 / 699) | 3105 | 117 |  | 347 |  |
+| mysql | 8.0.29 | 3571 (834 / 1624 / 347 / 67 / 699) | 3108 | 117 |  | 346 |  |
+| mysql | 8.0.30 | 3573 (834 / 1625 / 347 / 68 / 699) | 3110 | 117 |  | 346 |  |
+| mysql | 8.0.31 | 3573 (835 / 1624 / 347 / 68 / 699) | 3109 | 117 |  | 347 |  |
+| mysql | 8.0.32 | 3587 (838 / 1633 / 347 / 68 / 701) | 3122 | 117 |  | 348 |  |
+| mysql | 8.0.33 | 3592 (838 / 1637 / 347 / 69 / 701) | 3123 | 117 |  | 352 |  |
+| mysql | 8.0.34 | 3592 (838 / 1637 / 347 / 69 / 701) | 3123 | 117 |  | 352 |  |
+| mysql | 8.0.46 | 3594 (838 / 1637 / 347 / 69 / 703) | 3125 | 117 |  | 352 |  |
+| mysql | 8.2.0 | 3607 (843 / 1651 / 347 / 71 / 695) | 3134 | 117 |  | 356 |  |
+| mysql | 8.3.0 | 3612 (844 / 1653 / 347 / 72 / 696) | 3139 | 117 |  | 356 |  |
+| mysql | 8.4.0 | 3527 (821 / 1593 / 347 / 73 / 693) | 3121 | 117 |  | 289 |  |
+| mysql | 8.4.13 | 3528 (821 / 1593 / 348 / 73 / 693) | 3122 | 117 |  | 289 |  |
+| mysql | 9.0.1 | 3532 (822 / 1594 / 352 / 73 / 691) | 3126 | 117 |  | 289 |  |
+| mysql | 9.1.0 | 3539 (822 / 1594 / 352 / 73 / 698) | 3133 | 117 |  | 289 |  |
+| mysql | 9.2.0 | 3562 (825 / 1613 / 352 / 74 / 698) | 3156 | 117 |  | 289 |  |
+| mysql | 9.3.0 | 3567 (825 / 1618 / 352 / 74 / 698) | 3161 | 117 |  | 289 |  |
+| mysql | 9.4.0 | 3618 (842 / 1650 / 354 / 74 / 698) | 3212 | 117 |  | 289 |  |
+| mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3218 | 117 |  | 289 |  |
+| mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3227 | 117 |  | 289 |  |
+| mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3237 | 117 |  | 291 |  |
 | postgresql | 11.16 | 4277 (491 / 1571 / 1888 / 143 / 184) | 3793 | 155 | 60 | 269 |  |
 | postgresql | 12.22 | 4279 (492 / 1570 / 1887 / 146 / 184) | 3799 | 150 | 60 | 270 |  |
 | postgresql | 13.23 | 4376 (500 / 1593 / 1944 / 155 / 184) | 3892 | 152 | 60 | 272 |  |
@@ -843,7 +845,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 9 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
@@ -852,7 +853,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -863,7 +863,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -874,7 +873,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -885,7 +883,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -896,7 +893,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -907,7 +903,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -918,7 +913,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -930,7 +924,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 6 | `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors`; `help:Contents: Optimizing Hybrid Search Query with Reciprocal Rank Fusion (RRF)` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 23 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
@@ -941,7 +934,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -952,7 +944,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -963,7 +954,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -974,7 +964,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -985,7 +974,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -996,7 +984,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1007,7 +994,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1018,7 +1004,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1029,7 +1014,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1040,7 +1024,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1051,7 +1034,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1062,7 +1044,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1073,7 +1054,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1084,7 +1064,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1095,7 +1074,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1106,7 +1084,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1117,7 +1094,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1128,7 +1104,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1139,7 +1114,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1150,7 +1124,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1162,7 +1135,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
@@ -1173,7 +1145,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 22 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
@@ -1185,7 +1156,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 34 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -1197,7 +1167,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -1209,7 +1178,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -1221,7 +1189,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -1234,7 +1201,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1246,7 +1212,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
@@ -1259,7 +1224,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
@@ -1276,7 +1240,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_command: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 25 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 18 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
@@ -1285,7 +1248,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1294,7 +1256,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1303,7 +1264,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1312,7 +1272,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1321,7 +1280,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1330,7 +1288,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1339,7 +1296,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1348,7 +1304,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1357,7 +1312,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1366,7 +1320,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 51 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1375,7 +1328,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 51 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1384,7 +1336,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1393,7 +1344,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1402,7 +1352,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1411,7 +1360,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1420,7 +1368,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1429,7 +1376,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1438,7 +1384,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1447,7 +1392,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1456,7 +1400,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1465,7 +1408,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1474,7 +1416,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1483,7 +1424,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1492,7 +1432,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1501,7 +1440,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1510,7 +1448,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1519,7 +1456,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1528,7 +1464,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1537,7 +1472,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1546,7 +1480,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1555,7 +1488,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1564,7 +1496,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1573,7 +1504,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1582,7 +1512,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1591,7 +1520,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1600,7 +1528,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1609,7 +1536,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
@@ -1906,5 +1832,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `ddl.create-virtual-table` | The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |
 | low | syntax | `ddl.kafka-integration` | Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW) | manticore |
 | low | syntax | `query.optimizer-hints` | Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints | all |
+| low | syntax | `syntax.explain` | EXPLAIN of a statement for PostgreSQL (option list) and SQLite (EXPLAIN [QUERY PLAN]) | postgresql, sqlite |
 | low | syntax | `syntax.identifier-roles` | Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition) | all |
 | low | syntax | `syntax.matcher-diagnostics` | Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges | all |

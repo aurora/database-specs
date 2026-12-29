@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 69 | 66 | 83 | 75 | 63 | 54 | 46 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 25 | 29 | 16 | 14 | 6 | 7 | 8 |
-| 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 18 | 37 | 42 | 53 |
+| ✅ tested against real servers | 76 | 73 | 87 | 80 | 66 | 56 | 47 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 25 | 29 | 16 | 15 | 7 | 8 | 8 |
+| 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 3 |
+| ➖ not applicable: the engine has no such feature | 16 | 15 | 12 | 19 | 40 | 46 | 58 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
 
 ## Capabilities
@@ -78,6 +78,12 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
+| `admin.analyze-table` | Refresh the optimizer statistics of a table | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ |  |
+| `admin.check-table` | Check a table for corruption | ✅ | ✅ | ➖ | ✅ | ◐ | ➖ | ➖ | sqlite: not available for: 3.27, 3.31 |
+| `admin.checksum-table` | Checksum of the rows of a table | ✅ | ✅ | ➖ | ✅ | ➖ | ➖ | ➖ |  |
+| `admin.optimize-table` | Reclaim unused space of a table and reorganize its storage | ✅ | ✅ | ✅ | ✅ | ➖ | ✅ | 📄 |  |
+| `admin.rebuild-indexes` | Rebuild all indexes of a table | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ |  |
+| `admin.repair-table` | Repair a damaged table | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.add-column` | Add a column | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `ddl.add-foreign-key` | Add a foreign key | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `ddl.change-column-type` | Change the data type of a column | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ |  |
@@ -110,6 +116,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
 | `admin.explain` | EXPLAIN of a statement | ◐ | ◐ | ◐ | ➖ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 6 loose; mariadb: known grammar gaps: 3 loose; postgresql: known grammar gaps: 3 loose |
+| `admin.maintenance` | Table maintenance (ANALYZE, OPTIMIZE, CHECK, REPAIR, VACUUM, REINDEX, DBCC, ...) | ✅ | ✅ | ✅ | ◐ | ✅ | ◐ | ✅ | sqlserver: known grammar gaps: 1 loose; manticore: known grammar gaps: 1 loose |
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ◐ | mysql: known grammar gaps: 7 loose; mariadb: known grammar gaps: 11 loose; manticore: known grammar gaps: 5 loose; sphinx: known grammar gaps: 1 loose |
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 2 loose; mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
@@ -171,6 +178,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
 | `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: group_item, grouping_call |
+| `admin.maintenance` | complete | incomplete | complete | incomplete | complete | complete | complete |  |
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: group_item, grouping_call; sqlserver: query |
 | `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
@@ -212,156 +220,156 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1367 | 38 | 5 | 358 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1404 | 38 | 31 | 371 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1409 | 38 | 43 | 372 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1417 | 38 | 43 | 372 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1445 | 38 | 44 | 388 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1454 | 39 | 45 | 390 |  |
-| mariadb | 10.2.44 | 2913 (680 / 1365 / 331 / 31 / 506) | 2705 | 31 |  | 177 |  |
-| mariadb | 10.3.7 | 3103 (725 / 1502 / 338 / 32 / 506) | 2891 | 31 | 6 | 175 |  |
-| mariadb | 10.3.10 | 3115 (725 / 1514 / 338 / 32 / 506) | 2903 | 31 | 6 | 175 |  |
-| mariadb | 10.3.11 | 3138 (725 / 1537 / 338 / 32 / 506) | 2918 | 31 | 6 | 183 |  |
-| mariadb | 10.3.13 | 3140 (725 / 1539 / 338 / 32 / 506) | 2919 | 31 | 6 | 184 |  |
-| mariadb | 10.3.14 | 3140 (725 / 1539 / 338 / 32 / 506) | 2919 | 31 | 6 | 184 |  |
-| mariadb | 10.3.15 | 3140 (725 / 1539 / 338 / 32 / 506) | 2919 | 31 | 6 | 184 |  |
-| mariadb | 10.3.16 | 3143 (725 / 1540 / 340 / 32 / 506) | 2922 | 31 | 6 | 184 |  |
-| mariadb | 10.3.17 | 3145 (725 / 1542 / 340 / 32 / 506) | 2924 | 31 | 6 | 184 |  |
-| mariadb | 10.3.18 | 3145 (725 / 1542 / 340 / 32 / 506) | 2924 | 31 | 6 | 184 |  |
-| mariadb | 10.3.22 | 3145 (725 / 1542 / 340 / 32 / 506) | 2924 | 31 | 6 | 184 |  |
-| mariadb | 10.3.23 | 3145 (725 / 1542 / 340 / 32 / 506) | 2924 | 31 | 6 | 184 |  |
-| mariadb | 10.3.25 | 3146 (725 / 1543 / 340 / 32 / 506) | 2925 | 31 | 6 | 184 |  |
-| mariadb | 10.3.26 | 3147 (725 / 1544 / 340 / 32 / 506) | 2926 | 31 | 6 | 184 |  |
-| mariadb | 10.3.27 | 3147 (725 / 1544 / 340 / 32 / 506) | 2926 | 31 | 6 | 184 |  |
-| mariadb | 10.3.28 | 3148 (725 / 1545 / 340 / 32 / 506) | 2926 | 31 | 6 | 185 |  |
-| mariadb | 10.3.35 | 3153 (725 / 1549 / 341 / 32 / 506) | 2931 | 31 | 6 | 185 |  |
-| mariadb | 10.3.39 | 3448 (725 / 1549 / 341 / 32 / 801) | 3176 | 66 | 7 | 199 |  |
-| mariadb | 10.4.6 | 3139 (730 / 1528 / 343 / 32 / 506) | 2912 | 31 | 7 | 189 |  |
-| mariadb | 10.4.7 | 3310 (730 / 1530 / 343 / 32 / 675) | 3076 | 33 | 7 | 194 |  |
-| mariadb | 10.4.8 | 3386 (730 / 1530 / 343 / 32 / 751) | 3150 | 33 | 7 | 196 |  |
-| mariadb | 10.4.12 | 3386 (730 / 1530 / 343 / 32 / 751) | 3150 | 33 | 7 | 196 |  |
-| mariadb | 10.4.13 | 3386 (730 / 1530 / 343 / 32 / 751) | 3150 | 33 | 7 | 196 |  |
-| mariadb | 10.4.15 | 3387 (730 / 1531 / 343 / 32 / 751) | 3151 | 33 | 7 | 196 |  |
-| mariadb | 10.4.16 | 3388 (730 / 1532 / 343 / 32 / 751) | 3152 | 33 | 7 | 196 |  |
-| mariadb | 10.4.17 | 3388 (730 / 1532 / 343 / 32 / 751) | 3152 | 33 | 7 | 196 |  |
-| mariadb | 10.4.18 | 3392 (730 / 1536 / 343 / 32 / 751) | 3155 | 33 | 7 | 197 |  |
-| mariadb | 10.4.25 | 3397 (730 / 1540 / 344 / 32 / 751) | 3160 | 33 | 7 | 197 |  |
-| mariadb | 10.4.34 | 3458 (729 / 1542 / 346 / 32 / 809) | 3176 | 66 | 10 | 206 |  |
-| mariadb | 10.5.4 | 3407 (733 / 1555 / 346 / 39 / 734) | 3171 | 33 | 8 | 195 |  |
-| mariadb | 10.5.6 | 3408 (733 / 1556 / 346 / 39 / 734) | 3172 | 33 | 8 | 195 |  |
-| mariadb | 10.5.7 | 3409 (733 / 1557 / 346 / 39 / 734) | 3173 | 33 | 8 | 195 |  |
-| mariadb | 10.5.8 | 3409 (733 / 1557 / 346 / 39 / 734) | 3173 | 33 | 8 | 195 |  |
-| mariadb | 10.5.9 | 3417 (733 / 1563 / 346 / 41 / 734) | 3180 | 33 | 8 | 196 |  |
-| mariadb | 10.5.16 | 3422 (733 / 1567 / 347 / 41 / 734) | 3185 | 33 | 8 | 196 |  |
-| mariadb | 10.5.29 | 3506 (732 / 1569 / 349 / 41 / 815) | 3222 | 66 | 11 | 207 |  |
-| mariadb | 10.6.3 | 3467 (744 / 1599 / 349 / 41 / 734) | 3230 | 33 | 8 | 196 |  |
-| mariadb | 10.6.7 | 3468 (744 / 1600 / 349 / 41 / 734) | 3231 | 33 | 8 | 196 |  |
-| mariadb | 10.6.8 | 3471 (744 / 1603 / 349 / 41 / 734) | 3234 | 33 | 8 | 196 |  |
-| mariadb | 10.6.16 | 3556 (743 / 1601 / 351 / 41 / 820) | 3271 | 67 | 11 | 207 |  |
-| mariadb | 10.6.17 | 3556 (738 / 1592 / 365 / 41 / 820) | 3271 | 67 | 11 | 207 |  |
-| mariadb | 10.6.28 | 3556 (738 / 1592 / 365 / 41 / 820) | 3271 | 67 | 11 | 207 |  |
-| mariadb | 10.7.3 | 3446 (745 / 1572 / 354 / 41 / 734) | 3240 | 33 | 8 | 165 |  |
-| mariadb | 10.7.4 | 3449 (745 / 1575 / 354 / 41 / 734) | 3243 | 33 | 8 | 165 |  |
-| mariadb | 10.7.8 | 3541 (745 / 1575 / 355 / 41 / 825) | 3288 | 66 | 11 | 176 |  |
-| mariadb | 10.8.3 | 3448 (745 / 1573 / 355 / 41 / 734) | 3242 | 33 | 8 | 165 |  |
-| mariadb | 10.8.8 | 3540 (745 / 1572 / 356 / 41 / 826) | 3287 | 66 | 11 | 176 |  |
-| mariadb | 10.9.2 | 3457 (745 / 1581 / 356 / 41 / 734) | 3250 | 33 | 9 | 165 |  |
-| mariadb | 10.9.8 | 3551 (745 / 1581 / 357 / 41 / 827) | 3296 | 67 | 12 | 176 |  |
-| mariadb | 10.10.2 | 3552 (746 / 1582 / 358 / 41 / 825) | 3297 | 66 | 12 | 177 |  |
-| mariadb | 10.10.7 | 3555 (745 / 1580 / 360 / 41 / 829) | 3299 | 67 | 12 | 177 |  |
-| mariadb | 10.11.2 | 3557 (746 / 1582 / 359 / 41 / 829) | 3302 | 66 | 12 | 177 |  |
-| mariadb | 10.11.6 | 3557 (745 / 1580 / 360 / 41 / 831) | 3301 | 67 | 12 | 177 |  |
-| mariadb | 10.11.7 | 3558 (741 / 1571 / 374 / 41 / 831) | 3302 | 67 | 12 | 177 |  |
-| mariadb | 10.11.11 | 3562 (742 / 1574 / 374 / 41 / 831) | 3306 | 67 | 12 | 177 |  |
-| mariadb | 10.11.19 | 3741 (742 / 1574 / 374 / 41 / 1010) | 3469 | 34 | 19 | 219 |  |
-| mariadb | 11.0.2 | 3557 (746 / 1581 / 360 / 41 / 829) | 3302 | 66 | 12 | 177 |  |
-| mariadb | 11.0.4 | 3559 (745 / 1580 / 361 / 41 / 832) | 3303 | 67 | 12 | 177 |  |
-| mariadb | 11.0.5 | 3560 (741 / 1571 / 375 / 41 / 832) | 3304 | 67 | 12 | 177 |  |
-| mariadb | 11.0.6 | 3561 (742 / 1571 / 375 / 41 / 832) | 3305 | 67 | 12 | 177 |  |
-| mariadb | 11.1.2 | 3561 (746 / 1581 / 361 / 41 / 832) | 3305 | 67 | 12 | 177 |  |
-| mariadb | 11.1.3 | 3559 (745 / 1579 / 362 / 41 / 832) | 3303 | 67 | 12 | 177 |  |
-| mariadb | 11.1.4 | 3562 (741 / 1570 / 376 / 41 / 834) | 3306 | 67 | 12 | 177 |  |
-| mariadb | 11.1.6 | 3563 (742 / 1570 / 376 / 41 / 834) | 3307 | 67 | 12 | 177 |  |
-| mariadb | 11.2.2 | 3563 (745 / 1579 / 366 / 41 / 832) | 3307 | 67 | 12 | 177 |  |
-| mariadb | 11.2.3 | 3569 (741 / 1570 / 380 / 41 / 837) | 3313 | 67 | 12 | 177 |  |
-| mariadb | 11.2.6 | 3570 (742 / 1570 / 380 / 41 / 837) | 3314 | 67 | 12 | 177 |  |
-| mariadb | 11.3.2 | 3577 (743 / 1574 / 381 / 42 / 837) | 3319 | 67 | 12 | 179 |  |
-| mariadb | 11.4.2 | 3593 (745 / 1588 / 381 / 42 / 837) | 3335 | 67 | 12 | 179 |  |
-| mariadb | 11.4.5 | 3596 (745 / 1591 / 381 / 42 / 837) | 3338 | 67 | 12 | 179 |  |
-| mariadb | 11.4.13 | 3596 (745 / 1591 / 381 / 42 / 837) | 3338 | 67 | 12 | 179 |  |
-| mariadb | 11.5.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3342 | 68 | 12 | 181 |  |
-| mariadb | 11.6.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3342 | 68 | 12 | 181 |  |
-| mariadb | 11.7.2 | 3625 (747 / 1611 / 388 / 42 / 837) | 3363 | 68 | 12 | 182 |  |
-| mariadb | 11.8.2 | 3629 (748 / 1612 / 390 / 42 / 837) | 3367 | 68 | 12 | 182 |  |
-| mariadb | 11.8.9 | 3625 (746 / 1610 / 390 / 42 / 837) | 3366 | 68 | 12 | 179 |  |
-| mariadb | 11.8.10 | 3959 (746 / 1610 / 390 / 42 / 1171) | 3592 | 35 | 20 | 312 |  |
-| mariadb | 12.0.2 | 3666 (761 / 1618 / 408 / 42 / 837) | 3381 | 90 | 12 | 183 |  |
-| mariadb | 12.1.2 | 3689 (774 / 1627 / 409 / 42 / 837) | 3385 | 102 | 12 | 190 |  |
-| mariadb | 12.2.2 | 3696 (778 / 1627 / 412 / 42 / 837) | 3388 | 106 | 12 | 190 |  |
-| mariadb | 12.3.2 | 3728 (784 / 1652 / 413 / 42 / 837) | 3418 | 106 | 12 | 192 |  |
-| mariadb | 12.3.3 | 3724 (782 / 1650 / 413 / 42 / 837) | 3417 | 106 | 12 | 189 |  |
-| mariadb | 12.3.4 | 4058 (782 / 1650 / 413 / 42 / 1171) | 3643 | 73 | 20 | 322 |  |
-| mariadb | 13.0.2 | 3724 (783 / 1651 / 411 / 42 / 837) | 3418 | 106 | 12 | 188 |  |
-| mariadb | 13.1.2 | 4079 (786 / 1667 / 413 / 42 / 1171) | 3665 | 73 | 20 | 321 |  |
-| mysql | 5.6.51 | 2743 (634 / 1205 / 272 / 31 / 601) | 2540 | 25 |  | 178 |  |
-| mysql | 5.7.44 | 3009 (684 / 1306 / 330 / 31 / 658) | 2731 | 68 |  | 210 |  |
-| mysql | 8.0.11 | 3158 (748 / 1404 / 318 / 46 / 642) | 2822 | 90 |  | 246 |  |
-| mysql | 8.0.12 | 3162 (748 / 1406 / 320 / 46 / 642) | 2826 | 90 |  | 246 |  |
-| mysql | 8.0.13 | 3198 (754 / 1423 / 321 / 46 / 654) | 2856 | 94 |  | 248 |  |
-| mysql | 8.0.14 | 3222 (758 / 1439 / 321 / 50 / 654) | 2872 | 94 |  | 256 |  |
-| mysql | 8.0.15 | 3222 (758 / 1439 / 321 / 50 / 654) | 2872 | 94 |  | 256 |  |
-| mysql | 8.0.16 | 3268 (762 / 1469 / 329 / 52 / 656) | 2913 | 94 |  | 261 |  |
-| mysql | 8.0.17 | 3307 (764 / 1475 / 333 / 55 / 680) | 2951 | 94 |  | 262 |  |
-| mysql | 8.0.18 | 3330 (770 / 1488 / 333 / 56 / 683) | 2966 | 98 |  | 266 |  |
-| mysql | 8.0.19 | 3358 (774 / 1501 / 339 / 56 / 688) | 2991 | 98 |  | 269 |  |
-| mysql | 8.0.20 | 3377 (784 / 1513 / 339 / 57 / 684) | 2991 | 113 |  | 273 |  |
-| mysql | 8.0.21 | 3404 (790 / 1533 / 339 / 58 / 684) | 3010 | 113 |  | 281 |  |
-| mysql | 8.0.22 | 3426 (796 / 1545 / 341 / 58 / 686) | 3027 | 117 |  | 282 |  |
-| mysql | 8.0.23 | 3529 (823 / 1605 / 343 / 62 / 696) | 3068 | 117 |  | 344 |  |
-| mysql | 8.0.24 | 3546 (825 / 1615 / 346 / 62 / 698) | 3083 | 117 |  | 346 |  |
-| mysql | 8.0.25 | 3546 (825 / 1615 / 346 / 62 / 698) | 3083 | 117 |  | 346 |  |
-| mysql | 8.0.26 | 3547 (825 / 1615 / 347 / 62 / 698) | 3084 | 117 |  | 346 |  |
-| mysql | 8.0.27 | 3568 (834 / 1623 / 347 / 65 / 699) | 3104 | 117 |  | 347 |  |
-| mysql | 8.0.28 | 3569 (834 / 1623 / 347 / 66 / 699) | 3105 | 117 |  | 347 |  |
-| mysql | 8.0.29 | 3571 (834 / 1624 / 347 / 67 / 699) | 3108 | 117 |  | 346 |  |
-| mysql | 8.0.30 | 3573 (834 / 1625 / 347 / 68 / 699) | 3110 | 117 |  | 346 |  |
-| mysql | 8.0.31 | 3573 (835 / 1624 / 347 / 68 / 699) | 3109 | 117 |  | 347 |  |
-| mysql | 8.0.32 | 3587 (838 / 1633 / 347 / 68 / 701) | 3122 | 117 |  | 348 |  |
-| mysql | 8.0.33 | 3592 (838 / 1637 / 347 / 69 / 701) | 3123 | 117 |  | 352 |  |
-| mysql | 8.0.34 | 3592 (838 / 1637 / 347 / 69 / 701) | 3123 | 117 |  | 352 |  |
-| mysql | 8.0.46 | 3594 (838 / 1637 / 347 / 69 / 703) | 3125 | 117 |  | 352 |  |
-| mysql | 8.1.0 | 3591 (839 / 1641 / 347 / 69 / 695) | 3120 | 117 |  | 354 |  |
-| mysql | 8.2.0 | 3607 (843 / 1651 / 347 / 71 / 695) | 3134 | 117 |  | 356 |  |
-| mysql | 8.3.0 | 3612 (844 / 1653 / 347 / 72 / 696) | 3139 | 117 |  | 356 |  |
-| mysql | 8.4.0 | 3527 (821 / 1593 / 347 / 73 / 693) | 3121 | 117 |  | 289 |  |
-| mysql | 8.4.13 | 3528 (821 / 1593 / 348 / 73 / 693) | 3122 | 117 |  | 289 |  |
-| mysql | 9.0.1 | 3532 (822 / 1594 / 352 / 73 / 691) | 3126 | 117 |  | 289 |  |
-| mysql | 9.1.0 | 3539 (822 / 1594 / 352 / 73 / 698) | 3133 | 117 |  | 289 |  |
-| mysql | 9.2.0 | 3562 (825 / 1613 / 352 / 74 / 698) | 3156 | 117 |  | 289 |  |
-| mysql | 9.3.0 | 3567 (825 / 1618 / 352 / 74 / 698) | 3161 | 117 |  | 289 |  |
-| mysql | 9.4.0 | 3618 (842 / 1650 / 354 / 74 / 698) | 3212 | 117 |  | 289 |  |
-| mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3218 | 117 |  | 289 |  |
-| mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3227 | 117 |  | 289 |  |
-| mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3237 | 117 |  | 291 |  |
-| postgresql | 11.16 | 4277 (491 / 1571 / 1888 / 143 / 184) | 3793 | 155 | 60 | 269 |  |
-| postgresql | 12.22 | 4279 (492 / 1570 / 1887 / 146 / 184) | 3799 | 150 | 60 | 270 |  |
-| postgresql | 13.23 | 4376 (500 / 1593 / 1944 / 155 / 184) | 3892 | 152 | 60 | 272 |  |
-| postgresql | 14.25 | 4445 (506 / 1558 / 2038 / 159 / 184) | 3964 | 156 | 60 | 265 |  |
-| postgresql | 15.20 | 4502 (509 / 1588 / 2055 / 165 / 185) | 4012 | 156 | 60 | 274 |  |
-| postgresql | 16.16 | 4585 (521 / 1624 / 2083 / 172 / 185) | 4092 | 159 | 60 | 274 |  |
-| postgresql | 17.12 | 4686 (540 / 1685 / 2099 / 177 / 185) | 4185 | 164 | 60 | 277 |  |
-| postgresql | 18.7 | 4761 (543 / 1701 / 2152 / 180 / 185) | 4260 | 164 | 60 | 277 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 489 |  | 256 | 116 |  |
-| sphinx | 3.9.1 | 525 (0 / 0 / 0 / 0 / 525) | 140 |  | 329 | 56 |  |
-| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 414 | 11 |  |  |  |
-| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 582 | 29 |  | 10 |  |
-| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 633 | 29 |  | 3 |  |
-| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 653 | 30 |  | 3 |  |
-| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 681 | 29 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1294 | 2559 | 45 | 154 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1325 | 2655 | 45 | 164 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1378 | 2860 | 46 | 166 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1444 | 2991 | 51 | 166 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1388 | 38 | 5 | 337 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1427 | 38 | 31 | 348 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1432 | 38 | 43 | 349 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1440 | 38 | 43 | 349 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1483 | 38 | 44 | 350 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1492 | 39 | 45 | 352 |  |
+| mariadb | 10.2.44 | 2913 (680 / 1365 / 331 / 31 / 506) | 2736 |  |  | 177 |  |
+| mariadb | 10.3.7 | 3103 (725 / 1502 / 338 / 32 / 506) | 2922 |  | 6 | 175 |  |
+| mariadb | 10.3.10 | 3115 (725 / 1514 / 338 / 32 / 506) | 2934 |  | 6 | 175 |  |
+| mariadb | 10.3.11 | 3138 (725 / 1537 / 338 / 32 / 506) | 2949 |  | 6 | 183 |  |
+| mariadb | 10.3.13 | 3140 (725 / 1539 / 338 / 32 / 506) | 2950 |  | 6 | 184 |  |
+| mariadb | 10.3.14 | 3140 (725 / 1539 / 338 / 32 / 506) | 2950 |  | 6 | 184 |  |
+| mariadb | 10.3.15 | 3140 (725 / 1539 / 338 / 32 / 506) | 2950 |  | 6 | 184 |  |
+| mariadb | 10.3.16 | 3143 (725 / 1540 / 340 / 32 / 506) | 2953 |  | 6 | 184 |  |
+| mariadb | 10.3.17 | 3145 (725 / 1542 / 340 / 32 / 506) | 2955 |  | 6 | 184 |  |
+| mariadb | 10.3.18 | 3145 (725 / 1542 / 340 / 32 / 506) | 2955 |  | 6 | 184 |  |
+| mariadb | 10.3.22 | 3145 (725 / 1542 / 340 / 32 / 506) | 2955 |  | 6 | 184 |  |
+| mariadb | 10.3.23 | 3145 (725 / 1542 / 340 / 32 / 506) | 2955 |  | 6 | 184 |  |
+| mariadb | 10.3.25 | 3146 (725 / 1543 / 340 / 32 / 506) | 2956 |  | 6 | 184 |  |
+| mariadb | 10.3.26 | 3147 (725 / 1544 / 340 / 32 / 506) | 2957 |  | 6 | 184 |  |
+| mariadb | 10.3.27 | 3147 (725 / 1544 / 340 / 32 / 506) | 2957 |  | 6 | 184 |  |
+| mariadb | 10.3.28 | 3148 (725 / 1545 / 340 / 32 / 506) | 2957 |  | 6 | 185 |  |
+| mariadb | 10.3.35 | 3153 (725 / 1549 / 341 / 32 / 506) | 2962 |  | 6 | 185 |  |
+| mariadb | 10.3.39 | 3448 (725 / 1549 / 341 / 32 / 801) | 3209 | 33 | 7 | 199 |  |
+| mariadb | 10.4.6 | 3139 (730 / 1528 / 343 / 32 / 506) | 2943 |  | 7 | 189 |  |
+| mariadb | 10.4.7 | 3310 (730 / 1530 / 343 / 32 / 675) | 3109 |  | 7 | 194 |  |
+| mariadb | 10.4.8 | 3386 (730 / 1530 / 343 / 32 / 751) | 3183 |  | 7 | 196 |  |
+| mariadb | 10.4.12 | 3386 (730 / 1530 / 343 / 32 / 751) | 3183 |  | 7 | 196 |  |
+| mariadb | 10.4.13 | 3386 (730 / 1530 / 343 / 32 / 751) | 3183 |  | 7 | 196 |  |
+| mariadb | 10.4.15 | 3387 (730 / 1531 / 343 / 32 / 751) | 3184 |  | 7 | 196 |  |
+| mariadb | 10.4.16 | 3388 (730 / 1532 / 343 / 32 / 751) | 3185 |  | 7 | 196 |  |
+| mariadb | 10.4.17 | 3388 (730 / 1532 / 343 / 32 / 751) | 3185 |  | 7 | 196 |  |
+| mariadb | 10.4.18 | 3392 (730 / 1536 / 343 / 32 / 751) | 3188 |  | 7 | 197 |  |
+| mariadb | 10.4.25 | 3397 (730 / 1540 / 344 / 32 / 751) | 3193 |  | 7 | 197 |  |
+| mariadb | 10.4.34 | 3458 (729 / 1542 / 346 / 32 / 809) | 3209 | 33 | 10 | 206 |  |
+| mariadb | 10.5.4 | 3407 (733 / 1555 / 346 / 39 / 734) | 3204 |  | 8 | 195 |  |
+| mariadb | 10.5.6 | 3408 (733 / 1556 / 346 / 39 / 734) | 3205 |  | 8 | 195 |  |
+| mariadb | 10.5.7 | 3409 (733 / 1557 / 346 / 39 / 734) | 3206 |  | 8 | 195 |  |
+| mariadb | 10.5.8 | 3409 (733 / 1557 / 346 / 39 / 734) | 3206 |  | 8 | 195 |  |
+| mariadb | 10.5.9 | 3417 (733 / 1563 / 346 / 41 / 734) | 3213 |  | 8 | 196 |  |
+| mariadb | 10.5.16 | 3422 (733 / 1567 / 347 / 41 / 734) | 3218 |  | 8 | 196 |  |
+| mariadb | 10.5.29 | 3506 (732 / 1569 / 349 / 41 / 815) | 3255 | 33 | 11 | 207 |  |
+| mariadb | 10.6.3 | 3467 (744 / 1599 / 349 / 41 / 734) | 3263 |  | 8 | 196 |  |
+| mariadb | 10.6.7 | 3468 (744 / 1600 / 349 / 41 / 734) | 3264 |  | 8 | 196 |  |
+| mariadb | 10.6.8 | 3471 (744 / 1603 / 349 / 41 / 734) | 3267 |  | 8 | 196 |  |
+| mariadb | 10.6.16 | 3556 (743 / 1601 / 351 / 41 / 820) | 3305 | 33 | 11 | 207 |  |
+| mariadb | 10.6.17 | 3556 (738 / 1592 / 365 / 41 / 820) | 3305 | 33 | 11 | 207 |  |
+| mariadb | 10.6.28 | 3556 (738 / 1592 / 365 / 41 / 820) | 3305 | 33 | 11 | 207 |  |
+| mariadb | 10.7.3 | 3446 (745 / 1572 / 354 / 41 / 734) | 3273 |  | 8 | 165 |  |
+| mariadb | 10.7.4 | 3449 (745 / 1575 / 354 / 41 / 734) | 3276 |  | 8 | 165 |  |
+| mariadb | 10.7.8 | 3541 (745 / 1575 / 355 / 41 / 825) | 3321 | 33 | 11 | 176 |  |
+| mariadb | 10.8.3 | 3448 (745 / 1573 / 355 / 41 / 734) | 3275 |  | 8 | 165 |  |
+| mariadb | 10.8.8 | 3540 (745 / 1572 / 356 / 41 / 826) | 3320 | 33 | 11 | 176 |  |
+| mariadb | 10.9.2 | 3457 (745 / 1581 / 356 / 41 / 734) | 3283 |  | 9 | 165 |  |
+| mariadb | 10.9.8 | 3551 (745 / 1581 / 357 / 41 / 827) | 3330 | 33 | 12 | 176 |  |
+| mariadb | 10.10.2 | 3552 (746 / 1582 / 358 / 41 / 825) | 3330 | 33 | 12 | 177 |  |
+| mariadb | 10.10.7 | 3555 (745 / 1580 / 360 / 41 / 829) | 3333 | 33 | 12 | 177 |  |
+| mariadb | 10.11.2 | 3557 (746 / 1582 / 359 / 41 / 829) | 3335 | 33 | 12 | 177 |  |
+| mariadb | 10.11.6 | 3557 (745 / 1580 / 360 / 41 / 831) | 3335 | 33 | 12 | 177 |  |
+| mariadb | 10.11.7 | 3558 (741 / 1571 / 374 / 41 / 831) | 3336 | 33 | 12 | 177 |  |
+| mariadb | 10.11.11 | 3562 (742 / 1574 / 374 / 41 / 831) | 3340 | 33 | 12 | 177 |  |
+| mariadb | 10.11.19 | 3741 (742 / 1574 / 374 / 41 / 1010) | 3502 |  | 19 | 220 |  |
+| mariadb | 11.0.2 | 3557 (746 / 1581 / 360 / 41 / 829) | 3335 | 33 | 12 | 177 |  |
+| mariadb | 11.0.4 | 3559 (745 / 1580 / 361 / 41 / 832) | 3337 | 33 | 12 | 177 |  |
+| mariadb | 11.0.5 | 3560 (741 / 1571 / 375 / 41 / 832) | 3338 | 33 | 12 | 177 |  |
+| mariadb | 11.0.6 | 3561 (742 / 1571 / 375 / 41 / 832) | 3339 | 33 | 12 | 177 |  |
+| mariadb | 11.1.2 | 3561 (746 / 1581 / 361 / 41 / 832) | 3339 | 33 | 12 | 177 |  |
+| mariadb | 11.1.3 | 3559 (745 / 1579 / 362 / 41 / 832) | 3337 | 33 | 12 | 177 |  |
+| mariadb | 11.1.4 | 3562 (741 / 1570 / 376 / 41 / 834) | 3340 | 33 | 12 | 177 |  |
+| mariadb | 11.1.6 | 3563 (742 / 1570 / 376 / 41 / 834) | 3341 | 33 | 12 | 177 |  |
+| mariadb | 11.2.2 | 3563 (745 / 1579 / 366 / 41 / 832) | 3341 | 33 | 12 | 177 |  |
+| mariadb | 11.2.3 | 3569 (741 / 1570 / 380 / 41 / 837) | 3347 | 33 | 12 | 177 |  |
+| mariadb | 11.2.6 | 3570 (742 / 1570 / 380 / 41 / 837) | 3348 | 33 | 12 | 177 |  |
+| mariadb | 11.3.2 | 3577 (743 / 1574 / 381 / 42 / 837) | 3353 | 33 | 12 | 179 |  |
+| mariadb | 11.4.2 | 3593 (745 / 1588 / 381 / 42 / 837) | 3369 | 33 | 12 | 179 |  |
+| mariadb | 11.4.5 | 3596 (745 / 1591 / 381 / 42 / 837) | 3372 | 33 | 12 | 179 |  |
+| mariadb | 11.4.13 | 3596 (745 / 1591 / 381 / 42 / 837) | 3372 | 33 | 12 | 179 |  |
+| mariadb | 11.5.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3377 | 33 | 12 | 181 |  |
+| mariadb | 11.6.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3377 | 33 | 12 | 181 |  |
+| mariadb | 11.7.2 | 3625 (747 / 1611 / 388 / 42 / 837) | 3398 | 33 | 12 | 182 |  |
+| mariadb | 11.8.2 | 3629 (748 / 1612 / 390 / 42 / 837) | 3402 | 33 | 12 | 182 |  |
+| mariadb | 11.8.9 | 3625 (746 / 1610 / 390 / 42 / 837) | 3401 | 33 | 12 | 179 |  |
+| mariadb | 11.8.10 | 3959 (746 / 1610 / 390 / 42 / 1171) | 3626 |  | 20 | 313 |  |
+| mariadb | 12.0.2 | 3666 (761 / 1618 / 408 / 42 / 837) | 3416 | 55 | 12 | 183 |  |
+| mariadb | 12.1.2 | 3689 (774 / 1627 / 409 / 42 / 837) | 3420 | 67 | 12 | 190 |  |
+| mariadb | 12.2.2 | 3696 (778 / 1627 / 412 / 42 / 837) | 3423 | 71 | 12 | 190 |  |
+| mariadb | 12.3.2 | 3728 (784 / 1652 / 413 / 42 / 837) | 3453 | 71 | 12 | 192 |  |
+| mariadb | 12.3.3 | 3724 (782 / 1650 / 413 / 42 / 837) | 3452 | 71 | 12 | 189 |  |
+| mariadb | 12.3.4 | 4058 (782 / 1650 / 413 / 42 / 1171) | 3677 | 38 | 20 | 323 |  |
+| mariadb | 13.0.2 | 3724 (783 / 1651 / 411 / 42 / 837) | 3453 | 71 | 12 | 188 |  |
+| mariadb | 13.1.2 | 4079 (786 / 1667 / 413 / 42 / 1171) | 3699 | 38 | 20 | 322 |  |
+| mysql | 5.6.51 | 2743 (634 / 1205 / 272 / 31 / 601) | 2565 |  |  | 178 |  |
+| mysql | 5.7.44 | 3009 (684 / 1306 / 330 / 31 / 658) | 2756 | 43 |  | 210 |  |
+| mysql | 8.0.11 | 3158 (748 / 1404 / 318 / 46 / 642) | 2849 | 66 |  | 243 |  |
+| mysql | 8.0.12 | 3162 (748 / 1406 / 320 / 46 / 642) | 2853 | 66 |  | 243 |  |
+| mysql | 8.0.13 | 3198 (754 / 1423 / 321 / 46 / 654) | 2883 | 70 |  | 245 |  |
+| mysql | 8.0.14 | 3222 (758 / 1439 / 321 / 50 / 654) | 2899 | 70 |  | 253 |  |
+| mysql | 8.0.15 | 3222 (758 / 1439 / 321 / 50 / 654) | 2899 | 70 |  | 253 |  |
+| mysql | 8.0.16 | 3268 (762 / 1469 / 329 / 52 / 656) | 2940 | 70 |  | 258 |  |
+| mysql | 8.0.17 | 3307 (764 / 1475 / 333 / 55 / 680) | 2978 | 70 |  | 259 |  |
+| mysql | 8.0.18 | 3330 (770 / 1488 / 333 / 56 / 683) | 2993 | 74 |  | 263 |  |
+| mysql | 8.0.19 | 3358 (774 / 1501 / 339 / 56 / 688) | 3018 | 74 |  | 266 |  |
+| mysql | 8.0.20 | 3377 (784 / 1513 / 339 / 57 / 684) | 3018 | 89 |  | 270 |  |
+| mysql | 8.0.21 | 3404 (790 / 1533 / 339 / 58 / 684) | 3037 | 89 |  | 278 |  |
+| mysql | 8.0.22 | 3426 (796 / 1545 / 341 / 58 / 686) | 3054 | 93 |  | 279 |  |
+| mysql | 8.0.23 | 3529 (823 / 1605 / 343 / 62 / 696) | 3095 | 93 |  | 341 |  |
+| mysql | 8.0.24 | 3546 (825 / 1615 / 346 / 62 / 698) | 3110 | 93 |  | 343 |  |
+| mysql | 8.0.25 | 3546 (825 / 1615 / 346 / 62 / 698) | 3110 | 93 |  | 343 |  |
+| mysql | 8.0.26 | 3547 (825 / 1615 / 347 / 62 / 698) | 3111 | 93 |  | 343 |  |
+| mysql | 8.0.27 | 3568 (834 / 1623 / 347 / 65 / 699) | 3131 | 93 |  | 344 |  |
+| mysql | 8.0.28 | 3569 (834 / 1623 / 347 / 66 / 699) | 3132 | 93 |  | 344 |  |
+| mysql | 8.0.29 | 3571 (834 / 1624 / 347 / 67 / 699) | 3135 | 93 |  | 343 |  |
+| mysql | 8.0.30 | 3573 (834 / 1625 / 347 / 68 / 699) | 3137 | 93 |  | 343 |  |
+| mysql | 8.0.31 | 3573 (835 / 1624 / 347 / 68 / 699) | 3137 | 93 |  | 343 |  |
+| mysql | 8.0.32 | 3587 (838 / 1633 / 347 / 68 / 701) | 3150 | 93 |  | 344 |  |
+| mysql | 8.0.33 | 3592 (838 / 1637 / 347 / 69 / 701) | 3151 | 93 |  | 348 |  |
+| mysql | 8.0.34 | 3592 (838 / 1637 / 347 / 69 / 701) | 3151 | 93 |  | 348 |  |
+| mysql | 8.0.46 | 3594 (838 / 1637 / 347 / 69 / 703) | 3153 | 93 |  | 348 |  |
+| mysql | 8.1.0 | 3591 (839 / 1641 / 347 / 69 / 695) | 3148 | 93 |  | 350 |  |
+| mysql | 8.2.0 | 3607 (843 / 1651 / 347 / 71 / 695) | 3162 | 93 |  | 352 |  |
+| mysql | 8.3.0 | 3612 (844 / 1653 / 347 / 72 / 696) | 3167 | 93 |  | 352 |  |
+| mysql | 8.4.0 | 3527 (821 / 1593 / 347 / 73 / 693) | 3151 | 93 |  | 283 |  |
+| mysql | 8.4.13 | 3528 (821 / 1593 / 348 / 73 / 693) | 3152 | 93 |  | 283 |  |
+| mysql | 9.0.1 | 3532 (822 / 1594 / 352 / 73 / 691) | 3156 | 93 |  | 283 |  |
+| mysql | 9.1.0 | 3539 (822 / 1594 / 352 / 73 / 698) | 3163 | 93 |  | 283 |  |
+| mysql | 9.2.0 | 3562 (825 / 1613 / 352 / 74 / 698) | 3186 | 93 |  | 283 |  |
+| mysql | 9.3.0 | 3567 (825 / 1618 / 352 / 74 / 698) | 3191 | 93 |  | 283 |  |
+| mysql | 9.4.0 | 3618 (842 / 1650 / 354 / 74 / 698) | 3242 | 93 |  | 283 |  |
+| mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3248 | 93 |  | 283 |  |
+| mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3257 | 93 |  | 283 |  |
+| mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3267 | 93 |  | 285 |  |
+| postgresql | 11.16 | 4277 (491 / 1571 / 1888 / 143 / 184) | 3822 | 126 | 60 | 269 |  |
+| postgresql | 12.22 | 4279 (492 / 1570 / 1887 / 146 / 184) | 3831 | 118 | 60 | 270 |  |
+| postgresql | 13.23 | 4376 (500 / 1593 / 1944 / 155 / 184) | 3925 | 119 | 60 | 272 |  |
+| postgresql | 14.25 | 4445 (506 / 1558 / 2038 / 159 / 184) | 4002 | 118 | 60 | 265 |  |
+| postgresql | 15.20 | 4502 (509 / 1588 / 2055 / 165 / 185) | 4050 | 118 | 60 | 274 |  |
+| postgresql | 16.16 | 4585 (521 / 1624 / 2083 / 172 / 185) | 4133 | 118 | 60 | 274 |  |
+| postgresql | 17.12 | 4686 (540 / 1685 / 2099 / 177 / 185) | 4227 | 122 | 60 | 277 |  |
+| postgresql | 18.7 | 4761 (543 / 1701 / 2152 / 180 / 185) | 4302 | 122 | 60 | 277 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 496 |  | 256 | 109 |  |
+| sphinx | 3.9.1 | 525 (0 / 0 / 0 / 0 / 525) | 142 |  | 329 | 54 |  |
+| sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 424 | 1 |  |  |  |
+| sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 599 | 12 |  | 10 |  |
+| sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 650 | 12 |  | 3 |  |
+| sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 670 | 13 |  | 3 |  |
+| sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 698 | 12 |  | 4 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1328 | 2542 | 44 | 138 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1359 | 2638 | 44 | 148 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1412 | 2843 | 45 | 150 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1478 | 2974 | 50 | 150 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -454,136 +462,102 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.10: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.11: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.13: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.14: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.15: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.17: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.18: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.22: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.23: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.25: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.26: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.27: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.28: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.35: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.3.39: open and planned
 
@@ -591,8 +565,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.4.6: open and planned
@@ -600,80 +572,60 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 27 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.12: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.13: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.15: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.17: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.18: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.25: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.4.34: open and planned
 
@@ -681,8 +633,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 10 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.5.4: open and planned
@@ -690,48 +640,36 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.5.6: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.5.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.5.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.5.9: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.5.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.5.29: open and planned
 
@@ -739,8 +677,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.3: open and planned
@@ -748,24 +684,18 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.6.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.6.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.6.16: open and planned
 
@@ -773,8 +703,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.17: open and planned
@@ -783,8 +711,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.28: open and planned
@@ -793,8 +719,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.7.3: open and planned
@@ -802,16 +726,12 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.7.4: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.7.8: open and planned
 
@@ -819,8 +739,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.8.3: open and planned
@@ -828,8 +746,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.8.8: open and planned
 
@@ -837,8 +753,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.9.2: open and planned
@@ -846,8 +760,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 9 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 
 ### mariadb 10.9.8: open and planned
 
@@ -855,8 +767,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.10.2: open and planned
@@ -865,8 +775,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.10.7: open and planned
@@ -875,8 +783,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.2: open and planned
@@ -885,8 +791,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.6: open and planned
@@ -895,8 +799,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.7: open and planned
@@ -905,8 +807,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.11: open and planned
@@ -915,8 +815,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.19: open and planned
@@ -925,10 +823,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 6 | `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors`; `help:Contents: Optimizing Hybrid Search Query with Reciprocal Rank Fusion (RRF)` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 22 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 11.0.2: open and planned
 
@@ -936,8 +830,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.0.4: open and planned
@@ -946,8 +838,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.0.5: open and planned
@@ -956,8 +846,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.0.6: open and planned
@@ -966,8 +854,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.2: open and planned
@@ -976,8 +862,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.3: open and planned
@@ -986,8 +870,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.4: open and planned
@@ -996,8 +878,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.6: open and planned
@@ -1006,8 +886,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.2.2: open and planned
@@ -1016,8 +894,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.2.3: open and planned
@@ -1026,8 +902,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.2.6: open and planned
@@ -1036,8 +910,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.3.2: open and planned
@@ -1046,8 +918,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.4.2: open and planned
@@ -1056,8 +926,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.4.5: open and planned
@@ -1066,8 +934,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.4.13: open and planned
@@ -1076,8 +942,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 29 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.5.2: open and planned
@@ -1086,8 +950,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.6.2: open and planned
@@ -1096,8 +958,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.7.2: open and planned
@@ -1106,8 +966,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.2: open and planned
@@ -1116,8 +974,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.9: open and planned
@@ -1126,8 +982,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.10: open and planned
@@ -1136,10 +990,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 23 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 12.0.2: open and planned
 
@@ -1147,9 +997,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 22 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.1.2: open and planned
@@ -1159,8 +1007,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 34 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.2.2: open and planned
@@ -1170,8 +1016,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.2: open and planned
@@ -1181,8 +1025,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.3: open and planned
@@ -1192,8 +1034,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.4: open and planned
@@ -1203,10 +1043,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 23 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 13.0.2: open and planned
 
@@ -1215,8 +1051,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 13.1.2: open and planned
@@ -1226,23 +1060,17 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 23 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:check: CHECK <check_view_or_table>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mysql 5.6.51: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 5.7.44: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 25 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 18 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 
 ### mysql 8.0.11: open and planned
@@ -1251,7 +1079,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.12: open and planned
 
@@ -1259,7 +1086,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.13: open and planned
 
@@ -1267,7 +1093,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.14: open and planned
 
@@ -1275,7 +1100,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.15: open and planned
 
@@ -1283,7 +1107,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.16: open and planned
 
@@ -1291,7 +1114,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.17: open and planned
 
@@ -1299,7 +1121,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.18: open and planned
 
@@ -1307,7 +1128,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.19: open and planned
 
@@ -1315,7 +1135,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.20: open and planned
 
@@ -1323,7 +1142,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 51 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.21: open and planned
 
@@ -1331,7 +1149,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 51 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.22: open and planned
 
@@ -1339,7 +1156,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.23: open and planned
 
@@ -1347,7 +1163,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.24: open and planned
 
@@ -1355,7 +1170,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.25: open and planned
 
@@ -1363,7 +1177,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.26: open and planned
 
@@ -1371,7 +1184,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.27: open and planned
 
@@ -1379,7 +1191,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.28: open and planned
 
@@ -1387,7 +1198,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.29: open and planned
 
@@ -1395,7 +1205,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.30: open and planned
 
@@ -1403,7 +1212,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.31: open and planned
 
@@ -1411,7 +1219,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.32: open and planned
 
@@ -1419,7 +1226,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.33: open and planned
 
@@ -1427,7 +1233,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.34: open and planned
 
@@ -1435,7 +1240,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.0.46: open and planned
 
@@ -1443,7 +1247,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.1.0: open and planned
 
@@ -1451,7 +1254,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.2.0: open and planned
 
@@ -1459,7 +1261,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.3.0: open and planned
 
@@ -1467,7 +1268,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.4.0: open and planned
 
@@ -1475,7 +1275,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 8.4.13: open and planned
 
@@ -1483,7 +1282,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.0.1: open and planned
 
@@ -1491,7 +1289,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.1.0: open and planned
 
@@ -1499,7 +1296,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.2.0: open and planned
 
@@ -1507,7 +1303,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.3.0: open and planned
 
@@ -1515,7 +1310,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.4.0: open and planned
 
@@ -1523,7 +1317,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.5.0: open and planned
 
@@ -1531,7 +1324,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.6.0: open and planned
 
@@ -1539,7 +1331,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### mysql 9.7.4: open and planned
 
@@ -1547,7 +1338,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
-| planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 
 ### postgresql 11.16: open and planned
 
@@ -1560,7 +1350,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 75 | `op:!`; `op:!!`; `op:!~` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 47 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 29 | `sql:AnalyzeStmt: <analyze_keyword> ( <analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 12.22: open and planned
@@ -1574,8 +1363,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 69 | `op:!`; `op:!!`; `op:!~` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 45 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <vac_analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
-| planned | roadmap `admin.table-maintenance` | 8 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 13.23: open and planned
@@ -1589,8 +1376,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 69 | `op:!`; `op:!!`; `op:!~` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <vac_analyze_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER <opt_verbose>` |
-| planned | roadmap `admin.table-maintenance` | 9 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 14.25: open and planned
@@ -1604,8 +1389,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 68 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
-| planned | roadmap `admin.table-maintenance` | 14 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 15.20: open and planned
@@ -1619,8 +1402,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 68 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
-| planned | roadmap `admin.table-maintenance` | 14 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING`; `opt:VACUUM / ANALYZE: FREEZE` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 16.16: open and planned
@@ -1634,8 +1415,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 68 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 46 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <TableConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 23 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> ) <qualified_name> <cluster_index_specification>` |
-| planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 17.12: open and planned
@@ -1649,8 +1428,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 68 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> )` |
-| planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### postgresql 18.7: open and planned
@@ -1664,8 +1441,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Shared with ALTER FOREIGN TABLE / ALTER INDEX: column OPTIONS (...) of foreign tables and SET STATISTICS on an index column by number; syntax ddl.alter-table describes neither. | 6 | `sql:alter_generic_option_elem: ADD <generic_option_elem>`; `sql:alter_generic_option_elem: DROP <generic_option_name>`; `sql:alter_generic_option_elem: SET <generic_option_elem>` |
 | planned | Operator names of pg_operator (autocomplete / highlighting); lexical:postgresql lists the operators the tokenizer must know. | 68 | `op:!!`; `op:!~`; `op:!~*` |
 | planned | Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses. | 50 | `sql:AlterCompositeTypeStmt: ALTER TYPE <any_name> <alter_type_cmds>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> <alter_column_default>`; `sql:AlterDomainStmt: ALTER DOMAIN <any_name> ADD <DomainConstraint>` |
-| planned | roadmap `admin.table-maintenance` | 24 | `sql:AnalyzeStmt: <analyze_keyword> ( <utility_option_list> ) <opt_vacuum_relation_list>`; `sql:AnalyzeStmt: <analyze_keyword> <opt_verbose> <opt_vacuum_relation_list>`; `sql:ClusterStmt: CLUSTER ( <utility_option_list> )` |
-| planned | roadmap `admin.table-maintenance` | 18 | `opt:VACUUM / ANALYZE: ANALYZE`; `opt:VACUUM / ANALYZE: BUFFER_USAGE_LIMIT`; `opt:VACUUM / ANALYZE: DISABLE_PAGE_SKIPPING` |
 | planned | roadmap `ddl.create-type` | 4 | `sql:AlterObjectSchemaStmt: ALTER DOMAIN <any_name> SET SCHEMA <name>`; `sql:AlterObjectSchemaStmt: ALTER TYPE <any_name> SET SCHEMA <name>`; `sql:AlterOwnerStmt: ALTER DOMAIN <any_name> OWNER TO <RoleSpec>` |
 
 ### sphinx 2.2.11: open and planned
@@ -1688,7 +1463,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 1 | `docs:SQL language: CREATE VIRTUAL TABLE` |
 
 ### sqlite 3.34.1: open and planned
@@ -1696,8 +1470,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 11 | `module:DBSTAT`; `module:FTS3`; `module:FTS3TOKENIZE` |
-| planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
-| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.40.1: open and planned
@@ -1705,8 +1477,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 11 | `module:DBSTAT`; `module:FTS3`; `module:FTS3TOKENIZE` |
-| planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
-| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.46.1: open and planned
@@ -1714,8 +1484,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 12 | `module:DBSTAT`; `module:FTS3`; `module:FTS3TOKENIZE` |
-| planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
-| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlite 3.53.1: open and planned
@@ -1723,8 +1491,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | planned | capability:query.fulltext-search already describes FTS5 tables and MATCH, list-tables reports virtual tables; the module arguments (FTS5 / R*Tree options) and the module names (module: items) belong to a virtual-table spec. | 11 | `module:DBSTAT`; `module:FTS3`; `module:FTS3TOKENIZE` |
-| planned | roadmap `admin.table-maintenance` | 10 | `sql:cmd: ANALYZE`; `sql:cmd: ANALYZE <nm> <dbnm>`; `sql:cmd: REINDEX` |
-| planned | roadmap `admin.table-maintenance` | 7 | `opt:PRAGMA: FOREIGN_KEY_CHECK`; `opt:PRAGMA: INCREMENTAL_VACUUM`; `opt:PRAGMA: INTEGRITY_CHECK` |
 | planned | The virtual table modules a build has: candidates after CREATE VIRTUAL TABLE ... USING. | 1 | `opt:PRAGMA: MODULE_LIST` |
 
 ### sqlserver 14.0.3570: open and planned
@@ -1732,7 +1498,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 11 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: CREATE ASSEMBLY` |
-| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 9 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: ALTER FULLTEXT STOPLIST` |
 | open | Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet. | 6 | `docs:statements: ALTER PARTITION FUNCTION`; `docs:statements: ALTER PARTITION SCHEME`; `docs:statements: CREATE PARTITION FUNCTION` |
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 6 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE SELECTIVE XML INDEX`; `docs:statements: CREATE XML INDEX SELECTIVE XML INDEXES` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
@@ -1740,14 +1506,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
-| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2186 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.optimizer-hints` | 15 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -1756,7 +1519,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 11 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: CREATE ASSEMBLY` |
-| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 9 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: ALTER FULLTEXT STOPLIST` |
 | open | Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet. | 6 | `docs:statements: ALTER PARTITION FUNCTION`; `docs:statements: ALTER PARTITION SCHEME`; `docs:statements: CREATE PARTITION FUNCTION` |
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 6 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE SELECTIVE XML INDEX`; `docs:statements: CREATE XML INDEX SELECTIVE XML INDEXES` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
@@ -1764,14 +1527,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
-| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2274 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.optimizer-hints` | 23 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -1780,7 +1540,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 12 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: CREATE ASSEMBLY` |
-| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 9 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: ALTER FULLTEXT STOPLIST` |
 | open | Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet. | 6 | `docs:statements: ALTER PARTITION FUNCTION`; `docs:statements: ALTER PARTITION SCHEME`; `docs:statements: CREATE PARTITION FUNCTION` |
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 6 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE SELECTIVE XML INDEX`; `docs:statements: CREATE XML INDEX SELECTIVE XML INDEXES` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
@@ -1788,14 +1548,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
-| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2471 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.optimizer-hints` | 31 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -1804,7 +1561,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Object-tree objects (sys.assemblies for CLR routines, sys.external_tables, external models used by AI_GENERATE_EMBEDDINGS) and the key statements needed to read encrypted columns; no roadmap item yet. | 15 | `docs:statements: ALTER ASSEMBLY`; `docs:statements: ALTER EXTERNAL DATA SOURCE`; `docs:statements: ALTER EXTERNAL MODEL` |
-| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 8 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT STOPLIST`; `docs:statements: CREATE FULLTEXT CATALOG` |
+| open | Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet. | 9 | `docs:statements: ALTER FULLTEXT CATALOG`; `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: ALTER FULLTEXT STOPLIST` |
 | open | Index kinds and XML schema collections outside syntax ddl.create-index / ddl.create-table; no roadmap item yet. | 8 | `docs:statements: ALTER XML SCHEMA COLLECTION`; `docs:statements: CREATE JSON INDEX`; `docs:statements: CREATE SELECTIVE XML INDEX` |
 | open | Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet. | 6 | `docs:statements: ALTER PARTITION FUNCTION`; `docs:statements: ALTER PARTITION SCHEME`; `docs:statements: CREATE PARTITION FUNCTION` |
 | open | syntax:ddl.create-index covers rowstore indexes only; COLUMNSTORE / SPATIAL / PRIMARY XML index forms (they run on 2017 and 2025) have no grammar yet. | 3 | `docs:statements: CREATE COLUMNSTORE INDEX`; `docs:statements: CREATE SPATIAL INDEX`; `docs:statements: CREATE XML INDEX` |
@@ -1812,14 +1569,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual statistics objects (sys.stats) for the optimizer; no spec reads or creates them yet. | 2 | `docs:statements: CREATE STATISTICS`; `docs:statements: DROP STATISTICS` |
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
-| open | Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server). | 2 | `docs:database-console-commands: DBCC SHOW STATISTICS`; `docs:database-console-commands: DBCC SHOWCONTIG` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
 | planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2595 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
 | planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 144 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
 | planned | roadmap `query.optimizer-hints` | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | roadmap `admin.table-maintenance` | 15 | `docs:statements: ALTER FULLTEXT INDEX`; `docs:statements: UPDATE STATISTICS`; `docs:database-console-commands: DBCC CHECKALLOC` |
-| planned | REBUILD / REORGANIZE / DISABLE of indexes. | 2 | `docs:statements: ALTER INDEX SELECTIVE XML INDEXES`; `docs:statements: ALTER INDEX` |
 | planned | roadmap `ddl.create-type` | 2 | `docs:statements: CREATE TYPE`; `docs:statements: DROP TYPE` |
 | planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
@@ -1836,7 +1590,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |
 | low | lexical | `lexical.unicode-names` | PostgreSQL names with an escape character of their own (U&"d!0061t" UESCAPE '!') as one identifier | all |
-| low | operation | `admin.table-maintenance` | Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, REINDEX, UPDATE STATISTICS) | all |
 | low | protocol | `tds-type-codes-verified` | Verify the TDS / ODBC type codes against msodbcsql (currently unverified) | all |
 | low | syntax | `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types) | postgresql, sqlserver |
 | low | syntax | `ddl.create-virtual-table` | The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |

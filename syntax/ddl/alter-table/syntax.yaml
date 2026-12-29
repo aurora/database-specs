@@ -1107,3 +1107,6 @@ examples:
   - { sql: "ALTER TABLE .t_at ADD x_at int", expect: valid, engines: { sqlserver: {} } }
   - { sql: "ALTER TABLE t_at DISABLE CHANGE_TRACKING WITH (TRACK_COLUMNS_UPDATED = ON)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "ALTER TABLE t_at SET (NO_SUCH_OPTION = ON)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The option names are keywords of the server's parser; the grammar takes any name."] }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "ALTER TABLE nosuchdb.order COMMENT 'x'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }

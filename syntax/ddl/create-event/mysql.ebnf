@@ -21,7 +21,7 @@ alter_event ::= 'ALTER' definer? 'EVENT' event_name
 drop_event ::= 'DROP' 'EVENT' ( 'IF' 'EXISTS' )? event_name
 
 /* not a reserved word (EVENT and SCHEDULE are fine); at most 64 characters, case-insensitive */
-event_name ::= unreserved_identifier ( '.' identifier )?
+event_name ::= unreserved_identifier | label '.' label
 
 /* AT: once; EVERY: repeatedly from STARTS (default: now) until ENDS (default: forever) */
 schedule ::= 'AT' expr | 'EVERY' expr interval_unit ( 'STARTS' expr )? ( 'ENDS' expr )?

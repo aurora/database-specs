@@ -608,3 +608,7 @@ examples:
   - { sql: "EXEC sp_addextendedproperty", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "EXEC sp_addextendedproperty @foo = 'x'", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "EXEC sp_addextendedproperty N'Note', 1 + 1", expect: invalid, engines: { sqlserver: {} } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "ALTER TABLE nosuchdb.order COMMENT 'x'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
+  - { sql: "ALTER DEFINER=nosuch@1.2.3.4 EVENT nosuchdb.order COMMENT 'x'", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }

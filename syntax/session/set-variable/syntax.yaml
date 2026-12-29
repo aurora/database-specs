@@ -759,3 +759,8 @@ examples:
   - { sql: "EXEC [sp_configure] 'no such option', 1", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "EXEC .sp_configure @configvalue = 1, @configname = 'no such option'", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "EXEC sp_configure 'no such option', NULL WITH RESULT SETS UNDEFINED", expect: semantic-error, engines: { sqlserver: {} } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "SET select.order = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1193, MariaDB 10.3+ 4081."] }
+  - { sql: "SET @@select.order = 1", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["After @@ no reserved word."] }
+  - { sql: "SHOW a.select", expect: invalid, engines: { postgresql: {} } }

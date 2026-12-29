@@ -26,4 +26,4 @@ trigger_order ::= ( 'FOLLOWS' | 'PRECEDES' ) ( identifier | text_string )
 
 /* not a reserved word (TRIGGER itself is reserved); a schema prefix must be the table's schema. After the '.' any
    word, also a reserved one (dbspecs.select) */
-trigger_name ::= unreserved_identifier ( '.' label )?
+trigger_name ::= unreserved_identifier | label '.' label

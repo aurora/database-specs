@@ -851,3 +851,8 @@ examples:
   # --- Sphinx: expressions and filters ---
   - { sql: "DELETE FROM probe_rt WHERE ABS(n) IN (99)", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
   - { sql: "DELETE FROM probe_rt WHERE ABS(n) IN (99)", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "DELETE FROM nosuchdb.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
+  - { sql: "DELETE select.order, a.group.* FROM information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DELETE FROM select.order.* USING information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }

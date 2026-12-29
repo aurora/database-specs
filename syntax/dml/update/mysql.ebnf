@@ -18,4 +18,4 @@ update_set ::= 'SET' update_assignment ( ',' update_assignment )*
 /* := works as = */
 update_assignment ::= target_column ( '=' | ':=' ) row_value
 
-target_column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+target_column ::= column_ref

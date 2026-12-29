@@ -113,7 +113,7 @@ privilege ::= ( 'SELECT' | 'INSERT' | 'UPDATE' | 'REFERENCES' ) ( '(' identifier
 object_type ::= 'TABLE' | 'FUNCTION' | 'PROCEDURE' | /* @since 10.5 */ ( 'PACKAGE' 'BODY'? )
 
 /* *.* (global), db.*, db.table or a routine; * alone is the default database */
-level ::= '*' ( '.' '*' )? | identifier '.' '*' | identifier ( '.' identifier )?
+level ::= '*' ( '.' '*' )? | identifier '.' '*' | identifier | label '.' label
 
 /* --- roles of the session and passwords ---------------------------------------------------------------------- */
 
@@ -126,7 +126,7 @@ set_default_role ::= 'SET' 'DEFAULT' 'ROLE' ( 'NONE' | role ) ( 'FOR' user )?
 set_password ::= 'SET' 'PASSWORD' ( 'FOR' user )? ( '=' | ':=' ) ( text_string | ( 'PASSWORD' | 'OLD_PASSWORD' ) '(' text_string ')' )
 
 /* since 12.0; the account needs its host part */
-set_session_authorization ::= /* @since 12.0 */ ( 'SET' 'SESSION' 'AUTHORIZATION' ( identifier | string_literal ) '@' ( identifier | string_literal ) )
+set_session_authorization ::= /* @since 12.0 */ ( 'SET' 'SESSION' 'AUTHORIZATION' ( unreserved_identifier | text_string ) '@' variable_name? )
 
 /* SHOW GRANTS FOR an account or role without grants is 1141 */
 show_grants ::= 'SHOW' 'GRANTS' ( 'FOR' ( user | 'CURRENT_ROLE' ( '(' ')' )? | role ) )?
@@ -141,6 +141,10 @@ flush_privileges ::= 'FLUSH' ( 'NO_WRITE_TO_BINLOG' | 'LOCAL' )? 'PRIVILEGES'
 /* --- names --------------------------------------------------------------------------------------------------- */
 
 /* 'name'@'host', name@host or name alone (host %); CURRENT_USER [()] is the current account */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+/* name@host: the host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @, also empty
+   (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )?
 
-role ::= identifier | string_literal
+role ::= unreserved_identifier | text_string
+
+variable_name ::= ( label | number label? | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string

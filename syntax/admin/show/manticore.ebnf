@@ -7,7 +7,7 @@ show_statement ::= 'SHOW' ( show_what show_options? | show_columns | show_buddy 
 /* any SHOW takes an OPTION clause; only THREADS (columns, format), PLAN (format) and CREATE TABLE (force) know options */
 show_what ::= 'TABLES' ( 'FROM' 'SYSTEM' )? like_filter?
             | 'DATABASES' like_filter?
-            | 'CREATE' 'TABLE' ( 'MANTICORE' '.' )? name
+            | 'CREATE' 'TABLE' ( name '.' )? name
             | ( 'TABLE' | 'INDEX' ) table_target ( ( 'STATUS' | 'INDEXES' ) like_filter? | 'SETTINGS' )
             | 'TABLE' 'STATUS' like_filter?
             | ( 'META' | 'STATUS' ) like_filter?
@@ -27,11 +27,11 @@ like_filter ::= 'LIKE' string_literal
 show_columns ::= ( 'COLUMNS' | 'FIELDS' ) 'FROM' ( name ':' )? name ( '.' label )? like_filter?
                | 'TRIGGERS' like_filter?
 
-/* cluster:table, Manticore.table; chunk n of a real-time table (t.0, t CHUNK 0). A list of tables parses, but is no
+/* cluster:table, Manticore.table (another database is a syntax error in SHOW TABLE; looser); chunk n of a real-time table (t.0, t CHUNK 0). A list of tables parses, but is no
    existing table */
 table_target ::= table_ref chunk* | table_ref ( ',' table_ref )+
 
-table_ref ::= ( name ':' )? ( 'MANTICORE' '.' )? name
+table_ref ::= ( name ':' )? ( name '.' )? name
 
 /* after a word .0 is a point and a name, after CHUNK 0 one number; any name is accepted here */
 chunk ::= '.' label | number - integer | 'CHUNK' integer
@@ -41,18 +41,18 @@ chunk ::= '.' label | number - integer | 'CHUNK' integer
 show_buddy ::= 'QUERIES' | 'SCHEMAS' | 'VERSION' | 'BUDDY' 'PLUGINS'
              | ( 'FULL' | 'OPEN' ) 'TABLES' ( 'FROM' name )? like_filter? ( 'WHERE' 'TABLES_IN_MANTICORE' '=' string_literal )?
              | 'VARIABLES' 'WHERE' name ( '=' | 'IN' ) tokens
-             | ( 'SOURCE' | 'MV' | 'MATERIALIZED' 'VIEW' ) name
+             | ( 'SOURCE' | 'MV' | 'MATERIALIZED' 'VIEW' ) ( name | string_literal )
              | /* @since 27.1 */ ( 'CHAT' 'MODELS' )
 
-/* only this form, with a pattern that starts with % (which has no effect) */
+/* TABLES FROM Manticore or information_schema (another name: 'Cannot handle unsupported query'). FULL COLUMNS only in this form, with a pattern that starts with % (which has no effect) */
 show_mysql ::= 'FULL' 'COLUMNS' 'FROM' name 'FROM' name like_filter
-             | 'TABLES' 'FROM' 'INFORMATION_SCHEMA'
+             | 'TABLES' 'FROM' name tokens?
              | show_mysql_prefix tokens?
 
 /* the server looks only at these words and ignores the rest of the statement (SHOW KEYS FROM t, SHOW ENGINES LIKE 'x') */
 show_mysql_prefix ::= 'INDEX' | 'INDEXES' | 'KEYS' | 'ENGINES' | 'CHARSET' | 'CHARACTER' 'SET' | 'PRIVILEGES'
                     | ( 'GLOBAL' | 'SESSION' ) 'STATUS' | 'FULL' 'PROCESSLIST' | ( 'FUNCTION' | 'PROCEDURE' ) 'STATUS'
-                    | ( 'EVENTS' | 'TRIGGERS' ) 'FROM' | 'TABLES' 'FROM' 'MANTICORE' | 'TABLE' 'STATUS' 'FROM'
+                    | ( 'EVENTS' | 'TRIGGERS' ) 'FROM' | 'TABLE' 'STATUS' 'FROM'
                     | 'SOURCES' | 'MVS' | 'MATERIALIZED' 'VIEWS'
 
 /* --- DESCRIBE and EXPLAIN QUERY ------------------------------------------------------------------------------ */

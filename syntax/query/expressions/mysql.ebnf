@@ -86,8 +86,9 @@ introducer ::= '_armscii8' | '_ascii' | '_big5' | '_binary' | '_cp1250' | '_cp12
              | '_latin2' | '_latin5' | '_latin7' | '_macce' | '_macroman' | '_sjis' | '_swe7' | '_tis620' | '_ucs2'
              | '_ujis' | '_utf16' | '_utf16le' | '_utf32' | '_utf8' | '_utf8mb3' | '_utf8mb4'
 
-/* a column, table.column or schema.table.column; after a dot any word (t.select) */
-column_ref ::= unreserved_identifier ( '.' label ( '.' label )? )?
+/* a column, table.column or schema.table.column; next to a dot any word (t.select, order.a; looser: spaces, and a quoted
+   name after a reserved word) */
+column_ref ::= unreserved_identifier | label '.' label ( '.' label )? | /* @until 8.0 */ ( '.' label '.' label )
 
 match_columns ::= column_ref ( ',' column_ref )*
 
@@ -98,7 +99,11 @@ json_extract ::= column_ref ( '->' | '->>' ) text_string
 variable ::= user_variable | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label ( '.' label )?
 
 /* a bare @ is a user variable with an empty name (NULL) */
-user_variable ::= '@' ( label ( '.' label )* | text_string )?
+user_variable ::= '@' variable_name?
+
+/* the server's lexer reads letters, digits, '.', '_' and '$' after the @ as one name: @a.b, @1, @1.2, @select; no space
+   inside (looser) */
+variable_name ::= ( label | number label? | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string
 
 /* @a := value inside an expression (deprecated since 8.0); := binds loosest (@a := 1 OR 0 assigns 1 OR 0) */
 variable_assignment ::= user_variable ':=' expr
@@ -163,7 +168,7 @@ function_call ::= keyword_function | aggregate | /* @since 8.0 */ window_functio
 /* a name that is no keyword and no function word of the lexer: its arguments may carry an alias (UDF arguments:
    f(a AS x)); a qualified name (schema.f) takes plain arguments */
 generic_call ::= ( plain_identifier - function_word ) '(' ( udf_argument ( ',' udf_argument )* )? ')'
-               | unreserved_identifier '.' label '(' expr_list? ')'
+               | label '.' label '(' expr_list? ')'
 
 udf_argument ::= expr ( 'AS'? ( unreserved_identifier | text_string ) )?
 

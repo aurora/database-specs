@@ -465,3 +465,6 @@ examples:
   - { sql: "CREATE INDEX i ON t_idx (a) INCLUDE ($node_id)", expect: semantic-error, engines: { sqlserver: { since: "15" } } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "CREATE INDEX i ON select.order (a)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }

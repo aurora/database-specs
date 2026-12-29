@@ -534,3 +534,6 @@ examples:
   - { sql: "CREATE TRIGGER tg_x ON .tg_t FOR INSERT AS PRINT 1", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DISABLE TRIGGER tg_base ON dbspecs..tg_t", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DROP TRIGGER .tg_base", expect: valid, engines: { sqlserver: {} } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "CREATE DEFINER=nosuch@1.2.3.4 TRIGGER select.order BEFORE INSERT ON nosuchdb.order FOR EACH ROW SET @a = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["An unknown table or database."] }

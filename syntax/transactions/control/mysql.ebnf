@@ -45,4 +45,4 @@ lock_item ::= lock_table_name ( 'AS'? unreserved_identifier )? ( 'READ' 'LOCAL'?
 
 unlock_tables ::= 'UNLOCK' ( 'TABLES' | 'TABLE' )
 
-lock_table_name ::= unreserved_identifier ( '.' identifier )?
+lock_table_name ::= unreserved_identifier | label '.' label

@@ -9,6 +9,7 @@ show_what ::= 'TABLES' | 'DATABASES' | 'META'
             | 'AGENT' ( name | string_literal )? 'STATUS'
             | /* @since 3.5.1 */ 'PROFILE'
             | /* @since 3 */ ( ( 'INDEX' | 'TABLE' ) name 'STATUS' )
+            | /* @since 3.9.1 */ ( ( 'INDEX' | 'TABLE' ) name 'INTERNAL' 'STATUS' )
             | /* @since 3.3.1 */ ( ( 'INDEX' | 'TABLE' ) name 'AGENT' 'STATUS' )
             | /* @since 3 */ ( 'OPTIMIZE' 'STATUS' )
 
@@ -23,12 +24,14 @@ show_plain ::= ( 'GLOBAL' | 'SESSION' )? 'VARIABLES'
              | 'PLAN' | 'WARNINGS' | 'PLUGINS' | 'COLLATION' | 'CHARACTER' 'SET'
              | 'THREADS' option_clause?
              | ( 'INDEX' | 'TABLE' ) name ( 'CHUNK' integer | /* @until 3 */ ( '.' label ) )? 'SETTINGS'
-             | /* @since 3 */ ( 'CREATE' 'TABLE' name | 'FOLLOWERS' | 'REPLICAS' )
+             | /* @since 3 */ ( 'CREATE' 'TABLE' name | 'FOLLOWERS' | 'REPLICAS' /* @since 3.9.1 */ 'INTERNAL'? )
              | /* @since 3.4.1 */ ( 'INDEX' 'FROM' name )
              | /* @since 3.8.1 */ ( ( 'INDEX' | 'TABLE' ) name 'MANIFEST' )
              | /* @since 3.9.1 */ ( ( 'INDEX' | 'TABLE' ) name 'SEGMENT' 'STATUS' )
 
 describe ::= ( 'DESCRIBE' | 'DESC' ) name like_filter
 
-/* the attribute indexes the query would use; SELECT with FROM only (table functions not checked) */
-explain ::= 'EXPLAIN' ( select_from facet_clause* | outer_select | table_function )
+/* the attribute indexes the query would use; SELECT with FROM only, no table function. The outer ORDER BY of a
+   re-sorting sub-select may do without ASC / DESC here */
+explain ::= 'EXPLAIN' ( select_from facet_clause* | outer_select
+                       | 'SELECT' '*' 'FROM' '(' select_from facet_clause* ')' 'ORDER' 'BY' sort_value ( ',' sort_value )* limit_clause? )

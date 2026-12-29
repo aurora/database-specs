@@ -5,7 +5,10 @@
 show_statement ::= 'SHOW' ( show_objects | show_create | show_server | show_session | show_replication ) | describe
 
 /* EXPLAIN t is DESCRIBE t; EXPLAIN <statement> is another statement. One column, or a LIKE pattern for column names */
-describe ::= ( 'DESCRIBE' | 'DESC' | 'EXPLAIN' ) table_name ( unreserved_identifier | text_string )?
+describe ::= ( 'DESCRIBE' | 'DESC' | 'EXPLAIN' ) table_name ( unreserved_identifier | string_literal | hex_pattern )?
+
+/* DESCRIBE t 0x6125 (loose: any number; as a string N'..', _charset'..' and adjacent strings are syntax errors too) */
+hex_pattern ::= number - integer
 
 /* --- objects ------------------------------------------------------------------------------------------------- */
 
@@ -35,7 +38,7 @@ show_create ::= 'CREATE' ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'NOT' 'EXISTS' )? unre
               | /* @since 5.7 */ ( 'CREATE' 'USER' user )
               | /* @since 9.7 */ ( 'CREATE' 'MASKING' 'POLICY' unreserved_identifier )
 
-object_name ::= unreserved_identifier ( '.' label )?
+object_name ::= unreserved_identifier | label '.' label
 
 /* --- server and session -------------------------------------------------------------------------------------- */
 
@@ -46,7 +49,7 @@ show_server ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? ( 'VARIABLES' | 'STATUS' ) l
               | 'ENGINE' ( 'ALL' | unreserved_identifier | text_string ) ( 'STATUS' | 'MUTEX' | 'LOGS' )
               | 'PLUGINS'
               | 'PRIVILEGES'
-              | 'GRANTS' ( 'FOR' user ( /* @since 8.0 */ ( 'USING' role ( ',' role )* ) )? )?
+              | 'GRANTS' ( 'FOR' user ( /* @since 8.0 */ ( 'USING' user ( ',' user )* ) )? )?
               | 'FULL'? 'PROCESSLIST'
 
 /* COUNT(*) is written without a space before the parenthesis, unless the SQL mode IGNORE_SPACE is on (this tokenizer
@@ -69,12 +72,13 @@ show_replication ::= ( 'BINARY' | /* @until 8.4 */ 'MASTER' ) 'LOGS'
                    | /* @until 8.4 */ ( 'SLAVE' ( 'HOSTS' | 'STATUS' channel? ) )
                    | /* @since 8.0.22 */ ( 'REPLICAS' | 'REPLICA' 'STATUS' channel? )
 
-log_position ::= ( 'IN' text_string )? ( 'FROM' integer )?
+/* decimal and float positions parse (FROM 1e2), hex and binary ones do not (looser) */
+log_position ::= ( 'IN' text_string )? ( 'FROM' number )?
 
 channel ::= /* @since 5.7 */ ( 'FOR' 'CHANNEL' text_string )
 
 /* --- accounts (as in admin.user-management) ------------------------------------------------------------------ */
 
-user ::= role | 'CURRENT_USER' ( '(' ')' )?
-
-role ::= ( unreserved_identifier | string_literal ) ( '@' ( label | string_literal ) )?
+/* name@host: the host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @, also empty
+   (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )?

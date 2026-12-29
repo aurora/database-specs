@@ -136,7 +136,7 @@ user_variable ::= '@' variable_name | /* @until 10.7 */ '@'
 
 /* the server's lexer reads letters, digits, '.', '_' and '$' after the @ as one name: @a.b, @1, @1.2, @.a, @a..b,
    @select; no space inside (looser) */
-variable_name ::= ( label | number | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string
+variable_name ::= ( label | number label? | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string
 
 /* @a := value inside an expression; := binds loosest (1 + @a := 1 OR 0 assigns 1 OR 0) */
 variable_assignment ::= user_variable ':=' expr

@@ -36,12 +36,20 @@ rules:
     writes: depends
     transaction: transactional
     notes: ["ANALYZE runs the statement and returns its plan with the execution counts; ANALYZE UPDATE / DELETE write."]
+  - id: describe-qualified
+    class: admin.show
+    match: [[[EXPLAIN, DESCRIBE, DESC], "<name>", "."]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+    notes: ["DESCRIBE db.t: a word before a dot is a name, also a statement word (EXPLAIN update.x). Known limit: EXPLAIN SELECT .t.a, a leading dot right after the statement word, looks the same."]
   - id: explain
     class: admin.explain
     match: [[[EXPLAIN, DESCRIBE, DESC], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]],
             [[EXPLAIN, DESCRIBE, DESC], [ANALYZE, FOR]],
             [[EXPLAIN, DESCRIBE, DESC], FORMAT, "="],
-            [[EXPLAIN, DESCRIBE, DESC], [EXTENDED, PARTITIONS], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]]]
+            [[EXPLAIN, DESCRIBE, DESC], [EXTENDED, PARTITIONS], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]],
+            [[EXPLAIN, DESCRIBE, DESC], EXTENDED, ALL, [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]]]
     rows: "yes"
     writes: "no"
     transaction: transactional

@@ -20,4 +20,4 @@ delete_multi ::= table_wild ( ',' table_wild )* 'FROM' table_reference ( ',' tab
 delete_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_reference ( ',' table_reference )* where_clause?
 
 /* t, t.*, db.t, db.t.* - no alias here */
-table_wild ::= unreserved_identifier ( '.' identifier )? ( '.' '*' )?
+table_wild ::= ( unreserved_identifier | label '.' label ) ( '.' '*' )?

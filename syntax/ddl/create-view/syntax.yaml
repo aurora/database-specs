@@ -739,3 +739,8 @@ examples:
   - { sql: "CREATE VIEW v_cv2 AS (SELECT 1 AS a UNION ALL SELECT 2) ORDER BY a OFFSET 0 ROWS", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE VIEW dbo.key AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE VIEW v_cv2 WITH NATIVE_COMPILATION, SCHEMABINDING AS SELECT a FROM dbo.t_cv", expect: valid, engines: { sqlserver: {} } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "CREATE VIEW nosuchdb.order AS SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049: next to the dot any word is a name."] }
+  - { sql: "CREATE DEFINER=nosuch@127.0.0.1 VIEW nosuchdb.v AS SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER=nosuch@ VIEW nosuchdb.v AS SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }

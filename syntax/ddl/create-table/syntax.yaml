@@ -1719,3 +1719,7 @@ examples:
   - { sql: "CREATE TABLE t_ct (a bigint GENERATED ALWAYS AS TRANSACTION_ID START)", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "CREATE TABLE t_ct (a bigint GENERATED ALWAYS AS TRANSACTION_ID START)", expect: valid, engines: { sqlserver: { since: "16" } } }
   - { sql: "CREATE TABLE t_ct WITH (HEAP) AS SELECT 1 AS a", expect: invalid, engines: { sqlserver: {} } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "CREATE TABLE nosuchdb.order (a INT)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049: next to the dot any word is a name."] }
+  - { sql: "CREATE TABLE t_dot LIKE select.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }

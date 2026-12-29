@@ -299,7 +299,7 @@ rules:
     reason: "SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation."
   - match: ["docs-page:Searching/Conversational_search: *", "buddy:ConversationalSearch"]
     status: open
-    reason: "Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet."
+    reason: "Conversational search (Buddy): CREATE / DROP CHAT MODEL and CALL CHAT have no specs yet; SHOW CHAT MODELS and DESCRIBE CHAT MODEL are in syntax admin.show."
     specs: ["syntax:dml.call"]
 
   # --- query analysis ------------------------------------------------------------------------------------------
@@ -414,7 +414,7 @@ rules:
     reason: "DEBUG statements and internal plugins (developer diagnostics: sleep, crash, malloc stats, chunk merges; Buddy's test and empty-query handlers)."
   - match: ["sphinxql_extra:*"]
     status: out-of-scope
-    reason: "Remaining MySQL-compatibility statements (SHOW TRIGGERS, FLUSH TABLES WITH READ LOCK, SET of MySQL session variables) - not needed by the client; observed ones (SHOW COLUMNS, CREATE DATABASE, LOCK TABLES, SAVEPOINT, USE) are classified above."
+    reason: "Remaining MySQL-compatibility statements (FLUSH TABLES WITH READ LOCK, SET of MySQL session variables) - not needed by the client; SHOW TRIGGERS is in syntax admin.show, observed ones (SHOW COLUMNS, CREATE DATABASE, LOCK TABLES, SAVEPOINT, USE) are classified above."
   - match: ["docs:HTTP endpoints: *", "buddy:EmulateElastic", "buddy:Metrics", "buddy:CliTable"]
     status: out-of-scope
     reason: "HTTP JSON API: the client talks SQL over the mysql protocol. Would be a protocol spec of its own."

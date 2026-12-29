@@ -24,8 +24,9 @@ assignment ::= scope? system_variable assign value
    effective after a restart) */
 scope ::= 'GLOBAL' | 'SESSION' | 'LOCAL' | /* @since 8.0 */ ( 'PERSIST' | 'PERSIST_ONLY' )
 
-/* component.variable, key cache name.key_buffer_size, DEFAULT.key_buffer_size (the default key cache) */
-system_variable ::= ( identifier | 'DEFAULT' ) ( '.' identifier )?
+/* component.variable, key cache name.key_buffer_size, DEFAULT.key_buffer_size (the default key cache);
+   next to the dot any word, after @@ no reserved one (looser) */
+system_variable ::= identifier | label '.' label
 
 /* SET NAMES / CHARACTER SET take a name, a string or BINARY (charset_name: query.expressions); COLLATE binary since
    8.0.18 (then error 1253 unless the character set is binary) */

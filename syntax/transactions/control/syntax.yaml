@@ -722,3 +722,6 @@ examples:
   - { sql: "SET autocommit = 1, DEFAULT ROLE NONE", expect: valid, engines: { mariadb: {} } }
   - { sql: "SET autocommit = 1, @@global.'sort_buffer_size' = 2097152", expect: invalid, engines: { mariadb: { until: "10.3.8" } } }
   - { sql: "SET autocommit = 1, @@global.'sort_buffer_size' = 2097152", expect: valid, engines: { mariadb: { since: "10.3.10" } } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "LOCK TABLES select.order READ", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }

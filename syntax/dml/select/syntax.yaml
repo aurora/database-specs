@@ -2118,3 +2118,17 @@ examples:
   - { sql: "SELECT id..name FROM t1", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT 1abc", expect: valid, engines: { postgresql: { until: "15" } }, notes: ["1 with the alias abc."] }
   - { sql: "SELECT 1abc", expect: invalid, gap: loose, engines: { postgresql: { since: "15" } }, notes: ["42601 'trailing junk after numeric literal'; the lexical spec reads a number and a word."] }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "SELECT * FROM nosuchdb.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name, also a reserved one."] }
+  - { sql: "SELECT * FROM select.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SELECT select.a FROM information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1054."] }
+  - { sql: "SELECT select.a.b, a.select.order FROM information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SELECT select.order.* FROM information_schema.tables", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1051."] }
+  - { sql: "SELECT select.f(1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1305."] }
+  - { sql: "SELECT * FROM order", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SELECT select.* FROM information_schema.tables", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SELECT * FROM select.`a`", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["After a reserved word the dot needs an unquoted name."] }
+  - { sql: "SELECT * FROM a . order", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["No spaces around the dot next to a reserved word."] }
+  - { sql: "SELECT @1.2, @127.0.0.1, @select", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["One user variable each."] }
+  - { sql: "SELECT 1 INTO @1.b.2c", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["One user variable."] }

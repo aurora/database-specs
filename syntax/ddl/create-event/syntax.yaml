@@ -170,3 +170,7 @@ examples:
   - { sql: "CREATE DEFINER = root@127.0.0.1 EVENT ev_a ON SCHEDULE AT NOW() DO SELECT 1", expect: valid, engines: { mariadb: {} } }
   - { sql: "DROP EVENT dbspecs.table", expect: semantic-error, engines: { mariadb: {} }, notes: ["error 1539"] }
   - { sql: "ALTER EVENT ev_base RENAME TO dbspecs.table", expect: valid, engines: { mariadb: {} } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "DROP EVENT select.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1539: next to the dot any word is a name."] }
+  - { sql: "CREATE DEFINER=nosuch@1.2.3.4 EVENT nosuchdb.order ON SCHEDULE EVERY 1 DAY DO SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049."] }

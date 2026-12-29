@@ -33,7 +33,11 @@ alter_event ::= 'ALTER' ( 'DEFINER' '=' user )? 'EVENT' table_name tokens? 'COMM
 /* JavaScript libraries (9.3) */
 alter_library ::= 'ALTER' 'LIBRARY' table_name 'COMMENT' text_string
 
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+/* name@host: the host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @, also empty
+   (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )?
 
 /* an unquoted reserved word is not a table name (ALTER TABLE IF EXISTS ...) */
-table_name ::= unreserved_identifier ( '.' identifier )?
+table_name ::= unreserved_identifier | label '.' label
+
+variable_name ::= ( label | number label? | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string

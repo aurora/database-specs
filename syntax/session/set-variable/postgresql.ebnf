@@ -18,7 +18,7 @@ set_rest ::= parameter ( 'TO' | '=' ) ( value_list | 'DEFAULT' )
            | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
 
 /* custom parameters have a dot: myapp.tenant (any name with a prefix that is not a loaded module's) */
-parameter ::= identifier ( '.' identifier )*
+parameter ::= unreserved_identifier ( '.' unreserved_identifier )*
 
 /* a list only for list parameters (search_path, DateStyle) */
 value_list ::= value ( ',' value )*

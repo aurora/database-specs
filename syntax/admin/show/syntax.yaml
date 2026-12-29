@@ -28,7 +28,7 @@ grammars:
     notes:
       - "As MySQL (one filter, after the database; LIKE with a plain string literal), without EXTENDED. The words MASTER and SLAVE stay valid in every version."
       - "Version boundaries (from the grammar sources, observed on the servers): SEQUENCE and PACKAGE [BODY] since 10.3; REPLICA(S) and BINLOG STATUS since 10.5; OFFSET ... FETCH after WARNINGS / ERRORS since 10.6; FOR CHANNEL since 10.7; SHOW ANALYZE and FORMAT = since 10.9; SHOW CREATE SERVER since 11.7; BINARY LOG STATUS in 11.8 since 11.8.9, in 12.3 since 12.3.3 (not in 12.0 - 12.2)."
-      - "SHOW <name> reads the table of an information schema plugin (SHOW LOCALES, SHOW USER_STATISTICS), with WHERE but without LIKE; the name of a plugin that is not installed is a syntax error. Names of plugins outside the MariaDB distribution are not in the grammar."
+      - "SHOW <name> reads the table of an information schema plugin (SHOW LOCALES, SHOW USER_STATISTICS), with WHERE but without LIKE; the name of a plugin that is not installed is a syntax error (WSREP_STATUS and WSREP_MEMBERSHIP are there without installing since 12.3). Names of plugins outside the MariaDB distribution are not in the grammar."
       - "SHOW EXPLAIN / ANALYZE FOR n shows the plan of the statement another connection is running: 1094 for an unknown connection, 1933 when it runs none, 1204 when n is no constant."
       - "Errors as in MySQL; SHOW CREATE SERVER of an unknown server 1477, an unknown replication connection 1617, a connection name together with FOR CHANNEL 1210."
     sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/show" }]
@@ -344,6 +344,52 @@ examples:
   - { sql: "SHOW RELAYLOG 'c' EVENTS", expect: semantic-error, engines: { mariadb: {} }, notes: ["1617."] }
   - { sql: "SHOW SLAVE 'c' STATUS FOR CHANNEL 'c'", expect: semantic-error, engines: { mariadb: { since: "10.7" } }, notes: ["1210: one of the two."] }
   - { sql: "SHOW SLAVE 'c' STATUS", expect: invalid, engines: { mysql: {} } }
+  # --- MySQL / MariaDB: names, hosts and literals ---------------------------------------------------------------
+  - { sql: "DESCRIBE dbspecs.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name: an unknown table or database."] }
+  - { sql: "DESC select.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name: an unknown table or database."] }
+  - { sql: "SHOW COLUMNS FROM a.group FROM nosuchdb", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name: an unknown table or database."] }
+  - { sql: "SHOW CREATE TABLE table.sh_t", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name: an unknown table or database."] }
+  - { sql: "SHOW CREATE EVENT group.x", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1539."] }
+  - { sql: "SHOW CREATE TRIGGER left.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1360, MySQL 8.0+ 1049."] }
+  - { sql: "SHOW PROCEDURE CODE select.sh_p", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1289."] }
+  - { sql: "SHOW CREATE EVENT group.`x`", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["After a reserved word the dot needs an unquoted name."] }
+  - { sql: "DESC.sh_t", expect: invalid, gap: loose, engines: { mysql: { until: "8.0" }, mariadb: {} }, notes: ["A leading dot needs a space before it."] }
+  - { sql: "SHOW GRANTS FOR nosuch@127.0.0.1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1141: the host without quotes takes letters, digits, '.', '_' and '$'."] }
+  - { sql: "SHOW GRANTS FOR nosuch@db.x.com", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1141: the host without quotes takes letters, digits, '.', '_' and '$'."] }
+  - { sql: "SHOW GRANTS FOR nosuch@", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1141: the host without quotes takes letters, digits, '.', '_' and '$'."] }
+  - { sql: "SHOW GRANTS FOR nosuch@1.b.2c", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1141: the host without quotes takes letters, digits, '.', '_' and '$'."] }
+  - { sql: "SHOW GRANTS FOR nosuch@db-1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR nosuch@127.0.0.%", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR N'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR select@localhost", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR nosuch@ localhost", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["No space after the @."] }
+  - { sql: "SHOW GRANTS FOR nosuch@localhost USING CURRENT_USER, a@1.2.3.4", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1141."] }
+  - { sql: "SHOW GRANTS FOR nosuch@localhost USING a, 'b'@'c'", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1141."] }
+  - { sql: "SHOW GRANTS FOR nosuch@localhost USING a", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR CURRENT_ROLE", expect: semantic-error, engines: { mariadb: {} }, notes: ["1141: no role is active."] }
+  - { sql: "SHOW GRANTS FOR CURRENT_ROLE()", expect: semantic-error, engines: { mariadb: {} }, notes: ["1141: no role is active."] }
+  - { sql: "DESCRIBE sh_t x'61'", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Hex and bit literals are patterns too."] }
+  - { sql: "DESCRIBE sh_t 0x6125", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Hex and bit literals are patterns too."] }
+  - { sql: "DESCRIBE sh_t b'01'", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Hex and bit literals are patterns too."] }
+  - { sql: "DESCRIBE sh_t 'a' 'b'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE sh_t N'a'", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["A plain string only."] }
+  - { sql: "DESCRIBE sh_t 1.5", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["A plain string only."] }
+  - { sql: "SHOW BINLOG EVENTS FROM 1e2", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Decimal and float positions parse."] }
+  - { sql: "SHOW BINLOG EVENTS FROM 1.5", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["Decimal and float positions parse."] }
+  - { sql: "SHOW BINLOG EVENTS FROM 0x10", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW INNODB_CMP", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW INNODB_CMP_RESET", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW INNODB_CMPMEM WHERE 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW INNODB_CMPMEM_RESET", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW CLIENT_STATISTICS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW INDEX_STATISTICS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW WSREP_STATUS", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "SHOW WSREP_MEMBERSHIP", expect: valid, engines: { mariadb: { since: "12.3" } } }
+  - { sql: "SHOW WSREP_STATUS", expect: invalid, gap: loose, engines: { mariadb: { until: "12.3" } }, notes: ["Valid once the plugin wsrep_info is installed."] }
+  - { sql: "SHOW COUNT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SHOW N", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SHOW LOG", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SHOW REPLICA", expect: invalid, engines: { mariadb: {} } }
   # --- PostgreSQL -----------------------------------------------------------------------------------------------
   - { sql: "SHOW ALL", expect: valid, engines: { postgresql: {} } }
   - { sql: "SHOW search_path", expect: valid, engines: { postgresql: {} } }
@@ -355,6 +401,12 @@ examples:
   - { sql: "SHOW search_path, work_mem", expect: invalid, engines: { postgresql: {} } }
   - { sql: "DESCRIBE t", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SHOW TRANSACTION ISOLATION", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW table", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW left", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW a.select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW select.a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW sh_x.order_id", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
   # --- Manticore ------------------------------------------------------------------------------------------------
   - { sql: "SHOW TABLES", expect: valid, engines: { manticore: {} } }
   - { sql: "SHOW TABLES LIKE 'sh%'", expect: valid, engines: { manticore: {} } }
@@ -479,6 +531,19 @@ examples:
   - { sql: "EXPLAIN sh_t", expect: invalid, engines: { manticore: {} } }
   - { sql: "SHOW FULL COLUMNS FROM sh_t", expect: invalid, engines: { manticore: {} } }
   - { sql: "SHOW CHAT MODEL a", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM `Manticore`", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM `Manticore` LIKE 'sh%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM `information_schema`", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CREATE TABLE `Manticore`.`sh_t`", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW PROCEDURE STATUS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SOURCE 'a'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW MV a", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CREATE TABLE nosuchdb.sh_t", expect: valid, engines: { manticore: {} }, notes: ["The database is ignored."] }
+  - { sql: "SHOW TABLES FROM nosuchdb", expect: semantic-error, engines: { manticore: {} }, notes: ["'Cannot handle unsupported query'."] }
+  - { sql: "SHOW TABLE nosuchdb.sh_t STATUS", expect: invalid, gap: loose, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE status STATUS", expect: invalid, gap: loose, engines: { manticore: {} } }
+  - { sql: "DESC a.`b`", expect: invalid, gap: loose, engines: { manticore: {} } }
+  - { sql: "SHOW THREADS OPTION columns=1.5", expect: invalid, gap: loose, engines: { manticore: {} } }
   # --- Sphinx ---------------------------------------------------------------------------------------------------
   - { sql: "SHOW TABLES", expect: valid, engines: { sphinx: {} } }
   - { sql: "SHOW TABLES LIKE 'pr%'", expect: valid, engines: { sphinx: {} } }
@@ -536,6 +601,12 @@ examples:
   - { sql: "SHOW OPTIMIZE STATUS", expect: invalid, engines: { sphinx: { until: "3" } } }
   - { sql: "SHOW FOLLOWERS", expect: invalid, engines: { sphinx: { until: "3" } } }
   - { sql: "EXPLAIN SELECT * FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW INDEX probe_rt INTERNAL STATUS LIKE 'a'", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "SHOW TABLE probe_rt INTERNAL STATUS", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "SHOW REPLICAS INTERNAL", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "EXPLAIN SELECT * FROM (SELECT * FROM probe_rt ORDER BY n ASC LIMIT 5) ORDER BY id", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "EXPLAIN SELECT REMOVE_REPEATS((SELECT * FROM probe_rt), n) LIMIT 2", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLES;", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["No terminator inside the statement."] }
   - { sql: "DESC nosuch", expect: semantic-error, engines: { sphinx: {} }, notes: ["No such index."] }
   - { sql: "SHOW INDEX nosuch STATUS", expect: semantic-error, engines: { sphinx: {} }, notes: ["No such index."] }
   - { sql: "SHOW THREADS OPTION nosuch=50", expect: semantic-error, engines: { sphinx: {} }, notes: ["An unknown option."] }

@@ -24,9 +24,11 @@ view_head ::= ( 'ALGORITHM' '=' ( 'UNDEFINED' | 'MERGE' | 'TEMPTABLE' ) )?
               /* @since 9.4 */ ( 'JSON' 'RELATIONAL'? 'DUALITY' )?
 
 /* 'user'@'host', CURRENT_USER, CURRENT_USER(); CURRENT_ROLE here is an account name, not the active role */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+/* name@host: the host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @, also empty
+   (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )?
 
-view_name ::= identifier ( '.' identifier )?
+view_name ::= table_name
 
 /* WITH (CTE) since 8.0, TABLE / VALUES statements since 8.0.19 (VALUES needs ROW(...): VALUES (1, 2) is a syntax
    error). INTO @var / OUTFILE after the select list parses and is error 1350; until 5.7 also INTO at the end */

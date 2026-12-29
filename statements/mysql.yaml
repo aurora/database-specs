@@ -37,12 +37,20 @@ rules:
     writes: "no"
     transaction: transactional
     notes: ["EXPLAIN FORMAT=JSON INTO @var stores the plan in a user variable. 8.0 (8.0.34 and the latest 8.0) rejects it; 8.1 has no test image."]
+  - id: describe-qualified
+    class: admin.show
+    match: [[[EXPLAIN, DESCRIBE, DESC], "<name>", "."]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+    notes: ["DESCRIBE db.t: a word before a dot is a name, also a statement word (EXPLAIN update.x). Known limit: EXPLAIN SELECT .t.a, a leading dot right after the statement word (until 5.7), looks the same."]
   - id: explain
     class: admin.explain
     match: [[[EXPLAIN, DESCRIBE, DESC], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]],
             [[EXPLAIN, DESCRIBE, DESC], [ANALYZE, FOR]],
             [[EXPLAIN, DESCRIBE, DESC], FORMAT, "="],
-            [[EXPLAIN, DESCRIBE, DESC], [EXTENDED, PARTITIONS], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]]]
+            [[EXPLAIN, DESCRIBE, DESC], INTO],
+            [[EXPLAIN, DESCRIBE, DESC], [EXTENDED, PARTITIONS], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "(", FOR]]]
     rows: "yes"
     writes: "no"
     transaction: transactional

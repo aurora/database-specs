@@ -871,3 +871,8 @@ examples:
   - { sql: "WAITFOR DELAY abc", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "THROW 50000, abc, 1", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "GOTO [l x]", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["A label cannot be quoted; the grammar takes any name."] }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "CREATE PROCEDURE nosuchdb.order() SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049: next to the dot any word is a name."] }
+  - { sql: "DROP PROCEDURE select.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CREATE DEFINER=nosuch@db.x.com PROCEDURE nosuchdb.p() SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049."] }

@@ -137,7 +137,7 @@ object_type ::= 'TABLE' | 'FUNCTION' | 'PROCEDURE' | /* @since 9.2 */ 'LIBRARY'
 
 /* *.* (global), db.* , db.table or a routine; * alone is the default database (1046 without one). A missing table is
    1146, a missing routine 1305; a missing database is fine */
-level ::= '*' ( '.' '*' )? | identifier '.' '*' | identifier ( '.' identifier )?
+level ::= '*' ( '.' '*' )? | identifier '.' '*' | identifier | label '.' label
 
 /* --- roles of the session and passwords ---------------------------------------------------------------------- */
 
@@ -157,7 +157,7 @@ password_value ::= text_string | /* @until 8.0 */ ( 'PASSWORD' '(' text_string '
                  | /* @until 5.7 */ ( 'OLD_PASSWORD' '(' text_string ')' )
 
 /* SHOW GRANTS FOR an unknown account is 1141; USING roles since 8.0. SHOW CREATE USER since 5.7 */
-show_grants ::= 'SHOW' 'GRANTS' ( 'FOR' user ( /* @since 8.0 */ ( 'USING' role ( ',' role )* ) )? )?
+show_grants ::= 'SHOW' 'GRANTS' ( 'FOR' user ( /* @since 8.0 */ ( 'USING' user ( ',' user )* ) )? )?
 
 show_create_user ::= /* @since 5.7 */ ( 'SHOW' 'CREATE' 'USER' user )
 
@@ -169,6 +169,10 @@ flush_privileges ::= 'FLUSH' ( 'NO_WRITE_TO_BINLOG' | 'LOCAL' )? 'PRIVILEGES'
 /* --- names --------------------------------------------------------------------------------------------------- */
 
 /* 'name'@'host', name@host or name alone (host %); CURRENT_USER [()] is the current account */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+/* name@host: the host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @, also empty
+   (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )?
 
-role ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )?
+role ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )?
+
+variable_name ::= ( label | number label? | '.' label? ) ( '.' label? | ( number - integer ) label? )* | text_string

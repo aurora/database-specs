@@ -43,10 +43,11 @@ alter_library ::= 'ALTER' 'LIBRARY' routine_name 'COMMENT' text_string
 
 definer ::= 'DEFINER' '=' user
 
-/* 'user'@'host', CURRENT_USER, CURRENT_USER() */
-user ::= ( identifier | string_literal ) ( '@' ( identifier | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?
+/* name@host: the host without quotes is a run of letters, digits, '.', '_' and '$' directly after the @, also empty
+   (root@127.0.0.1; looser: spaces) */
+user ::= ( unreserved_identifier | text_string ) ( '@' variable_name? )? | 'CURRENT_USER' ( '(' ')' )?
 
-routine_name ::= unreserved_identifier ( '.' identifier )?
+routine_name ::= unreserved_identifier | label '.' label
 
 proc_param ::= ( 'IN' | 'OUT' | 'INOUT' )? identifier data_type
 
@@ -192,7 +193,7 @@ dml_word ::= 'SELECT' | 'WITH' | 'TABLE' | 'VALUES' | 'INSERT' | 'REPLACE' | 'UP
 /* INTO also takes local variables and parameters (names without @) */
 into_clause ::= 'INTO' ( into_variable ( ',' into_variable )* | into_file )
 
-into_variable ::= '@'? variable_name
+into_variable ::= '@' variable_name | identifier | text_string
 
 statement_word ::= 'BEGIN' | 'IF' | 'CASE' | 'LOOP' | 'REPEAT' | 'WHILE' | 'LEAVE' | 'ITERATE' | 'RETURN' | 'OPEN'
                  | 'FETCH' | 'CLOSE' | 'SIGNAL' | 'RESIGNAL' | 'GET' | 'PREPARE' | 'EXECUTE' | 'DEALLOCATE' | 'DECLARE'

@@ -876,3 +876,6 @@ examples:
   - { sql: "UPDATE probe_rt SET f = -.5 WHERE id = 1", expect: invalid, gap: loose, engines: { sphinx: {} }, notes: ["A negative number may not start with the point."] }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) IN (1)", expect: invalid, engines: { sphinx: { until: "3.8.1" } } }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE ABS(n) IN (1)", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "UPDATE nosuchdb.order SET a.select = 1, select.order.group = 2", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }

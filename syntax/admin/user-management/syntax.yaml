@@ -435,3 +435,14 @@ examples:
   - { sql: "ALTER ROLE um_norole SET verbose = 1", expect: invalid, engines: { postgresql: {} }, notes: ["Setting names are ColId: no type / function keyword."] }
   - { sql: "ALTER ROLE um_norole SET um.select = 1", expect: invalid, engines: { postgresql: {} } }
   - { sql: "ALTER ROLE um_norole SET int = 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: the role does not exist."] }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "SHOW GRANTS FOR nosuch@127.0.0.1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1141: a host without quotes takes letters, digits, '.', '_' and '$'."] }
+  - { sql: "DROP USER nosuch_u@10.0.0.1, nosuch_u@db.x.com", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1396."] }
+  - { sql: "REVOKE SELECT ON *.* FROM nosuch_u@10.0.0.1", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "GRANT SELECT ON select.order TO nosuch_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "GRANT EXECUTE ON PROCEDURE nosuchdb.order TO nosuch_u", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1305."] }
+  - { sql: "SHOW GRANTS FOR nosuch@db-1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR N'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR nosuch@ localhost", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["No space after the @."] }
+  - { sql: "SHOW GRANTS FOR nosuch@localhost USING CURRENT_USER", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1141."] }

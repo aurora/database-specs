@@ -33,6 +33,9 @@ cases:
   - { sql: "EXPLAIN EXTENDED SELECT 1", class: admin.explain, rule: explain, engines: { mariadb: {} } }
   - { sql: "EXPLAIN FOR CONNECTION 99999999", class: admin.explain, rule: explain, run: false }
   - { sql: "DESCRIBE ecs_d", class: admin.show, rule: describe }
+  - { sql: "EXPLAIN dbspecs.ecs_d", class: admin.show, rule: describe-qualified }
+  - { sql: "DESC update.x", class: admin.show, rule: describe-qualified, run: false }
+  - { sql: "EXPLAIN EXTENDED ALL SELECT 1", class: admin.explain, rule: explain, engines: { mariadb: { since: "10.4" } } }
   - { sql: "DESC ecs_d id", class: admin.show, rule: describe }
   - { sql: "EXPLAIN ecs_d 'i%'", class: admin.show, rule: describe }
   - { sql: "SHOW TABLES", class: admin.show, rule: show }

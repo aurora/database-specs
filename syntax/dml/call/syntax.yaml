@@ -585,3 +585,6 @@ examples:
   - { sql: "CALL", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CALL 1", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CALL p0", expect: semantic-error, engines: { sqlserver: {} }, notes: ["A call of a procedure named CALL with the text p0 as its argument (2812: there is none)."] }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "CALL select.order()", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1305: next to the dot any word is a name."] }

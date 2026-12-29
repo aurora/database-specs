@@ -101,7 +101,7 @@ select_list ::= ( '*' | select_item ) ( ',' select_item )*
 
 select_item ::= qualified_wild | expr ( 'AS'? alias )?
 
-qualified_wild ::= unreserved_identifier ( '.' identifier )? '.' '*'
+qualified_wild ::= ( unreserved_identifier | label '.' label ) '.' '*'
 
 /* a quoted string works as an alias too */
 alias ::= unreserved_identifier | text_string
@@ -109,8 +109,6 @@ alias ::= unreserved_identifier | text_string
 /* user variables (local variables exist only in stored programs), or a file (SELECT ... INTO OUTFILE / DUMPFILE: the
    export of syntax dml.load-data) */
 into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
-
-variable_name ::= identifier | text_string
 
 /* the file must not exist (1086) */
 into_file ::= ( 'DUMPFILE' text_string
@@ -176,7 +174,9 @@ jt_on ::= json_on_response 'ON' 'EMPTY' ( json_on_response 'ON' 'ERROR' )?
 jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? | string_literal ( ',' string_literal )* ) ')' )?
             ( ( 'CHARSET' | 'CHARACTER' 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
 
-table_name ::= /* @until 8.0 */ '.'? unreserved_identifier ( '.' identifier )?
+/* next to the dot any word, also a reserved one (db.select, order.t; looser: spaces, and a quoted name after a reserved
+   word); .t is the table of the default database */
+table_name ::= unreserved_identifier | label '.' label | /* @until 8.0 */ ( '.' label )
 
 /* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used; the percentage is an unsigned
    decimal number, a user variable or a ? placeholder (loose: number also takes 0x10 / 0b1, a syntax error) */

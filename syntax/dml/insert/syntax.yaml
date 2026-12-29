@@ -905,3 +905,7 @@ examples:
   - { sql: "INSERT BULK t2 (id int) WITH (KEEPNULLS)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "INSERT BULK INTO t2 (id int)", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "INSERT BULK t2 (id int) WITH (TABLOCK, TABLOCK)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Each option once; the grammar does not count them."] }
+
+  # --- names next to a dot, hosts without quotes ------------------------------------------------------------
+  - { sql: "INSERT INTO nosuchdb.order (id) VALUES (1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
+  - { sql: "INSERT INTO select.a (select.a, a.order) VALUES (1, 2)", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }

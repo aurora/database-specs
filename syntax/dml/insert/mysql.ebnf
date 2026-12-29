@@ -18,7 +18,7 @@ replace_statement ::= 'REPLACE' ( 'LOW_PRIORITY' | 'DELAYED' )? 'INTO'? table_na
 /* columns may be qualified with the table name */
 insert_columns ::= '(' ( target_column ( ',' target_column )* )? ')'
 
-target_column ::= unreserved_identifier ( '.' identifier ( '.' identifier )? )?
+target_column ::= column_ref
 
 /* VALUES () inserts a row of defaults; DEFAULT takes the column default */
 insert_rows ::= ( 'VALUES' | 'VALUE' ) value_row ( ',' value_row )*

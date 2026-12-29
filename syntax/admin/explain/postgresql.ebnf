@@ -28,3 +28,5 @@ option_word ::= unreserved_identifier | non_reserved_word
 explainable ::= query | insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement
               | declare | create_table_as | create_matview | refresh_matview | execute_statement
 
+/* loose in dml.select, which the grammars of these statements use (a cycle there) */
+cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

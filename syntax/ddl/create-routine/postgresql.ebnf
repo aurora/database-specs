@@ -130,3 +130,6 @@ other_statement ::= ( token - ( 'END' | 'SELECT' | 'VALUES' | 'TABLE' | 'INSERT'
                     ( token | '(' tokens? ')' | '[' tokens? ']' | ',' | case_expression )*
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'
+
+/* loose in dml.select, which the grammars of these statements use (a cycle there) */
+cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

@@ -38,7 +38,7 @@ grammars:
   postgresql:
     file: postgresql.ebnf
     uses: [dml.insert, dml.update, dml.delete, dml.merge, dml.cursors, ddl.create-table, ddl.create-view]
-    overrides: [statement]
+    overrides: [statement, cte_dml]
     start: statement
     since: "11"
     notes:
@@ -263,6 +263,19 @@ examples:
   - { sql: "EXPLAIN (FORMAT \"json\", \"verbose\") SELECT 1", expect: valid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE", expect: valid, engines: { postgresql: { since: "15" } } }
   - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "EXPLAIN WITH c AS (INSERT INTO ex_t VALUES (1)) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (UPDATE ex_t SET id = 2 WHERE id = 1 RETURNING *) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (WITH d AS (SELECT 1 AS a) INSERT INTO ex_t (id) SELECT a FROM d RETURNING id) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (INSERT INTO ex_t VALUES (1) RETURNING) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (UPDATE ex_t SET WHERE id = 1) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (DELETE ex_t) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (MERGE INTO ex_t USING ex_t s) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (TRUNCATE ex_t) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (MERGE INTO ex_t USING ex_t s ON false WHEN MATCHED THEN DELETE) SELECT 1", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "EXPLAIN WITH c AS (MERGE INTO ex_t USING ex_t s ON false WHEN MATCHED THEN DELETE) SELECT 1", expect: semantic-error, engines: { postgresql: { since: "15", until: "17" } } }
+  - { sql: "EXPLAIN WITH c AS (MERGE INTO ex_t USING ex_t s ON false WHEN MATCHED THEN DELETE) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "EXPLAIN WITH c AS (MERGE INTO ex_t USING ex_t s ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "EXPLAIN WITH c AS (MERGE INTO ex_t USING ex_t s ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "EXPLAIN MERGE INTO ex_t t WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN MERGE INTO ex_t t USING ex_t s ON false WHEN MATCHED THEN INSERT DEFAULT VALUES", expect: invalid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN (COSTS off) WITH s AS (SELECT 1 AS id) MERGE INTO ex_t t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", expect: valid, engines: { postgresql: { since: "15" } } }

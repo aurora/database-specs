@@ -47,3 +47,5 @@ legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE
                 | 'ENCODING' string_literal
                 | 'FORCE' ( 'QUOTE' ( column_names | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names | /* @since 17 */ '*' ) )
 
+/* loose in dml.select, which the grammars of these statements use (a cycle there) */
+cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

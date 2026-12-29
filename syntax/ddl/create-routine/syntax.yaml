@@ -48,7 +48,7 @@ grammars:
   postgresql:
     file: postgresql.ebnf
     uses: [dml.insert, dml.update, dml.delete, dml.merge]
-    overrides: [statement]
+    overrides: [statement, cte_dml]
     start: statement
     since: "11"
     notes:
@@ -463,6 +463,19 @@ examples:
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC MERGE INTO rt_t t USING rt_t s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING t.a; SELECT 1; END", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC MERGE INTO rt_t t USING rt_t s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING t.a; SELECT 1; END", expect: invalid, engines: { postgresql: { until: "17" } } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC MERGE INTO rt_t t USING rt_t s; SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (INSERT INTO rt_t VALUES (1)) SELECT 1; END", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (UPDATE rt_t SET a = 2 WHERE a = 1 RETURNING *) SELECT 1; END", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (WITH d AS (SELECT 1 AS a) INSERT INTO rt_t (a) SELECT a FROM d RETURNING a) SELECT 1; END", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (INSERT INTO rt_t VALUES (1) RETURNING) SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (UPDATE rt_t SET WHERE a = 1) SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (DELETE rt_t) SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s) SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (TRUNCATE rt_t) SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE) SELECT 1; END", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE) SELECT 1; END", expect: semantic-error, engines: { postgresql: { since: "15", until: "17" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE) SELECT 1; END", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1; END", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH c AS (MERGE INTO rt_t USING rt_t s ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1; END", expect: valid, engines: { postgresql: { since: "17" } } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH s AS (SELECT FROM WHERE) SELECT 1; SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE FUNCTION rt_f(a int) RETURNS int LANGUAGE sql BEGIN ATOMIC WITH s AS (SELECT 1) CREATE TABLE x (a int); SELECT 1; END", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = pg_catalog.int4pl, STYPE = int, SORTOP = >)", expect: valid, engines: { postgresql: {} } }

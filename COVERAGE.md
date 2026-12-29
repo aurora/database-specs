@@ -109,7 +109,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| `admin.explain` | EXPLAIN of a statement | ◐ | ◐ | ◐ | ➖ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 6 loose; mariadb: known grammar gaps: 3 loose; postgresql: known grammar gaps: 4 loose |
+| `admin.explain` | EXPLAIN of a statement | ◐ | ◐ | ◐ | ➖ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 6 loose; mariadb: known grammar gaps: 3 loose; postgresql: known grammar gaps: 3 loose |
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ◐ | mysql: known grammar gaps: 7 loose; mariadb: known grammar gaps: 11 loose; manticore: known grammar gaps: 5 loose; sphinx: known grammar gaps: 1 loose |
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 2 loose; mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
@@ -136,7 +136,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.postgresql-tsquery` | PostgreSQL tsquery input syntax (to_tsquery, tsquery literals) | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.sqlite-fts5-query` | SQLite FTS5 query language (MATCH on an FTS5 table) | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |  |
-| `procedural.plpgsql` | PL/pgSQL (the body of PostgreSQL functions, procedures and DO blocks) | ➖ | ➖ | ◐ | ➖ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 12 loose |
+| `procedural.plpgsql` | PL/pgSQL (the body of PostgreSQL functions, procedures and DO blocks) | ➖ | ➖ | ◐ | ➖ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 10 loose |
 | `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ◐ | ◐ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: known grammar gaps: 19 loose; sphinx: known grammar gaps: 20 loose |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ◐ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 17 loose; sphinx: known grammar gaps: 5 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
@@ -170,7 +170,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
-| `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: cte_dml, explained_merge, group_item, grouping_call |
+| `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
 | `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
@@ -189,7 +189,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `dml.cursors` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `dml.delete` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
 | `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; manticore: statement |
-| `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: copy_to, cte_dml, group_item, grouping_call |
+| `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: cte_dml, group_item, grouping_call |
 | `dml.merge` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `dml.select` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
 | `dml.update` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
@@ -197,7 +197,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `fulltext.mysql-boolean-query` | complete | complete |  |  |  |  |  |  |
 | `fulltext.postgresql-tsquery` |  |  | complete |  |  |  |  |  |
 | `fulltext.sqlite-fts5-query` |  |  |  |  | partial |  |  | sqlite: query |
-| `procedural.plpgsql` |  |  | partial |  |  |  |  | postgresql: cte_dml, group_item, grouping_call, pl_text, sql_nested, sql_text |
+| `procedural.plpgsql` |  |  | partial |  |  |  |  | postgresql: group_item, grouping_call, pl_text, sql_nested, sql_text |
 | `query.expressions` | partial | partial | partial | partial | partial | complete | complete | mysql: query; mariadb: leading_interval, query; postgresql: query; sqlserver: query; sqlite: query |
 | `query.fulltext-select` | complete | complete |  |  |  | complete | complete |  |
 | `query.search-extensions` |  |  |  |  |  | complete | complete |  |

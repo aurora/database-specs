@@ -4,16 +4,17 @@ title: Show the execution plan of a statement
 parameters:
   - { name: sql, kind: sql-fragment, description: "The statement to explain." }
   - { name: format, kind: sql-fragment, description: "Output format where selectable (see implementations)." }
-  - { name: analyze, kind: boolean, description: "Execute the statement and report actual row counts / timings. CAUTION: data-modifying statements are really executed." }
+  - { name: analyze, kind: boolean, description: "Execute the statement and report actual row counts / timings. CAUTION: except on MySQL, data-modifying statements are really executed (see implementations)." }
 
 implementations:
   mysql:
     - status: supported
       template: "EXPLAIN {{#analyze}}ANALYZE {{/analyze}}{{#format}}FORMAT={{format}} {{/format}}{{sql}}"
       caveats:
-        - "format: TRADITIONAL (rows per table, default), JSON (5.7+, one row), TREE (8.0.16+). EXPLAIN ANALYZE (8.0.18+) executes the query and prints TREE format; FORMAT=JSON with ANALYZE needs JSON layout version 2 (observed: 8.4.13 error 1235 by default, works after SET explain_json_format_version = 2; 9.7.4 works by default)."
+        - "format: TRADITIONAL (rows per table, default), JSON (5.7+, one row), TREE (8.0.16+). EXPLAIN ANALYZE (8.0.18+) executes the query and prints TREE format; FORMAT=JSON with ANALYZE needs JSON layout version 2 (observed for SELECT: 8.4.13 error 1235 by default, works after SET explain_json_format_version = 2; 9.0 - 9.4 error 6412 by default; works by default since 9.5)."
+        - "EXPLAIN ANALYZE of INSERT, REPLACE, UPDATE or DELETE runs only the reading part and changes no row (observed 8.0.18 - 9.7.4); functions that the statement calls do run, with their effects."
         - "5.x also accepts EXPLAIN EXTENDED / EXPLAIN PARTITIONS (PARTITIONS gives deprecation warning 1681 on 5.7); 8.0+ rejects both (1064) - EXTENDED is then only SHOW EXTENDED COLUMNS / INDEX."
-        - "Not described here: EXPLAIN FOR CONNECTION n (plan of another session's running statement), EXPLAIN ... INTO @var (JSON only) and FOR SCHEMA / FOR DATABASE (both 8.2+; 8.0.34 rejects them) - see syntax admin.explain."
+        - "Not described here: EXPLAIN FOR CONNECTION n (plan of another session's running statement), EXPLAIN ... INTO @var (JSON only, 8.1+) and FOR SCHEMA / FOR DATABASE (8.2+) - see syntax admin.explain."
         - "Result columns differ per format: traditional id, select_type, table, ..., JSON / TREE a single column named EXPLAIN."
         - "Primary key lookups may be resolved during optimization: EXPLAIN ANALYZE then reports 'Rows fetched before execution'."
         - "Two JSON layouts: version 1 with query_block (observed up to 8.4) and version 2 with query_plan / json_schema_version 2.0 (the default since 9.5: 9.0.1, 9.1.0 and 9.4.0 still use version 1, 9.5.0 and 9.7.4 version 2; 9.2 / 9.3 not tested). Selectable with SET explain_json_format_version = 1|2."
@@ -22,7 +23,7 @@ implementations:
     - status: supported
       template: "{{#analyze}}ANALYZE{{/analyze}}{{^analyze}}EXPLAIN{{/analyze}} {{#format}}FORMAT={{format}} {{/format}}{{sql}}"
       caveats:
-        - "format: JSON (10.1+) or omitted for the traditional table. ANALYZE <statement> (10.1+) executes it and adds r_rows / r_filtered (r_total_time_ms with JSON)."
+        - "format: JSON (10.1+) or omitted for the traditional table. ANALYZE <statement> (10.1+) executes it (INSERT, UPDATE and DELETE change the rows) and adds r_rows / r_filtered (r_total_time_ms with JSON)."
         - "The result column is named EXPLAIN, for ANALYZE it is named ANALYZE."
         - "FORMAT=TRADITIONAL selects the table explicitly; EXPLAIN EXTENDED (adds filtered) and EXPLAIN PARTITIONS (adds partitions) still work (observed 11.4.13). SHOW EXPLAIN / SHOW ANALYZE [FORMAT=JSON] FOR <connection id> (EXPLAIN FOR CONNECTION since 10.9) show another session's running statement - not described here."
       sources: [{ evidence: tested }]

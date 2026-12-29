@@ -1,25 +1,26 @@
 /* MySQL - EXPLAIN of a statement (5.6 - 9.x). EXPLAIN t (= DESCRIBE t) is syntax admin.show. The statements come from
-   dml.insert, dml.update, dml.delete and dml.select (`uses`). Built-ins: unreserved_identifier, text_string, integer,
-   number. */
+   dml.insert, dml.update, dml.delete and dml.select (`uses`). Built-ins: unreserved_identifier, text_string,
+   string_literal, number. */
 
-/* EXTENDED and PARTITIONS until 5.7, ANALYZE (runs the statement) since 8.0.18; the options have a fixed order and do
-   not repeat */
+/* EXTENDED and PARTITIONS until 5.7, ANALYZE (runs the reading part, changes no rows) since 8.0.18; the options have a
+   fixed order and do not repeat. INTO after ANALYZE is error 6005 in 8.1, a syntax error in 8.2 - 8.4 */
 statement ::= ( 'EXPLAIN' | 'DESCRIBE' | 'DESC' )
               ( /* @until 8.0 */ ( 'EXTENDED' | 'PARTITIONS' ) explained
               | format? into? explained
               | /* @since 8.0.18 @until 8.0.21 */ ( 'ANALYZE' explained )
-              | /* @since 8.0.21 */ ( 'ANALYZE' format? /* @since 9.0 */ into? explained ) )
+              | /* @since 8.0.21 */ ( 'ANALYZE' format? ( /* @since 8.1 @until 8.2 */ into | /* @since 9.0 */ into )? explained ) )
 
 /* TRADITIONAL, JSON and TREE (8.0.16); another name is error 1791 */
 format ::= 'FORMAT' '=' ( unreserved_identifier | text_string )
 
 /* the JSON plan goes into a user variable instead of a result set; needs FORMAT=JSON (6006 without FORMAT, 6007 with
-   another one) */
-into ::= /* @since 8.2 */ ( 'INTO' '@' variable_name? )
+   another one). Looser: a keyword right after the @ is the name (INTO @SELECT 1 is 1064) */
+into ::= /* @since 8.1 */ ( 'INTO' '@' variable_name? )
 
 /* FOR SCHEMA: names without a schema belong to this one. FOR CONNECTION: the statement another connection is running
-   (1094: no such connection; 1235 with ANALYZE); the number is an integer or 0x5 (looser: any number) */
-explained ::= for_schema? explainable | /* @since 5.7 */ ( 'FOR' 'CONNECTION' number )
+   (1094: no such connection; 1235 with ANALYZE); the number is an integer, 0x5 or x'05' (looser: any number,
+   b'1', N'1') */
+explained ::= for_schema? explainable | /* @since 5.7 */ ( 'FOR' 'CONNECTION' ( number | string_literal - text_string ) )
 
 for_schema ::= /* @since 8.2 */ ( 'FOR' ( 'SCHEMA' | 'DATABASE' ) ( unreserved_identifier | text_string ) )
 

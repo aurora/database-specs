@@ -782,6 +782,9 @@ rules:
             "help:Administration: LOAD INDEX", "help:Administration: FLUSH*", "help:Administration: SHUTDOWN"]
     status: out-of-scope
     reason: "Administration and low-level statements a client passes through without specs: HANDLER, key caches, FLUSH, SHUTDOWN / RESTART, instance locks, spatial reference systems, masking policies (Enterprise), IMPORT TABLE, XA, DO, HELP."
+  - match: ["sql:analyze_stmt_command: *"]
+    status: covered
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:analyze*", "sql:check: *", "sql:checksum: *", "sql:optimize*", "sql:repair*", "sql:mi_*",
             "sql:opt_checksum_type: *", "sql:opt_no_write_to_binlog: *", "help:Table Maintenance: *"]
     status: planned

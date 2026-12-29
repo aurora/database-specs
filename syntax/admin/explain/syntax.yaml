@@ -3,8 +3,8 @@ id: admin.explain
 title: EXPLAIN of a statement
 description: >
   Showing the execution plan of a statement: EXPLAIN / DESCRIBE / DESC before SELECT, INSERT, REPLACE, UPDATE or DELETE
-  with a format, the plan of what another connection is running (FOR CONNECTION), and the forms that run the statement
-  (MySQL EXPLAIN ANALYZE, MariaDB ANALYZE). EXPLAIN of a table is DESCRIBE (syntax admin.show). What a client generates
+  with a format, the plan of what another connection is running (FOR CONNECTION), and the forms that run it to
+  measure it (MySQL EXPLAIN ANALYZE, MariaDB ANALYZE). EXPLAIN of a table is DESCRIBE (syntax admin.show). What a client generates
   is the operation query.explain.
 
 grammars:
@@ -16,9 +16,10 @@ grammars:
     since: "5.6"
     notes:
       - "Fixed order: EXPLAIN [ANALYZE] [FORMAT = name] [INTO @var] [FOR SCHEMA name] <statement>. Only SELECT (also TABLE, VALUES, WITH), INSERT, REPLACE, UPDATE and DELETE: CALL, SET, DO, SHOW and DDL are syntax errors."
-      - "Version boundaries (observed on every 8.0 release from 8.0.15 to 8.0.34): FORMAT=TREE since 8.0.16, ANALYZE since 8.0.18, FORMAT after ANALYZE since 8.0.21; INTO and FOR SCHEMA since 8.2 (8.0.34 and 8.0.46 reject them, 8.1 has no test image), INTO after ANALYZE since 9.0. EXTENDED and PARTITIONS until 5.7."
-      - "ANALYZE runs the statement: UPDATE and DELETE change rows. FORMAT=TRADITIONAL with ANALYZE is 1235; FORMAT=JSON with ANALYZE is 1235 until 8.4 and 6412 in 9.0 (it needs explain_json_format_version 2), accepted in 9.6 by default."
-      - "FOR CONNECTION since 5.7; there EXTENDED and PARTITIONS may stand before it, ANALYZE (1235) and INTO (6009) may not."
+      - "Version boundaries (observed on every 8.0 release from 8.0.15 to 8.0.34): FORMAT=TREE since 8.0.16, ANALYZE since 8.0.18, FORMAT after ANALYZE since 8.0.21; INTO since 8.1, FOR SCHEMA since 8.2, INTO after ANALYZE since 9.0 (8.1 parses it, error 6005; 8.2 - 8.4 reject it, 1064). EXTENDED and PARTITIONS until 5.7."
+      - "ANALYZE runs only the reading part of INSERT, REPLACE, UPDATE and DELETE and changes no row; a user variable or file after INTO is not written either, but functions run with their effects. With SELECT, INSERT ... SELECT and multi-table UPDATE / DELETE, FORMAT=TRADITIONAL is 1235 and FORMAT=JSON 1235 until 8.4, 6412 in 9.0 - 9.4 (it needs explain_json_format_version 2) and accepted since 9.5; single-table UPDATE / DELETE and INSERT ... VALUES give the plain plan in any format (observed since 8.0.34; 1235 in 8.0.21)."
+      - "FOR CONNECTION since 5.7; there EXTENDED and PARTITIONS may stand before it, ANALYZE (1235) and INTO (6009) may not. A connection that runs nothing gives no result set; the own connection is 3012."
+      - "Do not run EXPLAIN ANALYZE WITH RECURSIVE ... on 8.0.18: the server crashes (8.0.46 answers it)."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/explain.html" }]
   mariadb:
     file: mariadb.ebnf
@@ -27,9 +28,11 @@ grammars:
     start: statement
     since: "10.2"
     notes:
-      - "EXPLAIN shows the plan, ANALYZE <statement> runs the statement and adds the real row counts (EXPLAIN ANALYZE is a syntax error). ANALYZE takes FORMAT, not EXTENDED or PARTITIONS."
+      - "EXPLAIN shows the plan, ANALYZE <statement> runs the statement (INSERT, UPDATE and DELETE change the rows) and adds the real row counts (EXPLAIN ANALYZE is a syntax error). ANALYZE takes FORMAT, not EXTENDED or PARTITIONS."
       - "EXTENDED ALL since 10.4, FOR CONNECTION since 10.9 (before: SHOW EXPLAIN FOR n). VALUES (...) since 10.3, WITH before UPDATE and DELETE since 12.3, RETURNING as in the statements themselves."
       - "Formats: TRADITIONAL and JSON (also as a string), TREE is unknown (1791). An unknown format is reported before the rest is parsed."
+      - "FOR CONNECTION: 1094 for an unknown connection, 1933 for the own one or one that runs nothing."
+      - "Do not run EXPLAIN WITH c AS (SELECT 1) VALUES (1) on 10.9.2: the server crashes (10.4.34 and 11.4.13 answer it)."
     sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain" }]
 
 not_applicable:
@@ -88,6 +91,8 @@ examples:
   - { sql: "EXPLAIN INSERT INTO ex_t VALUES (1, 'b') ON DUPLICATE KEY UPDATE a = VALUES(a)", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN UPDATE ex_t SET a = VALUES(a)", expect: valid, engines: { mariadb: { until: "10.3" } } }
   - { sql: "EXPLAIN UPDATE ex_t SET a = VALUES(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["VALUES() works only in ON DUPLICATE KEY UPDATE."] }
+  - { sql: "EXPLAIN SELECT VALUES(a) FROM ex_t", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["VALUES() works only in ON DUPLICATE KEY UPDATE."] }
+  - { sql: "ANALYZE SELECT VALUES(a) FROM ex_t", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["VALUES() works only in ON DUPLICATE KEY UPDATE."] }
   # --- format and options ---------------------------------------------------------------------------------------
   - { sql: "EXPLAIN FORMAT=JSON SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN FORMAT = TRADITIONAL SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
@@ -148,7 +153,12 @@ examples:
   - { sql: "EXPLAIN EXTENDED FOR CONNECTION 99999999", expect: invalid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
   - { sql: "EXPLAIN ANALYZE FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "8.0.18" } }, notes: ["1235."] }
   - { sql: "EXPLAIN FOR CONNECTION 0xFFFFFF", expect: semantic-error, engines: { mysql: { since: "5.7" } }, notes: ["1094."] }
-  - { sql: "EXPLAIN FOR CONNECTION 1.5", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } }, notes: ["An integer only."] }
+  - { sql: "EXPLAIN FOR CONNECTION 1.5", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } }, notes: ["An integer or a hex value only."] }
+  - { sql: "EXPLAIN FOR CONNECTION 1e1", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } } }
+  - { sql: "EXPLAIN FOR CONNECTION 0b101", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } } }
+  - { sql: "EXPLAIN FOR CONNECTION b'101'", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } } }
+  - { sql: "EXPLAIN FOR CONNECTION 99999999999999999999999", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } } }
+  - { sql: "EXPLAIN FOR CONNECTION x'05F5E0FF'", expect: semantic-error, engines: { mysql: { since: "5.7" } }, notes: ["1094."] }
   - { sql: "EXPLAIN FOR CONNECTION CONNECTION_ID()", expect: invalid, engines: { mysql: {} } }
   - { sql: "EXPLAIN FOR CONNECTION '5'", expect: invalid, engines: { mysql: {} } }
   - { sql: "EXPLAIN FOR CONNECTION -1", expect: invalid, engines: { mysql: {} } }
@@ -158,21 +168,25 @@ examples:
   - { sql: "EXPLAIN FOR 99999999", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN FOR QUERY 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   # --- MySQL: INTO and FOR SCHEMA -------------------------------------------------------------------------------
-  - { sql: "EXPLAIN FORMAT=JSON INTO @v SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
-  - { sql: "EXPLAIN FORMAT='JSON' INTO @`v` UPDATE ex_t SET a = 'q'", expect: valid, engines: { mysql: { since: "8.2" } } }
-  - { sql: "DESC FORMAT=JSON INTO @1.select SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v SELECT 1", expect: valid, engines: { mysql: { since: "8.1" } } }
+  - { sql: "EXPLAIN FORMAT='JSON' INTO @`v` UPDATE ex_t SET a = 'q'", expect: valid, engines: { mysql: { since: "8.1" } } }
+  - { sql: "DESC FORMAT=JSON INTO @1.select SELECT 1", expect: valid, engines: { mysql: { since: "8.1" } } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @SELECT 1", expect: invalid, gap: loose, engines: { mysql: { since: "8.1" } }, notes: ["The word after @ is the variable name."] }
   - { sql: "EXPLAIN FOR SCHEMA dbspecs SELECT * FROM ex_t", expect: valid, engines: { mysql: { since: "8.2" } } }
   - { sql: "EXPLAIN FOR DATABASE 'dbspecs' DELETE FROM ex_t", expect: valid, engines: { mysql: { since: "8.2" } } }
   - { sql: "EXPLAIN FORMAT=JSON INTO @v FOR SCHEMA `dbspecs` SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
   - { sql: "EXPLAIN ANALYZE FORMAT=TREE FOR SCHEMA dbspecs SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
-  - { sql: "EXPLAIN FORMAT=JSON INTO @v SELECT 1", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v SELECT 1", expect: invalid, engines: { mysql: { until: "8.1" }, mariadb: {} } }
   - { sql: "EXPLAIN FOR SCHEMA dbspecs SELECT 1", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: {} } }
-  - { sql: "EXPLAIN INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["6006: FORMAT is missing."] }
-  - { sql: "EXPLAIN FORMAT=TREE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["6007: only JSON."] }
-  - { sql: "EXPLAIN FORMAT=JSON INTO @v FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["6009."] }
+  - { sql: "EXPLAIN INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.1" } }, notes: ["6006: FORMAT is missing."] }
+  - { sql: "EXPLAIN FORMAT=TREE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.1" } }, notes: ["6007: only JSON."] }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "8.1" } }, notes: ["6009."] }
   - { sql: "EXPLAIN FOR SCHEMA nosuchdb SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["1049."] }
   - { sql: "EXPLAIN ANALYZE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "9.0" } }, notes: ["6006."] }
-  - { sql: "EXPLAIN ANALYZE FORMAT=JSON INTO @v SELECT 1", expect: invalid, engines: { mysql: { until: "9.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE INTO @v SELECT 1", expect: invalid, engines: { mysql: { until: "8.1" }, mariadb: {} } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE INTO @v SELECT 1", expect: invalid, engines: { mysql: { since: "8.2", until: "9.0" } } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.1", until: "8.2" } }, notes: ["6005: ANALYZE does not support INTO."] }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "9.0" } }, notes: ["6007."] }
   - { sql: "EXPLAIN FORMAT=JSON INTO v SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN FORMAT=JSON INTO @v, @w SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN FOR SCHEMA dbspecs FORMAT=JSON SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }

@@ -4,22 +4,26 @@ title: Check a table for corruption
 parameters:
   - { name: table, kind: qualified-identifier, description: "MySQL, MariaDB." }
   - { name: object_literal, kind: string-literal, description: "SQL Server: the table as a string, e.g. [dbo].[t]." }
-  - { name: schema, kind: identifier, description: "SQLite: schema of the table (main when missing)." }
+  - { name: schema, kind: identifier, description: "SQLite: schema of the table; without it the table is searched in all databases." }
   - { name: table_name, kind: identifier, description: "SQLite: the table without its schema." }
 implementations:
   mysql:
     - status: supported
       template: "CHECK TABLE {{table}}"
+      transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
-        - "The last row says OK, or the errors found; InnoDB may stop the server on a damaged page."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
+        - "The last row says OK or the errors found, or (Msg_type note) that the storage engine does not support check, as for MEMORY; InnoDB may stop the server on a damaged page."
+        - "Commits an open transaction."
       sources: [{ evidence: tested }]
   mariadb:
     - status: supported
       template: "CHECK TABLE {{table}}"
+      transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
-        - "The last row says OK, or the errors found; InnoDB may stop the server on a damaged page."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
+        - "The last row says OK or the errors found, or (Msg_type note) that the storage engine does not support check, as for MEMORY; InnoDB may stop the server on a damaged page."
+        - "Commits an open transaction."
       sources: [{ evidence: tested }]
   sqlserver:
     - status: supported

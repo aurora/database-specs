@@ -17,6 +17,10 @@ scenarios:
     class: syntax
     code: 1064
     steps: [{sql: "SELEC 1"}]
+  - id: syntax-buddy
+    class: syntax
+    code: 1064
+    steps: [{sql: "BACKUP TABLE ec_t"}]
   - id: syntax-in-expression
     class: syntax
     code: 1064

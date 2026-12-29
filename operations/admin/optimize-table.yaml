@@ -11,7 +11,7 @@ implementations:
       template: "OPTIMIZE TABLE {{table}}"
       transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
         - "InnoDB has no optimize of its own: the table is recreated and analyzed, which a row with Msg_type note says."
         - "Commits an open transaction."
       sources: [{ evidence: tested }]
@@ -20,7 +20,7 @@ implementations:
       template: "OPTIMIZE TABLE {{table}}"
       transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
         - "InnoDB has no optimize of its own: the table is recreated and analyzed, which a row with Msg_type note says."
         - "Commits an open transaction."
       sources: [{ evidence: tested }]
@@ -28,13 +28,13 @@ implementations:
     - status: supported
       template: "VACUUM ({{#full}}FULL, {{/full}}ANALYZE) {{table}}"
       transactional: false
-      caveats: ["Refused inside a transaction block (25001).", "Without full the space becomes reusable for the table, the file rarely shrinks."]
+      caveats: ["Refused inside a transaction block (25001).", "Without full the space becomes reusable for the table, the file rarely shrinks.", "A table without permission (owner, or MAINTAIN since 17) is skipped with a warning, no error."]
       sources: [{ evidence: tested }]
   sqlserver:
     - status: supported
       template: "ALTER INDEX ALL ON {{table}} REORGANIZE"
-      transactional: true
-      caveats: ["Online, but fails for an index with ALLOW_PAGE_LOCKS = OFF; admin.rebuild-indexes is the thorough form. The rows of a heap (a table without clustered index) stay as they are: ALTER TABLE t REBUILD."]
+      transactional: false
+      caveats: ["May run inside a transaction, but ROLLBACK does not undo it.", "Online, but fails for an index with ALLOW_PAGE_LOCKS = OFF; admin.rebuild-indexes is the thorough form. The rows of a heap (a table without clustered index) stay as they are: ALTER TABLE t REBUILD."]
       sources: [{ evidence: tested }]
   sqlite:
     - status: unsupported
@@ -44,11 +44,18 @@ implementations:
     - status: supported
       template: "OPTIMIZE TABLE {{table}}{{#options}} OPTION {{options}}{{/options}}"
       transactional: false
-      caveats: ["Real-time tables only. Runs in the background and returns at once unless the options hold sync = 1."]
+      caveats: ["Real-time and percolate tables; since 29.9 distributed ones too, only with sync = 1. Runs in the background and returns at once unless the options hold sync = 1."]
       sources: [{ evidence: tested }]
   sphinx:
-    - status: supported
+    - until: "3"
+      status: supported
       template: "OPTIMIZE INDEX {{table}}"
+      transactional: false
+      caveats: ["Real-time indexes only; runs in the background."]
+      sources: [{ evidence: tested }]
+    - since: "3"
+      status: supported
+      template: "OPTIMIZE INDEX {{table}}{{#options}} OPTION {{options}}{{/options}}"
       transactional: false
       caveats: ["Real-time indexes only; runs in the background."]
       sources: [{ evidence: tested }]

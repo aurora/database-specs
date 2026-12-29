@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../schemas/test.schema.json
 id: table-maintenance
-description: The maintenance operations of an object tree (analyze, optimize, check, repair, checksum, rebuild indexes), each verified by its result or its effect in the catalog.
+description: The maintenance operations of an object tree (analyze, optimize, check, repair, checksum, rebuild indexes), each with its result, its effect in the catalog or (OPTIMIZE and rebuilds where neither shows) the unchanged rows; SQL Server also what ROLLBACK undoes.
 engines: [mysql, mariadb, postgresql, sqlserver, sqlite, manticore]
 
 setup:
@@ -19,6 +19,12 @@ setup:
     - "CREATE TABLE tm_t (id INT NOT NULL CONSTRAINT tm_pk PRIMARY KEY, a VARCHAR(10))"
     - "CREATE INDEX tm_i ON tm_t (a)"
     - "INSERT INTO tm_t VALUES (1, 'x'), (2, 'y'), (3, 'z')"
+    # every second key first: the other half splits the pages
+    - "CREATE TABLE tm_f (id INT NOT NULL PRIMARY KEY, f CHAR(900) NOT NULL DEFAULT 'x')"
+    - "INSERT INTO tm_f (id) SELECT TOP 800 2 * ROW_NUMBER() OVER (ORDER BY object_id, column_id) FROM sys.all_columns"
+    - "INSERT INTO tm_f (id) SELECT TOP 800 2 * ROW_NUMBER() OVER (ORDER BY object_id, column_id) - 1 FROM sys.all_columns"
+    - "CREATE TABLE tm_n (n BIGINT)"
+    - "INSERT INTO tm_n SELECT page_count FROM sys.dm_db_index_physical_stats(DB_ID(), OBJECT_ID('tm_f'), 1, NULL, 'LIMITED')"
   sqlite:
     - "CREATE TABLE tm_t (id INTEGER PRIMARY KEY, a TEXT)"
     - "CREATE INDEX tm_i ON tm_t (a)"
@@ -33,7 +39,7 @@ cleanup:
   mysql: &cl ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS tm_m"]
   mariadb: *cl
   postgresql: ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS tm_files"]
-  sqlserver: ["DROP TABLE IF EXISTS tm_t"]
+  sqlserver: ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS tm_f", "DROP TABLE IF EXISTS tm_n"]
   sqlite: ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS sqlite_stat1"]
   manticore: ["DROP TABLE IF EXISTS tm_t"]
 
@@ -57,7 +63,26 @@ steps:
       sqlite: "SELECT CAST(substr(stat, 1, 1) AS INTEGER) AS n FROM sqlite_stat1 WHERE tbl = 'tm_t' AND idx = 'tm_i'"
     expect: { row_count: 1, rows: [{ match: { n: 3 } }] }
 
+  # SQL Server: ROLLBACK does not bring the old statistics back
+  - sql: { sqlserver: "INSERT INTO tm_t VALUES (4, 'w')" }
+  - sql: { sqlserver: BEGIN TRANSACTION }
+  - operation: admin.analyze-table
+    engines: { sqlserver: {} }
+    params: { table: tm_t }
+  - sql: { sqlserver: ROLLBACK }
+  - sql: { sqlserver: "SELECT CAST(p.rows AS int) AS n FROM sys.stats s CROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) p WHERE s.object_id = OBJECT_ID('tm_t') AND s.name = 'tm_i'" }
+    expect: { row_count: 1, rows: [{ match: { n: 4 } }] }
+  - sql: { sqlserver: "DELETE FROM tm_t WHERE id = 4" }
+
   # --- optimize
+  # SQL Server: fewer pages, also after ROLLBACK
+  - sql: { sqlserver: BEGIN TRANSACTION }
+  - operation: admin.optimize-table
+    engines: { sqlserver: {} }
+    params: { table: tm_f }
+  - sql: { sqlserver: ROLLBACK }
+  - sql: { sqlserver: "SELECT n FROM tm_n WHERE n > (SELECT page_count FROM sys.dm_db_index_physical_stats(DB_ID(), OBJECT_ID('tm_f'), 1, NULL, 'LIMITED'))" }
+    expect: { row_count: 1 }
   - operation: admin.optimize-table
     engines: { mysql: {}, mariadb: {} }
     params: { table: tm_t }
@@ -128,6 +153,19 @@ steps:
   - operation: admin.rebuild-indexes
     engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: { since: "27.1" } }
     params: { table: tm_t }
+  # SQL Server: undone by ROLLBACK
+  - sql: { sqlserver: "ALTER INDEX tm_i ON tm_t DISABLE" }
+  - sql: { sqlserver: BEGIN TRANSACTION }
+  - operation: admin.rebuild-indexes
+    engines: { sqlserver: {} }
+    params: { table: tm_t }
+  - sql: { sqlserver: ROLLBACK }
+  - sql: { sqlserver: "SELECT name FROM sys.indexes WHERE object_id = OBJECT_ID('tm_t') AND is_disabled = 1" }
+    expect: { row_count: 1 }
+  # one index
+  - operation: admin.rebuild-index
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+    params: { index: tm_i, table: tm_t }
   # 25.0.0: not after OPTIMIZE
   - operation: admin.rebuild-indexes
     engines: { manticore: { until: "27.1" } }
@@ -141,5 +179,12 @@ steps:
   - operation: admin.rebuild-indexes
     engines: { postgresql: { since: "12" } }
     params: { table: tm_t, concurrently: true }
+  - sql: { postgresql: "UPDATE tm_files f SET relfilenode = c.relfilenode FROM pg_class c WHERE c.relname = f.relname" }
+  - operation: admin.rebuild-index
+    engines: { postgresql: { since: "12" } }
+    params: { index: tm_i, concurrently: true }
+  - sql: { postgresql: "SELECT c.relname FROM pg_class c JOIN tm_files f ON f.relname = c.relname AND f.relfilenode = c.relfilenode WHERE c.relname = 'tm_i'" }
+    engines: { postgresql: { since: "12" } }
+    expect: { row_count: 0 }
   - sql: { mysql: "SELECT id FROM tm_t", mariadb: "SELECT id FROM tm_t", postgresql: "SELECT id FROM tm_t", sqlserver: "SELECT id FROM tm_t", sqlite: "SELECT id FROM tm_t" }
     expect: { row_count: 3 }

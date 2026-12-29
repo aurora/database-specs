@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: admin.rebuild-index
+title: Rebuild one index
+parameters:
+  - { name: index, kind: qualified-identifier, description: "PostgreSQL, SQLite: with its schema where needed; SQL Server: unqualified." }
+  - { name: table, kind: qualified-identifier, description: "SQL Server: the table of the index." }
+  - { name: concurrently, kind: boolean, description: "PostgreSQL 12+: without blocking writes." }
+implementations:
+  mysql:
+    - status: unsupported
+      caveats: ["No statement: drop and create the index, or rebuild the whole table (admin.rebuild-indexes)."]
+      sources: [{ evidence: docs, url: "https://dev.mysql.com/doc/refman/8.4/en/rebuilding-tables.html" }]
+  mariadb:
+    - status: unsupported
+      caveats: ["No statement: drop and create the index, or rebuild the whole table (admin.rebuild-indexes)."]
+      sources: [{ evidence: tested, notes: "no such statement in the grammar" }]
+  postgresql:
+    - until: "12"
+      status: supported
+      template: "REINDEX INDEX {{index}}"
+      transactional: true
+      caveats: ["Blocks writes to the table and in practice reads too."]
+      sources: [{ evidence: tested }]
+    - since: "12"
+      status: supported
+      template: "REINDEX INDEX {{#concurrently}}CONCURRENTLY {{/concurrently}}{{index}}"
+      transactional: true
+      caveats: ["Blocks writes to the table and in practice reads too unless CONCURRENTLY, which is refused inside a transaction block (25001); so is an index of a partitioned table since 14."]
+      sources: [{ evidence: tested }]
+  sqlserver:
+    - status: supported
+      template: "ALTER INDEX {{index}} ON {{table}} REBUILD"
+      requires: [table]
+      transactional: true
+      caveats: ["Enables the index if it is disabled. Locks the table unless WITH (ONLINE = ON) is appended (Enterprise, Developer)."]
+      sources: [{ evidence: tested }]
+  sqlite:
+    - status: supported
+      template: "REINDEX {{index}}"
+      transactional: true
+      caveats: ["A name that is also a collation or a table means that one: qualify the index with its schema."]
+      sources: [{ evidence: tested }]
+  manticore:
+    - status: unsupported
+      caveats: ["Only all secondary indexes of a table: admin.rebuild-indexes."]
+      sources: [{ evidence: observed, notes: "Manticore 32.1.3" }]
+  sphinx:
+    - status: unsupported
+      caveats: ["No statement."]
+      sources: [{ evidence: observed, notes: "Sphinx 2.2.11, 3.9.1" }]

@@ -8,10 +8,10 @@ analyze_table ::= 'ANALYZE' no_binlog? tables analyzed_table ( ',' analyzed_tabl
 /* engine-independent statistics (mysql.table_stats, column_stats, index_stats), per table of the list */
 analyzed_table ::= table_name ( 'PERSISTENT' 'FOR' ( 'ALL' | 'COLUMNS' ( 'ALL' | statistics_columns ) 'INDEXES' ( 'ALL' | statistics_indexes ) ) )?
 
-/* an empty list collects nothing */
-statistics_columns ::= '(' ( unreserved_identifier ( ',' unreserved_identifier )* )? ')'
+/* an empty list collects nothing; the parser takes a comma before the first name */
+statistics_columns ::= '(' ( ','? unreserved_identifier ( ',' unreserved_identifier )* )? ')'
 
-statistics_indexes ::= '(' ( statistics_index ( ',' statistics_index )* )? ')'
+statistics_indexes ::= '(' ( ','? statistics_index ( ',' statistics_index )* )? ')'
 
 statistics_index ::= unreserved_identifier | 'PRIMARY'
 
@@ -26,13 +26,13 @@ optimize_table ::= 'OPTIMIZE' no_binlog? tables table_list /* @since 10.3 */ ( '
 repair_table ::= 'REPAIR' no_binlog? ( tables table_list ( 'QUICK' | 'EXTENDED' | 'USE_FRM' | /* @since 11.5 */ 'FORCE' )*
                                      | 'VIEW' table_list repair_view_option? )
 
-/* FOR UPGRADE came with a patch release of each series: 10.6.16, 10.9.8, 10.10.7, 10.11.6, 11.0.4 (10.7 and 10.8 never) */
+/* FOR UPGRADE came with a patch release of each series: 10.6.15, 10.9.8, 10.10.6, 10.11.5, 11.0.3 (10.7 and 10.8 never) */
 repair_view_option ::= 'FROM' 'MYSQL'
-                     | /* @since 10.6.16 @until 10.7 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 10.6.15 @until 10.7 */ ( 'FOR' 'UPGRADE' )
                      | /* @since 10.9.8 @until 10.10 */ ( 'FOR' 'UPGRADE' )
-                     | /* @since 10.10.7 @until 10.11 */ ( 'FOR' 'UPGRADE' )
-                     | /* @since 10.11.6 @until 11.0 */ ( 'FOR' 'UPGRADE' )
-                     | /* @since 11.0.4 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 10.10.6 @until 10.11 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 10.11.5 @until 11.0 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 11.0.3 */ ( 'FOR' 'UPGRADE' )
 
 tables ::= 'TABLE' | 'TABLES'
 

@@ -11,20 +11,20 @@ implementations:
     - status: supported
       template: "CHECKSUM TABLE {{table}}"
       caveats:
-        - "Returns Table and Checksum; Checksum is NULL, with a warning, when the table does not exist."
+        - "Returns Table and Checksum; Checksum is NULL, with a warning, when the table does not exist or is a view."
         - "Reads all rows."
       sources: [{ evidence: tested }]
   mariadb:
     - status: supported
       template: "CHECKSUM TABLE {{table}}"
       caveats:
-        - "Returns Table and Checksum; Checksum is NULL, with a warning, when the table does not exist."
+        - "Returns Table and Checksum; Checksum is NULL, with a warning, when the table does not exist or is a view."
         - "Reads all rows."
       sources: [{ evidence: tested }]
   sqlserver:
     - status: supported
       template: "SELECT CHECKSUM_AGG(BINARY_CHECKSUM(*)) AS checksum FROM {{table}}"
-      caveats: ["NULL for an empty table. A weak checksum: different contents can have the same value; columns of types without a checksum (xml, text, image, ...) are ignored."]
+      caveats: ["NULL for an empty table. A weak checksum: different contents can have the same value, and pairs of identical rows cancel out; columns of types without a checksum (xml, text, image, ...) are ignored, and a table of nothing else is an error (8184)."]
       sources: [{ evidence: tested }]
   postgresql:
     - status: unsupported

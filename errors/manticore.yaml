@@ -31,8 +31,8 @@ classes:
   - id: syntax
     class: syntax
     codes: [1064]  # PARSE_ERROR: sent for nearly every error, the message tells them apart
-    pattern: "(?:^|: )P[0-9]+: syntax error"
-    notes: ["Manticore sends 1064 for nearly every error, so the classes come from the message (English only). P01 / P02 / ... name the parser."]
+    pattern: "(?:^|: )P[0-9]+: syntax error|^You have an error in your query\\. Please, double check it"
+    notes: ["Manticore sends 1064 for nearly every error, so the classes come from the message (English only). P01 / P02 / ... name the parser. The Buddy sidecar, which reads BACKUP and other statements searchd does not know, words it as 'You have an error in your query. Please, double check it.'; with a hyphen (double-check) the same text also stands for other errors, such as SHOW CREATE TABLE of a missing table."]
   - id: duplicate-id
     class: duplicate-key
     codes: [1064]

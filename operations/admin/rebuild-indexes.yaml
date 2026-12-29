@@ -26,13 +26,13 @@ implementations:
       status: supported
       template: "REINDEX TABLE {{table}}"
       transactional: true
-      caveats: ["Blocks writes to the table."]
+      caveats: ["Blocks writes to the table and in practice reads too (planning a query locks the indexes).", "A partitioned table is skipped with a warning: reindex its partitions.", "Without permission: error 42501."]
       sources: [{ evidence: tested }]
     - since: "12"
       status: supported
       template: "REINDEX TABLE {{#concurrently}}CONCURRENTLY {{/concurrently}}{{table}}"
       transactional: true
-      caveats: ["Blocks writes to the table unless CONCURRENTLY, which is refused inside a transaction block (25001) and leaves an invalid index (suffix _ccnew) behind when it fails."]
+      caveats: ["Blocks writes to the table and in practice reads too (planning a query locks the indexes) unless CONCURRENTLY, which is refused inside a transaction block (25001) and leaves an invalid index (suffix _ccnew) behind when it fails.", "A partitioned table is refused inside a transaction block (25001) since 14; before, it is skipped with a warning.", "Without permission (owner, or MAINTAIN since 17): error 42501."]
       sources: [{ evidence: tested }]
   sqlserver:
     - status: supported
@@ -44,13 +44,13 @@ implementations:
     - status: supported
       template: "REINDEX {{table}}"
       transactional: true
-      caveats: ["A name that is also a collation (NOCASE, BINARY, RTRIM) rebuilds the indexes using that collation: qualify the table with its schema."]
+      caveats: ["A name that is also a collation (NOCASE, BINARY, RTRIM) rebuilds the indexes using that collation: qualify the table with its schema. Since 3.53 the same holds for EXPRESSIONS."]
       sources: [{ evidence: tested }]
   manticore:
     - status: supported
       template: "ALTER TABLE {{table}} REBUILD SECONDARY"
       transactional: false
-      caveats: ["The secondary indexes of the attributes; the full-text index is not rebuilt.", "25.0.0 refuses it after an OPTIMIZE (secondary index file not loaded, 1064); 27.1.5 and newer do not (observed)."]
+      caveats: ["The secondary indexes of the attributes; the full-text index is not rebuilt.", "Pass the bare table name: ALTER TABLE Manticore.t is an error, unlike OPTIMIZE TABLE.", "25.0.0 refuses it after an OPTIMIZE (secondary index file not loaded, 1064); 27.1.5 and newer do not (observed)."]
       sources: [{ evidence: tested }]
   sphinx:
     - status: unsupported

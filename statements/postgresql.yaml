@@ -523,13 +523,14 @@ rules:
     rows: "no"
     writes: "no"
     transaction: depends
-    notes: ["CLUSTER without a table (every table clustered before) refuses a transaction block; CLUSTER table is transactional."]
+    notes: ["CLUSTER without a table (every table clustered before) refuses a transaction block; CLUSTER table is transactional, except for a partitioned table (15+: 25001)."]
   - id: maintenance
     class: admin.maintenance
     match: [[ANALYZE], [ANALYSE], [REINDEX]]
     rows: "no"
     writes: "no"
     transaction: transactional
+    notes: ["REINDEX of a partitioned table is refused in a transaction block since 14 (25001); before, it is skipped with a warning."]
   - id: checkpoint
     class: admin.checkpoint
     match: [[CHECKPOINT]]

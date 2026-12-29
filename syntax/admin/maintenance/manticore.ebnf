@@ -4,8 +4,8 @@
 maintenance ::= optimize | flush | freeze | unfreeze | reload | backup
 
 /* one real-time table (since 29.9 also a distributed one); options sync = 1 (wait for the end) and cutoff = n (chunks left).
-   Of the databases only Manticore exists; another name is a syntax error until 28.4 */
-optimize ::= 'OPTIMIZE' ( 'TABLE' | 'INDEX' ) ( name | /* @until 28.6 */ ( 'MANTICORE' '.' name ) | /* @since 28.6 */ ( name '.' name ) ) option_clause?
+   Of the databases only Manticore exists; another name is a syntax error until 28.4 (a quoted one is accepted here) */
+optimize ::= 'OPTIMIZE' ( 'TABLE' | 'INDEX' ) ( name | /* @until 28.6 */ ( ( 'MANTICORE' | label - word ) '.' name ) | /* @since 28.6 */ ( name '.' name ) ) option_clause?
 
 /* the names after FLUSH, FREEZE and RELOAD take any word, but no database */
 flush ::= 'FLUSH' ( 'ATTRIBUTES' | 'HOSTNAMES' | 'LOGS' | 'RAMCHUNK' label | ( 'TABLE' | 'RTINDEX' ) label
@@ -22,11 +22,14 @@ frozen_table ::= ( label ':' )? label
 reload ::= 'RELOAD' ( 'TABLES' | 'INDEXES' | ( 'TABLE' | 'INDEX' ) label ( 'FROM' string_literal )? option_clause?
                     | 'PLUGINS' 'FROM' 'SONAME' string_literal | /* @since 27.1 */ 'AUTH' )
 
+/* read by a regular expression, not by a parser: no backquotes, and white space after every comma */
 backup ::= 'BACKUP' ( ( 'TABLE' | 'TABLES' ) label ( ',' label )* | 'TABLES' )? 'TO' backup_path
            ( ( 'OPTION' | 'OPTIONS' ) backup_option ( ',' backup_option )* )?
 
-/* a directory on the server, as a string or bare: letters, digits and . _ - / (no colon, no space) */
-backup_path ::= string_literal | '/'* path_part ( path_separator+ path_part )* '/'*
+/* a directory on the server, as a string or bare: letters, digits and . _ - / (or a Windows path) */
+backup_path ::= string_literal | label ':' '\' path_part ( ( path_separator | '\' )+ path_part )*
+              | path_separator+ ( path_part path_separator+ )* path_part?
+              | path_part ( path_separator+ path_part )* path_separator*
 
 path_part ::= label | number
 

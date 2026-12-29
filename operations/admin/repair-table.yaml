@@ -9,8 +9,8 @@ implementations:
       template: "REPAIR TABLE {{table}}"
       transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
-        - "Only engines that support it (MyISAM, ARCHIVE, CSV): for InnoDB a row says that the storage engine does not support repair."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
+        - "Only engines that support it (MyISAM, ARCHIVE, CSV): for InnoDB a row says that the storage engine does not support repair, but a partitioned InnoDB table answers OK: OK is no proof of a repair."
         - "Copy the files of the table first: a repair can lose rows."
       sources: [{ evidence: tested }]
   mariadb:
@@ -18,8 +18,8 @@ implementations:
       template: "REPAIR TABLE {{table}}"
       transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
-        - "Only engines that support it (MyISAM, ARCHIVE, CSV, Aria): for InnoDB a row says that the storage engine does not support repair; since 11.5 it says OK and only REPAIR TABLE t FORCE gives that note."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
+        - "Only engines that support it (MyISAM, ARCHIVE, CSV, Aria): for others (InnoDB, MEMORY) a row says that the storage engine does not support repair. Since 11.5 they answer OK, and only REPAIR TABLE t FORCE gives that note; a partitioned InnoDB table answers OK before 11.5 too: OK is no proof of a repair."
         - "Copy the files of the table first: a repair can lose rows."
       sources: [{ evidence: tested }]
   postgresql:

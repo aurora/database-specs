@@ -455,6 +455,11 @@ examples:
   - { sql: "CREATE UNIQUE INDEX i ON t_idx (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = ON))", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE UNIQUE INDEX i ON t_idx (a) WITH (ONLINE = ON (SUPPRESS_MESSAGES = ON))", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = NOSUCH)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (FILLFACTOR = ON)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH ([PAD_INDEX] = ON)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (PAD_INDEX = 5)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (NOSUCH = 'x')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 + 1))", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = [PAGE])", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH FILLFACTOR = 80, IGNORE_DUP_KEY, STATISTICS_NORECOMPUTE", expect: semantic-error, engines: { sqlserver: {} } }

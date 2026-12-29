@@ -15,7 +15,7 @@ grammars:
     start: maintenance
     since: "5.6"
     notes:
-      - "The outcome is a result set (Table, Op, Msg_type, Msg_text), one or more rows per table; a problem is a row with Msg_type Error, not an error of the statement: ANALYZE TABLE nosuch succeeds. CHECKSUM TABLE returns Table and Checksum, NULL for a table that does not exist."
+      - "The outcome is a result set (Table, Op, Msg_type, Msg_text), one or more rows per table; a missing table is a row with Msg_type Error, not an error of the statement: ANALYZE TABLE nosuch succeeds. A missing privilege is an error (1142), a table listed twice too (1066). CHECKSUM TABLE returns Table and Checksum, NULL for a table that does not exist."
       - "The options stand once at the end, for all tables: CHECK TABLE a QUICK, b is a syntax error. CHECK and REPAIR take several, CHECKSUM one."
       - "Histograms (ANALYZE TABLE t UPDATE / DROP HISTOGRAM ON columns) since 8.0; USING DATA since 8.0.31; AUTO / MANUAL UPDATE since 8.4."
       - "InnoDB has no REPAIR (a row with a note); OPTIMIZE rebuilds the table and analyzes it, which the result says in a note."
@@ -27,7 +27,7 @@ grammars:
     since: "10.2"
     notes:
       - "As MySQL, with the same result set, and without histogram clauses: engine-independent statistics are collected by ANALYZE TABLE t PERSISTENT FOR ALL or FOR COLUMNS (...) INDEXES (...); both lists are required and may be empty."
-      - "CHECK VIEW and REPAIR VIEW [FROM MYSQL | FOR UPGRADE]; they take tables too. FOR UPGRADE after REPAIR VIEW came with 10.6.16, 10.9.8, 10.10.7, 10.11.6 and 11.0.4 (first versions observed, from the grammar sources of each series)."
+      - "CHECK VIEW and REPAIR VIEW [FROM MYSQL | FOR UPGRADE]; they take tables too. FOR UPGRADE after REPAIR VIEW came with 10.6.15, 10.9.8, 10.10.6, 10.11.5 and 11.0.3 (tested there; the source tag before each lacks it)."
       - "OPTIMIZE TABLE ... WAIT n / NOWAIT since 10.3, REPAIR TABLE ... FORCE since 11.5. From 11.5 on a plain REPAIR answers OK for InnoDB tables too; with FORCE it says that the storage engine does not support repair, as REPAIR did before."
       - "ANALYZE without TABLE runs a statement and shows its plan (syntax admin.explain)."
     sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/table-statements" }]
@@ -40,7 +40,7 @@ grammars:
       - "Options in parentheses in any order, with a value since 12; without parentheses VACUUM takes FULL FREEZE VERBOSE ANALYZE in exactly this order, ANALYZE only VERBOSE. There is no word TABLE after VACUUM, ANALYZE and CLUSTER; REINDEX needs INDEX, TABLE, SCHEMA, DATABASE or SYSTEM."
       - "New options: SKIP_LOCKED, INDEX_CLEANUP, TRUNCATE (12), PARALLEL (13), PROCESS_TOAST and INDEX_CLEANUP AUTO (14), PROCESS_MAIN, SKIP_DATABASE_STATS, ONLY_DATABASE_STATS, BUFFER_USAGE_LIMIT (16). An unknown option or value is 42601 like a syntax error, but raised after parsing."
       - "REINDEX ... CONCURRENTLY since 12, REINDEX (CONCURRENTLY, TABLESPACE name) since 14, DATABASE and SYSTEM without a name since 16; CLUSTER (VERBOSE) t since 14, without a table since 17; ONLY t and t * in VACUUM and ANALYZE since 18."
-      - "VACUUM, REINDEX SCHEMA / DATABASE / SYSTEM and everything CONCURRENTLY refuse to run inside a transaction block (25001); VACUUM of a view is a warning, no error."
+      - "VACUUM, REINDEX SCHEMA / DATABASE / SYSTEM and everything CONCURRENTLY refuse to run inside a transaction block (25001), and so do REINDEX TABLE / INDEX (since 14) and CLUSTER (since 15) of a partitioned table; before 14 REINDEX skips a partitioned table with a warning. VACUUM of a view is a warning, no error."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-vacuum.html" }]
   sqlserver:
     file: sqlserver.ebnf
@@ -50,8 +50,8 @@ grammars:
     notes:
       - "DBCC commands share one shape: DBCC name (argument, ...) WITH option, ...; an argument is a bare name, a string, a number, a variable or NULL. A qualified table name must be a string: DBCC CHECKTABLE ('dbo.t'), not (dbo.t). Names and arguments are checked when the command runs (2526, 2560, 2583), option names while parsing (195)."
       - "DBCC CHECKTABLE reports through messages; WITH TABLERESULTS returns them as rows, with NO_INFOMSGS only the errors."
-      - "UPDATE STATISTICS options are separated by commas, in any order. AUTO_DROP since 2022 (16.x). ALTER INDEX: XML_COMPRESSION since 2022, OPTIMIZE_FOR_SEQUENTIAL_KEY (SET only) since 2019; WAIT_AT_LOW_PRIORITY of the DBCC SHRINK commands since 2022."
-      - "ALTER INDEX and UPDATE STATISTICS work inside a transaction; a rebuild with RESUMABLE = ON does not (574). DBCC DBREINDEX and INDEXDEFRAG are deprecated for ALTER INDEX REBUILD / REORGANIZE."
+      - "UPDATE STATISTICS options are separated by commas, in any order. AUTO_DROP since 2022 (16.x). ALTER INDEX: XML_COMPRESSION since 2022, OPTIMIZE_FOR_SEQUENTIAL_KEY (SET only) since 2019, FOR (ADD / REMOVE ...) changes the paths of a selective XML index; WAIT_AT_LOW_PRIORITY of the DBCC SHRINK commands since 2022."
+      - "ALTER INDEX and UPDATE STATISTICS run inside a transaction, but ROLLBACK does not undo REORGANIZE and UPDATE STATISTICS; a rebuild with RESUMABLE = ON is refused there (574). DBCC DBREINDEX and INDEXDEFRAG are deprecated for ALTER INDEX REBUILD / REORGANIZE."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-index-transact-sql" }
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql" }
@@ -74,7 +74,7 @@ grammars:
     notes:
       - "OPTIMIZE TABLE merges the disk chunks of one real-time table in the background; OPTION sync = 1 waits for the end, cutoff = n sets the number of chunks left. There is no CHECK, REPAIR, ANALYZE or CHECKSUM TABLE."
       - "FLUSH RAMCHUNK writes the RAM chunk as a new disk chunk, FLUSH TABLE saves the RAM chunk, FLUSH TABLES only keeps MySQL clients working. FREEZE stops writes to the files and lists them for a copy, UNFREEZE ends it. Unlike OPTIMIZE these take no database before the table name."
-      - "BACKUP [TABLE t, ...] TO directory [OPTION async = 1, compress = 1]: the directory must exist and be writable for the server, bare or in single quotes."
+      - "BACKUP [TABLE t, ...] TO directory [OPTION async = 1, compress = 1]: the directory must exist and be writable for the server, bare or in single quotes. A regular expression reads the statement: no backquotes, and white space after each comma."
       - "RELOAD AUTH since 27.1."
     sources:
       - { evidence: tested, url: "https://manual.manticoresearch.com/Securing_and_compacting_a_table/Compacting_a_table" }
@@ -230,16 +230,18 @@ examples:
   - { sql: "REPAIR VIEW mt_t", expect: valid, engines: { mariadb: {} } }
   - { sql: "OPTIMIZE VIEW mt_v", expect: invalid, engines: { mariadb: {} } }
   - { sql: "ANALYZE VIEW mt_v", expect: invalid, engines: { mariadb: {} } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.6.16" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.6.16", until: "10.7" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.6.15" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.6.15", until: "10.7" } } }
   - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.9.8" } } }
   - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.9.8", until: "10.10" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.10", until: "10.10.7" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.10.7", until: "10.11" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.11", until: "10.11.6" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.11.6", until: "11.0" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.4" } } }
-  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "11.0.4" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.10", until: "10.10.6" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.10.6", until: "10.11" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.11", until: "10.11.5" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.11.5", until: "11.0" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.3" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "11.0.3" } } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (,a) INDEXES (,i)", expect: valid, engines: { mariadb: {} }, notes: ["A comma before the first name is ignored."] }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a WITH 99999999999 BUCKETS", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["The parser takes no integer over 32 bits here."] }
   # --- PostgreSQL ------------------------------------------------------------------------------------------
   - { sql: "VACUUM", expect: valid, engines: { postgresql: {}, sqlite: {} } }
   - { sql: "VACUUM mt_t", expect: valid, engines: { postgresql: {} } }
@@ -420,6 +422,8 @@ examples:
   - { sql: "REINDEX MATERIALIZED VIEW mt_mv", expect: invalid, engines: { postgresql: {} } }
   - { sql: "REINDEX TABLE mt_mv", expect: valid, engines: { postgresql: {} } }
   - { sql: "REINDEX TABLE ONLY mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (nulls first) mt_t", expect: invalid, gap: loose, engines: { postgresql: { since: "12" } }, notes: ["NULLS FIRST is one token of the parser."] }
+  - { sql: "VACUUM (without time) mt_t", expect: invalid, gap: loose, engines: { postgresql: { since: "16" } }, notes: ["WITHOUT TIME is one token of the parser."] }
   # --- SQL Server ------------------------------------------------------------------------------------------
   - { sql: "UPDATE STATISTICS mt_t", expect: valid, engines: { sqlserver: {} } }
   - { sql: "UPDATE STATISTICS dbo.mt_t", expect: valid, engines: { sqlserver: {} } }
@@ -477,7 +481,7 @@ examples:
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (DATA_COMPRESSION = PAGE)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1, 2 TO 3))", expect: semantic-error, engines: { sqlserver: {} } }
-  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON)", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON)", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON)", expect: valid, engines: { sqlserver: { since: "16" } } }
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
@@ -562,7 +566,7 @@ examples:
   - { sql: "DBCC CHECKIDENT ('mt_t', RESEED, -10)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DBCC SHRINKDATABASE (dbspecs)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DBCC SHRINKDATABASE (0) WITH NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
-  - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY", expect: valid, engines: { sqlserver: { since: "16" } } }
   - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY (ABORT_AFTER_WAIT = SELF), NO_INFOMSGS", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY (ABORT_AFTER_WAIT = SELF), NO_INFOMSGS", expect: valid, engines: { sqlserver: { since: "16" } } }
@@ -594,6 +598,32 @@ examples:
   - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (IGNORE_DUP_KEY = OFF (SUPPRESS_MESSAGES = OFF))", expect: valid, engines: { sqlserver: {} } }
   - { sql: "DBCC [CHECKTABLE] ('mt_t')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The command name cannot be quoted."] }
   - { sql: "DBCC CHECKTABLE (@t)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE, NORECOMPUTE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH AUTO_DROP", expect: semantic-error, engines: { sqlserver: { until: "16" } }, notes: ["155."] }
+  - { sql: "UPDATE STATISTICS mt_t WITH AUTO_DROP", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "UPDATE STATISTICS mt_t WITH INCREMENTAL", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH [FULLSCAN]", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE 9999999999 ROWS", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser takes no integer over 32 bits here."] }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 + 1))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["7729 / 7722: the index is not partitioned."] }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@p TO 2))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["137: the variable is not declared."] }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (FILLFACTOR = ON)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH ([FILLFACTOR] = 80)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (PAD_INDEX = PAGE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (PAD_INDEX = 1)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["153."] }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1)))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (PAD_INDEX = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1, ABORT_AFTER_WAIT = SELF)))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_cci ON mt_cc SET (COMPRESSION_DELAY = 10 MINUTE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t FOR (ADD p = '/a/b')", expect: semantic-error, engines: { sqlserver: {} }, notes: ["Only for a selective XML index."] }
+  - { sql: "ALTER INDEX mt_i ON mt_t FOR (ADD p = '/a/b' AS XQUERY 'xs:string' MAXLENGTH (20) SINGLETON, REMOVE q)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t FOR (ADD p = '/a/b' AS SQL nvarchar(20) SINGLETON)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t WITH XMLNAMESPACES ('urn:x' AS n) FOR (ADD p = '/n:a')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t FOR (p = '/a/b')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHOW_STATISTICS ('mt_t', mt_i) WITH STAT_HEADER JOIN DENSITY_VECTOR, NO_INFOMSGS", expect: valid, engines: { sqlserver: {} }, notes: ["Undocumented: one result instead of two. Only as the first option."] }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH [TABLOCK]", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('a' = 'b')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ({d '2020-01-01'})", expect: semantic-error, engines: { sqlserver: {} } }
   # --- SQLite ----------------------------------------------------------------------------------------------
   - { sql: "VACUUM main", expect: valid, engines: { sqlite: {} } }
   - { sql: "VACUUM 'main'", expect: valid, engines: { sqlite: {} } }
@@ -715,6 +745,13 @@ examples:
   - { sql: "OPTIMIZE TABLE mt_t.a", expect: invalid, engines: { manticore: { until: "28.6" } } }
   - { sql: "OPTIMIZE TABLE mt_t.a", expect: semantic-error, engines: { manticore: { since: "28.6" } } }
   - { sql: "BACKUP TABLE mt_t TO /nosuch-dir/a_b/c.d OPTION async = 1, compress = on", expect: valid, engines: { manticore: {} }, notes: ["async: the answer comes before the directory is checked."] }
+  - { sql: "OPTIMIZE TABLE `Manticore`.`mt_t`", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE `nosuch`.`mt_t`", expect: invalid, gap: loose, engines: { manticore: { until: "28.6" } } }
+  - { sql: "BACKUP TABLE mt_t TO ../nosuch-dir/x-", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TABLE mt_t TO C:\\nosuch\\x", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TABLE `mt_t` TO /nosuch-dir", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["No backquotes in BACKUP."] }
+  - { sql: "BACKUP TABLE mt_t,mt_t2 TO /nosuch-dir", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["White space is required after the comma, also between the options."] }
+  - { sql: "BACKUP TABLE mt_t TO /nosuch-dir OPTION compress = 2", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["0, 1, true, false, yes, no, on, off."] }
   # --- Sphinx ----------------------------------------------------------------------------------------------
   - { sql: "OPTIMIZE INDEX probe_rt", expect: valid, engines: { sphinx: {} } }
   - { sql: "OPTIMIZE TABLE probe_rt", expect: invalid, engines: { sphinx: {} } }

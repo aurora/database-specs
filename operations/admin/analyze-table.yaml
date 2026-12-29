@@ -9,7 +9,7 @@ implementations:
       template: "ANALYZE TABLE {{table}}"
       transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
         - "Commits an open transaction."
       sources: [{ evidence: tested }]
   mariadb:
@@ -17,26 +17,26 @@ implementations:
       template: "ANALYZE TABLE {{table}}"
       transactional: false
       caveats:
-        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table is a row with Msg_type Error, the statement itself succeeds; a missing privilege is an error (1142)."
         - "Commits an open transaction."
       sources: [{ evidence: tested }]
   postgresql:
     - status: supported
       template: "ANALYZE {{table}}"
       transactional: true
-      caveats: ["A table of another owner is skipped with a warning, no error."]
+      caveats: ["A table without permission (owner, or MAINTAIN since 17) is skipped with a warning, no error."]
       sources: [{ evidence: tested }]
   sqlserver:
     - status: supported
       template: "UPDATE STATISTICS {{table}}"
-      transactional: true
-      caveats: ["Samples the rows; append WITH FULLSCAN to read all of them."]
+      transactional: false
+      caveats: ["May run inside a transaction, but ROLLBACK does not undo it.", "Reads a sample of a large table (a small one completely); append WITH FULLSCAN to read all rows."]
       sources: [{ evidence: tested }]
   sqlite:
     - status: supported
       template: "ANALYZE {{table}}"
       transactional: true
-      caveats: ["Writes sqlite_stat1, which it creates in the schema of the table; open connections read it when they load the schema again."]
+      caveats: ["Writes sqlite_stat1, which it creates in the schema of the table; open connections read it when they load the schema again.", "A table with the name of a schema (main, temp, an attached one): the bare name analyzes the whole database, qualify it."]
       sources: [{ evidence: tested }]
   manticore:
     - status: unsupported

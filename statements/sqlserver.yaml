@@ -58,7 +58,7 @@ rules:
     writes: "no"
     transaction: non-transactional
     notes: ["Allowed inside a transaction, but it commits on its own: ROLLBACK does not undo it."]
-    sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql" }]
+    sources: [{ evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql" }]
   - id: update-output
     class: dml.update
     match: [[UPDATE]]
@@ -380,13 +380,20 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: reorganize-index
+    class: admin.maintenance
+    match: [[ALTER, INDEX, "*", REORGANIZE]]
+    rows: "no"
+    writes: "no"
+    transaction: non-transactional
+    notes: ["Allowed inside a transaction, but ROLLBACK does not undo it (observed)."]
   - id: alter-index
     class: admin.maintenance
     match: [[ALTER, INDEX]]
     rows: "no"
     writes: schema
     transaction: transactional
-    notes: ["REBUILD, REORGANIZE, SET, DISABLE; a rebuild with RESUMABLE = ON is refused inside a transaction (574, observed)."]
+    notes: ["REBUILD, SET, DISABLE; a rebuild with RESUMABLE = ON is refused inside a transaction (574, observed)."]
   - id: alter
     class: ddl.alter
     match: [[ALTER]]
@@ -422,8 +429,9 @@ rules:
     class: admin.maintenance
     match: [[DBCC]]
     rows: depends
-    writes: "no"
+    writes: depends
     transaction: depends
+    notes: ["Most commands only read; CHECKIDENT with RESEED sets the identity value, DBREINDEX, INDEXDEFRAG, CLEANTABLE, SHRINKFILE, CLONEDATABASE and the REPAIR options of CHECKTABLE / CHECKDB write."]
   - id: checkpoint
     class: admin.checkpoint
     match: [[CHECKPOINT]]

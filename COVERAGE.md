@@ -130,13 +130,13 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlserver: known grammar gaps: 1 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 4 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ◐ | mariadb: known grammar gaps: 7 loose; sphinx: known grammar gaps: 2 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.postgresql-tsquery` | PostgreSQL tsquery input syntax (to_tsquery, tsquery literals) | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `fulltext.sqlite-fts5-query` | SQLite FTS5 query language (MATCH on an FTS5 table) | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ |  |
-| `procedural.plpgsql` | PL/pgSQL (the body of PostgreSQL functions, procedures and DO blocks) | ➖ | ➖ | ◐ | ➖ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 10 loose |
+| `procedural.plpgsql` | PL/pgSQL (the body of PostgreSQL functions, procedures and DO blocks) | ➖ | ➖ | ◐ | ➖ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 14 loose |
 | `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ◐ | ◐ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: known grammar gaps: 19 loose; sphinx: known grammar gaps: 20 loose |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ◐ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 17 loose; sphinx: known grammar gaps: 5 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
@@ -171,28 +171,28 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
 | `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: group_item, grouping_call |
-| `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
+| `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: group_item, grouping_call; sqlserver: query |
 | `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
 | `ddl.alter-table` | partial | incomplete | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: query |
 | `ddl.collation` |  |  | complete |  |  |  |  |  |
 | `ddl.comment-on` | partial | partial | partial | complete |  |  |  | mysql: alter_event, comment_action; mariadb: alter_event, comment_action; postgresql: object, op_type, type_name |
 | `ddl.create-event` | partial | incomplete |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement |
-| `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
+| `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: group_item, grouping_call |
 | `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, group_item, grouping_call, other_statement; sqlserver: body, create_function, create_table_as, function_block, loose_statement, loose_token, permission_token, waitfor |
-| `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
-| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: create_table_as, query |
-| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
-| `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
+| `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
+| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: group_item, grouping_call; sqlserver: create_table_as, query |
+| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
+| `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: group_item, grouping_call |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
-| `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: cte_dml, group_item, grouping_call |
-| `dml.cursors` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
-| `dml.delete` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
-| `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; manticore: statement |
+| `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: group_item, grouping_call |
+| `dml.cursors` |  |  | partial | complete |  |  |  | postgresql: group_item, grouping_call |
+| `dml.delete` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: group_item, grouping_call |
+| `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: group_item, grouping_call; manticore: statement |
 | `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: group_item, grouping_call |
-| `dml.merge` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
-| `dml.select` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
-| `dml.update` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
+| `dml.merge` |  |  | partial | complete |  |  |  | postgresql: group_item, grouping_call |
+| `dml.select` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: group_item, grouping_call |
+| `dml.update` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: group_item, grouping_call |
 | `fulltext.manticore-query` |  |  |  |  |  | complete | complete |  |
 | `fulltext.mysql-boolean-query` | complete | complete |  |  |  |  |  |  |
 | `fulltext.postgresql-tsquery` |  |  | complete |  |  |  |  |  |

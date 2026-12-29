@@ -123,8 +123,8 @@ generic_op ::= any_op - ( '+' | '-' | '*' | '/' | '%' | '^' | '<' | '>' | '=' | 
 /* any operator (ORDER BY ... USING) */
 qual_all_op ::= any_op | 'OPERATOR' '(' ( unreserved_identifier '.' )* any_op ')'
 
-/* :: (cast), => and := (named arguments) are tokens of their own, no operators */
-any_op ::= operator - ( '::' | '=>' | ':=' )
+/* :: (cast), => and := (named arguments) and .. (PL/pgSQL) are tokens of their own, no operators */
+any_op ::= operator - ( '::' | '=>' | ':=' | '..' )
 
 /* --- operands ------------------------------------------------------------------------------------------------ */
 

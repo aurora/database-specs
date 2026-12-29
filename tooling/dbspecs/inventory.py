@@ -662,6 +662,11 @@ def parse_pg_kwlist(text: str) -> dict[str, str]:
     return {m.group(2): m.group(1).upper() for m in re.finditer(r'PG_KEYWORD\(\s*"([a-z_0-9]+)"\s*,\s*([A-Z0-9_]+)', text)}
 
 
+def pg_keyword_words(text: str) -> set[str]:
+    """Every keyword; parse_pg_kwlist() keeps one word of a token (elseif and elsif are both K_ELSIF)."""
+    return {m.group(1).upper() for m in re.finditer(r'PG_KEYWORD\(\s*"([a-z_0-9]+)"', text)}
+
+
 def sgml_statement_items(sources: dict[str, str], major: str) -> list[dict]:
     """<refname> of the SQL command reference pages (doc/src/sgml/ref/*.sgml): names and links only."""
     items = []
@@ -698,19 +703,23 @@ def generate_postgresql(version: str, functions: list[tuple], types: list[tuple]
     commit = resolve_commit(POSTGRES_REPO, tag)
     items, kw_group, files = [], {}, []
     for parser, (gfile, kwfiles) in POSTGRES_PARSERS.items():
-        keywords, used = {}, []
+        keywords, words, used = {}, set(), []
         for kf in kwfiles:
             try:
-                keywords.update(parse_pg_kwlist(fetch(POSTGRES_REPO, commit, kf)))
+                text = fetch(POSTGRES_REPO, commit, kf)
+                keywords.update(parse_pg_kwlist(text))
+                words |= pg_keyword_words(text)
                 used.append(kf)
             except Exception:  # noqa: BLE001 - before 12 the PL/pgSQL keywords live in pl_scanner.c
                 if parser == "plpgsql" and "src/pl/plpgsql/src/pl_scanner.c" not in used:
-                    keywords.update(parse_pg_kwlist(fetch(POSTGRES_REPO, commit, "src/pl/plpgsql/src/pl_scanner.c")))
+                    text = fetch(POSTGRES_REPO, commit, "src/pl/plpgsql/src/pl_scanner.c")
+                    keywords.update(parse_pg_kwlist(text))
+                    words |= pg_keyword_words(text)
                     used.append("src/pl/plpgsql/src/pl_scanner.c")
         files += [gfile] + used
         items += [it for it in grammar_items(parser, fetch(POSTGRES_REPO, commit, gfile), None, keywords)
                   if it["kind"] == "grammar"]
-        for word in keywords.values():  # an SQL keyword stays an SQL keyword
+        for word in words:  # an SQL keyword stays an SQL keyword
             kw_group[word] = None if parser == "sql" or kw_group.get(word, "x") is None else "plpgsql"
     kw_items = [{"id": f"kw:{w}", "kind": "keyword", **({"group": g} if g else {})} for w, g in sorted(kw_group.items())]
     kinds = {"f": None, "a": "aggregate", "w": "window", "p": "procedure"}

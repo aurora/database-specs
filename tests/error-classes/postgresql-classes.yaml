@@ -44,6 +44,22 @@ scenarios:
     class: syntax
     code: "42601"
     steps: [{sql: "SELEC 1"}]
+  - id: syntax-plpgsql-cursor
+    class: syntax
+    code: "42601"
+    steps: [{sql: "DO $$ DECLARE c CURSOR FOR ; BEGIN END $$"}]
+  - id: syntax-plpgsql-arguments
+    class: syntax
+    code: "42601"
+    steps: [{sql: "DO $$ DECLARE c CURSOR (a int) FOR SELECT a; BEGIN OPEN c(1; END $$"}]
+  - id: syntax-plpgsql-label
+    class: syntax
+    code: "42601"
+    steps: [{sql: "DO $$ DECLARE <<b>> x int; BEGIN END $$"}]
+  - id: tsquery-literal
+    class: invalid-data
+    code: "42601"
+    steps: [{sql: "SELECT 'a b'::tsquery"}]
   - id: unknown-table
     class: unknown-object
     code: 42P01

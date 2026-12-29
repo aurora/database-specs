@@ -20,3 +20,4 @@ cases:
   - {"sql": "SELECT 1 «/* unterminated»", "code": "42601", "rule": "position"}
   - {"sql": "DO $$ BEGIN IF true NULL«;» END IF; END $$", "code": "42601", "rule": "position"}
   - {"sql": "DO $$ BEGIN «nosuch» := 1; END $$", "code": "42601", "rule": "position"}
+  - {"sql": "DO $$ BEGIN DO $x$ BEGIN SELEC 1; END $x$; END $$", "code": "42601"}

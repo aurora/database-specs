@@ -318,7 +318,7 @@ rules:
     status: covered
     specs: ["syntax:procedural.plpgsql"]
   - match: ["kw:ALIAS", "kw:ASSERT", "kw:COLUMN_NAME", "kw:CONSTANT", "kw:CONSTRAINT_NAME", "kw:DATATYPE", "kw:DEBUG",
-            "kw:DETAIL", "kw:DIAGNOSTICS", "kw:DUMP", "kw:ELSIF", "kw:ERRCODE", "kw:ERROR", "kw:EXCEPTION", "kw:EXIT",
+            "kw:DETAIL", "kw:DIAGNOSTICS", "kw:DUMP", "kw:ELSEIF", "kw:ELSIF", "kw:ERRCODE", "kw:ERROR", "kw:EXCEPTION", "kw:EXIT",
             "kw:FOREACH", "kw:GET", "kw:HINT", "kw:INFO", "kw:LOG", "kw:LOOP", "kw:MESSAGE", "kw:MESSAGE_TEXT",
             "kw:NOTICE", "kw:OPEN", "kw:PERFORM", "kw:PG_CONTEXT", "kw:PG_DATATYPE_NAME", "kw:PG_EXCEPTION_CONTEXT",
             "kw:PG_EXCEPTION_DETAIL", "kw:PG_EXCEPTION_HINT", "kw:PG_ROUTINE_OID", "kw:PRINT_STRICT_PARAMS",

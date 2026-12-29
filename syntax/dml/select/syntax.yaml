@@ -2114,3 +2114,7 @@ examples:
   - { sql: "SELECT 1 /*", expect: invalid, engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} } }
   - { sql: "SELECT 1 /*+ x", expect: invalid, engines: { manticore: {} }, notes: ["/*+ opens a hint, no comment."] }
   - { sql: "SELECT DISTINCT FROM t", expect: invalid, engines: { postgresql: {} }, notes: ["Only SELECT and SELECT ALL work without a select list."] }
+  - { sql: "SELECT 1..10", expect: invalid, engines: { postgresql: {} }, notes: [".. is an operator of PL/pgSQL only."] }
+  - { sql: "SELECT id..name FROM t1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1abc", expect: valid, engines: { postgresql: { until: "15" } }, notes: ["1 with the alias abc."] }
+  - { sql: "SELECT 1abc", expect: invalid, gap: loose, engines: { postgresql: { since: "15" } }, notes: ["42601 'trailing junk after numeric literal'; the lexical spec reads a number and a word."] }

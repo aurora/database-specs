@@ -10,10 +10,10 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 66 | 82 | 75 | 62 | 54 | 46 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 22 | 27 | 15 | 14 | 6 | 6 | 7 |
+| ✅ tested against real servers | 70 | 66 | 83 | 75 | 62 | 54 | 47 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 23 | 28 | 15 | 14 | 6 | 7 | 7 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
-| ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 16 | 36 | 41 | 52 |
+| ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 17 | 37 | 41 | 52 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
 
 ## Capabilities
@@ -110,6 +110,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
+| `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 4 loose; manticore: known grammar gaps: 1 loose |
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.alter-table` | ALTER TABLE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose |
 | `ddl.collation` | CREATE / ALTER / DROP COLLATION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
@@ -169,6 +170,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
+| `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
 | `ddl.alter-table` | partial | incomplete | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: query |
 | `ddl.collation` |  |  | complete |  |  |  |  |  |
@@ -208,136 +210,136 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 
 | engine | version | items (keywords / grammar / functions + types / options + operators + objects + privileges / docs) | ✅ covered | 🗓 planned | ⬜ open | ➖ out-of-scope | ❓ unclassified |
 |---|---|---|---|---|---|---|---|
-| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1348 | 40 | 7 | 373 |  |
-| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1377 | 40 | 41 | 386 |  |
-| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1382 | 40 | 53 | 387 |  |
-| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1390 | 40 | 53 | 387 |  |
-| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1418 | 40 | 54 | 403 |  |
-| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1427 | 41 | 55 | 405 |  |
-| mariadb | 10.2.44 | 2913 (680 / 1365 / 331 / 31 / 506) | 2618 | 100 | 1 | 194 |  |
-| mariadb | 10.3.7 | 3103 (725 / 1502 / 338 / 32 / 506) | 2798 | 106 | 7 | 192 |  |
-| mariadb | 10.3.10 | 3115 (725 / 1514 / 338 / 32 / 506) | 2810 | 106 | 7 | 192 |  |
-| mariadb | 10.3.11 | 3138 (725 / 1537 / 338 / 32 / 506) | 2825 | 106 | 7 | 200 |  |
-| mariadb | 10.3.13 | 3140 (725 / 1539 / 338 / 32 / 506) | 2826 | 106 | 7 | 201 |  |
-| mariadb | 10.3.14 | 3140 (725 / 1539 / 338 / 32 / 506) | 2826 | 106 | 7 | 201 |  |
-| mariadb | 10.3.15 | 3140 (725 / 1539 / 338 / 32 / 506) | 2826 | 106 | 7 | 201 |  |
-| mariadb | 10.3.16 | 3143 (725 / 1540 / 340 / 32 / 506) | 2829 | 106 | 7 | 201 |  |
-| mariadb | 10.3.17 | 3145 (725 / 1542 / 340 / 32 / 506) | 2831 | 106 | 7 | 201 |  |
-| mariadb | 10.3.18 | 3145 (725 / 1542 / 340 / 32 / 506) | 2831 | 106 | 7 | 201 |  |
-| mariadb | 10.3.22 | 3145 (725 / 1542 / 340 / 32 / 506) | 2831 | 106 | 7 | 201 |  |
-| mariadb | 10.3.23 | 3145 (725 / 1542 / 340 / 32 / 506) | 2831 | 106 | 7 | 201 |  |
-| mariadb | 10.3.25 | 3146 (725 / 1543 / 340 / 32 / 506) | 2832 | 106 | 7 | 201 |  |
-| mariadb | 10.3.26 | 3147 (725 / 1544 / 340 / 32 / 506) | 2833 | 106 | 7 | 201 |  |
-| mariadb | 10.3.27 | 3147 (725 / 1544 / 340 / 32 / 506) | 2833 | 106 | 7 | 201 |  |
-| mariadb | 10.3.28 | 3148 (725 / 1545 / 340 / 32 / 506) | 2833 | 106 | 7 | 202 |  |
-| mariadb | 10.3.35 | 3153 (725 / 1549 / 341 / 32 / 506) | 2838 | 106 | 7 | 202 |  |
-| mariadb | 10.3.39 | 3448 (725 / 1549 / 341 / 32 / 801) | 3067 | 157 | 8 | 216 |  |
-| mariadb | 10.4.6 | 3139 (730 / 1528 / 343 / 32 / 506) | 2819 | 106 | 8 | 206 |  |
-| mariadb | 10.4.7 | 3310 (730 / 1530 / 343 / 32 / 675) | 2968 | 123 | 8 | 211 |  |
-| mariadb | 10.4.8 | 3386 (730 / 1530 / 343 / 32 / 751) | 3042 | 123 | 8 | 213 |  |
-| mariadb | 10.4.12 | 3386 (730 / 1530 / 343 / 32 / 751) | 3042 | 123 | 8 | 213 |  |
-| mariadb | 10.4.13 | 3386 (730 / 1530 / 343 / 32 / 751) | 3042 | 123 | 8 | 213 |  |
-| mariadb | 10.4.15 | 3387 (730 / 1531 / 343 / 32 / 751) | 3043 | 123 | 8 | 213 |  |
-| mariadb | 10.4.16 | 3388 (730 / 1532 / 343 / 32 / 751) | 3044 | 123 | 8 | 213 |  |
-| mariadb | 10.4.17 | 3388 (730 / 1532 / 343 / 32 / 751) | 3044 | 123 | 8 | 213 |  |
-| mariadb | 10.4.18 | 3392 (730 / 1536 / 343 / 32 / 751) | 3047 | 123 | 8 | 214 |  |
-| mariadb | 10.4.25 | 3397 (730 / 1540 / 344 / 32 / 751) | 3052 | 123 | 8 | 214 |  |
-| mariadb | 10.4.34 | 3458 (729 / 1542 / 346 / 32 / 809) | 3067 | 157 | 11 | 223 |  |
-| mariadb | 10.5.4 | 3407 (733 / 1555 / 346 / 39 / 734) | 3057 | 128 | 9 | 213 |  |
-| mariadb | 10.5.6 | 3408 (733 / 1556 / 346 / 39 / 734) | 3058 | 128 | 9 | 213 |  |
-| mariadb | 10.5.7 | 3409 (733 / 1557 / 346 / 39 / 734) | 3059 | 128 | 9 | 213 |  |
-| mariadb | 10.5.8 | 3409 (733 / 1557 / 346 / 39 / 734) | 3059 | 128 | 9 | 213 |  |
-| mariadb | 10.5.9 | 3417 (733 / 1563 / 346 / 41 / 734) | 3066 | 128 | 9 | 214 |  |
-| mariadb | 10.5.16 | 3422 (733 / 1567 / 347 / 41 / 734) | 3071 | 128 | 9 | 214 |  |
-| mariadb | 10.5.29 | 3506 (732 / 1569 / 349 / 41 / 815) | 3107 | 162 | 12 | 225 |  |
-| mariadb | 10.6.3 | 3467 (744 / 1599 / 349 / 41 / 734) | 3116 | 128 | 9 | 214 |  |
-| mariadb | 10.6.7 | 3468 (744 / 1600 / 349 / 41 / 734) | 3117 | 128 | 9 | 214 |  |
-| mariadb | 10.6.8 | 3471 (744 / 1603 / 349 / 41 / 734) | 3120 | 128 | 9 | 214 |  |
-| mariadb | 10.6.16 | 3556 (743 / 1601 / 351 / 41 / 820) | 3156 | 163 | 12 | 225 |  |
-| mariadb | 10.6.17 | 3556 (738 / 1592 / 365 / 41 / 820) | 3156 | 163 | 12 | 225 |  |
-| mariadb | 10.6.28 | 3556 (738 / 1592 / 365 / 41 / 820) | 3156 | 163 | 12 | 225 |  |
-| mariadb | 10.7.3 | 3446 (745 / 1572 / 354 / 41 / 734) | 3127 | 128 | 9 | 182 |  |
-| mariadb | 10.7.4 | 3449 (745 / 1575 / 354 / 41 / 734) | 3130 | 128 | 9 | 182 |  |
-| mariadb | 10.7.8 | 3541 (745 / 1575 / 355 / 41 / 825) | 3174 | 162 | 12 | 193 |  |
-| mariadb | 10.8.3 | 3448 (745 / 1573 / 355 / 41 / 734) | 3129 | 128 | 9 | 182 |  |
-| mariadb | 10.8.8 | 3540 (745 / 1572 / 356 / 41 / 826) | 3173 | 162 | 12 | 193 |  |
-| mariadb | 10.9.2 | 3457 (745 / 1581 / 356 / 41 / 734) | 3135 | 128 | 12 | 182 |  |
-| mariadb | 10.9.8 | 3551 (745 / 1581 / 357 / 41 / 827) | 3180 | 163 | 15 | 193 |  |
-| mariadb | 10.10.2 | 3552 (746 / 1582 / 358 / 41 / 825) | 3181 | 162 | 15 | 194 |  |
-| mariadb | 10.10.7 | 3555 (745 / 1580 / 360 / 41 / 829) | 3183 | 163 | 15 | 194 |  |
-| mariadb | 10.11.2 | 3557 (746 / 1582 / 359 / 41 / 829) | 3186 | 162 | 15 | 194 |  |
-| mariadb | 10.11.6 | 3557 (745 / 1580 / 360 / 41 / 831) | 3185 | 163 | 15 | 194 |  |
-| mariadb | 10.11.7 | 3558 (741 / 1571 / 374 / 41 / 831) | 3186 | 163 | 15 | 194 |  |
-| mariadb | 10.11.11 | 3562 (742 / 1574 / 374 / 41 / 831) | 3190 | 163 | 15 | 194 |  |
-| mariadb | 10.11.19 | 3741 (742 / 1574 / 374 / 41 / 1010) | 3350 | 133 | 22 | 236 |  |
-| mariadb | 11.0.2 | 3557 (746 / 1581 / 360 / 41 / 829) | 3186 | 162 | 15 | 194 |  |
-| mariadb | 11.0.4 | 3559 (745 / 1580 / 361 / 41 / 832) | 3187 | 163 | 15 | 194 |  |
-| mariadb | 11.0.5 | 3560 (741 / 1571 / 375 / 41 / 832) | 3188 | 163 | 15 | 194 |  |
-| mariadb | 11.0.6 | 3561 (742 / 1571 / 375 / 41 / 832) | 3189 | 163 | 15 | 194 |  |
-| mariadb | 11.1.2 | 3561 (746 / 1581 / 361 / 41 / 832) | 3189 | 163 | 15 | 194 |  |
-| mariadb | 11.1.3 | 3559 (745 / 1579 / 362 / 41 / 832) | 3187 | 163 | 15 | 194 |  |
-| mariadb | 11.1.4 | 3562 (741 / 1570 / 376 / 41 / 834) | 3189 | 164 | 15 | 194 |  |
-| mariadb | 11.1.6 | 3563 (742 / 1570 / 376 / 41 / 834) | 3190 | 164 | 15 | 194 |  |
-| mariadb | 11.2.2 | 3563 (745 / 1579 / 366 / 41 / 832) | 3191 | 163 | 15 | 194 |  |
-| mariadb | 11.2.3 | 3569 (741 / 1570 / 380 / 41 / 837) | 3196 | 164 | 15 | 194 |  |
-| mariadb | 11.2.6 | 3570 (742 / 1570 / 380 / 41 / 837) | 3197 | 164 | 15 | 194 |  |
-| mariadb | 11.3.2 | 3577 (743 / 1574 / 381 / 42 / 837) | 3202 | 164 | 15 | 196 |  |
-| mariadb | 11.4.2 | 3593 (745 / 1588 / 381 / 42 / 837) | 3218 | 164 | 15 | 196 |  |
-| mariadb | 11.4.5 | 3596 (745 / 1591 / 381 / 42 / 837) | 3221 | 164 | 15 | 196 |  |
-| mariadb | 11.4.13 | 3596 (745 / 1591 / 381 / 42 / 837) | 3221 | 164 | 15 | 196 |  |
-| mariadb | 11.5.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3225 | 165 | 15 | 198 |  |
-| mariadb | 11.6.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3225 | 165 | 15 | 198 |  |
-| mariadb | 11.7.2 | 3625 (747 / 1611 / 388 / 42 / 837) | 3245 | 165 | 15 | 200 |  |
-| mariadb | 11.8.2 | 3629 (748 / 1612 / 390 / 42 / 837) | 3249 | 165 | 15 | 200 |  |
-| mariadb | 11.8.9 | 3625 (746 / 1610 / 390 / 42 / 837) | 3247 | 165 | 15 | 198 |  |
-| mariadb | 11.8.10 | 3959 (746 / 1610 / 390 / 42 / 1171) | 3471 | 134 | 23 | 331 |  |
-| mariadb | 12.0.2 | 3666 (761 / 1618 / 408 / 42 / 837) | 3263 | 187 | 15 | 201 |  |
-| mariadb | 12.1.2 | 3689 (774 / 1627 / 409 / 42 / 837) | 3267 | 199 | 15 | 208 |  |
-| mariadb | 12.2.2 | 3696 (778 / 1627 / 412 / 42 / 837) | 3270 | 203 | 15 | 208 |  |
-| mariadb | 12.3.2 | 3728 (784 / 1652 / 413 / 42 / 837) | 3300 | 203 | 15 | 210 |  |
-| mariadb | 12.3.3 | 3724 (782 / 1650 / 413 / 42 / 837) | 3298 | 203 | 15 | 208 |  |
-| mariadb | 12.3.4 | 4058 (782 / 1650 / 413 / 42 / 1171) | 3522 | 172 | 23 | 341 |  |
-| mariadb | 13.0.2 | 3724 (783 / 1651 / 411 / 42 / 837) | 3299 | 203 | 15 | 207 |  |
-| mariadb | 13.1.2 | 4079 (786 / 1667 / 413 / 42 / 1171) | 3544 | 172 | 23 | 340 |  |
-| mysql | 5.6.51 | 2743 (634 / 1205 / 272 / 31 / 601) | 2447 | 108 |  | 188 |  |
-| mysql | 5.7.44 | 3009 (684 / 1306 / 330 / 31 / 658) | 2637 | 151 | 1 | 220 |  |
-| mysql | 8.0.11 | 3158 (748 / 1404 / 318 / 46 / 642) | 2730 | 172 | 1 | 255 |  |
-| mysql | 8.0.12 | 3162 (748 / 1406 / 320 / 46 / 642) | 2734 | 172 | 1 | 255 |  |
-| mysql | 8.0.13 | 3198 (754 / 1423 / 321 / 46 / 654) | 2764 | 176 | 1 | 257 |  |
-| mysql | 8.0.14 | 3222 (758 / 1439 / 321 / 50 / 654) | 2780 | 176 | 1 | 265 |  |
-| mysql | 8.0.15 | 3222 (758 / 1439 / 321 / 50 / 654) | 2780 | 176 | 1 | 265 |  |
-| mysql | 8.0.16 | 3268 (762 / 1469 / 329 / 52 / 656) | 2821 | 176 | 1 | 270 |  |
-| mysql | 8.0.17 | 3307 (764 / 1475 / 333 / 55 / 680) | 2853 | 181 | 1 | 272 |  |
-| mysql | 8.0.18 | 3330 (770 / 1488 / 333 / 56 / 683) | 2871 | 182 | 1 | 276 |  |
-| mysql | 8.0.19 | 3358 (774 / 1501 / 339 / 56 / 688) | 2896 | 182 | 1 | 279 |  |
-| mysql | 8.0.20 | 3377 (784 / 1513 / 339 / 57 / 684) | 2896 | 197 | 1 | 283 |  |
-| mysql | 8.0.21 | 3404 (790 / 1533 / 339 / 58 / 684) | 2915 | 197 | 1 | 291 |  |
-| mysql | 8.0.22 | 3426 (796 / 1545 / 341 / 58 / 686) | 2932 | 201 | 1 | 292 |  |
-| mysql | 8.0.23 | 3529 (823 / 1605 / 343 / 62 / 696) | 2978 | 184 | 1 | 366 |  |
-| mysql | 8.0.24 | 3546 (825 / 1615 / 346 / 62 / 698) | 2993 | 184 | 1 | 368 |  |
-| mysql | 8.0.25 | 3546 (825 / 1615 / 346 / 62 / 698) | 2993 | 184 | 1 | 368 |  |
-| mysql | 8.0.26 | 3547 (825 / 1615 / 347 / 62 / 698) | 2994 | 184 | 1 | 368 |  |
-| mysql | 8.0.27 | 3568 (834 / 1623 / 347 / 65 / 699) | 3014 | 184 | 1 | 369 |  |
-| mysql | 8.0.28 | 3569 (834 / 1623 / 347 / 66 / 699) | 3015 | 184 | 1 | 369 |  |
-| mysql | 8.0.29 | 3571 (834 / 1624 / 347 / 67 / 699) | 3018 | 184 | 1 | 368 |  |
-| mysql | 8.0.30 | 3573 (834 / 1625 / 347 / 68 / 699) | 3020 | 184 | 1 | 368 |  |
-| mysql | 8.0.31 | 3573 (835 / 1624 / 347 / 68 / 699) | 3019 | 184 | 1 | 369 |  |
-| mysql | 8.0.32 | 3587 (838 / 1633 / 347 / 68 / 701) | 3032 | 184 | 1 | 370 |  |
-| mysql | 8.0.33 | 3592 (838 / 1637 / 347 / 69 / 701) | 3033 | 184 | 1 | 374 |  |
-| mysql | 8.0.34 | 3592 (838 / 1637 / 347 / 69 / 701) | 3033 | 184 | 1 | 374 |  |
-| mysql | 8.0.46 | 3594 (838 / 1637 / 347 / 69 / 703) | 3035 | 184 | 1 | 374 |  |
-| mysql | 8.2.0 | 3607 (843 / 1651 / 347 / 71 / 695) | 3041 | 186 | 3 | 377 |  |
-| mysql | 8.3.0 | 3612 (844 / 1653 / 347 / 72 / 696) | 3045 | 186 | 3 | 378 |  |
-| mysql | 8.4.0 | 3527 (821 / 1593 / 347 / 73 / 693) | 3033 | 186 | 3 | 305 |  |
-| mysql | 8.4.13 | 3528 (821 / 1593 / 348 / 73 / 693) | 3034 | 186 | 3 | 305 |  |
-| mysql | 9.0.1 | 3532 (822 / 1594 / 352 / 73 / 691) | 3038 | 186 | 3 | 305 |  |
-| mysql | 9.1.0 | 3539 (822 / 1594 / 352 / 73 / 698) | 3045 | 186 | 3 | 305 |  |
-| mysql | 9.2.0 | 3562 (825 / 1613 / 352 / 74 / 698) | 3067 | 187 | 3 | 305 |  |
-| mysql | 9.3.0 | 3567 (825 / 1618 / 352 / 74 / 698) | 3071 | 188 | 3 | 305 |  |
-| mysql | 9.4.0 | 3618 (842 / 1650 / 354 / 74 / 698) | 3122 | 188 | 3 | 305 |  |
-| mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3128 | 188 | 3 | 305 |  |
-| mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3137 | 188 | 3 | 305 |  |
-| mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3146 | 189 | 3 | 307 |  |
+| manticore | 25.0.0 | 1740 (223 / 611 / 96 / 0 / 810) | 1367 | 38 | 5 | 358 |  |
+| manticore | 27.1.5 | 1813 (241 / 645 / 96 / 0 / 831) | 1404 | 38 | 31 | 371 |  |
+| manticore | 28.4.4 | 1831 (242 / 648 / 96 / 0 / 845) | 1409 | 38 | 43 | 372 |  |
+| manticore | 28.6.6 | 1839 (243 / 654 / 96 / 0 / 846) | 1417 | 38 | 43 | 372 |  |
+| manticore | 29.9.0 | 1884 (250 / 684 / 96 / 0 / 854) | 1445 | 38 | 44 | 388 |  |
+| manticore | 32.1.3 | 1897 (251 / 687 / 96 / 0 / 863) | 1454 | 39 | 45 | 390 |  |
+| mariadb | 10.2.44 | 2913 (680 / 1365 / 331 / 31 / 506) | 2704 | 32 |  | 177 |  |
+| mariadb | 10.3.7 | 3103 (725 / 1502 / 338 / 32 / 506) | 2890 | 32 | 6 | 175 |  |
+| mariadb | 10.3.10 | 3115 (725 / 1514 / 338 / 32 / 506) | 2902 | 32 | 6 | 175 |  |
+| mariadb | 10.3.11 | 3138 (725 / 1537 / 338 / 32 / 506) | 2917 | 32 | 6 | 183 |  |
+| mariadb | 10.3.13 | 3140 (725 / 1539 / 338 / 32 / 506) | 2918 | 32 | 6 | 184 |  |
+| mariadb | 10.3.14 | 3140 (725 / 1539 / 338 / 32 / 506) | 2918 | 32 | 6 | 184 |  |
+| mariadb | 10.3.15 | 3140 (725 / 1539 / 338 / 32 / 506) | 2918 | 32 | 6 | 184 |  |
+| mariadb | 10.3.16 | 3143 (725 / 1540 / 340 / 32 / 506) | 2921 | 32 | 6 | 184 |  |
+| mariadb | 10.3.17 | 3145 (725 / 1542 / 340 / 32 / 506) | 2923 | 32 | 6 | 184 |  |
+| mariadb | 10.3.18 | 3145 (725 / 1542 / 340 / 32 / 506) | 2923 | 32 | 6 | 184 |  |
+| mariadb | 10.3.22 | 3145 (725 / 1542 / 340 / 32 / 506) | 2923 | 32 | 6 | 184 |  |
+| mariadb | 10.3.23 | 3145 (725 / 1542 / 340 / 32 / 506) | 2923 | 32 | 6 | 184 |  |
+| mariadb | 10.3.25 | 3146 (725 / 1543 / 340 / 32 / 506) | 2924 | 32 | 6 | 184 |  |
+| mariadb | 10.3.26 | 3147 (725 / 1544 / 340 / 32 / 506) | 2925 | 32 | 6 | 184 |  |
+| mariadb | 10.3.27 | 3147 (725 / 1544 / 340 / 32 / 506) | 2925 | 32 | 6 | 184 |  |
+| mariadb | 10.3.28 | 3148 (725 / 1545 / 340 / 32 / 506) | 2925 | 32 | 6 | 185 |  |
+| mariadb | 10.3.35 | 3153 (725 / 1549 / 341 / 32 / 506) | 2930 | 32 | 6 | 185 |  |
+| mariadb | 10.3.39 | 3448 (725 / 1549 / 341 / 32 / 801) | 3175 | 67 | 7 | 199 |  |
+| mariadb | 10.4.6 | 3139 (730 / 1528 / 343 / 32 / 506) | 2911 | 32 | 7 | 189 |  |
+| mariadb | 10.4.7 | 3310 (730 / 1530 / 343 / 32 / 675) | 3075 | 34 | 7 | 194 |  |
+| mariadb | 10.4.8 | 3386 (730 / 1530 / 343 / 32 / 751) | 3149 | 34 | 7 | 196 |  |
+| mariadb | 10.4.12 | 3386 (730 / 1530 / 343 / 32 / 751) | 3149 | 34 | 7 | 196 |  |
+| mariadb | 10.4.13 | 3386 (730 / 1530 / 343 / 32 / 751) | 3149 | 34 | 7 | 196 |  |
+| mariadb | 10.4.15 | 3387 (730 / 1531 / 343 / 32 / 751) | 3150 | 34 | 7 | 196 |  |
+| mariadb | 10.4.16 | 3388 (730 / 1532 / 343 / 32 / 751) | 3151 | 34 | 7 | 196 |  |
+| mariadb | 10.4.17 | 3388 (730 / 1532 / 343 / 32 / 751) | 3151 | 34 | 7 | 196 |  |
+| mariadb | 10.4.18 | 3392 (730 / 1536 / 343 / 32 / 751) | 3154 | 34 | 7 | 197 |  |
+| mariadb | 10.4.25 | 3397 (730 / 1540 / 344 / 32 / 751) | 3159 | 34 | 7 | 197 |  |
+| mariadb | 10.4.34 | 3458 (729 / 1542 / 346 / 32 / 809) | 3175 | 67 | 10 | 206 |  |
+| mariadb | 10.5.4 | 3407 (733 / 1555 / 346 / 39 / 734) | 3170 | 34 | 8 | 195 |  |
+| mariadb | 10.5.6 | 3408 (733 / 1556 / 346 / 39 / 734) | 3171 | 34 | 8 | 195 |  |
+| mariadb | 10.5.7 | 3409 (733 / 1557 / 346 / 39 / 734) | 3172 | 34 | 8 | 195 |  |
+| mariadb | 10.5.8 | 3409 (733 / 1557 / 346 / 39 / 734) | 3172 | 34 | 8 | 195 |  |
+| mariadb | 10.5.9 | 3417 (733 / 1563 / 346 / 41 / 734) | 3179 | 34 | 8 | 196 |  |
+| mariadb | 10.5.16 | 3422 (733 / 1567 / 347 / 41 / 734) | 3184 | 34 | 8 | 196 |  |
+| mariadb | 10.5.29 | 3506 (732 / 1569 / 349 / 41 / 815) | 3221 | 67 | 11 | 207 |  |
+| mariadb | 10.6.3 | 3467 (744 / 1599 / 349 / 41 / 734) | 3229 | 34 | 8 | 196 |  |
+| mariadb | 10.6.7 | 3468 (744 / 1600 / 349 / 41 / 734) | 3230 | 34 | 8 | 196 |  |
+| mariadb | 10.6.8 | 3471 (744 / 1603 / 349 / 41 / 734) | 3233 | 34 | 8 | 196 |  |
+| mariadb | 10.6.16 | 3556 (743 / 1601 / 351 / 41 / 820) | 3270 | 68 | 11 | 207 |  |
+| mariadb | 10.6.17 | 3556 (738 / 1592 / 365 / 41 / 820) | 3270 | 68 | 11 | 207 |  |
+| mariadb | 10.6.28 | 3556 (738 / 1592 / 365 / 41 / 820) | 3270 | 68 | 11 | 207 |  |
+| mariadb | 10.7.3 | 3446 (745 / 1572 / 354 / 41 / 734) | 3239 | 34 | 8 | 165 |  |
+| mariadb | 10.7.4 | 3449 (745 / 1575 / 354 / 41 / 734) | 3242 | 34 | 8 | 165 |  |
+| mariadb | 10.7.8 | 3541 (745 / 1575 / 355 / 41 / 825) | 3287 | 67 | 11 | 176 |  |
+| mariadb | 10.8.3 | 3448 (745 / 1573 / 355 / 41 / 734) | 3241 | 34 | 8 | 165 |  |
+| mariadb | 10.8.8 | 3540 (745 / 1572 / 356 / 41 / 826) | 3286 | 67 | 11 | 176 |  |
+| mariadb | 10.9.2 | 3457 (745 / 1581 / 356 / 41 / 734) | 3248 | 34 | 10 | 165 |  |
+| mariadb | 10.9.8 | 3551 (745 / 1581 / 357 / 41 / 827) | 3294 | 68 | 13 | 176 |  |
+| mariadb | 10.10.2 | 3552 (746 / 1582 / 358 / 41 / 825) | 3295 | 67 | 13 | 177 |  |
+| mariadb | 10.10.7 | 3555 (745 / 1580 / 360 / 41 / 829) | 3297 | 68 | 13 | 177 |  |
+| mariadb | 10.11.2 | 3557 (746 / 1582 / 359 / 41 / 829) | 3300 | 67 | 13 | 177 |  |
+| mariadb | 10.11.6 | 3557 (745 / 1580 / 360 / 41 / 831) | 3299 | 68 | 13 | 177 |  |
+| mariadb | 10.11.7 | 3558 (741 / 1571 / 374 / 41 / 831) | 3300 | 68 | 13 | 177 |  |
+| mariadb | 10.11.11 | 3562 (742 / 1574 / 374 / 41 / 831) | 3304 | 68 | 13 | 177 |  |
+| mariadb | 10.11.19 | 3741 (742 / 1574 / 374 / 41 / 1010) | 3467 | 35 | 20 | 219 |  |
+| mariadb | 11.0.2 | 3557 (746 / 1581 / 360 / 41 / 829) | 3300 | 67 | 13 | 177 |  |
+| mariadb | 11.0.4 | 3559 (745 / 1580 / 361 / 41 / 832) | 3301 | 68 | 13 | 177 |  |
+| mariadb | 11.0.5 | 3560 (741 / 1571 / 375 / 41 / 832) | 3302 | 68 | 13 | 177 |  |
+| mariadb | 11.0.6 | 3561 (742 / 1571 / 375 / 41 / 832) | 3303 | 68 | 13 | 177 |  |
+| mariadb | 11.1.2 | 3561 (746 / 1581 / 361 / 41 / 832) | 3303 | 68 | 13 | 177 |  |
+| mariadb | 11.1.3 | 3559 (745 / 1579 / 362 / 41 / 832) | 3301 | 68 | 13 | 177 |  |
+| mariadb | 11.1.4 | 3562 (741 / 1570 / 376 / 41 / 834) | 3304 | 68 | 13 | 177 |  |
+| mariadb | 11.1.6 | 3563 (742 / 1570 / 376 / 41 / 834) | 3305 | 68 | 13 | 177 |  |
+| mariadb | 11.2.2 | 3563 (745 / 1579 / 366 / 41 / 832) | 3305 | 68 | 13 | 177 |  |
+| mariadb | 11.2.3 | 3569 (741 / 1570 / 380 / 41 / 837) | 3311 | 68 | 13 | 177 |  |
+| mariadb | 11.2.6 | 3570 (742 / 1570 / 380 / 41 / 837) | 3312 | 68 | 13 | 177 |  |
+| mariadb | 11.3.2 | 3577 (743 / 1574 / 381 / 42 / 837) | 3317 | 68 | 13 | 179 |  |
+| mariadb | 11.4.2 | 3593 (745 / 1588 / 381 / 42 / 837) | 3333 | 68 | 13 | 179 |  |
+| mariadb | 11.4.5 | 3596 (745 / 1591 / 381 / 42 / 837) | 3336 | 68 | 13 | 179 |  |
+| mariadb | 11.4.13 | 3596 (745 / 1591 / 381 / 42 / 837) | 3336 | 68 | 13 | 179 |  |
+| mariadb | 11.5.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3340 | 69 | 13 | 181 |  |
+| mariadb | 11.6.2 | 3603 (745 / 1598 / 381 / 42 / 837) | 3340 | 69 | 13 | 181 |  |
+| mariadb | 11.7.2 | 3625 (747 / 1611 / 388 / 42 / 837) | 3361 | 69 | 13 | 182 |  |
+| mariadb | 11.8.2 | 3629 (748 / 1612 / 390 / 42 / 837) | 3365 | 69 | 13 | 182 |  |
+| mariadb | 11.8.9 | 3625 (746 / 1610 / 390 / 42 / 837) | 3364 | 69 | 13 | 179 |  |
+| mariadb | 11.8.10 | 3959 (746 / 1610 / 390 / 42 / 1171) | 3590 | 36 | 21 | 312 |  |
+| mariadb | 12.0.2 | 3666 (761 / 1618 / 408 / 42 / 837) | 3379 | 91 | 13 | 183 |  |
+| mariadb | 12.1.2 | 3689 (774 / 1627 / 409 / 42 / 837) | 3383 | 103 | 13 | 190 |  |
+| mariadb | 12.2.2 | 3696 (778 / 1627 / 412 / 42 / 837) | 3386 | 107 | 13 | 190 |  |
+| mariadb | 12.3.2 | 3728 (784 / 1652 / 413 / 42 / 837) | 3416 | 107 | 13 | 192 |  |
+| mariadb | 12.3.3 | 3724 (782 / 1650 / 413 / 42 / 837) | 3415 | 107 | 13 | 189 |  |
+| mariadb | 12.3.4 | 4058 (782 / 1650 / 413 / 42 / 1171) | 3641 | 74 | 21 | 322 |  |
+| mariadb | 13.0.2 | 3724 (783 / 1651 / 411 / 42 / 837) | 3416 | 107 | 13 | 188 |  |
+| mariadb | 13.1.2 | 4079 (786 / 1667 / 413 / 42 / 1171) | 3663 | 74 | 21 | 321 |  |
+| mysql | 5.6.51 | 2743 (634 / 1205 / 272 / 31 / 601) | 2540 | 25 |  | 178 |  |
+| mysql | 5.7.44 | 3009 (684 / 1306 / 330 / 31 / 658) | 2730 | 68 | 1 | 210 |  |
+| mysql | 8.0.11 | 3158 (748 / 1404 / 318 / 46 / 642) | 2821 | 90 | 1 | 246 |  |
+| mysql | 8.0.12 | 3162 (748 / 1406 / 320 / 46 / 642) | 2825 | 90 | 1 | 246 |  |
+| mysql | 8.0.13 | 3198 (754 / 1423 / 321 / 46 / 654) | 2855 | 94 | 1 | 248 |  |
+| mysql | 8.0.14 | 3222 (758 / 1439 / 321 / 50 / 654) | 2871 | 94 | 1 | 256 |  |
+| mysql | 8.0.15 | 3222 (758 / 1439 / 321 / 50 / 654) | 2871 | 94 | 1 | 256 |  |
+| mysql | 8.0.16 | 3268 (762 / 1469 / 329 / 52 / 656) | 2912 | 94 | 1 | 261 |  |
+| mysql | 8.0.17 | 3307 (764 / 1475 / 333 / 55 / 680) | 2950 | 94 | 1 | 262 |  |
+| mysql | 8.0.18 | 3330 (770 / 1488 / 333 / 56 / 683) | 2965 | 98 | 1 | 266 |  |
+| mysql | 8.0.19 | 3358 (774 / 1501 / 339 / 56 / 688) | 2990 | 98 | 1 | 269 |  |
+| mysql | 8.0.20 | 3377 (784 / 1513 / 339 / 57 / 684) | 2990 | 113 | 1 | 273 |  |
+| mysql | 8.0.21 | 3404 (790 / 1533 / 339 / 58 / 684) | 3009 | 113 | 1 | 281 |  |
+| mysql | 8.0.22 | 3426 (796 / 1545 / 341 / 58 / 686) | 3026 | 117 | 1 | 282 |  |
+| mysql | 8.0.23 | 3529 (823 / 1605 / 343 / 62 / 696) | 3067 | 117 | 1 | 344 |  |
+| mysql | 8.0.24 | 3546 (825 / 1615 / 346 / 62 / 698) | 3082 | 117 | 1 | 346 |  |
+| mysql | 8.0.25 | 3546 (825 / 1615 / 346 / 62 / 698) | 3082 | 117 | 1 | 346 |  |
+| mysql | 8.0.26 | 3547 (825 / 1615 / 347 / 62 / 698) | 3083 | 117 | 1 | 346 |  |
+| mysql | 8.0.27 | 3568 (834 / 1623 / 347 / 65 / 699) | 3103 | 117 | 1 | 347 |  |
+| mysql | 8.0.28 | 3569 (834 / 1623 / 347 / 66 / 699) | 3104 | 117 | 1 | 347 |  |
+| mysql | 8.0.29 | 3571 (834 / 1624 / 347 / 67 / 699) | 3107 | 117 | 1 | 346 |  |
+| mysql | 8.0.30 | 3573 (834 / 1625 / 347 / 68 / 699) | 3109 | 117 | 1 | 346 |  |
+| mysql | 8.0.31 | 3573 (835 / 1624 / 347 / 68 / 699) | 3108 | 117 | 1 | 347 |  |
+| mysql | 8.0.32 | 3587 (838 / 1633 / 347 / 68 / 701) | 3121 | 117 | 1 | 348 |  |
+| mysql | 8.0.33 | 3592 (838 / 1637 / 347 / 69 / 701) | 3122 | 117 | 1 | 352 |  |
+| mysql | 8.0.34 | 3592 (838 / 1637 / 347 / 69 / 701) | 3122 | 117 | 1 | 352 |  |
+| mysql | 8.0.46 | 3594 (838 / 1637 / 347 / 69 / 703) | 3124 | 117 | 1 | 352 |  |
+| mysql | 8.2.0 | 3607 (843 / 1651 / 347 / 71 / 695) | 3131 | 117 | 3 | 356 |  |
+| mysql | 8.3.0 | 3612 (844 / 1653 / 347 / 72 / 696) | 3136 | 117 | 3 | 356 |  |
+| mysql | 8.4.0 | 3527 (821 / 1593 / 347 / 73 / 693) | 3118 | 117 | 3 | 289 |  |
+| mysql | 8.4.13 | 3528 (821 / 1593 / 348 / 73 / 693) | 3119 | 117 | 3 | 289 |  |
+| mysql | 9.0.1 | 3532 (822 / 1594 / 352 / 73 / 691) | 3123 | 117 | 3 | 289 |  |
+| mysql | 9.1.0 | 3539 (822 / 1594 / 352 / 73 / 698) | 3130 | 117 | 3 | 289 |  |
+| mysql | 9.2.0 | 3562 (825 / 1613 / 352 / 74 / 698) | 3153 | 117 | 3 | 289 |  |
+| mysql | 9.3.0 | 3567 (825 / 1618 / 352 / 74 / 698) | 3158 | 117 | 3 | 289 |  |
+| mysql | 9.4.0 | 3618 (842 / 1650 / 354 / 74 / 698) | 3209 | 117 | 3 | 289 |  |
+| mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3215 | 117 | 3 | 289 |  |
+| mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3224 | 117 | 3 | 289 |  |
+| mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3234 | 117 | 3 | 291 |  |
 | postgresql | 11.16 | 4277 (491 / 1571 / 1888 / 143 / 184) | 3793 | 155 | 60 | 269 |  |
 | postgresql | 12.22 | 4279 (492 / 1570 / 1887 / 146 / 184) | 3799 | 150 | 60 | 270 |  |
 | postgresql | 13.23 | 4376 (500 / 1593 / 1944 / 155 / 184) | 3892 | 152 | 60 | 272 |  |
@@ -346,8 +348,8 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | postgresql | 16.16 | 4585 (521 / 1624 / 2083 / 172 / 185) | 4092 | 159 | 60 | 274 |  |
 | postgresql | 17.12 | 4686 (540 / 1685 / 2099 / 177 / 185) | 4185 | 164 | 60 | 277 |  |
 | postgresql | 18.7 | 4761 (543 / 1701 / 2152 / 180 / 185) | 4260 | 164 | 60 | 277 |  |
-| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 469 | 11 | 256 | 125 |  |
-| sphinx | 3.9.1 | 525 (0 / 0 / 0 / 0 / 525) | 130 | 9 | 329 | 57 |  |
+| sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 489 |  | 256 | 116 |  |
+| sphinx | 3.9.1 | 525 (0 / 0 / 0 / 0 / 525) | 140 |  | 329 | 56 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 414 | 11 |  |  |  |
 | sqlite | 3.34.1 | 621 (145 / 252 / 101 / 80 / 43) | 582 | 29 |  | 10 |  |
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 633 | 29 |  | 3 |  |
@@ -363,304 +365,231 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
-| open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
-| planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 
 ### manticore 27.1.5: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 31 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
+| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 23 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
-| open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 1 | `buddy:ConversationalSearch` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
-| planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 
 ### manticore 28.4.4: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 31 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
+| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 23 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
-| open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
-| planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 
 ### manticore 28.6.6: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 31 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
+| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 23 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
-| open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
-| planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 
 ### manticore 29.9.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 32 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
+| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 24 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
-| open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
-| planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 
 ### manticore 32.1.3: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 32 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
+| open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 24 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
 | open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 14 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
-| open | SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection). | 2 | `sphinxql:show_what: SETTINGS`; `docs:SQL commands / Server status: SHOW VERSION` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 23 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: knn_chunk`; `docs-page:Searching/Highlighting: before_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
-| planned | roadmap `syntax.show-statements` | 1 | `sphinxql:show_what: WARNINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs:SQL commands / SELECT: SHOW WARNINGS` |
 | planned | roadmap `query.optimizer-hints` | 1 | `docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints` |
 
 ### mariadb 10.2.44: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 66 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.10: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.11: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.13: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.14: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.15: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.17: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.18: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.22: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.23: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.25: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.26: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.27: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.28: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.35: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 6 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.3.39: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.4.6: open and planned
@@ -668,132 +597,89 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 72 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 28 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
 
 ### mariadb 10.4.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.12: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.13: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.15: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.17: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.18: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.25: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 7 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.4.34: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 10 | `sql:opt_versioning_interval_start: STARTS <ulong_num>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 86 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.5.4: open and planned
@@ -801,85 +687,57 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.5.6: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.5.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.5.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.5.9: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.5.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.5.29: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.3: open and planned
@@ -887,49 +745,33 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.6.7: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.6.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.6.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.17: open and planned
@@ -937,13 +779,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.6.28: open and planned
@@ -951,13 +789,9 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.7.3: open and planned
@@ -965,37 +799,25 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.7.4: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.7.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.8.3: open and planned
@@ -1003,25 +825,17 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 8 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.8.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 11 | `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start>`; `sql:opt_versioning_rotation: LIMIT <ulonglong_num>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 1 | `sql:show_param: <describe_command> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.9.2: open and planned
@@ -1029,25 +843,19 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 9 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `help:Administration: About SHOW` |
 
 ### mariadb 10.9.8: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.10.2: open and planned
@@ -1055,13 +863,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.10.7: open and planned
@@ -1069,13 +874,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.2: open and planned
@@ -1083,13 +885,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.6: open and planned
@@ -1097,13 +896,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.7: open and planned
@@ -1111,13 +907,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.11: open and planned
@@ -1125,13 +918,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 10.11.19: open and planned
@@ -1140,13 +930,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 6 | `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors`; `help:Contents: Optimizing Hybrid Search Query with Reciprocal Rank Fusion (RRF)` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 94 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 23 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `syntax.show-statements` | 3 | `help:Administration: DESCRIBE`; `help:Administration: About SHOW`; `help:Administration: Extended SHOW` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 11.0.2: open and planned
@@ -1154,13 +941,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 4 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.0.4: open and planned
@@ -1168,13 +952,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.0.5: open and planned
@@ -1182,13 +963,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.0.6: open and planned
@@ -1196,13 +974,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.2: open and planned
@@ -1210,13 +985,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.3: open and planned
@@ -1224,13 +996,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.4: open and planned
@@ -1238,13 +1007,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.1.6: open and planned
@@ -1252,13 +1018,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.2.2: open and planned
@@ -1266,13 +1029,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 91 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.2.3: open and planned
@@ -1280,13 +1040,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.2.6: open and planned
@@ -1294,13 +1051,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.3.2: open and planned
@@ -1308,13 +1062,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.4.2: open and planned
@@ -1322,13 +1073,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.4.5: open and planned
@@ -1336,13 +1084,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.4.13: open and planned
@@ -1350,13 +1095,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 30 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.5.2: open and planned
@@ -1364,13 +1106,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.6.2: open and planned
@@ -1378,13 +1117,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.7.2: open and planned
@@ -1392,13 +1128,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.2: open and planned
@@ -1406,13 +1139,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.9: open and planned
@@ -1420,13 +1150,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 11.8.10: open and planned
@@ -1435,13 +1162,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 94 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `syntax.show-statements` | 3 | `help:Administration: DESCRIBE`; `help:Administration: About SHOW`; `help:Administration: Extended SHOW` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 12.0.2: open and planned
@@ -1449,14 +1173,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 22 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.1.2: open and planned
@@ -1464,14 +1185,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 34 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.2.2: open and planned
@@ -1479,14 +1197,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.2: open and planned
@@ -1494,14 +1209,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.3: open and planned
@@ -1509,14 +1221,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 12.3.4: open and planned
@@ -1525,14 +1234,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 94 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `syntax.show-statements` | 3 | `help:Administration: DESCRIBE`; `help:Administration: About SHOW`; `help:Administration: Extended SHOW` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mariadb 13.0.2: open and planned
@@ -1540,14 +1246,11 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 12 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 92 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | roadmap `lexical.operators` | 32 | `help:Operators / Logical Operators: !`; `help:Operators / Logical Operators: &&`; `help:Operators / Logical Operators: XOR` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 31 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 5 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `help:Administration: About SHOW`; `help:Administration: Extended Show` |
 | planned | roadmap `query.optimizer-hints` | 1 | `help:Data Manipulation: Optimizer Hints` |
 
 ### mariadb 13.1.2: open and planned
@@ -1556,447 +1259,360 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 |---|---|---|---|
 | open | System-versioned and application-time period tables (WITH SYSTEM VERSIONING, PERIOD FOR, WITHOUT OVERLAPS): no spec yet; affects the table editor (hidden ROW_START / ROW_END columns). History queries (FOR SYSTEM_TIME) are dml.select's. | 13 | `sql:opt_vers_auto_part: AUTO`; `sql:opt_versioning_interval_start: STARTS <literal>`; `sql:opt_versioning_rotation: INTERVAL <expr> <interval> <opt_versioning_interval_start> <opt_vers_auto_part>` |
 | open | Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet. | 7 | `help:Contents: Vector Functions`; `help:Contents: Vectors`; `help:Contents: CREATE TABLE with Vectors` |
-| open | SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only. | 3 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>`; `sql:show_param: <describe_command> <opt_format_json> FOR <expr>`; `sql:show_param: ANALYZE <opt_format_json> FOR <expr>` |
-| planned | roadmap `syntax.show-statements` | 94 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
+| open | EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only. | 1 | `sql:explain_for_connection: <describe_command> <opt_format_json> FOR CONNECTION <expr>` |
 | planned | Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <analyze_table_list>`; `sql:analyze_stmt_command: ANALYZE <opt_format_json> <explainable_command>`; `sql:check: CHECK <check_view_or_table>` |
 | planned | roadmap `admin.table-maintenance` | 7 | `sql:check_view_or_table: <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:check_view_or_table: VIEW <table_list> <opt_view_check_type>`; `sql:opt_view_check_type: FOR UPGRADE` |
 | planned | roadmap `admin.table-maintenance` | 4 | `help:Contents: ANALYZE TABLE`; `help:Contents: CHECK TABLE`; `help:Contents: CHECKSUM TABLE` |
-| planned | roadmap `syntax.show-statements` | 3 | `help:Administration: DESCRIBE`; `help:Administration: About SHOW`; `help:Administration: Extended SHOW` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 1 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>` |
 | planned | roadmap `admin.table-maintenance` | 1 | `help:Data Manipulation: LOAD INDEX` |
 
 ### mysql 5.6.51: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
 
 ### mysql 5.7.44: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_command: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 25 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 25 | `sql:analyze: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list>`; `sql:check: CHECK <table_or_tables> <table_list> <opt_mi_check_type>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 18 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 3 | `sql:describe: <describe_command> <table_ident> <opt_describe_column>`; `help:Utility: DESCRIBE`; `help:Utility: DESC` |
 
 ### mysql 8.0.11: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 
 ### mysql 8.0.12: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 39 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 27 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 
 ### mysql 8.0.13: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 
 ### mysql 8.0.14: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 
 ### mysql 8.0.15: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 
 ### mysql 8.0.16: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 2 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED` |
 
 ### mysql 8.0.17: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 83 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 41 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 29 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.18: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.19: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 43 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_ICP` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 31 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.20: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 51 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.21: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:from_or_in: FROM`; `sql:from_or_in: IN`; `sql:opt_db: <from_or_in> <ident>` |
 | planned | roadmap `query.optimizer-hints` | 51 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 38 | `kw:BKA`; `kw:BNL`; `kw:DUPSWEEDOUT` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.22: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 80 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.23: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.24: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.25: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.26: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.27: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.28: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.29: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.30: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.31: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.32: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.33: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.34: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.0.46: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 1 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>` |
-| planned | roadmap `syntax.show-statements` | 63 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.2.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.3.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.4.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 8.4.13: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 9.0.1: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 9.1.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
 
 ### mysql 9.2.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 1 | `sql:show_create_library_stmt: SHOW CREATE LIBRARY <sp_name>` |
 
 ### mysql 9.3.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `sql:show_create_library_stmt: SHOW CREATE LIBRARY <sp_name>`; `sql:show_library_status_stmt: SHOW LIBRARY STATUS <opt_wild_or_where>` |
 
 ### mysql 9.4.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `sql:show_create_library_stmt: SHOW CREATE LIBRARY <sp_name>`; `sql:show_library_status_stmt: SHOW LIBRARY STATUS <opt_wild_or_where>` |
 
 ### mysql 9.5.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `sql:show_create_library_stmt: SHOW CREATE LIBRARY <sp_name>`; `sql:show_library_status_stmt: SHOW LIBRARY STATUS <opt_wild_or_where>` |
 
 ### mysql 9.6.0: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 65 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `sql:show_create_library_stmt: SHOW CREATE LIBRARY <sp_name>`; `sql:show_library_status_stmt: SHOW LIBRARY STATUS <opt_wild_or_where>` |
 
 ### mysql 9.7.4: open and planned
 
 | status | what | items | examples |
 |---|---|---|---|
 | open | query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA. | 3 | `sql:explainable_stmt: FOR CONNECTION <real_ulong_num>`; `sql:opt_explain_for_schema: FOR DATABASE <ident_or_text>`; `sql:opt_explain_into: INTO @ <ident_or_text>` |
-| planned | roadmap `syntax.show-statements` | 66 | `sql:engine_or_all: ALL`; `sql:from_or_in: FROM`; `sql:from_or_in: IN` |
 | planned | roadmap `query.optimizer-hints` | 53 | `hints:index_level_hint: <key_level_hint_type_off> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:index_level_hint: <key_level_hint_type_on> ( <hint_param_table_ext> <opt_hint_param_index_list> )`; `hints:key_level_hint_type_off: NO_GROUP_INDEX` |
 | planned | Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */. | 40 | `kw:BKA`; `kw:BNL`; `kw:DERIVED_CONDITION_PUSHDOWN` |
 | planned | Object-tree actions Analyze / Optimize / Check / Repair / Checksum table. | 24 | `sql:analyze_table_stmt: ANALYZE <opt_no_write_to_binlog> <table_or_tables> <table_list> <opt_histogram>`; `sql:check_table_stmt: CHECK <table_or_tables> <table_list> <opt_mi_check_types>`; `sql:checksum: CHECKSUM <table_or_tables> <table_list> <opt_checksum_type>` |
-| planned | DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX. | 4 | `sql:describe_stmt: <describe_command> <table_ident> <opt_describe_column>`; `sql:opt_extended: EXTENDED`; `help:Utility: DESCRIBE` |
-| planned | roadmap `syntax.show-statements` | 2 | `sql:show_create_library_stmt: SHOW CREATE LIBRARY <sp_name>`; `sql:show_library_status_stmt: SHOW LIBRARY STATUS <opt_wild_or_where>` |
 
 ### postgresql 11.16: open and planned
 
@@ -2124,8 +1740,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec. | 195 | `docs-page:fields: Full-text fields`; `docs-page:attributes: Attributes`; `docs-page:mva: MVA (multi-valued attributes)` |
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 60 | `docs-page:searching-overview: Overview`; `docs-page:expression-ranker: Expression based ranker (SPH_RANK_EXPR)`; `docs-page:document-factors: Document-level ranking factors` |
 | open | session.list-processes: SHOW THREADS not mapped (columns differ between 2.2 and 3.x). | 1 | `docs-page:sphinxql-threads: SHOW THREADS syntax` |
-| planned | roadmap `syntax.show-statements` | 10 | `sphinxql:show_stmt: SHOW <show_what>`; `sphinxql:show_what: <index_or_table> <ident> <dot_number> SETTINGS`; `sphinxql:show_what: <index_or_table> <ident> <opt_chunk> SETTINGS` |
-| planned | roadmap `syntax.show-statements` | 1 | `docs-page:sphinxql-show-warnings: SHOW WARNINGS syntax` |
 
 ### sphinx 3.9.1: open and planned
 
@@ -2134,7 +1748,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Manual section not reviewed individually yet (most of the Sphinx 3 manual is narrative; check for client-relevant statements). | 198 | `docs-page:sphinx3: Getting started on Linux (and MacOS)`; `docs-page:sphinx3: Getting started on Windows`; `docs-page:sphinx3: Running queries via MySQL shell` |
 | open | Index schemas and config-file directives (fields, attributes, MVA, RT settings): Sphinx 2 defines indexes in the config file only. CREATE TABLE (Sphinx 3) is covered by syntax ddl.create-table; the directive reference itself has no spec. | 130 | `docs-page:sphinx3: Schemas`; `docs-page:sphinx3: Schemas: index config`; `docs-page:sphinx3: Schemas: query order` |
 | open | How Sphinx 3 compares JSON values with numbers / strings is not reviewed yet; capability:query.json covers reading values. | 1 | `docs-page:sphinx3: JSON comparison quirks` |
-| planned | roadmap `syntax.show-statements` | 9 | `docs-page:sphinx3: SHOW CREATE TABLE syntax`; `docs-page:sphinx3: SHOW FOLLOWERS syntax`; `docs-page:sphinx3: SHOW INDEX AGENT STATUS syntax` |
 
 ### sqlite 3.27.2: open and planned
 
@@ -2295,4 +1908,3 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `query.optimizer-hints` | Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints | all |
 | low | syntax | `syntax.identifier-roles` | Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition) | all |
 | low | syntax | `syntax.matcher-diagnostics` | Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges | all |
-| low | syntax | `syntax.show-statements` | SHOW statements (query-editor autocomplete; the object tree uses the introspection queries) | mysql, mariadb, manticore, sphinx |

@@ -10,11 +10,11 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 69 | 66 | 83 | 75 | 62 | 54 | 46 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 25 | 29 | 15 | 14 | 6 | 7 | 8 |
+| ✅ tested against real servers | 69 | 66 | 83 | 75 | 63 | 54 | 46 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 25 | 29 | 16 | 14 | 6 | 7 | 8 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 18 | 37 | 42 | 53 |
-| ⬜ missing |  |  | 3 | 2 | 4 | 8 | 4 |
+| ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
 
 ## Capabilities
 
@@ -109,7 +109,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
-| `admin.explain` | EXPLAIN of a statement | ◐ | ◐ | ⬜ | ➖ | ⬜ | ➖ | ➖ | mysql: known grammar gaps: 6 loose; mariadb: known grammar gaps: 3 loose; postgresql: no grammar; sqlite: no grammar |
+| `admin.explain` | EXPLAIN of a statement | ◐ | ◐ | ◐ | ➖ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 6 loose; mariadb: known grammar gaps: 3 loose; postgresql: known grammar gaps: 1 loose |
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
 | `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ◐ | mysql: known grammar gaps: 7 loose; mariadb: known grammar gaps: 11 loose; manticore: known grammar gaps: 5 loose; sphinx: known grammar gaps: 1 loose |
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 2 loose; mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
@@ -170,7 +170,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
-| `admin.explain` | complete | incomplete |  |  |  |  |  |  |
+| `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: cte_dml, explained_merge, group_item, grouping_call |
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
 | `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
@@ -1841,6 +1841,5 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `ddl.create-virtual-table` | The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |
 | low | syntax | `ddl.kafka-integration` | Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW) | manticore |
 | low | syntax | `query.optimizer-hints` | Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints | all |
-| low | syntax | `syntax.explain` | EXPLAIN of a statement for PostgreSQL (option list) and SQLite (EXPLAIN [QUERY PLAN]) | postgresql, sqlite |
 | low | syntax | `syntax.identifier-roles` | Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition) | all |
 | low | syntax | `syntax.matcher-diagnostics` | Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges | all |

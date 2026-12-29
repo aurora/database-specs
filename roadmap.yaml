@@ -61,6 +61,11 @@ items:
     title: Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover
     priority: low
     notes: ["PostgreSQL: pg_operator (op: inventory items); MySQL / MariaDB: the Operators topics of the help tables. lexical/<dialect>.yaml lists only what the tokenizer must know."]
+  - id: lexical.unicode-names
+    kind: lexical
+    title: PostgreSQL names with an escape character of their own (U&"d!0061t" UESCAPE '!') as one identifier
+    priority: low
+    notes: ["Valid wherever a name stands (observed 11.16, 18.7), but the grammars read UESCAPE as a second token and reject it except after a string and in the option list of admin.explain. One token needs a new rule in the lexical schema, a change of the bundle format."]
   - id: lexical.type-methods
     kind: lexical
     title: Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot

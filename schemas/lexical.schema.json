@@ -51,7 +51,7 @@
         "prefix_case_insensitive": { "type": "boolean" },
         "tag": { "type": "string", "description": "Tagged quote (PostgreSQL dollar quoting): the opening delimiter is open, a match of this regex (which may be empty), and close; the literal ends at the next occurrence of exactly that delimiter text and has no escapes. No capture groups. Portable regex subset." },
         "kind": { "type": "string", "description": "What the literal denotes (string, national, hex, bit, escape-string, unicode, dollar-quoted, ...)." },
-        "continuation": { "enum": ["newline"], "description": "newline: literals separated only by whitespace that contains a newline are one literal (SQL standard)." }
+        "continuation": { "enum": ["newline"], "description": "newline: literals separated only by whitespace that contains a newline are one literal (SQL standard); after a literal with a prefix the next one has none (E'a' 'b')." }
       }
     },
     "words": {

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-continued-strings
+description: A string of every prefix continued on the next line is one literal; the continued part has no prefix.
+engines: [postgresql]
+script: |
+  SELECT E'a\n'
+  'b', U&'c'
+  'd', N'e'
+  'f', B'1'
+  '0', X'1'
+    'F';
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["E'a\\n'\n'b'", string]
+  - [",", punctuation]
+  - ["U&'c'\n'd'", string]
+  - [",", punctuation]
+  - ["N'e'\n'f'", string]
+  - [",", punctuation]
+  - ["B'1'\n'0'", string]
+  - [",", punctuation]
+  - ["X'1'\n  'F'", string]
+  - [";", punctuation]

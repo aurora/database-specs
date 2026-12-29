@@ -15,13 +15,21 @@ rules:
     rows: "yes"
     writes: "no"
     transaction: transactional
+  - id: explain-pragma
+    class: admin.explain
+    match: [[EXPLAIN, PRAGMA], [EXPLAIN, QUERY, PLAN, PRAGMA]]
+    rows: "yes"
+    writes: depends
+    transaction: non-transactional
+    changes: [settings]
+    notes: ["SQLite sets most settings of the connection while it prepares the statement, so EXPLAIN PRAGMA name = value really sets them; ROLLBACK does not undo it. EXPLAIN PRAGMA temp_store = n deletes all temporary tables (an error inside a transaction)."]
   - id: explain
     class: admin.explain
     match: [[EXPLAIN]]
     rows: "yes"
     writes: "no"
     transaction: transactional
-    notes: ["The statement does not run. Exception: EXPLAIN PRAGMA name = value sets many settings of the connection (observed: cache_size, foreign_keys, synchronous). EXPLAIN QUERY PLAN returns no rows where nothing is searched."]
+    notes: ["The statement does not run (EXPLAIN PRAGMA: rule explain-pragma). EXPLAIN QUERY PLAN returns no rows where nothing is searched."]
   - id: insert-returning
     class: dml.insert
     match: [[INSERT], [REPLACE]]

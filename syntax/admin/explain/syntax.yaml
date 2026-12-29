@@ -43,9 +43,9 @@ grammars:
     since: "11"
     notes:
       - "EXPLAIN (option [value], ...) <statement>, or without parentheses EXPLAIN [ANALYZE] [VERBOSE] <statement> - only these two, in this order. SELECT (also VALUES, TABLE, WITH), INSERT, UPDATE, DELETE, MERGE (15), DECLARE CURSOR, CREATE TABLE AS, CREATE / REFRESH MATERIALIZED VIEW and EXECUTE; anything else is a syntax error."
-      - "Options: ANALYZE, VERBOSE, COSTS, BUFFERS, TIMING, SUMMARY, FORMAT TEXT | XML | JSON | YAML, SETTINGS (12), WAL (13), GENERIC_PLAN (16), MEMORY and SERIALIZE [NONE | TEXT | BINARY] (17). A name or value the server does not know is no error of the parser (42601 'unrecognized EXPLAIN option', 22023); a quoted name must be in lower case."
-      - "ANALYZE runs the statement: UPDATE changes rows, CREATE TABLE AS, SELECT INTO and CREATE MATERIALIZED VIEW create the relation; a DECLARE leaves no cursor. Without ANALYZE nothing changes."
-      - "CREATE TABLE AS of an existing table is 42P07 (11: a plan); with IF NOT EXISTS the result is empty. REFRESH MATERIALIZED VIEW has no plan ('Utility statements have no plan structure')."
+      - "Options: ANALYZE, VERBOSE, COSTS, BUFFERS, TIMING, SUMMARY, FORMAT TEXT | XML | JSON | YAML, SETTINGS (12), WAL (13), GENERIC_PLAN (16), MEMORY and SERIALIZE [NONE | TEXT | BINARY] (17). A name or value the server does not know is no error of the parser (42601 'unrecognized EXPLAIN option', 22023); a quoted option name, FORMAT or SERIALIZE value must be in lower case ('JSON' is 22023)."
+      - "ANALYZE runs the statement: UPDATE changes rows, CREATE TABLE AS, SELECT INTO and CREATE MATERIALIZED VIEW create the relation; a DECLARE leaves no cursor and REFRESH MATERIALIZED VIEW refreshes nothing. Without ANALYZE the statement does not run, but the planner evaluates functions marked IMMUTABLE or STABLE: one that writes in spite of its mark does write, and SELECT 1/0 is 22012."
+      - "For a relation that exists, CREATE TABLE AS, SELECT INTO and CREATE MATERIALIZED VIEW are 42P07 since 14, with IF NOT EXISTS the result is empty; 11 - 13 show a plan in both cases. REFRESH MATERIALIZED VIEW has no plan ('Utility statements have no plan structure')."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-explain.html" }]
   sqlite:
     file: sqlite.ebnf
@@ -55,7 +55,7 @@ grammars:
     since: "3.27"
     notes:
       - "Any statement but EXPLAIN itself. EXPLAIN returns addr, opcode, p1 - p5, comment; EXPLAIN QUERY PLAN returns id, parent, notused, detail (no rows where nothing is searched). There is no form that runs the statement."
-      - "The statement does not run, with one exception: EXPLAIN PRAGMA name = value really changes settings that belong to the connection, since SQLite sets them while it prepares the statement (observed: cache_size on 3.27, 3.40 and 3.53, on 3.55.0 also foreign_keys, synchronous, recursive_triggers, temp_store and busy_timeout; user_version and journal_mode do not change)."
+      - "The statement does not run, with one exception: EXPLAIN PRAGMA name = value really changes settings that belong to the connection, since SQLite sets them while it prepares the statement (observed on 3.27 - 3.53: cache_size, foreign_keys, synchronous, recursive_triggers, temp_store, busy_timeout and more; user_version, application_id and journal_mode do not change). ROLLBACK does not undo it, and EXPLAIN [QUERY PLAN] PRAGMA temp_store = n deletes all temporary tables."
     sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_explain.html" }]
 
 not_applicable:
@@ -288,6 +288,19 @@ examples:
   - { sql: "EXPLAIN (VERBOSE int) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a Boolean value."] }
   - { sql: "EXPLAIN (FORMAT csv) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
   - { sql: "EXPLAIN (FORMAT) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a parameter is missing."] }
+  - { sql: "EXPLAIN (FORMAT 'JSON') SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023: lower case only."] }
+  - { sql: "EXPLAIN (COSTS U&'!006fn' UESCAPE '!') SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS U&\"!006fn\" UESCAPE '!') SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (U&\"!0063osts\" UESCAPE '!') SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS E'o'\n'n') SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS 'on' UESCAPE '!') SELECT 1", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&."] }
+  - { sql: "EXPLAIN (COSTS off UESCAPE '!') SELECT 1", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&."] }
+  - { sql: "EXPLAIN (COSTS \"\") SELECT 1", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["A zero-length identifier; the lexer rule accepts it."] }
+  - { sql: "EXPLAIN CREATE UNLOGGED MATERIALIZED VIEW ex_n AS SELECT 1 AS x", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "EXPLAIN CREATE TABLE ex_t AS SELECT 1 AS x", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42P07."] }
+  - { sql: "EXPLAIN SELECT 1 AS x INTO ex_t", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42P07."] }
+  - { sql: "EXPLAIN CREATE TABLE ex_t AS SELECT 1 AS x", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "EXPLAIN SELECT 1 AS x INTO ex_t", expect: valid, engines: { postgresql: { until: "14" } } }
   - { sql: "EXPLAIN EXECUTE nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["26000."] }
   - { sql: "EXPLAIN CREATE TABLE ex_c (a int)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN CREATE VIEW ex_v AS SELECT 1", expect: invalid, engines: { postgresql: {} } }
@@ -343,6 +356,7 @@ examples:
   - { sql: "EXPLAIN ROLLBACK TO s", expect: valid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN PRAGMA table_info(ex_t)", expect: valid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN PRAGMA user_version = 5", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN PRAGMA 'cache_size' = 9", expect: valid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN ATTACH ':memory:' AS x", expect: valid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN DETACH DATABASE x", expect: valid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN VACUUM", expect: valid, engines: { sqlite: {} } }

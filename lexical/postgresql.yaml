@@ -28,11 +28,11 @@ strings:
     escape: [double, { kind: backslash, when: { setting: standard_conforming_strings, value: "off", effect: enables } }]
     continuation: newline
     notes: ["Backslash is literal while standard_conforming_strings = on (default since 9.1)."]
-  - { kind: escape-string, prefix: "E", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash] }
-  - { kind: unicode, prefix: "U&", prefix_case_insensitive: true, open: "'", close: "'", escape: [double] }
-  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double] }
-  - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'" }
-  - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'" }
+  - { kind: escape-string, prefix: "E", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash], continuation: newline }
+  - { kind: unicode, prefix: "U&", prefix_case_insensitive: true, open: "'", close: "'", escape: [double], continuation: newline }
+  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double], continuation: newline }
+  - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'", continuation: newline }
+  - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'", continuation: newline }
   - kind: dollar-quoted
     open: "$"
     close: "$"

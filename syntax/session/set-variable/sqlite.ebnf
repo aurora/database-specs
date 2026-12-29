@@ -12,7 +12,7 @@ pragma ::= 'PRAGMA' ( schema '.' )? pragma_name ( ( '=' | '==' ) value | '(' val
 
 schema ::= unreserved_identifier | text_string
 
-pragma_name ::= identifier
+pragma_name ::= identifier | text_string
 
 /* numbers, words (ON, OFF, YES, NO, TRUE, FALSE, WAL, FULL, ...) and strings */
 value ::= ( '+' | '-' )? number | unreserved_identifier | text_string | 'ON' | 'DELETE' | 'DEFAULT'

@@ -26,6 +26,9 @@ cases:
   - { sql: "EXPLAIN SELECT 1", class: admin.explain, rule: explain-plan }
   - { sql: "EXPLAIN VERBOSE DELETE FROM ecs_d", class: admin.explain, rule: explain-plan }
   - { sql: "EXPLAIN CREATE TABLE ecs_t2 AS SELECT 1 AS x", class: admin.explain, rule: explain-plan }
+  - { sql: "EXPLAIN (SELECT 1)", class: admin.explain, rule: explain-plan }
+  - { sql: "EXPLAIN ((SELECT 1))", class: admin.explain, rule: explain-plan }
+  - { sql: "EXPLAIN (VALUES (1))", class: admin.explain, rule: explain }
   - { sql: "EXPLAIN ANALYZE SELECT 1", class: admin.explain, rule: explain }
   - { sql: "EXPLAIN (ANALYZE, FORMAT JSON) DELETE FROM ecs_d", class: admin.explain, rule: explain }
   - { sql: "SHOW search_path", class: admin.show, rule: show }

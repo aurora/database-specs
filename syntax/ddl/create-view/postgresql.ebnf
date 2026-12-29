@@ -38,8 +38,8 @@ view_action ::= 'ALTER' 'COLUMN'? unreserved_identifier ( 'SET' 'DEFAULT' expr |
               | 'SET' options
               | 'RESET' '(' label ( '.' label )? ( ',' label ( '.' label )? )* ')'
 
-/* USING access method since 12 */
-create_matview ::= 'CREATE' 'MATERIALIZED' 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name column_list?
+/* USING access method since 12. UNLOGGED parses and is error 0A000 */
+create_matview ::= 'CREATE' 'UNLOGGED'? 'MATERIALIZED' 'VIEW' ( 'IF' 'NOT' 'EXISTS' )? view_name column_list?
                    /* @since 12 */ ( 'USING' unreserved_identifier )? ( 'WITH' options )? ( 'TABLESPACE' unreserved_identifier )?
                    'AS' query ( 'WITH' 'NO'? 'DATA' )?
 

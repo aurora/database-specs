@@ -403,8 +403,9 @@ examples:
     expect: invalid
     engines: { postgresql: { until: "12" } }
   - sql: CREATE UNLOGGED MATERIALIZED VIEW mv_cv2 AS SELECT 1
-    expect: invalid
+    expect: semantic-error
     engines: { postgresql: {} }
+    notes: ["0A000: materialized views cannot be unlogged."]
   - sql: CREATE OR REPLACE MATERIALIZED VIEW mv_cv AS SELECT 1
     expect: invalid
     engines: { postgresql: {} }

@@ -35,6 +35,8 @@ cases:
   - { sql: "DESC (SELECT 1)", class: admin.explain, rule: explain }
   - { sql: "EXPLAIN EXTENDED SELECT 1", class: admin.explain, rule: explain, engines: { mysql: { until: "8.0" } } }
   - { sql: "EXPLAIN FOR CONNECTION 99999999", class: admin.explain, rule: explain, run: false }
+  - { sql: "DESC FORMAT=JSON INTO @v SELECT 1", class: admin.explain, rule: explain-into, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=JSON INTO @v SELECT 1", class: admin.explain, rule: explain-into, engines: { mysql: { since: "9.6" } } }
   - { sql: "DESCRIBE ecs_d", class: admin.show, rule: describe }
   - { sql: "EXPLAIN dbspecs.ecs_d", class: admin.show, rule: describe-qualified }
   - { sql: "DESC update.x", class: admin.show, rule: describe-qualified, run: false }

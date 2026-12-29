@@ -31,12 +31,12 @@ rules:
     transaction: transactional
   - id: explain-into
     class: admin.explain
-    match: [[EXPLAIN, FORMAT, "=", JSON, INTO]]
+    match: [[[EXPLAIN, DESCRIBE, DESC], FORMAT, "=", JSON, INTO], [[EXPLAIN, DESCRIBE, DESC], ANALYZE, FORMAT, "=", JSON, INTO]]
     since: "8.2"
     rows: "no"
     writes: "no"
     transaction: transactional
-    notes: ["EXPLAIN FORMAT=JSON INTO @var stores the plan in a user variable. 8.0 (8.0.34 and the latest 8.0) rejects it; 8.1 has no test image."]
+    notes: ["EXPLAIN FORMAT=JSON INTO @var stores the plan in a user variable (after ANALYZE since 9.0). Known limit: the format as a string (FORMAT='JSON') is classified as explain. 8.0 (8.0.34 and the latest 8.0) rejects it; 8.1 has no test image."]
   - id: describe-qualified
     class: admin.show
     match: [[[EXPLAIN, DESCRIBE, DESC], "<name>", "."]]

@@ -101,7 +101,7 @@ rules:
   - match: ["sql:describe_command: *", "sql:describe: <describe_command> <opt_extended_describe> *",
             "sql:opt_extended_describe: *", "help:Utility: EXPLAIN"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:kill: *", "sql:kill_option: *", "help:Administration: KILL"]
     status: covered
     specs: ["operation:session.cancel-query"]
@@ -255,11 +255,11 @@ rules:
     status: covered
     specs: ["syntax:admin.show"]
   - match: ["sql:explain_for_connection: *"]
-    status: open
-    reason: "EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only."
+    status: covered
+    specs: ["syntax:admin.explain"]
   - match: ["sql:opt_format_json: *"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:kill_type: *", "sql:kill_expr: *"]
     status: covered
     specs: ["operation:session.cancel-query"]
@@ -526,7 +526,7 @@ rules:
     specs: ["operation:session.cancel-query"]
   - match: ["help:Administration: EXPLAIN*", "help:Administration: ANALYZE*", "help:Utility: EXPLAIN*", "help:Utility: ANALYZE*"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["help:Administration: DESCRIBE", "help:Administration: About SHOW", "help:Administration: Extended SHOW",
             "help:Administration: Extended Show"]
     status: covered

@@ -1,0 +1,22 @@
+/* MariaDB - EXPLAIN and ANALYZE of a statement (10.2 - 13.x). EXPLAIN t (= DESCRIBE t) and SHOW EXPLAIN / SHOW ANALYZE are
+   syntax admin.show, ANALYZE TABLE is another statement. The statements come from dml.insert, dml.update, dml.delete and
+   dml.select (`uses`). Built-ins: unreserved_identifier, text_string. */
+
+statement ::= explain | analyze
+
+/* EXTENDED, PARTITIONS and FORMAT exclude each other. EXTENDED ALL (10.4) also shows the parts the optimizer removed */
+explain ::= ( 'EXPLAIN' | 'DESCRIBE' | 'DESC' )
+            ( ( 'EXTENDED' /* @since 10.4 */ 'ALL'? | 'PARTITIONS' | format )? explainable
+            | /* @since 10.9 */ ( format? 'FOR' 'CONNECTION' expr ) )
+
+/* runs the statement (UPDATE, DELETE, INSERT change the data) and adds what really happened to the plan */
+analyze ::= 'ANALYZE' format? explainable
+
+/* TRADITIONAL and JSON; another name is error 1791 */
+format ::= 'FORMAT' '=' ( unreserved_identifier | text_string )
+
+/* FOR CONNECTION takes a constant (CONNECTION_ID() or 1 + 1: 1204; an unknown connection: 1094) */
+explainable ::= select_statement | insert_statement | replace_statement | update_statement | delete_statement
+
+/* as in dml.insert (VALUES(col) / VALUE(col) in ON DUPLICATE KEY UPDATE); looser in the other statements since 10.3 */
+inserted_value ::= ( 'VALUES' | /* @since 10.3 */ 'VALUE' ) '(' column_ref ')'

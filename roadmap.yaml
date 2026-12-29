@@ -21,6 +21,12 @@ items:
     title: Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, REINDEX, UPDATE STATISTICS)
     priority: low
     notes: ["SQLite: REINDEX [collation | table | index]; REINDEX EXPRESSIONS since 3.53 (observed 3.53.1; it parses as a name, so the inventory does not show it)."]
+  - id: syntax.explain
+    kind: syntax
+    title: EXPLAIN of a statement for PostgreSQL (option list) and SQLite (EXPLAIN [QUERY PLAN])
+    priority: low
+    engines: [postgresql, sqlite]
+    notes: ["Extends syntax admin.explain, which has MySQL and MariaDB; EXPLAIN is already a statement class of both engines."]
   - id: query.optimizer-hints
     kind: syntax
     title: Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints

@@ -1,0 +1,27 @@
+/* MySQL - EXPLAIN of a statement (5.6 - 9.x). EXPLAIN t (= DESCRIBE t) is syntax admin.show. The statements come from
+   dml.insert, dml.update, dml.delete and dml.select (`uses`). Built-ins: unreserved_identifier, text_string, integer,
+   number. */
+
+/* EXTENDED and PARTITIONS until 5.7, ANALYZE (runs the statement) since 8.0.18; the options have a fixed order and do
+   not repeat */
+statement ::= ( 'EXPLAIN' | 'DESCRIBE' | 'DESC' )
+              ( /* @until 8.0 */ ( 'EXTENDED' | 'PARTITIONS' ) explained
+              | format? into? explained
+              | /* @since 8.0.18 @until 8.0.21 */ ( 'ANALYZE' explained )
+              | /* @since 8.0.21 */ ( 'ANALYZE' format? /* @since 9.0 */ into? explained ) )
+
+/* TRADITIONAL, JSON and TREE (8.0.16); another name is error 1791 */
+format ::= 'FORMAT' '=' ( unreserved_identifier | text_string )
+
+/* the JSON plan goes into a user variable instead of a result set; needs FORMAT=JSON (6006 without FORMAT, 6007 with
+   another one) */
+into ::= /* @since 8.2 */ ( 'INTO' '@' variable_name? )
+
+/* FOR SCHEMA: names without a schema belong to this one. FOR CONNECTION: the statement another connection is running
+   (1094: no such connection; 1235 with ANALYZE); the number is an integer or 0x5 (looser: any number) */
+explained ::= for_schema? explainable | /* @since 5.7 */ ( 'FOR' 'CONNECTION' number )
+
+for_schema ::= /* @since 8.2 */ ( 'FOR' ( 'SCHEMA' | 'DATABASE' ) ( unreserved_identifier | text_string ) )
+
+explainable ::= locked_query | into_statement | into_paren
+              | insert_statement | replace_statement | update_statement | delete_statement

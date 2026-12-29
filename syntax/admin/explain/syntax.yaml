@@ -1,0 +1,182 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: admin.explain
+title: EXPLAIN of a statement
+description: >
+  Showing the execution plan of a statement: EXPLAIN / DESCRIBE / DESC before SELECT, INSERT, REPLACE, UPDATE or DELETE
+  with a format, the plan of what another connection is running (FOR CONNECTION), and the forms that run the statement
+  (MySQL EXPLAIN ANALYZE, MariaDB ANALYZE). EXPLAIN of a table is DESCRIBE (syntax admin.show). What a client generates
+  is the operation query.explain.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    uses: [dml.insert, dml.update, dml.delete]
+    overrides: [statement]
+    start: statement
+    since: "5.6"
+    notes:
+      - "Fixed order: EXPLAIN [ANALYZE] [FORMAT = name] [INTO @var] [FOR SCHEMA name] <statement>. Only SELECT (also TABLE, VALUES, WITH), INSERT, REPLACE, UPDATE and DELETE: CALL, SET, DO, SHOW and DDL are syntax errors."
+      - "Version boundaries (observed on every 8.0 release from 8.0.15 to 8.0.34): FORMAT=TREE since 8.0.16, ANALYZE since 8.0.18, FORMAT after ANALYZE since 8.0.21; INTO and FOR SCHEMA since 8.2 (8.0.34 and 8.0.46 reject them, 8.1 has no test image), INTO after ANALYZE since 9.0. EXTENDED and PARTITIONS until 5.7."
+      - "ANALYZE runs the statement: UPDATE and DELETE change rows. FORMAT=TRADITIONAL with ANALYZE is 1235; FORMAT=JSON with ANALYZE is 1235 until 8.4 and 6412 in 9.0 (it needs explain_json_format_version 2), accepted in 9.6 by default."
+      - "FOR CONNECTION since 5.7; there EXTENDED and PARTITIONS may stand before it, ANALYZE (1235) and INTO (6009) may not."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/explain.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    uses: [dml.insert, dml.update, dml.delete]
+    overrides: [statement, inserted_value]
+    start: statement
+    since: "10.2"
+    notes:
+      - "EXPLAIN shows the plan, ANALYZE <statement> runs the statement and adds the real row counts (EXPLAIN ANALYZE is a syntax error). ANALYZE takes FORMAT, not EXTENDED or PARTITIONS."
+      - "EXTENDED ALL since 10.4, FOR CONNECTION since 10.9 (before: SHOW EXPLAIN FOR n). VALUES (...) since 10.3, WITH before UPDATE and DELETE since 12.3, RETURNING as in the statements themselves."
+      - "Formats: TRADITIONAL and JSON (also as a string), TREE is unknown (1791). An unknown format is reported before the rest is parsed."
+    sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain" }]
+
+not_applicable:
+  sqlserver: "No EXPLAIN statement: SET SHOWPLAN_XML / STATISTICS XML around the statement (operation query.explain)."
+  manticore: "No EXPLAIN of a statement; EXPLAIN QUERY (the full-text query of a table) is in syntax admin.show."
+  sphinx: "EXPLAIN SELECT (3.x) is in syntax admin.show."
+
+setup:
+  mysql: &my
+    - "CREATE TABLE ex_t (id INT PRIMARY KEY, a VARCHAR(10))"
+    - "INSERT INTO ex_t VALUES (1, 'x')"
+    - "CREATE PROCEDURE ex_p() SELECT 1"
+  mariadb: *my
+cleanup:
+  mysql: &mycl ["DROP PROCEDURE IF EXISTS ex_p", "DROP TABLE IF EXISTS ex_t"]
+  mariadb: *mycl
+
+examples:
+  # --- statements -----------------------------------------------------------------------------------------------
+  - { sql: "EXPLAIN SELECT * FROM ex_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESC SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN (SELECT 1) UNION (SELECT 2)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN SELECT 1 UNION SELECT 2 ORDER BY 1 LIMIT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN SELECT 1 INTO @v", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN SELECT * FROM ex_t FOR UPDATE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN INSERT INTO ex_t VALUES (2, 'b') ON DUPLICATE KEY UPDATE a = 'c'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN INSERT INTO ex_t SELECT 3, 'c'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN REPLACE INTO ex_t VALUES (1, 'b')", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN UPDATE ex_t SET a = 'b' WHERE id = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN UPDATE ex_t x JOIN ex_t y USING (id) SET x.a = 'b'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN DELETE FROM ex_t WHERE id = 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN DELETE x FROM ex_t x JOIN ex_t y USING (id)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN WITH c AS (SELECT 1) SELECT * FROM c", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN WITH c AS (SELECT 1) SELECT * FROM c", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "EXPLAIN WITH c AS (SELECT 1 AS x) DELETE FROM ex_t WHERE id IN (SELECT x FROM c)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "12.3" } } }
+  - { sql: "EXPLAIN WITH c AS (SELECT 1 AS x) DELETE FROM ex_t WHERE id IN (SELECT x FROM c)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "12.3" } } }
+  - { sql: "EXPLAIN TABLE ex_t", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "EXPLAIN VALUES ROW(1)", expect: valid, engines: { mysql: { since: "8.0.19" } } }
+  - { sql: "EXPLAIN TABLE ex_t", expect: invalid, engines: { mysql: { until: "8.0.19" }, mariadb: {} } }
+  - { sql: "EXPLAIN VALUES ROW(1)", expect: invalid, engines: { mysql: { until: "8.0.19" }, mariadb: {} } }
+  - { sql: "EXPLAIN VALUES (1)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "ANALYZE VALUES (1)", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "EXPLAIN VALUES (1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.3" } } }
+  - { sql: "EXPLAIN DELETE FROM ex_t WHERE id = 9 RETURNING id", expect: valid, engines: { mariadb: {} } }
+  - { sql: "EXPLAIN INSERT INTO ex_t VALUES (2, 'b') RETURNING id", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "EXPLAIN INSERT INTO ex_t VALUES (2, 'b') RETURNING id", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.5" } } }
+  - { sql: "EXPLAIN CALL ex_p()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN SET @a = 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN DO 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN SHOW TABLES", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN EXPLAIN SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN CREATE TABLE ex_u AS SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SELECT 1 FROM ex_t WHERE id IN (EXPLAIN SELECT 1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN SELECT * FROM nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "EXPLAIN INSERT INTO ex_t VALUES (1, 'b') ON DUPLICATE KEY UPDATE a = VALUES(a)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN UPDATE ex_t SET a = VALUES(a)", expect: valid, engines: { mariadb: { until: "10.3" } } }
+  - { sql: "EXPLAIN UPDATE ex_t SET a = VALUES(a)", expect: invalid, gap: loose, engines: { mariadb: { since: "10.3" } }, notes: ["VALUES() works only in ON DUPLICATE KEY UPDATE."] }
+  # --- format and options ---------------------------------------------------------------------------------------
+  - { sql: "EXPLAIN FORMAT=JSON SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT = TRADITIONAL SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT='json' SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=`JSON` SELECT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON UPDATE ex_t SET a = 'b'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=TREE SELECT * FROM ex_t", expect: valid, engines: { mysql: { since: "8.0.16" } } }
+  - { sql: "EXPLAIN FORMAT=TREE SELECT * FROM ex_t", expect: semantic-error, engines: { mysql: { until: "8.0.16" }, mariadb: {} }, notes: ["1791: an unknown format."] }
+  - { sql: "EXPLAIN FORMAT=nosuch SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1791."] }
+  - { sql: "EXPLAIN FORMAT JSON SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN (FORMAT JSON) SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=N'json' SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON FORMAT=JSON SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON ex_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN VERBOSE SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN EXTENDED SELECT 1", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN PARTITIONS SELECT * FROM ex_t", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN EXTENDED UPDATE ex_t SET a = 'b'", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN EXTENDED SELECT 1", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "EXPLAIN PARTITIONS SELECT * FROM ex_t", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "EXPLAIN EXTENDED PARTITIONS SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN EXTENDED FORMAT=JSON SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN EXTENDED ALL SELECT 1", expect: valid, engines: { mariadb: { since: "10.4" } } }
+  - { sql: "EXPLAIN EXTENDED ALL SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.4" } } }
+  # --- running the statement ------------------------------------------------------------------------------------
+  - { sql: "EXPLAIN ANALYZE SELECT * FROM ex_t", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "DESC ANALYZE (SELECT 1)", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "EXPLAIN ANALYZE UPDATE ex_t SET a = 'x' WHERE id = 1", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "EXPLAIN ANALYZE DELETE FROM ex_t WHERE id = 9", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "EXPLAIN ANALYZE INSERT INTO ex_t SELECT 9, 'a' FROM ex_t WHERE id = 7", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "EXPLAIN ANALYZE SELECT * FROM ex_t", expect: invalid, engines: { mysql: { until: "8.0.18" }, mariadb: {} } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE SELECT 1", expect: valid, engines: { mysql: { since: "8.0.21" } } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE SELECT 1", expect: invalid, engines: { mysql: { until: "8.0.21" }, mariadb: {} } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TRADITIONAL SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.0.21" } }, notes: ["1235."] }
+  - { sql: "EXPLAIN FORMAT=JSON ANALYZE SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE SELECT * FROM ex_t", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE (SELECT 1)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE WITH c AS (SELECT 1) SELECT * FROM c", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE FORMAT=JSON SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE FORMAT='traditional' SELECT 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE UPDATE ex_t SET a = 'x' WHERE id = 1", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE INSERT INTO ex_t SELECT 9, 'a' FROM ex_t WHERE id = 7", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE DELETE FROM ex_t WHERE id = 9 RETURNING id", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE FORMAT=nosuch SELECT 1", expect: semantic-error, engines: { mariadb: {} }, notes: ["1791."] }
+  - { sql: "ANALYZE SELECT * FROM ex_t", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE FORMAT=JSON SELECT 1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE EXTENDED SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE CALL ex_p()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE FOR CONNECTION 99999999", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  # --- another connection ---------------------------------------------------------------------------------------
+  - { sql: "EXPLAIN FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.9" } }, notes: ["1094: no such connection."] }
+  - { sql: "EXPLAIN FORMAT=JSON FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.9" } }, notes: ["1094: no such connection."] }
+  - { sql: "EXPLAIN FOR CONNECTION 99999999", expect: invalid, engines: { mysql: { until: "5.7" }, mariadb: { until: "10.9" } } }
+  - { sql: "EXPLAIN FORMAT=JSON FOR CONNECTION 99999999", expect: invalid, engines: { mysql: { until: "5.7" }, mariadb: { until: "10.9" } } }
+  - { sql: "EXPLAIN EXTENDED FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "5.7", until: "8.0" } }, notes: ["1094."] }
+  - { sql: "EXPLAIN PARTITIONS FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "5.7", until: "8.0" } }, notes: ["1094."] }
+  - { sql: "EXPLAIN EXTENDED FOR CONNECTION 99999999", expect: invalid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN ANALYZE FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "8.0.18" } }, notes: ["1235."] }
+  - { sql: "EXPLAIN FOR CONNECTION 0xFFFFFF", expect: semantic-error, engines: { mysql: { since: "5.7" } }, notes: ["1094."] }
+  - { sql: "EXPLAIN FOR CONNECTION 1.5", expect: invalid, gap: loose, engines: { mysql: { since: "5.7" } }, notes: ["An integer only."] }
+  - { sql: "EXPLAIN FOR CONNECTION CONNECTION_ID()", expect: invalid, engines: { mysql: {} } }
+  - { sql: "EXPLAIN FOR CONNECTION '5'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "EXPLAIN FOR CONNECTION -1", expect: invalid, engines: { mysql: {} } }
+  - { sql: "EXPLAIN FOR CONNECTION @a", expect: invalid, engines: { mysql: {} } }
+  - { sql: "EXPLAIN FOR CONNECTION CONNECTION_ID()", expect: semantic-error, engines: { mariadb: { since: "10.9" } }, notes: ["1204: constants only."] }
+  - { sql: "EXPLAIN FOR CONNECTION 1 + 1", expect: semantic-error, engines: { mariadb: { since: "10.9" } }, notes: ["1204: constants only."] }
+  - { sql: "EXPLAIN FOR 99999999", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FOR QUERY 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  # --- MySQL: INTO and FOR SCHEMA -------------------------------------------------------------------------------
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN FORMAT='JSON' INTO @`v` UPDATE ex_t SET a = 'q'", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "DESC FORMAT=JSON INTO @1.select SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN FOR SCHEMA dbspecs SELECT * FROM ex_t", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN FOR DATABASE 'dbspecs' DELETE FROM ex_t", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v FOR SCHEMA `dbspecs` SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN ANALYZE FORMAT=TREE FOR SCHEMA dbspecs SELECT 1", expect: valid, engines: { mysql: { since: "8.2" } } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v SELECT 1", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: {} } }
+  - { sql: "EXPLAIN FOR SCHEMA dbspecs SELECT 1", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: {} } }
+  - { sql: "EXPLAIN INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["6006: FORMAT is missing."] }
+  - { sql: "EXPLAIN FORMAT=TREE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["6007: only JSON."] }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v FOR CONNECTION 99999999", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["6009."] }
+  - { sql: "EXPLAIN FOR SCHEMA nosuchdb SELECT 1", expect: semantic-error, engines: { mysql: { since: "8.2" } }, notes: ["1049."] }
+  - { sql: "EXPLAIN ANALYZE INTO @v SELECT 1", expect: semantic-error, engines: { mysql: { since: "9.0" } }, notes: ["6006."] }
+  - { sql: "EXPLAIN ANALYZE FORMAT=JSON INTO @v SELECT 1", expect: invalid, engines: { mysql: { until: "9.0" }, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO v SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON INTO @v, @w SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FOR SCHEMA dbspecs FORMAT=JSON SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON FOR SCHEMA dbspecs INTO @v SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FOR SCHEMA select SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FOR SCHEMA dbspecs FOR CONNECTION 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN FOR SCHEMA dbspecs", expect: invalid, engines: { mysql: {}, mariadb: {} } }

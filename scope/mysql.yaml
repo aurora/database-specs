@@ -120,8 +120,8 @@ rules:
     specs: ["query:introspection.list-events", "syntax:admin.show"]
   - match: ["sql:explainable_stmt: FOR CONNECTION *", "sql:explainable_command: FOR CONNECTION *", "sql:opt_explain_into: *",
             "sql:opt_explain_for_schema: *"]
-    status: open
-    reason: "query.explain generates EXPLAIN [ANALYZE] [FORMAT=...] <statement> and names these only in a caveat: FOR CONNECTION n (5.7: explainable_command), INTO @var and FOR SCHEMA."
+    status: covered
+    specs: ["syntax:admin.explain"]
   - match: ["sql:opt_extended: *", "sql:describe_stmt: *", "sql:describe: <describe_command> <table_ident> *", "help:Utility: DESCRIBE",
             "help:Utility: DESC"]
     status: covered
@@ -130,7 +130,7 @@ rules:
             "sql:opt_explain_*",
             "sql:opt_extended_describe: *", "help:Utility: EXPLAIN"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:kill: *", "sql:kill_option: *", "help:Administration: KILL"]
     status: covered
     specs: ["operation:session.cancel-query"]

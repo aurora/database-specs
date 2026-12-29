@@ -31,7 +31,7 @@ rules:
     transaction: transactional
   - id: analyze-statement
     class: admin.explain
-    match: [[ANALYZE, [SELECT, INSERT, REPLACE, UPDATE, DELETE, FORMAT]]]
+    match: [[ANALYZE, [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, "(", FORMAT]]]
     rows: "yes"
     writes: depends
     transaction: transactional

@@ -53,6 +53,7 @@ implementations:
       caveats:
         - "Rows id, parent, notused, detail form a tree (parent = id of the parent node). Plain EXPLAIN shows the VDBE bytecode instead."
         - "The detail wording changed: older versions write 'SEARCH TABLE t USING ...' (observed 3.27, 3.34), newer ones 'SEARCH t USING ...' (observed 3.40+)."
+        - "The statement does not run, but EXPLAIN PRAGMA name = value sets many settings of the connection (see syntax admin.explain)."
         - "No ANALYZE variant (the CLI's .eqp full / .scanstats are client features)."
       sources: [{ evidence: tested }]
   manticore:

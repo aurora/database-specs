@@ -28,13 +28,20 @@ rules:
     rows: "yes"
     writes: "no"
     transaction: transactional
+  - id: explain-plan
+    class: admin.explain
+    match: [[EXPLAIN, [SELECT, VALUES, TABLE, WITH, INSERT, UPDATE, DELETE, MERGE, DECLARE, CREATE, REFRESH, EXECUTE, VERBOSE]]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+    notes: ["Without ANALYZE the statement does not run: no row changes, CREATE TABLE AS creates nothing."]
   - id: explain
     class: admin.explain
     match: [[EXPLAIN]]
     rows: "yes"
     writes: depends
     transaction: transactional
-    notes: ["EXPLAIN ANALYZE runs the statement (and writes if it does)."]
+    notes: ["EXPLAIN ANALYZE runs the statement: it writes if the statement does, CREATE TABLE AS creates the table. In parentheses ANALYZE is one of the options, so EXPLAIN (...) depends on them."]
   - id: show
     class: admin.show
     match: [[SHOW]]

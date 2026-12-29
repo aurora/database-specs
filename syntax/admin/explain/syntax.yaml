@@ -4,7 +4,8 @@ title: EXPLAIN of a statement
 description: >
   Showing the execution plan of a statement: EXPLAIN / DESCRIBE / DESC before SELECT, INSERT, REPLACE, UPDATE or DELETE
   with a format, the plan of what another connection is running (FOR CONNECTION), and the forms that run it to
-  measure it (MySQL EXPLAIN ANALYZE, MariaDB ANALYZE). EXPLAIN of a table is DESCRIBE (syntax admin.show). What a client generates
+  measure it (MySQL EXPLAIN ANALYZE, MariaDB ANALYZE). EXPLAIN of a table is DESCRIBE (syntax admin.show).
+  PostgreSQL has a list of options in parentheses, SQLite EXPLAIN [QUERY PLAN] for every statement. What a client generates
   is the operation query.explain.
 
 grammars:
@@ -34,6 +35,28 @@ grammars:
       - "FOR CONNECTION: 1094 for an unknown connection, 1933 for the own one or one that runs nothing."
       - "Do not run EXPLAIN WITH c AS (SELECT 1) VALUES (1) on 10.9.2: the server crashes (10.4.34 and 11.4.13 answer it)."
     sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain" }]
+  postgresql:
+    file: postgresql.ebnf
+    uses: [dml.insert, dml.update, dml.delete, dml.cursors, ddl.create-table, ddl.create-view]
+    overrides: [statement]
+    start: statement
+    since: "11"
+    notes:
+      - "EXPLAIN (option [value], ...) <statement>, or without parentheses EXPLAIN [ANALYZE] [VERBOSE] <statement> - only these two, in this order. SELECT (also VALUES, TABLE, WITH), INSERT, UPDATE, DELETE, MERGE (15), DECLARE CURSOR, CREATE TABLE AS, CREATE / REFRESH MATERIALIZED VIEW and EXECUTE; anything else is a syntax error."
+      - "Options: ANALYZE, VERBOSE, COSTS, BUFFERS, TIMING, SUMMARY, FORMAT TEXT | XML | JSON | YAML, SETTINGS (12), WAL (13), GENERIC_PLAN (16), MEMORY and SERIALIZE [NONE | TEXT | BINARY] (17). A name or value the server does not know is no error of the parser (42601 'unrecognized EXPLAIN option', 22023); a quoted name must be in lower case."
+      - "ANALYZE runs the statement: UPDATE changes rows, CREATE TABLE AS, SELECT INTO and CREATE MATERIALIZED VIEW create the relation; a DECLARE leaves no cursor. Without ANALYZE nothing changes."
+      - "CREATE TABLE AS of an existing table is 42P07 (11: a plan); with IF NOT EXISTS the result is empty. REFRESH MATERIALIZED VIEW has no plan ('Utility statements have no plan structure')."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-explain.html" }]
+  sqlite:
+    file: sqlite.ebnf
+    uses: [dml.update, dml.delete, ddl.create-index, ddl.create-view, ddl.create-trigger, ddl.create-schema, ddl.alter-table, transactions.control, transactions.savepoints, session.set-variable]
+    overrides: [statement, name]
+    start: statement
+    since: "3.27"
+    notes:
+      - "Any statement but EXPLAIN itself. EXPLAIN returns addr, opcode, p1 - p5, comment; EXPLAIN QUERY PLAN returns id, parent, notused, detail (no rows where nothing is searched). There is no form that runs the statement."
+      - "The statement does not run, with one exception: EXPLAIN PRAGMA name = value really changes settings that belong to the connection, since SQLite sets them while it prepares the statement (observed: cache_size on 3.27, 3.40 and 3.53, on 3.55.0 also foreign_keys, synchronous, recursive_triggers, temp_store and busy_timeout; user_version and journal_mode do not change)."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_explain.html" }]
 
 not_applicable:
   sqlserver: "No EXPLAIN statement: SET SHOWPLAN_XML / STATISTICS XML around the statement (operation query.explain)."
@@ -46,9 +69,20 @@ setup:
     - "INSERT INTO ex_t VALUES (1, 'x')"
     - "CREATE PROCEDURE ex_p() SELECT 1"
   mariadb: *my
+  postgresql:
+    - "CREATE TABLE ex_t (id int PRIMARY KEY, a text)"
+    - "INSERT INTO ex_t VALUES (1, 'x')"
+    - "CREATE MATERIALIZED VIEW ex_m AS SELECT 1 AS x"
+    - "PREPARE ex_q AS SELECT 1"
+    - "PREPARE ex_r(int) AS SELECT $1"
+  sqlite:
+    - "CREATE TABLE ex_t (id INTEGER PRIMARY KEY, a TEXT)"
+    - "CREATE VIEW ex_v AS SELECT 1"
 cleanup:
   mysql: &mycl ["DROP PROCEDURE IF EXISTS ex_p", "DROP TABLE IF EXISTS ex_t"]
   mariadb: *mycl
+  postgresql: ["DEALLOCATE ALL", "DROP MATERIALIZED VIEW IF EXISTS ex_m", "DROP TABLE IF EXISTS ex_t"]
+  sqlite: ["DROP VIEW IF EXISTS ex_v", "DROP TABLE IF EXISTS ex_t"]
 
 examples:
   # --- statements -----------------------------------------------------------------------------------------------
@@ -194,3 +228,141 @@ examples:
   - { sql: "EXPLAIN FOR SCHEMA select SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN FOR SCHEMA dbspecs FOR CONNECTION 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "EXPLAIN FOR SCHEMA dbspecs", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  # --- PostgreSQL -----------------------------------------------------------------------------------------------
+  - { sql: "EXPLAIN SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (SELECT 1) UNION SELECT 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN VALUES (1), (2)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN TABLE ex_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN WITH c AS (SELECT 1 AS x) DELETE FROM ex_t USING c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN SELECT 1 AS x INTO TEMP ex_n", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN SELECT * FROM ex_t FOR UPDATE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN INSERT INTO ex_t VALUES (2, 'b') ON CONFLICT DO NOTHING RETURNING id", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN UPDATE ex_t SET a = 'b' RETURNING *", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN DELETE FROM ex_t USING ex_t y WHERE y.id = ex_t.id", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN DECLARE c1 SCROLL CURSOR WITH HOLD FOR SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CREATE TABLE ex_c AS SELECT 1 AS x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CREATE TABLE IF NOT EXISTS ex_t AS SELECT 1 AS x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CREATE TEMP TABLE ex_c (x) AS VALUES (1) WITH NO DATA", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CREATE TABLE ex_c AS EXECUTE ex_q", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CREATE MATERIALIZED VIEW IF NOT EXISTS ex_m AS SELECT 1 AS x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN REFRESH MATERIALIZED VIEW ex_m", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN EXECUTE ex_q", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN EXECUTE ex_r(1 + 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ANALYZE SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ANALYSE VERBOSE SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN VERBOSE SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ANALYZE (SELECT 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ANALYZE DELETE FROM ex_t WHERE id = 99", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (ANALYZE) (SELECT 1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (ANALYSE true, VERBOSE false, COSTS on, TIMING off, SUMMARY 1, BUFFERS 0) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (ANALYZE, ANALYZE false) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (ANALYZE 'on', COSTS E'off', SUMMARY +1) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (FORMAT yaml) SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (FORMAT 'xml') SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (FORMAT \"json\", \"verbose\") SELECT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE", expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "EXPLAIN MERGE INTO ex_t t WHEN MATCHED THEN DELETE", expect: invalid, gap: loose, engines: { postgresql: { since: "15" } }, notes: ["What follows MERGE INTO is not described here but in dml.merge, which starts at 15."] }
+  - { sql: "EXPLAIN (SETTINGS) SELECT 1", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "EXPLAIN (SETTINGS) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "12" } }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (ANALYZE, WAL) SELECT 1", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "EXPLAIN (ANALYZE, WAL) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "13" } }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (GENERIC_PLAN) SELECT 1", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "EXPLAIN (GENERIC_PLAN) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "16" } }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (MEMORY) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "EXPLAIN (MEMORY) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (ANALYZE, SERIALIZE) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "EXPLAIN (ANALYZE, SERIALIZE) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (ANALYZE, SERIALIZE BINARY) SELECT 1", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "EXPLAIN (ANALYZE, SERIALIZE BINARY) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (BUFFERS) SELECT 1", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "EXPLAIN (BUFFERS) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "13" } }, notes: ["22023: needs ANALYZE."] }
+  - { sql: "EXPLAIN (TIMING) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023: needs ANALYZE."] }
+  - { sql: "EXPLAIN (nosuch) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (int) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (left 1) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (\"VERBOSE\") SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: unrecognized EXPLAIN option."] }
+  - { sql: "EXPLAIN (ANALYZE yes) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a Boolean value."] }
+  - { sql: "EXPLAIN (COSTS -1) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a Boolean value."] }
+  - { sql: "EXPLAIN (VERBOSE int) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a Boolean value."] }
+  - { sql: "EXPLAIN (FORMAT csv) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
+  - { sql: "EXPLAIN (FORMAT) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601: a parameter is missing."] }
+  - { sql: "EXPLAIN EXECUTE nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["26000."] }
+  - { sql: "EXPLAIN CREATE TABLE ex_c (a int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CREATE VIEW ex_v AS SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN CALL ex_p()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN DO 'BEGIN END'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN COPY ex_t TO STDOUT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN SHOW work_mem", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN EXPLAIN SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN TRUNCATE ex_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ex_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN VERBOSE ANALYZE SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ANALYZE ANALYZE SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN COSTS SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN FORMAT JSON SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN QUERY PLAN SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN ANALYZE (VERBOSE) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (VERBOSE) ANALYZE SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (ANALYZE = true) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (FORMAT=JSON) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS default) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS (on)) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS on off) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (select) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN () SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (VERBOSE,) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (VERBOSE ANALYZE) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM (EXPLAIN SELECT 1) x", expect: invalid, engines: { postgresql: {} } }
+  # --- SQLite ---------------------------------------------------------------------------------------------------
+  - { sql: "EXPLAIN SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN QUERY PLAN SELECT * FROM ex_t", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN QUERY PLAN VALUES (1)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN QUERY PLAN WITH c AS (SELECT 1 AS x) DELETE FROM ex_t WHERE id IN (SELECT x FROM c)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN INSERT INTO ex_t VALUES (1, 'a')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN REPLACE INTO ex_t VALUES (1, 'a')", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN UPDATE ex_t SET a = 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN CREATE TABLE ex_u (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN QUERY PLAN CREATE TABLE ex_u AS SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN CREATE INDEX ex_i ON ex_t (a)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN CREATE VIEW ex_w AS SELECT 1", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN CREATE TRIGGER ex_g AFTER INSERT ON ex_t BEGIN SELECT 1; END", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TABLE IF EXISTS main.ex_t", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TABLE 'ex_t'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP INDEX IF EXISTS ex_i", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP VIEW ex_v", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TRIGGER IF EXISTS ex_g", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN ALTER TABLE ex_t RENAME TO ex_u", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN BEGIN", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN COMMIT", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN ROLLBACK", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN SAVEPOINT s", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN RELEASE s", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN ROLLBACK TO s", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN PRAGMA table_info(ex_t)", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN PRAGMA user_version = 5", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN ATTACH ':memory:' AS x", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DETACH DATABASE x", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN VACUUM", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN VACUUM main INTO 'x' || 'y'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN ANALYZE", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN ANALYZE main.ex_t", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN REINDEX", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN REINDEX nocase", expect: valid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN QUERY PLAN SELECT * FROM nosuch", expect: semantic-error, engines: { sqlite: {} }, notes: ["no such table"] }
+  - { sql: "EXPLAIN QUERY SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN PLAN SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN (SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN EXPLAIN SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN QUERY PLAN", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN FORMAT=JSON SELECT 1", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN VACUUM main.x", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN VACUUM (1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TABLE a.b.c", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TABLE ex_t CASCADE", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TABLE ex_t, ex_u", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN DROP TABLE if", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "SELECT * FROM (EXPLAIN SELECT 1)", expect: invalid, engines: { sqlite: {} } }

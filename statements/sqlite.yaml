@@ -21,6 +21,7 @@ rules:
     rows: "yes"
     writes: "no"
     transaction: transactional
+    notes: ["The statement does not run. Exception: EXPLAIN PRAGMA name = value sets many settings of the connection (observed: cache_size, foreign_keys, synchronous). EXPLAIN QUERY PLAN returns no rows where nothing is searched."]
   - id: insert-returning
     class: dml.insert
     match: [[INSERT], [REPLACE]]

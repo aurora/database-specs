@@ -99,7 +99,7 @@ rules:
     reason: "Pseudo-types: argument / result types of functions, not column types."
   - match: ["opt:EXPLAIN: *"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["opt:COPY: *"]
     status: covered
     specs: ["syntax:dml.load-data"]
@@ -233,7 +233,7 @@ rules:
     specs: ["capability:query.limit-offset", "capability:query.fetch-first"]
   - match: ["sql:ExplainStmt: *", "sql:analyze_keyword: *", "sql:opt_verbose: *", "docs:SQL Commands: EXPLAIN"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:CreateSeqStmt: *", "sql:AlterSeqStmt: *", "sql:SeqOptElem: *", "sql:OptParenthesizedSeqOptList: *",
             "docs:SQL Commands: *SEQUENCE"]
     status: covered

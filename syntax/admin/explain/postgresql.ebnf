@@ -1,0 +1,30 @@
+/* PostgreSQL - EXPLAIN (11 - 18), after gram.y ExplainStmt. The statements come from dml.insert, dml.update, dml.delete,
+   dml.cursors, ddl.create-table and ddl.create-view (`uses`). Built-ins: unreserved_identifier, text_string,
+   number, tokens. */
+
+/* ANALYZE runs the statement: rows change, CREATE TABLE AS creates the table. Without parentheses only these two options,
+   in this order */
+statement ::= 'EXPLAIN' ( '(' explain_option ( ',' explain_option )* ')' | analyze 'VERBOSE'? | 'VERBOSE' )? explainable
+
+analyze ::= 'ANALYZE' | 'ANALYSE'
+
+/* any name parses; an unknown one is 42601 'unrecognized EXPLAIN option', raised after parsing. The last value of a
+   repeated option counts. TIMING, WAL and SERIALIZE need ANALYZE (BUFFERS until 12), GENERIC_PLAN excludes it (22023) */
+explain_option ::= ( analyze | 'VERBOSE' | 'COSTS' | 'BUFFERS' | 'TIMING' | 'SUMMARY' | /* @since 12 */ 'SETTINGS'
+                   | /* @since 13 */ 'WAL' | /* @since 16 */ 'GENERIC_PLAN' | /* @since 17 */ 'MEMORY' ) option_value?
+                 | 'FORMAT' ( 'TEXT' | 'XML' | 'JSON' | 'YAML' )
+                 | /* @since 17 */ ( 'SERIALIZE' ( 'NONE' | 'TEXT' | 'BINARY' )? )
+                 | option_word option_value?
+
+/* the values are checked after parsing: TRUE, ON, 1, FALSE, OFF, 0 (42601) */
+option_value ::= 'TRUE' | 'FALSE' | 'ON' | 'OFF' | option_word | text_string | ( '+' | '-' )? number
+
+/* any word but a reserved one */
+option_word ::= unreserved_identifier | non_reserved_word
+
+/* of CREATE TABLE only the AS form; no CREATE VIEW, CALL, DO, COPY and other utility statements */
+explainable ::= query | insert_statement | update_statement | delete_statement | /* @since 15 */ explained_merge
+              | declare | create_table_as | create_matview | refresh_matview | execute_statement
+
+/* loose: the grammar dml.merge starts at 15, this one at 11 */
+explained_merge ::= with_clause? 'MERGE' 'INTO' tokens

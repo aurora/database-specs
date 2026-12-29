@@ -1,0 +1,25 @@
+/* SQLite - EXPLAIN (3.27 - 3.x), after src/parse.y (ecmd). It takes every statement; those with a spec come from it
+   (`uses`), DROP TABLE / INDEX, VACUUM, ANALYZE and REINDEX are described here. */
+
+/* EXPLAIN shows the program of the virtual machine, QUERY PLAN how tables are searched */
+statement ::= 'EXPLAIN' ( 'QUERY' 'PLAN' )? explainable
+
+explainable ::= query | insert_statement | update_statement | delete_statement
+              | create_any_table | create_index | create_view | create_trigger | alter_table
+              | drop_table | drop_view | drop_trigger
+              | begin | commit | rollback | savepoint | release | rollback_to
+              | pragma | attach | detach | vacuum | analyze | reindex
+
+drop_table ::= 'DROP' ( 'TABLE' | 'INDEX' ) old_name
+
+/* the schema to rebuild; INTO writes a copy to a file */
+vacuum ::= 'VACUUM' name? ( 'INTO' expr )?
+
+/* a schema, a table or an index */
+analyze ::= 'ANALYZE' table_name?
+
+/* a collation, a table or an index (REINDEX EXPRESSIONS, 3.53, parses as a name) */
+reindex ::= 'REINDEX' table_name?
+
+/* the names of transactions.savepoints and those of query.expressions */
+name ::= plain_name | text_string

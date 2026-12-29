@@ -6,7 +6,9 @@
 /* an unknown pragma name is ignored without an error; a pragma with an invalid value usually too (the setting keeps
    its value). schema: main, temp or an attached database (settings stored in the file) */
 /* '==' is the same token as '=' */
-statement ::= 'PRAGMA' ( schema '.' )? pragma_name ( ( '=' | '==' ) value | '(' value ')' )?
+statement ::= pragma
+
+pragma ::= 'PRAGMA' ( schema '.' )? pragma_name ( ( '=' | '==' ) value | '(' value ')' )?
 
 schema ::= unreserved_identifier | text_string
 

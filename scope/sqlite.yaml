@@ -79,7 +79,7 @@ rules:
     specs: ["capability:ddl.check-constraints", "syntax:ddl.create-table", "syntax:ddl.alter-table"]
   - match: ["sql:explain: *", "sql:ecmd: *", "docs:SQL language: EXPLAIN"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:with: *", "sql:select: WITH *", "sql:wqlist: *", "sql:wqitem: *", "sql:wqas: *", "docs:SQL language: WITH clause"]
     status: covered
     specs: ["capability:query.cte", "capability:query.cte-recursive", "syntax:dml.select"]

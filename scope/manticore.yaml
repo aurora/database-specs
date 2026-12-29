@@ -19,7 +19,7 @@ rules:
     specs: ["syntax:query.fulltext-select", "capability:query.fulltext-search"]
   - match: ["sphinxql:like_filter: *"]
     status: covered
-    specs: ["engine:manticore"]
+    specs: ["engine:manticore", "syntax:admin.show"]
     reason: "LIKE 'pattern' after SHOW TABLES / DESCRIBE / SHOW COLUMNS / SHOW META / SHOW VARIABLES filters the output (engine notes); WHERE has no LIKE."
   - match: ["sphinxql:sysvar: *", "sphinxql:sysvar_ext: *", "sphinxexpr:constlist_or_uservar: *"]
     status: covered
@@ -81,8 +81,8 @@ rules:
     status: covered
     specs: ["syntax:query.fulltext-select", "syntax:dml.select"]
   - match: ["docs:SQL commands / SELECT: SHOW WARNINGS"]
-    status: planned
-    roadmap: syntax.show-statements
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:hint_item: *", "docs-page:Searching/Options: Query optimizer hints"]
     status: planned
     roadmap: query.optimizer-hints
@@ -247,12 +247,12 @@ rules:
   # --- object tree / introspection ---------------------------------------------------------------------------
   - match: ["sphinxql:show_what: TABLES *", "sphinxql:show_stmt: *", "docs:SQL commands / Schema management: SHOW TABLES"]
     status: covered
-    specs: ["query:introspection.list-tables"]
+    specs: ["query:introspection.list-tables", "syntax:admin.show"]
   - match: ["buddy:Show", "buddy:Select", "buddy:Alias", "sphinxql_extra:show_fields: *", "sphinxql_extra:fields_or_columns: *",
             "sphinxql_extra:table_ident: *", "sphinxql_extra:table_db_ident: *", "sphinxql_extra:like_filter: *",
             "sphinxql_extra:create_database: *"]
     status: covered
-    specs: ["engine:manticore"]
+    specs: ["engine:manticore", "syntax:admin.show"]
   - match: ["sphinxql_extra:set_global_stmt: *", "sphinxql_extra:global_or_session: *"]
     status: covered
     specs: ["syntax:session.set-variable"]
@@ -261,29 +261,30 @@ rules:
     specs: ["syntax:transactions.savepoints", "capability:transactions.savepoints"]
   - match: ["sphinxql:show_what: DATABASES *"]
     status: covered
-    specs: ["query:introspection.list-schemas"]
+    specs: ["query:introspection.list-schemas", "syntax:admin.show"]
   - match: ["sphinxql:describe: *", "sphinxql:describe_tok: *", "sphinxql:describe_opt: *", "docs:SQL commands / Schema management: DESCRIBE"]
     status: covered
-    specs: ["query:introspection.list-columns"]
+    specs: ["query:introspection.list-columns", "syntax:admin.show"]
   - match: ["sphinxql:show_what: CREATE TABLE *", "docs:SQL commands / Schema management: SHOW CREATE TABLE"]
     status: covered
-    specs: ["operation:introspection.table-ddl"]
+    specs: ["operation:introspection.table-ddl", "syntax:admin.show"]
   - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> INDEXES *", "docs:SQL commands / Schema management: SHOW TABLE INDEXES"]
     status: covered
-    specs: ["query:introspection.list-indexes"]
+    specs: ["query:introspection.list-indexes", "syntax:admin.show"]
   - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> STATUS *", "sphinxql:index_or_table: *",
             "docs:SQL commands / Schema management: SHOW TABLE STATUS"]
     status: covered
-    specs: ["query:introspection.table-statistics"]
+    specs: ["query:introspection.table-statistics", "syntax:admin.show"]
   - match: ["sphinxql:chunk: *"]
     status: covered
-    specs: ["syntax:dml.select", "syntax:dml.update", "syntax:dml.delete"]
+    specs: ["syntax:dml.select", "syntax:dml.update", "syntax:dml.delete", "syntax:admin.show"]
   - match: ["sphinxql:show_what: TABLE STATUS *"]
-    status: out-of-scope
-    reason: "SHOW TABLE STATUS without a name is a MySQL-compatible emulation for MySQL tools (Name, Engine, Rows, ...): every table, Rows real for real-time tables only (1000 for distributed, stored queries for percolate); introspection.list-tables and table-statistics cover it."
+    status: covered
+    specs: ["syntax:admin.show"]
+    reason: "The emulation for MySQL tools (Name, Engine, Rows, ...): Rows is real for real-time tables only (1000 for distributed, stored queries for percolate tables)."
   - match: ["sphinxql:show_what: <index_or_table> <one_index_opt_chunk> SETTINGS", "docs:SQL commands / Schema management: SHOW TABLE SETTINGS"]
-    status: out-of-scope
-    reason: "SHOW TABLE <name> SETTINGS shows the table's settings as one text value; introspection.table-ddl (SHOW CREATE TABLE) gives them as DDL."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["docs-page:Listing_tables: SELECT FROM name.@table"]
     status: covered
     specs: ["syntax:dml.select"]
@@ -306,13 +307,17 @@ rules:
             "docs:SQL commands / SELECT: EXPLAIN QUERY", "docs:SQL commands / SELECT: SHOW META",
             "docs:SQL commands / SELECT: SHOW PROFILE", "docs:SQL commands / SELECT: SHOW PLAN"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.show"]
   - match: ["sphinxql:show_what: WARNINGS"]
-    status: planned
-    roadmap: syntax.show-statements
+    status: covered
+    specs: ["syntax:admin.show"]
+  - match: ["sphinxql:show_what: USERS", "sphinxql:show_what: PERMISSIONS*", "sphinxql:show_what: USAGE*", "sphinxql:show_what: TOKEN*",
+            "sphinxql:show_what: LOCKS", "sphinxql:show_what: AGENT *", "docs:SQL commands / Schema management: SHOW LOCKS"]
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:show_what: SCROLL"]
     status: covered
-    specs: ["syntax:query.search-extensions"]
+    specs: ["syntax:query.search-extensions", "syntax:admin.show"]
 
   # --- session, variables, transactions ------------------------------------------------------------------------
   - match: ["sphinxql:transact_op: *", "sphinxql:start_transaction: *", "docs:SQL commands / Transactions: *",
@@ -327,30 +332,33 @@ rules:
     specs: ["syntax:session.set-variable"]  # forms the grammar lacks: no sure error (grammar coverage incomplete)
     reason: "User management needs a server with authentication enabled (see introspection.list-users gaps)."
   - match: ["sphinxql:show_what: COLLATION"]
-    status: out-of-scope
-    reason: "SHOW COLLATION is a one-row compatibility stub for MySQL clients (utf8_general_ci on every version); the real collations are a fixed documented set (introspection.list-collations: not applicable)."
+    status: covered
+    specs: ["syntax:admin.show"]
+    reason: "A one-row compatibility stub for MySQL clients (utf8_general_ci on every version); the real collations are a fixed documented set (introspection.list-collations: not applicable)."
   - match: ["sphinxql:show_what: CHARACTER SET"]
-    status: out-of-scope
-    reason: "SHOW CHARACTER SET is a one-row compatibility stub for MySQL clients (utf8), like SHOW COLLATION; Manticore stores UTF-8 only."
+    status: covered
+    specs: ["syntax:admin.show"]
+    reason: "A one-row compatibility stub for MySQL clients (utf8), like SHOW COLLATION; Manticore stores UTF-8 only."
   - match: ["sphinxql:set_stmt: SET NAMES *", "sphinxql:set_stmt: SET CHARACTER SET *"]
     status: covered
     specs: ["syntax:session.set-variable"]
   - match: ["sphinxql:show_what: <global_or_session> VARIABLES *", "docs:SQL commands / Server status: SHOW VARIABLES"]
     status: covered
-    specs: ["query:introspection.server-variables"]
+    specs: ["query:introspection.server-variables", "syntax:admin.show"]
   - match: ["sphinxql:show_what: STATUS *", "docs:SQL commands / Server status: SHOW STATUS"]
-    status: out-of-scope
-    reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:show_what: SETTINGS", "docs:SQL commands / Server status: SHOW VERSION"]
-    status: open
-    reason: "SHOW SETTINGS (the searchd configuration file as rows) and SHOW VERSION (component versions) have no spec yet; the server version itself comes from the handshake (engine detection)."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:set_stmt: *", "sphinxql:global_or_session: *", "sphinxql:bool_or_integer_value: *",
             "sphinxql_second:set_global_stmt: SET GLOBAL *", "sphinxql_second:global_or_session: *"]
     status: covered
     specs: ["syntax:session.set-variable"]
   - match: ["sphinxql:show_what: THREADS", "docs:SQL commands / Server status: SHOW THREADS", "docs-page:Node_info_and_management/SHOW_QUERIES: *"]
-    status: out-of-scope
-    reason: "Alternatives to session.list-processes, which reads @@system.sessions (all sessions incl. idle ones): SHOW THREADS lists working threads only, SHOW QUERIES (Buddy) running statements only."
+    status: covered
+    specs: ["syntax:admin.show"]
+    reason: "session.list-processes reads @@system.sessions (all sessions incl. idle ones): SHOW THREADS lists working threads only, SHOW QUERIES (Buddy) running statements only."
   - match: ["sphinxql_second:kill_connid: *", "sphinxql_second:opt_word_query: *", "docs-page:Node_info_and_management/KILL: *"]
     status: open
     reason: "session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect)."
@@ -360,8 +368,7 @@ rules:
 
   # --- users and permissions -------------------------------------------------------------------------------------
   - match: ["sphinxql:create_user_stmt: *", "sphinxql:drop_user_stmt: *", "sphinxql:grant_stmt: *", "sphinxql:revoke_stmt: *",
-            "sphinxql:opt_grant_options: *", "sphinxql:token_stmt: *", "sphinxql:grant_target: *", "buddy:PluginsAuthPermissions", "sphinxql:show_what: USERS", "sphinxql:show_what: PERMISSIONS*",
-            "sphinxql:show_what: USAGE*", "sphinxql:show_what: TOKEN*", "sphinxql_second:reload_auth: *",
+            "sphinxql:opt_grant_options: *", "sphinxql:token_stmt: *", "sphinxql:grant_target: *", "buddy:PluginsAuthPermissions", "sphinxql_second:reload_auth: *",
             "sphinxql_second:backup_tail_token: AUTH", "docs:SQL commands / Authentication and authorization: *"]
     status: open
     reason: "Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled)."
@@ -374,7 +381,7 @@ rules:
   # --- deliberately out of scope ---------------------------------------------------------------------------------------
   - match: ["ddl:alter: <alter_cluster_ident> *", "ddl:create_cluster: *", "ddl:join_cluster: *",
             "sphinxql_second:delete_cluster: *", "sphinxql_second:exit_cluster: *", "sphinxql_second:set_global_stmt: SET CLUSTER *",
-            "docs:SQL commands / Replication: *", "sphinxql:show_what: AGENT *", "buddy:CreateCluster", "ddl:alter_cluster_ident: *"]
+            "docs:SQL commands / Replication: *", "buddy:CreateCluster", "ddl:alter_cluster_ident: *"]
     status: out-of-scope
     reason: "Replication clusters and distributed agents are server administration, not something a database client edits."
   - match: ["sphinxql:show_what: PLUGINS"]
@@ -395,12 +402,11 @@ rules:
             "sphinxql_second:unfreeze_indexes: *", "sphinxql_second:reload_*",
             "sphinxql_second:opt_reload_index_from: *", "sphinxql_second:opt_with_truncate: *", "sphinxql_second:index_or_table: *",
             "sphinxql_second:indexes_or_tables: *", "sphinxql_second:like_filter: *", "sphinxql_second:opt_option_clause: *",
-            "sphinxql_second:option_item: *", "sphinxql:show_what: LOCKS",
+            "sphinxql_second:option_item: *",
             "buddy:Backup", "buddy:Flush", "buddy:Optimize",
             "ddl:import_table: *", "docs:SQL commands / Backup: *", "docs:SQL commands / Flushing misc things: *",
             "docs:SQL commands / Table optimization: *", "docs:SQL commands / Real-time table optimization: *", "docs:SQL commands / Importing to a real-time table: *",
-            "docs:SQL commands / Plain table rotate: *",
-            "docs:SQL commands / Schema management: SHOW LOCKS"]
+            "docs:SQL commands / Plain table rotate: *"]
     status: out-of-scope
     reason: "Maintenance (optimize, flush, freeze, attach / import, reload, backup): administration commands a client may pass through but does not need specs for."
   - match: ["sphinxql_debug:*", "buddy:Test", "buddy:EmptyString"]

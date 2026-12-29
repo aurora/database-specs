@@ -58,8 +58,8 @@ rules:
     status: covered
     specs: ["syntax:query.fulltext-select", "syntax:dml.select"]
   - match: ["docs-page:sphinxql-show-warnings: *"]
-    status: planned
-    roadmap: syntax.show-statements
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*", "sphinxql:tablefunc_arg: *",
             "docs-page:weighting: *", "docs-page:ranking-*", "docs-page:sphinx3: Nested SELECTs*",
             "docs-page:sphinx3: *table function*", "docs-page:sphinx3: Index hints clause",
@@ -106,34 +106,36 @@ rules:
   # --- introspection, session, transactions ---------------------------------------------------------------
   - match: ["sphinxql:show_tables: *", "docs-page:sphinxql-show-tables: *"]
     status: covered
-    specs: ["query:introspection.list-tables"]
+    specs: ["query:introspection.list-tables", "syntax:admin.show"]
   - match: ["sphinxql:describe: *", "sphinxql:describe_tok: *", "docs-page:sphinxql-describe: *", "docs-page:sphinx3: DESCRIBE syntax"]
     status: covered
-    specs: ["query:introspection.list-columns"]
+    specs: ["query:introspection.list-columns", "syntax:admin.show"]
   - match: ["sphinxql:show_what: PLAN", "sphinxql:show_what: PROFILE", "sphinxql:show_what: META *", "docs-page:sphinxql-show-plan: *",
             "docs-page:sphinxql-show-profile: *", "docs-page:sphinxql-show-meta: *",
             "docs-page:sphinx3: SHOW PROFILE syntax", "docs-page:sphinx3: SHOW META syntax", "docs-page:sphinx3: EXPLAIN*"]
     status: covered
-    specs: ["operation:query.explain"]
+    specs: ["operation:query.explain", "syntax:admin.show"]
   - match: ["sphinxql:show_databases: *", "docs-page:sphinxql-show-databases: *"]
     status: covered
-    specs: ["query:introspection.list-schemas"]
+    specs: ["query:introspection.list-schemas", "syntax:admin.show"]
   - match: ["sphinxql:show_collation: *", "docs-page:sphinxql-show-collation: *", "sphinxql:show_character_set: *",
             "docs-page:sphinxql-show-character-set: *", "docs-page:collations: *"]
-    status: out-of-scope
-    reason: "SHOW COLLATION / SHOW CHARACTER SET are one-row compatibility stubs for MySQL clients (utf8_general_ci, utf8); the real collations are a fixed documented set that orders string attributes (introspection.list-collations: not applicable), chosen by collation_server / collation_libc_locale in the configuration."
+    status: covered
+    specs: ["syntax:admin.show"]
+    reason: "One-row compatibility stubs for MySQL clients (utf8_general_ci, utf8); the real collations are a fixed documented set that orders string attributes (introspection.list-collations: not applicable), chosen by collation_server / collation_libc_locale in the configuration."
   - match: ["sphinxql:show_variables*", "docs-page:sphinxql-show-variables: *", "docs-page:sphinx3: SHOW VARIABLES syntax"]
     status: covered
-    specs: ["query:introspection.server-variables"]
+    specs: ["query:introspection.server-variables", "syntax:admin.show"]
   - match: ["docs-page:sphinxql-show-status: *", "sphinxql:show_what: STATUS *", "docs-page:sphinx3: SHOW STATUS syntax"]
-    status: out-of-scope
-    reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:show_what: <index_or_table> <ident> STATUS", "docs-page:sphinxql-show-index-status: *", "docs-page:sphinx3: SHOW INDEX STATUS syntax"]
     status: covered
-    specs: ["query:introspection.table-statistics"]
-  - match: ["sphinxql:show_stmt: *", "sphinxql:show_what: *", "docs-page:sphinxql-show-index-*", "docs-page:sphinx3: SHOW *"]
-    status: planned
-    roadmap: syntax.show-statements
+    specs: ["query:introspection.table-statistics", "syntax:admin.show"]
+  - match: ["sphinxql:show_stmt: *", "sphinxql:show_what: *", "docs-page:sphinxql-show-index-*", "docs-page:sphinx3: SHOW *",
+            "docs-page:sphinxql-show-plugins: *", "docs-page:sphinxql-show-agent-status: *"]
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sphinxql:set_stmt: *", "sphinxql:set_value: *", "sphinxql:simple_set_value: *",
             "sphinxql:boolean_value: *", "sphinxql:opt_scope: *", "sphinxql:set_global_stmt: SET GLOBAL *",
             "docs-page:sphinxql-set: *", "docs-page:sphinx3: *variable*", "docs-page:sphinx3: *variables*"]
@@ -160,7 +162,7 @@ rules:
   # --- deliberately out of scope ---------------------------------------------------------------------------
   - match: ["sphinxql:create_function: *", "sphinxql:drop_function: *", "sphinxql:create_plugin: *", "sphinxql:drop_plugin: *",
             "sphinxql:udf_type: *", "docs-page:sphinxql-create-function: *", "docs-page:sphinxql-drop-function: *",
-            "docs-page:sphinxql-create-plugin: *", "docs-page:sphinxql-drop-plugin: *", "docs-page:sphinxql-show-plugins: *",
+            "docs-page:sphinxql-create-plugin: *", "docs-page:sphinxql-drop-plugin: *",
             "docs-page:sphinx3: UDF*"]
     status: out-of-scope
     reason: "UDF and plugin libraries are server extensions."
@@ -169,8 +171,7 @@ rules:
     specs: ["syntax:session.set-variable"]
   - match: ["sphinxql:attach_index: *", "sphinxql:flush_*", "sphinxql:optimize_index: *",
             "sphinxql:index_or_table: *", "sphinxql:opt_chunk: *",
-            "docs-page:sphinxql-attach-index: *", "docs-page:sphinxql-flush-*", "docs-page:sphinxql-optimize-index: *",
-            "docs-page:sphinxql-show-agent-status: *", "docs-page:sphinxql-log-format: *", "docs-page:sphinxql-upgrading-magics: *",
+            "docs-page:sphinxql-attach-index: *", "docs-page:sphinxql-flush-*", "docs-page:sphinxql-optimize-index: *", "docs-page:sphinxql-log-format: *", "docs-page:sphinxql-upgrading-magics: *",
             "docs-page:sphinx3: ATTACH*", "docs-page:sphinx3: FLUSH*", "docs-page:sphinx3: *replica*", "docs-page:sphinx3: *Replica*",
             "docs-page:sphinx3: *Agent*", "docs-page:sphinx3: LOCK USER syntax"]
     status: out-of-scope

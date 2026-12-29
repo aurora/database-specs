@@ -1,0 +1,99 @@
+/* MariaDB - SHOW and DESCRIBE (10.2 - 13.x). Tables, WHERE, LIMIT and expressions come from dml.select (`uses`).
+   Built-ins: identifier, unreserved_identifier, string_literal, text_string, word, integer. */
+
+show_statement ::= 'SHOW' ( show_objects | show_create | show_server | show_session | show_replication | show_plugin_table )
+                 | describe
+
+/* EXPLAIN t is DESCRIBE t; EXPLAIN <statement> is another statement. One column, or a LIKE pattern for column names */
+describe ::= ( 'DESCRIBE' | 'DESC' | 'EXPLAIN' ) table_name ( unreserved_identifier | text_string )?
+
+/* --- objects ------------------------------------------------------------------------------------------------- */
+
+show_objects ::= ( 'DATABASES' | 'SCHEMAS' ) like_or_where?
+               | 'FULL'? 'TABLES' in_database? like_or_where?
+               | 'OPEN' 'TABLES' in_database? like_or_where?
+               | 'TABLE' 'STATUS' in_database? like_or_where?
+               | 'FULL'? ( 'COLUMNS' | 'FIELDS' ) in_table in_database? like_or_where?
+               | ( 'INDEX' | 'INDEXES' | 'KEYS' ) in_table in_database? where_clause?
+               | 'FULL'? 'TRIGGERS' in_database? like_or_where?
+               | 'EVENTS' in_database? like_or_where?
+               | ( 'PROCEDURE' | 'FUNCTION' | /* @since 10.3 */ ( 'PACKAGE' 'BODY'? ) ) 'STATUS' like_or_where?
+               | ( 'PROCEDURE' | 'FUNCTION' | /* @since 10.3 */ ( 'PACKAGE' 'BODY' ) ) 'CODE' object_name
+
+/* SHOW TRIGGERS LIKE matches the table name; the columns in WHERE are those of the result (Tables_in_<database>) */
+like_or_where ::= 'LIKE' text_string | where_clause
+
+in_table ::= ( 'FROM' | 'IN' ) table_name
+
+in_database ::= ( 'FROM' | 'IN' ) unreserved_identifier
+
+/* the DDL of an object. TABLE also takes a view or sequence */
+show_create ::= 'CREATE' ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'NOT' 'EXISTS' )? unreserved_identifier
+              | 'CREATE' ( 'TABLE' | 'VIEW' | /* @since 10.3 */ 'SEQUENCE' ) table_name
+              | 'CREATE' ( 'PROCEDURE' | 'FUNCTION' | 'TRIGGER' | 'EVENT' | /* @since 10.3 */ ( 'PACKAGE' 'BODY'? ) ) object_name
+              | 'CREATE' 'USER' user?
+              | /* @since 11.7 */ ( 'CREATE' 'SERVER' ( unreserved_identifier | text_string ) )
+
+object_name ::= unreserved_identifier ( '.' label )?
+
+/* --- server and session -------------------------------------------------------------------------------------- */
+
+show_server ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? ( 'VARIABLES' | 'STATUS' ) like_or_where?
+              | ( 'CHARACTER' 'SET' | 'CHAR' 'SET' | 'CHARSET' ) like_or_where?
+              | 'COLLATION' like_or_where?
+              | 'STORAGE'? 'ENGINES'
+              | 'ENGINE' ( 'ALL' | unreserved_identifier | text_string ) ( 'STATUS' | 'MUTEX' | 'LOGS' )
+              | 'PLUGINS' ( 'SONAME' ( text_string | like_or_where )? )?
+              | 'PRIVILEGES'
+              | 'GRANTS' ( 'FOR' ( user | 'CURRENT_ROLE' ( '(' ')' )? ) )?
+              | 'FULL'? 'PROCESSLIST'
+              | 'AUTHORS'
+              | 'CONTRIBUTORS'
+
+/* COUNT(*) is written without a space before the parenthesis, unless the SQL mode IGNORE_SPACE is on (this tokenizer
+   does not see the space). EXPLAIN / ANALYZE FOR n: the plan of the statement connection n is running; n is a constant
+   (1204 otherwise) */
+show_session ::= ( 'WARNINGS' | 'ERRORS' ) limit?
+               | 'COUNT' '(' '*' ')' ( 'WARNINGS' | 'ERRORS' )
+               | 'PROFILES'
+               | 'PROFILE' ( profile_type ( ',' profile_type )* )? ( 'FOR' 'QUERY' integer )? limit?
+               | ( 'EXPLAIN' | 'DESCRIBE' | 'DESC' | /* @since 10.9 */ 'ANALYZE' ) plan_format? 'FOR' expr
+
+plan_format ::= /* @since 10.9 */ ( 'FORMAT' '=' ( unreserved_identifier | text_string ) )
+
+limit ::= limit_clause | /* @since 10.6 */ fetch_clause
+
+profile_type ::= 'ALL' | 'BLOCK' 'IO' | 'CONTEXT' 'SWITCHES' | 'CPU' | 'IPC' | 'MEMORY' | 'PAGE' 'FAULTS' | 'SOURCE' | 'SWAPS'
+
+/* --- binary log and replication ------------------------------------------------------------------------------ */
+
+/* REPLICA / REPLICAS stand for SLAVE / SLAVES since 10.5; a connection name and FOR CHANNEL exclude each other (1210).
+   BINARY LOG STATUS came to 11.8 in 11.8.9 and to 12.3 in 12.3.3 */
+show_replication ::= ( 'BINARY' | 'MASTER' ) 'LOGS'
+                   | ( 'MASTER' | /* @since 10.5 */ 'BINLOG' ) 'STATUS'
+                   | /* @since 11.8.9 @until 12.0 */ ( 'BINARY' 'LOG' 'STATUS' )
+                   | /* @since 12.3.3 */ ( 'BINARY' 'LOG' 'STATUS' )
+                   | 'BINLOG' 'EVENTS' log_position limit?
+                   | 'RELAYLOG' text_string? 'EVENTS' log_position limit? channel?
+                   | ( 'SLAVE' | /* @since 10.5 */ 'REPLICA' ) ( 'HOSTS' | text_string? 'STATUS' channel? )
+                   | 'ALL' ( 'SLAVES' | /* @since 10.5 */ 'REPLICAS' ) 'STATUS'
+
+log_position ::= ( 'IN' text_string )? ( 'FROM' integer )?
+
+channel ::= /* @since 10.7 */ ( 'FOR' 'CHANNEL' text_string )
+
+/* --- tables of information schema plugins -------------------------------------------------------------------- */
+
+/* some plugins let SHOW read their information_schema table by its name; without the plugin the name is a syntax error.
+   Always there: the statistics tables and USER_VARIABLES; the others are plugins of the MariaDB distribution. Only
+   WHERE, no LIKE. A quoted name works too: any one is accepted here */
+show_plugin_table ::= ( 'USER_STATISTICS' | 'CLIENT_STATISTICS' | 'INDEX_STATISTICS' | 'TABLE_STATISTICS' | 'USER_VARIABLES'
+                      | 'LOCALES' | 'METADATA_LOCK_INFO' | 'WSREP_MEMBERSHIP' | 'WSREP_STATUS' | 'QUERY_RESPONSE_TIME'
+                      | 'QUERY_RESPONSE_TIME_READ' | 'QUERY_RESPONSE_TIME_WRITE' | 'QUERY_RESPONSE_TIME_READ_WRITE'
+                      | quoted_name ) where_clause?
+
+quoted_name ::= plain_identifier - ( word | 'REPLICAS' )
+
+/* --- accounts (as in admin.user-management) ------------------------------------------------------------------ */
+
+user ::= ( unreserved_identifier | string_literal ) ( '@' ( label | string_literal ) )? | 'CURRENT_USER' ( '(' ')' )?

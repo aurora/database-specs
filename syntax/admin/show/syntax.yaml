@@ -1,0 +1,570 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: admin.show
+title: SHOW and DESCRIBE
+description: >
+  The statements that list objects, settings and the state of the server or session: SHOW of MySQL, MariaDB, Manticore
+  and Sphinx with DESCRIBE / DESC of a table, and SHOW of a PostgreSQL setting. They are what people type next to
+  SELECT; a client's object tree uses the introspection queries instead. EXPLAIN of a statement is not part of it,
+  except where the engine's EXPLAIN has one simple form (Manticore EXPLAIN QUERY, Sphinx 3 EXPLAIN SELECT).
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    uses: [dml.select]
+    start: show_statement
+    since: "5.6"
+    notes:
+      - "Order of the parts: SHOW TABLES FROM db LIKE 'p%' - the database before the filter, and one filter only: LIKE with a plain string literal (no ESCAPE, no prefix, no second string) or WHERE with any condition on the columns of the result (Tables_in_db, Variable_name, `Database`). SHOW INDEX takes WHERE only; ENGINES, PLUGINS, PRIVILEGES, PROCESSLIST, PROFILES take no filter; none takes ORDER BY, only WARNINGS, ERRORS, PROFILE and the event lists take LIMIT."
+      - "Version boundaries (from the grammar sources, observed on the servers): EXTENDED since 8.0; SHOW CREATE USER and FOR CHANNEL since 5.7; REPLICAS / REPLICA STATUS since 8.0.22; BINARY LOG STATUS since 8.2; MASTER STATUS / LOGS, SLAVE STATUS / HOSTS until 8.3 (syntax errors since 8.4); SHOW CREATE LIBRARY since 9.2, LIBRARY STATUS since 9.3; SHOW CREATE MASKING POLICY since 9.7 (error 6561 without the component)."
+      - "SHOW PROCEDURE / FUNCTION CODE parse everywhere, but only debug builds run them (1289). SHOW PARSE_TREE (in the sources since 8.2) is a syntax error in release builds."
+      - "A table in SHOW COLUMNS FROM db1.t FROM db2 is looked up in db2: the second name wins. DESCRIBE t c returns no row for a column that does not exist."
+      - "Errors: an unknown database 1049, table 1146, view of a table 1347, routine 1305, trigger 1360, event 1539, storage engine 1286, a column in WHERE that the result does not have 1054."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/show.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    uses: [dml.select]
+    start: show_statement
+    since: "10.2"
+    notes:
+      - "As MySQL (one filter, after the database; LIKE with a plain string literal), without EXTENDED. The words MASTER and SLAVE stay valid in every version."
+      - "Version boundaries (from the grammar sources, observed on the servers): SEQUENCE and PACKAGE [BODY] since 10.3; REPLICA(S) and BINLOG STATUS since 10.5; OFFSET ... FETCH after WARNINGS / ERRORS since 10.6; FOR CHANNEL since 10.7; SHOW ANALYZE and FORMAT = since 10.9; SHOW CREATE SERVER since 11.7; BINARY LOG STATUS in 11.8 since 11.8.9, in 12.3 since 12.3.3 (not in 12.0 - 12.2)."
+      - "SHOW <name> reads the table of an information schema plugin (SHOW LOCALES, SHOW USER_STATISTICS), with WHERE but without LIKE; the name of a plugin that is not installed is a syntax error. Names of plugins outside the MariaDB distribution are not in the grammar."
+      - "SHOW EXPLAIN / ANALYZE FOR n shows the plan of the statement another connection is running: 1094 for an unknown connection, 1933 when it runs none, 1204 when n is no constant."
+      - "Errors as in MySQL; SHOW CREATE SERVER of an unknown server 1477, an unknown replication connection 1617, a connection name together with FOR CHANNEL 1210."
+    sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/show" }]
+  postgresql:
+    file: ../../session/set-variable/postgresql.ebnf
+    start: show_statement
+    since: "11"
+    notes: ["SHOW reads one setting, SHOW ALL every one; there is no SHOW TABLES (error 42704: an unknown parameter). The grammar is the SHOW rule of session.set-variable."]
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-show.html" }]
+  manticore:
+    file: manticore.ebnf
+    uses: [query.fulltext-select]
+    start: show_statement
+    since: "25"
+    notes:
+      - "The daemon knows LIKE 'pattern' as the only filter; WHERE works only in SHOW VARIABLES (Variable_name or Value with = or IN) and in SHOW FULL / OPEN TABLES (Tables_in_Manticore = 'name'). FROM, not IN; strings in single quotes."
+      - "Statements that only keep MySQL clients working (SHOW KEYS, ENGINES, PRIVILEGES, FULL PROCESSLIST, FUNCTION STATUS, ...) are recognized by their first words, the rest is ignored: SHOW ENGINES LIKE 'x' returns every row. Most return an empty result - also SHOW INDEX FROM t; the secondary indexes are SHOW TABLE t INDEXES. SHOW FULL COLUMNS needs both FROM parts and a LIKE pattern."
+      - "Since 27.1: USERS, PERMISSIONS, USAGE, TOKEN, CHAT MODELS and DESCRIBE CHAT MODEL. SHOW SOURCES / MATERIALIZED VIEWS return no result set in 25.0 when there is none."
+      - "SHOW TABLE t.0 STATUS and a list of tables parse and fail with 'requires an existing table'. SHOW TABLE status STATUS (a table named status) is a syntax error: quote the name."
+    sources:
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Listing_tables" }
+      - { evidence: observed, url: "https://github.com/manticoresoftware/manticoresearch-buddy/tree/main/src/Plugin/Show", verified_at: 2026-12-29 }
+  sphinx:
+    file: sphinx.ebnf
+    uses: [query.search-extensions]
+    start: show_statement
+    since: "2.2"
+    notes:
+      - "2.2.11 filters with LIKE in TABLES, DATABASES, DESCRIBE, META, STATUS, VARIABLES and AGENT STATUS; 3.9.1 also in PROFILE and INDEX STATUS, and takes IGNORE 'pattern' after it (not in VARIABLES). SHOW VARIABLES WHERE is accepted for MySQL clients and ignored."
+      - "New in 3.x: SHOW CREATE TABLE, INDEX FROM, INDEX ... AGENT / SEGMENT STATUS, TABLE ... MANIFEST, INTERNAL STATUS, OPTIMIZE STATUS, FOLLOWERS, REPLICAS and EXPLAIN SELECT. Tested on 3.9.1; the versions in between are those of the vendor's changelog."
+    sources: [{ evidence: tested, url: "https://sphinxsearch.com/docs/sphinx3.html" }]
+
+not_applicable:
+  sqlite: "No SHOW or DESCRIBE: PRAGMA statements and sqlite_schema (.tables and .schema are commands of the sqlite3 shell)."
+  sqlserver: "No SHOW or DESCRIBE: catalog views and system procedures (sp_help, sp_columns)."
+
+setup:
+  mysql: &my
+    - "CREATE TABLE sh_t (id INT PRIMARY KEY, a VARCHAR(10), KEY sh_i (a))"
+    - "CREATE VIEW sh_v AS SELECT id FROM sh_t"
+    - "CREATE PROCEDURE sh_p() SELECT 1"
+    - "CREATE FUNCTION sh_f() RETURNS INT DETERMINISTIC RETURN 1"
+    - "CREATE TRIGGER sh_tr BEFORE INSERT ON sh_t FOR EACH ROW SET NEW.a = 'x'"
+    - "CREATE EVENT sh_e ON SCHEDULE EVERY 1 DAY DISABLE DO SELECT 1"
+  mariadb: *my
+  manticore:
+    - "CREATE TABLE sh_t (title text, a int, b json)"
+    - "CREATE TABLE sh_pq (title text) type='pq'"
+  sphinx:
+    - "TRUNCATE RTINDEX probe_rt"
+    - "INSERT INTO probe_rt (id, title, body, n) VALUES (1, 'a', 'b', 1)"
+cleanup:
+  mysql: &mycl ["DROP EVENT IF EXISTS sh_e", "DROP FUNCTION IF EXISTS sh_f", "DROP PROCEDURE IF EXISTS sh_p", "DROP VIEW IF EXISTS sh_v", "DROP TABLE IF EXISTS sh_t"]
+  mariadb: *mycl
+  manticore: ["DROP TABLE IF EXISTS sh_t", "DROP TABLE IF EXISTS sh_pq"]
+  sphinx: ["TRUNCATE RTINDEX probe_rt"]
+
+examples:
+  # --- MySQL / MariaDB: databases and tables --------------------------------------------------------------------
+  - { sql: "SHOW DATABASES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW SCHEMAS LIKE 'dbs%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES WHERE `Database` = 'dbspecs'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE \"a\"", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL TABLES IN dbspecs WHERE Table_type = 'VIEW'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES FROM dbspecs LIKE 'sh%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES FROM `dbspecs`", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES WHERE Tables_in_dbspecs IN (SELECT 'sh_t')", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABELS", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE dbs", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE 'a' ESCAPE '|'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES NOT LIKE 'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE N'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE 'a' 'b'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE CONCAT('a')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIKE 'a' WHERE 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES LIMIT 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW DATABASES FROM dbspecs", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES FROM 'dbspecs'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES FROM a.b", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES FROM left", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES INTO @a", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL EXTENDED TABLES", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLES LIKE 'sh%' FROM dbspecs", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["The database comes before the filter."] }
+  - { sql: "SHOW DATABASES WHERE nosuch = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1054: WHERE sees the columns of the result."] }
+  - { sql: "SHOW TABLES FROM nosuchdb", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049."] }
+  - { sql: "SHOW EXTENDED TABLES", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW EXTENDED FULL TABLES", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW EXTENDED FULL COLUMNS FROM sh_t", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW EXTENDED INDEX FROM sh_t", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW EXTENDED TABLES", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SHOW EXTENDED COLUMNS FROM sh_t", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SHOW EXTENDED INDEX FROM sh_t", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SHOW TABLE STATUS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLE STATUS FROM dbspecs LIKE 'sh%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TABLE STATUS WHERE Engine = 'InnoDB'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW OPEN TABLES FROM dbspecs LIKE 'sh%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW OPEN TABLES WHERE In_use > 0", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL TABLE STATUS", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  # --- MySQL / MariaDB: columns and indexes ---------------------------------------------------------------------
+  - { sql: "SHOW COLUMNS FROM sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL FIELDS FROM sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL COLUMNS IN sh_t IN dbspecs LIKE 'a%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COLUMNS FROM dbspecs.sh_t WHERE Field = 'a'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW INDEX FROM sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW INDEXES IN sh_t FROM dbspecs", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW KEYS FROM sh_t WHERE Key_name = 'PRIMARY'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COLUMNS FROM nosuchdb.sh_t FROM dbspecs", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["The second name wins."] }
+  - { sql: "SHOW COLUMNS FROM .sh_t", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SHOW CREATE TABLE .sh_t", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SHOW COLUMNS FROM .sh_t", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW CREATE TABLE .sh_t", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW COLUMNS", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COLUMNS FROM (SELECT 1) x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW INDEX FROM sh_t LIKE 'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL INDEX FROM sh_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COLUMNS FROM nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "SHOW KEYS IN status", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "DESCRIBE sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESC dbspecs.sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "EXPLAIN sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE sh_t a", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESC sh_t `a`", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE sh_t 'a%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE sh_t nosuch", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["An empty result."] }
+  - { sql: "DESCRIBE nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "DESCRIBE sh_t.a", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["A database and a table: 1146, MySQL 8.0+ 1049."] }
+  - { sql: "DESCRIBE", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE sh_t a, id", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE sh_t LIKE 'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "DESCRIBE mysql.user left", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  # --- MySQL / MariaDB: programs --------------------------------------------------------------------------------
+  - { sql: "SHOW TRIGGERS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL TRIGGERS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TRIGGERS FROM dbspecs LIKE 'sh_t'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW TRIGGERS WHERE `Table` = 'sh_t'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW EVENTS FROM dbspecs LIKE 'sh%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW EVENTS WHERE Name = 'sh_e'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROCEDURE STATUS LIKE 'sh%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FUNCTION STATUS WHERE Db = DATABASE()", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL EVENTS", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROCEDURE STATUS FROM dbspecs", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROCEDURE CODE sh_p", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1289: only in debug builds."] }
+  - { sql: "SHOW FUNCTION CODE dbspecs.sh_f", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1289: only in debug builds."] }
+  - { sql: "SHOW PACKAGE STATUS LIKE 'a'", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SHOW PACKAGE BODY STATUS", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "SHOW PACKAGE BODY CODE sh_p", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1289."] }
+  - { sql: "SHOW PACKAGE STATUS", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.3" } } }
+  - { sql: "SHOW PACKAGE BODY STATUS", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.3" } } }
+  - { sql: "SHOW PACKAGE CODE sh_p", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW LIBRARY STATUS LIKE 'a'", expect: valid, engines: { mysql: { since: "9.3" } } }
+  - { sql: "SHOW LIBRARY STATUS LIKE 'a'", expect: invalid, engines: { mysql: { until: "9.3" }, mariadb: {} } }
+  # --- MySQL / MariaDB: SHOW CREATE -----------------------------------------------------------------------------
+  - { sql: "SHOW CREATE DATABASE dbspecs", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE SCHEMA IF NOT EXISTS dbspecs", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE TABLE sh_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE TABLE dbspecs.sh_v", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE VIEW sh_v", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE PROCEDURE sh_p", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE FUNCTION dbspecs.sh_f", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE TRIGGER sh_tr", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE EVENT sh_e", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE DATABASE nosuchdb", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049."] }
+  - { sql: "SHOW CREATE TABLE nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1146."] }
+  - { sql: "SHOW CREATE VIEW sh_t", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1347: not a view."] }
+  - { sql: "SHOW CREATE PROCEDURE nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1305."] }
+  - { sql: "SHOW CREATE TRIGGER nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1360."] }
+  - { sql: "SHOW CREATE EVENT nosuch", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1539."] }
+  - { sql: "SHOW CREATE DATABASE", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE DATABASE 'dbspecs'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE TABLE sh_t, sh_v", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE TABLE sh_t FROM dbspecs", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE TABLE left", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE INDEX sh_i", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE ROLE a", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CREATE USER CURRENT_USER()", expect: valid, engines: { mysql: { since: "5.7" }, mariadb: {} } }
+  - { sql: "SHOW CREATE USER CURRENT_USER()", expect: invalid, engines: { mysql: { until: "5.7" } } }
+  - { sql: "SHOW CREATE USER", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW CREATE USER", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SHOW CREATE SEQUENCE sh_t", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["4089: not a sequence."] }
+  - { sql: "SHOW CREATE PACKAGE sh_k", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1305."] }
+  - { sql: "SHOW CREATE PACKAGE BODY sh_k", expect: semantic-error, engines: { mariadb: { since: "10.3" } }, notes: ["1305."] }
+  - { sql: "SHOW CREATE SEQUENCE sh_t", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.3" } } }
+  - { sql: "SHOW CREATE PACKAGE sh_k", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.3" } } }
+  - { sql: "SHOW CREATE SERVER sh_s", expect: semantic-error, engines: { mariadb: { since: "11.7" } }, notes: ["1477: no such server."] }
+  - { sql: "SHOW CREATE SERVER 'sh_s'", expect: semantic-error, engines: { mariadb: { since: "11.7" } }, notes: ["1477: no such server."] }
+  - { sql: "SHOW CREATE SERVER sh_s", expect: invalid, engines: { mysql: {}, mariadb: { until: "11.7" } } }
+  - { sql: "SHOW CREATE LIBRARY sh_l", expect: semantic-error, engines: { mysql: { since: "9.2" } }, notes: ["1305."] }
+  - { sql: "SHOW CREATE LIBRARY sh_l", expect: invalid, engines: { mysql: { until: "9.2" }, mariadb: {} } }
+  - { sql: "SHOW CREATE MASKING POLICY sh_m", expect: semantic-error, engines: { mysql: { since: "9.7" } }, notes: ["6561: needs the masking component."] }
+  - { sql: "SHOW CREATE MASKING POLICY sh_m", expect: invalid, engines: { mysql: { until: "9.7" }, mariadb: {} } }
+  # --- MySQL / MariaDB: server ----------------------------------------------------------------------------------
+  - { sql: "SHOW VARIABLES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GLOBAL VARIABLES LIKE 'max_conn%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW SESSION VARIABLES WHERE Variable_name RLIKE 'a' AND Value IS NOT NULL", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW LOCAL VARIABLES LIKE 'sql_mode'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GLOBAL STATUS LIKE 'Threads%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW STATUS WHERE Value > 0", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CHARACTER SET", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CHARSET WHERE Maxlen > 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW CHAR SET LIKE 'utf8%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COLLATION WHERE Charset = 'latin1'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COLLATION LIKE 'latin1%'", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW STORAGE ENGINES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINE INNODB STATUS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINE 'InnoDB' MUTEX", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINE ALL LOGS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PLUGINS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PRIVILEGES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW GRANTS FOR CURRENT_USER", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROCESSLIST", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW FULL PROCESSLIST", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINE nosuch STATUS", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1286."] }
+  - { sql: "SHOW ENGINE `ALL` STATUS", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1286."] }
+  - { sql: "SHOW VARIABLES WHERE COUNT(*) > 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1111."] }
+  - { sql: "SHOW PERSIST VARIABLES", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW VARIABLES WHERE Variable_name = 'a' ORDER BY 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINES LIKE 'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ENGINE INNODB", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW INNODB STATUS", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PLUGINS LIKE 'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROCESSLIST WHERE Id = 1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PLUGINS SONAME 'ha_archive.so'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW PLUGINS SONAME LIKE 'ha%'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW PLUGINS SONAME", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW AUTHORS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW CONTRIBUTORS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW PLUGINS SONAME 'ha_archive.so'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SHOW AUTHORS", expect: invalid, engines: { mysql: {} } }
+  - { sql: "SHOW USER_STATISTICS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW `USER_STATISTICS` WHERE User = 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW TABLE_STATISTICS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW USER_VARIABLES WHERE Variable_name = 'a'", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW USER_STATISTICS LIKE 'a'", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SHOW OPTIMIZER_TRACE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SHOW LOCALES", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Valid once the plugin is installed."] }
+  - { sql: "SHOW METADATA_LOCK_INFO", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["Valid once the plugin is installed."] }
+  - { sql: "SHOW `nosuch`", expect: invalid, gap: loose, engines: { mariadb: {} }, notes: ["No such plugin table."] }
+  - { sql: "SHOW USER_STATISTICS", expect: invalid, engines: { mysql: {} } }
+  # --- MySQL / MariaDB: session ---------------------------------------------------------------------------------
+  - { sql: "SHOW WARNINGS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW WARNINGS LIMIT 1, 2", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW ERRORS LIMIT 2 OFFSET 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COUNT(*) WARNINGS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COUNT(*) ERRORS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILES", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILE CPU, BLOCK IO FOR QUERY 1 LIMIT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILE CONTEXT SWITCHES, IPC, MEMORY, PAGE FAULTS, SOURCE, SWAPS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILE ALL FOR QUERY 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW COUNT (*) ERRORS", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["A space before the parenthesis (allowed with the SQL mode IGNORE_SPACE)."] }
+  - { sql: "SHOW ERRORS LIKE 'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW WARNINGS LIMIT 1+1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILE nosuch", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PROFILE FOR QUERY 1 CPU", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW WARNINGS LIMIT 1 ROWS EXAMINED 5", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW WARNINGS OFFSET 1 ROWS FETCH FIRST 1 ROW ONLY", expect: valid, engines: { mariadb: { since: "10.6" } } }
+  - { sql: "SHOW WARNINGS OFFSET 1 ROWS FETCH FIRST 1 ROW ONLY", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.6" } } }
+  - { sql: "SHOW EXPLAIN FOR 99999999", expect: semantic-error, engines: { mariadb: {} }, notes: ["1094: no such connection."] }
+  - { sql: "SHOW DESC FOR 99999999", expect: semantic-error, engines: { mariadb: {} }, notes: ["1094: no such connection."] }
+  - { sql: "SHOW EXPLAIN FOR CONNECTION_ID()", expect: semantic-error, engines: { mariadb: {} }, notes: ["1204: constants only."] }
+  - { sql: "SHOW ANALYZE FOR 99999999", expect: semantic-error, engines: { mariadb: { since: "10.9" } }, notes: ["1094."] }
+  - { sql: "SHOW EXPLAIN FORMAT=JSON FOR 99999999", expect: semantic-error, engines: { mariadb: { since: "10.9" } }, notes: ["1094."] }
+  - { sql: "SHOW ANALYZE FORMAT='json' FOR 99999999", expect: semantic-error, engines: { mariadb: { since: "10.9" } }, notes: ["1094."] }
+  - { sql: "SHOW EXPLAIN FORMAT=nosuch FOR 99999999", expect: semantic-error, engines: { mariadb: { since: "10.9" } }, notes: ["1791."] }
+  - { sql: "SHOW ANALYZE FOR 99999999", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.9" } } }
+  - { sql: "SHOW EXPLAIN FORMAT=JSON FOR 99999999", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.9" } } }
+  - { sql: "SHOW EXPLAIN 99999999", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW EXPLAIN FOR CONNECTION 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW PARSE_TREE SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["Only in debug builds of MySQL 8.2+."] }
+  # --- MySQL / MariaDB: binary log and replication --------------------------------------------------------------
+  - { sql: "SHOW BINARY LOGS", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SHOW BINARY LOGS", expect: semantic-error, engines: { mysql: { until: "8.0" }, mariadb: {} }, notes: ["1381: the test servers write no binary log."] }
+  - { sql: "SHOW MASTER LOGS", expect: semantic-error, engines: { mysql: { until: "8.0" }, mariadb: {} }, notes: ["1381: the test servers write no binary log."] }
+  - { sql: "SHOW MASTER LOGS", expect: valid, engines: { mysql: { since: "8.0", until: "8.4" } } }
+  - { sql: "SHOW MASTER STATUS", expect: valid, engines: { mysql: { until: "8.4" }, mariadb: {} } }
+  - { sql: "SHOW SLAVE HOSTS", expect: valid, engines: { mysql: { until: "8.4" }, mariadb: {} } }
+  - { sql: "SHOW SLAVE STATUS", expect: valid, engines: { mysql: { until: "8.4" }, mariadb: {} } }
+  - { sql: "SHOW MASTER LOGS", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SHOW MASTER STATUS", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SHOW SLAVE HOSTS", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SHOW SLAVE STATUS", expect: invalid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "SHOW BINARY LOG STATUS", expect: valid, engines: { mysql: { since: "8.2" }, mariadb: { since: "11.8.9", until: "12.0" } } }
+  - { sql: "SHOW BINARY LOG STATUS", expect: valid, engines: { mariadb: { since: "12.3.3" } } }
+  - { sql: "SHOW BINARY LOG STATUS", expect: invalid, engines: { mysql: { until: "8.2" }, mariadb: { until: "11.8.9" } } }
+  - { sql: "SHOW BINARY LOG STATUS", expect: invalid, engines: { mariadb: { since: "12.0", until: "12.3.3" } } }
+  - { sql: "SHOW BINLOG STATUS", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "SHOW REPLICA HOSTS", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "SHOW ALL REPLICAS STATUS", expect: valid, engines: { mariadb: { since: "10.5" } } }
+  - { sql: "SHOW BINLOG STATUS", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.5" } } }
+  - { sql: "SHOW REPLICA HOSTS", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.5" } } }
+  - { sql: "SHOW ALL REPLICAS STATUS", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.5" } } }
+  - { sql: "SHOW ALL SLAVES STATUS", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW REPLICAS", expect: valid, engines: { mysql: { since: "8.0.22" } } }
+  - { sql: "SHOW REPLICAS", expect: invalid, engines: { mysql: { until: "8.0.22" }, mariadb: {} } }
+  - { sql: "SHOW REPLICA STATUS", expect: valid, engines: { mysql: { since: "8.0.22" }, mariadb: { since: "10.5" } } }
+  - { sql: "SHOW REPLICA STATUS", expect: invalid, engines: { mysql: { until: "8.0.22" }, mariadb: { until: "10.5" } } }
+  - { sql: "SHOW BINLOG EVENTS", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW BINLOG EVENTS LIMIT 1", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW BINLOG EVENTS IN 'x' FROM 4 LIMIT 2", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1220: no such log."] }
+  - { sql: "SHOW BINLOG EVENTS IN 'x' FROM 4 LIMIT 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW RELAYLOG EVENTS IN 'x' FROM 4 LIMIT 1, 2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "SHOW BINLOG EVENTS FROM 4 IN 'x'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW BINLOG EVENTS FROM -1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW RELAYLOG EVENTS LIMIT 1 FOR CHANNEL 'c'", expect: semantic-error, engines: { mysql: { since: "5.7" }, mariadb: { since: "10.7" } }, notes: ["MySQL 3074, MariaDB 1617."] }
+  - { sql: "SHOW RELAYLOG EVENTS LIMIT 1 FOR CHANNEL 'c'", expect: invalid, engines: { mysql: { until: "5.7" }, mariadb: { until: "10.7" } } }
+  - { sql: "SHOW REPLICA STATUS FOR CHANNEL 'c'", expect: semantic-error, engines: { mysql: { since: "8.0.22" }, mariadb: { since: "10.7" } }, notes: ["MySQL 3074, MariaDB 1617."] }
+  - { sql: "SHOW REPLICA STATUS FOR CHANNEL c", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SHOW SLAVE 'c' STATUS", expect: semantic-error, engines: { mariadb: {} }, notes: ["1617."] }
+  - { sql: "SHOW RELAYLOG 'c' EVENTS", expect: semantic-error, engines: { mariadb: {} }, notes: ["1617."] }
+  - { sql: "SHOW SLAVE 'c' STATUS FOR CHANNEL 'c'", expect: semantic-error, engines: { mariadb: { since: "10.7" } }, notes: ["1210: one of the two."] }
+  - { sql: "SHOW SLAVE 'c' STATUS", expect: invalid, engines: { mysql: {} } }
+  # --- PostgreSQL -----------------------------------------------------------------------------------------------
+  - { sql: "SHOW ALL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW search_path", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW TIME ZONE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW SESSION AUTHORIZATION", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW TRANSACTION ISOLATION LEVEL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW TABLES", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: no such parameter."] }
+  - { sql: "SHOW", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW search_path, work_mem", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DESCRIBE t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SHOW TRANSACTION ISOLATION", expect: invalid, engines: { postgresql: {} } }
+  # --- Manticore ------------------------------------------------------------------------------------------------
+  - { sql: "SHOW TABLES", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES LIKE 'sh%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM SYSTEM LIKE 'a'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM Manticore", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM Manticore LIKE 'sh%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES FROM information_schema", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW FULL TABLES", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW FULL TABLES FROM `Manticore` LIKE 'sh%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW OPEN TABLES WHERE Tables_in_Manticore = 'sh_t'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW DATABASES LIKE 'M%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SCHEMAS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CREATE TABLE sh_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CREATE TABLE Manticore.sh_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CREATE TABLE sh_t OPTION force=1", expect: valid, engines: { manticore: {} } }
+  - { sql: "DESCRIBE sh_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "DESC sh_t LIKE 'a%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "DESC sh_pq TABLE", expect: valid, engines: { manticore: {} } }
+  - { sql: "DESC sh_t.@table", expect: valid, engines: { manticore: {} } }
+  - { sql: "DESC sh_t.b.c", expect: valid, engines: { manticore: {} } }
+  - { sql: "DESC c:sh_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW COLUMNS FROM sh_t LIKE 'a%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW FIELDS FROM sh_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW FULL COLUMNS FROM `sh_t` FROM `Manticore` LIKE '%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW INDEX FROM sh_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW KEYS FROM sh_t FROM Manticore", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE sh_t STATUS LIKE 'disk%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW INDEX sh_t STATUS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE sh_t SETTINGS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE sh_t INDEXES LIKE 'a%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE Manticore.sh_t STATUS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE c:sh_t STATUS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE STATUS LIKE 'sh%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW META LIKE 'total%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW PROFILE", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW PLAN", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW PLAN OPTION format=dot", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW WARNINGS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SCROLL", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW STATUS LIKE 'uptime'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW GLOBAL STATUS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW AGENT STATUS LIKE 'a'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW AGENT 'a:1' STATUS LIKE 'b'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW AGENT sh_t STATUS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW VARIABLES", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SESSION VARIABLES LIKE 'auto%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW VARIABLES WHERE Variable_name = 'autocommit'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW VARIABLES WHERE `Variable_name` IN ('autocommit', 'a')", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW THREADS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW THREADS OPTION columns=30, format=all", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW QUERIES", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW FULL PROCESSLIST", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW PLUGINS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW BUDDY PLUGINS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW COLLATION", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CHARACTER SET", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW CHARSET", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SETTINGS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW VERSION", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW LOCKS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TRIGGERS LIKE 'a'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW TRIGGERS FROM Manticore", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW EVENTS FROM Manticore", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW FUNCTION STATUS WHERE Db='a'", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW PRIVILEGES", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SOURCES", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW MATERIALIZED VIEWS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW MVS", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW SOURCE a", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW MATERIALIZED VIEW a", expect: valid, engines: { manticore: {} } }
+  - { sql: "EXPLAIN QUERY sh_t 'a b'", expect: valid, engines: { manticore: {} } }
+  - { sql: "EXPLAIN QUERY `sh_t` 'a' OPTION format=dot", expect: valid, engines: { manticore: {} } }
+  - { sql: "SHOW ENGINES LIKE 'nosuch'", expect: valid, engines: { manticore: {} }, notes: ["The filter is ignored."] }
+  - { sql: "SHOW USERS", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SHOW PERMISSIONS FOR 'a'", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SHOW USAGE", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SHOW TOKEN 'a'", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SHOW TOKEN FOR 'a'", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SHOW CHAT MODELS", expect: valid, engines: { manticore: { since: "27.1" } } }
+  - { sql: "SHOW USERS", expect: invalid, engines: { manticore: { until: "27.1" } } }
+  - { sql: "SHOW PERMISSIONS FOR 'a'", expect: invalid, engines: { manticore: { until: "27.1" } } }
+  - { sql: "SHOW TOKEN", expect: invalid, engines: { manticore: { until: "27.1" } } }
+  - { sql: "SHOW CHAT MODELS", expect: invalid, engines: { manticore: { until: "27.1" } } }
+  - { sql: "DESCRIBE CHAT MODEL a", expect: invalid, engines: { manticore: { until: "27.1" } } }
+  - { sql: "DESCRIBE CHAT MODEL a", expect: semantic-error, engines: { manticore: { since: "27.1" } }, notes: ["No such model."] }
+  - { sql: "DESCRIBE CHAT MODEL 'a'", expect: semantic-error, engines: { manticore: { since: "27.1" } }, notes: ["No such model."] }
+  - { sql: "SHOW CREATE TABLE nosuch", expect: semantic-error, engines: { manticore: {} }, notes: ["No such table."] }
+  - { sql: "DESC nosuch", expect: semantic-error, engines: { manticore: {} }, notes: ["No such table."] }
+  - { sql: "SHOW TABLE nosuch STATUS", expect: semantic-error, engines: { manticore: {} }, notes: ["No such table."] }
+  - { sql: "SHOW COLUMNS FROM nosuch", expect: semantic-error, engines: { manticore: {} }, notes: ["No such table."] }
+  - { sql: "SHOW TABLE sh_t.0 STATUS", expect: semantic-error, engines: { manticore: {} }, notes: ["'requires an existing table'."] }
+  - { sql: "SHOW TABLE sh_t CHUNK 0 SETTINGS", expect: semantic-error, engines: { manticore: {} }, notes: ["'requires an existing table'."] }
+  - { sql: "SHOW TABLE sh_t, sh_pq STATUS", expect: semantic-error, engines: { manticore: {} }, notes: ["'requires an existing table'."] }
+  - { sql: "DESC sh_t.0", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A chunk needs a path after it."] }
+  - { sql: "SHOW META OPTION format=json", expect: semantic-error, engines: { manticore: {} }, notes: ["An unknown option."] }
+  - { sql: "SHOW THREADS OPTION nosuch=1", expect: semantic-error, engines: { manticore: {} }, notes: ["An unknown option."] }
+  - { sql: "EXPLAIN FOO sh_t 'a'", expect: semantic-error, engines: { manticore: {} }, notes: ["No such explain procedure."] }
+  - { sql: "SHOW", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABELS", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES WHERE 1=1", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES LIKE sh", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES LIKE \"sh%\"", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLES LIKE 'a' FROM Manticore", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE sh_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW TABLE sh_t SETTINGS LIKE 'a'", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW COLUMNS IN sh_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW WARNINGS LIMIT 1", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW ERRORS", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW PROCESSLIST", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW EVENTS", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW ENGINE INNODB STATUS", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW GRANTS", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW CREATE DATABASE Manticore", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW LOCAL VARIABLES", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW SESSION VARIABLES WHERE Variable_name = 'a'", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW THREADS OPTION", expect: invalid, engines: { manticore: {} } }
+  - { sql: "DESC sh_t a", expect: invalid, engines: { manticore: {} } }
+  - { sql: "DESC sh_t LIKE 'a' TABLE", expect: invalid, engines: { manticore: {} } }
+  - { sql: "DESC select", expect: invalid, engines: { manticore: {} } }
+  - { sql: "EXPLAIN QUERY sh_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "EXPLAIN SELECT * FROM sh_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "EXPLAIN sh_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW FULL COLUMNS FROM sh_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SHOW CHAT MODEL a", expect: invalid, engines: { manticore: {} } }
+  # --- Sphinx ---------------------------------------------------------------------------------------------------
+  - { sql: "SHOW TABLES", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLES LIKE 'pr%'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW DATABASES LIKE 'a'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "DESCRIBE probe_rt", expect: valid, engines: { sphinx: {} } }
+  - { sql: "DESC `probe_rt` LIKE 'n%'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW INDEX probe_rt STATUS", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLE probe_rt SETTINGS", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW META LIKE 'total%'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW PROFILE", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW PLAN", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW WARNINGS", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW STATUS LIKE 'up%'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW AGENT STATUS LIKE 'a'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW AGENT probe_rt STATUS", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW AGENT 'a' STATUS", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW GLOBAL VARIABLES", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW SESSION VARIABLES LIKE 'auto%'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW VARIABLES WHERE Variable_name = 'autocommit' OR Variable_name = 'a'", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW THREADS OPTION columns=50", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW PLUGINS", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW COLLATION", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW CHARACTER SET", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLES LIKE 'pr%' IGNORE '%x'", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "SHOW DATABASES IGNORE 'a'", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "DESC probe_rt IGNORE 'n%'", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "SHOW INDEX probe_rt SEGMENT STATUS", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "SHOW META LIKE 'total%' IGNORE 'a%'", expect: valid, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "SHOW CREATE TABLE probe_rt", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW INDEX probe_rt STATUS LIKE 'ram%'", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW OPTIMIZE STATUS LIKE 'a'", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW FOLLOWERS", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW REPLICAS", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW INDEX probe_rt CHUNK 0 SETTINGS", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "EXPLAIN SELECT * FROM probe_rt WHERE MATCH('a') ORDER BY n DESC LIMIT 5 OPTION ranker=none", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "EXPLAIN SELECT * FROM (SELECT * FROM probe_rt ORDER BY n ASC LIMIT 5) ORDER BY id ASC", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "EXPLAIN SELECT * FROM probe_rt FACET n", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW PROFILE LIKE 'a'", expect: valid, engines: { sphinx: { since: "3.5.1" } } }
+  - { sql: "SHOW INDEX FROM probe_rt", expect: valid, engines: { sphinx: { since: "3.4.1" } } }
+  - { sql: "SHOW INTERNAL STATUS LIKE 'a'", expect: valid, engines: { sphinx: { since: "3.4.1" } } }
+  - { sql: "SHOW TABLE probe_rt MANIFEST", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "SHOW INDEX probe_rt AGENT STATUS LIKE 'a'", expect: semantic-error, engines: { sphinx: { since: "3.3.1" } }, notes: ["Not a distributed index."] }
+  - { sql: "SHOW INDEX probe_rt.0 SETTINGS", expect: semantic-error, engines: { sphinx: { until: "3" } }, notes: ["No such chunk."] }
+  - { sql: "SHOW INDEX probe_rt CHUNK 0 SETTINGS", expect: semantic-error, engines: { sphinx: { until: "3" } }, notes: ["No such chunk."] }
+  - { sql: "SHOW INDEX probe_rt.0 SETTINGS", expect: invalid, engines: { sphinx: { since: "3" } } }
+  - { sql: "SHOW TABLES IGNORE 'pr%'", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW CREATE TABLE probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW INDEX FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW INDEX probe_rt STATUS LIKE 'ram%'", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW INDEX probe_rt AGENT STATUS", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW INDEX probe_rt SEGMENT STATUS", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW TABLE probe_rt MANIFEST", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW PROFILE LIKE 'a'", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW INTERNAL STATUS", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW OPTIMIZE STATUS", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "SHOW FOLLOWERS", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "EXPLAIN SELECT * FROM probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "DESC nosuch", expect: semantic-error, engines: { sphinx: {} }, notes: ["No such index."] }
+  - { sql: "SHOW INDEX nosuch STATUS", expect: semantic-error, engines: { sphinx: {} }, notes: ["No such index."] }
+  - { sql: "SHOW THREADS OPTION nosuch=50", expect: semantic-error, engines: { sphinx: {} }, notes: ["An unknown option."] }
+  - { sql: "EXPLAIN SELECT 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "EXPLAIN SELECT @@autocommit", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "EXPLAIN UPDATE probe_rt SET n = 1 WHERE id = 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW FULL TABLES", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLES FROM a", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLES LIKE pr", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLES IGNORE '%x' LIKE 'pr%'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW SCHEMAS", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW COLUMNS FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW KEYS FROM probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW INDEX FROM probe_rt LIKE 'a'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW TABLE STATUS", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW INDEX probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW PLAN OPTION format=dot", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW WARNINGS LIMIT 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW ERRORS", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW GLOBAL STATUS", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW LOCAL VARIABLES", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW VARIABLES LIKE 'a%' IGNORE 'b'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW VARIABLES WHERE a = 'b' AND c = 'd'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW VARIABLES WHERE a = 1", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW PROCESSLIST", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW CHARSET", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SHOW COLLATION LIKE 'a'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "DESC a.probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "DESC probe_rt n", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "EXPLAIN probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "EXPLAIN QUERY probe_rt 'a'", expect: invalid, engines: { sphinx: {} } }

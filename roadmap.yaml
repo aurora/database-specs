@@ -21,12 +21,6 @@ items:
     title: Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, REINDEX, UPDATE STATISTICS)
     priority: low
     notes: ["SQLite: REINDEX [collation | table | index]; REINDEX EXPRESSIONS since 3.53 (observed 3.53.1; it parses as a name, so the inventory does not show it)."]
-  - id: syntax.show-statements
-    kind: syntax
-    title: SHOW statements (query-editor autocomplete; the object tree uses the introspection queries)
-    priority: low
-    engines: [mysql, mariadb, manticore, sphinx]
-    notes: ["libdbspec steps 3 and 4: SHOW is the most typed statement after SELECT in MySQL-protocol clients; statement classification (syntax.statement-classification, 'returns rows') and completion level 2 need its forms. Its object names carry identifier roles (SHOW COLUMNS FROM <table>)."]
   - id: query.optimizer-hints
     kind: syntax
     title: Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints

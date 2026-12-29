@@ -39,11 +39,21 @@ rules:
     notes: ["EXPLAIN FORMAT=JSON INTO @var stores the plan in a user variable. 8.0 (8.0.34 and the latest 8.0) rejects it; 8.1 has no test image."]
   - id: explain
     class: admin.explain
+    match: [[[EXPLAIN, DESCRIBE, DESC], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]],
+            [[EXPLAIN, DESCRIBE, DESC], [ANALYZE, FOR]],
+            [[EXPLAIN, DESCRIBE, DESC], FORMAT, "="],
+            [[EXPLAIN, DESCRIBE, DESC], [EXTENDED, PARTITIONS], [SELECT, INSERT, REPLACE, UPDATE, DELETE, WITH, VALUES, TABLE, "("]]]
+    rows: "yes"
+    writes: "no"
+    transaction: transactional
+    notes: ["The plan of a statement or of what another connection runs (FOR CONNECTION); EXPLAIN ANALYZE runs the statement. EXPLAIN t is the rule describe."]
+  - id: describe
+    class: admin.show
     match: [[EXPLAIN], [DESCRIBE], [DESC]]
     rows: "yes"
     writes: "no"
     transaction: transactional
-    notes: ["DESCRIBE / DESC t describes a table; EXPLAIN ANALYZE runs the statement."]
+    notes: ["DESCRIBE t [column | 'pattern']: the columns of a table; EXPLAIN and DESC are synonyms."]
   - id: show
     class: admin.show
     match: [[SHOW]]

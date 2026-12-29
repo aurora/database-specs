@@ -1,0 +1,80 @@
+/* MySQL - SHOW and DESCRIBE (5.6 - 9.x). Tables, WHERE, LIMIT and expressions come from dml.select (`uses`).
+   SHOW PARSE_TREE (8.2+) is a syntax error in release builds, it exists only in debug builds.
+   Built-ins: identifier, unreserved_identifier, string_literal, text_string, integer. */
+
+show_statement ::= 'SHOW' ( show_objects | show_create | show_server | show_session | show_replication ) | describe
+
+/* EXPLAIN t is DESCRIBE t; EXPLAIN <statement> is another statement. One column, or a LIKE pattern for column names */
+describe ::= ( 'DESCRIBE' | 'DESC' | 'EXPLAIN' ) table_name ( unreserved_identifier | text_string )?
+
+/* --- objects ------------------------------------------------------------------------------------------------- */
+
+/* EXTENDED (8.0+): hidden columns and index parts, tables a failed ALTER TABLE left behind; it stands before FULL */
+show_objects ::= ( 'DATABASES' | 'SCHEMAS' ) like_or_where?
+               | /* @since 8.0 */ 'EXTENDED'? 'FULL'? 'TABLES' in_database? like_or_where?
+               | 'OPEN' 'TABLES' in_database? like_or_where?
+               | 'TABLE' 'STATUS' in_database? like_or_where?
+               | /* @since 8.0 */ 'EXTENDED'? 'FULL'? ( 'COLUMNS' | 'FIELDS' ) in_table in_database? like_or_where?
+               | /* @since 8.0 */ 'EXTENDED'? ( 'INDEX' | 'INDEXES' | 'KEYS' ) in_table in_database? where_clause?
+               | 'FULL'? 'TRIGGERS' in_database? like_or_where?
+               | 'EVENTS' in_database? like_or_where?
+               | ( 'PROCEDURE' | 'FUNCTION' | /* @since 9.3 */ 'LIBRARY' ) 'STATUS' like_or_where?
+               | ( 'PROCEDURE' | 'FUNCTION' ) 'CODE' object_name
+
+/* SHOW TRIGGERS LIKE matches the table name; the columns in WHERE are those of the result (Tables_in_<database>) */
+like_or_where ::= 'LIKE' text_string | where_clause
+
+in_table ::= ( 'FROM' | 'IN' ) table_name
+
+in_database ::= ( 'FROM' | 'IN' ) unreserved_identifier
+
+/* the DDL of an object. TABLE also takes a view */
+show_create ::= 'CREATE' ( 'DATABASE' | 'SCHEMA' ) ( 'IF' 'NOT' 'EXISTS' )? unreserved_identifier
+              | 'CREATE' ( 'TABLE' | 'VIEW' ) table_name
+              | 'CREATE' ( 'PROCEDURE' | 'FUNCTION' | 'TRIGGER' | 'EVENT' | /* @since 9.2 */ 'LIBRARY' ) object_name
+              | /* @since 5.7 */ ( 'CREATE' 'USER' user )
+              | /* @since 9.7 */ ( 'CREATE' 'MASKING' 'POLICY' unreserved_identifier )
+
+object_name ::= unreserved_identifier ( '.' label )?
+
+/* --- server and session -------------------------------------------------------------------------------------- */
+
+show_server ::= ( 'GLOBAL' | 'SESSION' | 'LOCAL' )? ( 'VARIABLES' | 'STATUS' ) like_or_where?
+              | ( 'CHARACTER' 'SET' | 'CHAR' 'SET' | 'CHARSET' ) like_or_where?
+              | 'COLLATION' like_or_where?
+              | 'STORAGE'? 'ENGINES'
+              | 'ENGINE' ( 'ALL' | unreserved_identifier | text_string ) ( 'STATUS' | 'MUTEX' | 'LOGS' )
+              | 'PLUGINS'
+              | 'PRIVILEGES'
+              | 'GRANTS' ( 'FOR' user ( /* @since 8.0 */ ( 'USING' role ( ',' role )* ) )? )?
+              | 'FULL'? 'PROCESSLIST'
+
+/* COUNT(*) is written without a space before the parenthesis, unless the SQL mode IGNORE_SPACE is on (this tokenizer
+   does not see the space) */
+show_session ::= ( 'WARNINGS' | 'ERRORS' ) limit_clause?
+               | 'COUNT' '(' '*' ')' ( 'WARNINGS' | 'ERRORS' )
+               | 'PROFILES'
+               | 'PROFILE' ( profile_type ( ',' profile_type )* )? ( 'FOR' 'QUERY' integer )? limit_clause?
+
+profile_type ::= 'ALL' | 'BLOCK' 'IO' | 'CONTEXT' 'SWITCHES' | 'CPU' | 'IPC' | 'MEMORY' | 'PAGE' 'FAULTS' | 'SOURCE' | 'SWAPS'
+
+/* --- binary log and replication ------------------------------------------------------------------------------ */
+
+/* the MASTER / SLAVE words until 8.3; REPLICA since 8.0.22, BINARY LOG STATUS since 8.2 */
+show_replication ::= ( 'BINARY' | /* @until 8.4 */ 'MASTER' ) 'LOGS'
+                   | /* @until 8.4 */ ( 'MASTER' 'STATUS' )
+                   | /* @since 8.2 */ ( 'BINARY' 'LOG' 'STATUS' )
+                   | 'BINLOG' 'EVENTS' log_position limit_clause?
+                   | 'RELAYLOG' 'EVENTS' log_position limit_clause? channel?
+                   | /* @until 8.4 */ ( 'SLAVE' ( 'HOSTS' | 'STATUS' channel? ) )
+                   | /* @since 8.0.22 */ ( 'REPLICAS' | 'REPLICA' 'STATUS' channel? )
+
+log_position ::= ( 'IN' text_string )? ( 'FROM' integer )?
+
+channel ::= /* @since 5.7 */ ( 'FOR' 'CHANNEL' text_string )
+
+/* --- accounts (as in admin.user-management) ------------------------------------------------------------------ */
+
+user ::= role | 'CURRENT_USER' ( '(' ')' )?
+
+role ::= ( unreserved_identifier | string_literal ) ( '@' ( label | string_literal ) )?

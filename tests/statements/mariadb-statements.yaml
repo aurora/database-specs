@@ -28,8 +28,13 @@ cases:
   - { sql: "SELECT * FROM ecs_d WHERE id IN (SELECT 1 INTO @y)", class: dml.select, rule: select, run: false, notes: ["INTO inside parentheses is not the statement's INTO."] }
   - { sql: "/*!50000 SELECT 1 */", class: dml.select, rule: select }
   - { sql: "EXPLAIN SELECT * FROM ecs_d", class: admin.explain, rule: explain }
-  - { sql: "DESCRIBE ecs_d", class: admin.explain, rule: explain }
-  - { sql: "DESC ecs_d", class: admin.explain, rule: explain }
+  - { sql: "EXPLAIN FORMAT=JSON SELECT * FROM ecs_d", class: admin.explain, rule: explain }
+  - { sql: "DESC (SELECT 1)", class: admin.explain, rule: explain }
+  - { sql: "EXPLAIN EXTENDED SELECT 1", class: admin.explain, rule: explain, engines: { mariadb: {} } }
+  - { sql: "EXPLAIN FOR CONNECTION 99999999", class: admin.explain, rule: explain, run: false }
+  - { sql: "DESCRIBE ecs_d", class: admin.show, rule: describe }
+  - { sql: "DESC ecs_d id", class: admin.show, rule: describe }
+  - { sql: "EXPLAIN ecs_d 'i%'", class: admin.show, rule: describe }
   - { sql: "SHOW TABLES", class: admin.show, rule: show }
   - { sql: "HELP 'SELECT'", class: admin.help, rule: help }
   # data

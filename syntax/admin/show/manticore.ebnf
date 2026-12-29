@@ -1,0 +1,65 @@
+/* Manticore - SHOW, DESCRIBE and EXPLAIN QUERY (25 - 32.x). Names and options come from query.fulltext-select (`uses`).
+   Many forms are answered by the Buddy sidecar, among them the ones that only keep MySQL clients working: most of those
+   return no rows. Built-ins: string_literal, integer, number, label, tokens. */
+
+show_statement ::= 'SHOW' ( show_what show_options? | show_columns | show_buddy | show_mysql ) | describe | explain_query
+
+/* any SHOW takes an OPTION clause; only THREADS (columns, format), PLAN (format) and CREATE TABLE (force) know options */
+show_what ::= 'TABLES' ( 'FROM' 'SYSTEM' )? like_filter?
+            | 'DATABASES' like_filter?
+            | 'CREATE' 'TABLE' ( 'MANTICORE' '.' )? name
+            | ( 'TABLE' | 'INDEX' ) table_target ( ( 'STATUS' | 'INDEXES' ) like_filter? | 'SETTINGS' )
+            | 'TABLE' 'STATUS' like_filter?
+            | ( 'META' | 'STATUS' ) like_filter?
+            | 'AGENT' ( string_literal | table_ref )? 'STATUS' like_filter?
+            | ( 'GLOBAL' | 'SESSION' )? 'VARIABLES' like_filter?
+            | 'WARNINGS' | 'PROFILE' | 'PLAN' | 'PLUGINS' | 'THREADS' | 'SCROLL' | 'SETTINGS' | 'LOCKS'
+            | 'COLLATION' | 'CHARACTER' 'SET'
+            | /* @since 27.1 */ ( 'USERS' | ( 'PERMISSIONS' | 'USAGE' ) ( 'FOR' string_literal )?
+                                | 'TOKEN' ( 'FOR'? string_literal )? )
+
+show_options ::= 'OPTION' show_option ( ',' show_option )*
+
+show_option ::= option | 'FORCE' equals integer
+
+like_filter ::= 'LIKE' string_literal
+
+show_columns ::= ( 'COLUMNS' | 'FIELDS' ) 'FROM' ( name ':' )? name ( '.' label )? like_filter?
+               | 'TRIGGERS' like_filter?
+
+/* cluster:table, Manticore.table; chunk n of a real-time table (t.0, t CHUNK 0). A list of tables parses, but is no
+   existing table */
+table_target ::= table_ref chunk* | table_ref ( ',' table_ref )+
+
+table_ref ::= ( name ':' )? ( 'MANTICORE' '.' )? name
+
+/* after a word .0 is a point and a name, after CHUNK 0 one number; any name is accepted here */
+chunk ::= '.' label | number - integer | 'CHUNK' integer
+
+/* --- statements of the Buddy sidecar ------------------------------------------------------------------------- */
+
+show_buddy ::= 'QUERIES' | 'SCHEMAS' | 'VERSION' | 'BUDDY' 'PLUGINS'
+             | ( 'FULL' | 'OPEN' ) 'TABLES' ( 'FROM' name )? like_filter? ( 'WHERE' 'TABLES_IN_MANTICORE' '=' string_literal )?
+             | 'VARIABLES' 'WHERE' name ( '=' | 'IN' ) tokens
+             | ( 'SOURCE' | 'MV' | 'MATERIALIZED' 'VIEW' ) name
+             | /* @since 27.1 */ ( 'CHAT' 'MODELS' )
+
+/* only this form, with a pattern that starts with % (which has no effect) */
+show_mysql ::= 'FULL' 'COLUMNS' 'FROM' name 'FROM' name like_filter
+             | 'TABLES' 'FROM' 'INFORMATION_SCHEMA'
+             | show_mysql_prefix tokens?
+
+/* the server looks only at these words and ignores the rest of the statement (SHOW KEYS FROM t, SHOW ENGINES LIKE 'x') */
+show_mysql_prefix ::= 'INDEX' | 'INDEXES' | 'KEYS' | 'ENGINES' | 'CHARSET' | 'CHARACTER' 'SET' | 'PRIVILEGES'
+                    | ( 'GLOBAL' | 'SESSION' ) 'STATUS' | 'FULL' 'PROCESSLIST' | ( 'FUNCTION' | 'PROCEDURE' ) 'STATUS'
+                    | ( 'EVENTS' | 'TRIGGERS' ) 'FROM' | 'TABLES' 'FROM' 'MANTICORE' | 'TABLE' 'STATUS' 'FROM'
+                    | 'SOURCES' | 'MVS' | 'MATERIALIZED' 'VIEWS'
+
+/* --- DESCRIBE and EXPLAIN QUERY ------------------------------------------------------------------------------ */
+
+/* TABLE: the schema of the documents a percolate table takes. t.@table and paths (t.json.key) parse as in SELECT */
+describe ::= ( 'DESCRIBE' | 'DESC' ) table_ref ( 'CHUNK' integer )? ( '.' '@'? label )* 'TABLE'? like_filter? show_options?
+           | /* @since 27.1 */ ( 'DESCRIBE' 'CHAT' 'MODEL' ( name | '"' name '"' | string_literal ) )
+
+/* the plan of a full-text query without running it; QUERY is the only procedure */
+explain_query ::= 'EXPLAIN' name name string_literal show_options?

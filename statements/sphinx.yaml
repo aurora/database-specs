@@ -19,7 +19,7 @@ rules:
     transaction: non-transactional
   - id: show
     class: admin.show
-    match: [[SHOW], [DESCRIBE], [DESC]]
+    match: [[SHOW], [DESCRIBE], [DESC], [EXPLAIN]]
     rows: "yes"
     writes: "no"
     transaction: non-transactional

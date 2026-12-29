@@ -13,6 +13,7 @@ cases:
   - { sql: "SELECT * FROM probe_rt", class: dml.select, rule: select }
   - { sql: "SHOW TABLES", class: admin.show, rule: show }
   - { sql: "DESCRIBE probe_rt", class: admin.show, rule: show }
+  - { sql: "EXPLAIN SELECT * FROM probe_rt", class: admin.show, rule: show, engines: { sphinx: { since: "3" } } }
   - { sql: "CALL KEYWORDS('a b', 'probe_rt')", class: dml.call, rule: call }
   - { sql: "INSERT INTO probe_rt (id, title) VALUES (991, 'x')", class: dml.insert, rule: insert, effect: "SELECT COUNT(*) FROM probe_rt WHERE id = 991", cleanup: [DELETE FROM probe_rt WHERE id = 991] }
   - { sql: "UPDATE probe_rt SET n = 5 WHERE id = 992", class: dml.update, rule: update, setup: ["REPLACE INTO probe_rt (id, title) VALUES (992, 'y')"], cleanup: [DELETE FROM probe_rt WHERE id = 992], transaction: false }

@@ -1,0 +1,34 @@
+/* Sphinx 2.2 / 3.x - SHOW, DESCRIBE and EXPLAIN SELECT. Names, OPTION and the SELECT come from query.search-extensions
+   (`uses`). Boundaries inside 3.x follow the changelog of the vendor (tested: 2.2.11, 3.9.1). Built-ins:
+   string_literal, integer, number. */
+
+show_statement ::= 'SHOW' ( show_what like_filter | show_plain ) | describe | /* @since 3 */ explain
+
+show_what ::= 'TABLES' | 'DATABASES' | 'META'
+            | /* @since 3.4.1 */ 'INTERNAL'? 'STATUS'
+            | 'AGENT' ( name | string_literal )? 'STATUS'
+            | /* @since 3.5.1 */ 'PROFILE'
+            | /* @since 3 */ ( ( 'INDEX' | 'TABLE' ) name 'STATUS' )
+            | /* @since 3.3.1 */ ( ( 'INDEX' | 'TABLE' ) name 'AGENT' 'STATUS' )
+            | /* @since 3 */ ( 'OPTIMIZE' 'STATUS' )
+
+/* IGNORE leaves out the rows that match; it stands after LIKE */
+like_filter ::= ( 'LIKE' string_literal )? /* @since 3.9.1 */ ( 'IGNORE' string_literal )?
+
+/* the scope is ignored, and so is WHERE (all variables are returned); it takes name = 'value' joined by OR */
+show_plain ::= ( 'GLOBAL' | 'SESSION' )? 'VARIABLES'
+               ( 'LIKE' string_literal | 'WHERE' name '=' string_literal ( 'OR' name '=' string_literal )* )?
+             | /* @until 3.5.1 */ 'PROFILE'
+             | /* @until 3 */ ( ( 'INDEX' | 'TABLE' ) name 'STATUS' )
+             | 'PLAN' | 'WARNINGS' | 'PLUGINS' | 'COLLATION' | 'CHARACTER' 'SET'
+             | 'THREADS' option_clause?
+             | ( 'INDEX' | 'TABLE' ) name ( 'CHUNK' integer | /* @until 3 */ ( '.' label ) )? 'SETTINGS'
+             | /* @since 3 */ ( 'CREATE' 'TABLE' name | 'FOLLOWERS' | 'REPLICAS' )
+             | /* @since 3.4.1 */ ( 'INDEX' 'FROM' name )
+             | /* @since 3.8.1 */ ( ( 'INDEX' | 'TABLE' ) name 'MANIFEST' )
+             | /* @since 3.9.1 */ ( ( 'INDEX' | 'TABLE' ) name 'SEGMENT' 'STATUS' )
+
+describe ::= ( 'DESCRIBE' | 'DESC' ) name like_filter
+
+/* the attribute indexes the query would use; SELECT with FROM only (table functions not checked) */
+explain ::= 'EXPLAIN' ( select_from facet_clause* | outer_select | table_function )

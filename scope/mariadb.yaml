@@ -85,20 +85,19 @@ rules:
     specs: ["capability:ddl.check-constraints"]
   - match: ["help:Administration: SHOW CREATE TABLE"]
     status: covered
-    specs: ["operation:introspection.table-ddl"]
+    specs: ["operation:introspection.table-ddl", "syntax:admin.show"]
   - match: ["help:Administration: SHOW CREATE VIEW"]
     status: covered
-    specs: ["operation:introspection.view-ddl"]
+    specs: ["operation:introspection.view-ddl", "syntax:admin.show"]
   - match: ["help:Administration: SHOW CREATE FUNCTION", "help:Administration: SHOW CREATE PROCEDURE"]
     status: covered
-    specs: ["operation:introspection.routine-ddl"]
+    specs: ["operation:introspection.routine-ddl", "syntax:admin.show"]
   - match: ["help:Administration: SHOW CREATE TRIGGER"]
     status: covered
-    specs: ["operation:introspection.trigger-ddl"]
+    specs: ["operation:introspection.trigger-ddl", "syntax:admin.show"]
   - match: ["sql:describe: <describe_command> <table_ident> *", "help:Utility: DESCRIBE"]
-    status: planned
-    roadmap: syntax.show-statements
-    reason: "DESCRIBE <table> [column] is SHOW COLUMNS (introspection.list-columns reads information_schema); 8.0+ opt_extended is SHOW EXTENDED COLUMNS / INDEX."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sql:describe_command: *", "sql:describe: <describe_command> <opt_extended_describe> *",
             "sql:opt_extended_describe: *", "help:Utility: EXPLAIN"]
     status: covered
@@ -142,27 +141,27 @@ rules:
     reason: "Lock clause of SELECT ... FOR UPDATE / LOCK IN SHARE MODE: WAIT n, NOWAIT, SKIP LOCKED."
   - match: ["sql:show_param: CREATE TABLE *"]
     status: covered
-    specs: ["operation:introspection.table-ddl"]
+    specs: ["operation:introspection.table-ddl", "syntax:admin.show"]
   - match: ["sql:show_param: CREATE VIEW *"]
     status: covered
-    specs: ["operation:introspection.view-ddl"]
+    specs: ["operation:introspection.view-ddl", "syntax:admin.show"]
   - match: ["sql:show_param: CREATE FUNCTION *", "sql:show_param: CREATE PROCEDURE *"]
     status: covered
-    specs: ["operation:introspection.routine-ddl"]
+    specs: ["operation:introspection.routine-ddl", "syntax:admin.show"]
   - match: ["sql:show_param: CREATE TRIGGER *"]
     status: covered
-    specs: ["operation:introspection.trigger-ddl"]
+    specs: ["operation:introspection.trigger-ddl", "syntax:admin.show"]
   - match: ["sql:show_param: CREATE EVENT *", "help:Administration: SHOW CREATE EVENT"]
     status: covered
-    specs: ["operation:introspection.event-ddl"]
+    specs: ["operation:introspection.event-ddl", "syntax:admin.show"]
   - match: ["sql:show_param: EVENTS *", "help:Administration: SHOW EVENTS"]
     status: covered
-    specs: ["query:introspection.list-events"]
+    specs: ["query:introspection.list-events", "syntax:admin.show"]
   - match: ["sql:show_param: *REPLICA*", "sql:show_param: *SLAVE*", "sql:show_param: BINLOG *", "sql:show_param: RELAYLOG *",
             "sql:show_param: MASTER STATUS", "sql:show_param: BINARY LOG STATUS", "sql:show_param: <master_or_binary> LOGS",
             "sql:show_param: CREATE SERVER *"]
-    status: out-of-scope
-    reason: "Replication / binary log status and server definitions: server administration."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sql:opt_select_expressions: RETURNING *", "help:Data Manipulation: *RETURNING"]
     status: covered
     specs: ["capability:dml.returning"]
@@ -180,11 +179,11 @@ rules:
     specs: ["syntax:session.set-variable"]
   - match: ["sql:show_param: <opt_var_type> VARIABLES *", "help:Administration: SHOW VARIABLES", "help:Contents: Options, System & Status Variables"]
     status: covered
-    specs: ["query:introspection.server-variables"]
-    reason: "The help topic also lists status variables; those are out-of-scope with SHOW STATUS."
+    specs: ["query:introspection.server-variables", "syntax:admin.show"]
+    reason: "The help topic also lists status variables; those come from SHOW STATUS."
   - match: ["sql:show_param: <opt_var_type> STATUS *", "help:Administration: SHOW STATUS"]
-    status: out-of-scope
-    reason: "Status counters (SHOW STATUS) are monitoring data, not settings; a client shows them as a plain result."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["help:Data Types: Time Zones", "help:Data Types: Server Locale", "help:Data Types: Setting the Language for Error Messages",
             "help:Data Types: Locales Plugin"]
     status: covered
@@ -252,9 +251,12 @@ rules:
   - match: ["help:Contents: CREATE TABLE with Vectors", "help:Contents: Vector*", "help:Contents: Optimizing Hybrid Search*"]
     status: open
     reason: "Vector search (11.7+): CREATE INDEX ... VECTOR is in syntax ddl.create-index, but VECTOR columns and the VEC_* distance functions have no spec yet."
-  - match: ["sql:explain_for_connection: *", "sql:show_param: <describe_command> *", "sql:show_param: ANALYZE *"]
+  - match: ["sql:show_param: <describe_command> *", "sql:show_param: ANALYZE *"]
+    status: covered
+    specs: ["syntax:admin.show"]
+  - match: ["sql:explain_for_connection: *"]
     status: open
-    reason: "SHOW EXPLAIN / SHOW ANALYZE / EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names them in a caveat only."
+    reason: "EXPLAIN FOR CONNECTION <id> (another session's running statement): query.explain names it in a caveat only."
   - match: ["sql:opt_format_json: *"]
     status: covered
     specs: ["operation:query.explain"]
@@ -527,8 +529,8 @@ rules:
     specs: ["operation:query.explain"]
   - match: ["help:Administration: DESCRIBE", "help:Administration: About SHOW", "help:Administration: Extended SHOW",
             "help:Administration: Extended Show"]
-    status: planned
-    roadmap: syntax.show-statements
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["help:Administration: USE*"]
     status: covered
     specs: ["operation:session.use-schema"]
@@ -632,8 +634,9 @@ rules:
     specs: ["syntax:ddl.create-routine"]
   - match: ["help:Administration: SHOW FUNCTION CODE", "help:Administration: SHOW PROCEDURE CODE", "sql:show_param: PROCEDURE CODE *",
             "sql:show_param: FUNCTION CODE *"]
-    status: out-of-scope
-    reason: "SHOW PROCEDURE / FUNCTION CODE exist only in debug builds of the server (1289 otherwise)."
+    status: covered
+    specs: ["syntax:admin.show"]
+    reason: "Parsed everywhere, run only by debug builds of the server (1289 otherwise)."
   - match: ["sql:call: *", "sql:opt_sp_cparam_list: *"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -709,10 +712,10 @@ rules:
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
   - match: ["sql:show_param: <charset> *", "help:Administration: SHOW CHARACTER SET"]
     status: covered
-    specs: ["query:introspection.list-character-sets"]
+    specs: ["query:introspection.list-character-sets", "syntax:admin.show"]
   - match: ["sql:show_param: COLLATION *", "help:Administration: SHOW COLLATION"]
     status: covered
-    specs: ["query:introspection.list-collations"]
+    specs: ["query:introspection.list-collations", "syntax:admin.show"]
   - match: ["sql:set: *", "sql:option_value: *", "sql:start_option_value_list*", "sql:option_value_no_option_type: *",
             "sql:option_type: *", "sql:opt_var_type: *", "sql:opt_var_ident_type: *", "sql:set_expr_or_default: *"]
     status: covered
@@ -740,16 +743,16 @@ rules:
 
   - match: ["sql:show_param: GRANTS*", "sql:show_param: CREATE USER*", "sql:show_param: PRIVILEGES"]
     status: covered
-    specs: ["syntax:admin.user-management"]
-  # --- planned: SHOW ----------------------------------------------------------------------------------------
+    specs: ["syntax:admin.user-management", "syntax:admin.show"]
+  # --- SHOW -------------------------------------------------------------------------------------------------
   - match: ["help:Administration: SHOW BINARY LOG*", "help:Administration: SHOW BINLOG EVENTS",
             "help:Administration: SHOW RELAYLOG EVENTS"]
-    status: out-of-scope
-    reason: "Replication / binary log status: server administration."
+    status: covered
+    specs: ["syntax:admin.show"]
   - match: ["sql:show*", "sql:opt_db: *", "sql:opt_full: *", "sql:wild_and_where: *", "sql:from_or_in: *", "sql:profile_def: *",
             "sql:opt_profile_args: *", "help:Administration: SHOW*"]
-    status: planned
-    roadmap: syntax.show-statements
+    status: covered
+    specs: ["syntax:admin.show"]
 
   # --- deliberately out of scope ------------------------------------------------------------------------------
   - match: ["sql:change_tablespace_info: *"]

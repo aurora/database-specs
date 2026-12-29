@@ -32,7 +32,7 @@ zone_value ::= text_string | unreserved_identifier | ( '+' | '-' )? number | 'LO
 /* back to the session's reset value (configuration file, ALTER DATABASE / ROLE SET, connection options) */
 reset_statement ::= 'RESET' ( parameter | 'ALL' | 'TIME' 'ZONE' )
 
-show_statement ::= 'SHOW' ( parameter | 'ALL' | 'TIME' 'ZONE' )
+show_statement ::= 'SHOW' ( parameter | 'ALL' | 'TIME' 'ZONE' | 'SESSION' 'AUTHORIZATION' | 'TRANSACTION' 'ISOLATION' 'LEVEL' )
 
 /* writes postgresql.auto.conf (superuser, or a role granted ALTER SYSTEM on the parameter since 15); takes effect after
    pg_reload_conf() or a restart, depending on the parameter; not inside a transaction block */

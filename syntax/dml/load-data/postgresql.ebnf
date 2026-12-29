@@ -13,12 +13,11 @@ copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 
               legacy_delimiter? options? /* @since 12 */ ( 'WHERE' expr )?
 
 /* COPY (query) TO: a query, or INSERT / UPDATE / DELETE with RETURNING (without: 0A000 after parsing). MERGE parses
-   since 15 (0A000 on 15 / 16, with RETURNING since 17) and is loose here (it also takes MERGE ... RETURNING on 15 /
-   16, a syntax error there): dml.merge starts at 15, this grammar at 11.
+   since 15 (0A000 on 15 / 16) and works with RETURNING since 17.
    USING DELIMITERS belongs to the table form only */
 copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'TO' file legacy_delimiter?
                    | '(' ( query_expression | insert_statement | update_statement | delete_statement
-                         | /* @since 15 */ ( 'MERGE' tokens ) ) ')' 'TO' file )
+                         | /* @since 15 */ merge_statement ) ')' 'TO' file )
             options?
 
 /* STDIN and STDOUT are accepted in both directions */

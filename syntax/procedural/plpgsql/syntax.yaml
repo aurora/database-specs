@@ -11,8 +11,8 @@ description: >
 grammars:
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.insert, dml.update, dml.delete]
-    overrides: [statement, into_clause, query_specification, query_expression, cte_dml, update_statement, delete_statement, returning]
+    uses: [dml.insert, dml.update, dml.delete, dml.merge]
+    overrides: [statement, into_clause, query_specification, query_expression, cte_dml, update_statement, delete_statement, merge_statement, when_clause, returning]
     start: statement
     since: "11"
     wrap: "SELECT pl_check({{literal}})"
@@ -24,7 +24,7 @@ grammars:
       - "INTO in an embedded statement names variables, not a new table (CREATE TABLE AS creates one); STRICT demands exactly one row (P0002 no_data_found, P0003 too_many_rows), without it the first row or NULL is assigned. The server cuts INTO out before the SQL parser reads the rest, so it may stand almost anywhere. The grammar has it between the clauses and after the select list, where the rest continues the last item (SELECT 1 INTO x y is SELECT 1 y); inside an expression or in parentheses (SELECT 1 + INTO x 2) the server parses it and the grammar does not. INTO a[1] parses too, but fails when it runs (42601); the grammar rejects it. A query whose result is not wanted needs PERFORM (42601 when it runs otherwise)."
       - "Name conflicts between variables and columns are an error at run time (42702) unless #variable_conflict or plpgsql.variable_conflict says otherwise."
       - "Versions: COMMIT / ROLLBACK AND CHAIN since 12 (GET DIAGNOSTICS RESULT_OID removed there); assignments to slices and to fields of array elements since 14; MERGE since 15, its RETURNING since 17; PG_ROUTINE_OID since 16; arrays of %TYPE / %ROWTYPE since 17; cursor arguments with => since 18."
-      - "INSERT, UPDATE, DELETE, queries and CALL are described exactly; MERGE and other SQL statements are loose after their first word (a client can check them with the spec of their class)."
+      - "INSERT, UPDATE, DELETE, MERGE, queries and CALL are described exactly; other SQL statements are loose after their first word (a client can check them with the spec of their class)."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/plpgsql.html" }
       - { evidence: tested, url: "https://github.com/postgres/postgres/blob/REL_18_STABLE/src/pl/plpgsql/src/pl_gram.y" }
@@ -199,8 +199,7 @@ examples:
   - { sql: 'BEGIN INSERT INTO; END', expect: invalid, engines: { postgresql: {} } }
   - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: invalid, engines: { postgresql: { until: "15" } } }
   - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: valid, engines: { postgresql: { since: "15" } } }
-  - { sql: 'BEGIN MERGE INTO pl_t USING; END', expect: invalid, engines: { postgresql: { until: "15" } }, notes: ['MERGE is loose here (dml.merge describes it).'] }
-  - { sql: 'BEGIN MERGE INTO pl_t USING; END', expect: invalid, gap: loose, engines: { postgresql: { since: "15" } }, notes: ['MERGE is loose here (dml.merge describes it).'] }
+  - { sql: 'BEGIN MERGE INTO pl_t USING; END', expect: invalid, engines: { postgresql: {} } }
   - { sql: 'DECLARE x int; BEGIN EXECUTE ''a''; EXECUTE ''a'' || s INTO x; EXECUTE ''a'' INTO STRICT x USING n, s; EXECUTE ''a'' USING n INTO x; EXECUTE format(''%I'', s); END', expect: valid, engines: { postgresql: {} } }
   - { sql: 'DECLARE x int; BEGIN EXECUTE ''a'' INTO x INTO x; END', expect: invalid, engines: { postgresql: {} } }
   - { sql: 'BEGIN EXECUTE; END', expect: invalid, engines: { postgresql: {} } }
@@ -312,9 +311,22 @@ examples:
   - { sql: '<<b>> DECLARE c record; BEGIN b.c.x.q1 = 1; END', expect: valid, engines: { postgresql: { since: "14" } } }
   - { sql: '<<b>> DECLARE c record; BEGIN b.c.x = 1; END', expect: valid, engines: { postgresql: {} } }
   - { sql: '<<b>> DECLARE c record; BEGIN SELECT 1 INTO b.c.x.q1; END', expect: invalid, engines: { postgresql: {} } }
-  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1 INTO n; END', expect: invalid, engines: { postgresql: { until: "15" } }, notes: ['RETURNING of MERGE since 17; MERGE is loose here.'] }
-  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1 INTO n; END', expect: invalid, gap: loose, engines: { postgresql: { since: "15", until: "17" } }, notes: ['RETURNING of MERGE since 17; MERGE is loose here.'] }
-  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1 INTO n; END', expect: valid, engines: { postgresql: { since: "17" } }, notes: ['RETURNING of MERGE since 17; MERGE is loose here.'] }
+  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1 INTO n; END', expect: invalid, engines: { postgresql: { until: "15" } }, notes: ['RETURNING of MERGE since 17.'] }
+  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1 INTO n; END', expect: invalid, engines: { postgresql: { since: "15", until: "17" } }, notes: ['RETURNING of MERGE since 17.'] }
+  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1 INTO n; END', expect: valid, engines: { postgresql: { since: "17" } }, notes: ['RETURNING of MERGE since 17.'] }
+  - { sql: 'BEGIN MERGE INTO pl_t INTO n USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b INTO n ON false WHEN MATCHED THEN DELETE; END', expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED INTO n THEN DELETE; END', expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE INTO STRICT n; END', expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: 'BEGIN WITH c AS (SELECT 1 AS a) MERGE INTO pl_t t USING c ON t.id = c.a WHEN MATCHED THEN DELETE; END', expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING INTO n 1; END', expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING merge_action() INTO s; END', expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: 'BEGIN WITH c AS (MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING 1) SELECT 1 INTO n; END', expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: 'BEGIN MERGE pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE WHEN; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN MERGE INTO pl_t t USING pl_t b ON false WHEN MATCHED THEN DELETE RETURNING t.id INTO n INTO n; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN WITH c AS (MERGE INTO pl_t t USING pl_t b) SELECT 1 INTO n; END', expect: invalid, engines: { postgresql: {} } }
   - { sql: 'BEGIN CREATE FUNCTION f() RETURNS int RETURN 1; END', expect: invalid, gap: loose, engines: { postgresql: { until: "14" } }, notes: ['A body without a string since 14; CREATE is loose here.'] }
   - { sql: 'BEGIN CREATE FUNCTION f() RETURNS int RETURN 1; END', expect: valid, engines: { postgresql: { since: "14" } }, notes: ['A body without a string since 14; CREATE is loose here.'] }
   - { sql: 'BEGIN SET n := 1; END', expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ['A mistake of MySQL users; SET is loose here (the server''s SET takes a setting).'] }

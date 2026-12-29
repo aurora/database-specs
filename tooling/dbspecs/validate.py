@@ -14,7 +14,7 @@ from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
 from .specs import KINDS, Specs, in_range, load_yaml, parse_version, statement_for
 from .ebnf import BUILTINS
-from .syntax import WRAP_PARAMETERS, load_grammar, offline_check, operator_problems, own_grammar
+from .syntax import WRAP_PARAMETERS, late_rules, load_grammar, offline_check, operator_problems, own_grammar
 
 BASE = "https://db-specs.invalid/schemas/"
 
@@ -301,11 +301,7 @@ def validate(specs: Specs) -> list[str]:
                 errors.append(f"{rel}: {eid} grammar: {exc}")
                 parse_ok = False
                 continue
-            for used in g.get("uses", []):
-                used_g = specs.docs["syntax"].get(used, {}).get("grammars", {}).get(eid)
-                if used_g and parse_version(used_g.get("since", "0")) > parse_version(g.get("since", "0")):
-                    errors.append(f"{rel}: {eid} grammar uses {used}, whose {eid} grammar starts later "
-                                  f"({used_g.get('since')} > {g.get('since', 'all versions')})")
+            errors += [f"{rel}: {eid} grammar {p}" for p in late_rules(specs, doc_id, eid)]
             used_rules = {r for u in g.get("uses", []) for r in load_grammar(specs, u, eid).rules}
             for name in g.get("overrides", []):
                 if name not in own.rules or name not in used_rules:

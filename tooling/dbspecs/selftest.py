@@ -83,6 +83,22 @@ def check(specs: Specs) -> list[str]:
            "a rule may not take a built-in's name")
     expect("in used grammar d" in _error({"d": ("x ::= nope(\n", {}), "top": ("t ::= x\n", {"uses": ["d"]})}, "top"),
            "an error inside a used grammar names it")
+    # a used grammar that starts later: every way to its rules needs @since; rules an older grammar has too are fine
+    def late(top: str, *others) -> list[str]:
+        from .syntax import late_rules
+
+        grammars = {"new": ("m ::= 'M' shared\nshared ::= 'S'\n", {"since": "15"}),
+                    "old": ("o ::= shared\nshared ::= 'S'\n", {"since": "11"}),
+                    "top": (top, {"since": "11", "uses": ["new", "old", *(n for n, _ in others)]}), **dict(others)}
+        with tempfile.TemporaryDirectory() as tmp:
+            return late_rules(_Specs(Path(tmp), grammars), "top", "e")
+
+    expect(late("s ::= 'T' o | /* @since 15 */ m\n") == [], "a guarded reference to a later grammar is accepted")
+    expect(len(late("s ::= 'T' o | m\n")) == 1, "an unguarded reference to a later grammar is reported")
+    expect(len(late("s ::= 'T' o | /* @since 13 */ m\n")) == 1, "a guard that starts too early is reported")
+    expect(late("s ::= 'T' o\n") == [], "an unreachable rule of a later grammar is accepted")
+    between = ("mid", ("x ::= m\n", {"since": "11", "uses": ["new"]}))
+    expect(len(late("s ::= x\n", between)) == 1, "a later grammar reached through another used grammar is reported")
     # merged keywords: identifier excludes keywords of the used grammar too, label does not
     g = _load({"d": ("e ::= 'CASE'\n", {}), "top": ("s ::= 'AS' ( identifier | 'X' e )\nt ::= 'AS' label\n",
                                                     {"uses": ["d"]})}, "top")

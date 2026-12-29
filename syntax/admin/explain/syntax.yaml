@@ -37,7 +37,7 @@ grammars:
     sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain" }]
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.insert, dml.update, dml.delete, dml.cursors, ddl.create-table, ddl.create-view]
+    uses: [dml.insert, dml.update, dml.delete, dml.merge, dml.cursors, ddl.create-table, ddl.create-view]
     overrides: [statement]
     start: statement
     since: "11"
@@ -263,7 +263,11 @@ examples:
   - { sql: "EXPLAIN (FORMAT \"json\", \"verbose\") SELECT 1", expect: valid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE", expect: valid, engines: { postgresql: { since: "15" } } }
   - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: { until: "15" } } }
-  - { sql: "EXPLAIN MERGE INTO ex_t t WHEN MATCHED THEN DELETE", expect: invalid, gap: loose, engines: { postgresql: { since: "15" } }, notes: ["What follows MERGE INTO is not described here but in dml.merge, which starts at 15."] }
+  - { sql: "EXPLAIN MERGE INTO ex_t t WHEN MATCHED THEN DELETE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN MERGE INTO ex_t t USING ex_t s ON false WHEN MATCHED THEN INSERT DEFAULT VALUES", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (COSTS off) WITH s AS (SELECT 1 AS id) MERGE INTO ex_t t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE RETURNING t.id", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "EXPLAIN MERGE INTO ex_t t USING (SELECT 1 AS x) s ON s.x = t.id WHEN MATCHED THEN DELETE RETURNING t.id", expect: invalid, engines: { postgresql: { until: "17" } } }
   - { sql: "EXPLAIN (SETTINGS) SELECT 1", expect: valid, engines: { postgresql: { since: "12" } } }
   - { sql: "EXPLAIN (SETTINGS) SELECT 1", expect: semantic-error, engines: { postgresql: { until: "12" } }, notes: ["42601: unrecognized EXPLAIN option."] }
   - { sql: "EXPLAIN (ANALYZE, WAL) SELECT 1", expect: valid, engines: { postgresql: { since: "13" } } }

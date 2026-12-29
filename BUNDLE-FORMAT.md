@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-29 - format_version 14 (additive): a used grammar may start later
+
+- `grammars.<engine>.uses` (`schemas/syntax.schema.json`) may name a spec whose `since` is later than the using entry's.
+  First: `admin.explain`, `dml.load-data`, `ddl.create-routine` and `procedural.plpgsql` (PostgreSQL, 11) use `dml.merge`
+  (15). Every reference that reaches a rule of the later grammar is annotated (`/* @since 15 */`), `validate` checks it,
+  so the filtered grammar of an older version never gets there.
+- Consumer: nothing to do when the merge follows the entry of 2026-12-24: merge all rules whatever the used entry's
+  `since` says, then filter by version. A consumer that skips a used grammar because of its `since` must not leave a
+  reference undefined in the versions it covers.
+
 ### 2026-12-29 - format_version 14 (breaking): connecting
 
 - Protocol `connection` (`schemas/protocol.schema.json`, new): `tls` (how it starts, the modes a client can offer,
@@ -141,7 +151,7 @@ files and fields involved), and what a consumer has to do.
   - the merged grammar is one grammar: the keywords that `identifier`, `word` and `unreserved_identifier` exclude are
     the keywords of all merged rules (all versions), so a used grammar can make a word a keyword in the using one;
   - imported rules are filtered by the same version as the own rules (their `@since` / `@until`); the used entry's
-    `since` restricts nothing (`validate`: it is never later than the using entry's);
+    `since` restricts nothing (a later one is possible since the entry of 2026-12-29);
   - imported rules are tokenized and matched with the using entry's settings; `validate` requires the used entries
     to have the same `lexical`, `word_pattern` and `case_sensitive_keywords`.
 - A grammar defines no rule with the name of a built-in (`validate`), so a reference to a built-in name is always the

@@ -222,6 +222,48 @@ def grammar_versions(specs: Specs, syn_id: str, engine: str) -> set[str]:
     return found
 
 
+def late_rules(specs: Specs, syn_id: str, engine: str) -> list[str]:
+    """Rules of used grammars that start later (`since`) than this one and can be reached in a version before that:
+    a reference to them needs /* @since X */. Between two annotation versions a grammar does not change, so these
+    versions decide."""
+    def since(sid: str) -> str:
+        return specs.get("syntax", sid)["grammars"][engine].get("since", "0")
+
+    first = parse_version(since(syn_id))
+    chain, todo = [], [syn_id]
+    while todo:
+        sid = todo.pop()
+        if sid not in chain:
+            chain.append(sid)
+            todo += specs.get("syntax", sid)["grammars"][engine].get("uses", [])
+    if all(parse_version(since(sid)) <= first for sid in chain):
+        return []
+    starts: dict[str, tuple[str, str]] = {}  # rule -> (oldest since, spec) of the grammars that define it
+    for sid in chain:
+        for name in own_grammar(specs, sid, engine).rules:
+            if name not in starts or parse_version(since(sid)) < parse_version(starts[name][0]):
+                starts[name] = (since(sid), sid)
+    last = max(parse_version(s) for s, _ in starts.values())
+    points = sorted({since(syn_id)} | {v for v in grammar_versions(specs, syn_id, engine)
+                                       if first < parse_version(v) < last}, key=parse_version)
+    out: dict[str, str] = {}
+    for version in points:
+        rules = versioned_grammar(specs, syn_id, engine, version).rules
+        seen, todo = set(), [specs.get("syntax", syn_id)["grammars"][engine]["start"]]
+        while todo:
+            name = todo.pop()
+            if name in seen or name not in rules:
+                continue
+            seen.add(name)
+            start, sid = starts[name]
+            if parse_version(start) > parse_version(version):
+                out.setdefault(sid, f"reaches rule '{name}' of {sid}, which starts at {start}, in version {version}: "
+                                    f"put /* @since {start} */ before the reference")
+            else:
+                todo += Grammar({name: rules[name]}, []).references()
+    return [out[sid] for sid in sorted(out)]
+
+
 def examples_for(syn: dict, engine: str, version: str):
     for i, ex in enumerate(syn["examples"]):
         rng = ex["engines"].get(engine)

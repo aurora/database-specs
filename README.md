@@ -122,7 +122,9 @@ independent completeness review). See the [tutorial](docs/skills.md).
   override it too. The merged grammar is one grammar: its keywords (all of them, for `identifier` / `word` /
   `unreserved_identifier`) are those of every merged rule, imported rules are filtered by the same version and
   matched with the using entry's settings, which `validate` requires to equal the used entries' `lexical`,
-  `word_pattern` and `case_sensitive_keywords` (a used grammar's `since` must not be later). Fragment specs such as
+  `word_pattern` and `case_sensitive_keywords` (a used grammar may start later, as
+  `dml.merge` (15) in `admin.explain` (11), when `/* @since 15 */` guards every way to its rules; `validate` checks
+  it). Fragment specs such as
   `query.expressions` start at a non-statement rule; their examples run through `wrap` (`{{sql}}`: the example as
   it is, `{{literal}}`: quoted as a string literal). The offline check tokenizes a `{{sql}}` fragment inside its wrap
   and drops the wrap's tokens again, so the fragment lexes as on the server (a leading `system` is no client command).

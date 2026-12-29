@@ -3,7 +3,7 @@
    another installed language - or, since 14, an SQL-standard body (RETURN expression / BEGIN ATOMIC ... END) of
    SQL statements. The string's own language is not described here (PL/pgSQL: a later spec). Types, defaults, the
    RETURN expression and the queries / INSERT / UPDATE / DELETE of a BEGIN ATOMIC body come from syntax dml.select /
-   insert / update / delete and query.expressions (entry `uses`); other statements in the body (MERGE, ...) are loose
+   insert / update / delete / merge and query.expressions (entry `uses`); other statements in the body (NOTIFY, ...) are loose
    token runs. Version annotations apply to the next item. Built-ins: unreserved_identifier, plain_identifier, label,
    text_string, number, integer, token, tokens. */
 
@@ -120,14 +120,13 @@ qualified_name ::= unreserved_identifier ( '.' label )*
 
 role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'
 
-/* a statement of a BEGIN ATOMIC body: a query, INSERT / UPDATE / DELETE, RETURN (strict), or another statement
-   (loose: MERGE and WITH ... MERGE since 15, so a broken WITH query passes there too; others such as CREATE TABLE or
-   NOTIFY parse and are 0A000 'not yet supported in unquoted SQL function body') */
-body_statement ::= query_expression | insert_statement | update_statement | delete_statement | 'RETURN' expr
-                 | other_statement
+/* a statement of a BEGIN ATOMIC body: a query, INSERT / UPDATE / DELETE / MERGE, RETURN (strict), or another
+   statement (loose: CREATE TABLE, NOTIFY and others parse and are 0A000 'not yet supported in unquoted SQL function body') */
+body_statement ::= query_expression | insert_statement | update_statement | delete_statement
+                 | /* @since 15 */ merge_statement | 'RETURN' expr | other_statement
 
 other_statement ::= ( token - ( 'END' | 'SELECT' | 'VALUES' | 'TABLE' | 'INSERT' | 'UPDATE' | 'DELETE' | 'RETURN' | '('
-                               | /* @until 15 */ ( 'WITH' | 'MERGE' ) ) )
+                               | 'WITH' | 'MERGE' ) )
                     ( token | '(' tokens? ')' | '[' tokens? ']' | ',' | case_expression )*
 
 case_expression ::= 'CASE' ( ( token - ( 'CASE' | 'END' ) ) | '(' tokens? ')' | ',' | case_expression )* 'END'

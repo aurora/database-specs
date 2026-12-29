@@ -41,7 +41,7 @@ grammars:
       - { evidence: tested, url: "https://mariadb.com/kb/en/select-into-outfile/" }
   postgresql:
     file: postgresql.ebnf
-    uses: [dml.insert, dml.update, dml.delete]
+    uses: [dml.insert, dml.update, dml.delete, dml.merge]
     overrides: [statement]
     start: statement
     since: "11"
@@ -573,6 +573,10 @@ examples:
   - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE) TO '/tmp/p26.csv'", expect: invalid, engines: { postgresql: { until: "15" } } }
   - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE) TO '/tmp/p26.csv'", expect: semantic-error, engines: { postgresql: { since: "15" } }, notes: ["0A000: MERGE not supported in COPY (15 / 16), needs RETURNING (17+)."] }
   - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE RETURNING ld_in.id) TO '/tmp/p27.csv'", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "COPY (MERGE INTO ld_in USING ld_t ON ld_in.id = ld_t.id WHEN MATCHED THEN DELETE RETURNING ld_in.id) TO '/tmp/p27.csv'", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "COPY (WITH s AS (SELECT 1 AS id) MERGE INTO ld_in USING s ON ld_in.id = s.id WHEN MATCHED THEN DELETE) TO '/tmp/p26.csv'", expect: semantic-error, engines: { postgresql: { since: "15" } }, notes: ["0A000."] }
+  - { sql: "COPY (WITH s AS (SELECT 1 AS id) MERGE INTO ld_in USING s ON ld_in.id = s.id WHEN MATCHED THEN DELETE RETURNING ld_in.id) TO '/tmp/p27.csv'", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "COPY (MERGE INTO ld_in USING ld_t) TO '/tmp/p26.csv'", expect: invalid, engines: { postgresql: {} } }
   - { sql: "COPY (SELECT 1) TO '/tmp/p28.csv' USING DELIMITERS ','", expect: invalid, engines: { postgresql: {} }, notes: ["USING DELIMITERS belongs to the table form."] }
   - { sql: "COPY (WITH x AS (SELECT 8 AS a) INSERT INTO ld_in (id) SELECT a FROM x RETURNING id) TO '/tmp/p29.csv'", expect: valid, engines: { postgresql: {} } }
   - { sql: "COPY ((SELECT 1) UNION (SELECT 2)) TO '/tmp/p30.csv'", expect: valid, engines: { postgresql: {} } }

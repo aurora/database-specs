@@ -1,6 +1,6 @@
 /* PostgreSQL - PL/pgSQL (11 - 18), the text of a function, procedure or DO body: compiler options, one block, an
    optional semicolon. Expressions and embedded SQL statements come from syntax query.expressions, dml.select,
-   dml.insert, dml.update and dml.delete (entry `uses`); other SQL statements are loose. Names are not resolved: whether
+   dml.insert, dml.update, dml.delete and dml.merge (entry `uses`); other SQL statements are loose. Names are not resolved: whether
    a word is a variable, a cursor or a label is not syntax here, though the server reports it while parsing.
    Built-ins: label, unreserved_identifier, text_string, integer, token, word. */
 
@@ -183,6 +183,15 @@ delete_statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '
                      target_alias? into_clause? using_clause? into_clause?
                      ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
 
+/* as in dml.merge */
+merge_statement ::= with_clause? 'MERGE' 'INTO' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
+                    into_clause? target_alias? into_clause? 'USING' table_reference into_clause? 'ON' expr into_clause?
+                    ( when_clause into_clause? )+ /* @since 17 */ returning?
+
+when_clause ::= 'WHEN' 'MATCHED' condition? into_clause? 'THEN' matched_action
+              | 'WHEN' 'NOT' 'MATCHED' /* @since 17 */ ( 'BY' 'TARGET' )? condition? into_clause? 'THEN' insert_action
+              | /* @since 17 */ ( 'WHEN' 'NOT' 'MATCHED' 'BY' 'SOURCE' condition? into_clause? 'THEN' matched_action )
+
 returning ::= into_clause? 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' returning_option )* ')' )?
               into_clause? select_list list_into?
 
@@ -190,8 +199,7 @@ returning ::= into_clause? 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_op
 cursor_query ::= sql_statement | ( 'FETCH' | 'MOVE' | 'COMMIT' | 'END' | 'ROLLBACK' ) sql_text
 
 sql_statement ::= query_expression into_clause?
-                | ( insert_statement | update_statement | delete_statement ) into_clause?
-                | /* @since 15 */ ( with_clause? 'MERGE' sql_text )
+                | ( insert_statement | update_statement | delete_statement ) into_clause? | /* @since 15 */ merge_statement
                 | 'CALL' func_name '(' ( '*' | func_args )? ')'
                 | 'CREATE' ( 'OR' 'REPLACE' )? ( 'FUNCTION' | 'PROCEDURE' ) sql_text /* @since 14 */ routine_body?
                 | sql_command sql_text
@@ -213,4 +221,4 @@ sql_text ::= ( token | ',' | '[' | ']' | '(' sql_nested ')' )*
 sql_nested ::= ( token | ',' | /* @since 14 */ ';' | '[' | ']' | '(' sql_nested ')' )*
 
 /* dml.select has it loose, its importing grammars cannot be imported there */
-cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ ( with_clause? 'MERGE' tokens )
+cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement

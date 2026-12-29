@@ -31,7 +31,7 @@
             "type": "string"
           },
           "uses": {
-            "description": "Syntax specs whose grammar for the same engine this grammar uses, recursively (a used grammar's own uses count too): their rules are available here as if defined in this file (a rule defined in both must be identical). The used grammars must have the same lexical, word_pattern and case_sensitive_keywords and must not start later (since). Example: a statement grammar that uses query.expressions for its expressions.",
+            "description": "Syntax specs whose grammar for the same engine this grammar uses, recursively (a used grammar's own uses count too): their rules are available here as if defined in this file (a rule defined in both must be identical). The used grammars must have the same lexical, word_pattern and case_sensitive_keywords; a used grammar may start later (since) when every reference that reaches its rules has /* @since X */. Example: a statement grammar that uses query.expressions for its expressions.",
             "type": "array",
             "items": { "$ref": "common.schema.json#/$defs/id" },
             "uniqueItems": true

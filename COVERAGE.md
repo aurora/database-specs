@@ -10,8 +10,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 70 | 66 | 83 | 75 | 62 | 54 | 47 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 23 | 28 | 15 | 14 | 6 | 7 | 7 |
+| ✅ tested against real servers | 69 | 66 | 83 | 75 | 62 | 54 | 46 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 24 | 28 | 15 | 14 | 6 | 7 | 8 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 2 |
 | ➖ not applicable: the engine has no such feature | 16 | 15 | 9 | 17 | 37 | 41 | 52 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
@@ -110,8 +110,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | id | title | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search | notes |
 |---|---|---|---|---|---|---|---|---|---|
 | `admin.row-security` | Row-level security policies (CREATE / ALTER / DROP POLICY, SQL Server SECURITY POLICY) | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 4 loose; manticore: known grammar gaps: 1 loose |
-| `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
+| `admin.show` | SHOW and DESCRIBE | ◐ | ◐ | ✅ | ➖ | ➖ | ◐ | ◐ | mysql: known grammar gaps: 7 loose; mariadb: known grammar gaps: 11 loose; manticore: known grammar gaps: 5 loose; sphinx: known grammar gaps: 1 loose |
+| `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 2 loose; mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.alter-table` | ALTER TABLE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose |
 | `ddl.collation` | CREATE / ALTER / DROP COLLATION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.comment-on` | Object and column comments | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
@@ -129,7 +129,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlserver: known grammar gaps: 1 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 4 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 2 strict, 38 loose; postgresql: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ◐ | mariadb: known grammar gaps: 7 loose; sphinx: known grammar gaps: 2 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
@@ -139,7 +139,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ◐ | ◐ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: known grammar gaps: 19 loose; sphinx: known grammar gaps: 20 loose |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ◐ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 17 loose; sphinx: known grammar gaps: 5 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
-| `session.set-variable` | Change server and session settings | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 3 loose; sqlserver: known grammar gaps: 6 loose |
+| `session.set-variable` | Change server and session settings | ◐ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 4 loose; sqlserver: known grammar gaps: 6 loose |
 | `transactions.control` | Transaction control | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.isolation-levels` | Isolation level and access mode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
 | `transactions.savepoints` | Savepoints | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ | ➖ | manticore: known grammar gaps: 1 loose |
@@ -381,7 +381,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
 | open | Loaded UDFs are callable in SELECT (autocomplete), and SHOW PLUGINS lists them; introspection.list-routines has no Manticore variant (gap) - candidate source. | 1 | `sphinxql:show_what: PLUGINS` |
-| open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 1 | `buddy:ConversationalSearch` |
+| open | Conversational search (Buddy): CREATE / DROP CHAT MODEL and CALL CHAT have no specs yet; SHOW CHAT MODELS and DESCRIBE CHAT MODEL are in syntax admin.show. | 1 | `buddy:ConversationalSearch` |
 | planned | Option names of HIGHLIGHT / SNIPPET: the forms keep the option map as one opaque parameter. | 22 | `docs-page:Searching/Highlighting: Highlighting options`; `docs-page:Searching/Highlighting: before_match`; `docs-page:Searching/Highlighting: after_match` |
 | planned | SHOW SOURCES / SHOW MATERIALIZED VIEWS work (observed 32.1.3); introspection.list-views has a gap for them, view-ddl no implementation. | 8 | `docs:SQL commands / Schema management: CREATE SOURCE`; `docs:SQL commands / Schema management: CREATE MATERIALIZED VIEW`; `docs:SQL commands / Schema management: CREATE MV` |
 | planned | roadmap `query.optimizer-hints` | 7 | `sphinxql:hint_item: COLUMNARSCAN ( <hint_attr_list> )`; `sphinxql:hint_item: DOCIDINDEX ( <hint_attr_list> )`; `sphinxql:hint_item: NO_COLUMNARSCAN ( <hint_attr_list> )` |
@@ -392,7 +392,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 23 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
-| open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
+| open | Conversational search (Buddy): CREATE / DROP CHAT MODEL and CALL CHAT have no specs yet; SHOW CHAT MODELS and DESCRIBE CHAT MODEL are in syntax admin.show. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
@@ -407,7 +407,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 23 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
-| open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
+| open | Conversational search (Buddy): CREATE / DROP CHAT MODEL and CALL CHAT have no specs yet; SHOW CHAT MODELS and DESCRIBE CHAT MODEL are in syntax admin.show. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
@@ -422,7 +422,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 24 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
-| open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
+| open | Conversational search (Buddy): CREATE / DROP CHAT MODEL and CALL CHAT have no specs yet; SHOW CHAT MODELS and DESCRIBE CHAT MODEL are in syntax admin.show. | 13 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |
@@ -437,7 +437,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | status | what | items | examples |
 |---|---|---|---|
 | open | Authentication (users, GRANT, tokens) exists since the auth feature; introspection.list-users / list-privileges need a test server with auth enabled (32.1.3 crashed on GRANT with auth disabled). | 24 | `sphinxql:create_user_stmt: CREATE USER <quoted_string> IDENTIFIED BY <quoted_string>`; `sphinxql:drop_user_stmt: DROP USER <quoted_string>`; `sphinxql:grant_stmt: GRANT <ident> ON <grant_target> TO <quoted_string> <opt_grant_options>` |
-| open | Conversational search (Buddy): CHAT MODEL objects (CREATE / SHOW / DESCRIBE / DROP CHAT MODEL) and CALL CHAT - no specs yet. | 14 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
+| open | Conversational search (Buddy): CREATE / DROP CHAT MODEL and CALL CHAT have no specs yet; SHOW CHAT MODELS and DESCRIBE CHAT MODEL are in syntax admin.show. | 14 | `docs-page:Searching/Conversational_search: Conversational search`; `docs-page:Searching/Conversational_search: Before you start`; `docs-page:Searching/Conversational_search: How it works` |
 | open | session.cancel-query: KILL <connid> marks the session killed (@@system.sessions.killed = 1) but an idle connection keeps working, so terminate is not possible; cancelling a running SELECT is untested (KILL on DEBUG SLEEP returned OK without effect). | 3 | `sphinxql_second:kill_connid: KILL <opt_word_query> <const_int>`; `sphinxql_second:opt_word_query: QUERY`; `docs-page:Node_info_and_management/KILL: KILL` |
 | open | User management needs a server with authentication enabled (see introspection.list-users gaps). | 2 | `sphinxql:set_stmt: SET PASSWORD <quoted_string>`; `sphinxql:set_stmt: SET PASSWORD <quoted_string> FOR <quoted_string>` |
 | open | Context action for UDFs once SHOW PLUGINS feeds introspection.list-routines (object tree). | 1 | `ddl:drop_function: DROP FUNCTION <ident>` |

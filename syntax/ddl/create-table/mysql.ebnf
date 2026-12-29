@@ -182,10 +182,10 @@ partition_definition ::= 'PARTITION' identifier
 partition_value ::= partition_expr | 'MAXVALUE'
 
 /* a bit_expr (no comparison, IN, NOT, AND / OR); no user variable; a subquery parses (error 1564) up to 8.0.34 and in
-   8.2 / 8.3, it is a syntax error in 8.0.46 and since 8.4 (8.0.35 - 8.0.45 and 8.1 have no image) */
+   8.1 - 8.3, it is a syntax error in 8.0.46 and since 8.4 (8.0.35 - 8.0.45 have no image) */
 partition_expr ::= /* @until 8.0.46 */ ( bit_expr - has_variable ) | /* @since 8.0.46 */ partition_expr_84
 
-/* 8.2 / 8.3 still parse a subquery here (error 1564), as 8.0 up to 8.0.34 does */
+/* 8.1 - 8.3 still parse a subquery here (error 1564), as 8.0 up to 8.0.34 does */
 partition_expr_84 ::= /* @until 8.1 */ ( bit_expr - ( has_variable | has_query ) )
                     | /* @since 8.1 @until 8.4 */ ( bit_expr - has_variable )
                     | /* @since 8.4 */ ( bit_expr - ( has_variable | has_query ) )

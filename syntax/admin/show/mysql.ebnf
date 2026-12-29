@@ -1,5 +1,5 @@
 /* MySQL - SHOW and DESCRIBE (5.6 - 9.x). Tables, WHERE, LIMIT and expressions come from dml.select (`uses`).
-   SHOW PARSE_TREE (8.2+) is a syntax error in release builds, it exists only in debug builds.
+   SHOW PARSE_TREE (8.1+) is a syntax error in release builds, it exists only in debug builds.
    Built-ins: identifier, unreserved_identifier, string_literal, text_string, integer. */
 
 show_statement ::= 'SHOW' ( show_objects | show_create | show_server | show_session | show_replication ) | describe

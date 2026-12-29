@@ -16,7 +16,7 @@ grammars:
     notes:
       - "Order of the parts: SHOW TABLES FROM db LIKE 'p%' - the database before the filter, and one filter only: LIKE with a plain string literal (no ESCAPE, no prefix, no second string) or WHERE with any condition on the columns of the result (Tables_in_db, Variable_name, `Database`). SHOW INDEX takes WHERE only; ENGINES, PLUGINS, PRIVILEGES, PROCESSLIST, PROFILES take no filter; none takes ORDER BY, only WARNINGS, ERRORS, PROFILE and the event lists take LIMIT."
       - "Version boundaries (from the grammar sources, observed on the servers): EXTENDED since 8.0; SHOW CREATE USER and FOR CHANNEL since 5.7; REPLICAS / REPLICA STATUS since 8.0.22; BINARY LOG STATUS since 8.2; MASTER STATUS / LOGS, SLAVE STATUS / HOSTS until 8.3 (syntax errors since 8.4); SHOW CREATE LIBRARY since 9.2, LIBRARY STATUS since 9.3; SHOW CREATE MASKING POLICY since 9.7 (error 6561 without the component)."
-      - "SHOW PROCEDURE / FUNCTION CODE parse everywhere, but only debug builds run them (1289). SHOW PARSE_TREE (in the sources since 8.2) is a syntax error in release builds."
+      - "SHOW PROCEDURE / FUNCTION CODE parse everywhere, but only debug builds run them (1289). SHOW PARSE_TREE (in the sources since 8.1) is a syntax error in release builds."
       - "A table in SHOW COLUMNS FROM db1.t FROM db2 is looked up in db2: the second name wins. DESCRIBE t c returns no row for a column that does not exist."
       - "Errors: an unknown database 1049, table 1146, view of a table 1347, routine 1305, trigger 1360, event 1539, storage engine 1286, a column in WHERE that the result does not have 1054."
     sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/show.html" }]
@@ -301,7 +301,7 @@ examples:
   - { sql: "SHOW EXPLAIN FORMAT=JSON FOR 99999999", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.9" } } }
   - { sql: "SHOW EXPLAIN 99999999", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "SHOW EXPLAIN FOR CONNECTION 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
-  - { sql: "SHOW PARSE_TREE SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["Only in debug builds of MySQL 8.2+."] }
+  - { sql: "SHOW PARSE_TREE SELECT 1", expect: invalid, engines: { mysql: {}, mariadb: {} }, notes: ["Only in debug builds of MySQL 8.1+."] }
   # --- MySQL / MariaDB: binary log and replication --------------------------------------------------------------
   - { sql: "SHOW BINARY LOGS", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "SHOW BINARY LOGS", expect: semantic-error, engines: { mysql: { until: "8.0" }, mariadb: {} }, notes: ["1381: the test servers write no binary log."] }

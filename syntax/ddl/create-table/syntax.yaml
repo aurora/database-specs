@@ -922,7 +922,7 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (@x))", expect: invalid, engines: { mysql: {} } }
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { until: "8.0.35" } }, notes: ["1564: a subquery in a partition function."] }
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: invalid, engines: { mysql: { since: "8.0.46", until: "8.1" } }, notes: ["A syntax error in 8.0.46 (8.0.34 is the last 8.0 image with 1564; nothing between them is pinned)."] }
-  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { since: "8.1", until: "8.4" } }, notes: ["1564 on 8.2 / 8.3."] }
+  - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: semantic-error, engines: { mysql: { since: "8.1", until: "8.4" } }, notes: ["1564 on 8.1 - 8.3."] }
   - { sql: "CREATE TABLE t_ct (a int) PARTITION BY HASH ((SELECT 1))", expect: invalid, engines: { mysql: { since: "8.4" } } }
   - { sql: "CREATE TABLE t_ct (a datetime DEFAULT NOW)", expect: invalid, engines: { mysql: {} }, notes: ["NOW without parentheses is a name."] }
   - { sql: "CREATE TABLE t_ct (a datetime DEFAULT NOW() ON UPDATE NOW(0))", expect: valid, engines: { mysql: {} } }

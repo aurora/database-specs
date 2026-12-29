@@ -2,7 +2,7 @@
 id: mysql-comments-six-digits
 description: Six version digits in an executable comment; a version above the server's makes it a plain comment.
 engines: [mysql]
-versions: { mysql: { since: "8.2" } }
+versions: { mysql: { since: "8.1" } }
 script: |
   SELECT 1 /*!080000 + 1 */ /*!100000 + 2 */;
 tokens:

@@ -116,7 +116,7 @@ classes:
     sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: authentication
     class: authentication
-    codes: [18456, 18452]  # login failed
+    codes: [18456, 18452, 18470, 18486, 18487, 18488]  # login failed; the login is disabled, locked, its password expired, must be changed
     sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: syntax
     class: syntax
@@ -124,7 +124,7 @@ classes:
     sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: unknown-object
     class: unknown-object
-    codes: [208, 207, 2812, 911, 4104, 195, 3701]  # invalid object name, invalid column name, procedure not found, database does not exist, multi-part identifier, not a recognized built-in function, cannot drop
+    codes: [208, 207, 2812, 911, 4060, 4104, 195, 3701]  # invalid object name, invalid column name, procedure not found, database does not exist, database of the login cannot be opened, multi-part identifier, not a recognized built-in function, cannot drop
     notes: ["3701 says the object does not exist or the user lacks permission on it; the server does not tell which."]
     sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors" }]
   - id: already-exists

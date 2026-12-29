@@ -127,6 +127,35 @@
                 }
               }
             },
+            "direct_tls": {
+              "description": "Does the server take TLS from the first byte (direct_alpn of the protocol)? Only with a certificate in any case.",
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/supportStatement" }
+            },
+            "refusals": {
+              "description": "Why the server refuses a connection that is well formed, with its error code. A code can stand for several cases: the message or nothing tells them apart.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["case", "code"],
+                "additionalProperties": false,
+                "properties": {
+                  "case": {
+                    "description": "password-expired includes a password that must be changed first; account-locked includes a disabled account and one that may not log in.",
+                    "enum": ["host-not-allowed", "too-many-connections", "too-many-account-connections", "database-denied", "password-expired", "account-locked", "tls-required-by-server", "tls-required-by-account", "client-certificate-required"]
+                  },
+                  "code": { "type": ["integer", "string", "null"], "description": "null: the server closes the connection without an error." },
+                  "when": {
+                    "description": "greeting: instead of the first answer, before the client has sent anything; login (default): during the login; statement: the login succeeds, the first statement fails.",
+                    "enum": ["greeting", "login", "statement"]
+                  },
+                  "since": { "$ref": "common.schema.json#/$defs/version" },
+                  "until": { "$ref": "common.schema.json#/$defs/version" },
+                  "notes": { "$ref": "common.schema.json#/$defs/notes" },
+                  "sources": { "$ref": "common.schema.json#/$defs/sources" }
+                }
+              }
+            },
             "tls_query": {
               "description": "Is this session encrypted? The value of `column` in the first row matches `encrypted` if it is.",
               "type": "object",
@@ -148,18 +177,18 @@
                 "properties": {
                   "id": { "type": "string", "description": "A parameter of the protocol (protocols/<id>.yaml connection.parameters)." },
                   "effect": {
-                    "description": "used: it takes effect; ignored: accepted without effect; refused: the connection fails.",
+                    "description": "used: it takes effect; ignored: accepted without effect; refused: the connection fails. No entry for a version: unknown.",
                     "enum": ["used", "ignored", "refused"]
                   },
                   "since": { "$ref": "common.schema.json#/$defs/version" },
                   "until": { "$ref": "common.schema.json#/$defs/version" },
                   "example": { "type": "string" },
                   "verify": {
-                    "description": "A query whose first value is `returns` (default: the example) in a session opened with the example.",
+                    "description": "A query whose first value is `returns` (default: the example) in a session opened with the example, after the statements of `before`. With effect ignored, `returns` is what the server has instead.",
                     "type": "object",
                     "required": ["sql"],
                     "additionalProperties": false,
-                    "properties": { "sql": { "type": "string" }, "returns": { "type": "string" } }
+                    "properties": { "before": { "type": "array", "items": { "type": "string" } }, "sql": { "type": "string" }, "returns": { "type": "string" } }
                   },
                   "rejects": {
                     "description": "Values the server refuses the connection for, with its error code (errors/<engine>.yaml has the classes).",
@@ -171,6 +200,7 @@
                       "properties": {
                         "value": { "type": "string" },
                         "code": { "type": ["integer", "string"] },
+                        "also": { "type": "array", "items": { "type": ["integer", "string"] }, "description": "Codes the server gives instead now and then." },
                         "since": { "$ref": "common.schema.json#/$defs/version" },
                         "until": { "$ref": "common.schema.json#/$defs/version" },
                         "notes": { "$ref": "common.schema.json#/$defs/notes" }

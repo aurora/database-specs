@@ -11,6 +11,17 @@ protocols:
         - { id: scram-sha-256, since: "14", notes: ["The official image; pg_hba.conf decides per account, database and address."] }
       tls_offered:
         - { offered: when-configured }
+      direct_tls:
+        - { until: "17", status: unsupported }
+        - { since: "17", status: supported }
+      refusals:
+        - { case: host-not-allowed, code: "28000", notes: ["No line of pg_hba.conf fits the address, the user and the database."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { case: too-many-connections, code: "53300", sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { case: too-many-account-connections, code: "53300" }
+        - { case: password-expired, code: "28P01", notes: ["VALID UNTIL has passed; the same as a wrong password."] }
+        - { case: account-locked, code: "28000", notes: ["NOLOGIN"] }
+        - { case: tls-required-by-server, code: "28000", notes: ["No line of pg_hba.conf fits a connection without TLS."] }
+        - { case: client-certificate-required, code: "28000", sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
       tls_query: { sql: "SELECT CASE WHEN ssl THEN 'on' ELSE 'off' END AS ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()", column: ssl, encrypted: "^on$" }
       parameters:
         - { id: user, effect: used, rejects: [{ value: dbspecs_nobody, code: "28P01" }] }
@@ -32,7 +43,7 @@ protocols:
           example: database
           verify: { sql: "SELECT backend_type FROM pg_stat_activity WHERE pid = pg_backend_pid()", returns: walsender }
           rejects: [{ value: dbspecs_nosuch, code: "22023" }]
-          notes: ["The account needs the REPLICATION attribute."]
+          notes: ["The account needs the REPLICATION attribute, else 42501."]
 lexical: postgresql
 catalogs: [pg_catalog, information_schema]
 

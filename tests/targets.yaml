@@ -160,3 +160,5 @@ targets:
   - { id: postgresql-16-tls, engine: postgresql, build: tests/images/postgresql-16-tls, tier: extended, role: connect, tls: true }
   - { id: postgresql-18-tls, engine: postgresql, build: tests/images/postgresql-18-tls, tier: extended, role: connect, tls: true }
   - { id: mariadb-10.6-tls, engine: mariadb, build: tests/images/mariadb-10.6-tls, tier: extended, role: connect, tls: true }
+  - { id: sqlserver-2025-tls, engine: sqlserver, build: tests/images/sqlserver-2025-tls, tier: extended, role: connect, tls: true }
+  - { id: manticore-tls, engine: manticore, build: tests/images/manticore-tls, tier: extended, role: connect, tls: true }

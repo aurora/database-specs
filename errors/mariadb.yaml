@@ -150,8 +150,18 @@ classes:
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
   - id: authentication
     class: authentication
-    codes: [1045, 1698]  # ER_ACCESS_DENIED_ERROR, ER_ACCESS_DENIED_NO_PASSWORD_ERROR
+    codes: [1045, 1698, 1130, 1862, 1820]  # ER_ACCESS_DENIED_ERROR, ER_ACCESS_DENIED_NO_PASSWORD_ERROR, ER_HOST_NOT_PRIVILEGED, ER_MUST_CHANGE_PASSWORD_LOGIN, ER_MUST_CHANGE_PASSWORD
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]
+  - id: account-locked
+    class: authentication
+    codes: [4151]  # ER_ACCOUNT_HAS_BEEN_LOCKED
+    since: "10.4"
+    sources: [{ evidence: observed, verified_at: 2026-12-29 }]
+  - id: tls-required
+    class: authentication
+    codes: [3159]  # ER_SECURE_TRANSPORT_REQUIRED
+    since: "11.2"
+    sources: [{ evidence: observed, verified_at: 2026-12-29 }]
   - id: syntax
     class: syntax
     codes: [1064, 1149]  # ER_PARSE_ERROR, ER_SYNTAX_ERROR
@@ -175,5 +185,5 @@ classes:
     notes: ["1290 names the server option that prevents the statement; only read_only makes it read-only (secure_file_priv and others are `other`). Since 12.2 the message names the value (`--read-only=ON`)."]
   - id: out-of-resources
     class: out-of-resources
-    codes: [1040, 1203, 1037, 1038, 1041, 1114]  # ER_CON_COUNT_ERROR, ER_TOO_MANY_USER_CONNECTIONS, ER_OUTOFMEMORY, ER_OUT_OF_SORTMEMORY, ER_OUT_OF_RESOURCES, ER_RECORD_FILE_FULL
+    codes: [1040, 1203, 1226, 1037, 1038, 1041, 1114]  # ER_CON_COUNT_ERROR, ER_TOO_MANY_USER_CONNECTIONS, ER_USER_LIMIT_REACHED, ER_OUTOFMEMORY, ER_OUT_OF_SORTMEMORY, ER_OUT_OF_RESOURCES, ER_RECORD_FILE_FULL
     sources: [{ evidence: docs, url: "https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference" }]

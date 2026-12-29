@@ -185,7 +185,9 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
     report, version, started = Report(), "", time.monotonic()
     user_only = only
     if target.get("role") == "connect":  # a server with other settings (TLS): only the connection checks
-        only = ["connect"] if selected(user_only, "connect") else ["-"]
+        if not selected(user_only, "connect"):
+            return [*lines, "   only connection checks run on it: nothing selected"], report
+        only = ["connect"]
     if target.get("role") == "boundary" and not full:
         from .boundary import selection
         patterns, summary = selection(specs, target)

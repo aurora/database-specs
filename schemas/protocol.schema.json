@@ -39,8 +39,8 @@
         "properties": {
           "id": { "type": "string", "description": "The method's name on the wire (mysql: the plugin name) or, where the protocol has only a number, a common name." },
           "secret": {
-            "description": "How the password travels: challenge (only an answer computed from it), cleartext (the password itself: only over TLS or a local socket), cleartext-or-rsa (the password itself over TLS, encrypted with the server's RSA key without), token (an access token instead of a password), none (the identity comes from elsewhere: certificate, ticket, operating system).",
-            "enum": ["challenge", "cleartext", "cleartext-or-rsa", "token", "none"]
+            "description": "How the password travels: challenge (only an answer computed from it, useless to a listener), weak-challenge (the same, but a listener can guess the password offline from it), cleartext (the password itself: only over TLS or a local socket), cleartext-or-rsa (the password itself over TLS, encrypted with the server's RSA key without), token (an access token instead of a password), none (the identity comes from elsewhere: certificate, ticket, operating system).",
+            "enum": ["challenge", "weak-challenge", "cleartext", "cleartext-or-rsa", "token", "none"]
           },
           "engines": {
             "type": "object",
@@ -74,6 +74,8 @@
               "uniqueItems": true,
               "items": { "enum": ["disable", "prefer", "require", "verify-ca", "verify-full"] }
             },
+            "direct_alpn": { "type": "string", "description": "The ALPN name with which a client can start TLS from the first byte, without asking. Which versions take it: direct_tls in the engine's profile." },
+            "client_certificate": { "type": "boolean", "description": "The client can prove who it is with a certificate during the TLS handshake." },
             "notes": { "$ref": "common.schema.json#/$defs/notes" }
           }
         },
@@ -90,7 +92,27 @@
               "required": { "type": "boolean", "default": false },
               "secret": { "type": "boolean", "default": false, "description": "Never log or show it." },
               "wire": { "type": "string", "description": "The field, key or flag that carries it." },
-              "max_bytes": { "type": "integer" },
+              "max_length": {
+                "description": "The longest value the server takes, and what it does with a longer one: cut (silently shortened) or refused.",
+                "type": "object",
+                "required": ["value", "unit", "longer"],
+                "additionalProperties": false,
+                "properties": {
+                  "value": { "type": "integer" },
+                  "unit": { "enum": ["bytes", "utf16-units"] },
+                  "longer": { "enum": ["cut", "refused"] }
+                }
+              },
+              "wire_values": {
+                "description": "What goes on the wire for a value, where that is not the value itself (mysql charset: the number of a collation).",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["value", "wire"],
+                  "additionalProperties": false,
+                  "properties": { "value": { "type": "string" }, "wire": { "type": "integer" }, "notes": { "$ref": "common.schema.json#/$defs/notes" } }
+                }
+              },
               "notes": { "$ref": "common.schema.json#/$defs/notes" }
             }
           }

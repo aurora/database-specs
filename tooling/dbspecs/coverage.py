@@ -214,7 +214,10 @@ def matrix(specs: Specs) -> dict:
         if all("connection" not in specs.get("protocol", p["id"]) for p in profs):
             cells[e] = Cell("➖", "embedded: no connection")
         else:
-            cells[e] = _tested(res.outcomes(e, "connect", lambda i: True), Cell("📄", "not run"))
+            tried = {r["id"] for r in res.by_engine.get(e, []) if r["kind"] == "connect" and r["outcome"] != "skip"}
+            rest = {r["id"] for r in res.by_engine.get(e, []) if r["kind"] == "connect"} - tried
+            cells[e] = _partial(_tested(res.outcomes(e, "connect", lambda i: True), Cell("📄", "not run")),
+                                sorted(i.split(".", 1)[1] for i in rest if not i.endswith(".tls")), "not tried")
     sections["Protocol"].append({"id": "connection", "title": "Connecting: authentication, TLS, parameters", "cells": cells})
 
     # engine identification ------------------------------------------------------------------

@@ -22,24 +22,25 @@ protocols:
       default_authentication:
         - { id: mysql_native_password }
       tls_offered:
-        - { offered: when-configured, sources: [{ evidence: docs, url: "https://manual.manticoresearch.com/Security/SSL" }] }
+        - { offered: when-configured, notes: ["ssl_cert and ssl_key in the searchd section; the port then takes both kinds of connections."] }
       parameters:
-        - { id: user, effect: ignored, example: dbspecs_nobody, notes: ["As long as no authentication is configured."] }
-        - { id: password, effect: ignored, example: wrong, notes: ["As long as no authentication is configured."] }
+        - { id: user, effect: ignored, example: dbspecs_nobody, notes: ["As long as no authentication is configured (auth = 1, seen from 27.1.5 on; 25.0.0 does not know it). Then a wrong user or password gives 1045."] }
+        - { id: password, effect: ignored, example: wrong, notes: ["As long as no authentication is configured (auth = 1, seen from 27.1.5 on; 25.0.0 does not know it). Then a wrong user or password gives 1045."] }
         - id: database
           effect: used
           example: Manticore
           verify: { sql: "SELECT DATABASE()" }
           rejects: [{ value: dbspecs_nosuch, code: 1046 }]
           notes: ["The only database is Manticore."]
-        - { id: charset, effect: ignored, example: latin1, notes: ["Text is always UTF-8."] }
+        - { id: charset, effect: ignored, example: latin1, verify: { sql: "SELECT @@character_set_client", returns: utf8 }, notes: ["Text is always UTF-8."] }
         - { id: application-name, effect: ignored, example: dbspecs }
         - { id: attributes, effect: ignored, sources: [{ evidence: unverified }] }
         - { id: found-rows, effect: ignored, example: "true" }
         - { id: ignore-space, effect: ignored, example: "true" }
         - { id: interactive, effect: ignored, example: "true" }
-        - { id: multi-statements, effect: ignored }
-        - { id: local-files, effect: ignored }
+        - { id: multi-statements, effect: ignored, sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "the server does not announce the flag" }] }
+        - { id: local-files, effect: ignored, sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "the server does not announce the flag" }] }
+        - { id: expired-password, effect: ignored, sources: [{ evidence: unverified }] }
         - { id: compression, effect: used, sources: [{ evidence: unverified }] }
     type_mapping:
       - { type: bigint, code: 8, notes: ["Also the id column; signed 64 bit."] }

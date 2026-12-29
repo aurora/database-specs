@@ -94,19 +94,26 @@ started with a certificate: one extra target per engine with a throwaway certifi
 
 - `support` of a parameter became `effect` (`used`, `ignored`, `refused`): Manticore and Sphinx accept nearly everything
   without using it, which is neither supported nor unsupported.
-- `secret` has two more values, `token` and `none`.
-- `tls_query` is new: whether a session is encrypted is a question every client shows an answer to.
+- `secret` has three more values: `token`, `none` and `weak-challenge` (a listener can guess the password offline:
+  `mysql_native_password`, `md5`).
+- `tls_query`, `direct_tls` and `refusals` are new: whether a session is encrypted, TLS without a request, and why a
+  well-formed connection is refused.
 - The servers with a certificate are targets with `role: connect`; PostgreSQL has two (16 and 18), because TLS without a
-  request exists from 17 on.
-- Observed on all 144 server targets: the boundaries are MySQL 5.7 (TLS), 8.0 (`caching_sha2_password`), 8.4 and 9.0
-  (`mysql_native_password` disabled, gone), MariaDB 11.4 (TLS) and PostgreSQL 14 (SCRAM in the official image).
+  request exists from 17 on. Their `pg_hba.conf` has an account per method.
+- A failed login is no proof of `partial` or `unsupported`: the check looks at the reason (plugin absent, disabled, login
+  refused, works after INSTALL SONAME), and a parameter is compared with a session without it.
+- Observed on all server targets: the boundaries are MySQL 5.7 (TLS), 8.0 (`caching_sha2_password`), 8.4 and 9.0
+  (`mysql_native_password` disabled, gone), MariaDB 11.4 (TLS), 11.4.9 / 11.8.4 / 12.1 (`caching_sha2_password` as a
+  plugin) and PostgreSQL 14 (SCRAM in the official image).
 
 ## Known limits
 
-- Methods the test clients do not have (PAM, LDAP, Kerberos, WebAuthn, OpenID Connect, ed25519, PARSEC, GSSAPI, Entra)
-  are documented or `unverified`, not tested; their entries say so in `sources`.
-- `found-rows`, `local-files`, `compression` and `read-only-intent` are `used` without a test of the effect.
-- TLS of Manticore is documented, not tested: no target has a certificate.
+- Methods without a server or client here (PAM, LDAP, Kerberos, WebAuthn, OpenID Connect, GSSAPI, OAuth, Windows, Entra)
+  are documented, seen as a plugin file, or `unverified`; their entries say so in `sources`, the test reports `skip`.
+- `compression`, `local-files`, `expired-password`, `attributes` and `host-name` were observed by hand, `read-only-intent`
+  and `new-password` are `unverified`.
+- Refusals that need server-wide settings (too many connections, host, TLS for everyone) were observed, not automated.
+- Authentication of Manticore (`auth = 1`) and Sphinx 3 (`auth_users`) is in notes: the targets run without it.
 
 ## Alternatives
 

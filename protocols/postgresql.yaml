@@ -18,32 +18,34 @@ connection:
   tls:
     start: request
     modes: [disable, prefer, require, verify-ca, verify-full]
+    client_certificate: true
+    direct_alpn: postgresql
     notes:
       - "The client sends SSLRequest and the server answers S or N in one byte. Bytes that arrive together with the answer must be refused: they were not encrypted."
-      - "From 17 on a client can start TLS at once, without the request, with the ALPN protocol 'postgresql'."
+      - "GSS encryption (Kerberos) starts the same way with GSSENCRequest; a server built without it answers N, PostgreSQL 11 with an error."
   parameters:
-    - { id: user, title: User name, type: string, required: true, wire: "startup message: user", max_bytes: 63 }
+    - { id: user, title: User name, type: string, required: true, wire: "startup message: user", max_length: { value: 63, unit: bytes, longer: cut } }
     - { id: password, title: Password, type: string, secret: true, wire: "PasswordMessage or SASL messages, as the authentication method defines" }
-    - { id: database, title: Database, type: string, wire: "startup message: database", max_bytes: 63, notes: ["Default: the user name. A session cannot change it: another database needs another connection."] }
-    - { id: application-name, title: Name of the client program, type: string, wire: "startup message: application_name", max_bytes: 63, notes: ["Longer names are cut."] }
+    - { id: database, title: Database, type: string, wire: "startup message: database", max_length: { value: 63, unit: bytes, longer: cut }, notes: ["Default: the user name. A session cannot change it: another database needs another connection."] }
+    - { id: application-name, title: Name of the client program, type: string, wire: "startup message: application_name", max_length: { value: 63, unit: bytes, longer: cut }, notes: ["Send ASCII only: other bytes come back as ? (before 16) or as an escape such as \\xc3."] }
     - { id: charset, title: Client encoding, type: string, wire: "startup message: client_encoding" }
     - { id: options, title: Command line options of the session, type: string, wire: "startup message: options", notes: ["Arguments such as -c name=value; a space inside a value needs a backslash."] }
     - { id: settings, title: Session settings, type: map, wire: "startup message: any configuration parameter by its name" }
-    - { id: replication, title: Replication connection, type: string, wire: "startup message: replication", notes: ["true or database; the session then takes replication commands."] }
+    - { id: replication, title: Replication connection, type: string, wire: "startup message: replication", notes: ["database (logical replication, also takes SQL) or true (physical, takes only replication commands; pg_hba.conf needs a line for the database name replication, else 28000)."] }
 
 authentication:
   - id: trust
     secret: none
-    notes: ["The server lets the client in without a question; ident, peer and certificate logins look the same on the wire."]
+    notes: ["The server lets the client in without a question; ident, peer and certificate logins look the same in the messages. Such an account can log in without the user ever typing a password."]
     engines:
-      postgresql: [{ status: supported, sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/auth-methods.html" }] }]
+      postgresql: [{ status: supported }]
   - id: password
     secret: cleartext
-    notes: ["Also what the server asks for when LDAP, PAM or RADIUS checks the password. A client must refuse it without TLS."]
+    notes: ["Also what the server asks for when LDAP, PAM or RADIUS checks the password. A client must refuse it without TLS and a checked certificate."]
     engines:
-      postgresql: [{ status: supported, sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/protocol-message-formats.html" }] }]
+      postgresql: [{ status: supported }]
   - id: md5
-    secret: challenge
+    secret: weak-challenge
     engines:
       postgresql:
         - { until: "14", status: supported }
@@ -53,6 +55,11 @@ authentication:
     notes:
       - "SASL. Over TLS the server also offers SCRAM-SHA-256-PLUS, which binds the login to the TLS channel."
       - "An account whose stored password is a SCRAM secret is asked for SCRAM even where pg_hba.conf says md5."
+    engines:
+      postgresql: [{ status: supported }]
+  - id: cert
+    secret: none
+    notes: ["No message of its own: the certificate of the TLS handshake names the user. Without one the server refuses the login (28000)."]
     engines:
       postgresql: [{ status: supported }]
   - id: gss

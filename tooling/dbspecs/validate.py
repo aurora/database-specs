@@ -12,7 +12,7 @@ from referencing import Registry, Resource
 
 from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
-from .specs import KINDS, Specs, in_range, load_yaml, parse_version
+from .specs import KINDS, Specs, in_range, load_yaml, parse_version, statement_for
 from .ebnf import BUILTINS
 from .syntax import WRAP_PARAMETERS, load_grammar, offline_check, operator_problems, own_grammar
 
@@ -37,8 +37,8 @@ def _inventories(specs: Specs) -> dict[str, dict[str, dict]]:
     return out
 
 
-def _check_connection(rel, eid: str, prof: dict, proto: dict) -> list[str]:
-    """connection of a protocol profile against the lists of its protocol."""
+def _check_connection(rel, eid: str, prof: dict, proto: dict, series: list[str]) -> list[str]:
+    """connection of a protocol profile against the lists of its protocol, at every version series and range start."""
     spec, wire = prof.get("connection"), proto.get("connection")
     if spec is None:
         return [f"{rel}: {prof['id']}: no connection data"] if wire else []
@@ -47,18 +47,69 @@ def _check_connection(rel, eid: str, prof: dict, proto: dict) -> list[str]:
     where, errors = f"{rel}: {prof['id']} connection", []
     methods = {a["id"]: a["engines"].get(eid, []) for a in proto.get("authentication", [])}
     known = {p["id"] for p in wire["parameters"]}
-    for d in spec.get("default_authentication", []):
-        if not methods.get(d["id"]):
-            errors.append(f"{where}: default_authentication {d['id']} is not in authentication of protocols/{prof['id']}.yaml for {eid}")
-    seen = set()
+    code_type = str if eid == "postgresql" else int
+    groups = {"default_authentication": spec.get("default_authentication", []), "tls_offered": spec["tls_offered"],
+              "direct_tls": spec.get("direct_tls", [])}
     for p in spec["parameters"]:
-        seen.add(p["id"])
+        groups.setdefault(f"parameter {p['id']}", []).append(p)
+    for r in spec.get("refusals", []):
+        groups.setdefault(f"refusal {r['case']} {r['code']}", []).append(r)
+    for mid, sts in methods.items():
+        groups[f"authentication {mid}"] = sts
+    versions = set(series)
+    for name, entries in groups.items():
+        for e in entries:
+            versions |= {e[k] for k in ("since", "until") if k in e}
+            if "since" in e and "until" in e and parse_version(e["since"]) >= parse_version(e["until"]):
+                errors.append(f"{where}: {name}: until {e['until']} is not after since {e['since']}")
+    ordered = sorted(versions, key=parse_version)
+    for name, entries in groups.items():
+        if name.startswith("authentication "):
+            continue  # there a general entry with exceptions after it is the usual form
+        for v in ordered:
+            if sum(in_range(v, e) for e in entries) > 1:
+                errors.append(f"{where}: {name}: several entries for {v}")
+                break
+    for v in ordered:
+        if statement_for(spec["tls_offered"], v) is None:
+            errors.append(f"{where}: tls_offered says nothing about {v}")
+        default = statement_for(spec.get("default_authentication", []), v)
+        if default:
+            st = statement_for(methods.get(default["id"], []), v)
+            if not st or st["status"] != "supported":
+                errors.append(f"{where}: default_authentication {default['id']} is {st['status'] if st else 'unknown'} for {eid} {v} "
+                              f"in protocols/{prof['id']}.yaml")
+        elif spec.get("default_authentication") and proto["id"] != "mysql":
+            errors.append(f"{where}: default_authentication says nothing about {v}")
+        for pid in sorted(known):
+            if not any(p["id"] == pid and in_range(v, p) for p in spec["parameters"]):
+                errors.append(f"{where}: parameter {pid} is missing for {v} (effect used, ignored or refused)")
+    for p in spec["parameters"]:
+        name = f"{where}: parameter {p['id']}"
         if p["id"] not in known:
-            errors.append(f"{where}: unknown parameter {p['id']}")
+            errors.append(f"{name}: not in protocols/{prof['id']}.yaml")
         if "verify" in p and "example" not in p:
-            errors.append(f"{where}: parameter {p['id']}: verify needs an example")
-    for pid in sorted(known - seen):
-        errors.append(f"{where}: parameter {pid} is missing (effect used, ignored or refused)")
+            errors.append(f"{name}: verify needs an example")
+        if p["effect"] == "used" and not ("verify" in p or p.get("rejects") or p.get("sources")):
+            errors.append(f"{name}: effect used needs verify, rejects or sources: nothing shows it")
+        if p["effect"] == "ignored":
+            if not ("example" in p or p.get("sources")):
+                errors.append(f"{name}: effect ignored needs an example or sources: nothing shows it")
+            if p.get("rejects"):
+                errors.append(f"{name}: effect ignored, but it has rejects")
+            if "verify" in p and "returns" not in p["verify"]:
+                errors.append(f"{name}: effect ignored: verify needs returns (what the server has instead)")
+        if p["effect"] == "refused" and "example" not in p:
+            errors.append(f"{name}: effect refused needs an example")
+        for r in p.get("rejects", []):
+            for code in (r["code"], *r.get("also", [])):
+                if not isinstance(code, code_type):
+                    errors.append(f"{name}: code {code!r} should be {'a string' if code_type is str else 'a number'}")
+    for r in spec.get("refusals", []):
+        if r["code"] is not None and not isinstance(r["code"], code_type):
+            errors.append(f"{where}: refusal {r['case']}: code {r['code']!r} should be {'a string' if code_type is str else 'a number'}")
+    if "direct_tls" in spec and "direct_alpn" not in wire["tls"]:
+        errors.append(f"{where}: direct_tls, but the protocol has no direct_alpn")
     return errors
 
 
@@ -109,7 +160,7 @@ def validate(specs: Specs) -> list[str]:
             if proto is None:
                 errors.append(f"{rel}: unknown protocol '{prof['id']}'")
                 continue
-            errors += _check_connection(rel, eid, prof, proto)
+            errors += _check_connection(rel, eid, prof, proto, [v["series"] for v in eng.get("versions", [])])
             codes = {t["code"] for t in proto.get("type_codes", [])}
             flags = {f["name"] for f in proto.get("column_flags", [])}
             mapped = {m["type"] for m in prof.get("type_mapping", [])}

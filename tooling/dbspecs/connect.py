@@ -70,6 +70,22 @@ def mysql_greeting(server) -> dict:
             "tls": "SSL" in names, "method": method}
 
 
+def mysql_asked(server, user: str) -> str:
+    """The method the server asks an account for: the answer names a method no server has, so the server has to switch."""
+    with _open(server) as sock:
+        _read(sock, int.from_bytes(_read(sock, 4)[:3], "little"))
+        caps = 1 | 1 << 9 | 1 << 15 | 1 << 19  # LONG_PASSWORD, PROTOCOL_41, SECURE_CONNECTION, PLUGIN_AUTH
+        body = struct.pack("<IIB23x", caps, 1 << 24, 45) + user.encode() + b"\0\0" + b"dbspecs_none\0"
+        sock.sendall(len(body).to_bytes(3, "little") + b"\x01" + body)
+        answer = _read(sock, int.from_bytes(_read(sock, 4)[:3], "little"))
+    if answer[0] == 0xFF:
+        text = answer[3:].decode("utf-8", "replace")
+        raise LoginError(int.from_bytes(answer[1:3], "little"), text[6:] if text[:1] == "#" else text)
+    if answer[0] == 0xFE:
+        return answer[1:].split(b"\0")[0].decode() or "mysql_old_password"
+    raise ConnectionError(f"no method switch: {answer[:20].hex()}")
+
+
 def _pg_startup(sock, params: dict):
     body = struct.pack("!i", 196608) + b"".join(k.encode() + b"\0" + v.encode() + b"\0" for k, v in params.items()) + b"\0"
     sock.sendall(struct.pack("!i", len(body) + 4) + body)
@@ -105,7 +121,7 @@ def postgresql_login(server, user: str, password: str, params: dict) -> dict:
     the server reports."""
     with _open(server) as sock:
         _pg_startup(sock, {"user": user, **params})
-        nonce, first, signature, status = base64.b64encode(os.urandom(18)).decode(), "", b"", {}
+        nonce, first, status = base64.b64encode(os.urandom(18)).decode(), "", {}
         while True:
             kind, body = _pg_message(sock)
             if kind == b"E":
@@ -119,7 +135,9 @@ def postgresql_login(server, user: str, password: str, params: dict) -> dict:
             if kind != b"R":
                 continue
             code, data = struct.unpack("!i", body[:4])[0], body[4:]
-            if code == 5:
+            if code == 3:
+                answer = password.encode() + b"\0"
+            elif code == 5:
                 inner = hashlib.md5((password + user).encode()).hexdigest()
                 answer = b"md5" + hashlib.md5(inner.encode() + data).hexdigest().encode() + b"\0"
             elif code == 10:
@@ -134,19 +152,21 @@ def postgresql_login(server, user: str, password: str, params: dict) -> dict:
                 signature = hmac.digest(hashlib.sha256(key).digest(), f"{first},{data.decode()},{final}".encode(), "sha256")
                 proof = base64.b64encode(bytes(a ^ b for a, b in zip(key, signature))).decode()
                 answer = f"{final},p={proof}".encode()
-            else:
+            elif code in (0, 12):  # logged in; the server's signature (the test servers are trusted)
                 continue
+            else:
+                raise ConnectionError(f"authentication request {code} is not implemented here")
             sock.sendall(b"p" + struct.pack("!i", len(answer) + 4) + answer)
 
 
-def postgresql_direct_tls(server) -> bool:
-    """TLS without an SSLRequest (ALPN `postgresql`)."""
+def direct_tls(server, alpn: str) -> bool:
+    """TLS from the first byte, with the protocol's ALPN name."""
     ctx = ssl.create_default_context()
     ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
-    ctx.set_alpn_protocols(["postgresql"])
+    ctx.set_alpn_protocols([alpn])
     try:
         with _open(server) as sock, ctx.wrap_socket(sock) as tls:
-            return tls.selected_alpn_protocol() == "postgresql"
+            return tls.selected_alpn_protocol() == alpn
     except (ssl.SSLError, ConnectionError):
         return False
 
@@ -227,6 +247,17 @@ def _accounts(server) -> tuple[str, str]:
             "sqlserver": ("sa", MSSQL_PASSWORD)}.get(server.engine, ("root", ""))
 
 
+def _add_charsets():
+    """Character sets the server refuses and the driver therefore does not know (test: the refusal)."""
+    from pymysql import charset
+
+    class Refused(charset.Charset):
+        encoding = "utf8"  # of the user name
+
+    if charset.charset_by_name("ucs2") is None:
+        charset._charsets.add(Refused(35, "ucs2", "ucs2_general_ci", True))
+
+
 def session(server, protocol: str, params: dict, tls: bool | None = None, user: str | None = None,
             password: str | None = None):
     """A driver connection with neutral parameters; tls None: whatever the driver does by itself."""
@@ -249,6 +280,8 @@ def session(server, protocol: str, params: dict, tls: bool | None = None, user: 
                 kw[pid] = value
             elif pid == "application-name":
                 kw["program_name"] = value
+        if "charset" in kw:
+            _add_charsets()
         return pymysql.connect(host=server.host, port=server.port, user=name, password=secret, client_flag=flags,
                                autocommit=True, connect_timeout=TIMEOUT, **kw)
     if protocol == "postgresql":
@@ -304,70 +337,275 @@ def _first(conn, sql: str, column: str | None = None) -> str | None:
     return value.decode() if isinstance(value, bytes) else str(value)
 
 
-# a login with a method of its own: the statements that make the account; the drivers here have no other methods
+# --- logins with one method -------------------------------------------------------------------------------------------
+#
+# The outcome is a state and its reason, so that `partial` and `unsupported` need the right reason, not just a failure:
+# works (logged in), asked (the server asks for the method, the test clients do not have it), refused (the account exists,
+# the server refuses the login), disabled (the plugin is there but off, or not allowed), absent (no such plugin), skip.
+
 USER = "dbspecs_auth"
-MYSQL_METHODS = ("mysql_native_password", "mysql_old_password", "sha256_password", "caching_sha2_password")
+SECRET = "dbspecs-Auth1"
+# server plugin of a method where the name differs; library that brings it (MariaDB)
+PLUGINS = {"client_ed25519": "ed25519"}
+LIBRARIES = {"client_ed25519": "auth_ed25519", "parsec": "auth_parsec", "caching_sha2_password": "auth_mysql_sha2",
+             "sha256_password": "auth_mysql_sha2"}
+MYSQL_METHODS = {"mysql": ("mysql_native_password", "mysql_old_password", "sha256_password", "caching_sha2_password"),
+                 "mariadb": ("mysql_native_password", "mysql_old_password", "sha256_password", "caching_sha2_password",
+                             "client_ed25519", "parsec")}
+# stored secrets for MariaDB before 10.4, which has no USING PASSWORD()
+OLD_SECRETS = {"mysql_old_password": "5d2e19393cc5ef67", "client_ed25519": "ZIgUREUg5PVgQ6LskhXmO+eZLS0nC8be6HPjYWR4YJY"}
+PASS = {"supported": ("works", "asked"), "partial": ("refused", "disabled"), "unsupported": ("absent",)}
 
 
-def check_method(server, protocol: str, method: str) -> str | None:
-    """Create an account with the method, log in, drop it: a problem, None when it works, "skip" when the method cannot
-    be tried here."""
+def _admin(server):
+    """A test connection without TLS (MariaDB ends a TLS session after INSTALL SONAME of the sha2 plugin)."""
     from .servers import DATABASE
+
+    return session(server, "mysql", {"database": DATABASE}, tls=False)
+
+
+def _mysql_account(server, method: str) -> list[str]:
     from .specs import in_range
 
-    secret = "dbspecs-Auth1"
-    if protocol == "mysql" and server.engine in ("mysql", "mariadb") and method in MYSQL_METHODS:
-        create = [f"CREATE USER {USER}@'%' IDENTIFIED WITH {method} BY '{secret}'"]
-        if method == "mysql_native_password" and not in_range(server.version, {"since": {"mysql": "5.7"}.get(server.engine, "10.4")}):
-            create = [f"CREATE USER {USER}@'%' IDENTIFIED BY '{secret}'"]  # no statement with method and password yet
-        elif server.engine == "mariadb":
-            create = [f"CREATE USER {USER}@'%' IDENTIFIED VIA {method} USING PASSWORD('{secret}')"]
-        drop = f"DROP USER {USER}@'%'"
-    elif protocol == "postgresql" and method in ("md5", "scram-sha-256"):
-        create = [f"SET password_encryption = '{method}'", f"CREATE ROLE {USER} LOGIN PASSWORD '{secret}'"]
-        drop = f"DROP ROLE {USER}"
-    else:
-        return "skip"
+    plugin = PLUGINS.get(method, method)
+    if not in_range(server.version, {"since": {"mysql": "5.7"}.get(server.engine, "10.4")}):
+        if method == "mysql_native_password":
+            return [f"CREATE USER {USER}@'%' IDENTIFIED BY '{SECRET}'"]
+        if server.engine == "mysql":
+            return [f"CREATE USER {USER}@'%' IDENTIFIED WITH {plugin}"]
+        return [f"CREATE USER {USER}@'%' IDENTIFIED VIA {plugin} USING '{OLD_SECRETS[method]}'"]
+    if server.engine == "mariadb":
+        return [f"CREATE USER {USER}@'%' IDENTIFIED VIA {plugin} USING PASSWORD('{SECRET}')"]
+    return [f"CREATE USER {USER}@'%' IDENTIFIED WITH {plugin} BY '{SECRET}'"]
+
+
+def _mysql_method(server, method: str) -> tuple[str, str]:
+    plugin, library, installed = PLUGINS.get(method, method), None, False
+    if server.engine == "mariadb":
+        library = LIBRARIES.get(method)
+    admin = _admin(server)
+    try:
+        with admin.cursor() as cur:
+            def status():
+                cur.execute("SELECT plugin_status FROM information_schema.plugins WHERE plugin_name = %s", (plugin,))
+                return (cur.fetchone() or [None])[0]
+
+            try:
+                if status() is None and library:
+                    try:
+                        cur.execute(f"INSTALL SONAME '{library}'")
+                        installed = True
+                    except Exception as exc:
+                        return ("disabled" if "maturity" in str(exc) else "absent"), str(exc)
+                if status() is None:
+                    return "absent", "no such plugin"
+                if status() != "ACTIVE":
+                    return "disabled", f"plugin {status()}"
+                for sql in _mysql_account(server, method):
+                    cur.execute(sql)
+                try:
+                    try:
+                        asked = mysql_asked(server, USER)
+                    except LoginError as exc:
+                        return "refused", str(exc)
+                    if asked != method:
+                        return "other", f"the server asks for {asked}"
+                    try:
+                        session(server, "mysql", {}, user=USER, password=SECRET).close()
+                        state = "works", ""
+                    except Exception as exc:
+                        code = server.error_info(exc)[0]
+                        state = ("asked", "the test client does not have it") if code in (None, 2059) else ("refused", f"error {code}")
+                    if installed and state[0] != "refused":
+                        return "installed", f"{state[0]} after INSTALL SONAME"
+                    return state
+                finally:
+                    cur.execute(f"DROP USER {USER}@'%'")
+            finally:
+                if installed:
+                    cur.execute(f"UNINSTALL SONAME '{library}'")
+    finally:
+        admin.close()
+
+
+def _postgresql_method(server, method: str) -> tuple[str, str]:
+    configured = bool(server.target.get("tls"))  # its pg_hba.conf has an account per method
+    if method not in ("md5", "scram-sha-256") and not (configured and method in ("trust", "password", "cert")):
+        return "skip", "needs its own line in pg_hba.conf" if method in ("trust", "password", "cert") else "no server for it"
+    user = f"dbspecs_{method}" if configured and method != "scram-sha-256" else USER
+    from .servers import DATABASE
+
     admin = server.connect()
     try:
         with admin.cursor() as cur:
-            for sql in create:
-                try:
-                    cur.execute(sql)
-                except Exception as exc:
-                    return f"{sql.replace(secret, '...')}: {exc}"
+            cur.execute(f"SET password_encryption = '{method if method == 'md5' else 'scram-sha-256'}'")
+            cur.execute(f"CREATE ROLE {user} LOGIN PASSWORD '{SECRET}'")
             try:
-                if protocol == "postgresql":
-                    offered = postgresql_greeting(server, USER)["method"]
-                    if offered != method:
-                        return f"the server asks for {offered}"
-                    postgresql_login(server, USER, secret, {"database": DATABASE})
-                else:
-                    session(server, protocol, {}, user=USER, password=secret).close()
-            except Exception as exc:
-                return f"login failed: {exc}"
+                if method == "cert":  # without a certificate the server must refuse; a login needs one the server's CA signed
+                    try:
+                        session(server, "postgresql", {}, tls=True, user=user, password=SECRET).close()
+                    except Exception as exc:
+                        return ("asked", "") if "client certificate" in str(exc) else ("other", str(exc))
+                    return "other", "logged in without a certificate"
+                asked = postgresql_greeting(server, user)["method"]
+                if asked != method:
+                    return "refused", f"the server asks for {asked}"
+                postgresql_login(server, user, SECRET, {"database": DATABASE})
+                return ("installed" if configured and method in ("password", "md5", "trust") else "works"), ""
             finally:
-                cur.execute(drop)
+                cur.execute(f"DROP ROLE {user}")
     finally:
         admin.close()
-    return None
+
+
+def check_method(server, protocol: str, method: str) -> tuple[str, str]:
+    """(state, reason) of a login with the method; test accounts and plugins are removed again."""
+    try:
+        if protocol == "mysql" and method in MYSQL_METHODS.get(server.engine, ()):
+            return _mysql_method(server, method)
+        if protocol == "mysql" and method == "mysql_native_password":  # Manticore, Sphinx: no accounts by default
+            if mysql_greeting(server)["method"] not in (method, None):
+                return "other", "the greeting names another method"
+            session(server, protocol, {}).close()
+            return "works", ""
+        if protocol == "postgresql":
+            return _postgresql_method(server, method)
+        if protocol == "tds" and method == "sql-login":
+            tds_login(server, *_accounts(server), {})
+            return "works", ""
+    except Exception as exc:
+        return "error", f"{type(exc).__name__}: {exc}"
+    return "skip", "no server or client for it"
+
+
+# --- refused connections ----------------------------------------------------------------------------------------------
+
+_USER_AT = f"{USER}@'%'"
+# (engine, case): statements that make the account, the statement that drops it, what the login does
+_MY = f"CREATE USER {_USER_AT} IDENTIFIED BY '{SECRET}'"
+REFUSALS = {
+    ("mysql", "account-locked"): ([_MY, f"ALTER USER {_USER_AT} ACCOUNT LOCK"], {}),
+    ("mysql", "password-expired"): ([_MY, f"ALTER USER {_USER_AT} PASSWORD EXPIRE"], {}),
+    ("mysql", "tls-required-by-account"): ([_MY, f"GRANT USAGE ON *.* TO {_USER_AT} REQUIRE SSL"], {"tls": False}),
+    ("mysql", "too-many-account-connections"): ([_MY, f"GRANT USAGE ON *.* TO {_USER_AT} WITH MAX_USER_CONNECTIONS 1"], {"twice": True}),
+    ("mysql", "database-denied"): ([_MY], {"params": {"database": "mysql"}}),
+    ("mysql", "client-certificate-required"): ([_MY, f"GRANT USAGE ON *.* TO {_USER_AT} REQUIRE X509"], {}),
+    ("postgresql", "account-locked"): ([f"CREATE ROLE {USER} NOLOGIN PASSWORD '{SECRET}'"], {}),
+    ("postgresql", "password-expired"): ([f"CREATE ROLE {USER} LOGIN PASSWORD '{SECRET}' VALID UNTIL '2020-01-01'"], {}),
+    ("postgresql", "too-many-account-connections"): ([f"CREATE ROLE {USER} LOGIN PASSWORD '{SECRET}' CONNECTION LIMIT 0"], {}),
+    ("postgresql", "tls-required-by-server"): ([f"CREATE ROLE dbspecs_tls LOGIN PASSWORD '{SECRET}'"], {"user": "dbspecs_tls"}),
+    ("sqlserver", "account-locked"): ([f"CREATE LOGIN {USER} WITH PASSWORD = '{SECRET}'", f"ALTER LOGIN {USER} DISABLE"], {}),
+    ("sqlserver", "password-expired"): ([f"CREATE LOGIN {USER} WITH PASSWORD = '{SECRET}' MUST_CHANGE, CHECK_EXPIRATION = ON"], {}),
+    ("sqlserver", "database-denied"): ([f"CREATE LOGIN {USER} WITH PASSWORD = '{SECRET}'"], {"params": {"database": "dbspecs"}}),
+}
+
+
+def provoke(server, protocol: str, case: str) -> tuple[bool, object]:
+    """(True, error code or None) of a login the case must refuse; (False, reason) when it cannot be provoked here."""
+    from .servers import DATABASE
+    from .specs import in_range
+
+    entry = REFUSALS.get(("mysql" if protocol == "mysql" and server.engine in ("mysql", "mariadb") else server.engine, case))
+    if entry is None:
+        return False, "not provoked: needs other server settings"
+    if case == "tls-required-by-server" and not server.target.get("tls"):
+        return False, "not provoked: needs a server with TLS"
+    setup, how = entry
+    if protocol == "mysql" and in_range(server.version, {"since": {"mysql": "5.7"}.get(server.engine, "10.2")}):
+        setup = [re.sub(r"^GRANT USAGE ON \*\.\* TO", "ALTER USER", sql) for sql in setup]  # 8.0 has no such GRANT
+    user = how.get("user", USER)
+    admin = _admin(server) if protocol == "mysql" else server.connect()
+    held = []
+    try:
+        with admin.cursor() as cur:
+            created = False
+            try:
+                for sql in setup:
+                    cur.execute(sql)
+                    if not created and how.get("tls") is False and mysql_greeting(server)["tls"]:
+                        # caching_sha2_password: without TLS only a password the server has cached can be checked
+                        session(server, protocol, {}, tls=True, user=user, password=SECRET).close()
+                    created = True
+                try:
+                    if protocol == "postgresql":
+                        postgresql_login(server, user, SECRET, {"database": DATABASE})
+                    elif protocol == "tds":
+                        tds_login(server, user, SECRET, how.get("params", {}))
+                    else:
+                        for _ in range(2 if how.get("twice") else 1):
+                            held.append(session(server, protocol, how.get("params", {}), tls=how.get("tls"), user=user, password=SECRET))
+                        if case == "password-expired":  # MariaDB lets the session in and refuses its first statement
+                            _first(held[0], "SELECT 1")
+                    return True, None
+                except LoginError as exc:
+                    return True, exc.code
+                except Exception as exc:
+                    return True, server.error_info(exc)[0]
+                finally:
+                    for conn in held:
+                        conn.close()
+            finally:
+                if created:
+                    cur.execute({"mysql": f"DROP USER {_USER_AT}", "tds": f"DROP LOGIN {user}"}.get(protocol, f"DROP ROLE {user}"))
+    finally:
+        admin.close()
+
+
+def _verify(conn, verify: dict) -> str | None:
+    with conn.cursor() as cur:
+        for sql in verify.get("before", []):
+            cur.execute(sql)
+    return _first(conn, verify["sql"])
+
+
+def _effect_problems(server, pid: str, param: dict) -> list[str]:
+    """What a connection with the example shows, against `effect`."""
+    from .servers import DATABASE
+
+    effect, verify, problems = param["effect"], param.get("verify"), []
+    if "example" in param:
+        try:
+            params = {param["id"]: param["example"]}
+            if server.engine in ("mysql", "mariadb"):  # `before` may need a database
+                params.setdefault("database", DATABASE)
+            with session(server, pid, params) as conn:
+                got = _verify(conn, verify) if verify else None
+            if effect == "refused":
+                problems.append(f"{param['example']}: the server takes it, expected a refusal")
+            elif verify:
+                want = verify.get("returns", param["example"])
+                if got != want:
+                    problems.append(f"{param['example']}: {verify['sql']} gives {got!r}, expected {want!r}")
+                if effect == "ignored" and got == param["example"]:
+                    problems.append(f"{param['example']} takes effect, expected none")
+                if effect == "used" and not param.get("rejects"):
+                    params.pop(param["id"])
+                    with session(server, pid, params) as conn:  # the same answer without the parameter shows nothing
+                        if _verify(conn, verify) == got:
+                            problems.append(f"{verify['sql']} gives {got!r} without the parameter too")
+        except Exception as exc:
+            if effect != "refused":
+                problems.append(f"{param['example']}: {type(exc).__name__}: {exc}")
+    return problems
 
 
 def run_connect(specs, server, report):
-    """Results `<protocol>.greeting`, `.tls`, `.authentication.<method>`, `.parameter.<id>` for every protocol profile
-    with `connection`."""
+    """Results `<protocol>.greeting`, `.tls`, `.direct-tls`, `.authentication.<method>`, `.parameter.<id>`, `.refusal.<case>`
+    for every protocol profile with `connection`; what cannot be tried here is a `skip` with the reason."""
     from .runner import Result
     from .specs import in_range, statement_for
 
-    def add(name: str, problems: list[str], detail: str = ""):
-        report.add(Result(server.target["id"], server.version, "connect", name, "fail" if problems else "pass",
-                          "; ".join(problems) or detail))
+    def add(name: str, problems: list[str], detail: str = "", skip: bool = False):
+        report.add(Result(server.target["id"], server.version, "connect", name,
+                          "fail" if problems else "skip" if skip else "pass", "; ".join(problems) or detail))
 
+    configured = bool(server.target.get("tls"))
     for prof in specs.get("engine", server.engine)["protocols"]:
         spec = prof.get("connection")
         if not spec:
             continue
         pid = prof["id"]
+        wire = specs.get("protocol", pid)
         try:
             greeting = GREETINGS[pid](server)
         except Exception as exc:
@@ -379,60 +617,69 @@ def run_connect(specs, server, report):
         if greeting["method"] != (default["id"] if default else None):
             problems.append(f"offers {greeting['method']}, expected {default['id'] if default else 'no method'}")
         offered = statement_for(spec["tls_offered"], server.version)
-        expected = {"by-default": True, "never": False}.get(offered["offered"] if offered else "", bool(server.target.get("tls")))
-        if greeting["tls"] != expected:
-            problems.append(f"TLS offered: {greeting['tls']}, expected {expected}")
+        if offered is None:
+            problems.append("tls_offered says nothing about this version")
+        else:
+            expected = {"by-default": True, "never": False}.get(offered["offered"], configured)
+            if greeting["tls"] != expected:
+                problems.append(f"TLS offered: {greeting['tls']}, expected {expected}")
         if "capabilities" in greeting:
             missing = sorted(set(prof.get("handshake", {}).get("capabilities", [])) - set(greeting["capabilities"]))
             if missing:
                 problems.append(f"does not announce {', '.join(missing)}")
         add(f"{pid}.greeting", problems, f"method {greeting['method']}, TLS {'yes' if greeting['tls'] else 'no'}")
         # sessions with and without TLS
-        if greeting["tls"] and "tls_query" in spec:
-            q, problems = spec["tls_query"], []
+        if greeting["tls"]:
+            q, problems = spec.get("tls_query"), []
             for tls in (False, True):
                 try:
                     with session(server, pid, {}, tls=tls) as conn:
-                        value = _first(conn, q["sql"], q["column"])
-                    if bool(re.search(q["encrypted"], value or "")) != tls:
+                        value = _first(conn, q["sql"], q["column"]) if q else None
+                    if q and bool(re.search(q["encrypted"], value or "")) != tls:
                         problems.append(f"TLS {'on' if tls else 'off'}: tls_query gives {value!r}")
                 except Exception as exc:
                     problems.append(f"TLS {'on' if tls else 'off'}: {type(exc).__name__}: {exc}")
-            if pid == "postgresql":
-                direct = postgresql_direct_tls(server)
-                if direct != in_range(server.version, {"since": "17"}):
-                    problems.append(f"TLS without a request: {direct}")
             add(f"{pid}.tls", problems)
+        else:
+            add(f"{pid}.tls", [], "the server has no TLS", skip=True)
+        alpn = wire["connection"]["tls"].get("direct_alpn")
+        if alpn:
+            direct, works = statement_for(spec.get("direct_tls", []), server.version), direct_tls(server, alpn)
+            status = direct["status"] if direct else "unknown"
+            want = configured and status in ("supported", "partial")
+            add(f"{pid}.direct-tls", [f"TLS without a request: {works}, expected {want} ({status})"] if works != want else [],
+                f"{'works' if works else 'refused'}")
         # methods
-        for method in specs.get("protocol", pid).get("authentication", []):
+        for method in wire.get("authentication", []):
             st = statement_for(method["engines"].get(server.engine, []), server.version)
             if not st or st["status"] == "unknown":
                 continue
-            problem = check_method(server, pid, method["id"])
-            if problem == "skip":
-                continue
-            works = problem is None
-            if works != (st["status"] == "supported"):
-                add(f"{pid}.authentication.{method['id']}", [problem or f"works, expected {st['status']}"])
-            else:
-                add(f"{pid}.authentication.{method['id']}", [])
+            state, reason = check_method(server, pid, method["id"])
+            allowed = PASS[st["status"]]
+            if st["status"] == "partial" or configured:  # after INSTALL SONAME, or with a line in pg_hba.conf
+                allowed = (*allowed, "installed")
+            name, ok = f"{pid}.authentication.{method['id']}", state in allowed
+            text = f"{state}: {reason}" if reason else state
+            add(name, [] if ok or state == "skip" else [f"{text}; expected {st['status']}"], text, skip=state == "skip")
         # parameters
         for param in spec["parameters"]:
-            if not in_range(server.version, param) or not ("example" in param or param.get("rejects")):
+            if not in_range(server.version, param):
                 continue
-            problems = []
-            if "example" in param:
-                want = param.get("verify", {}).get("returns", param["example"])
-                try:
-                    with session(server, pid, {param["id"]: param["example"]}) as conn:
-                        got = _first(conn, param["verify"]["sql"]) if "verify" in param else want
-                    if got != want:
-                        problems.append(f"{param['example']}: {param['verify']['sql']} gives {got!r}, expected {want!r}")
-                except Exception as exc:
-                    problems.append(f"{param['example']}: {type(exc).__name__}: {exc}")
+            problems = _effect_problems(server, pid, param)
             for rej in param.get("rejects", []):
                 if in_range(server.version, rej):
                     code = refusal(server, pid, param["id"], rej["value"])
-                    if code != rej["code"]:
+                    if code not in (rej["code"], *rej.get("also", [])):
                         problems.append(f"{rej['value']}: error {code}, expected {rej['code']}")
-            add(f"{pid}.parameter.{param['id']}", problems)
+            tried = "example" in param or any(in_range(server.version, r) for r in param.get("rejects", []))
+            add(f"{pid}.parameter.{param['id']}", problems, "" if tried else "not tried: no example", skip=not tried)
+        # refusals
+        cases: dict[str, list[dict]] = {}
+        for ref in spec.get("refusals", []):
+            if in_range(server.version, ref):
+                cases.setdefault(ref["case"], []).append(ref)
+        for case, refs in cases.items():
+            tried, code = provoke(server, pid, case)
+            codes = [r.get("code") for r in refs]
+            add(f"{pid}.refusal.{case}", [f"error {code}, expected {codes}"] if tried and code not in codes else [],
+                f"error {code}" if tried else code, skip=not tried)

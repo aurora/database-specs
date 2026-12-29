@@ -10,12 +10,20 @@ protocols:
     default_port: 1433
     connection:
       tls_offered:
-        - { offered: by-default, notes: ["With a certificate the server made and signed itself: a client that checks it fails. A client that offers no encryption is let in without it unless the server forces it."] }
+        - { offered: by-default, notes: ["The server signs its certificate itself: a client that checks it fails. A client that offers no encryption is let in without it unless the server forces it."] }
+      direct_tls:
+        - { until: "17", status: unsupported, notes: ["On Linux: also 2022 closes the connection, with a certificate of its own too. Microsoft documents TDS 8.0 for 2022 and later; Windows was not tried."] }
+        - { since: "17", status: partial, notes: ["Only with a configured certificate (network.tlscert, network.tlskey), not with the one the server makes itself."] }
+      refusals:
+        - { case: account-locked, code: 18470, notes: ["The login is disabled. One locked after wrong passwords gives 18486."] }
+        - { case: password-expired, code: 18488, notes: ["The password must be changed (MUST_CHANGE); one that has expired gives 18487. The parameter new-password changes it."] }
+        - { case: database-denied, code: 4060, notes: ["The same as for a database that does not exist."] }
+        - { case: tls-required-by-server, code: null, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
       tls_query:
         sql: "SELECT encrypt_option FROM sys.dm_exec_connections WHERE session_id = @@SPID"
         column: encrypt_option
         encrypted: "^TRUE$"
-        notes: ["Needs the permission VIEW SERVER STATE."]
+        notes: ["Needs VIEW SERVER STATE, from 2022 on VIEW SERVER PERFORMANCE STATE: for an ordinary login the query fails (error 297 or 371), which says nothing about the encryption."]
       parameters:
         - { id: user, effect: used, rejects: [{ value: dbspecs_nobody, code: 18456 }] }
         - { id: password, effect: used, rejects: [{ value: wrong, code: 18456 }] }
@@ -28,6 +36,7 @@ protocols:
         - { id: application-name, effect: used, example: dbspecs, verify: { sql: "SELECT APP_NAME()" } }
         - { id: host-name, effect: used, notes: ["HOST_NAME()"], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
         - { id: language, effect: used, rejects: [{ value: dbspecs_nosuch, code: 4019 }] }
+        - { id: new-password, effect: used, sources: [{ evidence: unverified }] }
         - { id: read-only-intent, effect: used, sources: [{ evidence: unverified }] }
 lexical: tsql
 catalogs: [sys, INFORMATION_SCHEMA]

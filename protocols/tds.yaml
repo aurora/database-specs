@@ -24,17 +24,25 @@ connection:
   tls:
     start: prelogin
     modes: [disable, prefer, require, verify-ca, verify-full]
+    client_certificate: false
+    direct_alpn: "tds/8.0"
     notes:
-      - "PRELOGIN negotiates it: the TLS handshake travels inside PRELOGIN packets. If either side only wants the login encrypted, TLS ends after the login packet (encryption 'off' is not 'none')."
-      - "TDS 8.0 (server from 2022 on) starts TLS before PRELOGIN, with the ALPN protocol 'tds/8.0', and always checks the certificate: the Encrypt=strict of the drivers."
+      - "PRELOGIN negotiates it: the TLS handshake travels inside PRELOGIN packets. The client sends ENCRYPTION 2 (not supported) for disable and 1 (on) for require and the verify modes; for prefer it sends 1 and accepts the answer 2."
+      - "If both sides say 0 (off), only the login packet is encrypted and the rest of the session is plain text; if either says 1, everything is. A client should not offer 0: users take it for encrypted."
+      - "A server that forces encryption answers 3 and closes the connection of a client that said 2, without an error message."
+      - "TDS 8.0 starts TLS before PRELOGIN and always checks the certificate: the Encrypt=strict of the drivers."
   parameters:
-    - { id: user, title: Login name, type: string, wire: "LOGIN7 UserName", max_bytes: 256, notes: ["Not sent with an integrated or token login."] }
-    - { id: password, title: Password, type: string, secret: true, wire: "LOGIN7 Password", max_bytes: 256, notes: ["Only obscured (swapped nibbles, XOR), not encrypted: without TLS anyone can read it."] }
-    - { id: database, title: Database, type: string, wire: "LOGIN7 Database", max_bytes: 256, notes: ["Default: the default database of the login."] }
-    - { id: application-name, title: Name of the client program, type: string, wire: "LOGIN7 AppName", max_bytes: 256 }
-    - { id: host-name, title: Name of the client computer, type: string, wire: "LOGIN7 HostName", max_bytes: 256 }
-    - { id: language, title: Language of messages and dates, type: string, wire: "LOGIN7 Language", max_bytes: 256, notes: ["Also sets DATEFORMAT, so it changes how a date literal is read."] }
+    - { id: user, title: Login name, type: string, wire: "LOGIN7 UserName", max_length: { value: 128, unit: utf16-units, longer: refused }, notes: ["Not sent with an integrated or token login."] }
+    - { id: password, title: Password, type: string, secret: true, wire: "LOGIN7 Password", max_length: { value: 128, unit: utf16-units, longer: refused }, notes: ["Only obscured (swapped nibbles, XOR), not encrypted: without TLS anyone can read it."] }
+    - { id: database, title: Database, type: string, wire: "LOGIN7 Database", max_length: { value: 128, unit: utf16-units, longer: refused }, notes: ["Default: the default database of the login."] }
+    - { id: application-name, title: Name of the client program, type: string, wire: "LOGIN7 AppName", max_length: { value: 128, unit: utf16-units, longer: refused } }
+    - { id: host-name, title: Name of the client computer, type: string, wire: "LOGIN7 HostName", max_length: { value: 128, unit: utf16-units, longer: refused } }
+    - { id: language, title: Language of messages and dates, type: string, wire: "LOGIN7 Language", max_length: { value: 128, unit: utf16-units, longer: refused }, notes: ["Also sets DATEFORMAT, so it changes how a date literal is read."] }
+    - { id: new-password, title: New password for one that has expired, type: string, secret: true, wire: "LOGIN7 ChangePassword", max_length: { value: 128, unit: utf16-units, longer: refused }, notes: ["Changes the password during the login; the answer to a login refused with 18488 or 18487."] }
     - { id: read-only-intent, title: The session only reads, type: boolean, wire: "LOGIN7 TypeFlags fReadOnlyIntent", notes: ["Lets an availability group send the session to a readable secondary."] }
+
+  notes:
+    - "A value that is too long closes the connection without an error message: check the length first."
 
 authentication:
   - id: sql-login
@@ -50,7 +58,7 @@ authentication:
     engines:
       sqlserver:
         - { until: "16", status: unsupported, sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview" }] }
-        - { since: "16", status: partial, notes: ["Microsoft Entra ID; the server has to be connected to Azure Arc or run on an Azure VM."], sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview" }] }
+        - { since: "16", status: partial, notes: ["Microsoft Entra ID; usually through Azure Arc or an Azure VM; on Windows also without them."], sources: [{ evidence: docs, url: "https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/azure-ad-authentication-sql-server-overview" }] }
 
 type_codes:
   - { code: 1,    name: SQL_CHAR,           category: string,   notes: ["char"] }

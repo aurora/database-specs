@@ -838,23 +838,37 @@ prints the resolved answer. The data has two parts:
 
 - **The protocol** (`protocols/<id>.yaml`) says what the wire format allows. `connection.parameters` lists what a client
   can send, with a neutral `id` that is the same in every protocol (`user`, `password`, `database`, `application-name`,
-  `charset`, ...), the field that carries it (`wire`) and whether it is `secret`. `connection.tls` says how TLS starts.
-  `authentication` lists the methods with their support per engine and version.
+  `charset`, ...), the field that carries it (`wire`, and `wire_values` where a number stands for the value), the longest
+  value (`max_length`: a longer one is `cut` silently or the connection is `refused`, so check first) and whether it is
+  `secret`. `connection.tls` says how TLS starts. `authentication` lists the methods.
 - **The engine's profile** (`engines/<id>.yaml` `protocols[].connection`) says what the server does with it. `effect` of
   a parameter: `used`, `ignored` (accepted without effect) or `refused`. `rejects` has values the server refuses the
-  connection for, with the error code; `errors/<engine>.yaml` gives the code its class.
+  connection for, with the error code; `refusals` has the other reasons (see below).
 
-`secret` of a method says how the password travels, so that a client can refuse a method without TLS:
+Versions work as everywhere (`since` inclusive, `until` exclusive, the last match wins). **No entry means unknown**, not
+unsupported: a method without an entry for the engine, a parameter or `direct_tls` without one for the version. `sources`
+says how an entry is backed; without it, `dbspecs test` checks the entry on every target.
 
-| `secret` | What is sent | Without TLS |
+**Authentication.** `default_authentication` is the method the server names first; an engine without the field (`tds`) names
+none. The account decides in the end: the server can ask for another method during the login. A client therefore applies the
+rules below to the method it is **asked for**, not to the one it expected, and shows the name of one it does not have.
+`partial` means that the method needs something first: a plugin, a setting, a line in `pg_hba.conf` (the note says what).
+
+`secret` says how the password travels:
+
+| `secret` | What is sent | Send it only |
 |---|---|---|
-| `challenge` | an answer computed from the password | acceptable |
-| `cleartext` | the password itself | refuse |
-| `cleartext-or-rsa` | the password over TLS, else encrypted with the server's RSA key | only with a key the client already trusts |
-| `token` | an access token | refuse |
+| `challenge` | an answer computed from the password that does not help a listener | always possible; TLS still protects the session |
+| `weak-challenge` | the same, but a listener can guess the password from it offline | over TLS, or in a network the user trusts |
+| `cleartext` | the password itself | over TLS with a checked certificate |
+| `cleartext-or-rsa` | the password over TLS, else encrypted with the server's RSA key | over TLS with a checked certificate, or with a key the client already has; never with a key fetched unasked |
+| `token` | an access token | over TLS with a checked certificate |
 | `none` | nothing: a certificate, a ticket or the operating system names the user | depends on the method |
 
-TLS modes are neutral; a client maps them to the options of its library:
+"With a checked certificate" matters: without the check, someone in between can end the TLS connection, ask for a cleartext
+method and read the password. A client that allows it with `prefer` or `require` should make the user confirm it.
+
+**TLS.** The modes are neutral; a client maps them to the options of its library:
 
 | Mode | Encrypted | Certificate checked | Falls back to plain text |
 |---|---|---|---|
@@ -864,13 +878,26 @@ TLS modes are neutral; a client maps them to the options of its library:
 | `verify-ca` | yes | issuer | no |
 | `verify-full` | yes | issuer and host name | no |
 
-`tls_offered` is `by-default`, `when-configured` or `never`: `by-default` means the settings of the official image, whose
-certificate is signed by itself, so the `verify-*` modes fail there. `tls_query` tells whether the session is encrypted.
-`default_authentication` is the method the server names first; the account decides in the end, so a client implements every
-method that is `supported` and shows the name of one it does not know. An engine without the field (`tds`) names none.
+The verify modes need the certificate of the issuer from the user or the system. With `client_certificate: true` a client
+also offers a certificate and its key; both are files on the client, not values on the wire, so they are no parameters.
 
-Not covered: Unix sockets and named pipes, connection pools, and the option names of client libraries (`sslmode`,
-`Encrypt`): those belong to a library and its version, not to the server.
+`tls_offered` is `by-default`, `when-configured` or `never`; `by-default` means the settings of the official image. The
+certificate there is one the server made: `verify-full` fails with it, `verify-ca` works only with the server's own issuer
+(MySQL). MariaDB clients from 11.4 on check such a certificate with the password instead (note in the MariaDB profile).
+`direct_tls` says whether the server takes TLS from the first byte, with the ALPN name `direct_alpn` of the protocol.
+`tls_query` tells whether the session is encrypted; an error of that query (SQL Server: a missing permission) means
+"unknown", not "no".
+
+**Refused connections.** `refusals` lists why a well-formed connection fails, with the code: `host-not-allowed`,
+`too-many-connections`, `password-expired`, `account-locked`, `tls-required-by-server`, ... `when` says where the error
+arrives: `greeting` (instead of the server's first answer, before the client has sent anything), `login` or `statement` (the
+login succeeds, the first statement fails). `code: null` is a connection the server closes without a word. Several cases can
+share a code, also with a wrong password (MySQL 1045, PostgreSQL 28P01): show them as possibilities. `errors/<engine>.yaml`
+gives the codes their class.
+
+Not covered: Unix sockets, named pipes and their methods (`auth_socket`, `peer`), connection pools, logins with several
+factors beyond a note, and the option names of client libraries (`sslmode`, `Encrypt`): those belong to a library and its
+version, not to the server.
 
 ## Queries and templates
 
@@ -1002,7 +1029,7 @@ image, or the local Python). Against it, `test` runs:
 | `functions` | the stored function list still matches the server (README, "Functions") | `<engine>` |
 | `inventory` | an inventory exists for the server version | `<engine>` |
 | `protocol` | the protocol profile's type codes and flags (`type_probe`) | `<protocol>.type-mapping` |
-| `connect` | the server's first answer (method, TLS, capability flags), a session with and without TLS, a login with each method the test clients have, every parameter with an `example` or `rejects` (README, "Connecting") | `<protocol>.greeting`, `.tls`, `.authentication.<method>`, `.parameter.<id>` |
+| `connect` | the server's first answer (method, TLS, capability flags); sessions with, without and with direct TLS; each method with an account of its own (MariaDB: after installing its plugin); every parameter with an `example` (compared with a session without it) or `rejects`; refused logins (README, "Connecting"). What needs another server or client is a `skip` with the reason | `<protocol>.greeting`, `.tls`, `.direct-tls`, `.authentication.<method>`, `.parameter.<id>`, `.refusal.<case>` |
 | `ident` | `version_pattern` and the full engine detection (README, "Engine detection") | `identification`, `<protocol>.detection` |
 | `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
 | `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
@@ -1120,7 +1147,7 @@ Point releases that pin a version boundary would multiply the run time if each r
 - `validate` checks that a boundary target has an `X.Y.Z` image tag and a full-suite target in its series.
 
 **Connection targets** (`role: connect`, e.g. `postgresql-18-tls`) are servers with other settings (`tls: true`: with a
-certificate made when the image is built). Only the `connect` checks run on them; the generators skip them.
+certificate made when the image is built; PostgreSQL also with an account per method in `pg_hba.conf`). Only the `connect` checks run on them; the generators skip them.
 
 How deep to bisect depends on the release model:
 

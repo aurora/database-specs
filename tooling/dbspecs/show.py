@@ -667,6 +667,9 @@ def render_text(res: dict) -> str:
             tls = p["tls"]
             out.append(f"  TLS: offered {tls['offered']}, starts {tls['start']}; modes {', '.join(tls['modes'])}")
             out += ["  " + line for line in _bullets(tls["notes"])]
+            if "direct" in tls:
+                out.append(f"  TLS without a request (ALPN {tls['direct']['alpn']}): {tls['direct']['status']}")
+                out += ["  " + line for line in _bullets(tls["direct"]["notes"])]
             if "query" in tls:
                 out.append(f"  encrypted? {tls['query']['sql']} -> {tls['query']['column']} matches {tls['query']['encrypted']}")
             out.append("  authentication:")
@@ -674,6 +677,12 @@ def render_text(res: dict) -> str:
                 first = " - offered first" if a["default"] else ""
                 out.append(f"    {a['status']:<11} {a['id']} (secret: {a['secret']}){first}")
                 out += ["      " + line for line in _bullets(a["notes"])]
+            if p["refusals"]:
+                out.append("  refused connections:")
+            for r in p["refusals"]:
+                code = "closed without an error" if r["code"] is None else f"error {r['code']}"
+                out.append(f"    {r['case']}: {code}" + (f" ({r['when']})" if r["when"] != "login" else ""))
+                out += ["      " + line for line in _bullets(r["notes"])]
             out.append("  parameters:")
             for a in p["parameters"]:
                 need = ", required" if a["required"] else ""
@@ -866,17 +875,22 @@ def resolve_connection(specs: Specs, engine: str, version: str) -> dict:
         params = []
         for p in wire["parameters"]:
             st = statement_for([e for e in spec["parameters"] if e["id"] == p["id"]], version) or {}
-            params.append({"id": p["id"], "title": p["title"], "type": p["type"], "required": p.get("required", False),
-                           "secret": p.get("secret", False), "wire": p["wire"], "max_bytes": p.get("max_bytes"),
+            params.append({"id": p["id"], "title": p["title"], "type": p["type"], "required": p.get("required", False), "wire_values": p.get("wire_values", []),
+                           "secret": p.get("secret", False), "wire": p["wire"], "max_length": p.get("max_length"),
                            "effect": st.get("effect", "unknown"), "verify": st.get("verify"),
                            "rejects": [r for r in st.get("rejects", []) if in_range(version, r)],
                            "notes": p.get("notes", []) + st.get("notes", [])})
         tls = {"offered": offered.get("offered", "unknown"), "start": wire["tls"]["start"], "modes": wire["tls"]["modes"],
                "notes": wire["tls"].get("notes", []) + offered.get("notes", [])}
+        if "direct_alpn" in wire["tls"]:
+            direct = statement_for(spec.get("direct_tls", []), version) or {}
+            tls["direct"] = {"alpn": wire["tls"]["direct_alpn"], "status": direct.get("status", "unknown"), "notes": direct.get("notes", [])}
+        tls["client_certificate"] = wire["tls"].get("client_certificate", False)
         if "tls_query" in spec:
             tls["query"] = spec["tls_query"]
         protocols.append({"id": prof["id"], "default_port": prof.get("default_port", proto.get("default_port")), "tls": tls,
                           "authentication": methods, "parameters": params,
+                          "refusals": [{"when": "login", "notes": [], **r} for r in spec.get("refusals", []) if in_range(version, r)],
                           "notes": wire.get("notes", []) + spec.get("notes", [])})
     if not protocols:
         raise ShowError(f"no connection data for {engine} (an embedded engine has no connection)")

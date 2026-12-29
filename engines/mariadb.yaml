@@ -12,8 +12,19 @@ protocols:
         - { id: mysql_native_password }
       tls_offered:
         - { offered: when-configured, until: "11.4" }
-        - { offered: by-default, since: "11.4", notes: ["With a certificate the server makes at its start: a client that checks it against a list of issuers fails."] }
+        - { offered: by-default, since: "11.4", notes: ["The server makes a self-signed certificate at its start. MariaDB clients from 11.4 on check it without an issuer: the server proves with a hash over the password and the certificate that it knows the account (not for an account without a password). A client that checks the issuer fails."] }
       tls_query: { sql: "SHOW STATUS LIKE 'Ssl_version'", column: Value, encrypted: "." }
+      refusals:
+        - { case: host-not-allowed, code: 1130, when: greeting, notes: ["Only when no account at all can log in from the host; else it is 1045."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { case: too-many-connections, code: 1040, when: greeting, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { case: too-many-account-connections, code: 1226 }
+        - { case: database-denied, code: 1044, notes: ["The database exists, or the account may not know whether it does."] }
+        - { case: password-expired, code: 1820, when: statement, since: "10.4" }
+        - { case: account-locked, code: 4151, since: "10.4" }
+        - { case: tls-required-by-server, code: 1045, since: "10.5", until: "11.2", notes: ["require_secure_transport; the same as a wrong password."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { case: tls-required-by-server, code: 3159, since: "11.2", sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { case: tls-required-by-account, code: 1045, notes: ["The same as a wrong password: when a login without TLS fails with 1045, trying it with TLS can help."] }
+        - { case: client-certificate-required, code: 1045, notes: ["The same as a wrong password."] }
       parameters:
         - id: user
           effect: used
@@ -24,19 +35,25 @@ protocols:
           example: dbspecs
           verify: { sql: "SELECT DATABASE()" }
           rejects: [{ value: dbspecs_nosuch, code: 1049 }]
-        - { id: charset, effect: used, example: latin1, verify: { sql: "SELECT @@character_set_client" } }
-        - { id: application-name, effect: used, example: dbspecs, notes: ["Readable only with performance_schema, which is off by default."] }
-        - { id: attributes, effect: used, notes: ["Readable only with performance_schema, which is off by default."] }
-        - { id: found-rows, effect: used, sources: [{ evidence: unverified }] }
+        - { id: charset, effect: used, example: latin1, verify: { sql: "SELECT @@character_set_client" }, rejects: [{ value: ucs2, code: 1231 }] }
+        - { id: application-name, effect: used, example: dbspecs, sources: [{ evidence: observed, verified_at: 2026-12-29 }], notes: ["Readable only with performance_schema, which is off by default."] }
+        - { id: attributes, effect: used, notes: ["Readable only with performance_schema, which is off by default."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - id: found-rows
+          effect: used
+          example: "true"
+          verify:
+            before: ["CREATE TEMPORARY TABLE dbspecs_found (a INT)", "INSERT INTO dbspecs_found VALUES (1)", "UPDATE dbspecs_found SET a = 1"]
+            sql: "SELECT ROW_COUNT()"
+            returns: "1"
         - { id: ignore-space, effect: used, example: "true", verify: { sql: "SELECT @@sql_mode LIKE '%IGNORE_SPACE%'", returns: "1" } }
         - id: interactive
           effect: used
-          example: "true"
-          verify: { sql: "SELECT @@wait_timeout = @@interactive_timeout", returns: "1" }
           notes: ["The session's wait_timeout starts with the value of interactive_timeout; both have the same default, so it shows only where they differ."]
+          sources: [{ evidence: observed, verified_at: 2026-12-29, notes: "with interactive_timeout = 1234 the session has wait_timeout 1234, without the flag 28800" }]
         - { id: multi-statements, effect: used, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
-        - { id: local-files, effect: used, notes: ["The server's local_infile has to allow it too."], sources: [{ evidence: unverified }] }
-        - { id: compression, effect: used, sources: [{ evidence: unverified }] }
+        - { id: local-files, effect: used, notes: ["The server's local_infile has to allow it too."], sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { id: compression, effect: used, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
+        - { id: expired-password, effect: used, sources: [{ evidence: observed, verified_at: 2026-12-29 }] }
     type_mapping:
       - { type: "TINYINT", code: 1 }
       - { type: "BOOL", code: 1, notes: ["Alias of TINYINT(1); indistinguishable on the wire (check the column type)."] }

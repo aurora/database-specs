@@ -27,16 +27,19 @@ files and fields involved), and what a consumer has to do.
 
 ### 2026-12-29 - format_version 14 (breaking): connecting
 
-- Protocol `connection` (`schemas/protocol.schema.json`, new): `tls` (how it starts, the modes a client can offer) and
-  `parameters` (what a client can send while it connects, with neutral ids and the field that carries it).
+- Protocol `connection` (`schemas/protocol.schema.json`, new): `tls` (how it starts, the modes a client can offer,
+  `direct_alpn`, `client_certificate`) and `parameters` (what a client can send while it connects, with neutral ids, the
+  field that carries it, `wire_values` and `max_length`).
 - Protocol `authentication` (in the schema before, used by no file): now filled for `mysql`, `postgresql` and `tds`,
-  with a new required `secret`: `challenge`, `cleartext`, `cleartext-or-rsa`, `token` or `none`.
+  with a new required `secret`: `challenge`, `weak-challenge`, `cleartext`, `cleartext-or-rsa`, `token` or `none`.
 - Engine `protocols[].connection` (`schemas/engine.schema.json`, new): `default_authentication`, `tls_offered`,
-  `tls_query` and `parameters` (`effect`, `example`, `verify`, `rejects`), all versioned, the last match wins.
+  `direct_tls`, `tls_query`, `parameters` (`effect`, `example`, `verify`, `rejects`) and `refusals` (`case`, `code`,
+  `when`), all versioned, the last match wins, no entry means unknown.
 - Breaking because `protocols[].handshake.auth_plugins` and `handshake.tls` (free text, Manticore and Sphinx only) are
   removed. Consumers: read `default_authentication` and `tls_offered`. Everything else is new and can be ignored.
-- Meaning and the order of a connection: README, "Connecting"; decisions:
-  `docs/design/2026-12-29-connection-parameters.md`.
+- Error classes (content): 1130, 1820, 1862, 3118 (MariaDB 4151), 3159 and SQL Server 18470, 18486 - 18488 are `authentication`,
+  1226 is `out-of-resources`, 4060 is `unknown-object`; before, they were `other`.
+- Meaning and the rules for a client: README, "Connecting"; decisions: `docs/design/2026-12-29-connection-parameters.md`.
 
 ### 2026-12-29 - format_version 13 (breaking): a number ends before a stop text
 

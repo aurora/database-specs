@@ -1,0 +1,35 @@
+/* Manticore - OPTIMIZE, FLUSH, FREEZE / UNFREEZE, RELOAD and BACKUP (25 - 32.x). Names and OPTION come from
+   query.fulltext-select (`uses`). BACKUP is answered by the Buddy sidecar. Built-ins: label, string_literal, number. */
+
+maintenance ::= optimize | flush | freeze | unfreeze | reload | backup
+
+/* one real-time table (since 29.9 also a distributed one); options sync = 1 (wait for the end) and cutoff = n (chunks left).
+   Of the databases only Manticore exists; another name is a syntax error until 28.4 */
+optimize ::= 'OPTIMIZE' ( 'TABLE' | 'INDEX' ) ( name | /* @until 28.6 */ ( 'MANTICORE' '.' name ) | /* @since 28.6 */ ( name '.' name ) ) option_clause?
+
+/* the names after FLUSH, FREEZE and RELOAD take any word, but no database */
+flush ::= 'FLUSH' ( 'ATTRIBUTES' | 'HOSTNAMES' | 'LOGS' | 'RAMCHUNK' label | ( 'TABLE' | 'RTINDEX' ) label
+                  | 'TABLES' ( 'WITH' 'READ' 'LOCK' )? )
+
+/* returns the files to copy; a table that does not exist is ignored */
+freeze ::= 'FREEZE' frozen_table ( ',' frozen_table )* ( 'LIKE' string_literal )?
+
+unfreeze ::= 'UNFREEZE' frozen_table ( ',' frozen_table )*
+
+frozen_table ::= ( label ':' )? label
+
+/* plain tables only; FROM names the files of the new version */
+reload ::= 'RELOAD' ( 'TABLES' | 'INDEXES' | ( 'TABLE' | 'INDEX' ) label ( 'FROM' string_literal )? option_clause?
+                    | 'PLUGINS' 'FROM' 'SONAME' string_literal | /* @since 27.1 */ 'AUTH' )
+
+backup ::= 'BACKUP' ( ( 'TABLE' | 'TABLES' ) label ( ',' label )* | 'TABLES' )? 'TO' backup_path
+           ( ( 'OPTION' | 'OPTIONS' ) backup_option ( ',' backup_option )* )?
+
+/* a directory on the server, as a string or bare: letters, digits and . _ - / (no colon, no space) */
+backup_path ::= string_literal | '/'* path_part ( path_separator+ path_part )* '/'*
+
+path_part ::= label | number
+
+path_separator ::= '/' | '-' | '.'
+
+backup_option ::= ( 'ASYNC' | 'COMPRESS' ) '=' ( number | 'TRUE' | 'FALSE' | 'YES' | 'NO' | 'ON' | 'OFF' )

@@ -101,6 +101,7 @@ rules:
   - id: maintenance
     class: admin.maintenance
     match: [[OPTIMIZE], [FLUSH], [RELOAD]]
-    rows: "no"
+    rows: depends
     writes: "no"
     transaction: non-transactional
+    notes: ["FLUSH ATTRIBUTES and (3.8.1) FLUSH MANIFEST return a row, the others none."]

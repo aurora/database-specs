@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: admin.check-table
+title: Check a table for corruption
+parameters:
+  - { name: table, kind: qualified-identifier, description: "MySQL, MariaDB." }
+  - { name: object_literal, kind: string-literal, description: "SQL Server: the table as a string, e.g. [dbo].[t]." }
+  - { name: schema, kind: identifier, description: "SQLite: schema of the table (main when missing)." }
+  - { name: table_name, kind: identifier, description: "SQLite: the table without its schema." }
+implementations:
+  mysql:
+    - status: supported
+      template: "CHECK TABLE {{table}}"
+      caveats:
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "The last row says OK, or the errors found; InnoDB may stop the server on a damaged page."
+      sources: [{ evidence: tested }]
+  mariadb:
+    - status: supported
+      template: "CHECK TABLE {{table}}"
+      caveats:
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "The last row says OK, or the errors found; InnoDB may stop the server on a damaged page."
+      sources: [{ evidence: tested }]
+  sqlserver:
+    - status: supported
+      template: "DBCC CHECKTABLE ({{object_literal}}) WITH NO_INFOMSGS, TABLERESULTS"
+      requires: [object_literal]
+      caveats: ["Returns one row per error found, no row for a sound table. The table name must be a string: a bare dbo.t is a syntax error."]
+      sources: [{ evidence: tested }]
+  sqlite:
+    - until: "3.33"
+      status: unsupported
+      caveats: ["PRAGMA integrity_check ignores a table name and checks the whole database."]
+      sources: [{ evidence: tested }]
+    - since: "3.33"
+      status: supported
+      template: "PRAGMA {{#schema}}{{schema}}.{{/schema}}integrity_check({{table_name}})"
+      requires: [table_name]
+      caveats: ["One row with ok, or one row per problem (at most 100). Foreign keys are not checked: PRAGMA foreign_key_check(t)."]
+      sources: [{ evidence: tested, notes: "3.34 and newer" }, { evidence: docs, url: "https://www.sqlite.org/pragma.html#pragma_integrity_check" }]
+  postgresql:
+    - status: unsupported
+      caveats: ["No statement; the extension amcheck has functions for it (bt_index_check, since 14 verify_heapam)."]
+      sources: [{ evidence: docs, url: "https://www.postgresql.org/docs/current/amcheck.html" }]
+  manticore:
+    - status: unsupported
+      caveats: ["No CHECK TABLE (syntax error); indextool --check works on the files."]
+      sources: [{ evidence: tested }]
+  sphinx:
+    - status: unsupported
+      caveats: ["No CHECK TABLE (syntax error); indextool --check works on the files."]
+      sources: [{ evidence: tested }]

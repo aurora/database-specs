@@ -1,0 +1,38 @@
+/* MySQL - ANALYZE, CHECK, CHECKSUM, OPTIMIZE and REPAIR TABLE (5.6 - 9.x), after sql_yacc.yy. Names come from dml.select
+   (`uses`). Built-ins: unreserved_identifier, text_string, integer. */
+
+maintenance ::= analyze_table | check_table | checksum_table | optimize_table | repair_table
+
+/* a histogram takes one table (more: an error row in the result) */
+analyze_table ::= 'ANALYZE' no_binlog? tables table_list /* @since 8.0 */ histogram?
+
+histogram ::= 'UPDATE' 'HISTOGRAM' 'ON' histogram_columns histogram_source?
+            | 'DROP' 'HISTOGRAM' 'ON' histogram_columns
+
+histogram_columns ::= unreserved_identifier ( ',' unreserved_identifier )*
+
+/* 1 to 1024 buckets (1690), 100 by default; the string of USING DATA holds a histogram as JSON */
+histogram_source ::= 'WITH' integer 'BUCKETS' /* @since 8.4 */ update_mode?
+                   | /* @since 8.4 */ update_mode
+                   | /* @since 8.0.31 */ ( 'USING' 'DATA' text_string )
+
+/* AUTO: ANALYZE TABLE without a histogram clause refreshes the histogram too */
+update_mode ::= ( 'AUTO' | 'MANUAL' ) 'UPDATE'
+
+check_table ::= 'CHECK' tables table_list check_option*
+
+check_option ::= 'QUICK' | 'FAST' | 'MEDIUM' | 'EXTENDED' | 'CHANGED' | 'FOR' 'UPGRADE'
+
+checksum_table ::= 'CHECKSUM' tables table_list ( 'QUICK' | 'EXTENDED' )?
+
+optimize_table ::= 'OPTIMIZE' no_binlog? tables table_list
+
+repair_table ::= 'REPAIR' no_binlog? tables table_list ( 'QUICK' | 'EXTENDED' | 'USE_FRM' )*
+
+tables ::= 'TABLE' | 'TABLES'
+
+/* a table listed twice: 1066 */
+table_list ::= table_name ( ',' table_name )*
+
+/* keep the statement out of the binary log */
+no_binlog ::= 'LOCAL' | 'NO_WRITE_TO_BINLOG'

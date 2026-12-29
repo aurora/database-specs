@@ -185,8 +185,8 @@ rules:
     specs: ["query:introspection.list-collations"]
   - match: ["opt:PRAGMA: INTEGRITY_CHECK", "opt:PRAGMA: QUICK_CHECK", "opt:PRAGMA: FOREIGN_KEY_CHECK", "opt:PRAGMA: OPTIMIZE",
             "opt:PRAGMA: INCREMENTAL_VACUUM", "opt:PRAGMA: WAL_CHECKPOINT", "opt:PRAGMA: SHRINK_MEMORY"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: covered
+    specs: ["syntax:session.set-variable", "operation:admin.check-table"]
   - match: ["opt:PRAGMA: READ_UNCOMMITTED"]
     status: covered
     specs: ["syntax:transactions.isolation-levels", "capability:transactions.isolation-levels"]
@@ -212,8 +212,8 @@ rules:
     reason: "Attached databases are SQLite's schemas (introspection.list-schemas lists them)."
   - match: ["sql:cmd: ANALYZE*", "sql:cmd: REINDEX*", "sql:cmd: VACUUM *", "sql:vinto: *", "docs:SQL language: ANALYZE",
             "docs:SQL language: REINDEX", "docs:SQL language: VACUUM"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.analyze-table", "operation:admin.rebuild-indexes"]
   - match: ["docs:SQL language: SQL keywords", "docs:SQL language: keywords"]
     status: covered
     specs: ["keywords:keyword-list"]

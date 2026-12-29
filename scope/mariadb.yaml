@@ -327,8 +327,8 @@ rules:
     specs: ["syntax:ddl.create-view"]
   - match: ["sql:opt_view_check_type: *", "sql:check_view_or_table: *", "sql:opt_view_repair_type: *", "help:Contents: CHECK VIEW",
             "help:Contents: REPAIR VIEW"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: covered
+    specs: ["syntax:admin.maintenance"]
   - match: ["sql:create: <create_or_replace> DATABASE *"]
     status: covered
     specs: ["syntax:ddl.create-schema"]
@@ -412,8 +412,8 @@ rules:
     status: out-of-scope
     reason: "DO evaluates expressions without returning rows (SELECT covers the same)."
   - match: ["help:Data Manipulation: LOAD INDEX"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: out-of-scope
+    reason: "MyISAM key caches (CACHE INDEX, LOAD INDEX INTO CACHE): server administration."
   - match: ["help:Data Manipulation: Comment Syntax", "help:Contents: Comment Syntax"]
     status: covered
     specs: ["lexical:mariadb"]
@@ -513,8 +513,8 @@ rules:
     status: out-of-scope
     reason: "Administration: BACKUP STAGE / LOCK, SHUTDOWN, HANDLER / HandlerSocket, plugins, replication; keyword_verb_clause lists statement verbs usable as labels (keyword lists)."
   - match: ["help:Contents: ANALYZE TABLE", "help:Contents: CHECK TABLE", "help:Contents: CHECKSUM TABLE", "help:Contents: REPAIR TABLE"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: covered
+    specs: ["syntax:admin.maintenance"]
   - match: ["help:Contents: CALL"]
     status: covered
     specs: ["syntax:dml.call"]
@@ -787,9 +787,8 @@ rules:
     specs: ["operation:query.explain", "syntax:admin.explain"]
   - match: ["sql:analyze*", "sql:check: *", "sql:checksum: *", "sql:optimize*", "sql:repair*", "sql:mi_*",
             "sql:opt_checksum_type: *", "sql:opt_no_write_to_binlog: *", "help:Table Maintenance: *"]
-    status: planned
-    roadmap: admin.table-maintenance
-    reason: "Object-tree actions Analyze / Optimize / Check / Repair / Checksum table."
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.analyze-table", "operation:admin.optimize-table", "operation:admin.check-table", "operation:admin.repair-table", "operation:admin.checksum-table"]
   - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "sql:sql_statement_name: *", "help:Prepared Statements: *"]
     status: covered
     specs: ["syntax:ddl.create-routine"]

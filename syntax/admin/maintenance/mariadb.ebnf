@@ -1,0 +1,43 @@
+/* MariaDB - ANALYZE, CHECK, CHECKSUM, OPTIMIZE and REPAIR TABLE, CHECK and REPAIR VIEW (10.2 - 13.x), after sql_yacc.yy.
+   Names come from dml.select (`uses`). Built-ins: unreserved_identifier. */
+
+maintenance ::= analyze_table | check_table | checksum_table | optimize_table | repair_table
+
+analyze_table ::= 'ANALYZE' no_binlog? tables analyzed_table ( ',' analyzed_table )*
+
+/* engine-independent statistics (mysql.table_stats, column_stats, index_stats), per table of the list */
+analyzed_table ::= table_name ( 'PERSISTENT' 'FOR' ( 'ALL' | 'COLUMNS' ( 'ALL' | statistics_columns ) 'INDEXES' ( 'ALL' | statistics_indexes ) ) )?
+
+/* an empty list collects nothing */
+statistics_columns ::= '(' ( unreserved_identifier ( ',' unreserved_identifier )* )? ')'
+
+statistics_indexes ::= '(' ( statistics_index ( ',' statistics_index )* )? ')'
+
+statistics_index ::= unreserved_identifier | 'PRIMARY'
+
+check_table ::= 'CHECK' ( tables table_list check_option* | 'VIEW' table_list ( 'FOR' 'UPGRADE' )? )
+
+check_option ::= 'QUICK' | 'FAST' | 'MEDIUM' | 'EXTENDED' | 'CHANGED' | 'FOR' 'UPGRADE'
+
+checksum_table ::= 'CHECKSUM' tables table_list ( 'QUICK' | 'EXTENDED' )?
+
+optimize_table ::= 'OPTIMIZE' no_binlog? tables table_list /* @since 10.3 */ ( 'WAIT' ulong_num | 'NOWAIT' )?
+
+repair_table ::= 'REPAIR' no_binlog? ( tables table_list ( 'QUICK' | 'EXTENDED' | 'USE_FRM' | /* @since 11.5 */ 'FORCE' )*
+                                     | 'VIEW' table_list repair_view_option? )
+
+/* FOR UPGRADE came with a patch release of each series: 10.6.16, 10.9.8, 10.10.7, 10.11.6, 11.0.4 (10.7 and 10.8 never) */
+repair_view_option ::= 'FROM' 'MYSQL'
+                     | /* @since 10.6.16 @until 10.7 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 10.9.8 @until 10.10 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 10.10.7 @until 10.11 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 10.11.6 @until 11.0 */ ( 'FOR' 'UPGRADE' )
+                     | /* @since 11.0.4 */ ( 'FOR' 'UPGRADE' )
+
+tables ::= 'TABLE' | 'TABLES'
+
+/* a table listed twice: 1066 */
+table_list ::= table_name ( ',' table_name )*
+
+/* keep the statement out of the binary log */
+no_binlog ::= 'LOCAL' | 'NO_WRITE_TO_BINLOG'

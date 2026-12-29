@@ -1,0 +1,781 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: admin.maintenance
+title: Table maintenance (ANALYZE, OPTIMIZE, CHECK, REPAIR, VACUUM, REINDEX, DBCC, ...)
+description: >
+  Statements that refresh optimizer statistics, reclaim space, rebuild indexes and check or repair the storage of tables:
+  ANALYZE / CHECK / CHECKSUM / OPTIMIZE / REPAIR TABLE of MySQL and MariaDB, VACUUM / ANALYZE / CLUSTER / REINDEX of
+  PostgreSQL, UPDATE STATISTICS / ALTER INDEX / DBCC of SQL Server, VACUUM / ANALYZE / REINDEX of SQLite, OPTIMIZE / FLUSH /
+  RELOAD of Manticore and Sphinx. What a client's object tree generates are the operations admin.analyze-table,
+  optimize-table, check-table, repair-table, checksum-table and rebuild-indexes.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    uses: [dml.select]
+    start: maintenance
+    since: "5.6"
+    notes:
+      - "The outcome is a result set (Table, Op, Msg_type, Msg_text), one or more rows per table; a problem is a row with Msg_type Error, not an error of the statement: ANALYZE TABLE nosuch succeeds. CHECKSUM TABLE returns Table and Checksum, NULL for a table that does not exist."
+      - "The options stand once at the end, for all tables: CHECK TABLE a QUICK, b is a syntax error. CHECK and REPAIR take several, CHECKSUM one."
+      - "Histograms (ANALYZE TABLE t UPDATE / DROP HISTOGRAM ON columns) since 8.0; USING DATA since 8.0.31; AUTO / MANUAL UPDATE since 8.4."
+      - "InnoDB has no REPAIR (a row with a note); OPTIMIZE rebuilds the table and analyzes it, which the result says in a note."
+    sources: [{ evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/table-maintenance-statements.html" }]
+  mariadb:
+    file: mariadb.ebnf
+    uses: [dml.select]
+    start: maintenance
+    since: "10.2"
+    notes:
+      - "As MySQL, with the same result set, and without histogram clauses: engine-independent statistics are collected by ANALYZE TABLE t PERSISTENT FOR ALL or FOR COLUMNS (...) INDEXES (...); both lists are required and may be empty."
+      - "CHECK VIEW and REPAIR VIEW [FROM MYSQL | FOR UPGRADE]; they take tables too. FOR UPGRADE after REPAIR VIEW came with 10.6.16, 10.9.8, 10.10.7, 10.11.6 and 11.0.4 (first versions observed, from the grammar sources of each series)."
+      - "OPTIMIZE TABLE ... WAIT n / NOWAIT since 10.3, REPAIR TABLE ... FORCE since 11.5. From 11.5 on a plain REPAIR answers OK for InnoDB tables too; with FORCE it says that the storage engine does not support repair, as REPAIR did before."
+      - "ANALYZE without TABLE runs a statement and shows its plan (syntax admin.explain)."
+    sources: [{ evidence: tested, url: "https://mariadb.com/docs/server/reference/sql-statements/table-statements" }]
+  postgresql:
+    file: postgresql.ebnf
+    uses: [dml.select]
+    start: maintenance
+    since: "11"
+    notes:
+      - "Options in parentheses in any order, with a value since 12; without parentheses VACUUM takes FULL FREEZE VERBOSE ANALYZE in exactly this order, ANALYZE only VERBOSE. There is no word TABLE after VACUUM, ANALYZE and CLUSTER; REINDEX needs INDEX, TABLE, SCHEMA, DATABASE or SYSTEM."
+      - "New options: SKIP_LOCKED, INDEX_CLEANUP, TRUNCATE (12), PARALLEL (13), PROCESS_TOAST and INDEX_CLEANUP AUTO (14), PROCESS_MAIN, SKIP_DATABASE_STATS, ONLY_DATABASE_STATS, BUFFER_USAGE_LIMIT (16). An unknown option or value is 42601 like a syntax error, but raised after parsing."
+      - "REINDEX ... CONCURRENTLY since 12, REINDEX (CONCURRENTLY, TABLESPACE name) since 14, DATABASE and SYSTEM without a name since 16; CLUSTER (VERBOSE) t since 14, without a table since 17; ONLY t and t * in VACUUM and ANALYZE since 18."
+      - "VACUUM, REINDEX SCHEMA / DATABASE / SYSTEM and everything CONCURRENTLY refuse to run inside a transaction block (25001); VACUUM of a view is a warning, no error."
+    sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-vacuum.html" }]
+  sqlserver:
+    file: sqlserver.ebnf
+    uses: [ddl.create-index]
+    start: maintenance
+    since: "14"
+    notes:
+      - "DBCC commands share one shape: DBCC name (argument, ...) WITH option, ...; an argument is a bare name, a string, a number, a variable or NULL. A qualified table name must be a string: DBCC CHECKTABLE ('dbo.t'), not (dbo.t). Names and arguments are checked when the command runs (2526, 2560, 2583), option names while parsing (195)."
+      - "DBCC CHECKTABLE reports through messages; WITH TABLERESULTS returns them as rows, with NO_INFOMSGS only the errors."
+      - "UPDATE STATISTICS options are separated by commas, in any order. AUTO_DROP since 2022 (16.x). ALTER INDEX: XML_COMPRESSION since 2022, OPTIMIZE_FOR_SEQUENTIAL_KEY (SET only) since 2019; WAIT_AT_LOW_PRIORITY of the DBCC SHRINK commands since 2022."
+      - "ALTER INDEX and UPDATE STATISTICS work inside a transaction; a rebuild with RESUMABLE = ON does not (574). DBCC DBREINDEX and INDEXDEFRAG are deprecated for ALTER INDEX REBUILD / REORGANIZE."
+    sources:
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-index-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/update-statistics-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-transact-sql" }
+  sqlite:
+    file: sqlite.ebnf
+    uses: [dml.select]
+    start: maintenance
+    since: "3.27"
+    notes:
+      - "VACUUM works on a whole schema, never on a table. ANALYZE and REINDEX take one name: a schema (ANALYZE only), a table, an index, or a collation (REINDEX)."
+      - "REINDEX EXPRESSIONS rebuilds the indexes on expressions since 3.53 (observed 3.53.1); before it is an unknown name."
+      - "Checks are pragmas: PRAGMA integrity_check(t) (a table since 3.33, before the argument is ignored), quick_check, foreign_key_check, optimize (syntax session.set-variable)."
+    sources: [{ evidence: tested, url: "https://www.sqlite.org/lang_vacuum.html" }]
+  manticore:
+    file: manticore.ebnf
+    uses: [query.fulltext-select]
+    start: maintenance
+    since: "25"
+    notes:
+      - "OPTIMIZE TABLE merges the disk chunks of one real-time table in the background; OPTION sync = 1 waits for the end, cutoff = n sets the number of chunks left. There is no CHECK, REPAIR, ANALYZE or CHECKSUM TABLE."
+      - "FLUSH RAMCHUNK writes the RAM chunk as a new disk chunk, FLUSH TABLE saves the RAM chunk, FLUSH TABLES only keeps MySQL clients working. FREEZE stops writes to the files and lists them for a copy, UNFREEZE ends it. Unlike OPTIMIZE these take no database before the table name."
+      - "BACKUP [TABLE t, ...] TO directory [OPTION async = 1, compress = 1]: the directory must exist and be writable for the server, bare or in single quotes."
+      - "RELOAD AUTH since 27.1."
+    sources:
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Securing_and_compacting_a_table/Compacting_a_table" }
+      - { evidence: observed, url: "https://github.com/manticoresoftware/manticoresearch-buddy/tree/main/src/Plugin/Backup", verified_at: 2026-12-29 }
+  sphinx:
+    file: sphinx.ebnf
+    uses: [query.fulltext-select]
+    start: maintenance
+    since: "2.2"
+    notes:
+      - "The word is INDEX: OPTIMIZE INDEX, FLUSH RTINDEX (3.x also FLUSH INDEX); TABLE is a syntax error."
+      - "3.x adds RELOAD, FLUSH INDEX, FLUSH HOSTNAMES and OPTION after OPTIMIZE INDEX; FLUSH MANIFEST since 3.8.1 and RELOAD USERS since 3.9.1 (changelog of the vendor; tested on 3.9.1)."
+      - "FLUSH ATTRIBUTES and FLUSH MANIFEST return a row, the others none."
+    sources: [{ evidence: tested, url: "https://sphinxsearch.com/docs/sphinx3.html" }]
+
+setup:
+  mysql: &my
+    - "CREATE TABLE mt_t (id INT PRIMARY KEY, a VARCHAR(10), b INT, KEY i (a))"
+    - "INSERT INTO mt_t VALUES (1, 'x', 1)"
+    - "CREATE TABLE mt_t2 (id INT PRIMARY KEY)"
+    - "CREATE TABLE mt_m (id INT PRIMARY KEY, a VARCHAR(10), KEY i (a)) ENGINE=MyISAM"
+    - "CREATE VIEW mt_v AS SELECT id FROM mt_t"
+  mariadb: *my
+  postgresql:
+    - "CREATE TABLE mt_t (id int PRIMARY KEY, a text, b int)"
+    - "CREATE INDEX mt_i ON mt_t (a)"
+    - "CREATE TABLE mt_t2 (id int)"
+    - "CREATE VIEW mt_v AS SELECT 1 AS x"
+    - "CREATE MATERIALIZED VIEW mt_mv AS SELECT 1 AS x"
+  sqlserver:
+    - "CREATE TABLE mt_t (id INT NOT NULL CONSTRAINT mt_pk PRIMARY KEY, a VARCHAR(10), b INT, c INT IDENTITY)"
+    - "CREATE INDEX mt_i ON mt_t (a)"
+    - "CREATE STATISTICS mt_st ON mt_t (b)"
+    - "CREATE TABLE mt_cc (id INT, INDEX mt_cci CLUSTERED COLUMNSTORE)"
+  sqlite:
+    - "CREATE TABLE mt_t (id INTEGER PRIMARY KEY, a TEXT)"
+    - "CREATE INDEX mt_i ON mt_t (a)"
+  manticore:
+    - "CREATE TABLE mt_t (title text, a int)"
+    - "CREATE TABLE mt_t2 (title text)"
+cleanup:
+  mysql: &mycl ["DROP VIEW IF EXISTS mt_v", "DROP TABLE IF EXISTS mt_t", "DROP TABLE IF EXISTS mt_t2", "DROP TABLE IF EXISTS mt_m"]
+  mariadb: *mycl
+  postgresql: ["DROP MATERIALIZED VIEW IF EXISTS mt_mv", "DROP VIEW IF EXISTS mt_v", "DROP TABLE IF EXISTS mt_t", "DROP TABLE IF EXISTS mt_t2"]
+  sqlserver: ["DROP TABLE IF EXISTS mt_t", "DROP TABLE IF EXISTS mt_cc"]
+  sqlite: ["DROP TABLE IF EXISTS mt_t"]
+  manticore: ["UNFREEZE mt_t, mt_t2", "DROP TABLE IF EXISTS mt_t", "DROP TABLE IF EXISTS mt_t2"]
+
+examples:
+  # --- MySQL / MariaDB -------------------------------------------------------------------------------------
+  - { sql: "ANALYZE TABLE mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLES mt_t, mt_t2", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE LOCAL TABLE mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE NO_WRITE_TO_BINLOG TABLE dbspecs.mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE .t", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "ANALYZE TABLE .t", expect: invalid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ANALYZE mt_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t mt_t2", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t,", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_v", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE nosuch", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["The error is a row of the result."] }
+  - { sql: "ANALYZE TABLE nosuchdb.t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t AS x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PARTITION (p0)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a, b WITH 10 BUCKETS", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a WITH 2000 BUCKETS", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1690: 1 to 1024."] }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a WITH 0x10 BUCKETS", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a USING DATA '{}'", expect: invalid, engines: { mysql: { until: "8.0.31" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a USING DATA '{}'", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a USING DATA N'{}'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a USING DATA 'a' 'b'", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a AUTO UPDATE", expect: invalid, engines: { mysql: { until: "8.4" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a AUTO UPDATE", expect: valid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a WITH 5 BUCKETS AUTO UPDATE", expect: invalid, engines: { mysql: { until: "8.4" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a WITH 5 BUCKETS AUTO UPDATE", expect: valid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a MANUAL UPDATE", expect: valid, engines: { mysql: { since: "8.4" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON a USING DATA '{}' AUTO UPDATE", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON mt_t.a", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON (a)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t, mt_t2 UPDATE HISTOGRAM ON id", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM ON nosuch", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ANALYZE TABLE mt_t DROP HISTOGRAM ON a", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t DROP HISTOGRAM ON a", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "ANALYZE TABLE mt_t DROP HISTOGRAM", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t DROP HISTOGRAM ON a WITH 5 BUCKETS", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t UPDATE HISTOGRAM a", expect: invalid, engines: { mysql: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR ALL", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CHECK TABLE mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLES mt_t, mt_t2", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_t QUICK FAST MEDIUM EXTENDED CHANGED", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_t FOR UPGRADE", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_t FOR UPGRADE QUICK", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_t QUICK, mt_t2", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_v", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_t SLOW", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK LOCAL TABLE mt_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE nosuch", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK mt_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK VIEW mt_v", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CHECK VIEWS mt_v", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECKSUM TABLE mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECKSUM TABLES mt_t, mt_t2 EXTENDED", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECKSUM TABLE mt_t QUICK", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECKSUM TABLE mt_t QUICK EXTENDED", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECKSUM TABLE nosuch", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECKSUM LOCAL TABLE mt_t", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t", expect: valid, engines: { mysql: {}, mariadb: {}, manticore: {} } }
+  - { sql: "OPTIMIZE TABLE nosuch", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "OPTIMIZE mt_t", expect: invalid, engines: { mysql: {}, mariadb: {}, manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t QUICK", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t NOWAIT", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.3" } } }
+  - { sql: "ANALYZE TABLE mt_t NOWAIT", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE mt_t WAIT 5", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR TABLE mt_m", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR TABLES mt_m, mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR LOCAL TABLE mt_m QUICK", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR TABLE mt_m QUICK EXTENDED USE_FRM", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR TABLE mt_m FORCE", expect: invalid, engines: { mysql: {}, mariadb: { until: "11.5" } } }
+  - { sql: "REPAIR TABLE mt_t", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR TABLE mt_m FAST", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR mt_m", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "REPAIR VIEW mt_v", expect: invalid, engines: { mysql: {} } }
+  - { sql: "CHECK TABLE left", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE dbspecs.left", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "CHECK TABLE a.b.c", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR ALL", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS ALL INDEXES ALL", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (a, b) INDEXES (i)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (a) INDEXES (PRIMARY, i)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS () INDEXES ()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (a)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR INDEXES (i)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS ALL INDEXES (i)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (nosuch) INDEXES ()", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (mt_t.a) INDEXES (i)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR ALL, mt_t2 PERSISTENT FOR ALL", expect: valid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE TABLE mt_t PERSISTENT FOR COLUMNS (a) INDEXES (), mt_t2", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CHECK VIEW mt_v", expect: valid, engines: { mariadb: {} } }
+  - { sql: "CHECK VIEW mt_v, mt_v FOR UPGRADE", expect: semantic-error, engines: { mariadb: {} } }
+  - { sql: "CHECK VIEW mt_v QUICK", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "CHECK VIEW mt_t", expect: valid, engines: { mariadb: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t NOWAIT", expect: valid, engines: { mariadb: { since: "10.3" } } }
+  - { sql: "REPAIR TABLE mt_m FORCE", expect: valid, engines: { mariadb: { since: "11.5" } } }
+  - { sql: "REPAIR VIEW mt_v", expect: valid, engines: { mariadb: {} } }
+  - { sql: "REPAIR VIEW mt_v FROM MYSQL FOR UPGRADE", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE FROM MYSQL", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "REPAIR LOCAL VIEW mt_v", expect: valid, engines: { mariadb: {} } }
+  - { sql: "REPAIR VIEW mt_v QUICK", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "REPAIR VIEW mt_t", expect: valid, engines: { mariadb: {} } }
+  - { sql: "OPTIMIZE VIEW mt_v", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "ANALYZE VIEW mt_v", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mysql: {}, mariadb: { until: "10.6.16" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.6.16", until: "10.7" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.7", until: "10.9.8" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.9.8", until: "10.10" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.10", until: "10.10.7" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.10.7", until: "10.11" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "10.11", until: "10.11.6" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "10.11.6", until: "11.0" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: invalid, engines: { mariadb: { since: "11.0", until: "11.0.4" } } }
+  - { sql: "REPAIR VIEW mt_v FOR UPGRADE", expect: valid, engines: { mariadb: { since: "11.0.4" } } }
+  # --- PostgreSQL ------------------------------------------------------------------------------------------
+  - { sql: "VACUUM", expect: valid, engines: { postgresql: {}, sqlite: {} } }
+  - { sql: "VACUUM mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM public.mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM mt_t, mt_t2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM mt_t (id, a)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000: a column list needs ANALYZE."] }
+  - { sql: "VACUUM ANALYZE mt_t (id, a), mt_t2 (id)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (ANALYZE) mt_t (id)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM FULL mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM FREEZE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM VERBOSE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM ANALYSE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM FULL FREEZE VERBOSE ANALYZE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM ANALYZE VERBOSE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM VERBOSE FULL mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL, FREEZE, VERBOSE, ANALYZE) mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (ANALYSE) mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL true) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (FULL true) mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (FULL 'on') mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (FULL 'on') mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (FULL = true) mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (VERBOSE maybe) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (VERBOSE maybe) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (DISABLE_PAGE_SKIPPING) mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (SKIP_LOCKED) mt_t", expect: semantic-error, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (SKIP_LOCKED) mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (INDEX_CLEANUP false) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (INDEX_CLEANUP false) mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (INDEX_CLEANUP auto) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (INDEX_CLEANUP auto) mt_t", expect: semantic-error, engines: { postgresql: { since: "12", until: "14" } } }
+  - { sql: "VACUUM (INDEX_CLEANUP auto) mt_t", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "VACUUM (TRUNCATE false) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (TRUNCATE false) mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (PARALLEL 2) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (PARALLEL 2) mt_t", expect: semantic-error, engines: { postgresql: { since: "12", until: "13" } } }
+  - { sql: "VACUUM (PARALLEL 2) mt_t", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "VACUUM (PARALLEL) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (PARALLEL) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (PARALLEL 1.5) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (PARALLEL 1.5) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (PROCESS_TOAST false) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (PROCESS_TOAST false) mt_t", expect: semantic-error, engines: { postgresql: { since: "12", until: "14" } } }
+  - { sql: "VACUUM (PROCESS_TOAST false) mt_t", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "VACUUM (PROCESS_MAIN false) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (PROCESS_MAIN false) mt_t", expect: semantic-error, engines: { postgresql: { since: "12", until: "16" } } }
+  - { sql: "VACUUM (PROCESS_MAIN false) mt_t", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "VACUUM (SKIP_DATABASE_STATS) mt_t", expect: semantic-error, engines: { postgresql: { until: "16" } } }
+  - { sql: "VACUUM (SKIP_DATABASE_STATS) mt_t", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "VACUUM (ONLY_DATABASE_STATS)", expect: semantic-error, engines: { postgresql: { until: "16" } } }
+  - { sql: "VACUUM (ONLY_DATABASE_STATS)", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "VACUUM (BUFFER_USAGE_LIMIT '1 MB') mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (BUFFER_USAGE_LIMIT '1 MB') mt_t", expect: semantic-error, engines: { postgresql: { since: "12", until: "16" } } }
+  - { sql: "VACUUM (BUFFER_USAGE_LIMIT '1 MB') mt_t", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "VACUUM (NOSUCH) mt_t", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "VACUUM (select 1) mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (user) mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (left) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (left) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (\"FULL\") mt_t", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL a.b) mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL default) mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL left) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "VACUUM (FULL left) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM () mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL,) mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL) VERBOSE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (VERBOSE) mt_t, mt_t2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM TABLE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM ONLY mt_t", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "VACUUM ONLY mt_t", expect: valid, engines: { postgresql: { since: "18" } } }
+  - { sql: "VACUUM mt_t *", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "VACUUM mt_t *", expect: valid, engines: { postgresql: { since: "18" } } }
+  - { sql: "ANALYZE ONLY mt_t (id)", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "ANALYZE ONLY mt_t (id)", expect: valid, engines: { postgresql: { since: "18" } } }
+  - { sql: "ANALYZE only", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM ONLY (mt_t)", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "VACUUM ONLY (mt_t)", expect: valid, engines: { postgresql: { since: "18" } } }
+  - { sql: "ANALYZE mt_t * (id)", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "ANALYZE mt_t * (id)", expect: valid, engines: { postgresql: { since: "18" } } }
+  - { sql: "VACUUM mt_v", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM mt_mv", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM nosuch", expect: semantic-error, engines: { postgresql: {}, sqlite: {} } }
+  - { sql: "VACUUM mt_t ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM ANALYZE mt_t (nosuch)", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "VACUUM mt_t AS x", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM mt_t (mt_t.id)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM mt_t mt_t2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM 'mt_t'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM left", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM full", expect: valid, engines: { postgresql: {} } }
+  - { sql: "VACUUM public.verbose", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "ANALYZE", expect: valid, engines: { postgresql: {}, sqlite: {} } }
+  - { sql: "ANALYSE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ANALYZE mt_t", expect: valid, engines: { postgresql: {}, sqlite: {} } }
+  - { sql: "ANALYZE VERBOSE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ANALYZE mt_t (id, a), mt_t2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ANALYZE (VERBOSE) mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ANALYZE (SKIP_LOCKED) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "ANALYZE (SKIP_LOCKED) mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "ANALYZE (BUFFER_USAGE_LIMIT '1MB') mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "ANALYZE (BUFFER_USAGE_LIMIT '1MB') mt_t", expect: semantic-error, engines: { postgresql: { since: "12", until: "16" } } }
+  - { sql: "ANALYZE (BUFFER_USAGE_LIMIT '1MB') mt_t", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "ANALYZE (FULL) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "ANALYZE (FULL) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "ANALYZE (ANALYZE) mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "ANALYZE (ANALYZE) mt_t", expect: semantic-error, engines: { postgresql: { since: "12" } } }
+  - { sql: "ANALYZE TABLE mt_t", expect: invalid, engines: { postgresql: {}, sqlite: {}, manticore: {} } }
+  - { sql: "ANALYZE mt_v", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ANALYZE nosuch", expect: semantic-error, engines: { postgresql: {}, sqlite: {} } }
+  - { sql: "ANALYZE mt_t (id) (a)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_t USING mt_i", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_t", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704: no index was used for clustering yet."] }
+  - { sql: "CLUSTER", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER VERBOSE mt_t USING mt_i", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_i ON mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER public.mt_t USING public.mt_i", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER (VERBOSE) mt_t USING mt_i", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CLUSTER (VERBOSE) mt_t USING mt_i", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CLUSTER (VERBOSE) mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CLUSTER (VERBOSE) mt_t", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42704: no index was used for clustering yet."] }
+  - { sql: "CLUSTER (VERBOSE)", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "CLUSTER (VERBOSE)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "CLUSTER (VERBOSE) mt_i ON mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER (FULL) mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CLUSTER (FULL) mt_t", expect: semantic-error, engines: { postgresql: { since: "14" } } }
+  - { sql: "CLUSTER () mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_t, mt_t2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER ONLY mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER TABLE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_t2", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_t USING nosuch", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "CLUSTER mt_t ON mt_i", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX INDEX mt_i", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX INDEX public.mt_i", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX SCHEMA public", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX DATABASE dbspecs", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX SYSTEM dbspecs", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX DATABASE", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "REINDEX DATABASE", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "REINDEX SYSTEM", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "REINDEX SYSTEM", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "REINDEX SCHEMA", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX SCHEMA a.b", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE CONCURRENTLY mt_t", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "REINDEX TABLE CONCURRENTLY mt_t", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "REINDEX INDEX CONCURRENTLY mt_i", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "REINDEX INDEX CONCURRENTLY mt_i", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "REINDEX DATABASE CONCURRENTLY dbspecs", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "REINDEX DATABASE CONCURRENTLY dbspecs", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "REINDEX DATABASE CONCURRENTLY", expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: "REINDEX DATABASE CONCURRENTLY", expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: "REINDEX CONCURRENTLY TABLE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX (VERBOSE) TABLE mt_t", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX (CONCURRENTLY) TABLE mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "REINDEX (CONCURRENTLY) TABLE mt_t", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "REINDEX (CONCURRENTLY false) TABLE CONCURRENTLY mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "REINDEX (CONCURRENTLY false) TABLE CONCURRENTLY mt_t", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "REINDEX (CONCURRENTLY, VERBOSE, TABLESPACE pg_default) TABLE mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "REINDEX (CONCURRENTLY, VERBOSE, TABLESPACE pg_default) TABLE mt_t", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "REINDEX (TABLESPACE nosuch) TABLE mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "REINDEX (TABLESPACE nosuch) TABLE mt_t", expect: semantic-error, engines: { postgresql: { since: "14" } } }
+  - { sql: "REINDEX (TABLESPACE 'pg_default') INDEX mt_i", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "REINDEX (TABLESPACE 'pg_default') INDEX mt_i", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "REINDEX (NOSUCH) TABLE mt_t", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "REINDEX (NOSUCH) TABLE mt_t", expect: semantic-error, engines: { postgresql: { since: "14" } } }
+  - { sql: "REINDEX () TABLE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX VERBOSE TABLE mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX mt_t", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE mt_t, mt_t2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE mt_i", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "REINDEX INDEX mt_t", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE nosuch", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "REINDEX DATABASE dbspecs FORCE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX MATERIALIZED VIEW mt_mv", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE mt_mv", expect: valid, engines: { postgresql: {} } }
+  - { sql: "REINDEX TABLE ONLY mt_t", expect: invalid, engines: { postgresql: {} } }
+  # --- SQL Server ------------------------------------------------------------------------------------------
+  - { sql: "UPDATE STATISTICS mt_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS dbo.mt_t", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t mt_i", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t (mt_i)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t (mt_i, mt_st)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t mt_i, mt_st", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t ()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t nosuch", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS nosuch", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN, PERSIST_SAMPLE_PERCENT = ON", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN PERSIST_SAMPLE_PERCENT = ON", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE 50 PERCENT", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE 50.5 PERCENT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE 1000 ROWS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE 50", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE = 50 PERCENT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH SAMPLE 200 PERCENT", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH RESAMPLE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH RESAMPLE ON PARTITIONS (1, 2 TO 3)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN ALL", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH ALL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN, COLUMNS, NORECOMPUTE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH NORECOMPUTE, FULLSCAN", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH INCREMENTAL = OFF", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH MAXDOP = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH AUTO_DROP = ON", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "UPDATE STATISTICS mt_t WITH AUTO_DROP = ON", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "UPDATE STATISTICS mt_t WITH ROWCOUNT = 1000, PAGECOUNT = 10", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH ROWCOUNT = 1000 PAGECOUNT = 10", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH NOSUCH = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH (FULLSCAN)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t FULLSCAN", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN, FULLSCAN", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH FULLSCAN, SAMPLE 5 PERCENT", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t WITH STATS_STREAM = 0x01", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS mt_t AS x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS TABLE mt_t", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS a.b.c.t", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS 'mt_t'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "UPDATE STATISTICS @t", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX ALL ON mt_t REBUILD", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON dbo.mt_t REBUILD", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX dbo.mt_i ON mt_t REBUILD", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX nosuch ON mt_t REBUILD", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON nosuch REBUILD", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i REBUILD", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i, mt_pk ON mt_t REBUILD", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (FILLFACTOR = 80, SORT_IN_TEMPDB = ON)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (DATA_COMPRESSION = PAGE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1, 2 TO 3))", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON)", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (XML_COMPRESSION = ON ON PARTITIONS (1))", expect: semantic-error, engines: { sqlserver: { since: "16" } } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH FILLFACTOR = 80", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH ()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (NOSUCH = ON)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (FILLFACTOR 80)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (PAD_INDEX = ON, IGNORE_DUP_KEY = OFF, STATISTICS_NORECOMPUTE = OFF, ALLOW_ROW_LOCKS = ON, MAXDOP = 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION = ALL WITH (FILLFACTOR = 80)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION = 1 WITH (MAXDOP = 1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION = 1 + 0", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD PARTITION = 1, 2", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD ONLINE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REORGANIZE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX ALL ON mt_t REORGANIZE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REORGANIZE PARTITION = 1", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REORGANIZE PARTITION = ALL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REORGANIZE WITH (LOB_COMPACTION = ON)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_cci ON mt_cc REORGANIZE WITH (COMPRESS_ALL_ROW_GROUPS = ON)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REORGANIZE WITH (FILLFACTOR = 80)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REORGANIZE WITH LOB_COMPACTION = ON", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t SET (ALLOW_ROW_LOCKS = ON, STATISTICS_NORECOMPUTE = OFF)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t SET (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON)", expect: semantic-error, engines: { sqlserver: { until: "15" } } }
+  - { sql: "ALTER INDEX mt_i ON mt_t SET (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON)", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "ALTER INDEX mt_cci ON mt_cc SET (COMPRESSION_DELAY = 10 MINUTES)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t SET ()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t PAUSE", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10638: no resumable operation."] }
+  - { sql: "ALTER INDEX mt_i ON mt_t RESUME", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t RESUME WITH (MAXDOP = 1, MAX_DURATION = 5 MINUTES)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t PAUSE WITH (MAXDOP = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t ABORT", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t DISABLE", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t ENABLE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t RENAME TO j", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX 'i' ON mt_t REBUILD", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX \"mt_i\" ON [mt_t] REBUILD", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX ALL ON mt_t REBUILD WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (ONLINE = OFF (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (DATA_COMPRESSION = NOSUCH)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (MAX_DURATION = 5 HOURS)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (FILLFACTOR = @f)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (FILLFACTOR = 80.5)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE (mt_t)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('dbo.mt_t')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ([dbo].[mt_t])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('[dbo].[mt_t]')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE (N'[dbspecs].[dbo].[mt_t]')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH ALL_ERRORMSGS, EXTENDED_LOGICAL_CHECKS, NO_INFOMSGS, TABLOCK, DATA_PURITY, MAXDOP = 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH TABLERESULTS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH (NO_INFOMSGS)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH NOSUCH", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH NOSUCH = 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') WITH", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t') NO_INFOMSGS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t', NOINDEX)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t', REPAIR_REBUILD)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('nosuch')", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ()", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE 'mt_t'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE (@t)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE ('mt_t' + '')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE (-1)", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKTABLE (NULL)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2560."] }
+  - { sql: "DBCC CHECKDB", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKDB ('dbspecs', NOINDEX) WITH PHYSICAL_ONLY", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKALLOC (dbspecs, NOINDEX) WITH NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKCATALOG (dbspecs)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKCONSTRAINTS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKCONSTRAINTS (mt_t) WITH ALL_CONSTRAINTS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKCONSTRAINTS ('mt_t')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKFILEGROUP ('PRIMARY', NOINDEX)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKFILEGROUP (1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKFILEGROUP (PRIMARY)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKIDENT (mt_t)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKIDENT ('mt_t', NORESEED)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKIDENT ('mt_t', RESEED, -10)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHRINKDATABASE (dbspecs)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHRINKDATABASE (0) WITH NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY", expect: semantic-error, engines: { sqlserver: { until: "16" } } }
+  - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY (ABORT_AFTER_WAIT = SELF), NO_INFOMSGS", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "DBCC SHRINKDATABASE (dbspecs) WITH WAIT_AT_LOW_PRIORITY (ABORT_AFTER_WAIT = SELF), NO_INFOMSGS", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "DBCC SHRINKFILE (1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHRINKFILE (1) WITH WAIT_AT_LOW_PRIORITY (ABORT_AFTER_WAIT = SELF)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "DBCC SHRINKFILE (1) WITH WAIT_AT_LOW_PRIORITY (ABORT_AFTER_WAIT = SELF)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "DBCC DBREINDEX ('mt_t', '', 80)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC DBREINDEX (mt_t, 'mt_i', 80) WITH NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC INDEXDEFRAG (dbspecs, 'mt_t', mt_i)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC UPDATEUSAGE (dbspecs, 'mt_t', 'mt_i') WITH NO_INFOMSGS, COUNT_ROWS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CLEANTABLE (0, 'mt_t', 100) WITH NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHOW_STATISTICS ('mt_t', mt_st)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHOW_STATISTICS (mt_t, mt_st) WITH STAT_HEADER, HISTOGRAM", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHOW_STATISTICS ('mt_t', mt_st) WITH NO_INFOMSGS, STAT_HEADER JOIN DENSITY_VECTOR", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SHOWCONTIG ('mt_t') WITH FAST, TABLERESULTS, ALL_INDEXES", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC OPENTRAN (dbspecs) WITH TABLERESULTS, NO_INFOMSGS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC INPUTBUFFER (@@SPID)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC USEROPTIONS", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC SQLPERF (LOGSPACE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC HELP ('?')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC HELP ('CHECKDB')", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC TRACESTATUS (-1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC TRACESTATUS (1, 2, -1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC NOSUCH", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2526."] }
+  - { sql: "DBCC NOSUCH ('a') WITH b", expect: semantic-error, engines: { sqlserver: {} } }
+  - { sql: "DBCC", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC CHECKDB, CHECKALLOC", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DBCC dbo.CHECKDB", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "ALTER INDEX mt_i ON mt_t REBUILD WITH (IGNORE_DUP_KEY = OFF (SUPPRESS_MESSAGES = OFF))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DBCC [CHECKTABLE] ('mt_t')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The command name cannot be quoted."] }
+  - { sql: "DBCC CHECKTABLE (@t)", expect: semantic-error, engines: { sqlserver: {} } }
+  # --- SQLite ----------------------------------------------------------------------------------------------
+  - { sql: "VACUUM main", expect: valid, engines: { sqlite: {} } }
+  - { sql: "VACUUM 'main'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "VACUUM mt_t", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "VACUUM INTO nosuch", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "VACUUM INTO 1", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "VACUUM INTO NULL", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "VACUUM INTO", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VACUUM main.mt_t", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VACUUM main, temp", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VACUUM FULL mt_t", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "VACUUM left", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "ANALYZE main", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ANALYZE main.mt_t", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ANALYZE 'main'.'mt_t'", expect: valid, engines: { sqlite: {} } }
+  - { sql: "ANALYZE main.nosuch", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "ANALYZE nosuch.t", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "ANALYZE a.b.c", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ANALYZE mt_t, mt_i", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ANALYZE mt_t (a)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "ANALYZE sqlite_schema", expect: semantic-error, engines: { sqlite: { until: "3.33" } } }
+  - { sql: "ANALYZE sqlite_schema", expect: valid, engines: { sqlite: { since: "3.33" } } }
+  - { sql: "REINDEX", expect: valid, engines: { sqlite: {} } }
+  - { sql: "REINDEX mt_t", expect: valid, engines: { sqlite: {} } }
+  - { sql: "REINDEX mt_i", expect: valid, engines: { sqlite: {} } }
+  - { sql: "REINDEX main.mt_t", expect: valid, engines: { sqlite: {} } }
+  - { sql: "REINDEX nocase", expect: valid, engines: { sqlite: {} } }
+  - { sql: "REINDEX main", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "REINDEX nosuch", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "REINDEX TABLE mt_t", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "REINDEX EXPRESSIONS", expect: semantic-error, engines: { sqlite: { until: "3.53" } } }
+  - { sql: "REINDEX EXPRESSIONS", expect: valid, engines: { sqlite: { since: "3.53" } } }
+  - { sql: "REINDEX main.EXPRESSIONS", expect: semantic-error, engines: { sqlite: {} } }
+  - { sql: "REINDEX EXPRESSIONS mt_t", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "REINDEX mt_t, mt_i", expect: invalid, engines: { sqlite: {} } }
+  # --- Manticore -------------------------------------------------------------------------------------------
+  - { sql: "OPTIMIZE INDEX mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t, mt_t2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t OPTION sync=1", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t OPTION sync = 'a'", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t OPTION nosuch=1", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t OPTION", expect: invalid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE nosuch", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE Manticore.mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE c:mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE `mt_t`", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE 'mt_t'", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH ATTRIBUTES", expect: valid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "FLUSH ATTRIBUTES mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH HOSTNAMES", expect: valid, engines: { manticore: {}, sphinx: { since: "3" } } }
+  - { sql: "FLUSH LOGS", expect: valid, engines: { manticore: {} } }
+  - { sql: "FLUSH RAMCHUNK mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "FLUSH RAMCHUNK mt_t, mt_t2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH RAMCHUNK Manticore.mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH RAMCHUNK c:mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH RAMCHUNK", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH TABLE mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "FLUSH RTINDEX mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "FLUSH INDEX mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH TABLES", expect: valid, engines: { manticore: {} } }
+  - { sql: "FLUSH TABLES mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH TABLES WITH READ LOCK", expect: valid, engines: { manticore: {} } }
+  - { sql: "FLUSH", expect: invalid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "FLUSH NOSUCH", expect: invalid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "FREEZE mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "FREEZE mt_t, mt_t2", expect: valid, engines: { manticore: {} } }
+  - { sql: "FREEZE mt_t LIKE '%'", expect: valid, engines: { manticore: {} } }
+  - { sql: "FREEZE TABLE mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FREEZE", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FREEZE c:mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "FREEZE Manticore.mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "UNFREEZE mt_t", expect: valid, engines: { manticore: {} } }
+  - { sql: "UNFREEZE mt_t, mt_t2", expect: valid, engines: { manticore: {} } }
+  - { sql: "UNFREEZE mt_t LIKE '%'", expect: invalid, engines: { manticore: {} } }
+  - { sql: "UNFREEZE", expect: invalid, engines: { manticore: {} } }
+  - { sql: "UNFREEZE TABLE mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLES", expect: valid, engines: { manticore: {} } }
+  - { sql: "RELOAD INDEXES", expect: valid, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLE nosuch", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLE mt_t, mt_t2", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLE", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD PLUGINS FROM SONAME 'nosuch.so'", expect: semantic-error, engines: { manticore: {}, sphinx: { since: "3" } } }
+  - { sql: "RELOAD PLUGINS", expect: invalid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "RELOAD AUTH", expect: invalid, engines: { manticore: { until: "27.1" } } }
+  - { sql: "RELOAD AUTH", expect: semantic-error, engines: { manticore: { since: "27.1" } } }
+  - { sql: "RELOAD NOSUCH", expect: invalid, engines: { manticore: {}, sphinx: {} } }
+  - { sql: "BACKUP TO /tmp/bk", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TO '/tmp/bk'", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TABLE mt_t TO /tmp/bk", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TABLES mt_t, mt_t2 TO /tmp/bk", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TABLE mt_t, mt_t2 TO /tmp/bk", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP TO /tmp/bk OPTION compress=1", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "BACKUP", expect: invalid, engines: { manticore: {} } }
+  - { sql: "BACKUP TABLE mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "BACKUP TO", expect: invalid, engines: { manticore: {} } }
+  - { sql: "CHECK TABLE mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "REPAIR TABLE mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "CHECKSUM TABLE mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t OPTION cutoff=1 OPTION sync=1", expect: valid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE optimize", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE select", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH TABLE Manticore.mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "FLUSH RAMCHUNK select", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "FLUSH TABLE rebuild", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "FREEZE select", expect: valid, engines: { manticore: {} } }
+  - { sql: "FREEZE mt_t LIKE \"%\"", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLE Manticore.nosuch", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLE nosuch OPTION nosuch=1", expect: semantic-error, engines: { manticore: {} } }
+  - { sql: "RELOAD TABLES mt_t", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD PLUGINS FROM SONAME \"nosuch.so\"", expect: invalid, engines: { manticore: {} } }
+  - { sql: "RELOAD PLUGINS SONAME 'nosuch.so'", expect: invalid, engines: { manticore: {} } }
+  - { sql: "BACKUP INDEX mt_t TO /tmp", expect: invalid, engines: { manticore: {} } }
+  - { sql: "BACKUP TO s3://bucket/x", expect: invalid, engines: { manticore: {} } }
+  - { sql: "BACKUP foo", expect: invalid, engines: { manticore: {} } }
+  - { sql: "OPTIMIZE TABLE mt_t.0", expect: invalid, engines: { manticore: { until: "28.6" } }, notes: ["A number is no table name."] }
+  - { sql: "OPTIMIZE TABLE mt_t.0", expect: invalid, gap: loose, engines: { manticore: { since: "28.6" } }, notes: ["A number is no table name."] }
+  - { sql: "OPTIMIZE TABLE SYSTEM.t", expect: invalid, engines: { manticore: { until: "28.6" } } }
+  - { sql: "OPTIMIZE TABLE SYSTEM.t", expect: semantic-error, engines: { manticore: { since: "28.6" } } }
+  - { sql: "OPTIMIZE TABLE mt_t.a", expect: invalid, engines: { manticore: { until: "28.6" } } }
+  - { sql: "OPTIMIZE TABLE mt_t.a", expect: semantic-error, engines: { manticore: { since: "28.6" } } }
+  - { sql: "BACKUP TABLE mt_t TO /nosuch-dir/a_b/c.d OPTION async = 1, compress = on", expect: valid, engines: { manticore: {} }, notes: ["async: the answer comes before the directory is checked."] }
+  # --- Sphinx ----------------------------------------------------------------------------------------------
+  - { sql: "OPTIMIZE INDEX probe_rt", expect: valid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE TABLE probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE RTINDEX probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX nosuch", expect: semantic-error, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX probe_rt, probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX `probe_rt`", expect: valid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX probe_rt OPTION a=1", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "OPTIMIZE INDEX probe_rt OPTION a=1", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "OPTIMIZE INDEX", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX probe_rt SYNC", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH ATTRIBUTES probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH RTINDEX probe_rt", expect: valid, engines: { sphinx: {} } }
+  - { sql: "FLUSH INDEX probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "FLUSH INDEX probe_rt", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "FLUSH TABLE probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH RTINDEX nosuch", expect: semantic-error, engines: { sphinx: {} } }
+  - { sql: "FLUSH RTINDEX", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH RAMCHUNK probe_rt", expect: valid, engines: { sphinx: {} } }
+  - { sql: "FLUSH RAMCHUNK RTINDEX probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH HOSTNAMES", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "FLUSH LOGS", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH MANIFEST", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH MANIFEST probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "FLUSH MANIFEST probe_rt", expect: valid, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "FLUSH INDEX probe_rt ATTRIBUTES", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH INDEX probe_rt DISK", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH TABLES", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD INDEXES", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD INDEX probe_rt", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "RELOAD INDEX probe_rt", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "RELOAD INDEX probe_rt FROM '/tmp/x'", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "RELOAD INDEX probe_rt FROM '/tmp/x'", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "RELOAD TABLES", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD TABLE probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD PLUGINS FROM SONAME 'nosuch.so'", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "RELOAD USERS", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "RELOAD USERS", expect: semantic-error, engines: { sphinx: { since: "3.9.1" } } }
+  - { sql: "RELOAD CONFIG", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FREEZE probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "BACKUP TO '/tmp/bk'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH INDEX probe_rt, probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH INDEX nosuch", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "FLUSH INDEX nosuch", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "FLUSH INDEX `probe_rt`", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "FLUSH INDEX `probe_rt`", expect: valid, engines: { sphinx: { since: "3" } } }
+  - { sql: "FLUSH INDEX probe_rt.x", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH INDEX", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH MANIFEST nosuch", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "FLUSH MANIFEST nosuch", expect: semantic-error, engines: { sphinx: { since: "3.8.1" } } }
+  - { sql: "FLUSH MANIFEST FOR probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "FLUSH MANIFEST INDEX probe_rt", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE TABLE nosuch", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX select", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "OPTIMIZE INDEX probe_rt FULL", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD INDEX nosuch", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "RELOAD INDEX nosuch", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "RELOAD TABLE nosuch", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD INDEX nosuch FROM '/x'", expect: invalid, engines: { sphinx: { until: "3" } } }
+  - { sql: "RELOAD INDEX nosuch FROM '/x'", expect: semantic-error, engines: { sphinx: { since: "3" } } }
+  - { sql: "RELOAD TABLE nosuch FROM '/x'", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD PLUGINS FROM SONAME nosuch", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "RELOAD USERS x", expect: invalid, engines: { sphinx: {} } }

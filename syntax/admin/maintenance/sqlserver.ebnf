@@ -1,0 +1,70 @@
+/* SQL Server - UPDATE STATISTICS, ALTER INDEX and DBCC (2017 - 2025). The index options come from ddl.create-index
+   (`uses`). ALTER FULLTEXT INDEX is not part of it. Built-ins: unreserved_identifier, string_literal, integer, number. */
+
+maintenance ::= update_statistics | alter_index | dbcc
+
+/* --- UPDATE STATISTICS ---------------------------------------------------------------------------------------- */
+
+/* the statistics to update: one name, or a list in parentheses; an index name stands for its statistics */
+update_statistics ::= 'UPDATE' 'STATISTICS' table_name
+                      ( unreserved_identifier | '(' unreserved_identifier ( ',' unreserved_identifier )* ')' )?
+                      ( 'WITH' statistics_option ( ',' statistics_option )* )?
+
+/* in any order, each once (1039); FULLSCAN, SAMPLE and RESAMPLE exclude each other (1052). An unknown name is 155 */
+statistics_option ::= 'FULLSCAN' | 'SAMPLE' integer ( 'PERCENT' | 'ROWS' )
+                    | 'RESAMPLE' ( 'ON' 'PARTITIONS' '(' statistics_partition ( ',' statistics_partition )* ')' )?
+                    | 'ALL' | 'COLUMNS' | 'INDEX' | 'NORECOMPUTE'
+                    | ( 'PERSIST_SAMPLE_PERCENT' | 'INCREMENTAL' | /* @since 16 */ 'AUTO_DROP' ) '=' ( 'ON' | 'OFF' )
+                    | ( 'MAXDOP' | 'ROWCOUNT' | 'PAGECOUNT' ) '=' integer
+                    | 'STATS_STREAM' '=' number
+                    | ( unreserved_identifier - known_statistics_option ) ( '=' ( 'ON' | 'OFF' | integer ) )?
+
+known_statistics_option ::= 'FULLSCAN' | 'SAMPLE' | 'RESAMPLE' | 'COLUMNS' | 'NORECOMPUTE' | 'PERSIST_SAMPLE_PERCENT'
+                          | 'INCREMENTAL' | 'MAXDOP' | 'PAGECOUNT' | 'STATS_STREAM' | /* @since 16 */ 'AUTO_DROP'
+
+statistics_partition ::= integer ( 'TO' integer )?
+
+/* --- ALTER INDEX ---------------------------------------------------------------------------------------------- */
+
+/* the index name is unqualified. Creating or renaming has other statements (CREATE INDEX, sp_rename) */
+alter_index ::= 'ALTER' 'INDEX' ( unreserved_identifier | 'ALL' ) 'ON' table_name index_action
+
+/* the options each action knows are checked by the server (155); PAUSE, RESUME and ABORT need a resumable rebuild (10638) */
+index_action ::= 'REBUILD' ( 'PARTITION' '=' ( 'ALL' | expr ) )? index_options?
+               | 'REORGANIZE' ( 'PARTITION' '=' ( 'ALL' | expr ) )? index_options?
+               | 'SET' '(' index_option ( ',' index_option )* ')'
+               | 'RESUME' ( 'WITH' '(' resume_option ( ',' resume_option )* ')' )?
+               | 'DISABLE' | 'PAUSE' | 'ABORT'
+
+index_options ::= 'WITH' '(' index_option ( ',' index_option )* ')'
+
+resume_option ::= 'MAXDOP' '=' integer | 'MAX_DURATION' '=' integer 'MINUTES'?
+                | 'WAIT_AT_LOW_PRIORITY' '(' 'MAX_DURATION' '=' integer 'MINUTES'? ',' 'ABORT_AFTER_WAIT' '=' ( 'NONE' | 'SELF' | 'BLOCKERS' ) ')'
+
+/* --- DBCC ----------------------------------------------------------------------------------------------------- */
+
+/* one shape for every command; which arguments a command takes is checked when it runs (2560, 2583) */
+dbcc ::= 'DBCC' dbcc_command ( '(' ( dbcc_argument ( ',' dbcc_argument )* )? ')' )? ( 'WITH' dbcc_option ( ',' dbcc_option )* )?
+
+/* any unquoted name parses, an unknown one is 2526 (a quoted name is accepted here: looser) */
+dbcc_command ::= 'CHECKALLOC' | 'CHECKCATALOG' | 'CHECKCONSTRAINTS' | 'CHECKDB' | 'CHECKFILEGROUP' | 'CHECKIDENT' | 'CHECKTABLE'
+               | 'CLEANTABLE' | 'CLONEDATABASE' | 'DBREINDEX' | 'DROPCLEANBUFFERS' | 'FREEPROCCACHE' | 'FREESESSIONCACHE'
+               | 'FREESYSTEMCACHE' | 'HELP' | 'INDEXDEFRAG' | 'INPUTBUFFER' | 'OPENTRAN' | 'OUTPUTBUFFER' | 'SHOW_STATISTICS'
+               | 'SHOWCONTIG' | 'SHRINKDATABASE' | 'SHRINKFILE' | 'SQLPERF' | 'TRACEOFF' | 'TRACEON' | 'TRACESTATUS'
+               | 'UPDATEUSAGE' | 'USEROPTIONS' | unreserved_identifier
+
+/* no expression and no qualified name: 'dbo.t' as a string */
+dbcc_argument ::= dbcc_value ( '=' dbcc_value )?
+
+dbcc_value ::= unreserved_identifier | string_literal | '-'? number | variable | 'NULL'
+
+/* an unknown name is 195 */
+dbcc_option ::= 'NO_INFOMSGS' | 'ALL_ERRORMSGS' | 'TABLERESULTS' | 'TABLOCK' | 'ESTIMATEONLY' | 'PHYSICAL_ONLY' | 'DATA_PURITY'
+              | 'EXTENDED_LOGICAL_CHECKS' | 'ALL_CONSTRAINTS' | 'COUNT_ROWS' | 'ALL_INDEXES' | 'ALL_LEVELS' | 'FAST'
+              | 'STAT_HEADER' | 'DENSITY_VECTOR' | 'HISTOGRAM' | 'STATS_STREAM' | 'MARK_IN_USE_FOR_REMOVAL'
+              | 'NO_STATISTICS' | 'NO_QUERYSTORE' | 'VERIFY_CLONEDB' | 'SERVICEBROKER' | 'BACKUP_CLONEDB'
+              | 'MAXDOP' '=' integer
+              | /* @since 16 */ ( 'WAIT_AT_LOW_PRIORITY' '(' wait_option ( ',' wait_option )* ')' )
+              | unreserved_identifier
+
+wait_option ::= 'ABORT_AFTER_WAIT' '=' ( 'NONE' | 'SELF' | 'BLOCKERS' ) | 'MAX_DURATION' '=' integer 'MINUTES'?

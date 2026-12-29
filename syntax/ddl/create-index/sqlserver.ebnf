@@ -22,7 +22,10 @@ old_option ::= 'FILLFACTOR' '=' integer | unreserved_identifier - 'FILLFACTOR'
 /* FILLFACTOR = 80, ONLINE = ON, DATA_COMPRESSION = PAGE [ON PARTITIONS (1 TO 3)], MAX_DURATION = 10 MINUTES;
    the option names are checked by the server (RESUMABLE / MAX_DURATION since 2019, WAIT_AT_LOW_PRIORITY
    for CREATE INDEX since 2022 - older versions: 'not a recognized CREATE INDEX option') */
-index_option ::= /* @since 16 */ ( 'XML_COMPRESSION' '=' ( 'ON' | 'OFF' ) partitions ) | ( unreserved_identifier | 'FILLFACTOR' ) '=' option_value
+index_option ::= /* @since 16 */ ( 'XML_COMPRESSION' '=' ( 'ON' | 'OFF' ) partitions )
+               | 'IGNORE_DUP_KEY' '=' ( 'ON' | 'OFF' ) '(' 'SUPPRESS_MESSAGES' '=' ( 'ON' | 'OFF' ) ')'
+               | 'DATA_COMPRESSION' '=' ( 'NONE' | 'ROW' | 'PAGE' | 'COLUMNSTORE' | 'COLUMNSTORE_ARCHIVE' ) partitions?
+               | ( unreserved_identifier - 'DATA_COMPRESSION' | 'FILLFACTOR' ) '=' option_value
 option_value ::= 'ON' ( '(' low_priority ')' )? | 'OFF' | integer 'MINUTES'? | unreserved_identifier partitions?
 partitions ::= 'ON' 'PARTITIONS' '(' integer ( 'TO' integer )? ( ',' integer ( 'TO' integer )? )* ')'
 low_priority ::= 'WAIT_AT_LOW_PRIORITY' '(' unreserved_identifier '=' integer 'MINUTES'? ( ',' unreserved_identifier '=' unreserved_identifier )? ')'

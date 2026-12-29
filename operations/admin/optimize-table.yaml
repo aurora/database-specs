@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: admin.optimize-table
+title: Reclaim unused space of a table and reorganize its storage
+parameters:
+  - { name: table, kind: qualified-identifier }
+  - { name: full, kind: boolean, description: "PostgreSQL: rewrite the table (VACUUM FULL), which returns the space to the file system and locks the table exclusively." }
+  - { name: options, kind: sql-fragment, description: "Manticore, Sphinx 3: options, e.g. sync = 1 (wait for the end) or cutoff = 1 (disk chunks left)." }
+implementations:
+  mysql:
+    - status: supported
+      template: "OPTIMIZE TABLE {{table}}"
+      transactional: false
+      caveats:
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "InnoDB has no optimize of its own: the table is recreated and analyzed, which a row with Msg_type note says."
+        - "Commits an open transaction."
+      sources: [{ evidence: tested }]
+  mariadb:
+    - status: supported
+      template: "OPTIMIZE TABLE {{table}}"
+      transactional: false
+      caveats:
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "InnoDB has no optimize of its own: the table is recreated and analyzed, which a row with Msg_type note says."
+        - "Commits an open transaction."
+      sources: [{ evidence: tested }]
+  postgresql:
+    - status: supported
+      template: "VACUUM ({{#full}}FULL, {{/full}}ANALYZE) {{table}}"
+      transactional: false
+      caveats: ["Refused inside a transaction block (25001).", "Without full the space becomes reusable for the table, the file rarely shrinks."]
+      sources: [{ evidence: tested }]
+  sqlserver:
+    - status: supported
+      template: "ALTER INDEX ALL ON {{table}} REORGANIZE"
+      transactional: true
+      caveats: ["Online, but fails for an index with ALLOW_PAGE_LOCKS = OFF; admin.rebuild-indexes is the thorough form. The rows of a heap (a table without clustered index) stay as they are: ALTER TABLE t REBUILD."]
+      sources: [{ evidence: tested }]
+  sqlite:
+    - status: unsupported
+      caveats: ["VACUUM rebuilds a whole database file, not one table: VACUUM or VACUUM schema, outside a transaction."]
+      sources: [{ evidence: tested }]
+  manticore:
+    - status: supported
+      template: "OPTIMIZE TABLE {{table}}{{#options}} OPTION {{options}}{{/options}}"
+      transactional: false
+      caveats: ["Real-time tables only. Runs in the background and returns at once unless the options hold sync = 1."]
+      sources: [{ evidence: tested }]
+  sphinx:
+    - status: supported
+      template: "OPTIMIZE INDEX {{table}}"
+      transactional: false
+      caveats: ["Real-time indexes only; runs in the background."]
+      sources: [{ evidence: tested }]

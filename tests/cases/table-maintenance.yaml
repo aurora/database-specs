@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: table-maintenance
+description: The maintenance operations of an object tree (analyze, optimize, check, repair, checksum, rebuild indexes), each verified by its result or its effect in the catalog.
+engines: [mysql, mariadb, postgresql, sqlserver, sqlite, manticore]
+
+setup:
+  mysql: &my
+    - "CREATE TABLE tm_t (id INT PRIMARY KEY, a VARCHAR(10), KEY tm_i (a))"
+    - "CREATE TABLE tm_m (id INT PRIMARY KEY, a VARCHAR(10)) ENGINE=MyISAM"
+    - "INSERT INTO tm_t VALUES (1, 'x'), (2, 'y'), (3, 'z')"
+    - "INSERT INTO tm_m VALUES (1, 'x')"
+  mariadb: *my
+  postgresql:
+    - "CREATE TABLE tm_t (id int PRIMARY KEY, a text)"
+    - "CREATE INDEX tm_i ON tm_t (a)"
+    - "INSERT INTO tm_t VALUES (1, 'x'), (2, 'y'), (3, 'z')"
+    - "CREATE TABLE tm_files AS SELECT relname, relfilenode FROM pg_class WHERE relname IN ('tm_t', 'tm_i')"
+  sqlserver:
+    - "CREATE TABLE tm_t (id INT NOT NULL CONSTRAINT tm_pk PRIMARY KEY, a VARCHAR(10))"
+    - "CREATE INDEX tm_i ON tm_t (a)"
+    - "INSERT INTO tm_t VALUES (1, 'x'), (2, 'y'), (3, 'z')"
+  sqlite:
+    - "CREATE TABLE tm_t (id INTEGER PRIMARY KEY, a TEXT)"
+    - "CREATE INDEX tm_i ON tm_t (a)"
+    - "INSERT INTO tm_t VALUES (1, 'x'), (2, 'y'), (3, 'z')"
+  manticore:
+    - "CREATE TABLE tm_t (title text, a int)"
+    - "INSERT INTO tm_t (id, title, a) VALUES (1, 'x', 1)"
+    - "FLUSH RAMCHUNK tm_t"
+    - "INSERT INTO tm_t (id, title, a) VALUES (2, 'y', 2)"
+    - "FLUSH RAMCHUNK tm_t"
+cleanup:
+  mysql: &cl ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS tm_m"]
+  mariadb: *cl
+  postgresql: ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS tm_files"]
+  sqlserver: ["DROP TABLE IF EXISTS tm_t"]
+  sqlite: ["DROP TABLE IF EXISTS tm_t", "DROP TABLE IF EXISTS sqlite_stat1"]
+  manticore: ["DROP TABLE IF EXISTS tm_t"]
+
+steps:
+  # --- analyze
+  - operation: admin.analyze-table
+    engines: { mysql: {}, mariadb: {} }
+    params: { table: tm_t }
+    expect: { rows: [{ match: { Msg_type: status, Msg_text: OK } }] }
+  # a missing table is a row, no error
+  - operation: admin.analyze-table
+    engines: { mysql: {}, mariadb: {} }
+    params: { table: tm_none }
+    expect: { rows: [{ match: { Msg_type: Error }, matches: { Msg_text: "exist" } }] }
+  - operation: admin.analyze-table
+    engines: { postgresql: {}, sqlserver: {}, sqlite: {} }
+    params: { table: tm_t }
+  - sql:
+      postgresql: "SELECT CAST(reltuples AS int) AS n FROM pg_class WHERE relname = 'tm_t'"
+      sqlserver: "SELECT CAST(p.rows AS int) AS n FROM sys.stats s CROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) p WHERE s.object_id = OBJECT_ID('tm_t') AND s.name = 'tm_i'"
+      sqlite: "SELECT CAST(substr(stat, 1, 1) AS INTEGER) AS n FROM sqlite_stat1 WHERE tbl = 'tm_t' AND idx = 'tm_i'"
+    expect: { row_count: 1, rows: [{ match: { n: 3 } }] }
+
+  # --- optimize
+  - operation: admin.optimize-table
+    engines: { mysql: {}, mariadb: {} }
+    params: { table: tm_t }
+    expect: { rows: [{ match: { Msg_type: note } }, { match: { Msg_type: status, Msg_text: OK } }] }
+  - operation: admin.optimize-table
+    engines: { postgresql: {}, sqlserver: {} }
+    params: { table: tm_t }
+  - sql: { postgresql: "SELECT c.relname FROM pg_class c JOIN tm_files f ON f.relname = c.relname AND f.relfilenode = c.relfilenode" }
+    expect: { row_count: 2 }
+  - operation: admin.optimize-table
+    engines: { postgresql: {} }
+    params: { table: tm_t, full: true }
+  - sql: { postgresql: "SELECT c.relname FROM pg_class c JOIN tm_files f ON f.relname = c.relname AND f.relfilenode = c.relfilenode" }
+    expect: { row_count: 0 }
+  - operation: admin.rebuild-indexes
+    engines: { manticore: {} }
+    params: { table: tm_t }
+  - operation: admin.optimize-table
+    engines: { manticore: {} }
+    params: { table: tm_t, options: "sync = 1, cutoff = 1" }
+  - sql: { manticore: "SHOW TABLE tm_t STATUS LIKE 'disk_chunks'" }
+    expect: { row_count: 1, rows: [{ match: { Value: "1" } }] }
+
+  # --- check
+  - operation: admin.check-table
+    engines: { mysql: {}, mariadb: {} }
+    params: { table: tm_t }
+    expect: { row_count: 1, rows: [{ match: { Msg_type: status, Msg_text: OK } }] }
+  - operation: admin.check-table
+    engines: { sqlserver: {} }
+    params: { object_literal: "[dbo].[tm_t]" }
+    expect: { row_count: 0 }
+  - operation: admin.check-table
+    engines: { sqlite: { since: "3.33" } }
+    params: { schema: main, table_name: tm_t }
+    expect: { row_count: 1, rows: [{ match: { integrity_check: ok } }] }
+  - operation: admin.check-table
+    engines: { sqlite: { since: "3.33" } }
+    params: { table_name: tm_none }
+    expect: { error: true, error_matches: "no such table" }
+
+  # --- repair
+  - operation: admin.repair-table
+    engines: { mysql: {}, mariadb: {} }
+    params: { table: tm_m }
+    expect: { row_count: 1, rows: [{ match: { Msg_type: status, Msg_text: OK } }] }
+  - operation: admin.repair-table
+    engines: { mysql: {}, mariadb: { until: "11.5" } }
+    params: { table: tm_t }
+    expect: { row_count: 1, rows: [{ match: { Msg_type: note }, matches: { Msg_text: "doesn't support repair" } }] }
+  - operation: admin.repair-table
+    engines: { mariadb: { since: "11.5" } }
+    params: { table: tm_t }
+    expect: { row_count: 1, rows: [{ match: { Msg_type: status, Msg_text: OK } }] }
+
+  # --- checksum
+  - operation: admin.checksum-table
+    engines: { mysql: {}, mariadb: {} }
+    params: { table: tm_t }
+    expect: { row_count: 1, rows: [{ match: {}, matches: { Checksum: "^[0-9]+$" } }] }
+  - operation: admin.checksum-table
+    engines: { sqlserver: {} }
+    params: { table: tm_t }
+    expect: { row_count: 1, rows: [{ match: {}, matches: { checksum: "^-?[0-9]+$" } }] }
+
+  # --- rebuild indexes
+  - sql: { sqlserver: "ALTER INDEX tm_i ON tm_t DISABLE", postgresql: "UPDATE tm_files f SET relfilenode = c.relfilenode FROM pg_class c WHERE c.relname = f.relname" }
+  - operation: admin.rebuild-indexes
+    engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, manticore: { since: "27.1" } }
+    params: { table: tm_t }
+  # 25.0.0: not after OPTIMIZE
+  - operation: admin.rebuild-indexes
+    engines: { manticore: { until: "27.1" } }
+    params: { table: tm_t }
+    expect: { error: true, error_matches: "secondary index file" }
+  - sql:
+      sqlserver: "SELECT name FROM sys.indexes WHERE object_id = OBJECT_ID('tm_t') AND is_disabled = 1"
+      # the index has a new file, the table keeps its own
+      postgresql: "SELECT c.relname FROM pg_class c JOIN tm_files f ON f.relname = c.relname AND f.relfilenode = c.relfilenode WHERE c.relname = 'tm_i'"
+    expect: { row_count: 0 }
+  - operation: admin.rebuild-indexes
+    engines: { postgresql: { since: "12" } }
+    params: { table: tm_t, concurrently: true }
+  - sql: { mysql: "SELECT id FROM tm_t", mariadb: "SELECT id FROM tm_t", postgresql: "SELECT id FROM tm_t", sqlserver: "SELECT id FROM tm_t", sqlite: "SELECT id FROM tm_t" }
+    expect: { row_count: 3 }

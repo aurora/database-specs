@@ -233,9 +233,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.alter-table"]
   - match: ["docs:statements: ALTER INDEX*"]
-    status: planned
-    roadmap: admin.table-maintenance
-    reason: "REBUILD / REORGANIZE / DISABLE of indexes."
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.optimize-table", "operation:admin.rebuild-indexes"]
   - match: ["docs:statements: *PARTITION FUNCTION", "docs:statements: *PARTITION SCHEME"]
     status: open
     reason: "Partition functions and schemes are objects of their own; CREATE TABLE ... ON scheme (column) only references them. No roadmap item yet."
@@ -387,15 +386,14 @@ rules:
   - match: ["docs:database-console-commands: DBCC CHECK*", "docs:database-console-commands: DBCC SHRINK*",
             "docs:database-console-commands: DBCC DBREINDEX", "docs:database-console-commands: DBCC INDEXDEFRAG",
             "docs:database-console-commands: DBCC UPDATEUSAGE", "docs:database-console-commands: DBCC CLEANTABLE",
-            "docs:statements: UPDATE STATISTICS", "docs:statements: ALTER FULLTEXT INDEX"]
-    status: planned
-    roadmap: admin.table-maintenance
-  - match: ["docs:database-console-commands: DBCC SHOW STATISTICS", "docs:database-console-commands: DBCC SHOWCONTIG"]
-    status: open
-    reason: "Optimizer statistics (histogram, density) and fragmentation (SHOWCONTIG is deprecated for sys.dm_db_index_physical_stats); no spec yet. Row counts and sizes are in introspection.list-tables (introspection.table-statistics is not needed for SQL Server)."
+            "docs:statements: UPDATE STATISTICS", "docs:database-console-commands: DBCC SHOW STATISTICS",
+            "docs:database-console-commands: DBCC SHOWCONTIG"]
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.analyze-table", "operation:admin.check-table"]
   - match: ["docs:statements: *FULLTEXT*"]
     status: open
     reason: "Full-text catalog / index / stoplist DDL: query.fulltext-search describes searching; no roadmap item fits the DDL yet."
   - match: ["docs:database-console-commands: *"]
-    status: out-of-scope
-    reason: "Remaining DBCC commands: diagnostics, caches and trace flags (server administration)."
+    status: covered
+    specs: ["syntax:admin.maintenance"]
+    reason: "Diagnostics, caches and trace flags: one grammar describes the shape all DBCC commands share; which arguments a command takes is not checked."

@@ -1,0 +1,56 @@
+/* PostgreSQL - VACUUM, ANALYZE, CLUSTER and REINDEX (11 - 18), after gram.y. Names come from dml.select (`uses`).
+   Built-ins: unreserved_identifier, plain_identifier, text_string, number. */
+
+maintenance ::= vacuum | analyze_relations | cluster | reindex
+
+/* without parentheses only these four options, in this order. A column list needs ANALYZE (0A000) */
+vacuum ::= 'VACUUM' ( '(' vacuum_option ( ',' vacuum_option )* ')' | 'FULL'? 'FREEZE'? 'VERBOSE'? analyze? ) relation_list?
+
+/* any name parses, an unknown one is 42601 'unrecognized VACUUM option', raised after parsing; so are the values */
+vacuum_option ::= /* @until 12 */ ( analyze | 'FULL' | 'FREEZE' | 'VERBOSE' | 'DISABLE_PAGE_SKIPPING' | plain_identifier )
+                | /* @since 12 */ ( ( analyze | 'FULL' | 'FREEZE' | 'VERBOSE' | 'DISABLE_PAGE_SKIPPING' | 'SKIP_LOCKED' | 'INDEX_CLEANUP'
+                                    | 'TRUNCATE' | /* @since 13 */ 'PARALLEL' | /* @since 14 */ 'PROCESS_TOAST'
+                                    | /* @since 16 */ ( 'PROCESS_MAIN' | 'SKIP_DATABASE_STATS' | 'ONLY_DATABASE_STATS' | 'BUFFER_USAGE_LIMIT' )
+                                    | option_word ) option_value? )
+
+analyze_relations ::= analyze ( '(' analyze_option ( ',' analyze_option )* ')' | 'VERBOSE'? ) relation_list?
+
+analyze_option ::= /* @until 12 */ 'VERBOSE'
+                 | /* @since 12 */ ( ( 'VERBOSE' | 'SKIP_LOCKED' | /* @since 16 */ 'BUFFER_USAGE_LIMIT' | analyze | option_word ) option_value? )
+
+analyze ::= 'ANALYZE' | 'ANALYSE'
+
+relation_list ::= maintained_relation ( ',' maintained_relation )*
+
+/* ONLY and * (with or without child tables) since 18 */
+maintained_relation ::= ( table_name /* @since 18 */ '*'? | /* @since 18 */ ( 'ONLY' ( table_name | '(' table_name ')' ) ) ) column_list?
+
+/* the index name is unqualified; CLUSTER index ON table is the form before 8.3 */
+cluster ::= 'CLUSTER' 'VERBOSE'? ( table_name cluster_index? | unreserved_identifier 'ON' table_name )?
+          | /* @since 14 */ ( 'CLUSTER' '(' utility_options ')' table_name cluster_index? )
+          | /* @since 17 */ ( 'CLUSTER' '(' utility_options ')' )
+
+cluster_index ::= 'USING' unreserved_identifier
+
+/* the name after DATABASE / SYSTEM is that of the current database (another one: 0A000), optional since 16 */
+reindex ::= 'REINDEX' reindex_options? ( ( 'TABLE' | 'INDEX' ) concurrently? table_name
+                                       | 'SCHEMA' concurrently? unreserved_identifier
+                                       | /* @until 16 */ ( ( 'DATABASE' | 'SYSTEM' ) concurrently? unreserved_identifier )
+                                       | /* @since 16 */ ( ( 'DATABASE' | 'SYSTEM' ) concurrently? unreserved_identifier? ) )
+
+concurrently ::= /* @since 12 */ 'CONCURRENTLY'
+
+reindex_options ::= '(' ( /* @until 14 */ ( 'VERBOSE' ( ',' 'VERBOSE' )* ) | /* @since 14 */ utility_options ) ')'
+
+/* VERBOSE; REINDEX also CONCURRENTLY and TABLESPACE name */
+utility_options ::= utility_option ( ',' utility_option )*
+
+utility_option ::= ( 'VERBOSE' | 'CONCURRENTLY' | 'TABLESPACE' | analyze | option_word ) option_value?
+
+/* the values are checked after parsing: TRUE, ON, 1, FALSE, OFF, 0 (42601). UESCAPE belongs to a U&'...'
+   string or U&"..." name; this grammar takes it after any */
+option_value ::= 'TRUE' | 'FALSE' | 'ON' | 'OFF' | option_word | text_string | ( '+' | '-' )? number
+               | ( unreserved_identifier | text_string ) 'UESCAPE' text_string
+
+/* any word but a reserved one */
+option_word ::= unreserved_identifier | non_reserved_word

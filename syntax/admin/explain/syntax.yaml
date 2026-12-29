@@ -49,7 +49,7 @@ grammars:
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/sql-explain.html" }]
   sqlite:
     file: sqlite.ebnf
-    uses: [dml.update, dml.delete, ddl.create-index, ddl.create-view, ddl.create-trigger, ddl.create-schema, ddl.alter-table, transactions.control, transactions.savepoints, session.set-variable]
+    uses: [admin.maintenance, dml.update, dml.delete, ddl.create-index, ddl.create-view, ddl.create-trigger, ddl.create-schema, ddl.alter-table, transactions.control, transactions.savepoints, session.set-variable]
     overrides: [statement, name]
     start: statement
     since: "3.27"

@@ -1,0 +1,14 @@
+/* Sphinx 2.2 / 3.x - OPTIMIZE, FLUSH and RELOAD. Names and OPTION come from query.fulltext-select (`uses`). Boundaries
+   inside 3.x follow the changelog of the vendor (tested: 2.2.11, 3.9.1). Built-ins: string_literal. */
+
+maintenance ::= optimize | flush | /* @since 3 */ reload
+
+/* the word is INDEX, not TABLE or RTINDEX */
+optimize ::= 'OPTIMIZE' 'INDEX' name /* @since 3 */ option_clause?
+
+/* FLUSH INDEX is the 3.x name of FLUSH RTINDEX; both work */
+flush ::= 'FLUSH' ( 'ATTRIBUTES' | 'RTINDEX' name | 'RAMCHUNK' name
+                  | /* @since 3 */ ( 'INDEX' name | 'HOSTNAMES' ) | /* @since 3.8.1 */ ( 'MANIFEST' name ) )
+
+/* plain indexes only; FROM names the files of the new version */
+reload ::= 'RELOAD' ( 'INDEX' name ( 'FROM' string_literal )? | 'PLUGINS' 'FROM' 'SONAME' string_literal | /* @since 3.9.1 */ 'USERS' )

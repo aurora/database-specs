@@ -27,4 +27,5 @@ cases:
   - { sql: "CREATE TABLE ecs_t (id bigint, title field)", class: ddl.create-table, rule: create-table, run: false, engines: { sphinx: { since: "3" } } }
   - { sql: "ALTER TABLE probe_rt ADD COLUMN w uint", class: ddl.alter-table, rule: alter-table, run: false }
   - { sql: "FLUSH RTINDEX probe_rt", class: admin.maintenance, rule: maintenance }
+  - { sql: "FLUSH ATTRIBUTES", class: admin.maintenance, rule: maintenance }
   - { sql: "FROBNICATE" }

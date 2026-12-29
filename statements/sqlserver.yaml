@@ -380,6 +380,13 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: alter-index
+    class: admin.maintenance
+    match: [[ALTER, INDEX]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["REBUILD, REORGANIZE, SET, DISABLE; a rebuild with RESUMABLE = ON is refused inside a transaction (574, observed)."]
   - id: alter
     class: ddl.alter
     match: [[ALTER]]

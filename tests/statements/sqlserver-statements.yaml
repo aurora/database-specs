@@ -125,6 +125,7 @@ cases:
   - { sql: "GRANT SELECT ON ecs_d TO PUBLIC", class: admin.user-management, rule: grant, cleanup: [REVOKE SELECT ON ecs_d FROM PUBLIC], effect: "SELECT COUNT(*) FROM sys.database_permissions WHERE major_id = OBJECT_ID('ecs_d') AND grantee_principal_id = 0" }
   # administration
   - { sql: "UPDATE STATISTICS ecs_d", class: admin.maintenance, rule: update-statistics }
+  - { sql: "ALTER INDEX ecs_ai ON ecs_d DISABLE", class: admin.maintenance, rule: alter-index, setup: [CREATE INDEX ecs_ai ON ecs_d (id)], cleanup: [DROP INDEX ecs_ai ON ecs_d], effect: "SELECT COUNT(*) FROM sys.indexes WHERE name = 'ecs_ai' AND is_disabled = 1" }
   - { sql: "DBCC CHECKIDENT ('ecs_d', NORESEED)", class: admin.maintenance, rule: dbcc, run: false }
   - { sql: "CHECKPOINT", class: admin.checkpoint, rule: checkpoint }
   - { sql: "KILL 9999", class: admin.kill, rule: kill, run: false }

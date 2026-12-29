@@ -465,13 +465,12 @@ rules:
     status: out-of-scope
     reason: "Rules of the 8.0.12 - 8.0.15 grammar that no other rule references (dead code in sql_yacc.yy)."
   - match: ["sql:opt_histogram*", "sql:opt_num_buckets: *"]
-    status: out-of-scope
-    reason: "Histogram statistics (ANALYZE TABLE ... UPDATE / DROP HISTOGRAM): optimizer administration."
+    status: covered
+    specs: ["syntax:admin.maintenance"]
   - match: ["sql:analyze*", "sql:check_table_stmt: *", "sql:check: *", "sql:checksum: *", "sql:optimize*", "sql:repair*", "sql:mi_*",
             "sql:opt_checksum_type: *", "sql:opt_no_write_to_binlog: *", "help:Table Maintenance: *"]
-    status: planned
-    roadmap: admin.table-maintenance
-    reason: "Object-tree actions Analyze / Optimize / Check / Repair / Checksum table."
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.analyze-table", "operation:admin.optimize-table", "operation:admin.check-table", "operation:admin.repair-table", "operation:admin.checksum-table"]
   - match: ["sql:prepare*", "sql:execute*", "sql:deallocate*", "help:Prepared Statements: *", "help:Transactions: DEALLOCATE PREPARE", "help:Transactions: DROP PREPARE", "help:Transactions: EXECUTE STATEMENT", "help:Transactions: PREPARE"]
     status: covered
     specs: ["syntax:ddl.create-routine"]

@@ -452,6 +452,11 @@ examples:
   - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a IS DISTINCT FROM 1", expect: invalid, engines: { sqlserver: { until: "16" } } }
   - { sql: "CREATE INDEX ix1 ON t_idx (a) WHERE a IS DISTINCT FROM 1", expect: valid, engines: { sqlserver: { since: "16" } } }
   # --- SQL Server: characters, names, options and clauses checked against the parser ---
+  - { sql: "CREATE UNIQUE INDEX i ON t_idx (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = ON))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE UNIQUE INDEX i ON t_idx (a) WITH (ONLINE = ON (SUPPRESS_MESSAGES = ON))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = NOSUCH)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = [PAGE])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE INDEX i ON t_idx (a) WITH (DATA_COMPRESSION = COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH FILLFACTOR = 80, IGNORE_DUP_KEY, STATISTICS_NORECOMPUTE", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH PAD_INDEX, FILLFACTOR = 80", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE INDEX i ON t_idx (a) WITH SORT_IN_TEMPDB", expect: valid, engines: { sqlserver: {} } }

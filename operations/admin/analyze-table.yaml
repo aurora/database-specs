@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: admin.analyze-table
+title: Refresh the optimizer statistics of a table
+parameters:
+  - { name: table, kind: qualified-identifier }
+implementations:
+  mysql:
+    - status: supported
+      template: "ANALYZE TABLE {{table}}"
+      transactional: false
+      caveats:
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "Commits an open transaction."
+      sources: [{ evidence: tested }]
+  mariadb:
+    - status: supported
+      template: "ANALYZE TABLE {{table}}"
+      transactional: false
+      caveats:
+        - "The outcome is a result set (Table, Op, Msg_type, Msg_text): show it. A missing table or a failure is a row with Msg_type Error, the statement itself succeeds."
+        - "Commits an open transaction."
+      sources: [{ evidence: tested }]
+  postgresql:
+    - status: supported
+      template: "ANALYZE {{table}}"
+      transactional: true
+      caveats: ["A table of another owner is skipped with a warning, no error."]
+      sources: [{ evidence: tested }]
+  sqlserver:
+    - status: supported
+      template: "UPDATE STATISTICS {{table}}"
+      transactional: true
+      caveats: ["Samples the rows; append WITH FULLSCAN to read all of them."]
+      sources: [{ evidence: tested }]
+  sqlite:
+    - status: supported
+      template: "ANALYZE {{table}}"
+      transactional: true
+      caveats: ["Writes sqlite_stat1, which it creates in the schema of the table; open connections read it when they load the schema again."]
+      sources: [{ evidence: tested }]
+  manticore:
+    - status: unsupported
+      caveats: ["No ANALYZE TABLE (syntax error)."]
+      sources: [{ evidence: tested }]
+  sphinx:
+    - status: unsupported
+      caveats: ["No ANALYZE TABLE (syntax error)."]
+      sources: [{ evidence: tested }]

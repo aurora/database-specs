@@ -169,13 +169,16 @@ rules:
   - match: ["sphinxql:set_global_stmt: SET INDEX *"]
     status: covered
     specs: ["syntax:session.set-variable"]
-  - match: ["sphinxql:attach_index: *", "sphinxql:flush_*", "sphinxql:optimize_index: *",
-            "sphinxql:index_or_table: *", "sphinxql:opt_chunk: *",
-            "docs-page:sphinxql-attach-index: *", "docs-page:sphinxql-flush-*", "docs-page:sphinxql-optimize-index: *", "docs-page:sphinxql-log-format: *", "docs-page:sphinxql-upgrading-magics: *",
-            "docs-page:sphinx3: ATTACH*", "docs-page:sphinx3: FLUSH*", "docs-page:sphinx3: *replica*", "docs-page:sphinx3: *Replica*",
+  - match: ["sphinxql:flush_*", "sphinxql:optimize_index: *", "docs-page:sphinxql-flush-*", "docs-page:sphinxql-optimize-index: *",
+            "docs-page:sphinx3: FLUSH*"]
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.optimize-table"]
+  - match: ["sphinxql:attach_index: *", "sphinxql:index_or_table: *", "sphinxql:opt_chunk: *",
+            "docs-page:sphinxql-attach-index: *", "docs-page:sphinxql-log-format: *", "docs-page:sphinxql-upgrading-magics: *",
+            "docs-page:sphinx3: ATTACH*", "docs-page:sphinx3: *replica*", "docs-page:sphinx3: *Replica*",
             "docs-page:sphinx3: *Agent*", "docs-page:sphinx3: LOCK USER syntax"]
     status: out-of-scope
-    reason: "Maintenance, replication and agents: administration a client passes through."
+    reason: "ATTACH, replication and agents: administration a client passes through."
   - match: ["docs-page:api-*", "docs-page:sphinxse-*", "docs-page:ref-*", "docs-page:compiling-*", "docs-page:installing-*",
             "docs-page:sphinx-*", "docs-page:supported-*", "docs-page:required-*", "docs-page:quick-*", "docs-page:about: *",
             "docs-page:features: *", "docs-page:getting: *", "docs-page:license: *", "docs-page:credits: *", "docs-page:history: *",

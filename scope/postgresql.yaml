@@ -104,8 +104,8 @@ rules:
     status: covered
     specs: ["syntax:dml.load-data"]
   - match: ["opt:VACUUM / ANALYZE: *", "opt:REINDEX: *", "opt:CLUSTER: *"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.analyze-table", "operation:admin.optimize-table", "operation:admin.rebuild-indexes"]
   - match: ["opt:CREATE / ALTER DATABASE: *"]
     status: covered
     specs: ["syntax:ddl.create-schema"]
@@ -490,8 +490,8 @@ rules:
             "sql:opt_full: *", "sql:ClusterStmt: *", "sql:cluster_index_specification: *", "sql:ReindexStmt: *", "sql:reindex_*",
             "sql:opt_reindex_option_list: *", "docs:SQL Commands: VACUUM", "docs:SQL Commands: ANALYZE", "docs:SQL Commands: CLUSTER",
             "docs:SQL Commands: REINDEX"]
-    status: planned
-    roadmap: admin.table-maintenance
+    status: covered
+    specs: ["syntax:admin.maintenance", "operation:admin.analyze-table", "operation:admin.optimize-table", "operation:admin.rebuild-indexes"]
 
   # --- deliberately out of scope ------------------------------------------------------------------------------
   - match: ["sql:CreatePublicationStmt: *", "sql:AlterPublicationStmt: *", "sql:PublicationObjSpec: *", "sql:publication_for_tables: *",

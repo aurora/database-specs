@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../schemas/operation.schema.json
+id: admin.rebuild-indexes
+title: Rebuild all indexes of a table
+parameters:
+  - { name: table, kind: qualified-identifier }
+  - { name: concurrently, kind: boolean, description: "PostgreSQL 12+: without blocking writes." }
+implementations:
+  mysql:
+    - status: supported
+      template: "ALTER TABLE {{table}} FORCE"
+      transactional: false
+      caveats:
+        - "Rebuilds the whole table with its indexes; MySQL and MariaDB have no statement for the indexes alone."
+        - "Commits an open transaction."
+      sources: [{ evidence: tested }]
+  mariadb:
+    - status: supported
+      template: "ALTER TABLE {{table}} FORCE"
+      transactional: false
+      caveats:
+        - "Rebuilds the whole table with its indexes; MySQL and MariaDB have no statement for the indexes alone."
+        - "Commits an open transaction."
+      sources: [{ evidence: tested }]
+  postgresql:
+    - until: "12"
+      status: supported
+      template: "REINDEX TABLE {{table}}"
+      transactional: true
+      caveats: ["Blocks writes to the table."]
+      sources: [{ evidence: tested }]
+    - since: "12"
+      status: supported
+      template: "REINDEX TABLE {{#concurrently}}CONCURRENTLY {{/concurrently}}{{table}}"
+      transactional: true
+      caveats: ["Blocks writes to the table unless CONCURRENTLY, which is refused inside a transaction block (25001) and leaves an invalid index (suffix _ccnew) behind when it fails."]
+      sources: [{ evidence: tested }]
+  sqlserver:
+    - status: supported
+      template: "ALTER INDEX ALL ON {{table}} REBUILD"
+      transactional: true
+      caveats: ["Enables disabled indexes again. Locks the table unless WITH (ONLINE = ON) is appended (Enterprise, Developer)."]
+      sources: [{ evidence: tested }]
+  sqlite:
+    - status: supported
+      template: "REINDEX {{table}}"
+      transactional: true
+      caveats: ["A name that is also a collation (NOCASE, BINARY, RTRIM) rebuilds the indexes using that collation: qualify the table with its schema."]
+      sources: [{ evidence: tested }]
+  manticore:
+    - status: supported
+      template: "ALTER TABLE {{table}} REBUILD SECONDARY"
+      transactional: false
+      caveats: ["The secondary indexes of the attributes; the full-text index is not rebuilt.", "25.0.0 refuses it after an OPTIMIZE (secondary index file not loaded, 1064); 27.1.5 and newer do not (observed)."]
+      sources: [{ evidence: tested }]
+  sphinx:
+    - status: unsupported
+      caveats: ["No statement."]
+      sources: [{ evidence: observed, notes: "Sphinx 2.2.11, 3.9.1" }]

@@ -1,0 +1,13 @@
+/* SQLite - VACUUM, ANALYZE and REINDEX (3.27 - 3.x), after src/parse.y. Names and expressions come from dml.select
+   (`uses`). The maintenance pragmas (integrity_check, optimize, ...) are in session.set-variable. */
+
+maintenance ::= vacuum | analyze | reindex
+
+/* the schema to rebuild; INTO writes a copy to a file (a string expression without columns; the file must not exist) */
+vacuum ::= 'VACUUM' name? ( 'INTO' expr )?
+
+/* a schema, a table or an index */
+analyze ::= 'ANALYZE' table_name?
+
+/* a collation, a table or an index (REINDEX EXPRESSIONS, 3.53, parses as a name) */
+reindex ::= 'REINDEX' table_name?

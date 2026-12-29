@@ -170,7 +170,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
-| `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
+| `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: group_item, grouping_call |
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: cte_dml, group_item, grouping_call; sqlserver: query |
 | `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
@@ -179,7 +179,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `ddl.comment-on` | partial | partial | partial | complete |  |  |  | mysql: alter_event, comment_action; mariadb: alter_event, comment_action; postgresql: object, op_type, type_name |
 | `ddl.create-event` | partial | incomplete |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement |
 | `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: cte_dml, group_item, grouping_call |
-| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, cte_dml, group_item, grouping_call, other_statement; sqlserver: body, create_function, create_table_as, function_block, loose_statement, loose_token, permission_token, waitfor |
+| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, group_item, grouping_call, other_statement; sqlserver: body, create_function, create_table_as, function_block, loose_statement, loose_token, permission_token, waitfor |
 | `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: cte_dml, group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
 | `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: cte_dml, group_item, grouping_call; sqlserver: create_table_as, query |
 | `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: cte_dml, group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
@@ -189,7 +189,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `dml.cursors` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `dml.delete` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
 | `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: cte_dml, group_item, grouping_call; manticore: statement |
-| `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: cte_dml, group_item, grouping_call |
+| `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: group_item, grouping_call |
 | `dml.merge` |  |  | partial | complete |  |  |  | postgresql: cte_dml, group_item, grouping_call |
 | `dml.select` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |
 | `dml.update` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: cte_dml, group_item, grouping_call |

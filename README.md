@@ -234,6 +234,8 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
    MariaDB: `.`): that character directly after a word token and directly before a match of `word_pattern` is a token
    of its own, and the next token is that match, also where a number matches (`t.1b`, `t.1`, `t.1e5` are names; after
    a quoted identifier or whitespace, as in `` `t`.1 `` or `t .1`, the number rules apply, as on the servers).
+   With `number_stop` (PostgreSQL: `..`) a number ends before the first occurrence of that text that starts inside or
+   directly after the match: `1..10` is `1`, `..`, `10`.
 10. an **operator** from `operators`, the longest first; with `generic_operators` (PostgreSQL) a run of its
     `chars` is one operator: the longest run, cut where a comment opener starts, then without trailing
     `strip_trailing` characters (never below one) unless the run contains one of `keep_trailing_with`; an entry of

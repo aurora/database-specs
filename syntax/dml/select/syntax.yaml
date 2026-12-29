@@ -2113,3 +2113,4 @@ examples:
   - { sql: "SELECT 1 /*", expect: valid, engines: { manticore: {}, sphinx: {} } }
   - { sql: "SELECT 1 /*", expect: invalid, engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlite: {} } }
   - { sql: "SELECT 1 /*+ x", expect: invalid, engines: { manticore: {} }, notes: ["/*+ opens a hint, no comment."] }
+  - { sql: "SELECT DISTINCT FROM t", expect: invalid, engines: { postgresql: {} }, notes: ["Only SELECT and SELECT ALL work without a select list."] }

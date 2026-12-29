@@ -25,6 +25,15 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-29 - format_version 13 (breaking): a number ends before a stop text
+
+- Lexical `number_stop` (`schemas/lexical.schema.json`, breaking): a number token ends before this text, also where the
+  text starts inside the match of the number pattern. PostgreSQL has `..`: `1..10` is the number `1`, the operator `..`
+  (new in `operators`) and the number `10`; before, it was `1.` and `.10`.
+- Breaking because the bounds of a PL/pgSQL loop (`FOR i IN 1..10 LOOP`, new syntax spec `procedural.plpgsql`) do not
+  match its grammar with the old tokens. SQL itself has no valid statement with `..`.
+  Consumers: README, "Lexing and splitting", step 9.
+
 ### 2026-12-28 - format_version 12 (breaking): extra white space, comments that may stay open
 
 - Lexical `extra_whitespace` (`schemas/lexical.schema.json`, breaking): a regex for one character that is whitespace for

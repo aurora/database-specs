@@ -9,6 +9,7 @@ notes:
 syntax_parts:
   - { id: fulltext.postgresql-tsquery, reason: "The input syntax of to_tsquery() and tsquery literals (inside an expression)." }
   - { id: query.expressions, reason: "Value expressions: a part of statements (the grammars that use it), never a statement of its own." }
+  - { id: procedural.plpgsql, reason: "The body string of CREATE FUNCTION, CREATE PROCEDURE and DO." }
 not_statements:
   - { word: RETURN, reason: "RETURN belongs to the body of a SQL-standard function (BEGIN ATOMIC ... END)." }
 rules:

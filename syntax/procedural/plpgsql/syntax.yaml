@@ -1,0 +1,248 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: procedural.plpgsql
+title: PL/pgSQL (the body of PostgreSQL functions, procedures and DO blocks)
+description: >
+  The procedural language in the body string of CREATE FUNCTION / CREATE PROCEDURE ... LANGUAGE plpgsql and of DO:
+  blocks with DECLARE and EXCEPTION, assignments, IF, CASE, loops, RETURN, RAISE, cursors, dynamic SQL and embedded SQL
+  statements with INTO. The statements around the string are in ddl.create-routine. The body is lexed like SQL (lexical
+  spec postgresql, embedded_languages). Examples are the body only; the test runner passes them to a helper function
+  that creates a function with that body, which parses it without running it.
+
+grammars:
+  postgresql:
+    file: postgresql.ebnf
+    uses: [dml.insert, dml.update, dml.delete]
+    overrides: [statement, into_clause, query_specification, query_expression, cte_dml]
+    start: statement
+    since: "11"
+    wrap: "SELECT pl_check({{literal}})"
+    notes:
+      - "When errors appear: CREATE (with check_function_bodies = on, the default) and DO parse the whole body, embedded SQL included, and resolve variables, labels, cursors and data types. Tables, columns, functions and the types of expressions are resolved when a statement runs for the first time, the text of EXECUTE too."
+      - "Error position: a syntax error in the body has a normal position in the CREATE FUNCTION / DO statement, so the client can mark it inside the string (observed 11 and 18, also in a body in single quotes). An error at run time has no position but an internal query with an internal position (SQL text of the failed statement) and a context line 'PL/pgSQL function f(integer) line 3 at PERFORM'."
+      - "Names: variables, cursors and labels are resolved while the server parses, so an unknown one can be a plain syntax error there (RAISE NOTICE x with a variable x, OPEN c with an unbound c), or 42601 '... is not a known variable'. The grammar does not know the declarations; the examples show both. Not reserved are most words of PL/pgSQL (a variable may be called type or alias); the reserved ones are the rule pl_reserved."
+      - "Expressions are what may follow SELECT, clauses included: IF count(*) > 0 FROM t WHERE ... THEN, x := a FROM t. An expression ends at the first THEN / LOOP / USING / INTO / BY / WHEN (whichever may follow it) outside parentheses, so a CASE expression in an IF condition needs parentheses. Until 13 the server put SELECT before the text and set operations worked too (x := 1 UNION SELECT 2)."
+      - "INTO in an embedded statement names variables, not a new table (CREATE TABLE AS creates one); STRICT demands exactly one row (P0002 no_data_found, P0003 too_many_rows), without it the first row or NULL is assigned. The server cuts INTO out before the SQL parser reads the rest, so it may stand almost anywhere; the grammar has it between the clauses. A query whose result is not wanted needs PERFORM (42601 when it runs otherwise)."
+      - "Name conflicts between variables and columns are an error at run time (42702) unless #variable_conflict or plpgsql.variable_conflict says otherwise."
+      - "Versions: COMMIT / ROLLBACK AND CHAIN since 12 (GET DIAGNOSTICS RESULT_OID removed there); assignments to slices and to fields of array elements since 14; MERGE since 15; PG_ROUTINE_OID since 16; arrays of %TYPE / %ROWTYPE since 17; cursor arguments with => since 18."
+      - "INSERT, UPDATE, DELETE, queries and CALL are described exactly; MERGE and other SQL statements are loose after their first word (a client can check them with the spec of their class)."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/plpgsql.html" }
+      - { evidence: tested, url: "https://github.com/postgres/postgres/blob/REL_18_STABLE/src/pl/plpgsql/src/pl_gram.y" }
+
+not_applicable:
+  mysql: "Routine bodies are SQL, not a string (ddl.create-routine)."
+  mariadb: "Routine bodies are SQL, not a string (ddl.create-routine)."
+  sqlserver: "Routine bodies are T-SQL, not a string (ddl.create-routine)."
+  sqlite: "No stored routines; trigger bodies are SQL (ddl.create-trigger)."
+  manticore: "No stored routines."
+  sphinx: "No stored routines."
+
+# creates a function with the body for each kind of result (RETURN n, RETURN NEXT n, RETURN and RETURN NEXT exclude each
+# other) and reports the error of the first kind when none works
+setup:
+  postgresql:
+    - "CREATE TABLE pl_t (id int, name text, arr int[])"
+    - |
+      CREATE FUNCTION pl_check(body text) RETURNS void LANGUAGE plpgsql AS $f$
+      DECLARE
+        form text; first_code text; first_message text;
+      BEGIN
+        FOREACH form IN ARRAY ARRAY['pl_ex(n int, s text) RETURNS int', 'pl_ex_set(n int, s text) RETURNS SETOF int',
+                                    'pl_ex_void(n int, s text) RETURNS void', 'pl_ex_out(n int, s text, OUT o int) RETURNS SETOF int'] LOOP
+          BEGIN
+            EXECUTE 'CREATE OR REPLACE FUNCTION ' || form || ' LANGUAGE plpgsql AS ' || quote_literal(body);
+            RETURN;
+          EXCEPTION WHEN others THEN
+            first_code := coalesce(first_code, SQLSTATE);
+            first_message := coalesce(first_message, SQLERRM);
+          END;
+        END LOOP;
+        RAISE EXCEPTION USING ERRCODE = first_code, MESSAGE = first_message;
+      END $f$
+cleanup:
+  postgresql:
+    - "DROP FUNCTION IF EXISTS pl_check(text), pl_ex(int, text), pl_ex_set(int, text), pl_ex_void(int, text), pl_ex_out(int, text)"
+    - "DROP TABLE IF EXISTS pl_t"
+
+examples:
+  - { sql: 'BEGIN END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN NULL; END;', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'begin return n; end', expect: valid, engines: { postgresql: {} } }
+  - { sql: '#variable_conflict use_column BEGIN RETURN n; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: '#option dump #print_strict_params on #variable_conflict error BEGIN END', expect: valid, engines: { postgresql: {} } }
+  - { sql: '#print_strict_params maybe BEGIN END', expect: invalid, engines: { postgresql: {} }, notes: ['XX000 ''unrecognized print_strict_params option maybe''.'] }
+  - { sql: '<<b>> DECLARE x int := 1; y text DEFAULT ''a''; BEGIN x := x + 1; RETURN b.x; END b', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; DECLARE y int; BEGIN END', expect: valid, engines: { postgresql: {} }, notes: ['A repeated DECLARE is ignored.'] }
+  - { sql: 'DECLARE BEGIN END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE <<b>> x int; BEGIN END', expect: invalid, engines: { postgresql: {} }, notes: ['The label goes before DECLARE (42601 ''block label must be placed before DECLARE'').'] }
+  - { sql: '<<a>> BEGIN NULL; END b', expect: semantic-error, engines: { postgresql: {} }, notes: ['The name after END must be the block''s label.'] }
+  - { sql: 'BEGIN NULL; END nolabel', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''end label ... specified for unlabeled block''.'] }
+  - { sql: 'DECLARE x CONSTANT int NOT NULL := 1; y text COLLATE "C" = ''a''; z numeric(10, 2)[]; BEGIN END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int NOT NULL; BEGIN END', expect: semantic-error, engines: { postgresql: {} }, notes: ['22004: a NOT NULL variable needs a value.'] }
+  - { sql: 'DECLARE x CONSTANT int := 1; BEGIN x := 2; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['22005 ''variable "x" is declared CONSTANT''.'] }
+  - { sql: 'DECLARE x pl_t.name%TYPE; r pl_t%ROWTYPE; p public.pl_t.id%TYPE; q x%TYPE; a record; c refcursor; BEGIN END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x pl_t.id%TYPE[]; y pl_t%ROWTYPE ARRAY; z pl_t.id%TYPE ARRAY[3][]; BEGIN END', expect: invalid, engines: { postgresql: { until: "17" } }, notes: ['Arrays of %TYPE and %ROWTYPE since 17.'] }
+  - { sql: 'DECLARE x pl_t.id%TYPE[]; y pl_t%ROWTYPE ARRAY; z pl_t.id%TYPE ARRAY[3][]; BEGIN END', expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: 'DECLARE x nosuch_t.id%TYPE; BEGIN END', expect: semantic-error, engines: { postgresql: { until: "14" } }, notes: ['A missing table; 14 - 16 report it as a syntax error.'] }
+  - { sql: 'DECLARE x nosuch_t.id%TYPE; BEGIN END', expect: invalid, gap: loose, engines: { postgresql: { since: "14", until: "17" } }, notes: ['A missing table; 14 - 16 report it as a syntax error.'] }
+  - { sql: 'DECLARE x nosuch_t.id%TYPE; BEGIN END', expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ['A missing table; 14 - 16 report it as a syntax error.'] }
+  - { sql: 'DECLARE x nosuch_type; BEGIN END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42704: types are resolved at CREATE.'] }
+  - { sql: 'DECLARE x SETOF int; BEGIN END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x ALIAS FOR $1; y ALIAS FOR n; BEGIN y := x; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x ALIAS FOR nosuch; BEGIN END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42704: variable "nosuch" does not exist.'] }
+  - { sql: 'DECLARE x int; x text; BEGIN END', expect: semantic-error, engines: { postgresql: {} }, notes: ['''duplicate declaration'' is reported as a syntax error.'] }
+  - { sql: 'DECLARE x; BEGIN END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int DEFAULT; BEGIN END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE end int; BEGIN END', expect: invalid, engines: { postgresql: {} }, notes: ['A reserved word of PL/pgSQL.'] }
+  - { sql: 'DECLARE "end" int; type int; BEGIN "end" := 1; type := 2; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE user text; BEGIN SELECT ''a'' INTO user; END', expect: valid, engines: { postgresql: {} }, notes: ['A reserved word of SQL is a valid name for INTO.'] }
+  - { sql: 'DECLARE user text; BEGIN user := ''a''; END', expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: 'DECLARE user text; BEGIN user := ''a''; END', expect: invalid, engines: { postgresql: { since: "14" } }, notes: ['Since 14 the SQL parser reads the target of an assignment.'] }
+  - { sql: 'DECLARE c CURSOR FOR SELECT 1; d NO SCROLL CURSOR (a int, b numeric(3, 1)) IS SELECT a; e SCROLL CURSOR FOR VALUES (1); BEGIN OPEN c; OPEN d(1, 2); OPEN d(b := 1, a := 2); CLOSE d; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE d CURSOR (a int) FOR SELECT a; BEGIN OPEN d(a => 1); END', expect: invalid, engines: { postgresql: { until: "18" } }, notes: ['Named arguments with => since 18.'] }
+  - { sql: 'DECLARE d CURSOR (a int) FOR SELECT a; BEGIN OPEN d(a => 1); END', expect: valid, engines: { postgresql: { since: "18" } } }
+  - { sql: 'DECLARE d CURSOR (a int) FOR SELECT a; BEGIN OPEN d; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''cursor "d" has arguments''.'] }
+  - { sql: 'DECLARE d CURSOR FOR DELETE FROM pl_t; BEGIN END', expect: valid, engines: { postgresql: {} }, notes: ['Fails when the cursor is opened.'] }
+  - { sql: 'BEGIN n := 1; n = 2; $1 := 3; END', expect: valid, engines: { postgresql: {} }, notes: ['= assigns too; a parameter also by its number.'] }
+  - { sql: 'DECLARE a int[]; r record; BEGIN a[1] := 2; a[n + 1][2] := 3; r.x := 1; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE a int[]; BEGIN a[1:2] := ''{1}''; END', expect: invalid, engines: { postgresql: { until: "14" } }, notes: ['Slices since 14.'] }
+  - { sql: 'DECLARE a int[]; BEGIN a[1:2] := ''{1}''; END', expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: 'DECLARE r pl_t[]; BEGIN r[1].id := 1; END', expect: invalid, engines: { postgresql: { until: "14" } }, notes: ['Fields of elements since 14.'] }
+  - { sql: 'DECLARE r pl_t[]; BEGIN r[1].id := 1; END', expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: 'BEGIN n := id FROM pl_t WHERE id > 1 ORDER BY id LIMIT 1; END', expect: valid, engines: { postgresql: {} }, notes: ['An expression takes the clauses of a SELECT.'] }
+  - { sql: 'BEGIN n := count(*) FROM pl_t; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN n := 1 UNION SELECT 2; END', expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: 'BEGIN n := 1 UNION SELECT 2; END', expect: invalid, engines: { postgresql: { since: "14" } }, notes: ['Until 13 the server put SELECT before the text.'] }
+  - { sql: 'BEGIN n := ; END', expect: invalid, engines: { postgresql: { until: "14" } }, notes: ['Since 14 this assigns NULL.'] }
+  - { sql: 'BEGIN n := ; END', expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: 'BEGIN n := SELECT 1; END', expect: invalid, engines: { postgresql: {} }, notes: ['A query needs parentheses.'] }
+  - { sql: 'BEGIN n := (SELECT 1); END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN n := 1, 2; END', expect: valid, engines: { postgresql: {} }, notes: ['Two columns: 42601 ''assignment source returned 2 columns'' when it runs.'] }
+  - { sql: 'BEGIN n + 1; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN f(1); END', expect: invalid, engines: { postgresql: {} }, notes: ['A call needs PERFORM, CALL or an assignment.'] }
+  - { sql: 'BEGIN nosuch := 1; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''"nosuch" is not a known variable''.'] }
+  - { sql: 'BEGIN n := (SELECT 1; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN n := 1); END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN n := CASE WHEN n = 1 THEN 2 END; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF n > 1 THEN NULL; ELSIF n = 2 THEN ELSEIF true THEN NULL; ELSE END IF; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF n = 1 THEN NULL; ELSE IF n = 2 THEN NULL; END IF; END IF; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF CASE WHEN n = 1 THEN true END THEN NULL; END IF; END', expect: invalid, engines: { postgresql: {} }, notes: ['The condition ends at the first THEN outside parentheses.'] }
+  - { sql: 'BEGIN IF (CASE WHEN n = 1 THEN true END) THEN NULL; END IF; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF count(*) > 0 FROM pl_t THEN NULL; END IF; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF n = 1 NULL; END IF; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF n = 1 THEN NULL; END; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF n = 1 THEN NULL; END IF END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN IF THEN NULL; END IF; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN CASE n WHEN 1, 2 THEN NULL; WHEN 3 THEN ELSE NULL; END CASE; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN CASE WHEN n = 1 THEN NULL; END CASE; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN CASE n ELSE NULL; END CASE; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN CASE n WHEN 1 THEN NULL; END; END', expect: invalid, engines: { postgresql: {} }, notes: ['END CASE closes the statement, END the expression.'] }
+  - { sql: 'BEGIN <<l>> LOOP EXIT l WHEN n > 1; CONTINUE l; EXIT; CONTINUE WHEN false; END LOOP l; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN <<l>> WHILE n > 1 LOOP n := n - 1; END LOOP l; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN EXIT; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''EXIT cannot be used outside a loop, unless it has a label''.'] }
+  - { sql: 'BEGIN LOOP EXIT nolabel; END LOOP; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601: there is no label "nolabel" attached to any block or loop enclosing this statement.'] }
+  - { sql: 'BEGIN FOR i IN 1..10 LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} }, notes: ['The loop creates its variable.'] }
+  - { sql: 'BEGIN FOR i IN REVERSE n .. 1 BY 2 LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN FOR i IN n..n+1 LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN FOR i IN 1.5..2 LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN FOR i IN 1 TO 10 LOOP NULL; END LOOP; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE r record; BEGIN FOR r IN SELECT * FROM pl_t LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE r record; BEGIN FOR r IN (SELECT 1) UNION SELECT 2 LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE a int; b text; BEGIN FOR a, b IN SELECT id, name FROM pl_t LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE r record; BEGIN FOR r IN UPDATE pl_t SET id = 1 RETURNING * LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE r record; BEGIN FOR r IN EXPLAIN SELECT 1 LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE r record; BEGIN FOR r IN EXECUTE ''SELECT $1'' USING n, s LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE c CURSOR (a int) FOR SELECT a; BEGIN FOR r IN c(1) LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} }, notes: ['A loop over a bound cursor creates its record.'] }
+  - { sql: 'BEGIN FOR r IN SELECT 1 LOOP NULL; END LOOP; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['The record of a query loop must be declared.'] }
+  - { sql: 'BEGIN FOR i IN REVERSE SELECT 1 LOOP NULL; END LOOP; END', expect: invalid, engines: { postgresql: {} }, notes: ['42601 ''cannot specify REVERSE in query FOR loop''.'] }
+  - { sql: 'DECLARE x int; y int[]; BEGIN FOREACH x IN ARRAY ARRAY[1, 2] LOOP NULL; END LOOP; FOREACH y SLICE 1 IN ARRAY ARRAY[[1]] LOOP NULL; END LOOP; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; BEGIN FOREACH x IN ARRAY[1, 2] LOOP NULL; END LOOP; END', expect: invalid, engines: { postgresql: {} }, notes: ['The word ARRAY, then the expression.'] }
+  - { sql: 'BEGIN LOOP NULL; END LOOP END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RETURN; END', expect: valid, engines: { postgresql: {} }, notes: ['Without a value in a function that returns void or has OUT parameters, and in a procedure.'] }
+  - { sql: 'BEGIN RETURN NEXT 1; RETURN NEXT n; RETURN QUERY SELECT 1; RETURN; END', expect: valid, engines: { postgresql: {} }, notes: ['Only in a function that returns a set.'] }
+  - { sql: 'BEGIN RETURN NEXT; END', expect: valid, engines: { postgresql: {} }, notes: ['A function with OUT parameters.'] }
+  - { sql: 'BEGIN RETURN QUERY EXECUTE ''SELECT $1'' USING n; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RETURN QUERY INSERT INTO pl_t VALUES (1) RETURNING id; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RETURN QUERY 1; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RETURN n END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE; END', expect: valid, engines: { postgresql: {} }, notes: ['Repeats the error; outside a handler 0Z002 when it runs.'] }
+  - { sql: 'BEGIN RAISE NOTICE ''a % b %'', n, s; RAISE ''x''; RAISE DEBUG ''a''; RAISE LOG ''a''; RAISE INFO ''a''; RAISE WARNING ''a''; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE ''x'' USING ERRCODE = ''22012'', HINT := s; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE EXCEPTION unique_violation; RAISE division_by_zero USING MESSAGE = ''m''; RAISE SQLSTATE ''22012''; RAISE USING MESSAGE = ''x''; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE NOTICE ''a %'', n USING DETAIL = ''d'', TABLE = ''t'', COLUMN = ''c'', CONSTRAINT = ''x'', DATATYPE = ''d'', SCHEMA = ''s''; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE NOTICE; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE NOTICE ''a'' || ''b''; END', expect: invalid, engines: { postgresql: {} }, notes: ['The format is a literal: RAISE NOTICE ''%'', ''a'' || ''b''.'] }
+  - { sql: 'BEGIN RAISE NOTICE s; END', expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ['A variable instead of the format string; the grammar reads a condition name.'] }
+  - { sql: 'BEGIN RAISE nosuch_condition; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42704: unrecognized exception condition "nosuch_condition".'] }
+  - { sql: 'BEGIN RAISE NOTICE ''%''; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''too few parameters specified for RAISE''.'] }
+  - { sql: 'BEGIN RAISE EXCEPTION ''x'' USING FOO = 1; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE NOTICE E''a\n''; RAISE NOTICE $q$a$q$; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN RAISE NOTICE U&''a''; END', expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: 'BEGIN RAISE NOTICE U&''a''; END', expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ['Not since 13.'] }
+  - { sql: 'BEGIN ASSERT n > 1; ASSERT n > 1, ''msg''; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN PERFORM 1; PERFORM f(1) FROM pl_t WHERE id = 1; PERFORM 1 UNION SELECT 2 ORDER BY 1; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN PERFORM SELECT 1; END', expect: invalid, engines: { postgresql: {} }, notes: ['PERFORM replaces SELECT.'] }
+  - { sql: 'BEGIN PERFORM; END', expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: 'BEGIN PERFORM; END', expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: 'DECLARE x int; BEGIN SELECT 1 INTO x; SELECT INTO x 1; SELECT id INTO STRICT x FROM pl_t; SELECT id FROM pl_t INTO x; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; y text; BEGIN SELECT id, name INTO x, y FROM pl_t WHERE id = 1; SELECT id FROM pl_t WHERE id = 1 INTO x ORDER BY id; SELECT id FROM pl_t ORDER BY id INTO x LIMIT 1; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; y int; BEGIN SELECT 1 INTO x y; END', expect: valid, gap: strict, engines: { postgresql: {} }, notes: ['INTO is cut out before the SQL parser reads the statement, so y is an alias of 1.'] }
+  - { sql: 'DECLARE x int; BEGIN SELECT 1 INTO x INTO x; END', expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ['One INTO only; the grammar allows it between any two clauses.'] }
+  - { sql: 'DECLARE x int; r record; BEGIN SELECT 1, 2 INTO r, x; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''record variable cannot be part of multiple-item INTO list''.'] }
+  - { sql: 'BEGIN SELECT 1 INTO nosuch; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''"nosuch" is not a known variable''; no new table as in SQL.'] }
+  - { sql: 'BEGIN SELECT 1 INTO TABLE t2; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN SELECT a b c FROM pl_t; END', expect: invalid, engines: { postgresql: {} }, notes: ['Embedded SQL is parsed at CREATE too.'] }
+  - { sql: 'BEGIN SELECT nosuch FROM nosuch_t; END', expect: valid, engines: { postgresql: {} }, notes: ['Tables and columns are resolved when the statement runs.'] }
+  - { sql: 'BEGIN SELEC 1; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; BEGIN INSERT INTO pl_t VALUES (1) RETURNING id INTO x; UPDATE pl_t SET id = 1 RETURNING id INTO STRICT x; DELETE FROM pl_t WHERE id = 1 RETURNING id INTO x; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; BEGIN WITH a AS (DELETE FROM pl_t RETURNING *) SELECT count(*) INTO x FROM a; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN INSERT INTO; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t USING pl_t b ON false WHEN MATCHED THEN DELETE; END', expect: valid, engines: { postgresql: { since: "15" } } }
+  - { sql: 'BEGIN MERGE INTO pl_t USING; END', expect: invalid, engines: { postgresql: { until: "15" } }, notes: ['MERGE is loose here (dml.merge describes it).'] }
+  - { sql: 'BEGIN MERGE INTO pl_t USING; END', expect: invalid, gap: loose, engines: { postgresql: { since: "15" } }, notes: ['MERGE is loose here (dml.merge describes it).'] }
+  - { sql: 'DECLARE x int; BEGIN EXECUTE ''a''; EXECUTE ''a'' || s INTO x; EXECUTE ''a'' INTO STRICT x USING n, s; EXECUTE ''a'' USING n INTO x; EXECUTE format(''%I'', s); END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; BEGIN EXECUTE ''a'' INTO x INTO x; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN EXECUTE; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x int; c text; BEGIN GET DIAGNOSTICS x = ROW_COUNT; GET CURRENT DIAGNOSTICS x := ROW_COUNT, c = PG_CONTEXT; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x oid; BEGIN GET DIAGNOSTICS x = PG_ROUTINE_OID; END', expect: invalid, engines: { postgresql: { until: "16" } } }
+  - { sql: 'DECLARE x oid; BEGIN GET DIAGNOSTICS x = PG_ROUTINE_OID; END', expect: valid, engines: { postgresql: { since: "16" } } }
+  - { sql: 'DECLARE x oid; BEGIN GET DIAGNOSTICS x = RESULT_OID; END', expect: valid, engines: { postgresql: { until: "12" } } }
+  - { sql: 'DECLARE x oid; BEGIN GET DIAGNOSTICS x = RESULT_OID; END', expect: invalid, engines: { postgresql: { since: "12" } }, notes: ['Removed in 12.'] }
+  - { sql: 'DECLARE x text; BEGIN NULL; EXCEPTION WHEN others THEN GET STACKED DIAGNOSTICS x = RETURNED_SQLSTATE, x = MESSAGE_TEXT, x = PG_EXCEPTION_DETAIL, x = PG_EXCEPTION_HINT, x = PG_EXCEPTION_CONTEXT; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x text; BEGIN NULL; EXCEPTION WHEN others THEN GET STACKED DIAGNOSTICS x = COLUMN_NAME, x = CONSTRAINT_NAME, x = PG_DATATYPE_NAME, x = TABLE_NAME, x = SCHEMA_NAME, x = PG_CONTEXT; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE x text; BEGIN GET DIAGNOSTICS x = MESSAGE_TEXT; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''not allowed in GET CURRENT DIAGNOSTICS''.'] }
+  - { sql: 'DECLARE x text; BEGIN GET DIAGNOSTICS x = FOO; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN NULL; EXCEPTION WHEN unique_violation OR SQLSTATE ''22012'' THEN RAISE; WHEN others THEN NULL; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN NULL; EXCEPTION END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN NULL; EXCEPTION WHEN SQLSTATE THEN NULL; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN NULL; EXCEPTION WHEN SQLSTATE ''1'' THEN NULL; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42601 ''invalid SQLSTATE code''.'] }
+  - { sql: 'BEGIN NULL; EXCEPTION WHEN nosuch THEN NULL; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['42704: unrecognized exception condition "nosuch".'] }
+  - { sql: 'DECLARE c refcursor; BEGIN OPEN c FOR SELECT 1; OPEN c SCROLL FOR SELECT 1; OPEN c NO SCROLL FOR EXECUTE ''SELECT $1'' USING n; CLOSE c; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE c refcursor; x int; BEGIN FETCH c INTO x; FETCH NEXT FROM c INTO x; FETCH RELATIVE n + 1 FROM c INTO x; FETCH LAST IN c INTO x; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE c refcursor; BEGIN MOVE c; MOVE ALL FROM c; MOVE FORWARD 2 FROM c; MOVE 3 IN c; MOVE BACKWARD FROM c; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE c refcursor; x int; BEGIN FETCH NEXT c INTO x; END', expect: invalid, engines: { postgresql: {} }, notes: ['FROM or IN is needed after a direction.'] }
+  - { sql: 'DECLARE c refcursor; x int; BEGIN FETCH ALL FROM c INTO x; END', expect: semantic-error, engines: { postgresql: {} }, notes: ['0A000: FETCH takes one row.'] }
+  - { sql: 'DECLARE c refcursor; BEGIN FETCH c; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE c refcursor; BEGIN OPEN c; END', expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ['An unbound cursor needs a query; whether c is bound is not syntax here.'] }
+  - { sql: 'BEGIN COMMIT; ROLLBACK; END', expect: valid, engines: { postgresql: {} }, notes: ['Only in a procedure or DO block outside a transaction block (2D000 when it runs).'] }
+  - { sql: 'BEGIN COMMIT AND CHAIN; ROLLBACK AND NO CHAIN; END', expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: 'BEGIN COMMIT AND CHAIN; ROLLBACK AND NO CHAIN; END', expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: 'BEGIN COMMIT WORK; END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN SAVEPOINT a; END', expect: valid, engines: { postgresql: {} }, notes: ['0A000 when it runs: use a block with EXCEPTION.'] }
+  - { sql: 'BEGIN CALL p(1, n); DO $x$ BEGIN END $x$; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN CREATE TEMP TABLE a (b int); DROP TABLE a; SET x = 1; RESET x; TRUNCATE pl_t; LOCK TABLE pl_t; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN CREATE TABLE a (b nosuch int); END', expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ['Statements other than queries, INSERT, UPDATE, DELETE and CALL are loose.'] }
+  - { sql: 'BEGIN CREATE RULE r AS ON INSERT TO pl_t DO (DELETE FROM pl_t; DELETE FROM pl_t); END', expect: invalid, engines: { postgresql: { until: "14" } }, notes: ['Semicolons inside parentheses since 14.'] }
+  - { sql: 'BEGIN CREATE RULE r AS ON INSERT TO pl_t DO (DELETE FROM pl_t; DELETE FROM pl_t); END', expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: 'BEGIN CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; SELECT 2; END; NULL; END', expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: 'BEGIN CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; SELECT 2; END; NULL; END', expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: 'DECLARE x text; BEGIN SHOW search_path INTO x; EXPLAIN SELECT 1 INTO x; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN BEGIN NULL; END; <<x>> DECLARE y int; BEGIN NULL; END x; END', expect: valid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN NULL END', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'BEGIN BEGIN; END', expect: invalid, engines: { postgresql: {} }, notes: ['No semicolon after BEGIN.'] }
+  - { sql: 'BEGIN n := 1', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'NULL;', expect: invalid, engines: { postgresql: {} } }
+  - { sql: 'DECLARE d CURSOR FOR END; BEGIN END', expect: valid, gap: strict, engines: { postgresql: {} }, notes: ['END is parsed as the SQL statement (COMMIT) at CREATE.'] }
+  - { sql: 'BEGIN RETURN 1 INTO TABLE t2; END', expect: valid, gap: strict, engines: { postgresql: { until: "14" } }, notes: ['Until 13 the text after SELECT was parsed as a whole query, INTO included.'] }
+  - { sql: 'BEGIN RETURN 1 INTO TABLE t2; END', expect: invalid, engines: { postgresql: { since: "14" } } }

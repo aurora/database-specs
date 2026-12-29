@@ -21,12 +21,6 @@ items:
     title: Table maintenance actions (ANALYZE / OPTIMIZE / CHECK / REPAIR / CHECKSUM TABLE, VACUUM, REINDEX, UPDATE STATISTICS)
     priority: low
     notes: ["SQLite: REINDEX [collation | table | index]; REINDEX EXPRESSIONS since 3.53 (observed 3.53.1; it parses as a name, so the inventory does not show it)."]
-  - id: procedural.plpgsql
-    kind: syntax
-    title: PL/pgSQL, the language of function / procedure / DO bodies (an embedded language in the AS string)
-    priority: medium
-    engines: [postgresql]
-    notes: ["ddl.create-routine describes the CREATE / ALTER / DROP statements; this is the body language (DECLARE / BEGIN / EXCEPTION / END, assignments, RAISE, loops, cursors, dynamic EXECUTE), wired up as an embedded language like the full-text query languages."]
   - id: syntax.show-statements
     kind: syntax
     title: SHOW statements (query-editor autocomplete; the object tree uses the introspection queries)

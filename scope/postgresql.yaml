@@ -315,8 +315,8 @@ rules:
     specs: ["syntax:ddl.create-routine"]
     reason: "The statements; the objects are also described by capability:schema.stored-routines, query:introspection.list-routines and operation:introspection.routine-ddl."
   - match: ["plpgsql:*", "sql:plassign_equals: *"]
-    status: planned
-    roadmap: procedural.plpgsql
+    status: covered
+    specs: ["syntax:procedural.plpgsql"]
   - match: ["kw:ALIAS", "kw:ASSERT", "kw:COLUMN_NAME", "kw:CONSTANT", "kw:CONSTRAINT_NAME", "kw:DATATYPE", "kw:DEBUG",
             "kw:DETAIL", "kw:DIAGNOSTICS", "kw:DUMP", "kw:ELSIF", "kw:ERRCODE", "kw:ERROR", "kw:EXCEPTION", "kw:EXIT",
             "kw:FOREACH", "kw:GET", "kw:HINT", "kw:INFO", "kw:LOG", "kw:LOOP", "kw:MESSAGE", "kw:MESSAGE_TEXT",
@@ -325,8 +325,8 @@ rules:
             "kw:QUERY", "kw:RAISE", "kw:RESULT_OID", "kw:RETURN", "kw:RETURNED_SQLSTATE", "kw:REVERSE", "kw:ROWTYPE",
             "kw:ROW_COUNT", "kw:SCHEMA_NAME", "kw:SLICE", "kw:SQLSTATE", "kw:STACKED", "kw:TABLE_NAME",
             "kw:USE_COLUMN", "kw:USE_VARIABLE", "kw:VARIABLE_CONFLICT", "kw:WARNING", "kw:WHILE"]
-    status: planned
-    roadmap: procedural.plpgsql
+    status: covered
+    specs: ["syntax:procedural.plpgsql"]
     reason: "Words of the PL/pgSQL language only (group plpgsql in the inventory), not SQL keywords."
   - match: ["sql:CallStmt: *", "docs:SQL Commands: CALL"]
     status: covered

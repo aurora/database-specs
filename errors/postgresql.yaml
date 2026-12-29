@@ -9,7 +9,7 @@ location:
     kind: position
     notes:
       - "The ErrorResponse's P field (statement position): a 1-based offset in characters into the statement as sent; one past the last character for an error at the end of the input. The message (\"at or near ...\") is not needed."
-      - "Errors inside a function body carry the internal position (p field) with the internal query instead; they are not located."
+      - "Syntax errors in the body of CREATE FUNCTION / CREATE PROCEDURE / DO have the position in the statement as sent, inside the string. Errors while a body runs carry the internal position (p field) with the internal query instead; they are not located."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/protocol-error-fields.html" }]
 classes:
   - id: connection-lost
@@ -77,8 +77,8 @@ classes:
     codes: ["42601"]  # syntax_error
     # only what the parser and the lexer raise; 42601 also covers checks in grammar actions and later (conflicting or
     # redundant options, DEFAULT is not allowed in this context, too many dotted names, ...), which are class other
-    pattern: "syntax error|unterminated |zero-length delimited identifier|trailing junk after |invalid (?:hexadecimal|octal|binary) integer"
-    notes: ["SQLSTATE 42601 is also used for checks of a statement that the grammar accepts (in grammar actions and parse analysis: conflicting or redundant options, unrecognized option names, DEFAULT is not allowed in this context, ...); only errors of the parser and the lexer are class syntax."]
+    pattern: "syntax error|unterminated |zero-length delimited identifier|trailing junk after |invalid (?:hexadecimal|octal|binary) integer|mismatched parentheses|missing expression|missing \"[^\"]*\" at end of SQL |missing data type declaration|incomplete data type declaration|unexpected end of function definition|expected FROM or IN|unrecognized GET DIAGNOSTICS item|unrecognized RAISE statement option|INTO specified more than once"
+    notes: ["The messages from 'mismatched parentheses' on come from the PL/pgSQL parser (CREATE FUNCTION / PROCEDURE, DO).", "SQLSTATE 42601 is also used for checks of a statement that the grammar accepts (in grammar actions and parse analysis: conflicting or redundant options, unrecognized option names, DEFAULT is not allowed in this context, ...); only errors of the parser and the lexer are class syntax."]
     sources: [{ evidence: tested, url: "https://github.com/postgres/postgres/blob/master/src/backend/parser/scan.l" }]
   - id: unknown-object
     class: unknown-object

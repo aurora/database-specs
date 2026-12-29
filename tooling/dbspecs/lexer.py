@@ -102,6 +102,7 @@ class Lexer:
         self.strings = [q for q in lex["strings"] if ok(q)]
         self.comments = sorted((c for c in lex["comments"] if ok(c)), key=lambda c: -len(c["open"]))
         self.numbers = [(re.compile(n["pattern"]), n["kind"], n) for n in lex.get("numbers", []) if ok(n)]
+        self.number_stop = lex.get("number_stop")
         self.variables = [] if self.grammar else [(re.compile(x["pattern"]), x["kind"], x) for x in lex.get("variables", [])]
         self.parameters = [(re.compile(p["pattern"]), p["kind"], p) for p in lex.get("parameters", []) if ok(p)]
         self.operators = sorted(lex.get("operators", []), key=len, reverse=True)
@@ -445,8 +446,14 @@ class Lexer:
             candidates.append((self.word_re, "word", None, None))
         for regex, kind, sub, entry in candidates:
             m = regex.match(sql, i)
-            if m and m.end() > i and (best is None or m.end() > best.end):
-                best = Token(kind, i, m.end(), sub, rule=entry)
+            if not m:
+                continue
+            end = m.end()
+            if kind == "number" and self.number_stop:  # 1..10: the point belongs to the stop text, not to the number
+                stop = sql.find(self.number_stop, i, end - 1 + len(self.number_stop))
+                end = end if stop < 0 else stop
+            if end > i and (best is None or end > best.end):
+                best = Token(kind, i, end, sub, rule=entry)
         return best
 
 

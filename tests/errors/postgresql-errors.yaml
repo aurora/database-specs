@@ -18,3 +18,5 @@ cases:
   - {"sql": "SELECT 1 / 0", "code": "22012"}
   - {"sql": "CREATE FUNCTION e_body() RETURNS int LANGUAGE sql AS $$ SELECT 1 FORM «t» $$", "code": "42601", "rule": "position"}
   - {"sql": "SELECT 1 «/* unterminated»", "code": "42601", "rule": "position"}
+  - {"sql": "DO $$ BEGIN IF true NULL«;» END IF; END $$", "code": "42601", "rule": "position"}
+  - {"sql": "DO $$ BEGIN «nosuch» := 1; END $$", "code": "42601", "rule": "position"}

@@ -144,6 +144,11 @@
         }
       }
     },
+    "number_stop": {
+      "description": "A number ends before this text, also where the text starts inside the match of a number pattern: with '..' (PostgreSQL) 1..10 is the number 1, the operator .. and the number 10.",
+      "type": "string",
+      "minLength": 2
+    },
     "parameters": {
       "type": "array",
       "items": {

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: postgresql-range-operator
+description: Two points are one operator and end a number (the bounds of a PL/pgSQL loop); SQL has the same tokens but no use for them.
+engines: [postgresql]
+run: reject
+script: |
+  SELECT 1..10;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["..", operator]
+  - ["10", number]
+  - [";", punctuation]

@@ -39,8 +39,8 @@ cycle_clause ::= 'CYCLE' column_names 'SET' unreserved_identifier ( 'TO' constan
 
 column_names ::= unreserved_identifier ( ',' unreserved_identifier )*
 
-/* the select list may be empty (SELECT FROM t, SELECT) */
-query_specification ::= 'SELECT' distinct_clause? select_list? into_clause? from_clause? where_clause? group_clause?
+/* the select list may be empty (SELECT FROM t, SELECT), but not after DISTINCT */
+query_specification ::= 'SELECT' ( 'ALL'? select_list? | distinct_clause select_list ) into_clause? from_clause? where_clause? group_clause?
                         having_clause? window_clause?
 
 distinct_clause ::= 'ALL' | 'DISTINCT' ( 'ON' '(' expr_list ')' )?

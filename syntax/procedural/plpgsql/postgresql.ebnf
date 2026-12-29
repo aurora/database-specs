@@ -1,0 +1,189 @@
+/* PostgreSQL - PL/pgSQL (11 - 18), the text of a function, procedure or DO body: compiler options, one block, an
+   optional semicolon. Expressions and embedded SQL statements come from syntax query.expressions, dml.select,
+   dml.insert, dml.update and dml.delete (entry `uses`); other SQL statements are loose. Names are not resolved: whether
+   a word is a variable, a cursor or a label is not syntax here, though the server reports it while parsing.
+   Built-ins: label, unreserved_identifier, text_string, integer, token, word. */
+
+statement ::= compiler_option* block ';'?
+
+/* before the block only */
+compiler_option ::= '#' ( 'OPTION' 'DUMP'
+                        | 'PRINT_STRICT_PARAMS' ( 'ON' | 'OFF' )
+                        | 'VARIABLE_CONFLICT' ( 'ERROR' | 'USE_VARIABLE' | 'USE_COLUMN' ) )
+
+/* the label stands before DECLARE; the name after END must repeat it. Further DECLARE words are ignored */
+block ::= block_label? ( 'DECLARE' ( declaration | 'DECLARE' )* )? 'BEGIN' pl_statement* exception_section? 'END' pl_name?
+
+block_label ::= '<<' pl_name '>>'
+
+/* any word but the reserved ones of PL/pgSQL; a reserved word of SQL works as a name, but not inside an expression */
+pl_name ::= label - pl_reserved
+
+pl_reserved ::= 'ALL' | 'BEGIN' | 'BY' | 'CASE' | 'DECLARE' | 'ELSE' | 'END' | 'EXECUTE' | 'FOR' | 'FOREACH' | 'FROM'
+              | 'IF' | 'IN' | 'INTO' | 'LOOP' | 'NOT' | 'NULL' | 'OR' | 'STRICT' | 'THEN' | 'TO' | 'USING' | 'WHEN'
+              | 'WHILE'
+
+declaration ::= pl_name 'CONSTANT'? variable_type ( 'COLLATE' pl_name ( '.' pl_name )* )? ( 'NOT' 'NULL' )?
+                ( ( ':=' | '=' | 'DEFAULT' ) pl_expression )? ';'
+              | pl_name 'ALIAS' 'FOR' ( pl_name ( '.' pl_name )* | parameter ) ';'
+              | pl_name ( 'NO'? 'SCROLL' )? 'CURSOR' ( '(' cursor_parameter ( ',' cursor_parameter )* ')' )? ( 'FOR' | 'IS' )
+                cursor_query ';'
+
+cursor_parameter ::= pl_name variable_type
+
+/* a type name (RECORD and REFCURSOR included), or the type of a variable, a column (t.c%TYPE) or a table's row */
+variable_type ::= type_name - ( 'SETOF' tokens )
+                | pl_name ( '.' pl_name )* '%' ( 'TYPE' | 'ROWTYPE' ) /* @since 17 */ ( 'ARRAY'? ( '[' integer? ']' )* )
+
+exception_section ::= 'EXCEPTION' ( 'WHEN' error_condition ( 'OR' error_condition )* 'THEN' pl_statement* )+
+
+/* a condition name (unique_violation, others) or a five-character code */
+error_condition ::= ( pl_name - 'SQLSTATE' ) | 'SQLSTATE' text_string
+
+/* ELSEIF is the same as ELSIF. CASE without WHEN hit and without ELSE fails when it runs */
+pl_statement ::= block ';'
+               | assignment_statement
+               | 'IF' then_condition pl_statement* ( ( 'ELSIF' | 'ELSEIF' ) then_condition pl_statement* )* ( 'ELSE' pl_statement* )? 'END' 'IF' ';'
+               | 'CASE' ( pl_expression - ( pl_text 'WHEN' pl_text ) )? ( 'WHEN' then_condition pl_statement* )+ ( 'ELSE' pl_statement* )? 'END' 'CASE' ';'
+               | loop_statement
+               | ( 'EXIT' | 'CONTINUE' ) pl_name? ( 'WHEN' pl_expression )? ';'
+               | return_statement
+               | raise_statement
+               | 'ASSERT' pl_expression ( ',' pl_expression )? ';'
+               | 'PERFORM' ( /* @until 14 */ ( perform_query - () ) | /* @since 14 */ perform_query ) ';'
+               | execute_statement
+               | 'GET' ( 'CURRENT' | 'STACKED' )? 'DIAGNOSTICS' diagnostics_item ( ',' diagnostics_item )* ';'
+               | cursor_statement
+               | 'NULL' ';'
+               | ( 'COMMIT' | 'ROLLBACK' ) /* @since 12 */ ( 'AND' 'NO'? 'CHAIN' )? ';'
+               | sql_statement ';'
+
+/* since 14 the SQL parser reads the target: it may have a slice and a field after a subscript (a[1].f), but a variable
+   named like a reserved word of SQL (user) cannot be assigned, and nothing after := is NULL. Before, only subscripts */
+assignment_statement ::= /* @until 14 */ ( pl_target ( '[' pl_expression ']' )* ( ':=' | '=' ) pl_expression ';' )
+                       | /* @since 14 */ ( ( unreserved_identifier - pl_reserved | parameter ) indirection* ( ':=' | '=' ) pl_expression? ';' )
+
+/* a variable, a field of a record or row (r.f), or a parameter by its number */
+pl_target ::= pl_name ( '.' pl_name )* | parameter
+
+pl_targets ::= pl_target ( ',' pl_target )*
+
+/* a SELECT with the word replaced */
+perform_query ::= select_rest ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' ) ( 'ALL' | 'DISTINCT' )? query_primary )* query_tail
+
+/* an expression is the text up to the next THEN outside parentheses: a CASE expression in a condition needs them */
+then_condition ::= ( pl_expression - ( pl_text 'THEN' pl_text ) ) 'THEN'
+
+/* what may follow SELECT: x := a FROM t WHERE ... works. Until 13 the server put SELECT before the text, so set
+   operations worked too */
+pl_expression ::= ( select_head? /* @since 14 */ distinct_clause? from_clause? where_clause? group_clause? having_clause? window_clause?
+                    /* @until 14 */ ( ( 'UNION' | 'EXCEPT' | 'INTERSECT' ) ( 'ALL' | 'DISTINCT' )? query_primary )*
+                    query_tail ) - ()
+
+/* DISTINCT needs a list, except in an expression since 14 */
+select_head ::= 'ALL'? select_list | 'ALL' | distinct_clause select_list
+
+query_tail ::= order_clause? ( paging locking_clause* | locking_clause+ paging? )?
+
+pl_text ::= ( token | ',' | '(' pl_text ')' | '[' pl_text ']' )*
+
+loop_statement ::= block_label? ( 'WHILE' loop_expression | 'FOR' for_range | 'FOREACH' pl_targets ( 'SLICE' integer )? 'IN' 'ARRAY' loop_expression )?
+                   'LOOP' pl_statement* 'END' 'LOOP' pl_name? ';'
+
+loop_expression ::= pl_expression - ( pl_text 'LOOP' pl_text )
+
+/* numbers (the variable is created by the loop), a bound cursor with its arguments, the rows of a query or of a
+   dynamic query */
+for_range ::= pl_name 'IN' 'REVERSE'? loop_expression '..' ( loop_expression - ( pl_text 'BY' pl_text ) ) ( 'BY' loop_expression )?
+            | pl_name 'IN' pl_name cursor_arguments?
+            | pl_targets 'IN' cursor_query
+            | pl_targets 'IN' 'EXECUTE' ( loop_expression - ( pl_text 'USING' pl_text ) ) ( 'USING' loop_expression ( ',' loop_expression )* )?
+
+cursor_arguments ::= '(' cursor_argument ( ',' cursor_argument )* ')'
+
+/* named arguments with => since 18 */
+cursor_argument ::= ( unreserved_identifier ( ':=' | /* @since 18 */ '=>' ) )? pl_expression
+
+/* RETURN NEXT and RETURN QUERY only in a function that returns a set, RETURN with a value only in one that does not */
+return_statement ::= 'RETURN' ( 'NEXT' pl_expression? | 'QUERY' ( cursor_query | dynamic_query ) | pl_expression )? ';'
+
+dynamic_query ::= 'EXECUTE' ( pl_expression - ( pl_text 'USING' pl_text ) ) using_arguments?
+
+using_arguments ::= 'USING' pl_expression ( ',' pl_expression )*
+
+/* the format is a string literal, not an expression, with one % for each argument; no level means EXCEPTION; RAISE alone
+   repeats the error in an exception handler */
+raise_statement ::= 'RAISE' ( raise_level? ( text_string ( ',' ( pl_expression - ( pl_text 'USING' pl_text ) ) )* raise_using? | raise_using )
+                             | raise_level error_condition raise_using?
+                             | ( error_condition - raise_level ) raise_using? )? ';'
+
+raise_level ::= 'DEBUG' | 'LOG' | 'INFO' | 'NOTICE' | 'WARNING' | 'EXCEPTION'
+
+raise_using ::= 'USING' raise_option ( ',' raise_option )*
+
+raise_option ::= ( 'ERRCODE' | 'MESSAGE' | 'DETAIL' | 'HINT' | 'COLUMN' | 'CONSTRAINT' | 'DATATYPE' | 'TABLE' | 'SCHEMA' )
+                 ( '=' | ':=' ) pl_expression
+
+/* INTO and USING once each, in any order */
+execute_statement ::= 'EXECUTE' execute_expression ( into_clause ( 'USING' execute_expression ( ',' execute_expression )* )?
+                                                   | 'USING' execute_expression ( ',' execute_expression )* into_clause? )? ';'
+
+execute_expression ::= pl_expression - ( pl_text ( 'INTO' | 'USING' ) pl_text )
+
+/* ROW_COUNT and PG_ROUTINE_OID only without STACKED, the others but PG_CONTEXT only with it */
+diagnostics_item ::= pl_target ( ':=' | '=' )
+                     ( /* @until 12 */ 'RESULT_OID' | 'ROW_COUNT' | 'PG_CONTEXT' | /* @since 16 */ 'PG_ROUTINE_OID'
+                     | 'RETURNED_SQLSTATE' | 'MESSAGE_TEXT' | 'COLUMN_NAME' | 'CONSTRAINT_NAME' | 'PG_DATATYPE_NAME'
+                     | 'TABLE_NAME' | 'SCHEMA_NAME' | 'PG_EXCEPTION_DETAIL' | 'PG_EXCEPTION_HINT' | 'PG_EXCEPTION_CONTEXT' )
+
+cursor_statement ::= 'OPEN' pl_target ( cursor_arguments | ( 'NO' 'SCROLL'? | 'SCROLL' )? 'FOR' ( cursor_query | dynamic_query ) )? ';'
+                   | 'FETCH' fetch_from? pl_target into_clause ';'
+                   | 'MOVE' fetch_from? pl_target ';'
+                   | 'CLOSE' pl_target ';'
+
+/* FROM or IN is needed after a direction (FETCH NEXT c is an error); FETCH takes only directions of one row (0A000), MOVE
+   also ALL and a count */
+fetch_from ::= ( 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST' | 'ALL' | ( 'ABSOLUTE' | 'RELATIVE' ) fetch_count
+               | ( 'FORWARD' | 'BACKWARD' ) ( 'ALL' | fetch_count )? | fetch_count )? ( 'FROM' | 'IN' )
+
+fetch_count ::= pl_expression - ( pl_text ( 'FROM' | 'IN' ) pl_text )
+
+/* INTO may stand almost anywhere in a statement; described here are the places between the clauses. STRICT: exactly one
+   row. In a query that is not a statement of its own (a cursor, FOR, RETURN QUERY) INTO is the SQL one */
+into_clause ::= 'INTO' 'STRICT'? pl_targets
+
+select_rest ::= ( 'ALL'? into_clause? select_list? | distinct_clause into_clause? select_list ) into_clause? from_clause? into_clause? where_clause? into_clause?
+                group_clause? having_clause? window_clause? into_clause?
+
+query_specification ::= 'SELECT' select_rest
+
+query_expression ::= with_clause? query_body order_clause? into_clause? ( paging locking_clause* | locking_clause+ paging? )?
+
+/* what a cursor, FOR or RETURN QUERY takes: any statement parses, one that returns no rows fails when it runs */
+cursor_query ::= sql_statement
+
+sql_statement ::= query_expression into_clause?
+                | ( insert_statement | update_statement | delete_statement ) into_clause?
+                | /* @since 15 */ ( with_clause? 'MERGE' sql_text )
+                | 'CALL' func_name '(' ( '*' | func_args )? ')'
+                | 'CREATE' ( 'OR' 'REPLACE' )? ( 'FUNCTION' | 'PROCEDURE' ) sql_text /* @since 14 */ routine_body?
+                | sql_command sql_text
+
+/* the SQL body of a routine holds semicolons */
+routine_body ::= 'BEGIN' 'ATOMIC' ( sql_text ';' )* 'END'
+
+/* statements without a grammar of their own here. BEGIN, DECLARE and EXECUTE are PL/pgSQL words; the transaction
+   commands other than COMMIT and ROLLBACK parse, but fail when they run (0A000) */
+sql_command ::= 'ABORT' | 'ALTER' | 'ANALYZE' | 'ANALYSE' | 'CHECKPOINT' | 'CLUSTER' | 'COMMENT' | 'COPY' | 'CREATE'
+              | 'DEALLOCATE' | 'DISCARD' | 'DO' | 'DROP' | 'EXPLAIN' | 'GRANT' | 'IMPORT' | 'LISTEN' | 'LOAD' | 'LOCK'
+              | 'NOTIFY' | 'PREPARE' | 'REASSIGN' | 'REFRESH' | 'REINDEX' | 'RELEASE' | 'RESET' | 'REVOKE' | 'SAVEPOINT'
+              | 'SECURITY' | 'SET' | 'SHOW' | 'START' | 'TRUNCATE' | 'UNLISTEN' | 'VACUUM'
+
+/* up to the semicolon; those inside parentheses belong to the statement (CREATE RULE ... DO (...; ...)),
+   since 14 */
+sql_text ::= ( token | ',' | '[' | ']' | '(' sql_nested ')' )*
+
+sql_nested ::= ( token | ',' | /* @since 14 */ ';' | '[' | ']' | '(' sql_nested ')' )*
+
+/* dml.select has it loose, its importing grammars cannot be imported there */
+cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ ( with_clause? 'MERGE' tokens )

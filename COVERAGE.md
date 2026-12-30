@@ -10,8 +10,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 75 | 73 | 86 | 81 | 67 | 56 | 47 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 27 | 30 | 19 | 16 | 7 | 9 | 8 |
+| ✅ tested against real servers | 75 | 73 | 86 | 81 | 67 | 55 | 47 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 27 | 30 | 19 | 16 | 7 | 10 | 8 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 3 |
 | ➖ not applicable: the engine has no such feature | 18 | 17 | 13 | 20 | 42 | 48 | 61 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
@@ -139,7 +139,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlserver: known grammar gaps: 1 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 4 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose; manticore: known grammar gaps: 1 strict, 1 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ◐ | mariadb: known grammar gaps: 7 loose; sphinx: known grammar gaps: 2 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |

@@ -2154,3 +2154,32 @@ examples:
   - { sql: "SELECT 1 AS `ø`", expect: valid, engines: { mysql: {}, mariadb: {}, sqlite: {}, manticore: { since: "29.3" } } }
   - { sql: "SELECT 1 AS `ø`", expect: invalid, gap: loose, engines: { manticore: { until: "29.3" } }, notes: ["Quoted names are read alike on every version."] }
   - { sql: "SELECT 1 AS [😀]", expect: valid, engines: { sqlserver: {}, sqlite: {} } }
+  # --- PostgreSQL: names with UESCAPE ---
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 U&\"d!0061t\" uescape '!', 2", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\"UESCAPE'!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" -- c\n UESCAPE\n'!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT x.U&\"d!0061t\" UESCAPE '!' FROM (SELECT 1 AS dat) x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT U&\"d!0061t\" UESCAPE '!'.dat FROM (SELECT 1 AS dat) dat", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS UESCAPE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT x.U&\"dat\" AS uescape FROM (SELECT 1 AS dat) x", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" /* c */ UESCAPE '!'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" /* c */ UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 no block comment."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE E'!'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE E'!'", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 only a plain string."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE $$!$$", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE $$!$$", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 only a plain string."] }
+  - { sql: "SELECT x.U&\"dat\" uescape FROM (SELECT 1 AS dat) x", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "SELECT x.U&\"dat\" uescape FROM (SELECT 1 AS dat) x", expect: invalid, engines: { postgresql: { since: "13", until: "14" } }, notes: ["Since 13 UESCAPE after such a name is always the clause."] }
+  - { sql: "SELECT x.U&\"dat\" uescape FROM (SELECT 1 AS dat) x", expect: invalid, gap: loose, engines: { postgresql: { since: "14" } }, notes: ["Since 13 UESCAPE after such a name is always the clause."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE x", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!!'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE ''", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '+'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE 'a'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE ' '", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE N'!'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!' UESCAPE '!'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS \"dat\" UESCAPE '!'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS dat UESCAPE '!'", expect: invalid, engines: { postgresql: {} } }

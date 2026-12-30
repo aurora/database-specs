@@ -11,6 +11,11 @@ identifiers:
       open: '"'
       close: '"'
       escape: [double]
+      escape_clause:
+        keyword: UESCAPE
+        string_kinds: [string, escape-string, dollar-quoted]
+        character: '[\x01-\x08\x0E-\x1F\x21\x23-\x26\x28-\x2A\x2C-\x2F\x3A-\x40\x47-\x60\x67-\x7F]'
+        notes: ["Up to 12 only whitespace and line comments may stand between the parts and only a plain '...' may follow (observed 11.16, 12); since 13 comments of both kinds, E'!' and $$!$$ too (observed 13, 16, 18). Not a hex digit, +, a quote or whitespace.", "Strings (U&'...' UESCAPE '!') have the same clause; there UESCAPE and its string are tokens of their own, which the grammars take after a string."]
   preferred_quote: '"'
   word_pattern: '[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
   unquoted_pattern: '^[^\x00-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x5E\x60\x7B-\x7F]*$'

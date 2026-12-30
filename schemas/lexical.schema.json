@@ -51,7 +51,19 @@
         "prefix_case_insensitive": { "type": "boolean" },
         "tag": { "type": "string", "description": "Tagged quote (PostgreSQL dollar quoting): the opening delimiter is open, a match of this regex (which may be empty), and close; the literal ends at the next occurrence of exactly that delimiter text and has no escapes. No capture groups. Portable regex subset." },
         "kind": { "type": "string", "description": "What the literal denotes (string, national, hex, bit, escape-string, unicode, dollar-quoted, ...)." },
-        "continuation": { "enum": ["newline"], "description": "newline: literals separated only by whitespace that contains a newline are one literal (SQL standard); after a literal with a prefix the next one has none (E'a' 'b')." }
+        "continuation": { "enum": ["newline"], "description": "newline: literals separated only by whitespace that contains a newline are one literal (SQL standard); after a literal with a prefix the next one has none (E'a' 'b')." },
+        "escape_clause": {
+          "description": "A clause after a quoted identifier that names its escape character and belongs to the same token (PostgreSQL U&\"d!0061t\" UESCAPE '!'): the keyword (case ignored), then a string of one of string_kinds whose value fits character; whitespace and comments may stand between the parts. Without all of it the identifier ends at close.",
+          "type": "object",
+          "required": ["keyword", "string_kinds", "character"],
+          "additionalProperties": false,
+          "properties": {
+            "keyword": { "type": "string" },
+            "string_kinds": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Kinds of the strings entries that may follow." },
+            "character": { "type": "string", "description": "Regex the whole value of the string must match. No capture groups. Portable regex subset." },
+            "notes": { "$ref": "common.schema.json#/$defs/notes" }
+          }
+        }
       }
     },
     "words": {

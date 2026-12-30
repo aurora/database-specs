@@ -151,6 +151,30 @@ class Lexer:
             j += 1
         return n, "".join(buf), True
 
+    def _escape_clause(self, sql: str, i: int, clause: dict) -> int | None:
+        """The end of `UESCAPE '!'` after a quoted identifier that ends at i; None if it is not (completely) there."""
+        def skip(k: int) -> int:
+            while k < len(sql):
+                comment = self._comment(sql, k, False)
+                if self.is_space(sql[k]):
+                    k += 1
+                elif comment:
+                    k = comment.end
+                else:
+                    break
+            return k
+
+        k = skip(i)
+        word = self._word(sql, k)
+        if not word or sql[k:word.end].upper() != clause["keyword"]:
+            return None
+        k = skip(word.end)
+        tok = self._quote(sql, k)
+        if tok and tok.kind == "string" and tok.sub in clause["string_kinds"] and not tok.unterminated \
+                and re.fullmatch(clause["character"], tok.value or ""):
+            return tok.end
+        return None
+
     def _quote(self, sql: str, i: int) -> Token | None:
         for kind, q in self._quote_order():
             j = i
@@ -187,6 +211,8 @@ class Lexer:
                     break
                 end, more, unterminated = self._read_quoted(sql, k + len(q["open"]), q)
                 value += more
+            if "escape_clause" in q and not unterminated:
+                end = self._escape_clause(sql, end, q["escape_clause"]) or end
             return Token(kind, i, end, sub, value, unterminated, rule=q)
         return None
 

@@ -25,6 +25,14 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-30 - format_version 14 (additive): names with an escape character of their own
+
+- `identifiers.quotes[].escape_clause` (`{keyword, string_kinds, character, notes}`, `schemas/lexical.schema.json`, new,
+  optional; PostgreSQL): `U&"d!0061t" UESCAPE '!'` is one identifier token (README, "Lexing", step 7).
+- Consumer: extend the token of the quoted identifier. One that ignores the field reads `UESCAPE` and the string as tokens
+  of their own, as before, and the grammars keep rejecting such names. The value of the token is what stands between the
+  quotes; its escapes are not decoded.
+
 ### 2026-12-30 - format_version 14 (additive): the word pattern of older servers
 
 - `identifiers.older_word_patterns[]` (`{until, pattern, notes}`, `schemas/lexical.schema.json`, new, optional): replaces

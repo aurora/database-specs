@@ -21,7 +21,7 @@ FIELDS = {
                ("protocols[].connection.tls_query.encrypted", 0)],
     "lexical": [("identifiers.unquoted_pattern", 0), ("identifiers.word_pattern", 0), ("identifiers.older_word_patterns[].pattern", 0), ("extra_whitespace", 0), ("parameters[].pattern", 0),
                 ("variables[].pattern", 0), ("numbers[].pattern", 0), ("identifiers.quotes[].prefix_pattern", 0),
-                ("identifiers.quotes[].tag", 0), ("strings[].prefix_pattern", 0), ("strings[].tag", 0)],
+                ("identifiers.quotes[].tag", 0), ("identifiers.quotes[].escape_clause.character", 0), ("strings[].prefix_pattern", 0), ("strings[].tag", 0)],
     "syntax": [("grammars.*.word_pattern", 0)],
 }
 

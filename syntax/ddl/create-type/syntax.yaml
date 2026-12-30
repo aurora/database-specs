@@ -835,7 +835,7 @@ examples:
   - { sql: "ALTER TYPE ty_e RENAME VALUE U&'!0061' UESCAPE '!' TO U&'!0063' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_a AS ENUM (U&'!0061' UESCAPE '!', 'b')", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_a AS ENUM ('a' UESCAPE '!')", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&'...'."] }
-  - { sql: "CREATE TYPE ty_a AS (U&\"!0061\" UESCAPE '!' int)", expect: valid, gap: strict, engines: { postgresql: {} }, notes: ["A name with an escape character of its own (roadmap lexical.unicode-names)."] }
+  - { sql: "CREATE TYPE ty_a AS (U&\"!0061\" UESCAPE '!' int)", expect: valid, engines: { postgresql: {} }, notes: ["A name with an escape character of its own is one token."] }
   - { sql: "CREATE TYPE ty_a AS RANGE (subtype = U&'int4' UESCAPE '!')", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_a AS RANGE (subtype = coalesce)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_a AS RANGE (subtype = values)", expect: invalid, engines: { postgresql: {} } }

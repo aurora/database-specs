@@ -232,7 +232,10 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
    of `tag` (possibly empty) and `close`, and ends at the next occurrence of exactly that delimiter text, with no
    escapes. Otherwise the content runs to `close`: with `backslash`, a backslash takes the next character literally;
    with `double`, `close` twice is one `close`. With `continuation: newline`, literals separated only by whitespace
-   containing a line feed are one token; only the first has the prefix. Unterminated, the literal runs to the end of the input.
+   containing a line feed are one token; only the first has the prefix. With `escape_clause` (PostgreSQL
+   `U&"d!0061t" UESCAPE '!'`) the identifier's token goes on over its `keyword` (case ignored) and a string of one of its
+   `string_kinds` whose whole value matches `character`, with any whitespace and comments between the parts; if one of
+   them is missing, the token ends at `close`. Unterminated, the literal runs to the end of the input.
 8. with `escape_outside_quotes: backslash`, a backslash and the next character, as two tokens.
 9. a **number, variable, parameter or word**: every pattern of `numbers`, `variables`, `parameters` and
    `identifiers.word_pattern` (on an older server the first of `identifiers.older_word_patterns` whose `until` is later

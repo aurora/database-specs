@@ -11,13 +11,14 @@ identifiers:
       when: { setting: sql_mode, value: ANSI_QUOTES, effect: enables }
       notes: ["Only with ANSI_QUOTES; otherwise \"...\" is a string literal. A client must read @@sql_mode per session."]
   preferred_quote: "`"
-  word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+  word_pattern: '[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+'
   digit_names_after: "."
-  unquoted_pattern: '^[A-Za-z0-9_$\u0080-\uFFFF]+$'
+  unquoted_pattern: '^[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+$'
   case_folding: depends
   max_length: 64
   max_length_unit: characters
   notes:
+    - "Characters above U+FFFF (emoji) belong to a name, but the character set of names (utf8mb3) has none: each becomes ? with warning 1300, also between backticks (observed 5.7.44, 9.7.4)."
     - "Unquoted identifiers may start with a digit but must not consist of digits only (and '1e3' style is ambiguous)."
     - "Case sensitivity of database and table names depends on lower_case_table_names (and the OS); column names are case-insensitive."
 
@@ -37,7 +38,7 @@ strings:
   - kind: dollar-quoted
     open: "$"
     close: "$"
-    tag: '[A-Za-z0-9_\u0080-\uFFFF]*'
+    tag: '[^\x00-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
     since: "8.1"
     notes: ["$$...$$ or $tag$...$tag$ (8.1+; the tag may start with a digit: $1$): the body of a LANGUAGE JAVASCRIPT routine or library (AS $$ ... $$); content is literal. The parser takes it only there (SELECT $$a$$ is 1064). A $ that does not start such a quote stays part of a name ($a; a leading $ in a name is deprecated since 8.0.32, warning 1681), but $a$ is a quote since 8.1 (SELECT 1 AS $a$: a name in 8.0, 1064 since). Under DELIMITER $$ write a body as $tag$ ... $tag$, since the splitter ends the statement at the first $$."]
   - kind: charset-introducer
@@ -85,7 +86,7 @@ numbers:
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
 
 variables:
-  - { pattern: '@[A-Za-z0-9_.$\u0080-\uFFFF]+', kind: user-variable, notes: ["Letters outside ASCII belong to the name (@größe; observed 5.7.44, 8.4.13, 9.7.4, MariaDB 10.2.44 - 13.1.2).", "Also @'quoted', @\"quoted\", @`quoted`."] }
+  - { pattern: '@[^\x00-\x23\x25-\x2D\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+', kind: user-variable, notes: ["Letters outside ASCII belong to the name (@größe; observed 5.7.44, 8.4.13, 9.7.4, MariaDB 10.2.44 - 13.1.2).", "Also @'quoted', @\"quoted\", @`quoted`."] }
   - { pattern: '@@(?:(?:global|session|local|persist|persist_only)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
 operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]

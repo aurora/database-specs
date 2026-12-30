@@ -13,13 +13,14 @@ identifiers:
       when: { setting: sql_mode, value: ANSI_QUOTES, effect: enables }
       notes: ["Only with ANSI_QUOTES (also implied by sql_mode=ORACLE / ANSI)."]
   preferred_quote: "`"
-  word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+  word_pattern: '[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+'
   digit_names_after: "."
-  unquoted_pattern: '^[A-Za-z0-9_$\u0080-\uFFFF]+$'
+  unquoted_pattern: '^[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+$'
   case_folding: depends
   max_length: 64
   max_length_unit: characters
   notes:
+    - "A name with a character above U+FFFF (emoji) is error 1300, also between backticks; a user variable may have one (@😀; observed 10.6, 13.1.2)."
     - "Case sensitivity of database and table names depends on lower_case_table_names (and the OS)."
 
 strings:
@@ -70,7 +71,7 @@ comments:
 
 parameters:
   - { pattern: '\?', kind: positional, layer: server }
-  - pattern: ':[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
+  - pattern: ':[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
     kind: named
     layer: server
     when: { setting: sql_mode, value: ORACLE, effect: enables }
@@ -82,7 +83,7 @@ numbers:
   - { kind: decimal, pattern: '(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?' }
 
 variables:
-  - { pattern: '@[A-Za-z0-9_.$\u0080-\uFFFF]+', kind: user-variable, notes: ["Letters outside ASCII belong to the name (@größe; observed 5.7.44, 8.4.13, 9.7.4, MariaDB 10.2.44 - 13.1.2)."] }
+  - { pattern: '@[^\x00-\x23\x25-\x2D\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+', kind: user-variable, notes: ["Letters outside ASCII belong to the name (@größe; observed 5.7.44, 8.4.13, 9.7.4, MariaDB 10.2.44 - 13.1.2)."] }
   - { pattern: '@@(?:(?:global|session|local)\.)?[A-Za-z0-9_]+', kind: system-variable }
 
 operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]

@@ -75,6 +75,9 @@ def check_pattern(p: str, groups: int = 0) -> list[str]:
                     continue
                 if p[i] == "[":
                     problems.append("unescaped '[' inside a class (nested classes and [:posix:] are not portable)")
+                if p[i:i + 7].lower() == "-\\uffff":
+                    problems.append("a range up to \\uFFFF leaves out the characters above it (emoji) in engines that work on "
+                                    "code points; exclude the ASCII characters that do not fit instead ([^\\x00-\\x2F...])")
                 if p[i:i + 2] in ("&&", "--", "~~"):
                     problems.append(f"'{p[i:i + 2]}' inside a class is a set operation in some engines; escape it")
                     i += 1

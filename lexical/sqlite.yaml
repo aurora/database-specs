@@ -8,8 +8,8 @@ identifiers:
     - { open: "[", close: "]", notes: ["MS Access / SQL Server compatibility; no escape for ']'."] }
     - { open: "`", close: "`", escape: [double], notes: ["MySQL compatibility."] }
   preferred_quote: '"'
-  word_pattern: '[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*'
-  unquoted_pattern: '^[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*$'
+  word_pattern: '[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
+  unquoted_pattern: '^[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*$'
   case_folding: none
   notes:
     - "Identifiers are case-insensitive for ASCII letters (quoted or not) and stored as written."
@@ -32,7 +32,7 @@ numbers:
 
 parameters:
   - { pattern: '\?[0-9]*', kind: positional, layer: server, notes: ["?NNN binds by number (1-based)."] }
-  - { pattern: '[:@$](?:::)*[A-Za-z0-9_$\u0080-\uFFFF](?:[A-Za-z0-9_$\u0080-\uFFFF]|::)*(?:\([^) \t\n\r\x0B\x0C]*\))?', kind: named, layer: server, notes: ["Letters outside ASCII, a leading digit and $ inside are accepted (:größe, :1a, :a$b; observed 3.55.0).", "Name characters and '::' in any order, then an optional suffix in parentheses without white space (Tcl array syntax, $a::b(x.y)), after each of : @ $; the suffix may hold anything, also a lone quote (observed 3.27.2 - 3.53.1). # starts a parameter too (#a, not #1), undocumented and not described here."] }
+  - { pattern: '[:@$](?:::)*[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F](?:[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]|::)*(?:\([^) \t\n\r\x0B\x0C]*\))?', kind: named, layer: server, notes: ["Letters outside ASCII, a leading digit and $ inside are accepted (:größe, :1a, :a$b; observed 3.55.0).", "Name characters and '::' in any order, then an optional suffix in parentheses without white space (Tcl array syntax, $a::b(x.y)), after each of : @ $; the suffix may hold anything, also a lone quote (observed 3.27.2 - 3.53.1). # starts a parameter too (#a, not #1), undocumented and not described here."] }
 
 operators: ["||", "->", "->>", "==", "<>", "!=", "<=", ">=", "<<", ">>"]
 operator_words: [LIKE, GLOB, REGEXP, MATCH, IS]

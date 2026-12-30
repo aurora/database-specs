@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: sqlite-supplementary-parameters
+description: Named placeholders with characters above U+FFFF.
+engines: [sqlite]
+run: prepare
+script: |
+  SELECT :😀, $a😀 AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - [":😀", parameter]
+  - [",", punctuation]
+  - ["$a😀", parameter]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

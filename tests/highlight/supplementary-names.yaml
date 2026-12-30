@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: supplementary-names
+description: Names with characters above U+FFFF are one token, as with any other character outside ASCII.
+engines: [mysql, postgresql, sqlite, manticore]
+versions: { manticore: { since: "29.9" } }
+script: |
+  SELECT 1 AS 😀, 2 AS a😀b, 3 AS 𠀀𐐀;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["1", number]
+  - ["AS", keyword.reserved]
+  - ["😀", identifier]
+  - [",", punctuation]
+  - ["2", number]
+  - ["AS", keyword.reserved]
+  - ["a😀b", identifier]
+  - [",", punctuation]
+  - ["3", number]
+  - ["AS", keyword.reserved]
+  - ["𠀀𐐀", identifier]
+  - [";", punctuation]

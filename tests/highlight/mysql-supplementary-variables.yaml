@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../schemas/highlight.schema.json
+id: mysql-supplementary-variables
+description: User variables with characters above U+FFFF (assigning to one is error 3061 in MySQL 9, reading it is not).
+engines: [mysql, mariadb]
+script: |
+  SELECT @😀, @a😀 AS a;
+tokens:
+  - ["SELECT", keyword.reserved]
+  - ["@😀", variable]
+  - [",", punctuation]
+  - ["@a😀", variable]
+  - ["AS", keyword.reserved]
+  - ["a", identifier]
+  - [";", punctuation]

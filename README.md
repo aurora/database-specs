@@ -84,9 +84,11 @@ independent completeness review). See the [tutorial](docs/skills.md).
   `validate` (`tooling/dbspecs/patterns.py`). Allowed: literals, `.`, `^` `$`, character classes with
   ranges and negation, `(...)` and `(?:...)`, `|`, greedy and lazy quantifiers (`* + ? {n,m}`, `*?`),
   escapes of ASCII punctuation, `\t \n \r`, `\xHH` and `\uXXXX`. Not allowed: `\w \d \s \b` and
-  other letter escapes (their Unicode meaning differs; write `[0-9]`, `[A-Za-z0-9_\u0080-\uFFFF]`),
+  other letter escapes (their Unicode meaning differs; write `[0-9]`, `[A-Za-z0-9_]`),
   look-around, back-references, named groups (no syntax is shared by all engines), inline flags,
-  atomic groups, possessive quantifiers, nested classes and `[:posix:]`. Capture groups are positional
+  atomic groups, possessive quantifiers, nested classes and `[:posix:]`. A class for "these and everything outside
+  ASCII" is written as a negated one, `[^\x00-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]` for letters, digits, `_` and the
+  rest: a range up to `\uFFFF` would leave out emoji in engines that work on code points (Python, Rust). Capture groups are positional
   and only where the field defines them (`version_pattern`: 1 = major, 2 = minor, 3 = patch);
   elsewhere use `(?:...)`. `$` means end of input; inputs never end with a newline (Python's `$`
   also matches before one).

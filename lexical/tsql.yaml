@@ -17,6 +17,7 @@ identifiers:
   max_length: 128
   max_length_unit: characters
   notes:
+    - "A character above U+FFFF is a syntax error in a name without brackets, letters too ([😀] works; observed 14.0, 17.0)."
     - "Letters are those of an old Unicode version (every character of the Basic Multilingual Plane tried on 14.0.3570 and 17.0.5065). word_pattern covers all of them and leaves out white space, dashes, typographic quotes and most symbols; newer scripts, unassigned characters and combining marks at the start pass although the server refuses them. unquoted_pattern is narrow on purpose: Latin, Greek, Cyrillic, Kana, Hangul and Han letters; quote everything else, also names that start with @ (a variable)."
     - "Case sensitivity of identifiers (and data) depends on the database/column collation (e.g. _CI_ vs _CS_), not on quoting."
     - "Names starting with # are local temporary objects, ## global temporary; @ starts a variable or parameter."

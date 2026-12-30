@@ -2140,3 +2140,11 @@ examples:
   # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
   - { sql: "SELECT INTERVAL U&'1' UESCAPE '!' DAY, date U&'2020-01-01' UESCAPE '!', EXTRACT(U&'year' UESCAPE '!' FROM now())", expect: valid, engines: { postgresql: {} } }
   - { sql: "SELECT * FROM JSON_TABLE('{}'::jsonb, U&'$' UESCAPE '!' COLUMNS (a int PATH U&'$.a' UESCAPE '!'))", expect: valid, engines: { postgresql: { since: "17" } } }
+  # characters above U+FFFF in names
+  - { sql: "SELECT 1 AS 😀", expect: valid, engines: { mysql: {}, postgresql: {}, sqlite: {}, manticore: { since: "29.9" } } }
+  - { sql: "SELECT 1 AS 😀", expect: semantic-error, engines: { mariadb: {} }, notes: ["Error 1300: MariaDB reads the name, but its character set for names has no such characters."] }
+  - { sql: "SELECT 1 AS 😀", expect: invalid, engines: { sqlserver: {}, sphinx: {} } }
+  - { sql: "SELECT 1 AS a😀b", expect: valid, engines: { mysql: {}, postgresql: {}, sqlite: {}, manticore: { since: "29.9" } } }
+  - { sql: "SELECT 1 AS a😀b", expect: semantic-error, engines: { mariadb: {} }, notes: ["Error 1300: MariaDB reads the name, but its character set for names has no such characters."] }
+  - { sql: "SELECT 1 AS a😀b", expect: invalid, engines: { sqlserver: {}, sphinx: {} } }
+  - { sql: "SELECT 1 AS a😀 b", expect: invalid, engines: { mysql: {}, mariadb: {}, postgresql: {}, sqlserver: {}, sqlite: {}, sphinx: {} } }

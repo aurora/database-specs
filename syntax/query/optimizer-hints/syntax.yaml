@@ -18,7 +18,7 @@ grammars:
     severity: warning
     wrap: "SELECT /*+ {{sql}} */ t1.a FROM ho_1 t1 JOIN ho_2 t2 ON t1.a = t2.a WHERE t1.b > 0 AND t1.a IN (SELECT /*+ QB_NAME(sub) */ a FROM ho_3 t3)"
     lexical: mysql-hint
-    word_pattern: '(?:[A-Za-z0-9_$]|[^\x00-\x7F])+'
+    word_pattern: '[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+'
     notes:
       - "Only the first comment directly after the keyword counts, with nothing but white space between. After another comment, after DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, TABLE, VALUES or CREATE, and as a second hint comment it is a plain comment without a warning (observed 5.7.44, 8.0.46, 9.7.4)."
       - "The lexer reads the comment after each of the five words, also where the word begins no statement: after FOR UPDATE, ON DUPLICATE KEY UPDATE, ON DELETE, BEFORE INSERT, CREATE OR REPLACE and the function names REPLACE and INSERT (between the name and its parenthesis). A mismatch is warning 1064 there too; a hint has nothing to act on (observed 5.7.44 - 9.7.4)."
@@ -37,7 +37,7 @@ grammars:
     severity: warning
     wrap: "SELECT /*+ {{sql}} */ t1.a FROM ho_1 t1 JOIN ho_2 t2 ON t1.a = t2.a WHERE t1.b > 0 AND t1.a IN (SELECT /*+ QB_NAME(sub) */ a FROM ho_3 t3)"
     lexical: mariadb-hint
-    word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+    word_pattern: '[^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]+'
     notes:
       - "Before 12.0 a hint is a plain comment. One mismatch drops all hints of the comment, also those before it (MySQL keeps them). Only the first hint comment after the keyword counts; unlike in MySQL other comments may stand between the keyword and the hint. After DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, VALUES or CREATE, and where the word begins no statement (FOR UPDATE, CREATE OR REPLACE, the function REPLACE) it is a plain comment without a warning (observed 12.0.2, 12.2, 13)."
       - "One case is an error of the statement: a name in a hint with a character above U+FFFF (1300, as for any other name in MariaDB)."

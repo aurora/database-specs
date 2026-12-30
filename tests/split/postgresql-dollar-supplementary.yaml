@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/split.schema.json
+id: postgresql-dollar-supplementary
+description: Dollar-quote tags with characters above U+FFFF.
+engines: [postgresql]
+script: |
+  SELECT $😀$a;b$😀$;
+  SELECT $a😀$;$a$;$a😀$ AS a;
+units:
+  - "SELECT $😀$a;b$😀$"
+  - "SELECT $a😀$;$a$;$a😀$ AS a"

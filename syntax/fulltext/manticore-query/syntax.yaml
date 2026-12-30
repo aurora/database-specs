@@ -14,7 +14,7 @@ grammars:
     wrap: "SELECT id FROM t_ft WHERE MATCH({{literal}})"
     lexical: fulltext-query
     case_sensitive_keywords: true
-    word_pattern: '[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
+    word_pattern: '[0-9]*[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
     notes:
       - "Operator keywords (MAYBE, NEAR/n, NOTNEAR/n, SENTENCE, PARAGRAPH, ZONE:, ZONESPAN:, REGEX) count only in upper case, @@relaxed only in lower case: 'apple maybe pear' is three terms, 'red near/2 pie' a syntax error, '@@RELAXED' a field named RELAXED. The server also accepts lower-case 'zone:th red' (no zone limit; observed on the latest Manticore and on Sphinx 2.2 / 3); the grammar has no rule for ':' outside ZONE: / ZONESPAN: and rejects it."
       - "Precedence and how operators combine (e.g. NEAR inside phrases, nested field limits) are simplified: the grammar is for highlighting and quick checks, the server decides."
@@ -31,7 +31,7 @@ grammars:
     wrap: "SELECT id FROM t_ft WHERE MATCH({{literal}})"
     lexical: fulltext-query
     case_sensitive_keywords: true
-    word_pattern: '[0-9]*[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*'
+    word_pattern: '[0-9]*[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
     notes: ["The query language Manticore inherited; Manticore added NOTNEAR/n and REGEX(/pattern/)."]
     sources: [{ evidence: tested }]
 

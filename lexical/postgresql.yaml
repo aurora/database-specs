@@ -12,8 +12,8 @@ identifiers:
       close: '"'
       escape: [double]
   preferred_quote: '"'
-  word_pattern: '[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*'
-  unquoted_pattern: '^[a-z_\u0080-\uFFFF][a-z0-9_$\u0080-\uFFFF]*$'
+  word_pattern: '[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
+  unquoted_pattern: '^[^\x00-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x5E\x60\x7B-\x7F]*$'
   case_folding: lower
   max_length: 63
   max_length_unit: bytes
@@ -36,7 +36,7 @@ strings:
   - kind: dollar-quoted
     open: "$"
     close: "$"
-    tag: '(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?'
+    tag: '(?:[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*)?'
     notes:
       - "$$...$$ or $tag$...$tag$; the tag follows identifier rules without '$'. Content is fully literal; no escapes."
       - "Used for function bodies, DO blocks - the reason PG needs no DELIMITER command."

@@ -10,7 +10,7 @@ statement ::= set_transaction | set_session_characteristics | show_isolation | r
    transaction's first query and not inside a savepoint. SNAPSHOT imports a snapshot exported by pg_export_snapshot()
    in another session (REPEATABLE READ / SERIALIZABLE only); SET LOCAL TRANSACTION SNAPSHOT is not implemented */
 set_transaction ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'TRANSACTION' mode_list
-                  | 'SET' 'SESSION'? 'TRANSACTION' 'SNAPSHOT' text_string
+                  | 'SET' 'SESSION'? 'TRANSACTION' 'SNAPSHOT' sconst
 
 /* SET LOCAL SESSION CHARACTERISTICS changes the session default until the end of the current transaction */
 set_session_characteristics ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'CHARACTERISTICS' 'AS' 'TRANSACTION' mode_list
@@ -28,3 +28,6 @@ mode ::= 'ISOLATION' 'LEVEL' level | 'READ' 'WRITE' | 'READ' 'ONLY' | 'NOT'? 'DE
 
 /* READ COMMITTED is the default; READ UNCOMMITTED is kept as such (SHOW returns it) but behaves as READ COMMITTED */
 level ::= 'SERIALIZABLE' | 'REPEATABLE' 'READ' | 'READ' 'COMMITTED' | 'READ' 'UNCOMMITTED'
+
+/* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
+sconst ::= text_string ( 'UESCAPE' text_string )?

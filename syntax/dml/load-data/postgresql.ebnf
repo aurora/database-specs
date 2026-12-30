@@ -21,9 +21,9 @@ copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 
             options?
 
 /* STDIN and STDOUT are accepted in both directions */
-file ::= 'PROGRAM'? string_literal | 'STDIN' | 'STDOUT'
+file ::= 'PROGRAM'? sconst | 'STDIN' | 'STDOUT'
 
-legacy_delimiter ::= 'USING'? 'DELIMITERS' string_literal
+legacy_delimiter ::= 'USING'? 'DELIMITERS' sconst
 
 /* (FORMAT csv, HEADER true, DELIMITER ';', NULL '', FORCE_QUOTE (a, b) | *, ...): names and values are checked by the
    server (unknown option: semantic error), so new options need no new grammar */
@@ -39,10 +39,10 @@ option_value ::= list_item | ( '+' | '-' )? number | '*' | '(' list_item ( ',' l
                | /* @since 17 */ 'DEFAULT'
 
 /* a plain string (no B'' / X''), TRUE / FALSE / ON, or a word that is not reserved */
-list_item ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word | text_string
+list_item ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word | sconst
 
 /* the pre-9.0 option syntax, still accepted */
 legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE'
-                | ( 'DELIMITER' | 'NULL' | 'QUOTE' | 'ESCAPE' ) 'AS'? string_literal
-                | 'ENCODING' string_literal
+                | ( 'DELIMITER' | 'NULL' | 'QUOTE' | 'ESCAPE' ) 'AS'? sconst
+                | 'ENCODING' sconst
                 | 'FORCE' ( 'QUOTE' ( column_names | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names | /* @since 17 */ '*' ) )

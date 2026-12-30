@@ -2137,3 +2137,6 @@ examples:
   - { sql: "SELECT * FROM a . order", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["No spaces around the dot next to a reserved word."] }
   - { sql: "SELECT @1.2, @127.0.0.1, @select", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["One user variable each."] }
   - { sql: "SELECT 1 INTO @1.b.2c", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["One user variable."] }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "SELECT INTERVAL U&'1' UESCAPE '!' DAY, date U&'2020-01-01' UESCAPE '!', EXTRACT(U&'year' UESCAPE '!' FROM now())", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT * FROM JSON_TABLE('{}'::jsonb, U&'$' UESCAPE '!' COLUMNS (a int PATH U&'$.a' UESCAPE '!'))", expect: valid, engines: { postgresql: { since: "17" } } }

@@ -2,7 +2,7 @@
    The comment is a character string (plain, E'', U&'', dollar-quoted; not N'' / B'' / X'') or NULL.
    Built-ins: identifier, word, text_string, integer, tokens. */
 
-statement ::= 'COMMENT' 'ON' object 'IS' ( text_string | 'NULL' )
+statement ::= 'COMMENT' 'ON' object 'IS' ( sconst | 'NULL' )
 
 object ::= ( 'TABLE' | 'VIEW' | 'MATERIALIZED' 'VIEW' | 'FOREIGN' 'TABLE' | 'INDEX' | 'SEQUENCE' | 'COLLATION' | 'CONVERSION'
            | 'STATISTICS' | 'TEXT' 'SEARCH' ( 'CONFIGURATION' | 'DICTIONARY' | 'PARSER' | 'TEMPLATE' ) ) qualified_name
@@ -35,3 +35,6 @@ op_type ::= ( word | 'TEXT' ) ( '.' word )? tokens?
 
 /* an operator name: one operator token (the lexer reads a run of operator characters as one) */
 operator_symbol ::= operator
+
+/* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
+sconst ::= text_string ( 'UESCAPE' text_string )?

@@ -25,10 +25,10 @@ sql_body ::= 'RETURN' expr | 'BEGIN' 'ATOMIC' ( body_statement? ';' )* 'END'
 
 /* each option at most once (42601 'conflicting or redundant options'); procedures take only LANGUAGE, TRANSFORM,
    SECURITY, SET and AS (42P13 'invalid attribute in procedure definition') */
-function_option ::= 'LANGUAGE' ( unreserved_identifier | text_string )
+function_option ::= 'LANGUAGE' ( unreserved_identifier | sconst )
                   | 'TRANSFORM' 'FOR' 'TYPE' type ( ',' 'FOR' 'TYPE' type )*
                   | 'WINDOW'
-                  | 'AS' text_string ( ',' text_string )?
+                  | 'AS' sconst ( ',' sconst )?
                   | common_option
 
 common_option ::= 'IMMUTABLE' | 'STABLE' | 'VOLATILE' | 'NOT'? 'LEAKPROOF'
@@ -43,11 +43,11 @@ common_option ::= 'IMMUTABLE' | 'STABLE' | 'VOLATILE' | 'NOT'? 'LEAKPROOF'
 /* gram.y set_rest_more: a setting, FROM CURRENT, and the settings with their own syntax. An INTERVAL time zone takes
    HOUR TO MINUTE only (another qualifier: 42601 from the parser's action) */
 set_rest ::= setting_name ( ( 'TO' | '=' ) set_value | 'FROM' 'CURRENT' )
-           | 'TIME' 'ZONE' ( text_string | plain_identifier | signed_number | 'LOCAL' | 'DEFAULT'
-                           | 'INTERVAL' ( text_string interval_qualifier? | '(' integer ')' text_string ) )
-           | 'SCHEMA' text_string | 'NAMES' text_string? | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
-           | 'ROLE' ( non_reserved_word | text_string )
-           | 'SESSION' 'AUTHORIZATION' ( non_reserved_word | text_string | 'DEFAULT' )
+           | 'TIME' 'ZONE' ( sconst | plain_identifier | signed_number | 'LOCAL' | 'DEFAULT'
+                           | 'INTERVAL' ( sconst interval_qualifier? | '(' integer ')' sconst ) )
+           | 'SCHEMA' sconst | 'NAMES' sconst? | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
+           | 'ROLE' ( non_reserved_word | sconst )
+           | 'SESSION' 'AUTHORIZATION' ( non_reserved_word | sconst | 'DEFAULT' )
 
 /* a setting name: names (no reserved or type / function keyword) separated by dots */
 setting_name ::= unreserved_identifier ( '.' unreserved_identifier )*
@@ -55,7 +55,7 @@ setting_name ::= unreserved_identifier ( '.' unreserved_identifier )*
 /* values of a configuration parameter: strings, signed numbers, words, quoted names ("$user"); DEFAULT stands alone */
 set_value ::= 'DEFAULT' | set_item ( ',' set_item )*
 
-set_item ::= text_string | signed_number | non_reserved_word | 'TRUE' | 'FALSE' | 'ON'
+set_item ::= sconst | signed_number | non_reserved_word | 'TRUE' | 'FALSE' | 'ON'
 
 /* a negative COST / ROWS parses (22023 after parsing) */
 signed_number ::= ( '+' | '-' )? number
@@ -84,8 +84,8 @@ definition ::= label ( '=' def_value )? ( ',' label ( '=' def_value )? )*
 /* the old form: plain names (no keyword), each with a value */
 old_definition ::= plain_identifier '=' def_value ( ',' plain_identifier '=' def_value )*
 
-/* gram.y def_arg: a type, an operator, a number, a string or a keyword */
-def_value ::= type | qual_all_op | signed_number | text_string | label
+/* gram.y def_arg: a type, an operator, a number, a string, a reserved keyword or NONE */
+def_value ::= type | qual_all_op | signed_number | sconst | label - col_name_keyword | 'NONE'
 
 /* the argument types identify an overloaded routine; without them the name must be unique (42725); no defaults here */
 routine_ref ::= routine_name ( '(' ( ref_parameter ( ',' ref_parameter )* )? ')' )?
@@ -109,8 +109,8 @@ drop_aggregate ::= 'DROP' 'AGGREGATE' ( 'IF' 'EXISTS' )? routine_name aggregate_
                    ( ',' routine_name aggregate_args )* ( 'CASCADE' | 'RESTRICT' )?
 
 /* an anonymous code block in a procedural language (default plpgsql); the language must support it (0A000) */
-do_statement ::= 'DO' ( 'LANGUAGE' ( unreserved_identifier | text_string ) )? text_string
-                 ( 'LANGUAGE' ( unreserved_identifier | text_string ) )?
+do_statement ::= 'DO' ( 'LANGUAGE' ( unreserved_identifier | sconst ) )? sconst
+                 ( 'LANGUAGE' ( unreserved_identifier | sconst ) )?
 
 /* a function name as in a call (left is fine, int is not: a column-name keyword), at most database.schema.name (four
    parts: 42601 improper qualified name) */

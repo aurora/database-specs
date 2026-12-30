@@ -612,3 +612,6 @@ examples:
   # --- names next to a dot, hosts without quotes ------------------------------------------------------------
   - { sql: "ALTER TABLE nosuchdb.order COMMENT 'x'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
   - { sql: "ALTER DEFINER=nosuch@1.2.3.4 EVENT nosuchdb.order COMMENT 'x'", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "COMMENT ON TABLE nosuch IS U&'d!0061' UESCAPE '!'", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "COMMENT ON TABLE nosuch IS 'x' UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&'...'."] }

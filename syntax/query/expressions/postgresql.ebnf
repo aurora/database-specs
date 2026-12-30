@@ -155,9 +155,9 @@ parameter ::= '$' integer indirection*
    INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...'). UESCAPE names the escape character of a Unicode string
    (U&'d!0061t' UESCAPE '!'); this grammar takes it after any string */
 constant ::= number | string_literal ( 'UESCAPE' string_literal )? | 'TRUE' | 'FALSE' | 'NULL'
-           | func_name ( '(' func_arg_list sort_clause? ')' )? text_string
-           | const_type text_string
-           | 'INTERVAL' ( text_string interval_qualifier? | '(' integer ')' text_string )
+           | func_name ( '(' func_arg_list sort_clause? ')' )? sconst
+           | const_type sconst
+           | 'INTERVAL' ( sconst interval_qualifier? | '(' integer ')' sconst )
 
 /* ARRAY[1, 2], ARRAY[[1, 2], [3, 4]], ARRAY[]; no subscript right after it (42601) */
 array_constructor ::= '[' ( expr_list | array_constructor ( ',' array_constructor )* )? ']'
@@ -267,7 +267,7 @@ substring_args ::= expr ( 'FROM' expr ( 'FOR' expr )? | 'FOR' expr ( 'FROM' expr
 
 /* the field of EXTRACT: a name that is no keyword (epoch, "epoch"), one of the six field keywords or a string;
    other keywords (value, time) are 42601 */
-extract_field ::= plain_identifier | 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' | text_string
+extract_field ::= plain_identifier | 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' | sconst
 
 /* PASSING BY VALUE since 12 (BY REF only before) */
 xml_function ::= 'XMLELEMENT' '(' 'NAME' label ( ',' ( xml_attributes ( ',' expr_list )? | expr_list ) )? ')'
@@ -356,3 +356,6 @@ interval_second ::= 'SECOND' ( '(' integer ')' )?
 
 /* any number of parts (gram.y any_name); a name in another database fails after parsing */
 collation_name ::= unreserved_identifier ( '.' label )*
+
+/* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
+sconst ::= text_string ( 'UESCAPE' text_string )?

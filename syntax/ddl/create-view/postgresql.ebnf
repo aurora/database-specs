@@ -22,7 +22,7 @@ view_name ::= table_name
 options ::= '(' option ( ',' option )* ')'
 
 /* gram.y reloption_elem: names and values are checked after parsing */
-option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | text_string | label ) )?
+option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | sconst | label ) )?
 
 check_option ::= 'WITH' ( 'CASCADED' | 'LOCAL' )? 'CHECK' 'OPTION'
 
@@ -81,7 +81,7 @@ create_rule ::= 'CREATE' ( 'OR' 'REPLACE' )? 'RULE' unreserved_identifier 'AS' '
                 ( 'NOTHING' | rule_action | '(' rule_action? ( ';' rule_action? )* ')' )
 
 rule_action ::= query_expression | insert_statement | update_statement | delete_statement
-              | 'NOTIFY' unreserved_identifier ( ',' text_string )?
+              | 'NOTIFY' unreserved_identifier ( ',' sconst )?
 
 alter_rule ::= 'ALTER' 'RULE' unreserved_identifier 'ON' view_name 'RENAME' 'TO' unreserved_identifier
 

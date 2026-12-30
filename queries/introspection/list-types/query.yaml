@@ -21,7 +21,7 @@ variants:
     since: "11"
     file: postgresql.sql
     notes:
-      - "Array types, multiranges and the implicit row types of tables are left out. kind base = types created by extensions or CREATE TYPE (input/output functions)."
+      - "Array types, multiranges and the implicit row types of tables are left out, and so are shell types (CREATE TYPE name alone). kind base = types created by extensions or CREATE TYPE (input/output functions)."
   - engine: sqlserver
     since: "14"
     file: sqlserver.sql

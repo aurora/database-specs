@@ -44,7 +44,7 @@ when ::= 'WHEN' '(' expr ')'
    keyword too: row, on) or quoted names - no expressions, no signs */
 execute ::= 'EXECUTE' ( 'FUNCTION' | 'PROCEDURE' ) function_name '(' ( trigger_arg ( ',' trigger_arg )* )? ')'
 
-trigger_arg ::= number | text_string | label
+trigger_arg ::= number | sconst | label
 
 /* constraint triggers: AFTER ... FOR EACH ROW only, deferrable like a constraint. FROM names the referenced table of
    a foreign-key-like check. NOT VALID / NO INHERIT (and since 18 [NOT] ENFORCED) parse, 0A000; conflicting
@@ -73,7 +73,7 @@ create_event_trigger ::= 'CREATE' 'EVENT' 'TRIGGER' trigger_name 'ON' unreserved
 
 /* TAG IN ('CREATE TABLE', ...): the command tags the trigger fires for (case-insensitive); a tag of a command without
    event triggers (SELECT) is 42601 in 11, 0A000 in 17 / 18 */
-event_filter ::= unreserved_identifier 'IN' '(' string_literal ( ',' string_literal )* ')'
+event_filter ::= unreserved_identifier 'IN' '(' sconst ( ',' sconst )* ')'
 
 alter_event_trigger ::= 'ALTER' 'EVENT' 'TRIGGER' trigger_name
                         ( 'ENABLE' ( 'REPLICA' | 'ALWAYS' )? | 'DISABLE' | 'OWNER' 'TO' role | 'RENAME' 'TO' trigger_name )

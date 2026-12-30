@@ -537,3 +537,5 @@ examples:
 
   # --- names next to a dot, hosts without quotes ------------------------------------------------------------
   - { sql: "CREATE DEFINER=nosuch@1.2.3.4 TRIGGER select.order BEFORE INSERT ON nosuchdb.order FOR EACH ROW SET @a = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["An unknown table or database."] }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "CREATE TRIGGER tg_a BEFORE INSERT ON tg_t FOR EACH ROW EXECUTE PROCEDURE tg_f(U&'!0061' UESCAPE '!')", expect: valid, engines: { postgresql: {} } }

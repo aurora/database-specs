@@ -12,6 +12,8 @@ SELECT
                     THEN '(' + CASE WHEN t.max_length = -1 THEN 'max' ELSE CAST(t.max_length / 2 AS varchar(10)) END + ')'
                WHEN TYPE_NAME(t.system_type_id) IN ('decimal', 'numeric')
                     THEN '(' + CAST(t.precision AS varchar(10)) + ',' + CAST(t.scale AS varchar(10)) + ')'
+               WHEN TYPE_NAME(t.system_type_id) IN ('datetime2', 'time', 'datetimeoffset')
+                    THEN '(' + CAST(t.scale AS varchar(10)) + ')'
                ELSE '' END END                            AS base_type,
     CAST(NULL AS nvarchar(max))                           AS enum_values,
     CASE WHEN t.is_table_type = 1 THEN

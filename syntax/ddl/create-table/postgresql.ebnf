@@ -33,7 +33,7 @@ table_tail ::= /* @since 12 */ ( 'USING' unreserved_identifier )?
 
 /* gram.y reloption_elem: fillfactor = 70, toast.autovacuum_enabled = false, deduplicate_items = off; names and values
    are checked after parsing */
-storage_parameter ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | text_string | label ) )?
+storage_parameter ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | sconst | label ) )?
 
 table_element ::= column_definition | table_constraint
                 | 'LIKE' table_name ( ( 'INCLUDING' | 'EXCLUDING' ) like_option )*
@@ -55,7 +55,7 @@ column_definition ::= unreserved_identifier type_name
                       ( 'OPTIONS' '(' generic_option ( ',' generic_option )* ')' )?
                       ( 'COLLATE' collation_name | column_constraint )*
 
-generic_option ::= label text_string
+generic_option ::= label sconst
 
 /* DEFERRABLE goes with UNIQUE / PRIMARY KEY / REFERENCES (and EXCLUDE), NOT ENFORCED (18) with CHECK
    and REFERENCES; anywhere else they are a "misplaced ... clause" error. DEFAULT takes the restricted expression
@@ -66,13 +66,13 @@ column_constraint ::= ( 'CONSTRAINT' unreserved_identifier )?
                       | 'NULL'
                       | 'CHECK' '(' expr ')' ( 'NO' 'INHERIT' )? enforced?
                       | 'DEFAULT' b_expr
-                      | /* @since 12 */ ( 'GENERATED' 'ALWAYS' 'AS' '(' expr ')' generated_kind )
+                      | /* @since 12 */ ( 'GENERATED' ( 'ALWAYS' | 'BY' 'DEFAULT' ) 'AS' '(' expr ')' generated_kind )
                       | 'GENERATED' ( 'ALWAYS' | 'BY' 'DEFAULT' ) 'AS' 'IDENTITY' ( '(' sequence_option+ ')' )?
                       | 'UNIQUE' /* @since 15 */ nulls_distinct? column_index_parameters deferrable*
                       | 'PRIMARY' 'KEY' column_index_parameters deferrable*
                       | references ( deferrable | enforced )* )
 
-/* STORED (12+), VIRTUAL (18+); without a keyword the column is virtual (18+) */
+/* BY DEFAULT parses (42601 from the parser's action). STORED (12+), VIRTUAL (18+); without a keyword the column is virtual (18+) */
 generated_kind ::= 'STORED' | /* @since 18 */ ( 'VIRTUAL'? )
 
 enforced ::= /* @since 18 */ ( 'NOT'? 'ENFORCED' )
@@ -167,4 +167,4 @@ list_value ::= /* @until 12 */ bound_constant | /* @since 12 */ expr
 
 range_value ::= /* @until 12 */ ( bound_constant | 'MINVALUE' | 'MAXVALUE' ) | /* @since 12 */ expr
 
-bound_constant ::= text_string | signed_number | 'TRUE' | 'FALSE' | 'NULL'
+bound_constant ::= sconst | signed_number | 'TRUE' | 'FALSE' | 'NULL'

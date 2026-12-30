@@ -17,7 +17,7 @@ create_extension ::= 'CREATE' 'EXTENSION' ( 'IF' 'NOT' 'EXISTS' )? unreserved_id
 create_option ::= 'SCHEMA' unreserved_identifier | 'VERSION' version | 'FROM' version | 'CASCADE'
 
 /* a string or a word that is not fully reserved */
-version ::= text_string | unreserved_identifier
+version ::= sconst | unreserved_identifier
 
 alter_extension ::= 'ALTER' 'EXTENSION' unreserved_identifier
                     ( 'UPDATE' ( 'TO' version )*
@@ -68,3 +68,6 @@ op_type ::= ( identifier - 'NONE' ) ( '.' identifier )? tokens?
 
 /* an operator name: one operator token (the lexer reads a run of operator characters as one) */
 operator_symbol ::= operator
+
+/* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
+sconst ::= text_string ( 'UESCAPE' text_string )?

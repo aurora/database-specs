@@ -55,4 +55,5 @@ column_constraint ::= ( 'CONSTRAINT' unreserved_identifier )?
                       ( 'DEFAULT' default_value ( 'WITH' 'VALUES' )?
                       | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? index_with? index_storage?
                       | 'CHECK' not_for_replication? '(' condition ')'
-                      | ( 'FOREIGN' 'KEY' name_list? )? references )
+                      | ( 'FOREIGN' 'KEY' name_list? )? references
+                      | /* @since 15 */ edge_constraint )

@@ -12,9 +12,9 @@ set_statement ::= 'SET' ( 'SESSION' | 'LOCAL' )? set_rest
 set_rest ::= parameter ( 'TO' | '=' ) ( value_list | 'DEFAULT' )
            | parameter 'FROM' 'CURRENT'
            | 'TIME' 'ZONE' zone_value
-           | 'SCHEMA' text_string
-           | 'NAMES' ( text_string | 'DEFAULT' )?
-           | 'CATALOG' text_string
+           | 'SCHEMA' sconst
+           | 'NAMES' ( sconst | 'DEFAULT' )?
+           | 'CATALOG' sconst
            | 'XML' 'OPTION' ( 'DOCUMENT' | 'CONTENT' )
 
 /* custom parameters have a dot: myapp.tenant (any name with a prefix that is not a loaded module's) */
@@ -24,10 +24,10 @@ parameter ::= unreserved_identifier ( '.' unreserved_identifier )*
 value_list ::= value ( ',' value )*
 
 /* any unreserved word or quoted identifier ("$user"); reserved words other than these are syntax errors */
-value ::= 'TRUE' | 'FALSE' | 'ON' | unreserved_identifier | text_string | ( '+' | '-' )? number
+value ::= 'TRUE' | 'FALSE' | 'ON' | unreserved_identifier | sconst | ( '+' | '-' )? number
 
-zone_value ::= text_string | unreserved_identifier | ( '+' | '-' )? number | 'LOCAL' | 'DEFAULT'
-             | 'INTERVAL' ( '(' integer ')' )? text_string ( 'HOUR' ( 'TO' 'MINUTE' )? | 'MINUTE' )?
+zone_value ::= sconst | unreserved_identifier | ( '+' | '-' )? number | 'LOCAL' | 'DEFAULT'
+             | 'INTERVAL' ( '(' integer ')' )? sconst ( 'HOUR' ( 'TO' 'MINUTE' )? | 'MINUTE' )?
 
 /* back to the session's reset value (configuration file, ALTER DATABASE / ROLE SET, connection options) */
 reset_statement ::= 'RESET' ( parameter | 'ALL' | 'TIME' 'ZONE' )
@@ -38,3 +38,6 @@ show_statement ::= 'SHOW' ( parameter | 'ALL' | 'TIME' 'ZONE' | 'SESSION' 'AUTHO
    pg_reload_conf() or a restart, depending on the parameter; not inside a transaction block */
 alter_system ::= 'ALTER' 'SYSTEM' ( 'SET' parameter ( 'TO' | '=' ) ( value_list | 'DEFAULT' )
                                   | 'RESET' ( parameter | 'ALL' ) )
+
+/* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
+sconst ::= text_string ( 'UESCAPE' text_string )?

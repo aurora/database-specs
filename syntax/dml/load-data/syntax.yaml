@@ -703,3 +703,6 @@ examples:
   - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (FORMAT = 'PARQUET')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser checks the text of the value; the grammar takes any string."] }
   - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (DATAFILETYPE = 'foo')", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The parser checks the text of the value; the grammar takes any string."] }
   - { sql: "BULK INSERT ld_line FROM '/no/such/file' WITH (ORDER (key))", expect: invalid, engines: { sqlserver: {} } }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "COPY ld_t TO U&'/nosuch/x' UESCAPE '!' WITH NULL AS U&'x' UESCAPE '!'", expect: semantic-error, engines: { postgresql: {} } }
+  - { sql: "COPY ld_t TO '/nosuch/x' (NULL U&'x' UESCAPE '!')", expect: semantic-error, engines: { postgresql: {} } }

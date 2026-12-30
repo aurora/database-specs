@@ -16,12 +16,13 @@ create_type ::= 'CREATE' 'TYPE' type_ref
 drop_type ::= 'DROP' 'TYPE' ( 'IF' 'EXISTS' )? type_ref
 
 /* schema.name; more parts (also dbo..name) are error 117, a leading dot a syntax error */
-type_ref ::= unreserved_identifier ( '.'+ unreserved_identifier )*
+type_ref ::= unreserved_identifier ( '.' '.' unreserved_identifier | ( '.' unreserved_identifier )+ )?
 
 /* what is no plain column; the list needs at least one of those. PERIOD parses, but a table type cannot be
-   system-versioned: complete period definitions make the server drop the connection. CONNECTION is for edge tables (13930) */
+   system-versioned: complete period definitions make the server drop the connection. An edge constraint is
+   for edge tables (13930) */
 type_other ::= type_computed_column | type_constraint | type_index
-             | /* @since 15 */ ( 'CONNECTION' '(' connection ( ',' connection )* ')' )
+             | /* @since 15 */ edge_constraint
              | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' unreserved_identifier ',' unreserved_identifier ')'
 
 /* as in CREATE TABLE a type name alone names the column: timestamp. Unlike there no CONSTRAINT names, foreign keys, SPARSE,
@@ -32,37 +33,44 @@ type_column ::= ( unreserved_identifier type collation? | 'TIMESTAMP' | unreserv
 /* in any order */
 type_column_attribute ::= 'NOT'? 'NULL' | 'DEFAULT' default_value | 'ROWGUIDCOL'
                         | 'IDENTITY' ( '(' ( '-' | '+' )? number ',' ( '-' | '+' )? number ')' )?
-                        | type_constraint
-                        | 'INDEX' unreserved_identifier 'UNIQUE'? clustering? 'COLUMNSTORE'? ( key_list /* @since 15 */ include_list? )?
-                          filter? type_index_with? type_filestream?
+                        | type_constraint | type_index | /* @since 15 */ edge_constraint
 
 /* only UNIQUE and PRIMARY KEY, after PERSISTED also NOT NULL and CHECK (else 8183) */
 type_computed_column ::= unreserved_identifier 'AS' expr ( 'PERSISTED' ( 'NOT' 'NULL' )? )? type_column_attribute*
 
 /* always unnamed. After a comma a key needs its column list (8135 otherwise). NOT ENFORCED parses since 2025 (40514) */
-type_constraint ::= ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? ( type_index_with | 'WITH' 'SORTED_DATA' )? type_filestream?
+type_constraint ::= ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? type_key_with? type_filestream?
                     /* @since 17 */ ( 'NOT' 'ENFORCED' )?
                   | 'CHECK' '(' condition ')'
 
-/* columnstore indexes parse (35310) */
-type_index ::= 'INDEX' unreserved_identifier 'UNIQUE'? clustering? 'COLUMNSTORE'? ( key_list /* @since 15 */ include_list? )?
+/* after a comma an index needs its column list (8135). Columnstore indexes parse (35310, at a column 35306, unique 35301) */
+type_index ::= 'INDEX' unreserved_identifier
+               ( 'UNIQUE'? clustering? ( key_list /* @since 15 */ include_list? )?
+               | 'UNIQUE'? ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' ( key_list /* @since 15 */ include_list? )?
+                 ( 'ORDER' name_list )? )
                filter? type_index_with? type_filestream?
 
 /* parses, but a table type has no FILESTREAM data (1727) */
 type_filestream ::= 'FILESTREAM_ON' data_space
 
-/* BUCKET_COUNT belongs to the HASH indexes of memory-optimized types; every other option of an index is error 155 ('...
-   is not a recognized CREATE TYPE option'), like an unknown name */
-type_index_with ::= 'WITH' ( '(' type_index_option ( ',' type_index_option )* ')' | 'FILLFACTOR' '=' integer )
+/* SORTED_DATA and SORTED_DATA_REORG are undocumented and without effect here */
+type_key_with ::= type_index_with | 'WITH' ( 'FILLFACTOR' '=' integer | 'SORTED_DATA' | 'SORTED_DATA_REORG' )
 
-type_index_option ::= 'IGNORE_DUP_KEY' '=' ( 'ON' | 'OFF' ) | ( 'BUCKET_COUNT' | 'FILLFACTOR' ) '=' integer
-                    | ( 'DATA_COMPRESSION' | 'XML_COMPRESSION' | 'MEMORY_OPTIMIZED' | 'DURABILITY' | word ) '='
-                      ( 'NONE' | 'ROW' | 'PAGE' | word | 'ON' | 'OFF' | integer )
+type_index_with ::= 'WITH' '(' type_index_option ( ',' type_index_option )* ')'
 
-/* only MEMORY_OPTIMIZED has a meaning; the other options of a table parse (10788 '... not supported with table types') */
+/* only IGNORE_DUP_KEY has a use, and BUCKET_COUNT for the HASH indexes of memory-optimized types. The others, unknown names
+   too, are errors after parsing: mostly 155 ('... is not a recognized CREATE TYPE option'), also 122, 129, 153, 10798 */
+type_index_option ::= 'IGNORE_DUP_KEY' '=' ( 'ON' | 'OFF' ) | 'BUCKET_COUNT' '=' integer | 'FILLFACTOR' '=' '-'? integer
+                    | table_option - ( ( 'IGNORE_DUP_KEY' | 'BUCKET_COUNT' | 'FILLFACTOR' ) '=' tokens ) | word
+
+/* only MEMORY_OPTIMIZED has a use; the other options of a table parse (mostly 10788 '... not supported with table types',
+   FILETABLE_... 33411, an unknown DURABILITY 155), an unknown name is a syntax error */
 type_table_option ::= 'MEMORY_OPTIMIZED' '=' ( 'ON' | 'OFF' )
-                    | 'DATA_COMPRESSION' '=' ( 'NONE' | 'ROW' | 'PAGE' )
-                    | 'DURABILITY' '=' ( 'SCHEMA_ONLY' | 'SCHEMA_AND_DATA' )
-                    | 'SYSTEM_VERSIONING' '=' ( 'ON' | 'OFF' )
-                    | /* @since 16 */ ( ( 'LEDGER' | 'XML_COMPRESSION' ) '=' ( 'ON' | 'OFF' ) )
-                    | /* @since 17 */ ( 'DISTRIBUTION' '=' 'ROUND_ROBIN' )
+                    | 'DATA_COMPRESSION' '=' ( 'NONE' | 'ROW' | 'PAGE' | 'COLUMNSTORE' | 'COLUMNSTORE_ARCHIVE' )
+                      ( 'ON' 'PARTITIONS' '(' partition_range ( ',' partition_range )* ')' )?
+                    | 'DURABILITY' '=' unreserved_identifier
+                    | 'SYSTEM_VERSIONING' '=' ( 'ON' option_list? | 'OFF' )
+                    | 'REMOTE_DATA_ARCHIVE' '=' ( 'ON' | 'OFF' ) option_list
+                    | ( 'FILETABLE_DIRECTORY' | 'FILETABLE_COLLATE_FILENAME' ) '=' ( string_literal | unreserved_identifier )
+                    | /* @since 16 */ ( 'LEDGER' '=' ( 'ON' option_list? | 'OFF' ) | 'XML_COMPRESSION' '=' ( 'ON' | 'OFF' ) )
+                    | /* @since 17 */ ( 'DISTRIBUTION' '=' ( 'ROUND_ROBIN' | 'HASH' key_list ) )

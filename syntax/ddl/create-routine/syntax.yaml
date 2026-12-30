@@ -901,3 +901,7 @@ examples:
   - { sql: "CREATE PROCEDURE nosuchdb.order() SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049: next to the dot any word is a name."] }
   - { sql: "DROP PROCEDURE select.order", expect: semantic-error, engines: { mysql: {}, mariadb: {} } }
   - { sql: "CREATE DEFINER=nosuch@db.x.com PROCEDURE nosuchdb.p() SELECT 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1049."] }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE U&'sql' UESCAPE '!' SET TIME ZONE U&'UTC' UESCAPE '!' SET work_mem = U&'4MB' UESCAPE '!' AS U&'SELECT 1' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DO LANGUAGE U&'plpgsql' UESCAPE '!' U&'BEGIN END' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = coalesce, STYPE = int)", expect: invalid, engines: { postgresql: {} } }

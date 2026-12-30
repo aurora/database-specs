@@ -33,6 +33,7 @@ setup:
     - CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')
     - CREATE DOMAIN posint AS integer NOT NULL DEFAULT 1 CHECK (VALUE > 0)
     - CREATE TYPE pair AS (a integer, b text)
+    - CREATE DOMAIN triple AS integer[] CHECK (array_length(VALUE, 1) = 3)
     - CREATE TYPE floatrange AS RANGE (subtype = float8)
     - COMMENT ON TYPE mood IS 'feelings'
   sqlserver:
@@ -45,6 +46,7 @@ setup:
     - DENY DELETE ON t_priv TO u_ot
     - GRANT EXECUTE ON p_priv TO u_ot
     - CREATE TYPE posint FROM int NOT NULL
+    - CREATE TYPE ts_ms FROM datetime2(3)
     - CREATE TYPE tt_pair AS TABLE (a int, b nvarchar(10))
 
 cleanup:
@@ -65,6 +67,7 @@ cleanup:
     - DROP ROLE IF EXISTS r_ot
     - DROP TYPE IF EXISTS mood
     - DROP DOMAIN IF EXISTS posint
+    - DROP DOMAIN IF EXISTS triple
     - DROP TYPE IF EXISTS pair
     - DROP TYPE IF EXISTS floatrange
   sqlserver:
@@ -73,6 +76,7 @@ cleanup:
     - DROP USER IF EXISTS u_ot
     - IF SUSER_ID('u_ot') IS NOT NULL DROP LOGIN u_ot
     - DROP TYPE IF EXISTS posint
+    - DROP TYPE IF EXISTS ts_ms
     - DROP TYPE IF EXISTS tt_pair
 
 steps:
@@ -178,6 +182,12 @@ steps:
         - match: { type_name: posint }
           engine: sqlserver
           values: { kind: alias, base_type: int, is_nullable: false }
+        - match: { type_name: triple }
+          engine: postgresql
+          values: { kind: domain, base_type: "integer[]" }
+        - match: { type_name: ts_ms }
+          engine: sqlserver
+          values: { kind: alias, base_type: datetime2(3) }
         - match: { type_name: tt_pair }
           engine: sqlserver
           values: { kind: table-type, attributes: "[a] int, [b] nvarchar" }

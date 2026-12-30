@@ -1110,3 +1110,6 @@ examples:
 
   # --- names next to a dot, hosts without quotes ------------------------------------------------------------
   - { sql: "ALTER TABLE nosuchdb.order COMMENT 'x'", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Next to the dot any word is a name."] }
+  # --- SQL Server: an edge constraint at a column -------------------------------------------------------
+  - { sql: "ALTER TABLE t_at ADD b_ec int CONNECTION (t_at TO t_at)", expect: semantic-error, engines: { sqlserver: { since: "15" } }, notes: ["13930: only for edge tables, where it runs (observed)."] }
+  - { sql: "ALTER TABLE t_at ADD b_ec int CONNECTION (t_at TO t_at)", expect: invalid, engines: { sqlserver: { until: "15" } } }

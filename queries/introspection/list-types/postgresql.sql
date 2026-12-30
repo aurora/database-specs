@@ -28,5 +28,5 @@ LEFT JOIN pg_catalog.pg_class rc ON rc.oid = t.typrelid
 WHERE n.nspname = :schema
   AND t.typtype IN ('e', 'd', 'c', 'r', 'b')
   AND (t.typtype <> 'c' OR rc.relkind = 'c')
-  AND t.typcategory <> 'A'
+  AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_type e WHERE e.typarray = t.oid)
 ORDER BY t.typname

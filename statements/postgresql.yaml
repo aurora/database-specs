@@ -324,14 +324,14 @@ rules:
     rows: "no"
     writes: schema
     transaction: not-allowed
-    notes: ["Adding a value to an enum type refuses a transaction block before 12; since 12 it is transactional (rule type), but the new value cannot be used before COMMIT."]
+    notes: ["Adding a value to an enum type refuses a transaction block before 12; since 12 it is transactional (rule type), but the new value cannot be used before COMMIT (since 17 only if the type is older than the transaction)."]
   - id: type
     class: ddl.create-type
     match: [[[CREATE, ALTER, DROP], [TYPE, DOMAIN]]]
     rows: "no"
     writes: schema
     transaction: transactional
-    notes: ["ALTER TYPE ... ADD VALUE refuses a transaction block before 12 (rule alter-type-add-value); since 12 the new value cannot be used before COMMIT."]
+    notes: ["ALTER TYPE ... ADD VALUE refuses a transaction block before 12 (rule alter-type-add-value); since 12 the new value cannot be used before COMMIT (since 17 only if the type is older than the transaction)."]
   - id: create-access-method
     class: ddl.create
     match: [[CREATE, ACCESS, METHOD]]

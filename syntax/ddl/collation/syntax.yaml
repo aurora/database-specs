@@ -257,3 +257,5 @@ examples:
   - sql: "DROP COLLATION"
     expect: invalid
     engines: { postgresql: {} }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "CREATE COLLATION co_a (locale = U&'C' UESCAPE '!')", expect: valid, engines: { postgresql: {} } }

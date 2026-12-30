@@ -367,3 +367,5 @@ examples:
   # --- SQL Server: characters, names, options and clauses checked against the parser ---
   - { sql: "SET TRAN ISOLATION LEVEL READ UNCOMMITTED", expect: valid, engines: { sqlserver: {} } }
   - { sql: "SET TRAN ISOLATION LEVEL READ COMMITTED", expect: valid, engines: { sqlserver: {} } }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "SET TRANSACTION SNAPSHOT U&'x' UESCAPE '!'", expect: semantic-error, engines: { postgresql: {} } }

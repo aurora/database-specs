@@ -122,10 +122,10 @@ json_table ::= 'JSON_TABLE' '(' json_value ',' expr ( 'AS' unreserved_identifier
 json_table_columns ::= 'COLUMNS' '(' json_table_column ( ',' json_table_column )* ')'
 
 json_table_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
-                    | unreserved_identifier type_name json_format? ( 'PATH' text_string )? json_wrapper? json_quotes?
+                    | unreserved_identifier type_name json_format? ( 'PATH' sconst )? json_wrapper? json_quotes?
                       json_on_empty_error?
-                    | unreserved_identifier type_name 'EXISTS' ( 'PATH' text_string )? ( json_behavior 'ON' 'ERROR' )?
-                    | 'NESTED' 'PATH'? text_string ( 'AS' unreserved_identifier )? json_table_columns
+                    | unreserved_identifier type_name 'EXISTS' ( 'PATH' sconst )? ( json_behavior 'ON' 'ERROR' )?
+                    | 'NESTED' 'PATH'? sconst ( 'AS' unreserved_identifier )? json_table_columns
 
 tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 
@@ -220,7 +220,7 @@ conflict_element ::= ( unreserved_identifier | function_call | '(' expr ')' ) ( 
 opclass_name ::= unreserved_identifier ( '.' label )*
 
 /* gram.y reloption_elem: name [. name] [= value] */
-opclass_option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | text_string | label ) )?
+opclass_option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | sconst | label ) )?
 
 /* (a, b) = (...) needs a row constructor or a sub-select on the right (the server reports anything else after
    parsing); DEFAULT for a column's default. The target column is never qualified with the table (SET t.a = 1 means

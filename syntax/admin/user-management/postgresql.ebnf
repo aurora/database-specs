@@ -17,8 +17,8 @@ create_role ::= 'CREATE' ( 'ROLE' | 'USER' | 'GROUP' ) role_spec 'WITH'? ( role_
    UNENCRYPTED PASSWORD parses and is 0A000 */
 role_option ::= 'SUPERUSER' | 'NOSUPERUSER' | 'CREATEDB' | 'NOCREATEDB' | 'CREATEROLE' | 'NOCREATEROLE' | 'INHERIT'
               | 'NOINHERIT' | 'LOGIN' | 'NOLOGIN' | 'REPLICATION' | 'NOREPLICATION' | 'BYPASSRLS' | 'NOBYPASSRLS'
-              | 'CONNECTION' 'LIMIT' ( '+' | '-' )? integer | 'PASSWORD' ( text_string | 'NULL' )
-              | ( 'ENCRYPTED' | 'UNENCRYPTED' ) 'PASSWORD' text_string | 'VALID' 'UNTIL' text_string
+              | 'CONNECTION' 'LIMIT' ( '+' | '-' )? integer | 'PASSWORD' ( sconst | 'NULL' )
+              | ( 'ENCRYPTED' | 'UNENCRYPTED' ) 'PASSWORD' sconst | 'VALID' 'UNTIL' sconst
 
 /* IN ROLE / IN GROUP: the new role becomes a member; ROLE / USER: the listed roles become members; ADMIN: members
    with ADMIN OPTION; SYSID is ignored */
@@ -112,11 +112,11 @@ drop_owned ::= 'DROP' 'OWNED' 'BY' role_list ( 'CASCADE' | 'RESTRICT' )?
 
 /* SET ROLE needs membership (42501), an unknown role is 22023; NONE / RESET go back to the session user. role is
    also a setting: SET ROLE TO / = x, SHOW ROLE */
-set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( 'TO' | '=' )? ( 'NONE' | identifier | text_string ) | 'RESET' 'ROLE'
+set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( 'TO' | '=' )? ( 'NONE' | identifier | sconst ) | 'RESET' 'ROLE'
            | 'SHOW' 'ROLE'
 
 /* superusers only (42501); an unknown role is 22023 */
-set_session_authorization ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'AUTHORIZATION' ( 'DEFAULT' | identifier | text_string )
+set_session_authorization ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'AUTHORIZATION' ( 'DEFAULT' | identifier | sconst )
                             | 'RESET' 'SESSION' 'AUTHORIZATION' | 'SHOW' 'SESSION' 'AUTHORIZATION'
 
 /* --- names --------------------------------------------------------------------------------------------------- */
@@ -139,3 +139,6 @@ role_name ::= unreserved_identifier
 name_list ::= identifier ( ',' identifier )*
 
 qualified_name ::= identifier ( '.' identifier ( '.' identifier )? )?
+
+/* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
+sconst ::= text_string ( 'UESCAPE' text_string )?

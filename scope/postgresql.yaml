@@ -332,7 +332,7 @@ rules:
     status: covered
     specs: ["syntax:dml.call"]
   - match: ["sql:DefineStmt: CREATE TYPE *", "sql:CreateDomainStmt: *", "sql:AlterDomainStmt: *", "sql:DomainConstraint*",
-            "sql:AlterEnumStmt: *", "sql:AlterCompositeTypeStmt: *", "sql:alter_type_cmd: *", "sql:AlterTypeStmt: *", "sql:DropStmt: DROP DOMAIN *",
+            "sql:AlterEnumStmt: *", "sql:AlterCompositeTypeStmt: *", "sql:alter_type_cmd: *", "sql:AlterTypeStmt: *", "sql:operator_def_elem: *", "sql:DropStmt: DROP DOMAIN *",
             "sql:DropStmt: DROP TYPE *", "sql:RenameStmt: ALTER DOMAIN *", "sql:RenameStmt: ALTER TYPE *", "sql:definition: *", "sql:def_elem: *",
             "sql:def_arg: *", "sql:opt_definition: *", "docs:SQL Commands: *TYPE", "docs:SQL Commands: *DOMAIN"]
     status: covered
@@ -507,7 +507,7 @@ rules:
     reason: "Storage and server administration: tablespaces, CHECKPOINT, LOAD of shared libraries."
   - match: ["sql:CreateAmStmt: *", "sql:am_type: *", "sql:CreateOpClassStmt: *", "sql:CreateOpFamilyStmt: *", "sql:AlterOpFamilyStmt: *",
             "sql:DropOpClassStmt: *", "sql:DropOpFamilyStmt: *", "sql:opclass_*", "sql:opt_opfamily: *", "sql:opt_recheck: *",
-            "sql:AlterOperatorStmt: *", "sql:operator_def_elem: *", "sql:oper_argtypes: *", "sql:RemoveOperStmt: *", "sql:CreateCastStmt: *",
+            "sql:AlterOperatorStmt: *", "sql:oper_argtypes: *", "sql:RemoveOperStmt: *", "sql:CreateCastStmt: *",
             "sql:cast_context: *", "sql:DropCastStmt: *", "sql:CreateConversionStmt: *", "sql:CreateTransformStmt: *", "sql:transform_*",
             "sql:DropTransformStmt: *", "sql:CreatePLangStmt: *", "sql:DropPLangStmt: *", "sql:opt_trusted: *", "sql:opt_procedural: *",
             "sql:CreateStatsStmt: *", "sql:AlterStatsStmt: *",

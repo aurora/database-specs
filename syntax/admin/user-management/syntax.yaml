@@ -446,3 +446,6 @@ examples:
   - { sql: "SHOW GRANTS FOR N'a'", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "SHOW GRANTS FOR nosuch@ localhost", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["No space after the @."] }
   - { sql: "SHOW GRANTS FOR nosuch@localhost USING CURRENT_USER", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["1141."] }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "SET ROLE U&'none' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE ROLE um_v PASSWORD U&'!0061' UESCAPE '!' VALID UNTIL U&'2030-01-01' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }

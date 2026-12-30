@@ -531,3 +531,5 @@ examples:
   - { sql: "ALTER DATABASE no_such SET OPTIMIZED_LOCKING = ON", expect: semantic-error, engines: { sqlserver: { since: "17" } } }
   - { sql: "CREATE SCHEMA s_cs2 CREATE VIEW .v AS (SELECT TOP 1 1 AS a ORDER BY a)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "ALTER SCHEMA s_cs TRANSFER .no_such", expect: semantic-error, engines: { sqlserver: {} } }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "CREATE DATABASE nosuch_db TEMPLATE U&'nosuch' UESCAPE '!'", expect: semantic-error, engines: { postgresql: {} } }

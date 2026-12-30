@@ -372,3 +372,5 @@ examples:
   - sql: "DROP EXTENSION"
     expect: invalid
     engines: { postgresql: {} }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "CREATE EXTENSION nosuch_ext VERSION U&'1' UESCAPE '!'", expect: semantic-error, engines: { postgresql: {} } }

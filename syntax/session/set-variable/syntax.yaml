@@ -770,3 +770,6 @@ examples:
   - { sql: "SET select.order = 1", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["1193, MariaDB 10.3+ 4081."] }
   - { sql: "SET @@select.order = 1", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["After @@ no reserved word."] }
   - { sql: "SHOW a.select", expect: invalid, engines: { postgresql: {} } }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "SET search_path = U&'a' UESCAPE '!', U&'b' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET TIME ZONE INTERVAL U&'1' UESCAPE '!' HOUR TO MINUTE", expect: valid, engines: { postgresql: {} } }

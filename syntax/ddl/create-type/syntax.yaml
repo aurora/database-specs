@@ -14,13 +14,13 @@ grammars:
     start: statement
     since: "11"
     notes:
-      - "Names: composite types share their namespace with tables (every table has a row type of its name, changed with ALTER TABLE: 42809 here). There is no IF NOT EXISTS and no OR REPLACE; an existing name is 42710. DROP TYPE takes domains too, DROP DOMAIN only domains (42809)."
+      - "Names: composite types share their namespace with tables (every table has a row type of its name: 42809 here for all changes but RENAME ATTRIBUTE, which renames the column of the table). There is no IF NOT EXISTS and no OR REPLACE; an existing name is 42710. DROP TYPE takes domains too, DROP DOMAIN only domains (42809)."
       - "Composite types: attributes have a type and a collation only. ADD and DROP ATTRIBUTE work while a table column uses the type (existing values get NULL); ALTER ATTRIBUTE ... TYPE is then refused. CASCADE is for typed tables (CREATE TABLE ... OF type), which refuse every change without it."
-      - "Enum types: values are added at the end or BEFORE / AFTER another one and renamed, never removed or moved (DROP VALUE parses since 17 and is 0A000). ADD VALUE refuses a transaction block before 12, unless the type was created in the same transaction; since 12 it runs there, but the new value cannot be used before COMMIT."
+      - "Enum types: values are added at the end or BEFORE / AFTER another one and renamed, never removed or moved (DROP VALUE parses since 17 and is 0A000). ADD VALUE refuses a transaction block before 12, unless the type was created in the same transaction; since 12 it runs there, but the new value cannot be used before COMMIT - since 17 only if the type is older than the transaction."
       - "Range types: SUBTYPE is required and needs a default btree operator class; attribute names are checked after parsing (42601 'type attribute ... not recognized'). Since 14 every range type gets a multirange type (range in the name replaced by multirange, else _multirange appended; MULTIRANGE_TYPE_NAME chooses the name)."
       - "Base types need functions in C or an internal one and a superuser: CREATE TYPE name (shell type), the input and output functions, then CREATE TYPE name (INPUT = ..., OUTPUT = ...). An unknown attribute gives a warning only. ALTER TYPE ... SET (...) since 13; SUBSCRIPT since 14."
-      - "Domains: SET NOT NULL and ADD CHECK read every column of the domain and fail when a value does not fit; ADD ... NOT VALID checks new values only, until VALIDATE CONSTRAINT. ADD [CONSTRAINT name] NOT NULL since 17. The parser takes every constraint of a column and reports UNIQUE, PRIMARY KEY, REFERENCES, GENERATED and DEFERRABLE as an error afterwards. The base type cannot be changed."
-      - "DROP ... CASCADE drops the columns that use the type, not their tables. All statements are transactional, except ADD VALUE before 12."
+      - "Domains: SET NOT NULL and ADD CHECK read every column of the domain and fail when a value does not fit; ADD ... NOT VALID checks new values only, until VALIDATE CONSTRAINT. Adding a CHECK is refused whatever the data (0A000) while a column has a composite or array type that contains the domain. ADD [CONSTRAINT name] NOT NULL since 17. The parser takes every constraint of a column and reports UNIQUE, PRIMARY KEY, REFERENCES, GENERATED and DEFERRABLE as an error afterwards. The base type cannot be changed."
+      - "DROP ... CASCADE drops the columns that use the type, the typed tables (CREATE TABLE ... OF type) with their data, functions with the type as a parameter and views that read such a column. All statements are transactional, except ADD VALUE before 12."
     sources:
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createtype.html" }
       - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-altertype.html" }
@@ -35,9 +35,9 @@ grammars:
       - "There is no ALTER TYPE: drop the type and create it again, which needs every use gone (3732 names one object that still uses it). sp_rename 'dbo.t', 'new', 'USERDATATYPE' renames, ALTER SCHEMA ... TRANSFER TYPE:: moves and ALTER AUTHORIZATION ON TYPE:: gives it away (ddl.create-schema). DROP TYPE takes one name and no CASCADE."
       - "A type can be used from the next batch on: a statement of the batch that creates it does not find it (2715)."
       - "Alias types (FROM) name a system type with length and nullability; the nullability counts for a column that states none. Not allowed as base: other alias types, sysname, timestamp, the CLR types (222), xml (15226), json (13657) and vector (42212). No DEFAULT, CHECK or COLLATE."
-      - "Table types take the column list of CREATE TABLE without constraint names, foreign keys, SPARSE, ENCRYPTED, FILESTREAM and ON filegroup, and without a comma after the last element. IGNORE_DUP_KEY is the only option of their keys and indexes (155 for others), next to BUCKET_COUNT of a HASH index; INCLUDE since 2019. A table type is the type of variables and READONLY parameters, not of columns (350)."
+      - "Table types take the column list of CREATE TABLE without constraint names, foreign keys, SPARSE, ENCRYPTED, FILESTREAM and ON filegroup, and without a comma after the last element. IGNORE_DUP_KEY is the only usable option of their keys and indexes (mostly 155 for others), next to BUCKET_COUNT of a HASH index; INCLUDE since 2019. A table type is the type of variables and READONLY parameters, not of columns (350)."
       - "WITH (MEMORY_OPTIMIZED = ON) needs an index or a nonclustered key, a filegroup for memory-optimized data (41337 without) and no open transaction (12331). Not tested further: the test databases have no such filegroup."
-      - "A table type that declares a complete system-time period (both GENERATED ALWAYS AS ROW columns and PERIOD FOR SYSTEM_TIME) ends the connection on every tested version instead of reporting an error (observed); clients should not send it."
+      - "A table type that declares a complete system-time period (both GENERATED ALWAYS AS ROW columns and PERIOD FOR SYSTEM_TIME) ends the connection on every tested version instead of reporting an error (observed); so does CREATE TYPE t AS TABLE (CHECK (a > 0), b AS a, a int), a CHECK and a computed column before the first plain column (596, observed once per version; the exact cause is not isolated). Clients should not send either."
       - "CLR types: EXTERNAL NAME assembly[.class]; without the class the type name is the class name. Tested without an assembly only (6267)."
     sources:
       - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-type-transact-sql" }
@@ -192,7 +192,7 @@ examples:
   - { sql: "CREATE TYPE ty_sh (INPUT = -a)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_sh (INPUT = ty_in,)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_sh (INPUT = B'1')", expect: invalid, engines: { postgresql: {} } }
-  - { sql: "CREATE TYPE ty_sh (INPUT = 'x' UESCAPE '!')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = 'x' UESCAPE '!')", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&'...'."] }
   - { sql: "CREATE TYPE ty_sh (INPUT = true)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
   - { sql: "CREATE TYPE ty_sh (INPUT = 1 + 1)", expect: invalid, engines: { postgresql: {} } }
   - { sql: "CREATE TYPE ty_sh (LIKE int4)", expect: invalid, engines: { postgresql: {} } }
@@ -830,3 +830,69 @@ examples:
   - { sql: "DROP TYPE @x", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "DROP TYPE IF EXISTS", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "DROP TYPE EXISTS ty_x", expect: invalid, engines: { sqlserver: {} } }
+
+  # --- PostgreSQL: strings with UESCAPE, keywords as values --------------------------------------------------------
+  - { sql: "ALTER TYPE ty_e RENAME VALUE U&'!0061' UESCAPE '!' TO U&'!0063' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM (U&'!0061' UESCAPE '!', 'b')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('a' UESCAPE '!')", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&'...'."] }
+  - { sql: "CREATE TYPE ty_a AS (U&\"!0061\" UESCAPE '!' int)", expect: valid, gap: strict, engines: { postgresql: {} }, notes: ["A name with an escape character of its own (roadmap lexical.unicode-names)."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = U&'int4' UESCAPE '!')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = coalesce)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = values)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = setof)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = precision)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_b SET (receive = row)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED BY DEFAULT AS (1) STORED", expect: invalid, engines: { postgresql: { until: "12" } }, notes: ["42601 from the parser's action."] }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED BY DEFAULT AS (1) STORED", expect: semantic-error, engines: { postgresql: { since: "12" } }, notes: ["42601 from the parser's action."] }
+  - { sql: "ALTER TYPE ty_e ADD VALUE U&'!0063' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+
+  # --- SQL Server: indexes, options and values of table types ------------------------------------------------------
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int PRIMARY KEY WITH SORTED_DATA_REORG)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, UNIQUE (a) WITH SORTED_DATA_REORG)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CONNECTION (ty_t TO ty_t))", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CONNECTION (ty_t TO ty_t))", expect: semantic-error, engines: { sqlserver: { since: "15" } }, notes: ["13930."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE CLUSTERED HASH)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE NONCLUSTERED HASH)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10789."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH FILLFACTOR = 80)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix WITH FILLFACTOR = 80)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix WITH SORTED_DATA)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix HASH COLUMNSTORE (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix UNIQUE NONCLUSTERED COLUMNSTORE (a))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35301."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix CLUSTERED COLUMNSTORE ORDER (a))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35310."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix CLUSTERED COLUMNSTORE ORDER (a))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35306."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix COLUMNSTORE (a) INCLUDE (a))", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix COLUMNSTORE (a) INCLUDE (a))", expect: semantic-error, engines: { sqlserver: { since: "15" } }, notes: ["35310."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix INCLUDE (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int IDENTITY(0x1, 1))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar does not check the kind of value."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (PAD_INDEX = foo))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar does not check the kind of value."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (PAD_INDEX = 1))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["153."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (PAD_INDEX))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar does not check the kind of value."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (foo))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (foo = 'x'))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (foo = bar))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (DATA_COMPRESSION = 5))", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar does not check the kind of value."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1)))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (DATA_COMPRESSION = COLUMNSTORE))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10798."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (COMPRESSION_DELAY = 5 MINUTES))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["122."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (FILLFACTOR = -5))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["129."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE))))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE WITH (BUCKET_COUNT = foo))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM decimal(max)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar does not check the kind of value."] }
+  - { sql: "CREATE TYPE master.dbo..ty_a FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE master.dbo..ty_x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM xml (.nosuch)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["The grammar does not check the kind of value."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a)", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["The server parses a column without a type and reports the missing type (173)."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b)", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["The server parses a column without a type and reports the missing type (173)."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a NOT NULL)", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["The server parses a column without a type and reports the missing type (173)."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.h))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (LEDGER = ON (APPEND_ONLY = ON))", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (LEDGER = ON (APPEND_ONLY = ON))", expect: semantic-error, engines: { sqlserver: { since: "16" } }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (REMOTE_DATA_ARCHIVE = OFF)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DISTRIBUTION = HASH(a))", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DISTRIBUTION = HASH(a))", expect: semantic-error, engines: { sqlserver: { since: "17" } }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (FILETABLE_DIRECTORY = 'x')", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33411."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (FILETABLE_COLLATE_FILENAME = Latin1_General_CI_AS)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["33411."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DURABILITY = foo)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DATA_COMPRESSION = COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }

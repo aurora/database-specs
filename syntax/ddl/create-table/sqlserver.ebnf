@@ -59,7 +59,7 @@ column_attribute ::= ( 'CONSTRAINT' unreserved_identifier )? 'NOT'? 'NULL'
                    | 'IDENTITY' ( '(' ( '-' | '+' )? number ',' ( '-' | '+' )? number ')' )? not_for_replication?
                    | 'ROWGUIDCOL'
                    | column_constraint
-                   | 'INDEX' unreserved_identifier 'UNIQUE'? clustering? 'COLUMNSTORE'? ( key_list /* @since 15 */ include_list? )? filter? index_with? index_storage?
+                   | table_index
 
 not_for_replication ::= 'NOT' 'FOR' 'REPLICATION'
 
@@ -68,11 +68,12 @@ column_constraint ::= ( 'CONSTRAINT' unreserved_identifier )?
                       ( 'DEFAULT' default_value
                       | ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? index_with? index_storage?
                       | 'CHECK' not_for_replication? '(' condition ')'
-                      | ( 'FOREIGN' 'KEY' name_list? )? references )
+                      | ( 'FOREIGN' 'KEY' name_list? )? references
+                      | /* @since 15 */ edge_constraint )
 
 name_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
-clustering ::= ( 'CLUSTERED' | 'NONCLUSTERED' ) 'HASH'? | 'HASH'
+clustering ::= 'CLUSTERED' | 'NONCLUSTERED' 'HASH'? | 'HASH'
 
 /* WITH (FILLFACTOR = 80), WITH (BUCKET_COUNT = 1024) for HASH, legacy WITH FILLFACTOR = 80, WITH SORTED_DATA */
 index_with ::= 'WITH' ( '(' table_option ( ',' table_option )* ')' | 'FILLFACTOR' '=' integer | 'SORTED_DATA' | 'SORTED_DATA_REORG' )
@@ -90,16 +91,22 @@ table_constraint ::= ( 'CONSTRAINT' unreserved_identifier )?
                      ( ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? index_with? index_storage?
                      | 'FOREIGN' 'KEY' name_list? references
                      | 'CHECK' not_for_replication? '(' condition ')'
-                     | /* @since 15 */ ( 'CONNECTION' '(' connection ( ',' connection )* ')' ( 'ON' 'DELETE' ref_action )? ) )
+                     | /* @since 15 */ edge_constraint )
+
+edge_constraint ::= 'CONNECTION' '(' connection ( ',' connection )* ')' ( 'ON' 'DELETE' ref_action )?
 
 /* which node tables an edge table may connect */
 connection ::= table_name 'TO' table_name
 
 /* INDEX ix (a) INCLUDE (b) WHERE a > 0 WITH (FILLFACTOR = 80) ON fg */
-table_index ::= 'INDEX' unreserved_identifier 'UNIQUE'? clustering? key_list?
-                /* @since 15 */ include_list? filter? index_with? index_storage?
-              | 'INDEX' unreserved_identifier ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' key_list?
-                /* @since 15 */ include_list? /* @since 16 */ ( 'ORDER' name_list )? filter? index_with? index_storage?
+table_index ::= 'INDEX' unreserved_identifier
+                ( 'UNIQUE'? clustering? ( key_list /* @since 15 */ include_list? )?
+                | 'UNIQUE'? ( 'CLUSTERED' | 'NONCLUSTERED' )? 'COLUMNSTORE' ( key_list /* @since 15 */ include_list? )?
+                  /* @since 16 */ ( 'ORDER' name_list )? )
+                filter? inline_index_with? index_storage?
+
+/* only with parentheses: the old forms WITH FILLFACTOR = 80 and WITH SORTED_DATA belong to keys */
+inline_index_with ::= 'WITH' '(' table_option ( ',' table_option )* ')'
 
 /* INCLUDE on a columnstore index is error 35311 */
 include_list ::= 'INCLUDE' '(' index_name ( ',' index_name )* ')'

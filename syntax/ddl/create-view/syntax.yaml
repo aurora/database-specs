@@ -748,3 +748,5 @@ examples:
   # PostgreSQL: a data-modifying CTE parses, a broken one does not
   - { sql: "CREATE VIEW v_cv2 AS WITH c AS (DELETE FROM t_cv RETURNING id) SELECT 1", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
   - { sql: "CREATE VIEW v_cv2 AS WITH c AS (DELETE t_cv) SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
+  - { sql: "CREATE VIEW v_cv2 WITH (security_barrier = U&'on' UESCAPE '!') AS SELECT 1 AS a", expect: valid, engines: { postgresql: {} } }

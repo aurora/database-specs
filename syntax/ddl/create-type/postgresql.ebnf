@@ -9,7 +9,7 @@ statement ::= create_type | create_domain | alter_type | alter_domain | drop_typ
 /* a name alone is a shell type: a placeholder the input / output functions of a base type can refer to */
 create_type ::= 'CREATE' 'TYPE' type_ref
                 ( 'AS' ( '(' ( type_attribute ( ',' type_attribute )* )? ')'
-                       | 'ENUM' '(' ( text_string ( ',' text_string )* )? ')'
+                       | 'ENUM' '(' ( sconst ( ',' sconst )* )? ')'
                        | 'RANGE' '(' type_definition ')' )
                 | '(' type_definition ')' )?
 
@@ -24,9 +24,10 @@ type_attribute ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
    PASSEDBYVALUE, ALIGNMENT, STORAGE, LIKE, CATEGORY, PREFERRED, DEFAULT, ELEMENT, DELIMITER, COLLATABLE */
 type_definition ::= label ( '=' definition_value )? ( ',' label ( '=' definition_value )? )*
 
-/* gram.y def_arg: a type (also t.a%TYPE), an operator, a signed number, a string or any keyword */
+/* gram.y def_arg: a type (also t.a%TYPE), an operator, a signed number, a string, a reserved keyword or NONE; the
+   other column-name keywords (coalesce, row, values) are syntax errors */
 definition_value ::= type_name | 'SETOF'? type_func_word ( '.' label )+ '%' 'TYPE' | qual_all_op | signed_number
-                   | text_string | label
+                   | sconst | label - col_name_keyword | 'NONE'
 
 /* COLLATE and the constraints in any order. UNIQUE, PRIMARY KEY, REFERENCES and GENERATED parse as for a column and are
    errors after parsing ('... constraints not possible for domains'), and so are DEFERRABLE and [NOT] ENFORCED; the
@@ -37,9 +38,9 @@ create_domain ::= 'CREATE' 'DOMAIN' type_ref 'AS'? type_name
 /* ADD VALUE cannot run inside a transaction block before 12; the changes of a composite type can be combined, the
    others stand alone */
 alter_type ::= 'ALTER' 'TYPE' type_ref
-               ( 'ADD' 'VALUE' ( 'IF' 'NOT' 'EXISTS' )? text_string ( ( 'BEFORE' | 'AFTER' ) text_string )?
-               | 'RENAME' 'VALUE' text_string 'TO' text_string
-               | /* @since 17 */ ( 'DROP' 'VALUE' text_string )
+               ( 'ADD' 'VALUE' ( 'IF' 'NOT' 'EXISTS' )? sconst ( ( 'BEFORE' | 'AFTER' ) sconst )?
+               | 'RENAME' 'VALUE' sconst 'TO' sconst
+               | /* @since 17 */ ( 'DROP' 'VALUE' sconst )
                | attribute_change ( ',' attribute_change )*
                | 'RENAME' 'ATTRIBUTE' unreserved_identifier 'TO' unreserved_identifier drop_behavior?
                | /* @since 13 */ ( 'SET' '(' type_option ( ',' type_option )* ')' )

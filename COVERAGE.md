@@ -10,8 +10,8 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 
 | | MySQL | MariaDB | PostgreSQL | Microsoft SQL Server | SQLite | Manticore Search | Sphinx Search |
 |---|---|---|---|---|---|---|---|
-| ✅ tested against real servers | 75 | 73 | 88 | 81 | 67 | 56 | 47 |
-| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 26 | 29 | 17 | 16 | 7 | 8 | 8 |
+| ✅ tested against real servers | 75 | 73 | 86 | 81 | 67 | 56 | 47 |
+| ◐ partly: some versions missing or unsupported, or (syntax) known grammar gaps | 26 | 29 | 19 | 16 | 7 | 8 | 8 |
 | 📄 documented, no automated test | 3 | 3 | 3 | 4 | 4 | 2 | 3 |
 | ➖ not applicable: the engine has no such feature | 18 | 17 | 12 | 19 | 41 | 48 | 60 |
 | ⬜ missing |  |  | 2 | 2 | 3 | 8 | 4 |
@@ -123,14 +123,14 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `admin.user-management` | Users, roles and privileges (CREATE / ALTER / DROP USER and ROLE, GRANT / REVOKE, SET ROLE / PASSWORD) | ◐ | ◐ | ✅ | ◐ | ➖ | ⬜ | ➖ | mysql: known grammar gaps: 2 loose; mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.alter-table` | ALTER TABLE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 3 loose |
 | `ddl.collation` | CREATE / ALTER / DROP COLLATION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
-| `ddl.comment-on` | Object and column comments | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
+| `ddl.comment-on` | Object and column comments | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 1 loose |
 | `ddl.create-event` | CREATE / ALTER / DROP EVENT | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
 | `ddl.create-index` | CREATE INDEX | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ⬜ | sphinx: no grammar |
 | `ddl.create-routine` | CREATE / ALTER / DROP PROCEDURE and FUNCTION (stored programs) | ◐ | ◐ | ◐ | ◐ | ➖ | ➖ | ➖ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 15 loose; postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 7 loose |
 | `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ◐ | ◐ | ➖ | ➖ | sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 1 loose |
 | `ddl.create-table` | CREATE TABLE | ◐ | ◐ | ✅ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 27 loose; sqlserver: known grammar gaps: 7 loose; sqlite: known grammar gaps: 2 loose |
 | `ddl.create-trigger` | CREATE / ALTER / DROP TRIGGER | ◐ | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 1 loose |
-| `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN | ➖ | ➖ | ✅ | ◐ | ➖ | ➖ | ➖ | sqlserver: known grammar gaps: 2 strict, 1 loose |
+| `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN | ➖ | ➖ | ◐ | ◐ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 1 strict, 2 loose; sqlserver: known grammar gaps: 5 strict, 7 loose |
 | `ddl.create-view` | CREATE / ALTER / DROP VIEW | ◐ | ◐ | ✅ | ✅ | ✅ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.extension` | CREATE / ALTER / DROP EXTENSION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 2 loose |
@@ -193,7 +193,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
 | `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: group_item, grouping_call; sqlserver: create_table_as, query |
 | `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
-| `ddl.create-type` |  |  | partial | incomplete |  |  |  | postgresql: group_item, grouping_call |
+| `ddl.create-type` |  |  | incomplete | incomplete |  |  |  |  |
 | `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: group_item, grouping_call |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
 | `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: group_item, grouping_call |
@@ -358,14 +358,14 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | mysql | 9.5.0 | 3624 (844 / 1654 / 354 / 74 / 698) | 3248 | 93 |  | 283 |  |
 | mysql | 9.6.0 | 3633 (846 / 1664 / 351 / 74 / 698) | 3257 | 93 |  | 283 |  |
 | mysql | 9.7.4 | 3645 (848 / 1670 / 354 / 75 / 698) | 3267 | 93 |  | 285 |  |
-| postgresql | 11.16 | 4277 (491 / 1571 / 1888 / 143 / 184) | 3868 | 75 | 60 | 274 |  |
-| postgresql | 12.22 | 4279 (492 / 1570 / 1887 / 146 / 184) | 3875 | 69 | 60 | 275 |  |
-| postgresql | 13.23 | 4376 (500 / 1593 / 1944 / 155 / 184) | 3970 | 69 | 60 | 277 |  |
-| postgresql | 14.25 | 4445 (506 / 1558 / 2038 / 159 / 184) | 4047 | 68 | 60 | 270 |  |
-| postgresql | 15.20 | 4502 (509 / 1588 / 2055 / 165 / 185) | 4095 | 68 | 60 | 279 |  |
-| postgresql | 16.16 | 4585 (521 / 1624 / 2083 / 172 / 185) | 4178 | 68 | 60 | 279 |  |
-| postgresql | 17.12 | 4686 (540 / 1685 / 2099 / 177 / 185) | 4276 | 68 | 60 | 282 |  |
-| postgresql | 18.7 | 4761 (543 / 1701 / 2152 / 180 / 185) | 4351 | 68 | 60 | 282 |  |
+| postgresql | 11.16 | 4277 (491 / 1571 / 1888 / 143 / 184) | 3870 | 75 | 60 | 272 |  |
+| postgresql | 12.22 | 4279 (492 / 1570 / 1887 / 146 / 184) | 3877 | 69 | 60 | 273 |  |
+| postgresql | 13.23 | 4376 (500 / 1593 / 1944 / 155 / 184) | 3972 | 69 | 60 | 275 |  |
+| postgresql | 14.25 | 4445 (506 / 1558 / 2038 / 159 / 184) | 4049 | 68 | 60 | 268 |  |
+| postgresql | 15.20 | 4502 (509 / 1588 / 2055 / 165 / 185) | 4097 | 68 | 60 | 277 |  |
+| postgresql | 16.16 | 4585 (521 / 1624 / 2083 / 172 / 185) | 4180 | 68 | 60 | 277 |  |
+| postgresql | 17.12 | 4686 (540 / 1685 / 2099 / 177 / 185) | 4278 | 68 | 60 | 280 |  |
+| postgresql | 18.7 | 4761 (543 / 1701 / 2152 / 180 / 185) | 4353 | 68 | 60 | 280 |  |
 | sphinx | 2.2.11 | 861 (111 / 351 / 0 / 0 / 399) | 496 |  | 256 | 109 |  |
 | sphinx | 3.9.1 | 525 (0 / 0 / 0 / 0 / 525) | 142 |  | 329 | 54 |  |
 | sqlite | 3.27.2 | 425 (136 / 243 / 0 / 3 / 43) | 424 | 1 |  |  |  |

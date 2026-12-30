@@ -120,14 +120,18 @@ cases:
   - { sql: "CREATE AGGREGATE ecs_ra(int) (SFUNC = int4pl, STYPE = int)", class: ddl.create-routine, rule: create-routine, cleanup: ["DROP AGGREGATE IF EXISTS ecs_ra(int)"], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_ra'" }
   - { sql: "CREATE OR REPLACE FUNCTION ecs_f() RETURNS int LANGUAGE sql AS 'SELECT 1'", class: ddl.create-routine, rule: create-routine, cleanup: [DROP FUNCTION ecs_f], effect: "SELECT COUNT(*) FROM pg_proc WHERE proname = 'ecs_f'" }
   - { sql: "CREATE ROLE ecs_u", class: admin.user-management, rule: account, cleanup: [DROP ROLE ecs_u], effect: "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'ecs_u'" }
+  - { sql: "CREATE TYPE ecs_e AS ENUM ('a')", class: ddl.create-type, rule: type, cleanup: [DROP TYPE ecs_e], effect: "SELECT COUNT(*) FROM pg_type WHERE typname = 'ecs_e'" }
+  - { sql: "CREATE DOMAIN ecs_e AS int CHECK (VALUE > 0)", class: ddl.create-type, rule: type, cleanup: [DROP TYPE ecs_e], effect: "SELECT COUNT(*) FROM pg_type WHERE typname = 'ecs_e'" }
+  - { sql: "ALTER DOMAIN ecs_e SET NOT NULL", class: ddl.create-type, rule: type, setup: [CREATE DOMAIN ecs_e AS int], cleanup: [DROP TYPE ecs_e], effect: "SELECT COUNT(*) FROM pg_type WHERE typname = 'ecs_e' AND typnotnull" }
+  - { sql: "DROP TYPE ecs_e", class: ddl.create-type, rule: type, setup: ["CREATE TYPE ecs_e AS (a int)"], cleanup: [DROP TYPE IF EXISTS ecs_e], effect_gone: "SELECT COUNT(*) FROM pg_type WHERE typname = 'ecs_e'" }
   - { sql: "CREATE SEQUENCE ecs_q", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_q'" }
   - { sql: "CREATE SUBSCRIPTION ecs_sub CONNECTION 'dbname=x' PUBLICATION p", class: admin.replication, rule: subscription, run: false }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
   - { sql: "ALTER SYSTEM SET work_mem = '4MB'", class: admin.alter-system, rule: alter-system, cleanup: [ALTER SYSTEM RESET work_mem] }
   - { sql: "ALTER TABLE ecs_d ADD COLUMN w INT", class: ddl.alter-table, rule: alter-table, cleanup: [ALTER TABLE ecs_d DROP COLUMN w], effect: "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'ecs_d' AND column_name = 'w'" }
   - { sql: "ALTER SEQUENCE ecs_q RENAME TO ecs_q2", class: ddl.alter, rule: alter, setup: [CREATE SEQUENCE ecs_q], cleanup: [DROP SEQUENCE ecs_q, DROP SEQUENCE ecs_q2], effect: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_q2'" }
-  - { sql: "ALTER TYPE ecs_e ADD VALUE 'b'", class: ddl.alter, rule: alter-type-add-value, setup: ["CREATE TYPE ecs_e AS ENUM ('a')"], cleanup: [DROP TYPE ecs_e], engines: { postgresql: { until: "12" } } }
-  - { sql: "ALTER TYPE ecs_e ADD VALUE 'b'", class: ddl.alter, rule: alter, setup: ["CREATE TYPE ecs_e AS ENUM ('a')"], cleanup: [DROP TYPE ecs_e], effect: "SELECT COUNT(*) FROM pg_enum WHERE enumlabel = 'b'", engines: { postgresql: { since: "12" } } }
+  - { sql: "ALTER TYPE ecs_e ADD VALUE 'b'", class: ddl.create-type, rule: alter-type-add-value, setup: ["CREATE TYPE ecs_e AS ENUM ('a')"], cleanup: [DROP TYPE ecs_e], engines: { postgresql: { until: "12" } } }
+  - { sql: "ALTER TYPE ecs_e ADD VALUE 'b'", class: ddl.create-type, rule: type, setup: ["CREATE TYPE ecs_e AS ENUM ('a')"], cleanup: [DROP TYPE ecs_e], effect: "SELECT COUNT(*) FROM pg_enum WHERE enumlabel = 'b'", engines: { postgresql: { since: "12" } } }
   - { sql: "ALTER DATABASE ecs_db SET TABLESPACE pg_default", class: ddl.alter, rule: alter-database-tablespace, setup: [CREATE DATABASE ecs_db], cleanup: [DROP DATABASE ecs_db] }
   - { sql: "DROP TABLE ecs_t", class: ddl.drop-table, rule: drop-table, setup: [CREATE TABLE ecs_t (a INT)], cleanup: [DROP TABLE ecs_t], effect: "SELECT 1 - COUNT(*) FROM pg_class WHERE relname = 'ecs_t'" }
   - { sql: "DROP VIEW ecs_v", class: ddl.drop, rule: drop, setup: [CREATE VIEW ecs_v AS SELECT 1 AS a], cleanup: [DROP VIEW ecs_v], effect_gone: "SELECT COUNT(*) FROM pg_class WHERE relname = 'ecs_v'" }

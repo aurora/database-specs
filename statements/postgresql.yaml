@@ -317,6 +317,21 @@ rules:
     writes: schema
     transaction: transactional
     notes: ["The extension's scripts run inside the statement's transaction: a rollback removes the member objects too."]
+  - id: alter-type-add-value
+    class: ddl.create-type
+    match: [[ALTER, TYPE, "*", ADD, VALUE]]
+    until: "12"
+    rows: "no"
+    writes: schema
+    transaction: not-allowed
+    notes: ["Adding a value to an enum type refuses a transaction block before 12; since 12 it is transactional (rule type), but the new value cannot be used before COMMIT."]
+  - id: type
+    class: ddl.create-type
+    match: [[[CREATE, ALTER, DROP], [TYPE, DOMAIN]]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["ALTER TYPE ... ADD VALUE refuses a transaction block before 12 (rule alter-type-add-value); since 12 the new value cannot be used before COMMIT."]
   - id: create-access-method
     class: ddl.create
     match: [[CREATE, ACCESS, METHOD]]
@@ -442,14 +457,6 @@ rules:
     rows: "no"
     writes: schema
     transaction: not-allowed
-  - id: alter-type-add-value
-    class: ddl.alter
-    match: [[ALTER, TYPE, "*", ADD, VALUE]]
-    until: "12"
-    rows: "no"
-    writes: schema
-    transaction: not-allowed
-    notes: ["Adding a value to an enum type refuses a transaction block before 12; since 12 it is transactional (rule alter), but the new value cannot be used before COMMIT."]
   - id: alter-database-tablespace
     class: ddl.alter
     match: [[ALTER, DATABASE, "*", SET, TABLESPACE]]

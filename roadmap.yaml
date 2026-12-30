@@ -21,11 +21,6 @@ items:
     title: Optimizer hints (/*+ ... */ in MySQL, OPTION (...) in SQL Server) and index hints
     priority: low
     notes: ["SQL Server: OPTION (...), table and join hints are part of syntax dml.select."]
-  - id: ddl.create-type
-    kind: syntax
-    title: CREATE / ALTER / DROP TYPE and DOMAIN (enum, composite, range types)
-    priority: low
-    engines: [postgresql, sqlserver]
   - id: ddl.create-virtual-table
     kind: syntax
     title: The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands

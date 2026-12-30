@@ -54,12 +54,12 @@ data_mask ::= 'MASKED' 'WITH' '(' 'FUNCTION' '=' string_literal ')'
 /* the ids and sequence numbers belong to ledger tables */
 generated_always ::= 'GENERATED' 'ALWAYS' 'AS' ( 'ROW' | /* @since 16 */ ( 'TRANSACTION_ID' | 'SEQUENCE_NUMBER' ) ) ( 'START' | 'END' ) 'HIDDEN'?
 
-/* in any order, also repeated */
+/* in any order, also repeated. An index of one column cannot be a columnstore index (35306) */
 column_attribute ::= ( 'CONSTRAINT' unreserved_identifier )? 'NOT'? 'NULL'
                    | 'IDENTITY' ( '(' ( '-' | '+' )? number ',' ( '-' | '+' )? number ')' )? not_for_replication?
                    | 'ROWGUIDCOL'
                    | column_constraint
-                   | 'INDEX' unreserved_identifier 'UNIQUE'? clustering? key_list? filter? index_with? index_storage?
+                   | 'INDEX' unreserved_identifier 'UNIQUE'? clustering? 'COLUMNSTORE'? ( key_list /* @since 15 */ include_list? )? filter? index_with? index_storage?
 
 not_for_replication ::= 'NOT' 'FOR' 'REPLICATION'
 
@@ -81,7 +81,9 @@ index_with ::= 'WITH' ( '(' table_option ( ',' table_option )* ')' | 'FILLFACTOR
    (128) or a variable (112) */
 default_value ::= expr
 
-computed_column ::= unreserved_identifier 'AS' expr ( 'PERSISTED' ( 'NOT' 'NULL' )? )? column_constraint*
+/* the other attributes of a column parse too (8183: only UNIQUE and PRIMARY KEY, after PERSISTED also NOT NULL, CHECK and
+   FOREIGN KEY) */
+computed_column ::= unreserved_identifier 'AS' expr ( 'PERSISTED' ( 'NOT' 'NULL' )? )? column_attribute*
 
 /* a missing column list parses (an error of its own when it runs) */
 table_constraint ::= ( 'CONSTRAINT' unreserved_identifier )?

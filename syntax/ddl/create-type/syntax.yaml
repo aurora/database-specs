@@ -1,0 +1,832 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: ddl.create-type
+title: CREATE / ALTER / DROP TYPE and DOMAIN
+description: >
+  User-defined types. PostgreSQL: composite, enum, range and base types, and domains (a type with a default and
+  constraints). SQL Server: alias types, table types (for table-valued parameters and variables) and CLR types.
+  introspection.list-types lists the existing ones; ENUM and SET of MySQL / MariaDB are column types, not objects.
+
+grammars:
+  postgresql:
+    file: postgresql.ebnf
+    uses: [ddl.create-table]
+    overrides: [statement]
+    start: statement
+    since: "11"
+    notes:
+      - "Names: composite types share their namespace with tables (every table has a row type of its name, changed with ALTER TABLE: 42809 here). There is no IF NOT EXISTS and no OR REPLACE; an existing name is 42710. DROP TYPE takes domains too, DROP DOMAIN only domains (42809)."
+      - "Composite types: attributes have a type and a collation only. ADD and DROP ATTRIBUTE work while a table column uses the type (existing values get NULL); ALTER ATTRIBUTE ... TYPE is then refused. CASCADE is for typed tables (CREATE TABLE ... OF type), which refuse every change without it."
+      - "Enum types: values are added at the end or BEFORE / AFTER another one and renamed, never removed or moved (DROP VALUE parses since 17 and is 0A000). ADD VALUE refuses a transaction block before 12, unless the type was created in the same transaction; since 12 it runs there, but the new value cannot be used before COMMIT."
+      - "Range types: SUBTYPE is required and needs a default btree operator class; attribute names are checked after parsing (42601 'type attribute ... not recognized'). Since 14 every range type gets a multirange type (range in the name replaced by multirange, else _multirange appended; MULTIRANGE_TYPE_NAME chooses the name)."
+      - "Base types need functions in C or an internal one and a superuser: CREATE TYPE name (shell type), the input and output functions, then CREATE TYPE name (INPUT = ..., OUTPUT = ...). An unknown attribute gives a warning only. ALTER TYPE ... SET (...) since 13; SUBSCRIPT since 14."
+      - "Domains: SET NOT NULL and ADD CHECK read every column of the domain and fail when a value does not fit; ADD ... NOT VALID checks new values only, until VALIDATE CONSTRAINT. ADD [CONSTRAINT name] NOT NULL since 17. The parser takes every constraint of a column and reports UNIQUE, PRIMARY KEY, REFERENCES, GENERATED and DEFERRABLE as an error afterwards. The base type cannot be changed."
+      - "DROP ... CASCADE drops the columns that use the type, not their tables. All statements are transactional, except ADD VALUE before 12."
+    sources:
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createtype.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-altertype.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-createdomain.html" }
+      - { evidence: tested, url: "https://www.postgresql.org/docs/current/sql-alterdomain.html" }
+  sqlserver:
+    file: sqlserver.ebnf
+    uses: [ddl.create-table]
+    start: statement
+    since: "14"
+    notes:
+      - "There is no ALTER TYPE: drop the type and create it again, which needs every use gone (3732 names one object that still uses it). sp_rename 'dbo.t', 'new', 'USERDATATYPE' renames, ALTER SCHEMA ... TRANSFER TYPE:: moves and ALTER AUTHORIZATION ON TYPE:: gives it away (ddl.create-schema). DROP TYPE takes one name and no CASCADE."
+      - "A type can be used from the next batch on: a statement of the batch that creates it does not find it (2715)."
+      - "Alias types (FROM) name a system type with length and nullability; the nullability counts for a column that states none. Not allowed as base: other alias types, sysname, timestamp, the CLR types (222), xml (15226), json (13657) and vector (42212). No DEFAULT, CHECK or COLLATE."
+      - "Table types take the column list of CREATE TABLE without constraint names, foreign keys, SPARSE, ENCRYPTED, FILESTREAM and ON filegroup, and without a comma after the last element. IGNORE_DUP_KEY is the only option of their keys and indexes (155 for others), next to BUCKET_COUNT of a HASH index; INCLUDE since 2019. A table type is the type of variables and READONLY parameters, not of columns (350)."
+      - "WITH (MEMORY_OPTIMIZED = ON) needs an index or a nonclustered key, a filegroup for memory-optimized data (41337 without) and no open transaction (12331). Not tested further: the test databases have no such filegroup."
+      - "A table type that declares a complete system-time period (both GENERATED ALWAYS AS ROW columns and PERIOD FOR SYSTEM_TIME) ends the connection on every tested version instead of reporting an error (observed); clients should not send it."
+      - "CLR types: EXTERNAL NAME assembly[.class]; without the class the type name is the class name. Tested without an assembly only (6267)."
+    sources:
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-type-transact-sql" }
+      - { evidence: tested, url: "https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-type-transact-sql" }
+
+not_applicable:
+  mysql: "No user-defined types (ENUM / SET are column types)."
+  mariadb: "No user-defined types (ENUM / SET are column types)."
+  sqlite: "No user-defined types."
+  manticore: "No user-defined types."
+  sphinx: "No user-defined types."
+
+setup:
+  postgresql:
+    - "CREATE TABLE ty_t (a int)"
+    - "CREATE TYPE ty_c AS (a int, b text)"
+    - "CREATE TYPE ty_e AS ENUM ('a', 'b')"
+    - "CREATE DOMAIN ty_d AS int CONSTRAINT ck CHECK (VALUE > 0)"
+    - "CREATE TYPE ty_r AS RANGE (subtype = float8)"
+    - "CREATE TYPE ty_sh"
+    - "CREATE FUNCTION ty_in(cstring) RETURNS ty_sh LANGUAGE internal IMMUTABLE STRICT AS 'int4in'"
+    - "CREATE FUNCTION ty_out(ty_sh) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out'"
+    - "CREATE TYPE ty_b"
+    - "CREATE FUNCTION ty_bin(cstring) RETURNS ty_b LANGUAGE internal IMMUTABLE STRICT AS 'textin'"
+    - "CREATE FUNCTION ty_bout(ty_b) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'textout'"
+    - "CREATE TYPE ty_b (INPUT = ty_bin, OUTPUT = ty_bout)"
+  sqlserver:
+    - "CREATE TABLE ty_t (a int NOT NULL PRIMARY KEY)"
+    - "CREATE TYPE dbo.ty_x FROM int"
+    - "CREATE TYPE dbo.ty_tt AS TABLE (a int)"
+    - "CREATE TYPE dbo.ty_u FROM int"
+    - "CREATE TABLE ty_ut (a dbo.ty_u)"
+cleanup:
+  postgresql:
+    - "DROP TABLE IF EXISTS ty_t CASCADE"
+    - "DROP TYPE IF EXISTS ty_a, ty_m, ty_c, ty_e, ty_d, ty_r, ty_sh, ty_b, \"Ty A\", public.int, public.select CASCADE"
+  sqlserver:
+    - "DROP TABLE IF EXISTS ty_ut, ty_t"
+    - "DROP TYPE IF EXISTS dbo.ty_a"
+    - "DROP TYPE IF EXISTS dbo.ty_x"
+    - "DROP TYPE IF EXISTS dbo.ty_tt"
+    - "DROP TYPE IF EXISTS dbo.ty_u"
+    - "DROP TYPE IF EXISTS #ty_a"
+    - "DROP TYPE IF EXISTS [select]"
+    - "DROP TYPE IF EXISTS [ty a]"
+
+examples:
+  # --- PostgreSQL: CREATE TYPE -------------------------------------------------------------------------------------
+  - { sql: "CREATE TYPE ty_a AS (a int, b text)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ()", expect: valid, engines: { postgresql: {} }, notes: ["No attributes at all is fine."] }
+  - { sql: "CREATE TYPE ty_a AS (a int COLLATE \"C\")", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804: the type has no collation."] }
+  - { sql: "CREATE TYPE ty_a AS (a text COLLATE \"C\", b numeric(10,2)[], c timestamp(3) with time zone)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int NOT NULL)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int DEFAULT 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int, a text)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42701."] }
+  - { sql: "CREATE TYPE ty_a AS (a int,)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (int int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (left int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (select int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a setof int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P16."] }
+  - { sql: "CREATE TYPE ty_a AS (a ty_t.a%TYPE)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a nosuch)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "CREATE TYPE ty_a AS (a serial)", expect: semantic-error, engines: { postgresql: {} }, notes: ["serial is a shorthand of CREATE TABLE, not a type (42704)."] }
+  - { sql: "CREATE TYPE ty_a AS (a)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS a int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a (a int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE public.ty_a AS (a int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE a.b.c.d AS (a int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE select AS (a int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE left AS (a int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE int AS (a int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE \"Ty A\" AS (a int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE IF NOT EXISTS ty_a AS (a int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_c AS (a int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('a', 'b')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM ()", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('a', 'a')", expect: semantic-error, engines: { postgresql: {} }, notes: ["23505."] }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('a',)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM (a, b)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM (1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM (E'a\\n', $$b$$, U&'\\0061')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM (N'a')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('0123456789012345678901234567890123456789012345678901234567890123')", expect: semantic-error, engines: { postgresql: {} }, notes: ["Labels have at most 63 bytes (42602)."] }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('a' 'b')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = float8, subtype_diff = float8mi)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (SUBTYPE = text, SUBTYPE_OPCLASS = text_ops, COLLATION = \"C\")", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, multirange_type_name = ty_m)", expect: semantic-error, engines: { postgresql: { until: "14" } }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, multirange_type_name = ty_m)", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, multirange_type_name = public.ty_m)", expect: semantic-error, engines: { postgresql: { until: "14" } }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, multirange_type_name = public.ty_m)", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = double precision)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = pg_catalog.int4)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (collation = \"C\")", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, foo = 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, subtype = text)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int, canonical = nosuch)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883 / 42P17."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = ty_t.a%TYPE)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = json)", expect: semantic-error, engines: { postgresql: {} }, notes: ["The subtype needs a default btree operator class (42704)."] }
+  - { sql: "CREATE TYPE ty_a", expect: valid, engines: { postgresql: {} }, notes: ["A shell type."] }
+  - { sql: "CREATE TYPE ty_a ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a (INPUT = ty_in, OUTPUT = ty_out)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710 / 42883."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, INTERNALLENGTH = 4, PASSEDBYVALUE, ALIGNMENT = int4, STORAGE = plain, CATEGORY = 'N', PREFERRED = true, DEFAULT = 0, DELIMITER = ',', COLLATABLE = false)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, LIKE = int4)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, INTERNALLENGTH = VARIABLE, ELEMENT = int4)", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, INTERNALLENGTH = VARIABLE, ELEMENT = int4)", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["22023."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, ELEMENT = int4, SUBSCRIPT = array_subscript_handler)", expect: valid, engines: { postgresql: { until: "14" } } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, ELEMENT = int4, SUBSCRIPT = array_subscript_handler)", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, foo = 1)", expect: valid, engines: { postgresql: {} }, notes: ["An unknown attribute is only a warning here (CREATE TYPE ... AS RANGE: 42601)."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (OUTPUT = ty_out)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, STORAGE = select)", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, STORAGE = +)", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, RECEIVE = NONE)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42883."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, INTERNALLENGTH = -1)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = N'x')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = null)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (select = 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (\"Input\" = ty_in, OUTPUT = ty_out)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = OPERATOR(pg_catalog.+))", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_a AS OPAQUE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int) CASCADE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int) WITH (x = 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a double precision, b \"char\", c pg_catalog.int4, d int ARRAY[3], e interval day to second(3))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a ty_e, b ty_c)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int, b int COLLATE a.b.c.d)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS (values int, char int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE public.select AS (a int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS enum ('a')", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a varchar(5) COLLATE pg_catalog.\"C\")", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = +)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = 'int')", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = 5)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = int[])", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = varchar(5))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = setof int)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_a AS RANGE (subtype = NONE)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (select = int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (\"SUBTYPE\" = int)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_a AS RANGE (a.subtype = int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, INPUT = ty_in)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in, OUTPUT = ty_out, INTERNALLENGTH = +4.5)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = pg_catalog.+)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = pg_catalog.int4in, OUTPUT = ty_out)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = -a)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = ty_in,)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = B'1')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = 'x' UESCAPE '!')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (INPUT = true)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE TYPE ty_sh (INPUT = 1 + 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE TYPE ty_sh (LIKE int4)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE OR REPLACE TYPE ty_a AS (a int)", expect: invalid, engines: { postgresql: {} } }
+
+  # --- PostgreSQL: CREATE DOMAIN -----------------------------------------------------------------------------------
+  - { sql: "CREATE DOMAIN ty_a AS int", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a int", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT ck CHECK (VALUE > 0) CONSTRAINT nn NOT NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int NOT NULL DEFAULT 1 CHECK (VALUE > 0) CHECK (VALUE < 10)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS text COLLATE \"C\" DEFAULT 'x'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS text DEFAULT 'x' COLLATE \"C\"", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS text COLLATE \"C\" COLLATE \"C\"", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int COLLATE \"C\"", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804."] }
+  - { sql: "CREATE DOMAIN ty_a AS int NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int NULL NOT NULL", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFAULT 1 DEFAULT 2", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFAULT 1 + 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS bool DEFAULT 1 IS NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int UNIQUE", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int PRIMARY KEY", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int REFERENCES ty_t (a)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED ALWAYS AS IDENTITY", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000 / XX000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED ALWAYS AS (1) STORED", expect: invalid, engines: { postgresql: { until: "12" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED ALWAYS AS (1) STORED", expect: semantic-error, engines: { postgresql: { since: "12" } }, notes: ["0A000 / XX000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED ALWAYS AS (1)", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int GENERATED ALWAYS AS (1)", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) NO INHERIT", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P17."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) NOT VALID", expect: invalid, engines: { postgresql: {} }, notes: ["NOT VALID is for ALTER DOMAIN only."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) DEFERRABLE", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) NOT DEFERRABLE", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) INITIALLY IMMEDIATE", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) ENFORCED", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) ENFORCED", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["42P17."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) NOT ENFORCED", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0) NOT ENFORCED", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["42P17."] }
+  - { sql: "CREATE DOMAIN ty_a AS int NOT NULL NO INHERIT", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int NOT NULL NO INHERIT", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["42P17."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK VALUE > 0", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int, ADD CHECK (VALUE > 0)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int[] CHECK (array_length(VALUE, 1) = 3)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS ty_c CHECK ((VALUE).a > 0)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS setof int", expect: valid, engines: { postgresql: {} }, notes: ["SETOF is ignored."] }
+  - { sql: "CREATE DOMAIN ty_a AS ty_t.a%TYPE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS varchar(5)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (a > 0)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42703."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK ((SELECT 1) = 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN IF NOT EXISTS ty_a AS int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN select AS int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN public.ty_a AS ty_d", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_d AS int", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT ck", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT df DEFAULT 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT co COLLATE \"C\"", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT x DEFERRABLE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFERRABLE", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int NOT DEFERRABLE INITIALLY DEFERRED", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFERRABLE INITIALLY DEFERRED", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int INITIALLY IMMEDIATE", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "CREATE DOMAIN ty_a AS int NOT ENFORCED", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int NOT ENFORCED", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["42P17."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT a.b CHECK (VALUE > 0)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT \"c k\" CHECK (VALUE > 0)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT left CHECK (VALUE > 0)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CONSTRAINT ck CHECK (VALUE > 0) CONSTRAINT ck CHECK (VALUE > 1)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE > 0, VALUE < 1)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int CHECK (VALUE IS NOT NULL AND VALUE BETWEEN 1 AND 5)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFAULT (1 IS NULL)::int", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFAULT nextval('q')", expect: semantic-error, engines: { postgresql: {} }, notes: ["42P01."] }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFAULT NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int DEFAULT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int UNIQUE NULLS NOT DISTINCT", expect: invalid, engines: { postgresql: { until: "15" } } }
+  - { sql: "CREATE DOMAIN ty_a AS int UNIQUE NULLS NOT DISTINCT", expect: semantic-error, engines: { postgresql: { since: "15" } }, notes: ["42601."] }
+  - { sql: "CREATE DOMAIN ty_a AS int EXCLUDE (a WITH =)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS anyarray", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804."] }
+  - { sql: "CREATE DOMAIN ty_a AS serial", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "CREATE DOMAIN ty_a AS int4range CHECK (NOT isempty(VALUE))", expect: valid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int STORAGE plain", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS text COMPRESSION pglz", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int OPTIONS (a 'b')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN ty_a AS int WITH OPTIONS", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE DOMAIN a.b.c.d AS int", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+
+  # --- PostgreSQL: ALTER TYPE --------------------------------------------------------------------------------------
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'c'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE IF NOT EXISTS 'a'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'a'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'c' BEFORE 'a'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'c' AFTER 'a'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'c' AFTER 'zz'", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023 / 25001."] }
+  - { sql: "ALTER TYPE ty_e ADD VALUE c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'c', ADD VALUE 'd'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD 'c'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e RENAME VALUE 'a' TO 'z'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e RENAME VALUE 'a' TO 'b'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "ALTER TYPE ty_e RENAME VALUE a TO b", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e DROP VALUE 'a'", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER TYPE ty_e DROP VALUE 'a'", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["Since 17 the parser knows it, but it is 0A000 'dropping an enum value is not implemented'."] }
+  - { sql: "ALTER TYPE ty_e DROP VALUE IF EXISTS 'a'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD VALUE 'a'", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE c int", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE c text COLLATE \"C\" CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE IF NOT EXISTS c int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD c int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE a int", expect: semantic-error, engines: { postgresql: {} }, notes: ["42701."] }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE c int, ADD ATTRIBUTE d int CASCADE, DROP ATTRIBUTE a RESTRICT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DROP ATTRIBUTE a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DROP ATTRIBUTE IF EXISTS zz CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DROP ATTRIBUTE zz", expect: semantic-error, engines: { postgresql: {} }, notes: ["42703."] }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE a TYPE text", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE a SET DATA TYPE text COLLATE \"C\" CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE a SET TYPE text", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE a TYPE text USING a::text", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER a TYPE text", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME ATTRIBUTE a TO z", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME ATTRIBUTE a TO z CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME ATTRIBUTE a TO z, ADD ATTRIBUTE c int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME a TO z", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME TO ty_a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME TO public.ty_a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c OWNER TO CURRENT_USER", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c OWNER TO CURRENT_ROLE", expect: invalid, engines: { postgresql: { until: "14" } } }
+  - { sql: "ALTER TYPE ty_c OWNER TO CURRENT_ROLE", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "ALTER TYPE ty_c OWNER TO \"nosuch\"", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER TYPE ty_c SET SCHEMA public", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE IF EXISTS ty_c RENAME TO ty_a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE nosuch RENAME TO ty_a", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER TYPE ty_t ADD ATTRIBUTE c int", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "ALTER TYPE ty_t RENAME TO ty_a", expect: semantic-error, engines: { postgresql: {} }, notes: ["The row type of a table: use ALTER TABLE (42809)."] }
+  - { sql: "ALTER TYPE ty_d RENAME TO ty_a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_d OWNER TO CURRENT_USER", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_r RENAME TO ty_a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c SET (storage = plain)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_c SET (storage = plain)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42P17."] }
+  - { sql: "ALTER TYPE ty_b SET (storage = external)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (storage = external)", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (storage = plain, send = NONE)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (storage = plain, send = NONE)", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (STORAGE)", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER TYPE ty_b SET (STORAGE)", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER TYPE ty_b SET (RECEIVE)", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER TYPE ty_b SET (RECEIVE)", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER TYPE ty_b SET (foo = 1)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (foo = 1)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42601."] }
+  - { sql: "ALTER TYPE ty_b SET ()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_b SET (typmod_in = NONE, typmod_out = NONE, analyze = NONE)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (typmod_in = NONE, typmod_out = NONE, analyze = NONE)", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (subscript = NONE)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (subscript = NONE)", expect: semantic-error, engines: { postgresql: { since: "13", until: "14" } }, notes: ["42601."] }
+  - { sql: "ALTER TYPE ty_b SET (subscript = NONE)", expect: valid, engines: { postgresql: { since: "14" } } }
+  - { sql: "ALTER TYPE ty_b SET (INPUT = ty_in)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (INPUT = ty_in)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42601."] }
+  - { sql: "ALTER TYPE ty_c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE int RENAME TO ty_a", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER TYPE select RENAME TO ty_a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE left RENAME TO ty_a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c[] RENAME TO ty_a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE c int NOT NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE c int DEFAULT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE left int", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DROP ATTRIBUTE left", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ADD ATTRIBUTE (c int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DROP ATTRIBUTE a, b", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DROP ATTRIBUTE a CASCADE RESTRICT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE a TYPE text, ALTER ATTRIBUTE b TYPE int", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE zz TYPE text", expect: semantic-error, engines: { postgresql: {} }, notes: ["42703."] }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE IF EXISTS a TYPE text", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c ALTER ATTRIBUTE a SET NOT NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME ATTRIBUTE a TO b", expect: semantic-error, engines: { postgresql: {} }, notes: ["42701."] }
+  - { sql: "ALTER TYPE ty_c RENAME ATTRIBUTE a TO select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME ATTRIBUTE IF EXISTS a TO z", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME TO left", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c RENAME TO ty_e", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "ALTER TYPE ty_c SET SCHEMA nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["3F000."] }
+  - { sql: "ALTER TYPE ty_c SET SCHEMA a.b", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c OWNER TO 'x'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c OWNER TO public", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER TYPE ty_e RENAME VALUE 'zz' TO 'y'", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
+  - { sql: "ALTER TYPE ty_e RENAME VALUE IF EXISTS 'a' TO 'y'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e RENAME VALUE U&'\\0061' TO 'y'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_b SET (send = NONE,)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_b SET (send = nosuch)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (send = nosuch)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42883."] }
+  - { sql: "ALTER TYPE ty_b SET (storage = 'plain')", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (storage = 'plain')", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (storage = main, storage = external)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (storage = main, storage = external)", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (send = +)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (send = +)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42883."] }
+  - { sql: "ALTER TYPE ty_b SET (send = select)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (send = select)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42883."] }
+  - { sql: "ALTER TYPE ty_b SET (send = 1)", expect: invalid, engines: { postgresql: { until: "13" } } }
+  - { sql: "ALTER TYPE ty_b SET (send = 1)", expect: semantic-error, engines: { postgresql: { since: "13" } }, notes: ["42601."] }
+  - { sql: "ALTER TYPE ty_b RESET (storage)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_c DEPENDS ON EXTENSION plpgsql", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'd' BEFORE 'a'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER TYPE ty_e ADD VALUE 'e' AFTER 'zz'", expect: semantic-error, engines: { postgresql: {} }, notes: ["22023."] }
+  - { sql: "ALTER TYPE ty_e ADD VALUE N'f'", expect: invalid, engines: { postgresql: {} } }
+
+  # --- PostgreSQL: ALTER DOMAIN ------------------------------------------------------------------------------------
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT 5", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT 1 IS NULL", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804."] }
+  - { sql: "ALTER DOMAIN ty_d DROP DEFAULT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET NOT NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d DROP NOT NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CHECK (VALUE < 100)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) NOT VALID", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) NO INHERIT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) DEFERRABLE", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) INITIALLY IMMEDIATE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) NOT ENFORCED", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) NOT ENFORCED", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) ENFORCED", expect: invalid, engines: { postgresql: { until: "18" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) ENFORCED", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT nn NOT NULL", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT nn NOT NULL", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL NOT VALID", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL NOT VALID", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL a", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD UNIQUE (a)", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER DOMAIN ty_d ADD UNIQUE (a)", expect: invalid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD PRIMARY KEY (a)", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER DOMAIN ty_d ADD PRIMARY KEY (a)", expect: invalid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD UNIQUE USING INDEX i", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER DOMAIN ty_d ADD UNIQUE USING INDEX i", expect: invalid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD FOREIGN KEY (a) REFERENCES ty_t (a)", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER DOMAIN ty_d ADD FOREIGN KEY (a) REFERENCES ty_t (a)", expect: invalid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD EXCLUDE (a WITH =)", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER DOMAIN ty_d ADD EXCLUDE (a WITH =)", expect: invalid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD DEFAULT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d DROP CONSTRAINT ck", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d DROP CONSTRAINT IF EXISTS zz CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d DROP CONSTRAINT zz", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER DOMAIN ty_d DROP CONSTRAINT ck RESTRICT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d VALIDATE CONSTRAINT ck", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d RENAME CONSTRAINT ck TO c3", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d RENAME TO ty_a", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d OWNER TO SESSION_USER", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET SCHEMA public", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT 1, SET NOT NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d TYPE bigint", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN IF EXISTS ty_d DROP DEFAULT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_c SET NOT NULL", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "ALTER DOMAIN ty_c RENAME TO ty_a", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT 1 > 0", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804."] }
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET DEFAULT 7 COLLATE \"C\"", expect: semantic-error, engines: { postgresql: {} }, notes: ["42804."] }
+  - { sql: "ALTER DOMAIN ty_d SET NULL", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT ck CHECK (VALUE < 100)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42710."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) NO INHERIT NOT VALID", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) NOT DEFERRABLE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT c2 CHECK (VALUE < 100) INITIALLY DEFERRED", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CHECK (VALUE < 100), ADD CHECK (VALUE > 5)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT IF NOT EXISTS c2 CHECK (VALUE < 100)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL NO INHERIT", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL NO INHERIT", expect: valid, engines: { postgresql: { since: "17", until: "18" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL NO INHERIT", expect: semantic-error, engines: { postgresql: { since: "18" } }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL DEFERRABLE", expect: invalid, engines: { postgresql: { until: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d ADD NOT NULL DEFERRABLE", expect: semantic-error, engines: { postgresql: { since: "17" } }, notes: ["0A000."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT u UNIQUE (a) INCLUDE (b)", expect: semantic-error, engines: { postgresql: { until: "17" } }, notes: ["42601."] }
+  - { sql: "ALTER DOMAIN ty_d ADD CONSTRAINT u UNIQUE (a) INCLUDE (b)", expect: invalid, engines: { postgresql: { since: "17" } } }
+  - { sql: "ALTER DOMAIN ty_d DROP CONSTRAINT ck, DROP CONSTRAINT c2", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d VALIDATE CONSTRAINT zz", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER DOMAIN ty_d ALTER CONSTRAINT ck NOT ENFORCED", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d RENAME CONSTRAINT zz TO c3", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "ALTER DOMAIN ty_d ADD VALUE 'a'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "ALTER DOMAIN ty_d SET (storage = plain)", expect: invalid, engines: { postgresql: {} } }
+
+  # --- PostgreSQL: DROP TYPE ---------------------------------------------------------------------------------------
+  - { sql: "DROP TYPE ty_c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE IF EXISTS ty_c, ty_e CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE nosuch", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "DROP TYPE IF EXISTS nosuch", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE ty_c RESTRICT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE ty_d", expect: valid, engines: { postgresql: {} }, notes: ["DROP TYPE drops a domain too."] }
+  - { sql: "DROP TYPE ty_t", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE ty_c CASCADE CONSTRAINTS", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE int", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE pg_catalog.int4", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE int[]", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE ty_c[]", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE public.ty_c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE varchar(5)", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE double precision", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE setof int", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE ty_t.a%TYPE", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE left", expect: semantic-error, engines: { postgresql: {} }, notes: ["Type names here follow the rules of a type, not of a new name: left parses (42704)."] }
+  - { sql: "DROP TYPE ty_c, ty_c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE ty_c,", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE ty_c CASCADE RESTRICT", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE public.select", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "DROP TYPE values", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE \"ty_c\"", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE interval day to second", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE timestamp with time zone", expect: semantic-error, engines: { postgresql: {} }, notes: ["2BP01."] }
+  - { sql: "DROP TYPE ty_c()", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP TYPE IF EXISTS a.b", expect: valid, engines: { postgresql: {} } }
+
+  # --- PostgreSQL: DROP DOMAIN -------------------------------------------------------------------------------------
+  - { sql: "DROP DOMAIN ty_d", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP DOMAIN IF EXISTS ty_d, nosuch CASCADE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP DOMAIN ty_d RESTRICT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP DOMAIN ty_c", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "DROP DOMAIN", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP DOMAIN select", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DROP DOMAIN left", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "DROP DOMAIN int", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "DROP DOMAIN verbose", expect: semantic-error, engines: { postgresql: {} }, notes: ["42704."] }
+  - { sql: "DROP DOMAIN int[]", expect: semantic-error, engines: { postgresql: {} }, notes: ["42809."] }
+  - { sql: "DROP DOMAIN ty_d(5)", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+  - { sql: "DROP DOMAIN public.ty_d", expect: valid, engines: { postgresql: {} } }
+  - { sql: "DROP DOMAIN a.b.c.d", expect: semantic-error, engines: { postgresql: {} }, notes: ["42601."] }
+
+  # --- SQL Server: CREATE TYPE -------------------------------------------------------------------------------------
+  - { sql: "CREATE TYPE dbo.ty_a FROM varchar(11) NOT NULL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM int NULL", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM decimal(10, 2)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM varchar(max)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM nvarchar", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2724."] }
+  - { sql: "CREATE TYPE ty_a FROM double precision", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM national character varying(10)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM character varying(10)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM sys.int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM [int]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM dbo.ty_x", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222."] }
+  - { sql: "CREATE TYPE ty_a FROM xml", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15226."] }
+  - { sql: "CREATE TYPE ty_a FROM xml(dbo.nosuch)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["15226."] }
+  - { sql: "CREATE TYPE ty_a FROM timestamp", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222."] }
+  - { sql: "CREATE TYPE ty_a FROM geography", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222."] }
+  - { sql: "CREATE TYPE ty_a FROM hierarchyid", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222."] }
+  - { sql: "CREATE TYPE ty_a FROM json", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13657 / 222."] }
+  - { sql: "CREATE TYPE ty_a FROM vector(3)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222 / 42212."] }
+  - { sql: "CREATE TYPE ty_a FROM vector(3, float16)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TYPE ty_a FROM vector(3, float16)", expect: semantic-error, engines: { sqlserver: { since: "17" } }, notes: ["195."] }
+  - { sql: "CREATE TYPE ty_a FROM nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222."] }
+  - { sql: "CREATE TYPE ty_a FROM int NOT NULL DEFAULT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM varchar(10) COLLATE Latin1_General_CI_AS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM varchar(10) NOT NULL NULL", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM (int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM 'int'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a", expect: invalid, engines: { sqlserver: {} }, notes: ["A shell type."] }
+  - { sql: "CREATE TYPE ty_a FROM", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE master.dbo.ty_a FROM int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "CREATE TYPE a.b.c.d FROM int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "CREATE TYPE .ty_a FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE select FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE [select] FROM int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE \"ty a\" FROM int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE 'ty_a' FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE #ty_a FROM int", expect: valid, engines: { sqlserver: {} }, notes: ["An ordinary type of the database with # in its name, not a temporary one (table types: 1790)."] }
+  - { sql: "CREATE TYPE @ty_a FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE int FROM int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["219."] }
+  - { sql: "CREATE TYPE dbo.ty_x FROM int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["219."] }
+  - { sql: "CREATE TYPE IF NOT EXISTS ty_a FROM int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM int WITH (x = 1)", expect: invalid, engines: { sqlserver: {} }, notes: ["319."] }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME asm", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6267."] }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME asm.cls", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6267."] }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME asm.[ns.cls]", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6267."] }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME asm.cls.m", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME a.b.c.d", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME 'asm'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME .cls", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a EXTERNAL asm", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE dbo.ty_a AS TABLE (a int NOT NULL PRIMARY KEY, b varchar(10) COLLATE Latin1_General_CI_AS NULL DEFAULT 'x', c int IDENTITY(1, 1))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a + 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, b AS a + 1 PERSISTED NOT NULL PRIMARY KEY)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a + 1 PERSISTED UNIQUE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a + 1 PERSISTED CHECK (b > 0))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CHECK (a > 0), CHECK (a < 10))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CONSTRAINT ck CHECK (a > 0))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CONSTRAINT df DEFAULT 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, CONSTRAINT ck CHECK (a > 0))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CONSTRAINT nn NOT NULL)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, b int NOT NULL, PRIMARY KEY (a, b DESC))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH (IGNORE_DUP_KEY = ON))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH IGNORE_DUP_KEY)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH (FILLFACTOR = 80))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH FILLFACTOR = 80)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH (PAD_INDEX = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH (DATA_COMPRESSION = PAGE))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH (ALLOW_ROW_LOCKS = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) WITH (foo = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY CLUSTERED (a) ON [PRIMARY])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY (a) NOT ENFORCED)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY (a) NOT ENFORCED)", expect: semantic-error, engines: { sqlserver: { since: "17" } }, notes: ["40514."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE NONCLUSTERED)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE (a))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, UNIQUE (a))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix CLUSTERED (a))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix UNIQUE NONCLUSTERED (a DESC))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int, INDEX ix (a) INCLUDE (b))", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int, INDEX ix (a) INCLUDE (b))", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WHERE a > 0)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH (IGNORE_DUP_KEY = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1916."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix UNIQUE (a) WITH (IGNORE_DUP_KEY = ON))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH (FILLFACTOR = 80))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) ON [PRIMARY])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix CLUSTERED COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35310."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix COLUMNSTORE (a))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35310."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix NONCLUSTERED)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int REFERENCES ty_t (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, FOREIGN KEY (a) REFERENCES ty_t (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int SPARSE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a varbinary(max) FILESTREAM)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, x xml COLUMN_SET FOR ALL_SPARSE_COLUMNS)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int MASKED WITH (FUNCTION = 'default()'))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k, ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'x'))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a datetime2 GENERATED ALWAYS AS ROW START)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13509."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a datetime2, b datetime2, PERIOD FOR SYSTEM_TIME (a, b))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["13504."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a uniqueidentifier ROWGUIDCOL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int IDENTITY)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int IDENTITY NOT FOR REPLICATION)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL IDENTITY(1, 1) PRIMARY KEY)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT (getdate()))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["257."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT NEXT VALUE FOR s)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["11719."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (timestamp)", expect: valid, engines: { sqlserver: {} }, notes: ["The type name alone names the column, as in CREATE TABLE."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a dbo.ty_x)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a dbo.ty_tt)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["350."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a xml(CONTENT dbo.nosuch))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6314."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a nosuch)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2715."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int,)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, a int)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2705."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE ()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (PRIMARY KEY (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) ON [PRIMARY]", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) TEXTIMAGE_ON [PRIMARY]", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DATA_COMPRESSION = PAGE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (MEMORY_OPTIMIZED = OFF)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (MEMORY_OPTIMIZED = ON)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["Needs an index (41327) and a filegroup for memory-optimized data (41337)."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (MEMORY_OPTIMIZED)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DURABILITY = SCHEMA_ONLY)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (SYSTEM_VERSIONING = ON)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (LEDGER = ON)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (LEDGER = ON)", expect: semantic-error, engines: { sqlserver: { since: "16" } }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (foo = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH ()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) AS NODE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) NOT NULL", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a TABLE (a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS (a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS ENUM ('a')", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE #ty_a AS TABLE (a int)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1790."] }
+  - { sql: "CREATE TYPE master.dbo.ty_a AS TABLE (a int)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a cursor)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NULL NOT NULL)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8150."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY (a))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM varchar(10, 2)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2724."] }
+  - { sql: "CREATE TYPE ty_a FROM char varying(5)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM binary varying(5)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM national text", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM sysname", expect: semantic-error, engines: { sqlserver: {} }, notes: ["222."] }
+  - { sql: "CREATE TYPE ty_a FROM master.sys.int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "CREATE TYPE ty_a FROM .int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM int(5)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2716."] }
+  - { sql: "CREATE TYPE ty_a FROM decimal()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM decimal(10 2)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM cursor", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM table", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM double", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM dec(5)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM varchar(@n)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM sql_variant", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM text", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a FROM varchar(9000)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["131."] }
+  - { sql: "CREATE TYPE ty_a FROM int;", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE dbo.ty_a FROM int NOT", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE dbo..ty_a FROM int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "CREATE TYPE dbo . ty_a FROM int", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE nosuch.ty_a FROM int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2760."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NULL DEFAULT 1 CHECK (a > 0) UNIQUE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT 1 NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL MASKED WITH (FUNCTION = 'default()'))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int ROWGUIDCOL)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["2761."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a uniqueidentifier ROWGUIDCOL DEFAULT NEWID() PRIMARY KEY)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT 1 + 1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT -1)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT 1 DEFAULT 2)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8148."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int IDENTITY(1))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CHECK NOT FOR REPLICATION (a > 0))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int CHECK (a > 0) CHECK (a < 9))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8148."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, CHECK NOT FOR REPLICATION (a > 0))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY ON [PRIMARY])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (FILLFACTOR = 80))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH FILLFACTOR = 80)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (IGNORE_DUP_KEY = OFF, IGNORE_DUP_KEY = OFF))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (IGNORE_DUP_KEY))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (BUCKET_COUNT = 8))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10790."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (IGNORE_DUP_KEY = 1))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (ONLINE = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (SORT_IN_TEMPDB = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (XML_COMPRESSION = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (STATISTICS_NORECOMPUTE = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (DROP_EXISTING = ON))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH (MAXDOP = 1))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY WITH SORTED_DATA)", expect: valid, engines: { sqlserver: {} }, notes: ["Undocumented; only for keys (102 for an index)."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY HASH WITH (BUCKET_COUNT = 8))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["12317."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL PRIMARY KEY HASH (a) WITH (BUCKET_COUNT = 8))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["12317."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix UNIQUE CLUSTERED)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix (a DESC))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix WHERE a > 0)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix ON [PRIMARY])", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix WITH (FILLFACTOR = 80))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix INCLUDE (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int INDEX ix (a) INCLUDE (b))", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int INDEX ix (a) INCLUDE (b))", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix CLUSTERED COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35306."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX [ix 1] NOT NULL CHECK (a > 0))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8135."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix ())", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) FILESTREAM_ON fs)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1727."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, PRIMARY KEY)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8135."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int UNIQUE (a, b))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int PRIMARY KEY (b) CHECK (a > b))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8141."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE, UNIQUE (a) CHECK (a > 0))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, UNIQUE (a),)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (UNIQUE (a), a int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a), b int)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a AS 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a CHECK (b > 0))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a UNIQUE)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a NOT NULL)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a CONSTRAINT c UNIQUE)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a PERSISTED REFERENCES ty_t (a))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a DEFAULT 1)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a INDEX ix)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS (SELECT 1))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1046."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int MASKED WITH (FUNCTION = 'default()') NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a varchar(5) COLLATE Latin1_General_CI_AS MASKED WITH (FUNCTION = 'default()') NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a varchar(5) NOT NULL COLLATE Latin1_General_CI_AS)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a bigint GENERATED ALWAYS AS TRANSACTION_ID START)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a bigint GENERATED ALWAYS AS TRANSACTION_ID START)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE ([timestamp])", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (rowversion)", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["The server parses a column without a type and reports the missing type (173)."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE ($a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (@a int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE ('a' int)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (MEMORY_OPTIMIZED = 1)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (MEMORY_OPTIMIZED = OFF, MEMORY_OPTIMIZED = OFF)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["Each option once; the grammar does not count."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (MEMORY_OPTIMIZED = OFF, DURABILITY = SCHEMA_ONLY)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DATA_COMPRESSION = NONE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (XML_COMPRESSION = ON)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (XML_COMPRESSION = ON)", expect: semantic-error, engines: { sqlserver: { since: "16" } }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DATA_COMPRESSION = foo)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DISTRIBUTION = ROUND_ROBIN)", expect: invalid, engines: { sqlserver: { until: "17" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH (DISTRIBUTION = ROUND_ROBIN)", expect: semantic-error, engines: { sqlserver: { since: "17" } }, notes: ["10788."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) WITH MEMORY_OPTIMIZED = ON", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int) AS SELECT 1", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE a int", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE ((a int))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (LIKE ty_t)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a json)", expect: semantic-error, engines: { sqlserver: { until: "17" } }, notes: ["2715."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a json)", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a vector(3))", expect: semantic-error, engines: { sqlserver: { until: "17" } }, notes: ["2715."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a vector(3))", expect: valid, engines: { sqlserver: { since: "17" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) INCLUDE (a) WHERE a > 0)", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) INCLUDE (a) WHERE a > 0)", expect: semantic-error, engines: { sqlserver: { since: "15" } }, notes: ["1909."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b int, INDEX ix (a) INCLUDE (b DESC))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WHERE a > 0 WITH (IGNORE_DUP_KEY = OFF))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix UNIQUE WITH (IGNORE_DUP_KEY = ON))", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix HASH WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = OFF))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10791."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["10791."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, SPATIAL INDEX ix (a))", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["Read as a column SPATIAL without a type (173)."] }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME [a b].[c d]", expect: semantic-error, engines: { sqlserver: {} }, notes: ["6267."] }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME asm.", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a EXTERNAL NAME asm FOO", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a1 AS TABLE (a int NOT NULL, INDEX ix (a)) WITH (MEMORY_OPTIMIZED = ON)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["41337."] }
+  - { sql: "CREATE TYPE ty_a2 AS TABLE (a int NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["41337."] }
+  - { sql: "CREATE TYPE ty_a3 AS TABLE (a int NOT NULL INDEX ix HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["41337."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a IDENTITY)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, b AS a PERSISTED ROWGUIDCOL)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int GENERATED ALWAYS AS SEQUENCE_NUMBER START NOT NULL)", expect: invalid, engines: { sqlserver: { until: "16" } } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int GENERATED ALWAYS AS SEQUENCE_NUMBER START NOT NULL)", expect: semantic-error, engines: { sqlserver: { since: "16" } }, notes: ["37346."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int UNIQUE FILESTREAM_ON fs)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1727."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, UNIQUE (a) FILESTREAM_ON fs)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1727."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int INDEX ix FILESTREAM_ON fs)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["1727."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH SORTED_DATA)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH (foo = 1))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH (FILLFACTOR = 1 MINUTES))", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH ())", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int, INDEX ix (a) WITH (PAD_INDEX = ON, IGNORE_DUP_KEY = OFF))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int PRIMARY KEY NOT NULL)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int NOT NULL, PRIMARY KEY HASH (a) WITH (BUCKET_COUNT = 8))", expect: semantic-error, engines: { sqlserver: {} }, notes: ["12317."] }
+  - { sql: "CREATE TYPE ty_a AS TABLE (a int DEFAULT 1 WITH VALUES)", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "CREATE OR ALTER TYPE ty_a FROM int", expect: invalid, engines: { sqlserver: {} } }
+
+  # --- SQL Server: ALTER TYPE --------------------------------------------------------------------------------------
+  - { sql: "ALTER TYPE ty_x FROM bigint", expect: invalid, engines: { sqlserver: {} }, notes: ["SQL Server has no ALTER TYPE: drop the type and create it again."] }
+  - { sql: "ALTER TYPE dbo.ty_x ADD VALUE 'a'", expect: invalid, engines: { sqlserver: {} } }
+
+  # --- SQL Server: DROP TYPE ---------------------------------------------------------------------------------------
+  - { sql: "DROP TYPE dbo.ty_x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE ty_x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE IF EXISTS dbo.ty_x", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE IF EXISTS nosuch", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE nosuch", expect: semantic-error, engines: { sqlserver: {} }, notes: ["218."] }
+  - { sql: "DROP TYPE dbo.ty_x, dbo.ty_tt", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE ty_x CASCADE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE master.dbo.ty_x", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "DROP TYPE a.b.c.d", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "DROP TYPE .ty_x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["218."] }
+  - { sql: "DROP TYPE sys.int", expect: semantic-error, engines: { sqlserver: {} }, notes: ["218."] }
+  - { sql: "DROP TYPE 'ty_x'", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE ty_x()", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE dbo.ty_u", expect: semantic-error, engines: { sqlserver: {} }, notes: ["3732."] }
+  - { sql: "DROP TYPE TYPE::ty_x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE IF EXISTS #ty_a", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE [dbo].[ty_x]", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE dbo..ty_x", expect: semantic-error, engines: { sqlserver: {} }, notes: ["117."] }
+  - { sql: "DROP TYPE select", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE @x", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE IF EXISTS", expect: invalid, engines: { sqlserver: {} } }
+  - { sql: "DROP TYPE EXISTS ty_x", expect: invalid, engines: { sqlserver: {} } }

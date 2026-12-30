@@ -354,6 +354,13 @@ rules:
     rows: "no"
     writes: schema
     transaction: transactional
+  - id: type
+    class: ddl.create-type
+    match: [[[CREATE, DROP], TYPE]]
+    rows: "no"
+    writes: schema
+    transaction: transactional
+    notes: ["Memory-optimized table types refuse a user transaction (12331, observed). A type can be used from the next batch on."]
   - id: create
     class: ddl.create
     match: [[CREATE]]

@@ -140,8 +140,8 @@ rules:
     specs: ["syntax:ddl.create-routine"]
   - match: ["sql:AlterOwnerStmt: ALTER TYPE *", "sql:AlterOwnerStmt: ALTER DOMAIN *", "sql:AlterObjectSchemaStmt: ALTER TYPE *",
             "sql:AlterObjectSchemaStmt: ALTER DOMAIN *"]
-    status: planned
-    roadmap: ddl.create-type
+    status: covered
+    specs: ["syntax:ddl.create-type"]
   - match: ["sql:AlterOwnerStmt: ALTER DATABASE *", "sql:AlterOwnerStmt: ALTER SCHEMA *"]
     status: covered
     specs: ["syntax:ddl.create-schema"]
@@ -303,7 +303,7 @@ rules:
             "sql:RenameStmt: ALTER RULE *", "docs:SQL Commands: *VIEW", "docs:SQL Commands: *RULE"]
     status: covered
     specs: ["syntax:ddl.create-view"]
-  - match: ["sql:CreateFunctionStmt: *", "sql:AlterFunctionStmt: *", "sql:RemoveFuncStmt: *", "sql:RemoveAggrStmt: *", "sql:DefineStmt: CREATE <opt_or_replace> AGGREGATE *",
+  - match: ["sql:CreateFunctionStmt: *", "sql:AlterFunctionStmt: *", "sql:RemoveFuncStmt: *", "sql:RemoveAggrStmt: *", "sql:DefineStmt: CREATE <opt_or_replace> AGGREGATE *", "sql:DefineStmt: CREATE AGGREGATE *",
             "sql:func_arg*", "sql:func_args*", "sql:func_type: *", "sql:arg_class: *", "sql:transform_type_list: *",
             "sql:createfunc_opt_item: *", "sql:common_func_opt_item: *", "sql:FunctionSetResetClause: *",
             "sql:opt_routine_body: *", "sql:ReturnStmt: *", "sql:aggr_args: *", "sql:old_aggr_*", "sql:DoStmt: *", "sql:dostmt_opt_item: *",
@@ -331,13 +331,13 @@ rules:
   - match: ["sql:CallStmt: *", "docs:SQL Commands: CALL"]
     status: covered
     specs: ["syntax:dml.call"]
-  - match: ["sql:DefineStmt: CREATE TYPE *", "sql:DefineStmt: *", "sql:CreateDomainStmt: *", "sql:AlterDomainStmt: *", "sql:DomainConstraint*",
+  - match: ["sql:DefineStmt: CREATE TYPE *", "sql:CreateDomainStmt: *", "sql:AlterDomainStmt: *", "sql:DomainConstraint*",
             "sql:AlterEnumStmt: *", "sql:AlterCompositeTypeStmt: *", "sql:alter_type_cmd: *", "sql:AlterTypeStmt: *", "sql:DropStmt: DROP DOMAIN *",
             "sql:DropStmt: DROP TYPE *", "sql:RenameStmt: ALTER DOMAIN *", "sql:RenameStmt: ALTER TYPE *", "sql:definition: *", "sql:def_elem: *",
             "sql:def_arg: *", "sql:opt_definition: *", "docs:SQL Commands: *TYPE", "docs:SQL Commands: *DOMAIN"]
-    status: planned
-    roadmap: ddl.create-type
-    reason: "Syntax planned; query:introspection.list-types already lists the objects. The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses."
+    status: covered
+    specs: ["syntax:ddl.create-type", "query:introspection.list-types"]
+    reason: "The generic definition (definition / def_elem / def_arg) also serves CREATE COLLATION, which syntax:ddl.collation already parses."
   - match: ["sql:CommentStmt: *", "sql:comment_*", "docs:SQL Commands: COMMENT"]
     status: covered
     specs: ["syntax:ddl.comment-on"]
@@ -516,6 +516,7 @@ rules:
             "sql:CreateAssertionStmt: *", "sql:DropAssertStmt: *", "sql:drop_type_name: *", "sql:drop_type_any_name: *",
             "sql:object_type_*", "sql:RenameStmt: *", "sql:DropStmt: *", "sql:opt_restrict: *",
             "sql:opt_type: *",
+            "sql:DefineStmt: CREATE OPERATOR *", "sql:DefineStmt: CREATE TEXT SEARCH *",
             "docs:SQL Commands: *ACCESS METHOD", "docs:SQL Commands: *OPERATOR*", "docs:SQL Commands: *CAST", "docs:SQL Commands: *CONVERSION",
             "docs:SQL Commands: *TRANSFORM", "docs:SQL Commands: *LANGUAGE", "docs:SQL Commands: *STATISTICS",
             "docs:SQL Commands: *TEXT SEARCH*", "docs:SQL Commands: SECURITY LABEL",

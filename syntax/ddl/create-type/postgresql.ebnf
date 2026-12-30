@@ -1,0 +1,77 @@
+/* PostgreSQL - CREATE / ALTER / DROP TYPE and DOMAIN (11 - 18): composite, enum, range and base types, and domains (a
+   type with a default and constraints). Type names, expressions and constraints come from ddl.create-table and
+   query.expressions (entry `uses`). The attribute lists of range and base types are a generic definition: names and
+   values are checked after parsing ('type attribute ... not recognized'), so the grammar takes any name.
+   Version annotations apply to the next item. Built-ins: unreserved_identifier, label, text_string, number. */
+
+statement ::= create_type | create_domain | alter_type | alter_domain | drop_type
+
+/* a name alone is a shell type: a placeholder the input / output functions of a base type can refer to */
+create_type ::= 'CREATE' 'TYPE' type_ref
+                ( 'AS' ( '(' ( type_attribute ( ',' type_attribute )* )? ')'
+                       | 'ENUM' '(' ( text_string ( ',' text_string )* )? ')'
+                       | 'RANGE' '(' type_definition ')' )
+                | '(' type_definition ')' )?
+
+/* schema-qualified; the parser takes any number of parts (four: 42601 'improper qualified name' after parsing) */
+type_ref ::= unreserved_identifier ( '.' label )*
+
+/* an attribute of a composite type: no NOT NULL, no DEFAULT (use a domain as its type). SETOF parses (42P16) */
+type_attribute ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
+
+/* range: SUBTYPE (required), SUBTYPE_OPCLASS, COLLATION, CANONICAL, SUBTYPE_DIFF, MULTIRANGE_TYPE_NAME (14+).
+   base: INPUT and OUTPUT (required), RECEIVE, SEND, TYPMOD_IN, TYPMOD_OUT, ANALYZE, SUBSCRIPT (14+), INTERNALLENGTH,
+   PASSEDBYVALUE, ALIGNMENT, STORAGE, LIKE, CATEGORY, PREFERRED, DEFAULT, ELEMENT, DELIMITER, COLLATABLE */
+type_definition ::= label ( '=' definition_value )? ( ',' label ( '=' definition_value )? )*
+
+/* gram.y def_arg: a type (also t.a%TYPE), an operator, a signed number, a string or any keyword */
+definition_value ::= type_name | 'SETOF'? type_func_word ( '.' label )+ '%' 'TYPE' | qual_all_op | signed_number
+                   | text_string | label
+
+/* COLLATE and the constraints in any order. UNIQUE, PRIMARY KEY, REFERENCES and GENERATED parse as for a column and are
+   errors after parsing ('... constraints not possible for domains'), and so are DEFERRABLE and [NOT] ENFORCED; the
+   domain's value is called VALUE in CHECK. DEFAULT takes the restricted expression b_expr */
+create_domain ::= 'CREATE' 'DOMAIN' type_ref 'AS'? type_name
+                  ( 'COLLATE' collation_name | column_constraint | deferrable | enforced )*
+
+/* ADD VALUE cannot run inside a transaction block before 12; the changes of a composite type can be combined, the
+   others stand alone */
+alter_type ::= 'ALTER' 'TYPE' type_ref
+               ( 'ADD' 'VALUE' ( 'IF' 'NOT' 'EXISTS' )? text_string ( ( 'BEFORE' | 'AFTER' ) text_string )?
+               | 'RENAME' 'VALUE' text_string 'TO' text_string
+               | /* @since 17 */ ( 'DROP' 'VALUE' text_string )
+               | attribute_change ( ',' attribute_change )*
+               | 'RENAME' 'ATTRIBUTE' unreserved_identifier 'TO' unreserved_identifier drop_behavior?
+               | /* @since 13 */ ( 'SET' '(' type_option ( ',' type_option )* ')' )
+               | object_change )
+
+/* CASCADE carries the change to typed tables (CREATE TABLE ... OF type) */
+attribute_change ::= 'ADD' 'ATTRIBUTE' type_attribute drop_behavior?
+                   | 'DROP' 'ATTRIBUTE' ( 'IF' 'EXISTS' )? unreserved_identifier drop_behavior?
+                   | 'ALTER' 'ATTRIBUTE' unreserved_identifier ( 'SET' 'DATA' )? 'TYPE' type_name ( 'COLLATE' collation_name )?
+                     drop_behavior?
+
+/* properties of a base type: STORAGE, RECEIVE, SEND, TYPMOD_IN, TYPMOD_OUT, ANALYZE, SUBSCRIPT (14+); NONE removes a
+   function. A name without a value parses since 17 */
+type_option ::= label '=' definition_value | /* @since 17 */ label
+
+object_change ::= 'RENAME' 'TO' unreserved_identifier | 'OWNER' 'TO' role | 'SET' 'SCHEMA' unreserved_identifier
+
+/* until 17 ADD takes any table constraint (all but CHECK fail after parsing), since 17 CHECK or NOT NULL */
+alter_domain ::= 'ALTER' 'DOMAIN' type_ref
+                 ( 'SET' 'DEFAULT' expr | 'DROP' 'DEFAULT' | ( 'SET' | 'DROP' ) 'NOT' 'NULL'
+                 | 'ADD' ( /* @until 17 */ table_constraint | /* @since 17 */ domain_constraint )
+                 | 'DROP' 'CONSTRAINT' ( 'IF' 'EXISTS' )? unreserved_identifier drop_behavior?
+                 | 'VALIDATE' 'CONSTRAINT' unreserved_identifier
+                 | 'RENAME' 'CONSTRAINT' unreserved_identifier 'TO' unreserved_identifier
+                 | object_change )
+
+/* NOT VALID (CHECK only) skips the check of existing data until VALIDATE CONSTRAINT */
+domain_constraint ::= ( 'CONSTRAINT' unreserved_identifier )? ( 'CHECK' '(' expr ')' | 'NOT' 'NULL' ) constraint_attribute*
+
+/* the names are type names here: int[], double precision and varchar(5) parse. DROP TYPE drops domains too */
+drop_type ::= 'DROP' ( 'TYPE' | 'DOMAIN' ) ( 'IF' 'EXISTS' )? type_name ( ',' type_name )* drop_behavior?
+
+drop_behavior ::= 'CASCADE' | 'RESTRICT'
+
+role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

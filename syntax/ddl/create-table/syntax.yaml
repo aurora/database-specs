@@ -1669,6 +1669,13 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int CONSTRAINT x_ct NOT NULL)", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE TABLE t_ct (a int, b int INDEX ix (a, b))", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE TABLE t_ct (a int INDEX ix NONCLUSTERED WHERE a > 0)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "CREATE TABLE t_ct (a int, b int INDEX ix (a) INCLUDE (b))", expect: valid, engines: { sqlserver: { since: "15" } } }
+  - { sql: "CREATE TABLE t_ct (a int, b int INDEX ix (a) INCLUDE (b))", expect: invalid, engines: { sqlserver: { until: "15" } } }
+  - { sql: "CREATE TABLE t_ct (a int, b int INDEX ix INCLUDE (a))", expect: invalid, engines: { sqlserver: {} }, notes: ["INCLUDE needs the key columns before it."] }
+  - { sql: "CREATE TABLE t_ct (a int INDEX ix CLUSTERED COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35306: a columnstore index is an element of its own."] }
+  - { sql: "CREATE TABLE t_ct (a int, b AS a NOT NULL)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183: NOT NULL only after PERSISTED."] }
+  - { sql: "CREATE TABLE t_ct (a int, b AS a INDEX ix)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["8183."] }
+  - { sql: "CREATE TABLE t_ct (a AS 1)", expect: invalid, gap: loose, engines: { sqlserver: {} }, notes: ["At least one element must be a plain column (102); edge tables need none, so the grammar does not ask for it."] }
   - { sql: "CREATE TABLE t_ct (a int INDEX ix WHERE a IS NOT NULL WITH (PAD_INDEX = ON) ON [PRIMARY])", expect: valid, engines: { sqlserver: {} } }
   - { sql: "CREATE TABLE t_ct (a int INDEX i UNIQUE HASH WITH (BUCKET_COUNT = 3))", expect: semantic-error, engines: { sqlserver: {} } }
   - { sql: "CREATE TABLE t_ct (a int, INDEX i HASH (a) WITH (BUCKET_COUNT = 3))", expect: semantic-error, engines: { sqlserver: {} } }

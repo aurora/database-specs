@@ -277,8 +277,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.create-routine"]
   - match: ["docs:statements: *TYPE"]
-    status: planned
-    roadmap: ddl.create-type
+    status: covered
+    specs: ["syntax:ddl.create-type", "query:introspection.list-types"]
   - match: ["docs:statements: *SYNONYM"]
     status: open
     reason: "Synonyms are object-tree objects (sys.synonyms) with no spec yet."

@@ -105,6 +105,9 @@ cases:
   - { sql: "ALTER SECURITY POLICY dbo.ecs_pol WITH (STATE = ON)", class: admin.row-security, rule: security-policy, setup: ["CREATE FUNCTION dbo.ecs_pf(@a int) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @a > 0", "CREATE SECURITY POLICY dbo.ecs_pol ADD FILTER PREDICATE dbo.ecs_pf(v) ON dbo.ecs_d WITH (STATE = OFF)"], cleanup: ["DROP SECURITY POLICY IF EXISTS dbo.ecs_pol, dbo.ecs_pol2", "DROP FUNCTION IF EXISTS dbo.ecs_pf"], effect: "SELECT COUNT(*) FROM sys.security_policies WHERE name = 'ecs_pol' AND is_enabled = 1" }
   - { sql: "DROP SECURITY POLICY dbo.ecs_pol", class: admin.row-security, rule: security-policy, setup: ["CREATE SECURITY POLICY dbo.ecs_pol WITH (STATE = OFF)"], cleanup: ["DROP SECURITY POLICY IF EXISTS dbo.ecs_pol"], effect_gone: "SELECT COUNT(*) FROM sys.security_policies WHERE name = 'ecs_pol'" }
   - { sql: "SETUSER", class: admin.user-management, rule: setuser }
+  - { sql: "CREATE TYPE ecs_y FROM int", class: ddl.create-type, rule: type, cleanup: [DROP TYPE IF EXISTS ecs_y], effect: "SELECT COUNT(*) FROM sys.types WHERE name = 'ecs_y'" }
+  - { sql: "CREATE TYPE ecs_y AS TABLE (a int)", class: ddl.create-type, rule: type, cleanup: [DROP TYPE IF EXISTS ecs_y], effect: "SELECT COUNT(*) FROM sys.types WHERE name = 'ecs_y'" }
+  - { sql: "DROP TYPE ecs_y", class: ddl.create-type, rule: type, setup: [CREATE TYPE ecs_y FROM int], cleanup: [DROP TYPE IF EXISTS ecs_y], effect_gone: "SELECT COUNT(*) FROM sys.types WHERE name = 'ecs_y'" }
   - { sql: "CREATE SEQUENCE ecs_q2", class: ddl.create, rule: create, cleanup: [DROP SEQUENCE ecs_q2] }
   - { sql: "CREATE DATABASE ecs_db", class: ddl.database, rule: database, cleanup: [DROP DATABASE ecs_db] }
   - { sql: "BACKUP DATABASE dbspecs TO DISK = 'x.bak'", class: ddl.database, rule: database, run: false }

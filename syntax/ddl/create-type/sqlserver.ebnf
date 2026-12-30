@@ -1,0 +1,68 @@
+/* SQL Server - CREATE / DROP TYPE (2017 - 2025): alias types, table types (for table-valued parameters and variables) and
+   CLR types. There is no ALTER TYPE; ALTER SCHEMA ... TRANSFER TYPE:: and ALTER AUTHORIZATION ON TYPE:: belong to
+   ddl.create-schema. Data types, expressions and conditions come from query.expressions, the shared parts of a table
+   definition from ddl.create-table (entry `uses`). Version annotations apply to the next item.
+   Built-ins: unreserved_identifier, word, string_literal, integer. */
+
+statement ::= create_type | drop_type
+
+create_type ::= 'CREATE' 'TYPE' type_ref
+                ( 'FROM' ( type - ( '.' tokens ) ) ( 'NOT'? 'NULL' )?
+                | 'EXTERNAL' 'NAME' unreserved_identifier ( '.' unreserved_identifier )?
+                | 'AS' 'TABLE' '(' ( type_other ',' )* type_column ( ',' ( type_column | type_other ) )* ')'
+                  ( 'WITH' '(' type_table_option ( ',' type_table_option )* ')' )? )
+
+/* one name only, no CASCADE */
+drop_type ::= 'DROP' 'TYPE' ( 'IF' 'EXISTS' )? type_ref
+
+/* schema.name; more parts (also dbo..name) are error 117, a leading dot a syntax error */
+type_ref ::= unreserved_identifier ( '.'+ unreserved_identifier )*
+
+/* what is no plain column; the list needs at least one of those. PERIOD parses, but a table type cannot be
+   system-versioned: complete period definitions make the server drop the connection. CONNECTION is for edge tables (13930) */
+type_other ::= type_computed_column | type_constraint | type_index
+             | /* @since 15 */ ( 'CONNECTION' '(' connection ( ',' connection )* ')' )
+             | 'PERIOD' 'FOR' 'SYSTEM_TIME' '(' unreserved_identifier ',' unreserved_identifier ')'
+
+/* as in CREATE TABLE a type name alone names the column: timestamp. Unlike there no CONSTRAINT names, foreign keys, SPARSE,
+   ENCRYPTED, FILESTREAM, NOT FOR REPLICATION or ON filegroup */
+type_column ::= ( unreserved_identifier type collation? | 'TIMESTAMP' | unreserved_identifier - word )
+                ( data_mask | generated_always )? type_column_attribute*
+
+/* in any order */
+type_column_attribute ::= 'NOT'? 'NULL' | 'DEFAULT' default_value | 'ROWGUIDCOL'
+                        | 'IDENTITY' ( '(' ( '-' | '+' )? number ',' ( '-' | '+' )? number ')' )?
+                        | type_constraint
+                        | 'INDEX' unreserved_identifier 'UNIQUE'? clustering? 'COLUMNSTORE'? ( key_list /* @since 15 */ include_list? )?
+                          filter? type_index_with? type_filestream?
+
+/* only UNIQUE and PRIMARY KEY, after PERSISTED also NOT NULL and CHECK (else 8183) */
+type_computed_column ::= unreserved_identifier 'AS' expr ( 'PERSISTED' ( 'NOT' 'NULL' )? )? type_column_attribute*
+
+/* always unnamed. After a comma a key needs its column list (8135 otherwise). NOT ENFORCED parses since 2025 (40514) */
+type_constraint ::= ( 'PRIMARY' 'KEY' | 'UNIQUE' ) clustering? key_list? ( type_index_with | 'WITH' 'SORTED_DATA' )? type_filestream?
+                    /* @since 17 */ ( 'NOT' 'ENFORCED' )?
+                  | 'CHECK' '(' condition ')'
+
+/* columnstore indexes parse (35310) */
+type_index ::= 'INDEX' unreserved_identifier 'UNIQUE'? clustering? 'COLUMNSTORE'? ( key_list /* @since 15 */ include_list? )?
+               filter? type_index_with? type_filestream?
+
+/* parses, but a table type has no FILESTREAM data (1727) */
+type_filestream ::= 'FILESTREAM_ON' data_space
+
+/* BUCKET_COUNT belongs to the HASH indexes of memory-optimized types; every other option of an index is error 155 ('...
+   is not a recognized CREATE TYPE option'), like an unknown name */
+type_index_with ::= 'WITH' ( '(' type_index_option ( ',' type_index_option )* ')' | 'FILLFACTOR' '=' integer )
+
+type_index_option ::= 'IGNORE_DUP_KEY' '=' ( 'ON' | 'OFF' ) | ( 'BUCKET_COUNT' | 'FILLFACTOR' ) '=' integer
+                    | ( 'DATA_COMPRESSION' | 'XML_COMPRESSION' | 'MEMORY_OPTIMIZED' | 'DURABILITY' | word ) '='
+                      ( 'NONE' | 'ROW' | 'PAGE' | word | 'ON' | 'OFF' | integer )
+
+/* only MEMORY_OPTIMIZED has a meaning; the other options of a table parse (10788 '... not supported with table types') */
+type_table_option ::= 'MEMORY_OPTIMIZED' '=' ( 'ON' | 'OFF' )
+                    | 'DATA_COMPRESSION' '=' ( 'NONE' | 'ROW' | 'PAGE' )
+                    | 'DURABILITY' '=' ( 'SCHEMA_ONLY' | 'SCHEMA_AND_DATA' )
+                    | 'SYSTEM_VERSIONING' '=' ( 'ON' | 'OFF' )
+                    | /* @since 16 */ ( ( 'LEDGER' | 'XML_COMPRESSION' ) '=' ( 'ON' | 'OFF' ) )
+                    | /* @since 17 */ ( 'DISTRIBUTION' '=' 'ROUND_ROBIN' )

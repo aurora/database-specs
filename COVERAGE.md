@@ -148,7 +148,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `procedural.plpgsql` | PL/pgSQL (the body of PostgreSQL functions, procedures and DO blocks) | ➖ | ➖ | ◐ | ➖ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 14 loose |
 | `query.expressions` | Value expressions (operators and precedence, predicates, CASE, casts, function calls, subqueries) | ◐ | ◐ | ✅ | ◐ | ◐ | ◐ | ◐ | mysql: known grammar gaps: 11 loose; mariadb: known grammar gaps: 16 loose; sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 9 loose; manticore: known grammar gaps: 19 loose; sphinx: known grammar gaps: 20 loose |
 | `query.fulltext-select` | SELECT with full-text search | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ◐ | ◐ | postgresql: no grammar; sqlserver: no grammar; sqlite: no grammar; manticore: known grammar gaps: 17 loose; sphinx: known grammar gaps: 5 loose |
-| `query.optimizer-hints` | Optimizer hints (/*+ ... */) of MySQL, MariaDB and Manticore | ◐ | ◐ | ➖ | ➖ | ➖ | ◐ | ➖ | mysql: known grammar gaps: 9 loose; mariadb: known grammar gaps: 2 loose; manticore: known grammar gaps: 2 loose |
+| `query.optimizer-hints` | Optimizer hints (/*+ ... */) of MySQL, MariaDB and Manticore | ◐ | ◐ | ➖ | ➖ | ➖ | ◐ | ➖ | mysql: known grammar gaps: 15 loose; mariadb: known grammar gaps: 2 loose; manticore: known grammar gaps: 2 loose |
 | `query.search-extensions` | Search extensions of SELECT (Manticore / Sphinx) | ➖ | ➖ | ➖ | ➖ | ➖ | ◐ | ✅ | manticore: known grammar gaps: 2 loose |
 | `session.set-variable` | Change server and session settings | ◐ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 4 loose; sqlserver: known grammar gaps: 6 loose |
 | `transactions.control` | Transaction control | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |
@@ -212,7 +212,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `procedural.plpgsql` |  |  | partial |  |  |  |  | postgresql: group_item, grouping_call, pl_text, sql_nested, sql_text |
 | `query.expressions` | partial | partial | partial | partial | partial | complete | complete | mysql: query; mariadb: leading_interval, query; postgresql: query; sqlserver: query; sqlite: query |
 | `query.fulltext-select` | complete | complete |  |  |  | complete | complete |  |
-| `query.optimizer-hints` | complete | complete |  |  |  | complete |  |  |
+| `query.optimizer-hints` | complete | complete |  |  |  | partial |  | manticore: column |
 | `query.search-extensions` |  |  |  |  |  | complete | complete |  |
 | `session.set-variable` | complete | incomplete | complete | complete | complete | incomplete | complete |  |
 | `transactions.control` | complete | incomplete | complete | complete | complete | complete | complete |  |
@@ -1465,6 +1465,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | engine | `tidb` | TiDB (MySQL protocol) | - |
 | low | lexical | `lexical.function-options` | Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion | all |
 | low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
+| low | lexical | `lexical.supplementary-names` | Names with characters above U+FFFF (emoji) without quotes | all |
 | low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |
 | low | lexical | `lexical.unicode-names` | PostgreSQL names with an escape character of their own (U&"d!0061t" UESCAPE '!') as one identifier | all |

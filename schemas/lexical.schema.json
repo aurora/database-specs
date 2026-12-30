@@ -72,6 +72,21 @@
         "quotes": { "type": "array", "items": { "$ref": "#/$defs/quote" } },
         "preferred_quote": { "type": "string", "description": "Quote character a client should emit." },
         "word_pattern": { "type": "string", "description": "Regex for one unquoted word (identifier or keyword) as a lexer reads it. Required unless the spec is used only with a syntax entry's own word_pattern. No capture groups. Portable regex subset." },
+        "older_word_patterns": {
+          "description": "Patterns that replace word_pattern on older server versions: the first entry whose until is later than the server version applies; none, or an unknown version: word_pattern.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["until", "pattern"],
+            "additionalProperties": false,
+            "properties": {
+              "until": { "$ref": "common.schema.json#/$defs/version" },
+              "pattern": { "type": "string", "description": "As word_pattern." },
+              "notes": { "$ref": "common.schema.json#/$defs/notes" }
+            }
+          }
+        },
         "digit_names_after": { "type": "string", "minLength": 1, "maxLength": 1, "description": "The qualifier character: directly after an unquoted word and directly before a character of a word, it is a token of its own and the next token is a word, also where a number matches (MySQL t.1b, t.1, t.1e5). Not after a quoted identifier or whitespace, where the number rules apply." },
         "unquoted_pattern": { "type": "string", "description": "Regex for identifiers that need no quoting (keywords aside), no capture groups. Portable regex subset (README, 'Regular expressions')." },
         "case_folding": {
@@ -175,6 +190,8 @@
         "properties": {
           "pattern": { "type": "string", "description": "Regex, no capture groups. Portable regex subset (README, 'Regular expressions')." },
           "kind": { "type": "string" },
+          "since": { "$ref": "common.schema.json#/$defs/version" },
+          "until": { "$ref": "common.schema.json#/$defs/version" },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         }
       }

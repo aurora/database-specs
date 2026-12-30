@@ -19,7 +19,7 @@ _HEX = set(string.hexdigits)
 FIELDS = {
     "engine": [("identification.version_pattern", 3),            # groups 1-3: major, minor, patch
                ("protocols[].connection.tls_query.encrypted", 0)],
-    "lexical": [("identifiers.unquoted_pattern", 0), ("identifiers.word_pattern", 0), ("extra_whitespace", 0), ("parameters[].pattern", 0),
+    "lexical": [("identifiers.unquoted_pattern", 0), ("identifiers.word_pattern", 0), ("identifiers.older_word_patterns[].pattern", 0), ("extra_whitespace", 0), ("parameters[].pattern", 0),
                 ("variables[].pattern", 0), ("numbers[].pattern", 0), ("identifiers.quotes[].prefix_pattern", 0),
                 ("identifiers.quotes[].tag", 0), ("strings[].prefix_pattern", 0), ("strings[].tag", 0)],
     "syntax": [("grammars.*.word_pattern", 0)],
@@ -45,6 +45,14 @@ def _escape(p: str, i: int) -> tuple[int, str | None]:
         return i + 2, "\\x needs exactly two hex digits (\\xHH)"
     return i + 2, (f"escape \\{c} is not portable (shorthand classes, word boundaries, back-references and "
                    f"anchors differ between engines; write a character class such as [0-9] or [A-Za-z0-9_])")
+
+
+def _reaches_bmp_end(p: str, i: int) -> bool:
+    """Whether the character at p[i], literal or \\uXXXX, is U+FFFD or later in the BMP (the upper end of a range)."""
+    if p[i:i + 2] == "\\u":
+        digits = p[i + 2:i + 6]
+        return len(digits) == 4 and all(d in _HEX for d in digits) and int(digits, 16) >= 0xFFFD
+    return i < len(p) and 0xFFFD <= ord(p[i]) <= 0xFFFF
 
 
 def check_pattern(p: str, groups: int = 0) -> list[str]:
@@ -75,8 +83,8 @@ def check_pattern(p: str, groups: int = 0) -> list[str]:
                     continue
                 if p[i] == "[":
                     problems.append("unescaped '[' inside a class (nested classes and [:posix:] are not portable)")
-                if p[i:i + 7].lower() == "-\\uffff":
-                    problems.append("a range up to \\uFFFF leaves out the characters above it (emoji) in engines that work on "
+                if p[i] == "-" and not re.search(r"\[\^?$", p[:i]) and _reaches_bmp_end(p, i + 1):
+                    problems.append("a range up to the end of the BMP (\\uFFFD and later) leaves out the characters above it (emoji) in engines that work on "
                                     "code points; exclude the ASCII characters that do not fit instead ([^\\x00-\\x2F...])")
                 if p[i:i + 2] in ("&&", "--", "~~"):
                     problems.append(f"'{p[i:i + 2]}' inside a class is a set operation in some engines; escape it")

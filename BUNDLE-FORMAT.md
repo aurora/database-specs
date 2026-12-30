@@ -25,6 +25,17 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-30 - format_version 14 (additive): the word pattern of older servers
+
+- `identifiers.older_word_patterns[]` (`{until, pattern, notes}`, `schemas/lexical.schema.json`, new, optional): replaces
+  `identifiers.word_pattern` on a server older than `until` (the first entry that applies). Used by Manticore: up to 29.2 a
+  character outside ASCII and outside a string cuts the statement there, and the server runs the part before it
+  (`TRUNCATE TABLE t_2ø` empties `t_2`).
+- `variables[]` entries may have `since` / `until`, as the other lists of the lexical spec have.
+- Consumer: choose the pattern by server version. One that ignores the fields reads such names as before (as names on every
+  version), so nothing breaks, but it cannot warn about those statements.
+- `errors.<engine>.location` of Manticore and Sphinx has a new rule `cut-at-non-ascii` (existing kind `near-text`).
+
 ### 2026-12-30 - format_version 14 (additive): a mismatch can be a warning
 
 - `grammars.<engine>.severity` (`schemas/syntax.schema.json`, new, optional): `error` (default) or `warning`. With

@@ -18,7 +18,8 @@ identifiers:
   max_length: 64
   max_length_unit: characters
   notes:
-    - "Characters above U+FFFF (emoji) belong to a name, but the character set of names (utf8mb3) has none: each becomes ? with warning 1300, also between backticks (observed 5.7.44, 9.7.4)."
+    - "Characters above U+FFFF (emoji) belong to a name, but the character set of names (utf8mb3) has none: each becomes ? with warning 1300, also between backticks (observed 5.6 - 9.7). So 😀 and 😁 are the same name: two such columns are error 1060, two such tables 1050, and SELECT * FROM t😁 reads t😀. A client should warn before it creates such an object, and must quote the name the catalog returns (`t?`)."
+    - "Errors instead: on a connection with character set utf8mb3 every such name (1300); an alias written as a string, SELECT 1 AS '😀', since 8.0.17 (3854); assigning to an unquoted user variable, SET @😀 = 1, since 9.3 and in later releases of 8.0 and 8.4 (3061: 8.0.46, 8.4.13; not 8.0.34, 8.4.0, 9.2.0); a label in a routine in 8.0.46, 8.4 and 9 (4089)."
     - "Unquoted identifiers may start with a digit but must not consist of digits only (and '1e3' style is ambiguous)."
     - "Case sensitivity of database and table names depends on lower_case_table_names (and the OS); column names are case-insensitive."
 

@@ -3,6 +3,12 @@
 id: sphinx
 engine: sphinx
 location:
+  - id: cut-at-non-ascii
+    codes: [1064]
+    pattern: "unexpected \\$end[^\\x00]*near '([^\\x00-\\x7F][^\\x00]*)'\\x00?$"
+    kind: near-text
+    notes: ["A character outside ASCII ends the input for the lexer of Sphinx 2; the quoted text is the rest of the statement from there. Sphinx 3 writes its bytes as text (near '\\xf0\\x9f...'), which is not located."]
+    sources: [{ evidence: tested }]
   - id: end-of-input
     codes: [1064]
     pattern: "unexpected (?:\\$end|end of file)"

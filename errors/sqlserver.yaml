@@ -18,7 +18,7 @@ location:
     pattern: "^Incorrect syntax near '([^\\x00]*)'\\.$"
     kind: near-token
     line: field
-    notes: ["The token after which the parser stopped; at the end of the input the last token."]
+    notes: ["The token after which the parser stopped; at the end of the input the last token.", "For a character above U+FFFF outside brackets the message names one UTF-16 unit (near '0xd83d'), which is not located."]
     sources: [{ evidence: tested }]
   - id: unclosed-quote
     codes: [105]

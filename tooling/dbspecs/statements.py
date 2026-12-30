@@ -58,7 +58,8 @@ def _words(sql: str, toks) -> list[str | None]:
 
 
 def _is_name(w) -> bool:
-    return w == _QUOTED or (bool(w) and w != _VAR and (w[0].isalpha() or w[0] in "_#$"))
+    """An unquoted word or a quoted identifier; the other entries of the word list are ASCII punctuation."""
+    return w == _QUOTED or (bool(w) and w != _VAR and (w[0].isalnum() or w[0] in "_#$" or ord(w[0]) > 127))
 
 
 def _close(words: list, i: int) -> int:

@@ -20,7 +20,7 @@ identifiers:
   max_length: 64
   max_length_unit: characters
   notes:
-    - "A name with a character above U+FFFF (emoji) is error 1300, also between backticks; a user variable may have one (@😀; observed 10.6, 13.1.2)."
+    - "A name with a character above U+FFFF (emoji) is error 1300, also between backticks (observed 10.2 - 13.1). Allowed: a user variable without backticks (@😀, @'a😀') and an alias written as a string (AS '😀', the column is named ?). On a connection with character set utf8mb3 the name without backticks is a syntax error (1064)."
     - "Case sensitivity of database and table names depends on lower_case_table_names (and the OS)."
 
 strings:

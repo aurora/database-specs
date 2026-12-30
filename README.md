@@ -235,7 +235,8 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
    containing a line feed are one token; only the first has the prefix. Unterminated, the literal runs to the end of the input.
 8. with `escape_outside_quotes: backslash`, a backslash and the next character, as two tokens.
 9. a **number, variable, parameter or word**: every pattern of `numbers`, `variables`, `parameters` and
-   `identifiers.word_pattern` is tried at the position; the longest match wins, on a tie in that order (a number
+   `identifiers.word_pattern` (on an older server the first of `identifiers.older_word_patterns` whose `until` is later
+   than its version) is tried at the position; the longest match wins, on a tie in that order (a number
    before a word: `1e3` is a number, MySQL `123abc` a word). Before that, with `identifiers.digit_names_after` (MySQL,
    MariaDB: `.`): that character directly after a word token and directly before a match of `word_pattern` is a token
    of its own, and the next token is that match, also where a number matches (`t.1b`, `t.1`, `t.1e5` are names; after

@@ -1745,3 +1745,10 @@ examples:
   - { sql: "CREATE TABLE t_ct (a int, INDEX ix UNIQUE CLUSTERED COLUMNSTORE)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["35301."] }
   - { sql: "CREATE TABLE t_ct (a int, INDEX ix INCLUDE (a))", expect: invalid, engines: { sqlserver: {} } }
   - { sql: "CREATE TABLE t_ct (a int, INDEX ix CLUSTERED COLUMNSTORE INCLUDE (a))", expect: invalid, engines: { sqlserver: {} } }
+  # --- characters above U+FFFF in names ---
+  - { sql: "CREATE TABLE t_ct (😀 int)", expect: valid, engines: { mysql: {}, postgresql: {}, sqlite: {}, manticore: { since: "29.3" } } }
+  - { sql: "CREATE TABLE t_ct (😀 int)", expect: semantic-error, engines: { mariadb: {} }, notes: ["1300."] }
+  - { sql: "CREATE TABLE t_ct (😀 int)", expect: invalid, engines: { sqlserver: {}, sphinx: {}, manticore: { until: "29.3" } } }
+  - { sql: "CREATE TABLE t_ct ([😀] int)", expect: valid, engines: { sqlserver: {}, sqlite: {} } }
+  - { sql: "CREATE TABLE t_ct (😀 int, 😁 int)", expect: semantic-error, engines: { mysql: {} }, notes: ["1060: both names become ?."] }
+  - { sql: "CREATE TABLE t_ct (a❤️ int)", expect: semantic-error, engines: { manticore: { since: "29.3" } }, notes: ["Unsafe Unicode character U+FE0F in identifier."] }

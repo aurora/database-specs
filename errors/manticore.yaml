@@ -9,6 +9,13 @@ location:
     kind: none
     notes: ["The parser had no token text to quote."]
     sources: [{ evidence: tested }]
+  - id: cut-at-non-ascii
+    codes: [1064]
+    pattern: "unexpected \\$end[^\\x00]*near '([^\\x00-\\x7F][^\\x00]*)'$"
+    kind: near-text
+    until: "29.3"
+    notes: ["Up to 29.2 a character outside ASCII ends the input for the server's lexer; the quoted text is the rest of the statement from there."]
+    sources: [{ evidence: tested }]
   - id: end-of-input
     codes: [1064]
     pattern: "unexpected (?:\\$end|end of file)"

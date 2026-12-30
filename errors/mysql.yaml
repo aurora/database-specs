@@ -23,6 +23,7 @@ location:
     kind: near-token
     name: exact
     hint: true
+    notes: ["A name with characters above U+FFFF has ? for each of them in the message and is not located (unknown-table too)."]
     sources: [{ evidence: tested }]
   - id: unknown-table
     codes: [1146]  # ER_NO_SUCH_TABLE

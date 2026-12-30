@@ -94,7 +94,8 @@ class Lexer:
     def __post_init__(self):
         lex, v, s = self.lexical, self.version, self.settings
         ok = lambda e: applies(e, v, s)  # noqa: E731
-        word = self.word_pattern or lex["identifiers"].get("word_pattern")
+        older = next((p["pattern"] for p in lex["identifiers"].get("older_word_patterns", []) if v != (0, 0, 0) and ok(p)), None)
+        word = self.word_pattern or older or lex["identifiers"].get("word_pattern")
         self.word_re = re.compile(word) if word else None
         extra = lex.get("extra_whitespace")
         self.extra_space = re.compile(extra) if extra else None
@@ -103,7 +104,8 @@ class Lexer:
         self.comments = sorted((c for c in lex["comments"] if ok(c)), key=lambda c: -len(c["open"]))
         self.numbers = [(re.compile(n["pattern"]), n["kind"], n) for n in lex.get("numbers", []) if ok(n)]
         self.number_stop = lex.get("number_stop")
-        self.variables = [] if self.grammar else [(re.compile(x["pattern"]), x["kind"], x) for x in lex.get("variables", [])]
+        self.variables = [] if self.grammar else [(re.compile(x["pattern"]), x["kind"], x) for x in lex.get("variables", [])
+                                                 if ok(x)]
         self.parameters = [(re.compile(p["pattern"]), p["kind"], p) for p in lex.get("parameters", []) if ok(p)]
         self.operators = sorted(lex.get("operators", []), key=len, reverse=True)
         self.generic = lex.get("generic_operators")

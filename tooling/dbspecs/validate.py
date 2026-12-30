@@ -369,6 +369,9 @@ def validate(specs: Specs) -> list[str]:
             check_engine(specs.path("query", doc_id).relative_to(specs.root), eid)
     for doc_id, syn in specs.docs["syntax"].items():
         for eid, g in syn["grammars"].items():
+            if g.get("severity") == "warning" and eid not in ("mysql", "mariadb"):
+                errors.append(f"syntax {doc_id}: severity warning for {eid}, but the test runner reads warnings "
+                              "only of MySQL and MariaDB (SHOW WARNINGS)")
             if g.get("lexical") and g["lexical"] not in specs.docs["lexical"]:
                 errors.append(f"{specs.path('syntax', doc_id).relative_to(specs.root)}: unknown lexical '{g['lexical']}'")
         for eid in syn.get("not_applicable", {}):

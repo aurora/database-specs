@@ -244,7 +244,7 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
         grammar = grammar.for_version(version)
     res.update({"engine": engine, "version": version, "start": g["start"], "notes": g.get("notes", []),
                 "case_sensitive_keywords": bool(g.get("case_sensitive_keywords")),
-                "ebnf": grammar_to_ebnf(grammar),
+                "severity": g.get("severity", "error"), "ebnf": grammar_to_ebnf(grammar),
                 "builtins": "identifier (not reserved), unreserved_identifier (no reserved word at all), word (no grammar keyword), label (any word or quoted identifier), operator (one operator token of the lexer), string_literal, text_string (no national / hex / bit / charset prefix), integer, number, expression (loose: balanced tokens), tokens (balanced, with commas), token (one token, no bracket, comma or semicolon); A - B: A except B; keywords: those of the merged grammar"})
     if g.get("uses"):
         res["uses"] = g["uses"]
@@ -266,6 +266,9 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
         ok = grammar_accepts(specs, syn_id, engine, version, sql)
         res["check"] = {"sql": sql, "grammar_accepts": ok,
                         "hint": "grammar only - the server may still reject it (names, types, semantics)"}
+        if g.get("severity") == "warning":
+            res["check"]["hint"] = ("the statement runs either way: the server reports a mismatch as a warning and "
+                                    "ignores the text")
     return res
 
 
@@ -827,6 +830,8 @@ def render_text(res: dict) -> str:
         else:
             ver = res["version"] or "all versions (annotated)"
             out.append(f"{res['engine']} {ver}, start rule: {res['start']}")
+            if res["severity"] == "warning":
+                out.append("severity: warning (a mismatch does not fail the statement; the server warns and ignores the text)")
             out += _bullets(res["notes"])
             out.append(f"built-ins: {res['builtins']}")
             cov = res["coverage"]

@@ -51,6 +51,11 @@ items:
     title: PostgreSQL names with an escape character of their own (U&"d!0061t" UESCAPE '!') as one identifier
     priority: low
     notes: ["Valid wherever a name stands (observed 11.16, 18.7), but the grammars read UESCAPE as a second token and reject it except after a string and in the option list of admin.explain (example with gap: strict in ddl.create-type). One token needs a new rule in the lexical schema, a change of the bundle format."]
+  - id: lexical.supplementary-names
+    kind: lexical
+    title: Names with characters above U+FFFF (emoji) without quotes
+    priority: low
+    notes: ["The word patterns end at \\uFFFF, so a regex engine that works on code points (Python, Rust) reads SELECT 1 AS 😀 as an unknown character. MySQL 5.7, 8.0, 9 and PostgreSQL 11 run it, MariaDB answers error 1300 (observed); the other engines are not checked. The pattern [^\\x00-\\x7F] of syntax query.optimizer-hints covers them in the portable subset."]
   - id: lexical.type-methods
     kind: lexical
     title: Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot

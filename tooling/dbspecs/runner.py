@@ -1074,7 +1074,7 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                         if as_warning and (warning := _first_warning(conn)):
                             ok, error, server_error = False, f"warning {warning['code']}: {warning['message']}", warning
                 except Exception as exc:
-                    problems.append(f"{'' if ok is False else 'setup failed: '}{exc}")
+                    problems.append(f"{'setup failed: ' if ok is None else ''}{exc}")
                     ok = None
                 finally:
                     _cleanup(server, cleanup)
@@ -1086,7 +1086,7 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             if ok is not None and ok != server_should_accept(ex["expect"]):
                 problems.append(f"server {'accepts' if ok else 'rejects'}" + (f" ({error})" if error else ""))
             elif ok is False:
-                problems += _error_class_problems(specs, server, ex, server_error, error)
+                problems += _error_class_problems(specs, server, ex, server_error, error, as_warning)
             detail = "; ".join(problems)
             if detail:
                 detail = f"expect={ex['expect']}: {detail}{' (cached answer)' if stored is not None else ''} - {ex['sql']}"
@@ -1122,11 +1122,13 @@ def _server_error(server: Server, exc: Exception) -> dict:
     return out
 
 
-def _error_class_problems(specs: Specs, server: Server, ex: dict, server_error: dict, error: str) -> list[str]:
+def _error_class_problems(specs: Specs, server: Server, ex: dict, server_error: dict, error: str,
+                          as_warning: bool = False) -> list[str]:
     """The kind of a rejection (README, "Syntax examples"): `semantic-error` needs an error that is not of the
     engine's `syntax` class (errors/<engine>.yaml), a loose gap a syntax error - otherwise the example's expectation
     or the gap's direction is wrong. `invalid` without a gap stays binary: parse-time restrictions (a missing alias,
-    a qualified name where none is allowed) are invalid SQL without being reported as syntax errors."""
+    a qualified name where none is allowed) are invalid SQL without being reported as syntax errors. With `severity: warning` it needs the class too: any other
+    warning is about a well-formed text."""
     from .errorcodes import classify
 
     if not server_error:
@@ -1140,6 +1142,8 @@ def _error_class_problems(specs: Specs, server: Server, ex: dict, server_error: 
         return [f"the server reports a syntax error ({error})"]
     if ex.get("gap") == "loose" and not syntax_error:
         return [f"loose gap, but the server error is not a syntax error ({error})"]
+    if ex["expect"] == "invalid" and as_warning and not syntax_error:
+        return [f"the warning is not a syntax error, so the text is well-formed ({error})"]
     return []
 
 

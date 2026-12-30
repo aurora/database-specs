@@ -2,13 +2,13 @@
 id: query.optimizer-hints
 title: Optimizer hints (/*+ ... */) of MySQL, MariaDB and Manticore
 description: >
-  The language inside the hint comment /*+ ... */: after SELECT, INSERT, REPLACE, UPDATE or DELETE in MySQL and MariaDB, at the
-  end of a SELECT or UPDATE in Manticore. It is not SQL: the SQL
-  grammars see one comment token (comment kind hint), so a client highlights, completes and validates its content
-  separately (lexical specs, embedded_languages). In MySQL and MariaDB a hint that does not fit never fails the statement:
-  the server runs it, drops the hint and reports a warning (severity: warning). Examples are the inside of the comment
-  only; the test runner puts them into a SELECT, for MySQL and MariaDB with the tables t1, t2 and, in a subquery named sub, t3. A semantic-error is a
-  warning other than 1064: the hint is well-formed, but names something unknown or has no effect.
+  The language inside the hint comment /*+ ... */: after SELECT, INSERT, REPLACE, UPDATE or DELETE in MySQL and MariaDB, at
+  the end of a SELECT or UPDATE in Manticore. It is not SQL: the SQL grammars see one comment token (comment kind hint), so a
+  client highlights, completes and validates its content separately (lexical specs, embedded_languages). In MySQL and
+  MariaDB a hint that does not fit is no error of the statement: the server runs it, drops the hint and reports a warning
+  (severity: warning). Examples are the inside of the comment only; the test runner puts them into a SELECT, for MySQL and
+  MariaDB with the tables t1, t2 and, in a subquery named sub, t3. A semantic-error is a warning other than 1064: the hint
+  is well-formed, but names something unknown or has no effect.
 
 grammars:
   mysql:
@@ -18,13 +18,14 @@ grammars:
     severity: warning
     wrap: "SELECT /*+ {{sql}} */ t1.a FROM ho_1 t1 JOIN ho_2 t2 ON t1.a = t2.a WHERE t1.b > 0 AND t1.a IN (SELECT /*+ QB_NAME(sub) */ a FROM ho_3 t3)"
     lexical: mysql-hint
-    word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+    word_pattern: '(?:[A-Za-z0-9_$]|[^\x00-\x7F])+'
     notes:
       - "Only the first comment directly after the keyword counts, with nothing but white space between. After another comment, after DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, TABLE, VALUES or CREATE, and as a second hint comment it is a plain comment without a warning (observed 5.7.44, 8.0.46, 9.7.4)."
+      - "The lexer reads the comment after each of the five words, also where the word begins no statement: after FOR UPDATE, ON DUPLICATE KEY UPDATE, ON DELETE, BEFORE INSERT, CREATE OR REPLACE and the function names REPLACE and INSERT (between the name and its parenthesis). A mismatch is warning 1064 there too; a hint has nothing to act on (observed 5.7.44 - 9.7.4)."
       - "Every SELECT of a statement may have its own: in parentheses, after UNION, in a derived table, after WITH, in INSERT ... SELECT and CREATE TABLE ... AS SELECT."
-      - "The hints before the mismatch in the same comment stay in force; those after it are lost; an error in the comment never stops the statement. Warning 1064 has the text 'Optimizer hint syntax error near ...'."
-      - "Names are those of the query: the alias where the table has one. QB_NAME(name) names a query block, @name refers to it from any other block; since 8.0.20 every block also has the name `select#N` (as in EXPLAIN, in backquotes)."
-      - "Warnings for well-formed hints: 3126 conflicting or duplicated (the first one wins), 3127 unknown query block, 3128 unknown table, index or variable, 3125 MAX_EXECUTION_TIME anywhere but in a top-level SELECT, 3637 a variable that SET_VAR cannot set, 1231 / 1232 a wrong value, 3651 an unknown resource group, 3515 hints in a view (8.0.11 - 8.0.19)."
+      - "The hints before the mismatch in the same comment stay in force; those after it are lost, except after a number out of range, which drops only its own hint. An error of the hint language does not stop the statement; what does is a NUL character in the comment, or */ inside a quoted name, which ends the comment. Warning 1064 has the text 'Optimizer hint syntax error near ...'."
+      - "Names are those of the query: the alias where the table has one. QB_NAME(name) names a query block, in any case of letters. @name finds a block named earlier in the text (in the same comment too: QB_NAME first) or one nested in the block of the hint; not the enclosing block's name from inside, nor a later SELECT of a UNION or a later subquery beside it (3127). Since 8.0.20 every block also has the name `select#N` (as in EXPLAIN, in backquotes), which an inner block can use for an outer one; a later SELECT of a UNION is still not found."
+      - "Warnings for well-formed hints: 3126 conflicting or duplicated (the first one wins), 3127 unknown query block, 3128 unknown table, index or variable, 3125 MAX_EXECUTION_TIME anywhere but in the SELECT a statement begins with (the first one of a UNION takes it, a later one, a subquery, UPDATE, INSERT ... SELECT and CREATE TABLE ... AS SELECT do not), 3637 a variable that SET_VAR cannot set, 1231 / 1232 a wrong value, 1292 a value cut to the allowed range, 1300 a quoted name with characters above U+FFFF, 3651 an unknown resource group, 1059 its name too long, 3515 RESOURCE_GROUP in a subquery, and any hint in a view (8.0.11 - 8.0.19). A second JOIN_ORDER that contradicts the first is dropped without a warning."
       - "\"...\" is a string in a hint, with sql_mode ANSI_QUOTES a name. MAX_EXECUTION_TIME is in milliseconds; 0 is as no hint (the variable max_execution_time applies)."
     sources:
       - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/optimizer-hints.html" }
@@ -38,10 +39,11 @@ grammars:
     lexical: mariadb-hint
     word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
     notes:
-      - "Before 12.0 a hint is a plain comment. One mismatch drops all hints of the comment, also those before it (MySQL keeps them). Only the first hint comment after the keyword counts; unlike in MySQL other comments may stand between the keyword and the hint. After DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, VALUES or CREATE it is a plain comment without a warning (observed 12.0.2, 12.2, 13)."
+      - "Before 12.0 a hint is a plain comment. One mismatch drops all hints of the comment, also those before it (MySQL keeps them). Only the first hint comment after the keyword counts; unlike in MySQL other comments may stand between the keyword and the hint. After DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, VALUES or CREATE, and where the word begins no statement (FOR UPDATE, CREATE OR REPLACE, the function REPLACE) it is a plain comment without a warning (observed 12.0.2, 12.2, 13)."
+      - "One case is an error of the statement: a name in a hint with a character above U+FFFF (1300, as for any other name in MariaDB)."
       - "Not in MariaDB: SET_VAR, RESOURCE_GROUP, HASH_JOIN, SKIP_SCAN (warning 1064). Only in MariaDB: SPLIT_MATERIALIZED, ROWID_FILTER and the path of QB_NAME."
-      - "Names are those of the query: the alias where the table has one. QB_NAME(name) names a query block, @name refers to it from any other block; since 12.2 every block also has the name `select#N` (in backquotes)."
-      - "Warnings for well-formed hints: 4219 conflicting or duplicated, 4220 unknown query block, 4221 unknown table, 4222 unknown index, 4223 hints in a view (12.0, 12.1), 4224 malformed JOIN_ORDER family, 4225 a hint after INSERT or REPLACE (never used, hint the SELECT), 4172 MAX_EXECUTION_TIME in a subquery, 1912 its value 0 or out of range (no limit then), 4263 a QB_NAME path that leads nowhere."
+      - "Names are those of the query: the alias where the table has one. QB_NAME(name) names a query block, in any case of letters. @name finds a block named earlier in the text (in the same comment before 13.0 only when QB_NAME comes first) or one nested in the block of the hint; not the enclosing block's name from inside, nor a later SELECT of a UNION or a later subquery beside it (4220). Since 12.2 every block also has the name `select#N` (in backquotes), which finds outer and later blocks too."
+      - "Warnings for well-formed hints: 4219 conflicting or duplicated, 4220 unknown query block, 4221 unknown table, 4222 unknown index, 4223 hints in a view (12.0, 12.1), 4224 malformed JOIN_ORDER family, 4225 a hint after INSERT or REPLACE (never used, hint the SELECT), 4172 MAX_EXECUTION_TIME anywhere but in the SELECT a statement begins with (a later SELECT of a UNION, a subquery, UPDATE, DELETE, INSERT ... SELECT; CREATE TABLE ... AS SELECT takes it since 13.0), 1912 its value 0 or out of range (the hint is ignored, the variable max_statement_time applies), 4263 a QB_NAME path that leads nowhere."
       - "MariaDB keeps the warnings of an earlier statement for one that uses no table, so SHOW WARNINGS after SELECT /*+ ... */ 1 can show old ones."
     sources:
       - { evidence: tested, url: "https://mariadb.com/docs/server/ha-and-performance/optimization-and-tuning/optimizer-hints" }
@@ -53,7 +55,7 @@ grammars:
     wrap: "SELECT id FROM ho_m WHERE cat = 1 /*+ {{sql}} */"
     lexical: manticore
     notes:
-      - "One comment as the last clause of a SELECT (after LIMIT and OPTION, before FACET) or of an UPDATE. Anywhere else, after DELETE too, it is a syntax error, and so is a hint that does not fit: the statement fails (error 1064), unlike in MySQL."
+      - "One comment as the last clause of a SELECT (after LIMIT and OPTION, before FACET) or of an UPDATE; with a SELECT in FROM, at the end of the inner one only. Elsewhere, after DELETE and INSERT too, it is a syntax error, and so is a hint that does not fit: the statement fails (error 1064), unlike in MySQL. Exception: after REPLACE ... SET ... WHERE it is a plain comment, whatever its content."
       - "Names of columns are not checked. An empty comment is a syntax error."
     sources:
       - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/Options#Query-optimizer-hints" }
@@ -396,7 +398,7 @@ examples:
   - { sql: "BKA(t1 AS x)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "BKA(*)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
   - { sql: "SET_VAR(sql_mode = '')", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
-  - { sql: "SET_VAR(sql_mode = '')", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["An empty string is a syntax error: sql_mode cannot be emptied by a hint."] }
+  - { sql: "SET_VAR(sql_mode = '')", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["An empty string is a syntax error; ' ' or 0 empties sql_mode."] }
   - { sql: "BKA(@sub t3@sub)", expect: invalid, engines: { mysql: { until: "8.0.46" }, mariadb: {} } }
   - { sql: "BKA(@sub t3@sub)", expect: valid, engines: { mysql: { since: "8.0.46", until: "8.1" } }, notes: ["A query block at the list and at a table: after sql_hints.yy of every release tag 8.0.34 - 8.0.46, 8.4.0 - 8.4.13, 9.6.0 and 9.7.0."] }
   - { sql: "BKA(@sub t3@sub)", expect: invalid, engines: { mysql: { since: "8.1", until: "8.4.9" } } }
@@ -409,6 +411,36 @@ examples:
   - { sql: "JOIN_ORDER(@sub t3@sub)", expect: valid, engines: { mysql: { since: "8.4.9", until: "9.0" } } }
   - { sql: "JOIN_ORDER(@sub t3@sub)", expect: invalid, engines: { mysql: { since: "9.0", until: "9.7" } } }
   - { sql: "JOIN_ORDER(@sub t3@sub)", expect: valid, engines: { mysql: { since: "9.7" } } }
+  - { sql: "SET_VAR(sort_buffer_size = 99999999999999999999)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 99999999999999999999)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["Out of range (64 bits)."] }
+  - { sql: "SET_VAR(sort_buffer_size = 99999999999999G)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 99999999999999G)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["Out of range (64 bits)."] }
+  - { sql: "SET_VAR(1M = 1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(1M = 1)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["A size, not a name."] }
+  - { sql: "RESOURCE_GROUP(16M)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "RESOURCE_GROUP(16M)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["A size, not a name."] }
+  - { sql: "QB_NAME(12M)", expect: valid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "QB_NAME(12M)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["A size, not a name."] }
+  - { sql: "MRR(t1 1K)", expect: semantic-error, engines: { mysql: { until: "8.0" }, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4222."] }
+  - { sql: "MRR(t1 1K)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["A size, not a name."] }
+  - { sql: "SET_VAR(sql_mode = ' ')", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sql_mode = ' ')", expect: valid, engines: { mysql: { since: "8.0" } }, notes: ["Empties sql_mode."] }
+  - { sql: "SET_VAR(sql_mode = 0)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sql_mode = 0)", expect: valid, engines: { mysql: { since: "8.0" } }, notes: ["Empties sql_mode."] }
+  - { sql: "SET_VAR(sort_buffer_size = 1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1292."] }
+  - { sql: "QB_NAME(😀)", expect: valid, engines: { mysql: {} }, notes: ["In MariaDB error 1300 of the statement, as for every name."] }
+  - { sql: "BKA(t1😀)", expect: semantic-error, engines: { mysql: {} }, notes: ["MySQL 3128."] }
+  - { sql: "BKA(@😀 t1)", expect: semantic-error, engines: { mysql: {} }, notes: ["MySQL 3127."] }
+  - { sql: "QB_NAME(`😀`)", expect: semantic-error, engines: { mysql: {} }, notes: ["MySQL 1300."] }
+  - { sql: "BKA(@SUB t3)", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["The block is named sub."] }
+  - { sql: "BKA(@qb1 t1) QB_NAME(qb1)", expect: semantic-error, engines: { mysql: {}, mariadb: { until: "13.0" } }, notes: ["MySQL 3127. MariaDB 4220."] }
+  - { sql: "BKA(@qb1 t1) QB_NAME(qb1)", expect: valid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "JOIN_ORDER(t2, t1) JOIN_ORDER(t2, t1)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER(t2, t1) JOIN_ORDER(t2, t1)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_ORDER(t2, t1) JOIN_ORDER(t1, t2)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER(t2, t1) JOIN_ORDER(t1, t2)", expect: valid, engines: { mysql: { since: "8.0" } }, notes: ["The second one is dropped without a warning."] }
+  - { sql: "JOIN_ORDER(t2, t1) JOIN_ORDER(t1, t2)", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 4219."] }
   # --- Manticore ---
   - { sql: "SecondaryIndex(cat)", expect: valid, engines: { manticore: {} } }
   - { sql: "secondaryindex(cat)", expect: valid, engines: { manticore: {} } }
@@ -438,3 +470,21 @@ examples:
   - { sql: "SecondaryIndex(cat) garbage", expect: invalid, engines: { manticore: {} } }
   - { sql: "SecondaryIndex(select)", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A reserved word; the check of an embedded language has no list of them."] }
   - { sql: "SecondaryIndex(limit)", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A reserved word; the check of an embedded language has no list of them."] }
+  - { sql: "SecondaryIndex(j['a'])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[0])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j.a[0].b)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j['a'].b)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j['a'][1])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[cat])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[1+1])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[-1])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[abs(1)])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[a[0]])", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j.0)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j.select)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j.`a`)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[0], cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[])", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[1,2])", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j[0] x)", expect: invalid, engines: { manticore: {} } }

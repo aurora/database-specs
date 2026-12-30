@@ -165,8 +165,9 @@ statements:
 
 embedded_languages:
   - context: "Hint comment /*+ ... */ as the first hint comment after SELECT, INSERT, REPLACE, UPDATE or DELETE"
+    within: comment
     syntax: query.optimizer-hints
-    notes: ["Since 12.0. The content is what stands between /*+ and */. Other comments may stand between the keyword and the hint; elsewhere /*+ ... */ is a plain comment. A mismatch is a warning, the statement runs."]
+    notes: ["Since 12.0. The content is what stands between /*+ and */. Other comments may stand between the keyword and the hint; elsewhere /*+ ... */ is a plain comment. A mismatch is a warning, the statement runs (except for a character above U+FFFF in a name: error 1300)."]
   - context: "String literal argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
     syntax: fulltext.mysql-boolean-query
     notes: ["The argument must be a constant. The grammar holds for InnoDB FULLTEXT indexes without WITH PARSER; ngram / MeCab indexes and MyISAM / Aria accept any text, Mroonga has its own syntax. Natural language mode takes plain text."]

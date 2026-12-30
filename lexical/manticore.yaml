@@ -49,6 +49,7 @@ statements:
 
 embedded_languages:
   - context: "Hint comment /*+ ... */ as the last clause of SELECT or UPDATE"
+    within: comment
     syntax: query.optimizer-hints
     notes: ["The content is what stands between /*+ and */. A mismatch is a syntax error of the statement."]
   - context: "String argument of MATCH() in WHERE"

@@ -74,7 +74,7 @@ comments:
     open: "/*+"
     close: "*/"
     since: "5.7"
-    notes: ["Optimizer hints (syntax query.optimizer-hints); only recognized directly after SELECT/INSERT/UPDATE/DELETE/REPLACE keyword, elsewhere a plain comment."]
+    notes: ["Optimizer hints (syntax query.optimizer-hints); recognized directly after the word SELECT, INSERT, UPDATE, DELETE or REPLACE wherever it stands (FOR UPDATE, CREATE OR REPLACE and the function REPLACE too), elsewhere a plain comment."]
 
 parameters:
   - { pattern: '\?', kind: positional, layer: server }
@@ -150,6 +150,7 @@ statements:
 
 embedded_languages:
   - context: "Hint comment /*+ ... */ directly after SELECT, INSERT, REPLACE, UPDATE or DELETE"
+    within: comment
     syntax: query.optimizer-hints
     notes: ["Since 5.7. The content is what stands between /*+ and */. Only the first comment after the keyword, with only white space between; elsewhere /*+ ... */ is a plain comment. A mismatch is a warning, the statement runs."]
   - context: "String literal argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"

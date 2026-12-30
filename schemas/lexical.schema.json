@@ -325,14 +325,15 @@
       }
     },
     "embedded_languages": {
-      "description": "Languages inside string literals in certain positions (e.g. the full-text query in MATCH('...')). Highlighters can switch to the referenced syntax there.",
+      "description": "Languages inside string literals or comments in certain positions (e.g. the full-text query in MATCH('...'), the optimizer hints in /*+ ... */). Highlighters can switch to the referenced syntax there.",
       "type": "array",
       "items": {
         "type": "object",
         "required": ["context", "syntax"],
         "additionalProperties": false,
         "properties": {
-          "context": { "type": "string", "description": "Where the string appears." },
+          "context": { "type": "string", "description": "Where the string or comment appears." },
+          "within": { "enum": ["string", "comment"], "description": "What holds the language: a string literal (default) or a comment (kind hint); its text is the content between the delimiters." },
           "syntax": { "$ref": "common.schema.json#/$defs/id", "description": "Syntax spec id describing the embedded language." },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         }

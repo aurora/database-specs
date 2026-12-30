@@ -1,6 +1,6 @@
 /* MariaDB - optimizer hints: the inside of the comment after SELECT, INSERT, REPLACE, UPDATE or DELETE (12.0 -), after
    sql/opt_hints_parser.h. What does not fit is no error of the statement: the server ignores the whole comment and
-   reports warning 1064. Hint names are read in any case and may not be names without quotes. Built-ins: identifier (also
+   reports warning 1064 (a character above U+FFFF in a name is one, error 1300). Hint names are read in any case and may not be names without quotes. Built-ins: identifier (also
    "quoted" in every sql_mode), integer. */
 
 /* separated by white space only, no commas; an empty comment is a syntax error too */

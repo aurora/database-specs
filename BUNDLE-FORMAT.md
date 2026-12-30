@@ -34,6 +34,11 @@ files and fields involved), and what a consumer has to do.
 - Consumer: to check hints, tokenize the content between `/*+` and `*/` with the entry's `lexical` and `word_pattern`
   and show a rejection as a warning, never as an error of the statement. A consumer that does not check embedded
   languages has nothing to do.
+- `embedded_languages[].within` (`schemas/lexical.schema.json`, new, optional): `string` (default) or `comment`. The hint
+  entries are the first ones that are not string literals.
+- Additive under one assumption: a consumer picks embedded languages by their context. One that checks the content of every
+  `embedded_languages` entry generically must read `within` and `severity` first, else it reports hints that MySQL and
+  MariaDB only warn about as errors.
 
 ### 2026-12-29 - format_version 14 (additive): a used grammar may start later
 

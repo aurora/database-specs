@@ -1,0 +1,440 @@
+# yaml-language-server: $schema=../../../schemas/syntax.schema.json
+id: query.optimizer-hints
+title: Optimizer hints (/*+ ... */) of MySQL, MariaDB and Manticore
+description: >
+  The language inside the hint comment /*+ ... */: after SELECT, INSERT, REPLACE, UPDATE or DELETE in MySQL and MariaDB, at the
+  end of a SELECT or UPDATE in Manticore. It is not SQL: the SQL
+  grammars see one comment token (comment kind hint), so a client highlights, completes and validates its content
+  separately (lexical specs, embedded_languages). In MySQL and MariaDB a hint that does not fit never fails the statement:
+  the server runs it, drops the hint and reports a warning (severity: warning). Examples are the inside of the comment
+  only; the test runner puts them into a SELECT, for MySQL and MariaDB with the tables t1, t2 and, in a subquery named sub, t3. A semantic-error is a
+  warning other than 1064: the hint is well-formed, but names something unknown or has no effect.
+
+grammars:
+  mysql:
+    file: mysql.ebnf
+    start: hints
+    since: "5.7"
+    severity: warning
+    wrap: "SELECT /*+ {{sql}} */ t1.a FROM ho_1 t1 JOIN ho_2 t2 ON t1.a = t2.a WHERE t1.b > 0 AND t1.a IN (SELECT /*+ QB_NAME(sub) */ a FROM ho_3 t3)"
+    lexical: mysql-hint
+    word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+    notes:
+      - "Only the first comment directly after the keyword counts, with nothing but white space between. After another comment, after DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, TABLE, VALUES or CREATE, and as a second hint comment it is a plain comment without a warning (observed 5.7.44, 8.0.46, 9.7.4)."
+      - "Every SELECT of a statement may have its own: in parentheses, after UNION, in a derived table, after WITH, in INSERT ... SELECT and CREATE TABLE ... AS SELECT."
+      - "The hints before the mismatch in the same comment stay in force; those after it are lost; an error in the comment never stops the statement. Warning 1064 has the text 'Optimizer hint syntax error near ...'."
+      - "Names are those of the query: the alias where the table has one. QB_NAME(name) names a query block, @name refers to it from any other block; since 8.0.20 every block also has the name `select#N` (as in EXPLAIN, in backquotes)."
+      - "Warnings for well-formed hints: 3126 conflicting or duplicated (the first one wins), 3127 unknown query block, 3128 unknown table, index or variable, 3125 MAX_EXECUTION_TIME anywhere but in a top-level SELECT, 3637 a variable that SET_VAR cannot set, 1231 / 1232 a wrong value, 3651 an unknown resource group, 3515 hints in a view (8.0.11 - 8.0.19)."
+      - "\"...\" is a string in a hint, with sql_mode ANSI_QUOTES a name. MAX_EXECUTION_TIME is in milliseconds; 0 is as no hint (the variable max_execution_time applies)."
+    sources:
+      - { evidence: tested, url: "https://dev.mysql.com/doc/refman/8.4/en/optimizer-hints.html" }
+      - { evidence: tested, url: "https://github.com/mysql/mysql-server/blob/8.4/sql/sql_hints.yy" }
+  mariadb:
+    file: mariadb.ebnf
+    start: hints
+    since: "12.0"
+    severity: warning
+    wrap: "SELECT /*+ {{sql}} */ t1.a FROM ho_1 t1 JOIN ho_2 t2 ON t1.a = t2.a WHERE t1.b > 0 AND t1.a IN (SELECT /*+ QB_NAME(sub) */ a FROM ho_3 t3)"
+    lexical: mariadb-hint
+    word_pattern: '[A-Za-z0-9_$\u0080-\uFFFF]+'
+    notes:
+      - "Before 12.0 a hint is a plain comment. One mismatch drops all hints of the comment, also those before it (MySQL keeps them). Only the first hint comment after the keyword counts; unlike in MySQL other comments may stand between the keyword and the hint. After DISTINCT, ALL, IGNORE or INTO, after EXPLAIN, WITH, SET, DO, VALUES or CREATE it is a plain comment without a warning (observed 12.0.2, 12.2, 13)."
+      - "Not in MariaDB: SET_VAR, RESOURCE_GROUP, HASH_JOIN, SKIP_SCAN (warning 1064). Only in MariaDB: SPLIT_MATERIALIZED, ROWID_FILTER and the path of QB_NAME."
+      - "Names are those of the query: the alias where the table has one. QB_NAME(name) names a query block, @name refers to it from any other block; since 12.2 every block also has the name `select#N` (in backquotes)."
+      - "Warnings for well-formed hints: 4219 conflicting or duplicated, 4220 unknown query block, 4221 unknown table, 4222 unknown index, 4223 hints in a view (12.0, 12.1), 4224 malformed JOIN_ORDER family, 4225 a hint after INSERT or REPLACE (never used, hint the SELECT), 4172 MAX_EXECUTION_TIME in a subquery, 1912 its value 0 or out of range (no limit then), 4263 a QB_NAME path that leads nowhere."
+      - "MariaDB keeps the warnings of an earlier statement for one that uses no table, so SHOW WARNINGS after SELECT /*+ ... */ 1 can show old ones."
+    sources:
+      - { evidence: tested, url: "https://mariadb.com/docs/server/ha-and-performance/optimization-and-tuning/optimizer-hints" }
+      - { evidence: tested, url: "https://github.com/MariaDB/server/blob/12.3/sql/opt_hints_parser.h" }
+  manticore:
+    file: manticore.ebnf
+    start: hints
+    since: "25"
+    wrap: "SELECT id FROM ho_m WHERE cat = 1 /*+ {{sql}} */"
+    lexical: manticore
+    notes:
+      - "One comment as the last clause of a SELECT (after LIMIT and OPTION, before FACET) or of an UPDATE. Anywhere else, after DELETE too, it is a syntax error, and so is a hint that does not fit: the statement fails (error 1064), unlike in MySQL."
+      - "Names of columns are not checked. An empty comment is a syntax error."
+    sources:
+      - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/Options#Query-optimizer-hints" }
+
+not_applicable:
+  postgresql: "No hints in the server (the extension pg_hint_plan reads comments of its own)."
+  sqlserver: "Query, table and join hints are clauses of the statement (OPTION (...), WITH (...)): syntax dml.select."
+  sqlite: "No hint comments; INDEXED BY / NOT INDEXED is part of syntax dml.select."
+  sphinx: "Hints are clauses of SELECT (query.fulltext-select)."
+
+setup:
+  mysql: &ho
+    - "CREATE TABLE ho_1 (a INT PRIMARY KEY, b INT, c INT, KEY i_b (b), KEY i_c (c))"
+    - "CREATE TABLE ho_2 LIKE ho_1"
+    - "CREATE TABLE ho_3 LIKE ho_1"
+  mariadb: *ho
+  manticore: ["CREATE TABLE ho_m (title text, cat int, price int, j json)"]
+cleanup:
+  mysql: &hoc ["DROP TABLE IF EXISTS ho_1, ho_2, ho_3"]
+  mariadb: *hoc
+  manticore: ["DROP TABLE IF EXISTS ho_m"]
+
+examples:
+  - { sql: "BKA(t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1, t2)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1 t2)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA()", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["All tables of the query block."] }
+  - { sql: "BKA(@sub t3)", expect: valid, engines: { mysql: {}, mariadb: {} }, notes: ["A table of the query block that QB_NAME(sub) names."] }
+  - { sql: "BKA(@sub)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(@sub t3, t3)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3126. MariaDB 4219."] }
+  - { sql: "BKA(@sub, t3)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t3@sub)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1, t3@sub)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t3 @sub)", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["No white space around the @."] }
+  - { sql: "BKA(t3 @sub)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "BKA(t3@ sub)", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["No white space around the @."] }
+  - { sql: "BKA(t3@ sub)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "BKA(@ sub t3)", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["No white space around the @."] }
+  - { sql: "BKA(@ sub t3)", expect: valid, engines: { mariadb: {} } }
+  - { sql: "BKA(@`sub` t3)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(`t1`)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(\"t1\")", expect: invalid, engines: { mysql: {} } }
+  - { sql: "BKA(\"t1\")", expect: valid, engines: { mariadb: {} } }
+  - { sql: "BKA('t1')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(ho_1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["The table has an alias: the hint must use it. MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(nosuch)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(@nosuch t1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3127. MariaDB 4220."] }
+  - { sql: "BKA", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA t1", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1,)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(,t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(db.t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "bka(T1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["Hint names in any case; table names follow lower_case_table_names. MySQL 3128. MariaDB 4221."] }
+  - { sql: "Bka(t1) bnl(t2)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA (t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1) NO_BKA(t2)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1), NO_BKA(t2)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1) BKA(t1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3126. MariaDB 4219."] }
+  - { sql: "BKA(t1) NO_BKA(t1)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3126. MariaDB 4219."] }
+  - { sql: "BNL(t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NO_BNL(t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "HASH_JOIN(t1)", expect: invalid, engines: { mysql: { until: "8.0.18" }, mariadb: {} } }
+  - { sql: "HASH_JOIN(t1)", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "NO_HASH_JOIN(t1)", expect: invalid, engines: { mysql: { until: "8.0.18" }, mariadb: {} } }
+  - { sql: "NO_HASH_JOIN(t1)", expect: valid, engines: { mysql: { since: "8.0.18" } } }
+  - { sql: "MERGE(t1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "12.1" } } }
+  - { sql: "MERGE(t1)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "12.1" } } }
+  - { sql: "NO_MERGE(t1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "12.1" } } }
+  - { sql: "NO_MERGE(t1)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "12.1" } } }
+  - { sql: "DERIVED_CONDITION_PUSHDOWN(t1)", expect: invalid, engines: { mysql: { until: "8.0.22" }, mariadb: { until: "12.1" } } }
+  - { sql: "DERIVED_CONDITION_PUSHDOWN(t1)", expect: valid, engines: { mysql: { since: "8.0.22" }, mariadb: { since: "12.1" } } }
+  - { sql: "NO_DERIVED_CONDITION_PUSHDOWN(t1)", expect: invalid, engines: { mysql: { until: "8.0.22" }, mariadb: { until: "12.1" } } }
+  - { sql: "NO_DERIVED_CONDITION_PUSHDOWN(t1)", expect: valid, engines: { mysql: { since: "8.0.22" }, mariadb: { since: "12.1" } } }
+  - { sql: "SPLIT_MATERIALIZED(t1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "12.1" } } }
+  - { sql: "SPLIT_MATERIALIZED(t1)", expect: valid, engines: { mariadb: { since: "12.1" } } }
+  - { sql: "NO_SPLIT_MATERIALIZED(t1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "12.1" } } }
+  - { sql: "NO_SPLIT_MATERIALIZED(t1)", expect: valid, engines: { mariadb: { since: "12.1" } } }
+  - { sql: "MRR(t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t1 i_b)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t1 i_b, i_c)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t1, i_b)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t1 i_b i_c)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(@sub t3 i_b)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(@sub)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t3@sub i_b)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t1 nosuch)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4222."] }
+  - { sql: "MRR(t1 PRIMARY)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MRR(t1 `PRIMARY`)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NO_MRR(t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NO_ICP(t1 i_b)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NO_RANGE_OPTIMIZATION(t1 PRIMARY)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "RANGE_OPTIMIZATION(t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "ICP(t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "INDEX(t1)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "INDEX(t1)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "NO_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "NO_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "JOIN_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "JOIN_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "NO_JOIN_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "NO_JOIN_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "GROUP_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "GROUP_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "NO_GROUP_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "NO_GROUP_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "ORDER_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "ORDER_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "NO_ORDER_INDEX(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "NO_ORDER_INDEX(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "INDEX_MERGE(t1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "12.2" } } }
+  - { sql: "INDEX_MERGE(t1)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "12.2" } } }
+  - { sql: "INDEX_MERGE(t1 i_b, i_c)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "12.2" } } }
+  - { sql: "INDEX_MERGE(t1 i_b, i_c)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "12.2" } } }
+  - { sql: "NO_INDEX_MERGE(t1 i_b, i_c)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: { until: "12.2" } } }
+  - { sql: "NO_INDEX_MERGE(t1 i_b, i_c)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: { since: "12.2" } } }
+  - { sql: "SKIP_SCAN(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.13" }, mariadb: {} } }
+  - { sql: "SKIP_SCAN(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.13" } } }
+  - { sql: "NO_SKIP_SCAN(t1 i_b)", expect: invalid, engines: { mysql: { until: "8.0.13" }, mariadb: {} } }
+  - { sql: "NO_SKIP_SCAN(t1 i_b)", expect: valid, engines: { mysql: { since: "8.0.13" } } }
+  - { sql: "ROWID_FILTER(t1 i_b)", expect: invalid, engines: { mysql: {}, mariadb: { until: "12.2" } } }
+  - { sql: "ROWID_FILTER(t1 i_b)", expect: valid, engines: { mariadb: { since: "12.2" } } }
+  - { sql: "NO_ROWID_FILTER(t1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "12.2" } } }
+  - { sql: "NO_ROWID_FILTER(t1)", expect: valid, engines: { mariadb: { since: "12.2" } } }
+  - { sql: "JOIN_FIXED_ORDER()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_FIXED_ORDER()", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_FIXED_ORDER(@sub)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_FIXED_ORDER(@sub)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_FIXED_ORDER(t1)", expect: invalid, engines: { mysql: {} } }
+  - { sql: "JOIN_FIXED_ORDER(t1)", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 4224."] }
+  - { sql: "JOIN_ORDER(t2, t1)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER(t2, t1)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_ORDER()", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER()", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "JOIN_ORDER()", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 4224."] }
+  - { sql: "JOIN_ORDER(@sub t3)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER(@sub t3)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_ORDER(t1, t3@sub)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER(t1, t3@sub)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_ORDER(@sub)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_ORDER(@sub)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "JOIN_ORDER(@sub)", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 4224."] }
+  - { sql: "JOIN_PREFIX(t2)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_PREFIX(t2)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_PREFIX(@sub t3)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_PREFIX(@sub t3)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "JOIN_SUFFIX(t1)", expect: invalid, engines: { mysql: { until: "8.0" } } }
+  - { sql: "JOIN_SUFFIX(t1)", expect: valid, engines: { mysql: { since: "8.0" }, mariadb: {} } }
+  - { sql: "SEMIJOIN()", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(FIRSTMATCH)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(FIRSTMATCH, LOOSESCAN)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(@sub FIRSTMATCH, LOOSESCAN, MATERIALIZATION, DUPSWEEDOUT)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(@sub)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(@sub, FIRSTMATCH)", expect: valid, engines: { mysql: {} }, notes: ["MySQL takes a comma before the first strategy."] }
+  - { sql: "SEMIJOIN(@sub, FIRSTMATCH)", expect: invalid, engines: { mariadb: {} }, notes: ["MySQL takes a comma before the first strategy."] }
+  - { sql: "SEMIJOIN(FIRSTMATCH LOOSESCAN)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(, FIRSTMATCH)", expect: valid, engines: { mysql: {} } }
+  - { sql: "SEMIJOIN(, FIRSTMATCH)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "SEMIJOIN(INTOEXISTS)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SEMIJOIN(FIRSTMATCH, FIRSTMATCH)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NO_SEMIJOIN(@sub)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NO_SEMIJOIN()", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY(@sub INTOEXISTS)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY(@sub MATERIALIZATION)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY(MATERIALIZATION)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY(FIRSTMATCH)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY(@sub)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SUBQUERY(MATERIALIZATION, INTOEXISTS)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(qb1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(`q b`)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(\"qb1\")", expect: invalid, engines: { mysql: {} } }
+  - { sql: "QB_NAME(\"qb1\")", expect: valid, engines: { mariadb: {} } }
+  - { sql: "QB_NAME('qb1')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(qb1, qb2)", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, qb2)", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["MariaDB 4263."] }
+  - { sql: "QB_NAME(@qb1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(1a)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(select)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(index)", expect: valid, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } } }
+  - { sql: "QB_NAME(index)", expect: invalid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "QB_NAME(mrr)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(`mrr`)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(``)", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["An empty quoted name."] }
+  - { sql: "QB_NAME(qb1) QB_NAME(qb2)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3126. MariaDB 4219."] }
+  - { sql: "QB_NAME(qb1) BKA(@qb1 t1)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "QB_NAME(qb1, ho_v)", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, ho_v)", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["MariaDB 4263."] }
+  - { sql: "QB_NAME(qb1, ho_v@sel_1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, ho_v@sel_1)", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["MariaDB 4263."] }
+  - { sql: "QB_NAME(qb1, @sel_1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, @sel_1)", expect: valid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "QB_NAME(qb1, ho_v@sel_1 .@sel_2)", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, ho_v@sel_1 .@sel_2)", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["MariaDB 4263."] }
+  - { sql: "QB_NAME(qb1, ho_v.@sel_1)", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, ho_v.@sel_1)", expect: semantic-error, engines: { mariadb: { since: "13.0" } }, notes: ["MariaDB 4263."] }
+  - { sql: "QB_NAME(qb1, )", expect: invalid, engines: { mysql: {}, mariadb: { until: "13.0" } } }
+  - { sql: "QB_NAME(qb1, )", expect: valid, engines: { mariadb: { since: "13.0" } } }
+  - { sql: "QB_NAME(qb1, @1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(1000)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(0)", expect: valid, engines: { mysql: {} } }
+  - { sql: "MAX_EXECUTION_TIME(0)", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 1912."] }
+  - { sql: "MAX_EXECUTION_TIME(-1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(1.5)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(1K)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(1e3)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(0x10)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME('1000')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(1000 ms)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "MAX_EXECUTION_TIME(99999999999999999999)", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["Out of range (32 bits)."] }
+  - { sql: "MAX_EXECUTION_TIME(99999999999999999999)", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 1912."] }
+  - { sql: "MAX_EXECUTION_TIME(4294967296)", expect: invalid, gap: loose, engines: { mysql: {} }, notes: ["Out of range (32 bits)."] }
+  - { sql: "MAX_EXECUTION_TIME(4294967296)", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 1912."] }
+  - { sql: "MAX_EXECUTION_TIME(1000) MAX_EXECUTION_TIME(2000)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3126. MariaDB 4219."] }
+  - { sql: "max_execution_time(1000)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "RESOURCE_GROUP(USR_default)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "RESOURCE_GROUP(USR_default)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "RESOURCE_GROUP(nosuch)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "RESOURCE_GROUP(nosuch)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 3651."] }
+  - { sql: "RESOURCE_GROUP()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "RESOURCE_GROUP(`USR_default`)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "RESOURCE_GROUP(`USR_default`)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "RESOURCE_GROUP('USR_default')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 16M)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 16M)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(sort_buffer_size=1048576)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size=1048576)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(sort_buffer_size = 16m)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 16m)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1232."] }
+  - { sql: "SET_VAR(sort_buffer_size = 16 M)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1G)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1G)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(sort_buffer_size = 1T)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1T)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1232."] }
+  - { sql: "SET_VAR(sort_buffer_size = 40K)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 40K)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(sort_buffer_size = 40K1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 40K1)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1232."] }
+  - { sql: "SET_VAR(max_execution_time = 1000)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(max_execution_time = 1000)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(optimizer_switch = 'mrr_cost_based=off')", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(optimizer_switch = 'mrr_cost_based=off')", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(optimizer_switch = \"mrr_cost_based=off\")", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(optimizer_switch = \"mrr_cost_based=off\")", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(unique_checks = OFF)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(unique_checks = OFF)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(unique_checks = off)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(unique_checks = off)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(unique_checks = 0)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(unique_checks = 0)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(foreign_key_checks = 1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = 1)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(foreign_key_checks = ON)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = ON)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(foreign_key_checks = DEFAULT)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = DEFAULT)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1231."] }
+  - { sql: "SET_VAR(foreign_key_checks = `ON`)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = `ON`)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(foreign_key_checks = -1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = +1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = 1 + 1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = NULL)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(foreign_key_checks = NULL)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1231."] }
+  - { sql: "SET_VAR(foreign_key_checks = @x)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(nosuch = 1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(nosuch = 1)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 3128."] }
+  - { sql: "SET_VAR(max_connections = 1)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(max_connections = 1)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 3637."] }
+  - { sql: "SET_VAR(@@sort_buffer_size = 1048576)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(SESSION sort_buffer_size = 1048576)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(session.sort_buffer_size = 1048576)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(`sort_buffer_size` = 1048576)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(`sort_buffer_size` = 1048576)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR('sort_buffer_size' = 1048576)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size := 1048576)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size 1048576)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1048576, unique_checks = OFF)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1048576) SET_VAR(unique_checks = OFF)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 1048576) SET_VAR(unique_checks = OFF)", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SET_VAR(long_query_time = 1.5)", expect: invalid, engines: { mysql: { until: "8.0.22" }, mariadb: {} } }
+  - { sql: "SET_VAR(long_query_time = 1.5)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["MySQL 3637."] }
+  - { sql: "SET_VAR(long_query_time = 1.5e0)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(long_query_time = .5)", expect: invalid, engines: { mysql: { until: "8.0.22" }, mariadb: {} } }
+  - { sql: "SET_VAR(long_query_time = .5)", expect: semantic-error, engines: { mysql: { since: "8.0.22" } }, notes: ["MySQL 3637."] }
+  - { sql: "SET_VAR(long_query_time = 1.)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 0x100000)", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sort_buffer_size = 0x100000)", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1232."] }
+  - { sql: "SET_VAR(sort_buffer_size = b'1')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(optimizer_switch = 'a''b')", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(optimizer_switch = 'a''b')", expect: semantic-error, engines: { mysql: { since: "8.0" } }, notes: ["MySQL 1231."] }
+  - { sql: "SET_VAR(optimizer_switch = 'a\\'b')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(max_heap_table_size = MRR)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(mrr = 1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR()", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NOSUCH(t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "NOSUCH(t1) BKA(t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1) NOSUCH(t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1) NOSUCH", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1);", expect: invalid, gap: loose, engines: { mysql: {}, mariadb: {} }, notes: ["The offline check drops a trailing semicolon."] }
+  - { sql: "BKA(t1) -- x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1) # x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1) /* x", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1)\nBNL(t2)", expect: valid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(MRR)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(index)", expect: semantic-error, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.1" } }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(index)", expect: invalid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.1" } } }
+  - { sql: "BKA(firstmatch)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(select)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(1a)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(1.5)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(a$b)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(über)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(a-b)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(K)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(M)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(1K)", expect: semantic-error, engines: { mysql: { until: "8.0" }, mariadb: {} }, notes: ["MySQL 3128. MariaDB 4221."] }
+  - { sql: "BKA(1K)", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["Digits and K, M or G are a size since 8.0, not a name."] }
+  - { sql: "BKA(t1@1)", expect: semantic-error, engines: { mysql: {} }, notes: ["MySQL 3127."] }
+  - { sql: "BKA(t1@1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "BKA(t1@K)", expect: semantic-error, engines: { mysql: {}, mariadb: {} }, notes: ["MySQL 3127. MariaDB 4220."] }
+  - { sql: "BKA(t1@\"sub\")", expect: invalid, engines: { mysql: {} } }
+  - { sql: "BKA(t1@\"sub\")", expect: semantic-error, engines: { mariadb: {} }, notes: ["MariaDB 4221."] }
+  - { sql: "BKA(t1@'sub')", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(t1@mrr)", expect: semantic-error, engines: { mysql: {} }, notes: ["MySQL 3127."] }
+  - { sql: "BKA(t1@mrr)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "BKA(@mrr t1)", expect: semantic-error, engines: { mysql: {} }, notes: ["MySQL 3127."] }
+  - { sql: "BKA(@mrr t1)", expect: invalid, engines: { mariadb: {} } }
+  - { sql: "BKA(@select#1 t1)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(@`select#1` t1)", expect: semantic-error, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.2" } }, notes: ["MySQL 3127. MariaDB 4220."] }
+  - { sql: "BKA(@`select#1` t1)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.2" } } }
+  - { sql: "BKA(t1@`select#1`)", expect: semantic-error, engines: { mysql: { until: "8.0.20" }, mariadb: { until: "12.2" } }, notes: ["MySQL 3127. MariaDB 4220."] }
+  - { sql: "BKA(t1@`select#1`)", expect: valid, engines: { mysql: { since: "8.0.20" }, mariadb: { since: "12.2" } } }
+  - { sql: "BKA(t1 AS x)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "BKA(*)", expect: invalid, engines: { mysql: {}, mariadb: {} } }
+  - { sql: "SET_VAR(sql_mode = '')", expect: invalid, engines: { mysql: { until: "8.0" }, mariadb: {} } }
+  - { sql: "SET_VAR(sql_mode = '')", expect: invalid, gap: loose, engines: { mysql: { since: "8.0" } }, notes: ["An empty string is a syntax error: sql_mode cannot be emptied by a hint."] }
+  - { sql: "BKA(@sub t3@sub)", expect: invalid, engines: { mysql: { until: "8.0.46" }, mariadb: {} } }
+  - { sql: "BKA(@sub t3@sub)", expect: valid, engines: { mysql: { since: "8.0.46", until: "8.1" } }, notes: ["A query block at the list and at a table: after sql_hints.yy of every release tag 8.0.34 - 8.0.46, 8.4.0 - 8.4.13, 9.6.0 and 9.7.0."] }
+  - { sql: "BKA(@sub t3@sub)", expect: invalid, engines: { mysql: { since: "8.1", until: "8.4.9" } } }
+  - { sql: "BKA(@sub t3@sub)", expect: valid, engines: { mysql: { since: "8.4.9", until: "9.0" } } }
+  - { sql: "BKA(@sub t3@sub)", expect: invalid, engines: { mysql: { since: "9.0", until: "9.7" } } }
+  - { sql: "BKA(@sub t3@sub)", expect: valid, engines: { mysql: { since: "9.7" } } }
+  - { sql: "JOIN_ORDER(@sub t3@sub)", expect: invalid, engines: { mysql: { until: "8.0.46" }, mariadb: { until: "12.3" } } }
+  - { sql: "JOIN_ORDER(@sub t3@sub)", expect: valid, engines: { mysql: { since: "8.0.46", until: "8.1" }, mariadb: { since: "12.3" } } }
+  - { sql: "JOIN_ORDER(@sub t3@sub)", expect: invalid, engines: { mysql: { since: "8.1", until: "8.4.9" } } }
+  - { sql: "JOIN_ORDER(@sub t3@sub)", expect: valid, engines: { mysql: { since: "8.4.9", until: "9.0" } } }
+  - { sql: "JOIN_ORDER(@sub t3@sub)", expect: invalid, engines: { mysql: { since: "9.0", until: "9.7" } } }
+  - { sql: "JOIN_ORDER(@sub t3@sub)", expect: valid, engines: { mysql: { since: "9.7" } } }
+  # --- Manticore ---
+  - { sql: "SecondaryIndex(cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "secondaryindex(cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat, price)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat) SecondaryIndex(price)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat) NO_SecondaryIndex(price)", expect: valid, engines: { manticore: {} } }
+  - { sql: "NO_SecondaryIndex(cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "ColumnarScan(cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "NO_ColumnarScan(cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "DocidIndex(id)", expect: valid, engines: { manticore: {} } }
+  - { sql: "NO_DocidIndex(id)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(nosuch)", expect: valid, engines: { manticore: {} }, notes: ["Names are not checked."] }
+  - { sql: "SecondaryIndex(`cat`)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(j.a)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex (cat)", expect: valid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat price)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex()", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat), SecondaryIndex(price)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "NO_DocidIndex()", expect: invalid, engines: { manticore: {} } }
+  - { sql: "JsonSecondaryIndex(j)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex('cat')", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(1)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat,)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "NoSuch(cat)", expect: invalid, engines: { manticore: {} } }
+  - { sql: "garbage", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(cat) garbage", expect: invalid, engines: { manticore: {} } }
+  - { sql: "SecondaryIndex(select)", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A reserved word; the check of an embedded language has no list of them."] }
+  - { sql: "SecondaryIndex(limit)", expect: invalid, gap: loose, engines: { manticore: {} }, notes: ["A reserved word; the check of an embedded language has no list of them."] }

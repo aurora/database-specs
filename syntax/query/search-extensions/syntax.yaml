@@ -26,7 +26,7 @@ grammars:
       - "ORDER BY RAND() and ORDER BY COUNT(DISTINCT col) ASC / DESC are special forms; RAND() needs no direction, unlike other single sort items."
       - "Sub-select: SELECT * FROM (SELECT ... [ORDER BY ...] LIMIT n) ORDER BY ... [LIMIT ...] [FACET ...] re-sorts the inner result; the outer select list must be a single * ('outer select list must be a single star'), the outer ORDER BY is required, and alias, WHERE and OPTION outside are syntax errors."
       - "REMOVE_REPEATS((SELECT ...), col, offset, limit) drops rows whose col equals the previous row's (all four arguments required, no LIMIT after the call); the argument can also be a sub-select."
-      - "Optimizer hints (query.optimizer-hints) go into a hint comment that must be the last clause of the SELECT before FACET, i.e. after OPTION: ... OPTION max_matches = 10 /*+ SecondaryIndex(n) */ FACET n. The hint comment is a token of the server's lexer: anywhere else (before the select list, right after FROM, between WHERE and OPTION) it is a syntax error. This spec's tokenizer treats it as a comment, so the grammar cannot tell the positions apart."
+      - "Optimizer hints go into a hint comment that must be the last clause of the SELECT before FACET, i.e. after OPTION: ... OPTION max_matches = 10 /*+ SecondaryIndex(n) */ FACET n. The hint comment is a token of the server's lexer: anywhere else (before the select list, right after FROM, between WHERE and OPTION) it is a syntax error. This spec's tokenizer treats it as a comment, so the grammar cannot tell the positions apart."
     sources:
       - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/KNN" }
       - { evidence: tested, url: "https://manual.manticoresearch.com/Searching/Options" }

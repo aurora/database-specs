@@ -1,0 +1,65 @@
+/* MySQL - optimizer hints: the inside of the comment after SELECT, INSERT, REPLACE, UPDATE or DELETE (5.7 -), after
+   sql/sql_hints.yy and the scanner sql/sql_lex_hints.h. What does not fit is no error of the statement: the server
+   ignores the rest of the comment and reports warning 1064. Hint names are read in any case and may not be names without
+   quotes. Built-ins: identifier, label, integer, number, string_literal. */
+
+/* separated by white space only, no commas; an empty comment is a syntax error too */
+hints ::= hint+
+
+hint ::= table_hint | index_hint | subquery_hint | 'QB_NAME' '(' name ')'
+       | 'MAX_EXECUTION_TIME' '(' integer ')'
+       | /* @since 8.0 */ ( join_order_hint | set_var_hint | 'RESOURCE_GROUP' '(' name ')' )
+
+/* on tables; without a table on the whole query block */
+table_hint ::= table_hint_name '(' table_list ')'
+
+table_hint_name ::= 'BKA' | 'NO_BKA' | 'BNL' | 'NO_BNL'
+                  | /* @since 8.0 */ ( 'MERGE' | 'NO_MERGE' )
+                  | /* @since 8.0.18 */ ( 'HASH_JOIN' | 'NO_HASH_JOIN' )
+                  | /* @since 8.0.22 */ ( 'DERIVED_CONDITION_PUSHDOWN' | 'NO_DERIVED_CONDITION_PUSHDOWN' )
+
+/* after a leading @block the tables take a block of their own only in the newest releases of each series */
+table_list ::= ( table ( ',' table )* )?
+             | at_block ( name ( ',' name )* )?
+             | /* @since 8.0.46 @until 8.1 */ ( at_block table ( ',' table )* )
+             | /* @since 8.4.9 @until 9.0 */ ( at_block table ( ',' table )* )
+             | /* @since 9.7 */ ( at_block table ( ',' table )* )
+
+/* the alias of the table, if it has one; never schema.table */
+table ::= name at_block?
+
+/* on one table, and on the listed indexes only (PRIMARY is the primary key) */
+index_hint ::= index_hint_name '(' ( table | at_block name ) ( name ( ',' name )* )? ')'
+
+index_hint_name ::= 'MRR' | 'NO_MRR' | 'NO_ICP' | 'NO_RANGE_OPTIMIZATION'
+                  | /* @since 8.0 */ ( 'INDEX_MERGE' | 'NO_INDEX_MERGE' )
+                  | /* @since 8.0.13 */ ( 'SKIP_SCAN' | 'NO_SKIP_SCAN' )
+                  | /* @since 8.0.20 */ ( 'INDEX' | 'NO_INDEX' | 'JOIN_INDEX' | 'NO_JOIN_INDEX' | 'GROUP_INDEX'
+                                        | 'NO_GROUP_INDEX' | 'ORDER_INDEX' | 'NO_ORDER_INDEX' )
+
+/* the strategies may start with a comma */
+subquery_hint ::= ( 'SEMIJOIN' | 'NO_SEMIJOIN' ) '(' at_block? semijoin_strategy? ( ',' semijoin_strategy )* ')'
+                | 'SUBQUERY' '(' at_block? ( 'MATERIALIZATION' | 'INTOEXISTS' ) ')'
+
+semijoin_strategy ::= 'FIRSTMATCH' | 'LOOSESCAN' | 'MATERIALIZATION' | 'DUPSWEEDOUT'
+
+join_order_hint ::= ( 'JOIN_ORDER' | 'JOIN_PREFIX' | 'JOIN_SUFFIX' ) '(' table_list ')'
+                  | 'JOIN_FIXED_ORDER' '(' at_block? ')'
+
+/* one variable per hint, a constant (no expression, sign, NULL value or DEFAULT). A size is one word: 16M, upper case */
+set_var_hint ::= 'SET_VAR' '(' ( name | 'MAX_EXECUTION_TIME' ) '=' set_var_value ')'
+
+set_var_value ::= name | string_literal | integer | /* @since 8.0.22 */ number
+
+/* no white space around the @, any word after it, hint names and digits too */
+at_block ::= '@' ( label | integer )
+
+/* a hint name is a word like any other in the versions that do not have the hint */
+name ::= identifier
+       | /* @until 8.0 */ ( 'MERGE' | 'NO_MERGE' | 'INDEX_MERGE' | 'NO_INDEX_MERGE' | 'JOIN_ORDER' | 'JOIN_PREFIX'
+                          | 'JOIN_SUFFIX' | 'JOIN_FIXED_ORDER' | 'SET_VAR' | 'RESOURCE_GROUP' )
+       | /* @until 8.0.13 */ ( 'SKIP_SCAN' | 'NO_SKIP_SCAN' )
+       | /* @until 8.0.18 */ ( 'HASH_JOIN' | 'NO_HASH_JOIN' )
+       | /* @until 8.0.20 */ ( 'INDEX' | 'NO_INDEX' | 'JOIN_INDEX' | 'NO_JOIN_INDEX' | 'GROUP_INDEX' | 'NO_GROUP_INDEX'
+                             | 'ORDER_INDEX' | 'NO_ORDER_INDEX' )
+       | /* @until 8.0.22 */ ( 'DERIVED_CONDITION_PUSHDOWN' | 'NO_DERIVED_CONDITION_PUSHDOWN' )

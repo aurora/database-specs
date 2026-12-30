@@ -128,7 +128,8 @@ rules:
     reason: "AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal."
   - match: ["opt:USE HINT: *"]
     status: planned
-    roadmap: query.optimizer-hints
+    roadmap: lexical.system-objects
+    reason: "Names of the hints in OPTION (USE HINT (...)): data for completion inside the string; the syntax is in dml.select."
   - match: ["opt:database scoped configuration: *"]
     status: covered
     specs: ["query:introspection.server-variables"]

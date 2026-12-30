@@ -84,8 +84,8 @@ rules:
     status: covered
     specs: ["syntax:admin.show"]
   - match: ["sphinxql:hint_item: *", "docs-page:Searching/Options: Query optimizer hints"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:query.optimizer-hints"]
   - match: ["sphinxql:select1: *", "sphinxql:select: *", "sphinxql:opt_outer_*",
             "sphinxql:knn_item: *", "sphinxql:hybrid_match_item: *", "docs-page:Searching/Options: *", "buddy:Knn",
             "buddy:Fuzzy", "sphinxql:order_clause: *", "docs:SQL commands / SELECT: SUB-SELECTS"]
@@ -114,8 +114,8 @@ rules:
     status: covered
     specs: ["syntax:dml.call"]
   - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Query optimizer hints"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:query.optimizer-hints"]
   - match: ["docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Updates via HTTP JSON",
             "docs-page:Data_creation_and_modification/Updating_documents/UPDATE: Bulk updates"]
     status: out-of-scope

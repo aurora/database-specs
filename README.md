@@ -134,6 +134,8 @@ independent completeness review). See the [tutorial](docs/skills.md).
   (`errors/<engine>.yaml`): a syntax-class error makes the statement `invalid`, whatever the error says about it.
   `invalid` itself takes any rejection (parse-time restrictions such as a missing alias are invalid SQL without
   being syntax-class errors), except for a loose gap, which needs a syntax-class error.
+  With `severity: warning` (optimizer hints) the server runs the statement and reports a mismatch as a warning: the
+  first warning (not a note) then takes the place of the error, and a client shows a grammar rejection as a warning.
 - **Known grammar gaps**: where a grammar knowingly deviates from the server, the case is an example with
   `gap: strict` (the grammar rejects a statement the server parses; `expect: valid | semantic-error`) or
   `gap: loose` (the grammar accepts a syntax error; `expect: invalid`), never prose alone. `test` still checks the

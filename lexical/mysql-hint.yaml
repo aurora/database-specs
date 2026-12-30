@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../schemas/lexical.schema.json
+id: mysql-hint
+description: >
+  Tokens of the MySQL optimizer-hint language (the inside of /*+ ... */ after SELECT, INSERT, REPLACE, UPDATE or DELETE), used to
+  tokenize syntax query.optimizer-hints. Not an engine's SQL lexical spec. A word runs over letters, digits, _, $ and non-ASCII
+  characters and may start with a digit (1a, 16M, 0x10 are words; digits alone are a number). Strings have no backslash
+  escape. Quotes may not be empty and may not contain */ , which ends the comment. There are no comments inside a hint.
+
+identifiers:
+  quotes:
+    - { open: "`", close: "`", escape: [double] }
+    - open: '"'
+      close: '"'
+      escape: [double]
+      when: { setting: sql_mode, value: ANSI_QUOTES, effect: enables }
+
+strings:
+  - { kind: string, open: "'", close: "'", escape: [double] }
+  - kind: string
+    open: '"'
+    close: '"'
+    escape: [double]
+    when: { setting: sql_mode, value: ANSI_QUOTES, effect: disables }
+
+comments: []
+
+numbers:
+  - { kind: integer, pattern: '[0-9]+' }
+  - { kind: decimal, pattern: '[0-9]*[.][0-9]+' }
+
+operators: []
+
+statements:
+  terminator: ""
+  notes: ["One hint comment; no statements."]
+
+sources:
+  - evidence: tested
+    notes: "Through the examples of syntax query.optimizer-hints."
+    url: https://github.com/mysql/mysql-server/blob/8.4/sql/sql_lex_hints.h

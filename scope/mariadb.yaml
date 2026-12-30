@@ -205,8 +205,8 @@ rules:
             "kw:NO_GROUP_INDEX", "kw:NO_ICP", "kw:NO_INDEX", "kw:NO_INDEX_MERGE", "kw:NO_JOIN_INDEX", "kw:NO_MERGE", "kw:NO_MRR",
             "kw:NO_ORDER_INDEX", "kw:NO_RANGE_OPTIMIZATION", "kw:NO_ROWID_FILTER", "kw:NO_SEMIJOIN", "kw:NO_SPLIT_MATERIALIZED",
             "kw:ORDER_INDEX", "kw:QB_NAME", "kw:ROWID_FILTER", "kw:SEMIJOIN", "kw:SPLIT_MATERIALIZED", "kw:SUBQUERY"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:query.optimizer-hints"]
     reason: "Hint names of the 12.x hint parser (sql/opt_hints_parser.h, group hint), inside /*+ ... */."
   - match: ["type:VECTOR"]
     status: covered
@@ -436,8 +436,8 @@ rules:
     status: covered
     specs: ["syntax:dml.load-data"]
   - match: ["help:Data Manipulation: Optimizer Hints"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:query.optimizer-hints"]
   - match: ["sql:opt_expr_list_or_join_operator: *", "sql:opt_udf_expr_list_or_join_operator: *"]
     status: out-of-scope
     reason: "The Oracle outer-join marker t.a(+) (12.1): only with sql_mode=ORACLE (1064 in the default mode the grammars describe)."

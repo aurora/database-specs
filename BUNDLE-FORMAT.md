@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-30 - format_version 14 (additive): a mismatch can be a warning
+
+- `grammars.<engine>.severity` (`schemas/syntax.schema.json`, new, optional): `error` (default) or `warning`. With
+  `warning` the server runs the statement, ignores the text (at least from the mismatch on) and reports a warning. Used by the new
+  spec `query.optimizer-hints` (MySQL 5.7+, MariaDB 12.0+; Manticore reports errors), which the lexical specs name in
+  `embedded_languages` for the content of a comment of kind `hint`.
+- Consumer: to check hints, tokenize the content between `/*+` and `*/` with the entry's `lexical` and `word_pattern`
+  and show a rejection as a warning, never as an error of the statement. A consumer that does not check embedded
+  languages has nothing to do.
+
 ### 2026-12-29 - format_version 14 (additive): a used grammar may start later
 
 - `grammars.<engine>.uses` (`schemas/syntax.schema.json`) may name a spec whose `since` is later than the using entry's.

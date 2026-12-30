@@ -66,7 +66,7 @@ comments:
     open: "/*+"
     close: "*/"
     since: "12"
-    notes: ["12.x parses /*+ ... */ directly after SELECT / INSERT / UPDATE / DELETE as optimizer hints (BKA, NO_ICP, JOIN_ORDER, MAX_EXECUTION_TIME, QB_NAME, ...: sql/opt_hints_parser.h; from the 12.3.3 grammar, not checked on a server)."]
+    notes: ["Optimizer hints (syntax query.optimizer-hints) as the first hint comment after SELECT, INSERT, REPLACE, UPDATE or DELETE, elsewhere a plain comment."]
 
 parameters:
   - { pattern: '\?', kind: positional, layer: server }
@@ -164,6 +164,9 @@ statements:
     - "sql_mode=ORACLE switches to a different grammar (PL/SQL blocks, packages, Oracle function overrides such as TRIM_ORACLE); highlighting and autocomplete for such sessions are not covered by these specs."
 
 embedded_languages:
+  - context: "Hint comment /*+ ... */ as the first hint comment after SELECT, INSERT, REPLACE, UPDATE or DELETE"
+    syntax: query.optimizer-hints
+    notes: ["Since 12.0. The content is what stands between /*+ and */. Other comments may stand between the keyword and the hint; elsewhere /*+ ... */ is a plain comment. A mismatch is a warning, the statement runs."]
   - context: "String literal argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
     syntax: fulltext.mysql-boolean-query
     notes: ["The argument must be a constant. The grammar holds for InnoDB FULLTEXT indexes without WITH PARSER; ngram / MeCab indexes and MyISAM / Aria accept any text, Mroonga has its own syntax. Natural language mode takes plain text."]

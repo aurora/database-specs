@@ -43,8 +43,8 @@ rules:
             "kw:NO_INDEX_MERGE", "kw:NO_JOIN_INDEX", "kw:NO_MERGE", "kw:NO_MRR", "kw:NO_ORDER_INDEX", "kw:NO_RANGE_OPTIMIZATION",
             "kw:NO_SEMIJOIN", "kw:NO_SKIP_SCAN", "kw:ORDER_INDEX", "kw:QB_NAME", "kw:RESOURCE_GROUP", "kw:SEMIJOIN", "kw:SET_VAR",
             "kw:SKIP_SCAN", "kw:SUBQUERY"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:query.optimizer-hints"]
     reason: "Words of the optimizer-hint parser only (SYM_H in sql/lex.h), inside /*+ ... */."
 
   # --- specs that exist ---------------------------------------------------------------------------
@@ -318,8 +318,8 @@ rules:
     status: covered
     specs: ["syntax:dml.select"]
   - match: ["hints:*"]
-    status: planned
-    roadmap: query.optimizer-hints
+    status: covered
+    specs: ["syntax:query.optimizer-hints"]
 
   # --- planned: session, variables, transactions -----------------------------------------------------------
   - match: ["sql:use: *", "help:Utility: USE"]

@@ -48,6 +48,9 @@ statements:
     - "No server-side placeholders: '?' is a syntax error; clients must inline escaped literals (pymysql / libmariadb do this client-side)."
 
 embedded_languages:
+  - context: "Hint comment /*+ ... */ as the last clause of SELECT or UPDATE"
+    syntax: query.optimizer-hints
+    notes: ["The content is what stands between /*+ and */. A mismatch is a syntax error of the statement."]
   - context: "String argument of MATCH() in WHERE"
     syntax: fulltext.manticore-query
     notes: ["Also used by the HTTP JSON API (query_string) and by percolate queries (INSERT INTO pq (query) VALUES ('...'))."]

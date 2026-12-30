@@ -74,7 +74,7 @@ comments:
     open: "/*+"
     close: "*/"
     since: "5.7"
-    notes: ["Optimizer hints; only recognized directly after SELECT/INSERT/UPDATE/DELETE/REPLACE keyword."]
+    notes: ["Optimizer hints (syntax query.optimizer-hints); only recognized directly after SELECT/INSERT/UPDATE/DELETE/REPLACE keyword, elsewhere a plain comment."]
 
 parameters:
   - { pattern: '\?', kind: positional, layer: server }
@@ -149,6 +149,9 @@ statements:
     - "'||' is OR unless sql_mode PIPES_AS_CONCAT is set."
 
 embedded_languages:
+  - context: "Hint comment /*+ ... */ directly after SELECT, INSERT, REPLACE, UPDATE or DELETE"
+    syntax: query.optimizer-hints
+    notes: ["Since 5.7. The content is what stands between /*+ and */. Only the first comment after the keyword, with only white space between; elsewhere /*+ ... */ is a plain comment. A mismatch is a warning, the statement runs."]
   - context: "String literal argument of MATCH (...) AGAINST (... IN BOOLEAN MODE)"
     syntax: fulltext.mysql-boolean-query
     notes: ["The argument must be a constant. The grammar holds for InnoDB FULLTEXT indexes without WITH PARSER; ngram / MeCab indexes and MyISAM / Aria accept any text. Natural language mode takes plain text."]

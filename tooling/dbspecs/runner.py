@@ -1048,9 +1048,12 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                      + _statements(ex.get("setup", {}).get(server.engine), server.version))
             cleanup = _statements(syn.get("cleanup", {}).get(server.engine), server.version)
             sent = server_sql(specs, syn_id, server.engine, ex["sql"], server.version)
-            key = example_key([setup, sent, cleanup])
+            # severity: warning - the statement runs, a mismatch is in its warnings
+            as_warning = syn["grammars"][server.engine].get("severity") == "warning"
+            key = example_key([setup, sent, cleanup] + (["SHOW WARNINGS"] if as_warning else []))
             stored = cache.get(key) if cache is not None else None
             server_error: dict = {}
+            ok = None
             if stored is not None:
                 ok, error, server_error = stored
             else:
@@ -1066,8 +1069,12 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
                         except Exception as exc:
                             ok, error = False, f"{exc}".splitlines()[0]
                             server_error = _server_error(server, exc)
+                            if as_warning:
+                                raise RuntimeError(f"the statement fails, the spec says warning: {error}") from exc
+                        if as_warning and (warning := _first_warning(conn)):
+                            ok, error, server_error = False, f"warning {warning['code']}: {warning['message']}", warning
                 except Exception as exc:
-                    problems.append(f"setup failed: {exc}")
+                    problems.append(f"{'' if ok is False else 'setup failed: '}{exc}")
                     ok = None
                 finally:
                     _cleanup(server, cleanup)
@@ -1088,6 +1095,16 @@ def run_syntax(specs: Specs, server: Server, report: Report, only: list[str] | N
             report.add(Result(server.target["id"], server.version, "syntax", name,
                               "fail" if problems else ("gap" if ex.get("gap") else "pass"), detail,
                               cached=True if stored is not None else None))
+
+
+def _first_warning(conn) -> dict | None:
+    """{code, message} of the first warning (not note) of the last statement; MySQL wire protocol only."""
+    with conn.cursor() as cur:
+        cur.execute("SHOW WARNINGS")
+        for level, code, message in cur.fetchall():
+            if level != "Note":
+                return {"code": code, "message": str(message).strip()}
+    return None
 
 
 def _server_error(server: Server, exc: Exception) -> dict:

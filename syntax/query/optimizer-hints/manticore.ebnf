@@ -1,0 +1,12 @@
+/* Manticore Search - optimizer hints: the inside of the comment that ends a SELECT or an UPDATE (25 -). A mismatch is a
+   syntax error of the statement. */
+
+/* separated by white space only, no commas */
+hints ::= hint+
+
+/* names in any case */
+hint ::= ( 'SecondaryIndex' | 'NO_SecondaryIndex' | 'ColumnarScan' | 'NO_ColumnarScan' | 'DocidIndex' | 'NO_DocidIndex' )
+         '(' column ( ',' column )* ')'
+
+/* with the path of a JSON field: j.a */
+column ::= unreserved_identifier ( '.' label )*

@@ -1465,7 +1465,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | engine | `tidb` | TiDB (MySQL protocol) | - |
 | low | lexical | `lexical.function-options` | Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion | all |
 | low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
-| low | lexical | `lexical.supplementary-names` | Names with characters above U+FFFF (emoji) without quotes | all |
 | low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |
 | low | lexical | `lexical.unicode-names` | PostgreSQL names with an escape character of their own (U&"d!0061t" UESCAPE '!') as one identifier | all |

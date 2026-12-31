@@ -45,8 +45,9 @@ completion:
     - { open: [[SET]], slot: expression, list: true }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, VIEW]], slot: new-name }
-    - { open: [[EXEC], [EXECUTE]], slot: procedure, arguments: true, unless_after: [GRANT, DENY, REVOKE, FOR, WITH, ","] }
-    - { open: [[DROP, PROCEDURE], [DROP, PROC], [ALTER, PROCEDURE], [ALTER, PROC]], slot: procedure, unless_after: [OR] }
+    - { open: [[EXEC], [EXECUTE]], slot: procedure, arguments: true, unless_after: [GRANT, DENY, REVOKE, FOR, WITH, ",", "("] }
+    - { open: [[DROP, PROCEDURE], [DROP, PROC]], slot: procedure, list: true }
+    - { open: [[ALTER, PROCEDURE], [ALTER, PROC]], slot: procedure, unless_after: [OR] }
   strings:
     - { after: [AT, TIME, ZONE], slot: time-zone }
     - { after: [USE, HINT, "("], slot: use-hint, list: true }

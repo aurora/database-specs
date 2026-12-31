@@ -15,8 +15,19 @@ setup:
   - CREATE TABLE c_items (id INT, order_id INT, qty INT)
   - "CREATE PROCEDURE c_proc (a INT) SELECT a"
   - "CREATE PROCEDURE c_proc2 () SELECT 1"
+  - "CREATE PROCEDURE substr (only_one INT) SELECT only_one"
+  - "CREATE PROCEDURE `c my` (a INT) SELECT a"
+  - "CREATE PROCEDURE c_noout () SET @c_x = 1"
 cleanup:
   mysql:
+  - "DROP TRIGGER IF EXISTS c_trg"
+  - "DROP PROCEDURE IF EXISTS `substr`"
+  - "DROP PROCEDURE IF EXISTS `c my`"
+  - "DROP PROCEDURE IF EXISTS c_noout"
+  - "DROP PROCEDURE IF EXISTS c_new6"
+  - "DROP PROCEDURE IF EXISTS c_new7"
+  - "DROP PROCEDURE IF EXISTS c_new8"
+  - "DROP PROCEDURE IF EXISTS c_new9"
   - "DROP PROCEDURE IF EXISTS c_proc"
   - "DROP PROCEDURE IF EXISTS c_proc2"
   - DROP TABLE IF EXISTS c_new3, c_tmp
@@ -100,3 +111,16 @@ cases:
   - {"sql": "SHOW CREATE PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc"}
   - {"sql": "ALTER PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc COMMENT 'x'"}
   - {"sql": "DROP PROCEDURE IF EXISTS |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2"}
+  # where a procedure clause ends, and what it does not open
+  - {"sql": "CALL c_proc(1), |", "expect": {"slots": ["unknown"]}, "reject": ["c_proc(1)"]}
+  - {"sql": "DROP PROCEDURE c_proc, |", "expect": {"slots": ["unknown"]}, "reject": ["c_proc2"]}
+  - {"sql": "SELECT o.call, | FROM (SELECT 1 AS `call`, 2 AS b) o", "expect": {"slots": ["column", "function", "keyword"]}, "complete": "b"}
+  - {"sql": "CALL substr (|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure substr#0", "parameters": null}, "complete": "1"}
+  - {"sql": "CALL `c my`(|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure c my#0"}, "complete": "1"}
+  - {"sql": "CALL c_proc (|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure c_proc#0"}, "complete": "1"}
+  - {"sql": "CALL c_proc(abs(|))", "expect": {"slots": ["column", "function", "keyword"], "signature": "abs#0 in procedure c_proc#0"}, "complete": "1"}
+  - {"sql": "CREATE PROCEDURE c_new6 () CALL |", "expect": {"slots": ["procedure"]}, "complete": "c_proc(1)"}
+  - {"sql": "CREATE PROCEDURE c_new7 () BEGIN CALL c_proc2(); CALL |; END", "expect": {"slots": ["procedure"]}, "complete": "c_proc(1)"}
+  - {"sql": "CREATE PROCEDURE c_new8 () BEGIN IF 1 THEN CALL |; END IF; END", "expect": {"slots": ["procedure"]}, "complete": "c_proc(1)"}
+  - {"sql": "CREATE TRIGGER c_trg BEFORE INSERT ON c_orders FOR EACH ROW CALL |", "expect": {"slots": ["procedure"]}, "complete": "c_noout()"}
+  - {"sql": "CREATE PROCEDURE c_new9 () BEGIN DECLARE CONTINUE HANDLER FOR SQLEXCEPTION CALL |; END", "expect": {"slots": ["procedure"]}, "complete": "c_proc2()"}

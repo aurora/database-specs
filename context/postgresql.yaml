@@ -50,7 +50,9 @@ completion:
     - { open: [[SET]], slot: expression, list: true }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, TEMP, TABLE], [CREATE, UNLOGGED, TABLE], [CREATE, VIEW], [CREATE, SCHEMA]], slot: new-name }
-    - { open: [[CALL], [DROP, PROCEDURE], [ALTER, PROCEDURE]], slot: procedure }
+    - { open: [[CALL]], slot: procedure, only_after: [";", ATOMIC] }
+    - { open: [[DROP, PROCEDURE]], slot: procedure, list: true }
+    - { open: [[ALTER, PROCEDURE]], slot: procedure }
   strings:
     - { after: [AT, TIME, ZONE], slot: time-zone }
   skip: [[DISTINCT], [ALL]]

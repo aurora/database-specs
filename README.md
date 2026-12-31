@@ -439,7 +439,8 @@ contain `|` themselves; reference `tooling/dbspecs/completion.py`). The answer:
   the dialect starts a variable with them). `unknown` means the rules do not know the position.
 - `qualifier`: the name before a `.` at the cursor and the relation in scope it names (columns of that relation);
   aliases are looked up first, then table names without alias. In a relation position (`FROM sales.|`) the qualifier
-  is a schema and the relation is null: tables of that schema. So it is for a procedure (`EXEC sys.|`).
+  is a schema and the relation is null: tables of that schema. Before the name of a procedure (`EXEC sys.|`)
+  it is the schema too, with the `database` when written (`EXEC master.dbo.|`); an empty text for `EXEC master..|`.
 - `relations`: the relations in scope (`name`, `alias`, `kind` table / cte / derived / function, and `columns` where
   the statement names them: a CTE's column list or select list, a derived table's select list with plain names and
   aliases, `AS x (a, b)` after a derived table or table function).
@@ -453,19 +454,25 @@ contain `|` themselves; reference `tooling/dbspecs/completion.py`). The answer:
   offers its values), keywords of the form that may come next add `keyword`, a parameter that goes on keeps the
   expression rules. `argument` is null after a keyword that separates
   arguments (`CAST(x AS |`, `TRIM(LEADING 'x' FROM |`, `EXTRACT(YEAR FROM |`): the position is no plain argument.
-- `signature` of a procedure (`CALL p(1, |`, `EXEC p 1, |`) has `kind: procedure`, `schema` when written, and `signatures` when
-  it is a system procedure with known parameters; the client has those of its own procedures. In EXEC the parameter in
-  `@name = |` is in `argument_name`, and `argument` is null.
+- `signature` of a procedure (`CALL p(1, |`, `EXEC p 1, |`; also in `outer`) has `kind: procedure`, and `schema` and `database`
+  when written. The name may be quoted and stand apart from the parenthesis. `signatures` is there when it is a system
+  procedure of the object list with known parameters, never those of a function of the same name; the client has the ones of
+  its own procedures. A name is a system procedure when schema and name match (ignoring case); on SQL Server `sp_...` and
+  `xp_...` also without a schema and with `dbo`. In EXEC the parameter in `@name = |` is in `argument_name`; `argument` is
+  null from the first named argument on. A procedure whose name is in a variable (`EXEC @p 1, |`) has no signature.
 
 The rules are the `completion` section of `context/<dialect>.yaml`:
 
 - `clauses`: sequences that open a clause (`open`, words, `$name` for any name, `$number`), with the slot of its items
   (`relation`, `expression` = column / function / keyword, `column`, `new-name`, `procedure`); `arguments` when the arguments of
   a procedure follow its name without parentheses (EXEC); `list` when a comma starts the next
-  item; `alias: false` when a relation clause takes no alias (INSERT INTO, TRUNCATE); `unless_after` (words before the
-  opener that rule it out: `CHARACTER SET`) and `in` (statement starts the opener applies in: INTO only in INSERT).
+  item (of procedures: DROP PROCEDURE a, b); `alias: false` when a relation clause takes no alias (INSERT INTO, TRUNCATE); `unless_after` (words or punctuation
+  directly before the opener that rule it out: `CHARACTER SET`, `GRANT EXECUTE`), `only_after` (the opener counts only at the
+  start of the unit or directly after one of these: where a statement begins, since `call` can be a column) and `in` (statement starts the opener applies in: INTO only in INSERT).
 - `strings`: literals that hold a name (`after`, the tokens before the literal; `slot`; `list` when more follow after commas). The
-  answer is that slot, and `replace` is the content between the quotes, of an unclosed literal what stands before the cursor.
+  answer is that slot, and `replace` is the content between the quotes as written; when the literal is not closed or contains a
+  line break (it then ends at a quote of the code after it) only what stands before the cursor. Comments between the tokens do
+  not count. Only literals in single quotes, plain or with the prefix `N`, `E` or `U&`; nothing in the prefix.
 - `alias` (the alias keyword), `not_alias` (words after a table reference that are no alias), `skip` (words after an
   opener that are no item: DISTINCT, TOP n), `stop` (words that end a clause into a position the rules do not describe:
   LIMIT, OFFSET, FOR UPDATE, `INTO` of SELECT ... INTO), `set_operators` (UNION / EXCEPT / INTERSECT and dialect
@@ -474,25 +481,42 @@ The rules are the `completion` section of `context/<dialect>.yaml`:
 The reference works over the tokens of the unit around the cursor (the statement or batch the splitter gives; text
 after a terminator is the next statement), per parenthesis level:
 
-1. Inside a string, comment, number or variable, or in the escape clause after a quoted name: no slots. The name of a
-   quoted identifier is its content with doubled quotes resolved, without prefix and escape clause; Unicode escapes
-   (`U&"d\0061t"`) are not decoded. After a terminator or at the start: `keyword`.
-2. A `.` before the cursor: see `qualifier`; unknown qualifier: `table`, `column`, `function`.
-3. A type position of the context rules ("Highlighting", "Context rules": a type spelling placed at the cursor would be
+1. Inside a string, comment, number or variable, or in the escape clause after a quoted name: no slots, with two exceptions: a
+   string of `strings`, and a variable typed where an argument of EXEC begins (`argument`; `relations` and `ctes` stay empty).
+   The name of a quoted identifier is its content with doubled quotes resolved, without prefix and escape clause; Unicode escapes
+   (`U&"d\0061t"`) are not decoded. After a terminator or at the start: `keyword`, without relations.
+2. In a `procedure` clause (below): its answer. The clause is chosen as in step 6.
+3. A `.` before the cursor: see `qualifier`; unknown qualifier: `table`, `column`, `function`.
+4. A type position of the context rules ("Highlighting", "Context rules": a type spelling placed at the cursor would be
    `type`): `type`.
-4. Inside parentheses: a routine's parameter list (new name, then type); a column list after a relation name
+5. Inside parentheses: a routine's parameter list (new name, then type); a column list after a relation name
    (`INSERT INTO t (|`, `CREATE INDEX i ON t (|`, `REFERENCES t (|`): `column`; a call's arguments: an expression
    (clause openers inside a call such as the FROM of TRIM do not count); plain parentheses continue the expression
    clause around them.
-5. Otherwise the last clause opener at the cursor's level before it (the opener that ends last, the longest of those
+6. Otherwise the last clause opener at the cursor's level before it (the opener that ends last, the longest of those
    ending at the same token) decides: in a `relation` clause a relation (at the start or after a comma of a list), a
    new alias after the alias keyword, `new-alias` or `keyword` after a table reference, `keyword` after its alias,
    `unknown` after a `not_alias` word; in an `expression` clause an expression at the start, after a comma, `(`, an
    operator or a keyword, a new alias after the alias keyword, else `keyword`; in a `new-name` clause `new-name` right
-   after the opener. In a `procedure` clause: `procedure` at the start, after a `.` or a comma, then `keyword`. With `arguments`
-   (T-SQL: `EXEC [@status =] name [@parameter =] value [OUTPUT], ...`): `argument` and `keyword` (DEFAULT, NULL) where an argument
-   begins; only `argument` while a word with `@` is typed there (it can be a variable as well; `replace` includes the `@`);
-   `keyword` after `@name =` and after a value; `unknown` for `EXEC (...)` and `EXECUTE AS`. A `stop` word between the opener and the cursor, or no opener: `unknown`.
+   after the opener. A `stop` word between the opener and the cursor, or no opener: `unknown`.
+
+**The procedure clause** has an end, which matters in T-SQL, where the unit is a batch of many statements. From its opener
+(after `skip` words) the tokens at its level are read as
+
+- without `arguments`: `name [(...)]`, with `list` more of them after commas;
+- with `arguments`: `[@status =] name[;number] [[@parameter =] value [OUTPUT | OUT]] {, ...}`. The name can be a variable; a
+  value is a variable, a string, a number (with a sign), a quoted name, or a word that is not reserved, `DEFAULT` or `NULL`.
+
+The first token that does not fit ends the clause (`EXECUTE AS`, `EXEC (...)`, a `;` without a number, WITH, the next statement).
+Up to there no other opener counts (`OUTPUT` after an argument). When it ended before the cursor and nothing opened since, there
+is no clause: the other steps answer, else `unknown`. When the cursor is still in it:
+
+| Cursor | Slots |
+|---|---|
+| where a name goes: at the start, after a `.`, after a comma with `list` | `procedure` |
+| where an argument begins | `argument`, `keyword` (DEFAULT, NULL); after a named argument only `argument` |
+| on a word with `@` there | `argument`; it can be a variable as well, and `replace` includes the `@` |
+| after the name (without `arguments`), after `@parameter =`, after a value | `keyword` |
 
 Relations in scope: those of the cursor's branch of a set operation (`SELECT ... UNION SELECT |` sees only its own
 FROM) and of the enclosing levels (a correlated subquery sees the outer tables), but a derived table in FROM does not
@@ -503,9 +527,10 @@ statement. `USING` columns and the special cases of each dialect answer `unknown
 
 **The corpus** (`tests/completion/*.yaml`, `schemas/completion.schema.json`): per dialect statements with a cursor and
 the expected answer in a compact form (`slots`, `qualifier`, `qualifier_relation`, `relations` as `name AS alias
-[cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument:param|param in outer#argument`, `?` for a null argument);
+[cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument:param|param in outer#argument`, `?` for a null argument, a
+procedure as `procedure schema.name#1` or `#@name`; `parameters`: the names in the `signatures` of a procedure);
 only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
-with a keyword list and fails when an opener of a dialect's `clauses` decides no case. `dbspecs test --only completion`
+with a keyword list and fails when an opener of a dialect's `clauses` or a rule of its `strings` decides no case. `dbspecs test --only completion`
 also runs each case's `complete` text at the cursor on the targets (a completed statement the server rejects means a
 wrong slot or relation) and each `reject` text, which must fail there (a column of another branch or of the outer
 query, which the answer leaves out). The cases are in `dist/fixtures.json` as `completion`.
@@ -667,7 +692,7 @@ How a consumer fills the slots of "Completion":
 | `relation` after a system schema | its tables, views and table functions |
 | `relation` without a qualifier | PostgreSQL: those of `pg_catalog`. SQLite: all. Elsewhere the schema names. SQL Server finds the table functions `fn_...` and the compatibility views (`sysobjects`, `sysprocesses`) too, but not `objects`, the `dm_...` views and functions or `INFORMATION_SCHEMA` |
 | `function` after a system schema | objects of kind `function` (`sys.format_bytes` in MySQL) |
-| `procedure` | objects of kind `procedure`: after `sys.`, on SQL Server `sp_...` and `xp_...` also without a schema. Manticore and Sphinx: the functions of kind `procedure` of the function list |
+| `procedure` | objects of kind `procedure`: after `sys.`, on SQL Server `sp_...` and `xp_...` also without a schema. Manticore and Sphinx: the bundle has no list of what CALL takes (SNIPPETS, KEYWORDS, ...) |
 | `argument` | the parameters in `signature`, or those of the client's own procedure |
 | `time-zone`, `use-hint` | `names` on SQL Server. PostgreSQL: the view `pg_timezone_names` of the server (`time-zone` only) |
 

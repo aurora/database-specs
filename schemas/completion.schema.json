@@ -29,12 +29,13 @@
             "description": "Only the fields given are compared.",
             "properties": {
               "slots": { "type": "array", "description": "Empty: nothing to complete (inside a string, a comment or a variable).", "items": { "enum": ["keyword", "function", "type", "schema", "table", "column", "relation", "procedure", "argument", "time-zone", "use-hint", "new-name", "new-alias", "unknown"] } },
-              "qualifier": { "type": ["string", "null"], "description": "The qualifier text, null for none." },
+              "qualifier": { "type": ["string", "null"], "description": "The qualifier text, null for none; before the name of a procedure with its database: `master.dbo`, `master.` for master..|." },
               "qualifier_relation": { "type": ["string", "null"], "description": "The relation the qualifier names: its name, or its alias for a derived table." },
               "relations": { "type": "array", "items": { "type": "string" }, "description": "Relations in scope, each as `name`, `name AS alias`, `(derived) AS alias` or `name [cte]`, columns in parentheses where known: `(derived) AS t (id, total)`." },
               "ctes": { "type": "array", "items": { "type": "string" }, "description": "CTEs of the statement (candidates for a relation), as `name (columns)`." },
               "replace": { "type": "string", "description": "The text the choice replaces." },
-              "signature": { "type": ["string", "null"], "description": "`function#argument`, enclosing calls after `in`: `substr#1 in upper#0`, `?` for an argument after a word separator (TRIM(LEADING 'x' FROM |)), `:a|b` for the parameters of a form at the cursor (`TRIM#?:str`); `procedure schema.name#1` for the call of a procedure, with `#@name` for a named argument; null for none." }
+              "parameters": { "type": ["array", "null"], "items": { "type": "string" }, "description": "The parameters of the first of the `signatures` of a procedure call; null when it has none (the client's own procedure, unknown parameters) or the signature is no procedure's." },
+              "signature": { "type": ["string", "null"], "description": "`function#argument`, enclosing calls after `in`: `substr#1 in upper#0`, `?` for an argument after a word separator (TRIM(LEADING 'x' FROM |)), `:a|b` for the parameters of a form at the cursor (`TRIM#?:str`); `procedure schema.name#1` (or `database.schema.name`) for the call of a procedure, with `#@name` for a named argument; null for none." }
             }
           },
           "complete": { "type": "string", "description": "Text for the cursor; the completed statement must run on the server." },

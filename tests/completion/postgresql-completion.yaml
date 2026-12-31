@@ -15,8 +15,15 @@ setup:
   - CREATE TABLE c_items (id int, order_id int, qty int)
   - "CREATE PROCEDURE c_proc (a int) LANGUAGE sql AS $$ SELECT 1 $$"
   - "CREATE PROCEDURE c_proc2 () LANGUAGE sql AS $$ SELECT 1 $$"
+  - "CREATE TABLE c_call (call int, b int)"
+  - "CREATE PROCEDURE c_proc4 (a int) LANGUAGE sql AS $$ SELECT 1 $$"
+  - "CREATE PROCEDURE c_proc5 (a int) LANGUAGE sql AS $$ SELECT 1 $$"
+  - "CREATE PROCEDURE c_proc7 (a int) LANGUAGE sql AS $$ SELECT 1 $$"
+  - "CREATE PROCEDURE \"c My\" (a int) LANGUAGE sql AS $$ SELECT 1 $$"
 cleanup:
   postgresql:
+  - "DROP TABLE IF EXISTS c_call"
+  - "DROP PROCEDURE IF EXISTS c_proc4, c_proc5, c_proc6, c_proc7, \"c My\""
   - "DROP PROCEDURE IF EXISTS c_proc"
   - "DROP PROCEDURE IF EXISTS c_proc2, c_proc3"
   - DROP TABLE IF EXISTS c_new3, c_tmp, c_tmp2, c_ul
@@ -102,3 +109,18 @@ cases:
   - {"sql": "ALTER PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2() RENAME TO c_proc3"}
   - {"sql": "DROP PROCEDURE IF EXISTS |", "expect": {"slots": ["procedure"]}, "complete": "c_proc3"}
   - {"sql": "SELECT now() AT TIME ZONE '|'", "expect": {"slots": ["time-zone"]}, "complete": "Europe/Berlin", "reject": ["No/Such"]}
+  # where a procedure clause ends, and what it does not open
+  - {"sql": "SELECT call, | FROM (SELECT 1 AS call, 2 AS b) o", "expect": {"slots": ["column", "function", "keyword"]}, "complete": "b"}
+  - {"sql": "SELECT o.call, | FROM (SELECT 1 AS call, 2 AS b) o", "expect": {"slots": ["column", "function", "keyword"]}, "complete": "b"}
+  - {"sql": "INSERT INTO c_call (call, |) VALUES (1, 2)", "expect": {"slots": ["column"]}, "complete": "b"}
+  - {"sql": "UPDATE c_call SET call = |", "expect": {"slots": ["column", "function", "keyword"]}, "complete": "b"}
+  - {"sql": "CALL c_proc(1), |", "expect": {"slots": ["unknown"]}, "reject": ["c_proc(1)"]}
+  - {"sql": "DROP PROCEDURE c_proc4(int), |", "expect": {"slots": ["procedure"]}, "complete": "c_proc5"}
+  - {"sql": "ALTER PROCEDURE c_proc(int) RENAME TO |", "expect": {"slots": ["unknown"]}, "complete": "c_proc6"}
+  - {"sql": "ALTER PROCEDURE c_proc6, |", "expect": {"slots": ["unknown"]}, "reject": ["c_proc7 RENAME TO x"]}
+  - {"sql": "CALL \"c My\"(|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure c My#0"}, "complete": "1"}
+  - {"sql": "CALL public.c_proc7 (|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure public.c_proc7#0"}, "complete": "1"}
+  - {"sql": "CALL c_proc7(abs(|))", "expect": {"slots": ["column", "function", "keyword"], "signature": "abs#0 in procedure c_proc7#0"}, "complete": "1"}
+  - {"sql": "SELECT now() AT TIME ZONE B'|'", "expect": {"slots": []}, "reject": ["1"]}
+  - {"sql": "SELECT now() AT TIME ZONE $$|$$", "expect": {"slots": []}}
+  - {"sql": "SELECT now() AT TIME ZONE E'Eur|ope'", "expect": {"slots": ["time-zone"], "replace": "Europe"}, "complete": "Europe/Paris"}

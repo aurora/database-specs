@@ -17,8 +17,15 @@ setup:
   - "CREATE PROCEDURE c_proc2 AS SELECT 1"
   - "CREATE PROCEDURE c_proc3 AS SELECT 1"
   - "CREATE PROCEDURE c_proc4 AS SELECT 1"
+  - "CREATE PROCEDURE c_out @a int OUTPUT, @b int = 1 AS SET @a = @b"
+  - "CREATE PROCEDURE c_proc5 AS SELECT 1"
+  - "CREATE PROCEDURE c_proc6 AS SELECT 1"
+  - "CREATE SCHEMA c_sch"
+  - "CREATE PROCEDURE c_sch.sp_who @mine int AS SELECT @mine"
 cleanup:
   sqlserver:
+  - "DROP PROCEDURE IF EXISTS c_out, c_proc5, c_proc6, c_sch.sp_who"
+  - "DROP SCHEMA IF EXISTS c_sch"
   - "DROP PROCEDURE IF EXISTS c_proc, c_proc2, c_proc3, c_proc4"
   - DROP TABLE IF EXISTS c_items
   - DROP TABLE IF EXISTS c_new
@@ -113,3 +120,59 @@ cases:
   - {"sql": "SELECT id FROM c_orders OPTION (USE HINT ('|'))", "expect": {"slots": ["use-hint"]}, "complete": "FORCE_LEGACY_CARDINALITY_ESTIMATION", "reject": ["NO_SUCH_HINT"]}
   - {"sql": "SELECT id FROM c_orders OPTION (USE HINT ('FORCE_LEGACY_CARDINALITY_ESTIMATION', '|'))", "expect": {"slots": ["use-hint"]}, "complete": "DISABLE_PARAMETER_SNIFFING"}
   - {"sql": "SELECT id FROM c_orders WHERE name = '|'", "expect": {"slots": []}, "complete": "a"}
+  # where a procedure clause ends, and what it does not open
+  - {"sql": "DECLARE @v int; EXEC c_out @v OUTPUT, |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c_out#1", "parameters": null}, "complete": "5"}
+  - {"sql": "DECLARE @v int; EXEC c_out @v OUTPUT, @|", "expect": {"slots": ["argument"], "replace": "@", "signature": "procedure c_out#1"}, "complete": "@b = 5"}
+  - {"sql": "DECLARE @v int; EXEC c_out @v OUT, @|", "expect": {"slots": ["argument"], "signature": "procedure c_out#1"}, "complete": "@b = 5"}
+  - {"sql": "DECLARE @v int; EXEC c_out @a = @v OUTPUT, |", "expect": {"slots": ["argument"], "signature": "procedure c_out#?"}, "complete": "@b = 5", "reject": ["DEFAULT", "NULL", "5"]}
+  - {"sql": "DECLARE @v int; EXEC c_out @a = @v OUTPUT, @|", "expect": {"slots": ["argument"], "replace": "@", "signature": "procedure c_out#?"}, "complete": "@b = 5"}
+  - {"sql": "EXEC c_proc @a = 1 |", "expect": {"slots": ["keyword"], "signature": "procedure c_proc#@a"}}
+  - {"sql": "DECLARE @v int; EXEC c_proc 1, @|v", "expect": {"slots": ["argument"], "replace": "@v"}, "complete": "@v"}
+  - {"sql": "EXEC c_proc 1 @|", "expect": {"slots": [], "signature": null}}
+  - {"sql": "DECLARE @v int; EXEC @|v = c_proc2", "expect": {"slots": [], "signature": null}}
+  - {"sql": "EXEC c_proc2; DECLARE @b |", "expect": {"slots": ["type"], "signature": null}, "complete": "int"}
+  - {"sql": "EXEC c_proc2; DECLARE @a int, @|", "expect": {"slots": [], "signature": null}, "complete": "b int"}
+  - {"sql": "EXEC c_proc2; PRINT dbo.|", "expect": {"slots": ["table", "column", "function"], "qualifier": "dbo", "signature": null}}
+  - {"sql": "EXEC c_proc2; THROW 50000, |", "expect": {"slots": ["unknown"], "signature": null}}
+  - {"sql": "EXEC c_proc 1 WITH RECOMPILE, |", "expect": {"slots": ["unknown"], "signature": null}, "reject": ["@b = 1"]}
+  - {"sql": "EXEC c_proc2; |", "expect": {"slots": ["keyword"], "signature": null}, "complete": "SELECT 1"}
+  - {"sql": "EXEC c_proc2 PRINT |", "expect": {"slots": ["unknown"], "signature": null}, "complete": "'a'"}
+  - {"sql": "EXEC c_proc2; EXEC |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2"}
+  - {"sql": "EXEC c_proc;1 |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c_proc#0"}, "complete": "1"}
+  - {"sql": "EXEC c_proc;1 @|", "expect": {"slots": ["argument"], "signature": "procedure c_proc#0"}, "complete": "@a = 1"}
+  - {"sql": "EXEC c_proc -1, |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c_proc#1"}, "complete": "2"}
+  - {"sql": "EXEC c_proc 0x01, |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c_proc#1"}, "complete": "2"}
+  - {"sql": "DECLARE @p sysname = N'c_proc'; EXEC @p 1, |", "expect": {"slots": ["argument", "keyword"], "signature": null}, "complete": "2"}
+  - {"sql": "DECLARE @p sysname = N'c_proc'; EXEC @p @|", "expect": {"slots": ["argument"], "replace": "@", "signature": null}, "complete": "@a = 1"}
+  - {"sql": "EXEC [c my] |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c my#0"}}
+  - {"sql": "EXEC [dbo].|", "expect": {"slots": ["procedure"], "qualifier": "dbo"}, "complete": "c_proc2"}
+  - {"sql": "EXEC master.dbo.|", "expect": {"slots": ["procedure"], "qualifier": "master.dbo"}, "complete": "sp_databases"}
+  - {"sql": "EXEC master..|", "expect": {"slots": ["procedure"], "qualifier": "master."}, "complete": "sp_databases"}
+  - {"sql": "EXEC master..sp_who |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure master..sp_who#0", "parameters": ["@loginame"]}, "complete": "'sa'"}
+  - {"sql": "EXEC master.dbo.SP_WHO |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure master.dbo.SP_WHO#0", "parameters": ["@loginame"]}, "complete": "'sa'"}
+  - {"sql": "EXEC sys.sp_helptext |", "expect": {"slots": ["argument", "keyword"], "parameters": ["@objname", "@columnname"]}, "complete": "'sys.sp_who'"}
+  - {"sql": "EXEC c_sch.sp_who |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c_sch.sp_who#0", "parameters": null}, "complete": "@mine = 2", "reject": ["@loginame = 'sa'"]}
+  - {"sql": "EXEC sys.sp_databases |", "expect": {"slots": ["argument", "keyword"], "parameters": []}}
+  - {"sql": "EXEC sys.sp_executesql |", "expect": {"slots": ["argument", "keyword"], "parameters": null}, "complete": "N'SELECT 1'"}
+  - {"sql": "EXEC ('SELECT 1') |", "expect": {"slots": ["unknown"], "signature": null}}
+  - {"sql": "EXEC (|)", "expect": {"slots": ["unknown"]}, "complete": "'SELECT 1'"}
+  - {"sql": "DENY EXECUTE |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "REVOKE EXECUTE |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "REVOKE GRANT OPTION FOR EXECUTE |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "DENY SELECT, EXECUTE |", "expect": {"slots": ["column", "function", "keyword"]}}
+  - {"sql": "ALTER PROCEDURE c_proc2 WITH EXECUTE |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "CREATE DATABASE AUDIT SPECIFICATION a FOR SERVER AUDIT b ADD (EXECUTE |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "CREATE OR ALTER PROCEDURE |", "expect": {"slots": ["unknown"]}, "complete": "c_proc2 AS SELECT 4"}
+  - {"sql": "DROP PROCEDURE c_proc5, |", "expect": {"slots": ["procedure"]}, "complete": "c_proc6"}
+  - {"sql": "DROP PROCEDURE c_proc7; DROP FUNCTION dbo.|", "expect": {"slots": ["table", "column", "function"], "qualifier": "dbo"}}
+  - {"sql": "DROP PROCEDURE c_proc7; DECLARE @b int, |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "ALTER PROCEDURE c_proc2 @a |", "expect": {"slots": ["type"]}, "complete": "int AS SELECT 5"}
+  - {"sql": "ALTER PROCEDURE c_proc2 @a int, |", "expect": {"slots": ["unknown"]}, "complete": "@b int AS SELECT 6", "reject": ["c_proc AS SELECT 6"]}
+  - {"sql": "ALTER PROCEDURE c_proc2, |", "expect": {"slots": ["unknown"]}, "reject": ["c_proc AS SELECT 6"]}
+  - {"sql": "ALTER PROCEDURE c_proc2 AS PRINT dbo.|", "expect": {"slots": ["table", "column", "function"], "qualifier": "dbo"}}
+  - {"sql": "SELECT SYSDATETIME() AT TIME ZONE N|'UTC'", "expect": {"slots": []}}
+  - {"sql": "SELECT SYSDATETIME() AT /* | */ TIME ZONE 'UTC'", "expect": {"slots": []}}
+  - {"sql": "SELECT SYSDATETIME() AT /* c */ TIME ZONE '|'", "expect": {"slots": ["time-zone"]}, "complete": "UTC"}
+  - {"sql": "SELECT SYSDATETIME() AT TIME ZONE 'Cen|", "expect": {"slots": ["time-zone"], "replace": "Cen"}}
+  - {"sql": "SELECT id AT TIME ZONE 'U|\nFROM c_orders WHERE name = 'x'", "expect": {"slots": ["time-zone"], "replace": "U"}}
+  - {"sql": "SELECT id FROM c_orders OPTION (USE HINT ('FORCE_LEGACY_CARDINALITY_ESTIMATION' '|'))", "expect": {"slots": []}}

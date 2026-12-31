@@ -7,6 +7,7 @@ comment or a variable there is nothing to complete (no slots)."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from .specs import Specs
@@ -20,6 +21,7 @@ NOT_CALLS = {"EXISTS", "IN", "ANY", "SOME", "ALL", "OVER", "FILTER", "WITHIN", "
              "INDEX", "UNIQUE", "CHECK", "PRIMARY", "REFERENCES", "LATERAL", "ROW", "ARRAY", "TABLE", "INTO", "WITH"}
 # words that separate the arguments of a call with its own syntax: the position is not a positional argument
 KEYWORD_SEPARATORS = {"FROM", "FOR", "IN", "USING", "AS", "PLACING"}
+STRING_START = re.compile(r"(?:N|E|U&)?'", re.I)  # a literal that can hold a name (not B'', X'', $$)
 SUBQUERY_STARTS = {"SELECT", "WITH", "VALUES"}
 
 
@@ -32,6 +34,7 @@ class Tok:
     end: int
     cls: str = ""
     value: str | None = None  # quoted names: the name between the quotes
+    called: list[str] | None = None  # the '(' of CALL name (...): the parts of the name
 
     def punct(self, text: str) -> bool:
         return self.kind in ("punctuation", "operator") and self.text == text
@@ -158,6 +161,8 @@ def _opener_of(toks, lo) -> int | None:
 
 def _is_call(toks, k) -> bool:
     """The '(' at k belongs to a call: a word glued to it that is no keyword construct and starts no subquery."""
+    if toks[k].called:
+        return True
     if k == 0 or toks[k - 1].kind != "word" or toks[k - 1].end != toks[k].start:
         return False
     if (toks[k - 1].up or "") in NOT_CALLS:
@@ -239,8 +244,11 @@ def _branch(toks, depths, lo, hi, at, rules) -> tuple[int, int]:
 
 
 def _opener_ok(toks, i, cl, rules) -> bool:
-    """unless_after and the statement condition `in` (the statement, or what follows its WITH, starts so)."""
-    if i > 0 and (toks[i - 1].up or toks[i - 1].text) in {w.upper() for w in cl.get("unless_after", [])}:
+    """unless_after, only_after and the statement condition `in` (the statement, or what follows its WITH, starts so)."""
+    before = (toks[i - 1].up or toks[i - 1].text) if i > 0 else None
+    if before is not None and cl.get("only_after") and before not in {w.upper() for w in cl["only_after"]}:
+        return False
+    if before in {w.upper() for w in cl.get("unless_after", [])}:
         return False
     if cl.get("in"):
         stmt_start = _skip(toks, 0, [["WITH", "RECURSIVE"]], rules.qualifier)
@@ -251,18 +259,22 @@ def _opener_ok(toks, i, cl, rules) -> bool:
 
 def _choose_clause(toks, depths, lo, at, level, rules):
     """The clause opener at this level before `at` that ends last (the longest of those ending at the same token);
-    (clause, index after the opener)."""
-    best = None
+    (clause, index after the opener). Inside a procedure clause nothing opens (OUTPUT after an argument of EXEC); when
+    it ended before `at` and nothing opened since, there is no clause."""
+    best, inside = None, lo
     for k in range(lo, at):
-        if depths[k] != level:
+        if depths[k] != level or k < inside:
             continue
         for seq, cl in rules.clauses:
             j = _match(toks, k, seq, rules.qualifier)
             if j is None or j > at or not all(depths[m] == level for m in range(k, j)) or not _opener_ok(toks, k, cl, rules):
                 continue
+            end = _procedure_clause(toks, depths, cl, j, at, rules)["end"] if cl["slot"] == "procedure" else at
             if best is None or j > best[1] or (j == best[1] and k < best[2]):
-                best = (cl, j, k, seq)
-    return (best[0], best[1], best[3]) if best else None
+                best = (cl, j, k, seq, end)
+            if cl["slot"] == "procedure":
+                inside = max(inside, end)
+    return (best[0], best[1], best[3]) if best and best[4] == at else None
 
 
 def _choose_clause_at(toks, i, hi, rules):
@@ -382,52 +394,121 @@ def _ctes(toks, depths, rules) -> dict[str, list[str] | None]:
     return out
 
 
-def _procedure_call(toks, depths, after, end, level, rules) -> dict | None:
-    """What stands between the opener of a call without parentheses (T-SQL EXEC) and `end`: EXEC [@status =] name
-    [[@parameter =] value [OUTPUT], ...]. {name: its parts, None for a procedure in a variable; naming: the cursor is where
-    the name goes; argument: from 0; rest: the tokens of that argument}; None for EXEC ('text') and EXECUTE AS."""
-    items = [toks[k] for k in range(after, end) if depths[k] == level]
-    if len(items) >= 2 and items[0].kind == "variable" and items[1].text == "=":
-        items = items[2:]
-    parts, i = [], 0
-    if items and items[0].kind == "variable":
-        parts, i = None, 1
-    elif items and (items[0].kind not in ("word", "identifier") or items[0].up == rules.alias):
-        return None
-    else:
-        while i < len(items) and (items[i].text == rules.qualifier or items[i].kind in ("word", "identifier")):
-            if i and items[i].text != rules.qualifier and items[i - 1].text != rules.qualifier:
-                break
-            if items[i].text != rules.qualifier:
-                parts.append(_unquote(items[i]))
-            i += 1
-        if i == len(items) and (not items or items[-1].text == rules.qualifier):
-            return {"name": parts, "naming": True, "argument": 0, "rest": []}
-    rest, n = [], 0
-    for t in items[i:]:
-        if t.punct(","):
-            rest, n = [], n + 1
+def _name_parts(toks, i, end, rules) -> tuple[list[str], int]:
+    """The parts of a name with qualifiers at i ('' for a part left out: db..p), and the index after it."""
+    parts, part = [], None
+    while i < end:
+        t = toks[i]
+        if t.text == rules.qualifier:
+            parts.append(part or "")
+            part = ""
+        elif t.kind in ("word", "identifier") and not part and (part is not None or not parts):
+            part = _unquote(t)
         else:
-            rest.append(t)
-    return {"name": parts, "naming": False, "argument": n, "rest": rest}
+            break
+        i += 1
+    return ([*parts, part] if part is not None else parts), i
+
+
+def _procedure_clause(toks, depths, clause, after, at, rules) -> dict:
+    """What follows an opener with the slot procedure, read up to the cursor `at`. `end`: where the clause stops (`at` when
+    the cursor is still in it). `state`: name (a procedure's name goes here), named (after it), argument (an argument
+    begins), value (after `@parameter =`), done (after a value). Without `arguments`: name [(...)], with `list` more of
+    them after commas. With `arguments`: [@status =] name[;number] [[@parameter =] value [OUTPUT | OUT]] {, ...}."""
+    out = {"state": "name", "end": at, "parts": [], "argument": 0, "argument_name": None, "by_name": False}
+    ended = lambda i: {**out, "state": None, "end": i}  # noqa: E731
+    i = _skip(toks, after, rules.skip, rules.qualifier)
+    if i >= at:
+        return out
+    if not clause.get("arguments"):
+        while True:
+            out["parts"], j = _name_parts(toks, i, at, rules)
+            if j >= at and (not out["parts"] or out["parts"][-1] == ""):
+                return out
+            if j == i:
+                return ended(i)
+            i = j
+            if i < at and toks[i].punct("("):
+                i = _close(toks, depths, i) + 1
+            if i >= at:
+                return {**out, "state": "named"}
+            if not (clause.get("list") and toks[i].punct(",")):
+                return ended(i)
+            i += 1
+            if i >= at:
+                return {**out, "parts": []}
+    if toks[i].kind == "variable" and i + 1 < at and toks[i + 1].text == "=":
+        i += 2
+    if i < at and toks[i].kind == "variable":  # the name is in a variable
+        out["parts"] = None
+        i += 1
+    else:
+        if i < at and toks[i].kind == "word" and (toks[i].up == rules.alias or toks[i].cls.startswith("keyword.reserved")):
+            return ended(i)
+        out["parts"], j = _name_parts(toks, i, at, rules)
+        if j >= at and (not out["parts"] or out["parts"][-1] == ""):
+            return out
+        if j == i:
+            return ended(i)
+        i = j
+    if i + 1 < at and toks[i].text == ";" and toks[i + 1].kind == "number":
+        i += 2
+    while True:
+        out["argument_name"] = None
+        if i >= at:
+            return {**out, "state": "argument"}
+        if toks[i].kind == "variable" and i + 1 < at and toks[i + 1].text == "=":
+            out["argument_name"], out["by_name"] = toks[i].text, True
+            i += 2
+            if i >= at:
+                return {**out, "state": "value"}
+        if toks[i].text in ("-", "+") and i + 1 < at and toks[i + 1].kind == "number":
+            i += 1
+        t = toks[i]
+        if not (t.kind in ("variable", "string", "number", "identifier") or t.kind == "word"
+                and (t.up in ("DEFAULT", "NULL") or not t.cls.startswith("keyword.reserved"))):
+            return ended(i)
+        i += 1
+        if i < at and (toks[i].up or "") in ("OUTPUT", "OUT"):
+            i += 1
+        if i >= at:
+            return {**out, "state": "done"}
+        if not toks[i].punct(","):
+            return ended(i)
+        i += 1
+        out["argument"] += 1
 
 
 def _procedure_signature(specs, engine, version, parts, argument, argument_name=None) -> dict:
     """The signature of a procedure call; `signatures` for a system procedure whose parameters are known. SQL Server
-    finds those of sys (sp_..., xp_...) under any schema or none."""
+    finds those of sys (sp_..., xp_...) also without a schema and under dbo."""
     from .objects import resolve_list
 
     out = {"function": parts[-1], "kind": "procedure", "argument": argument}
     if argument_name:
         out["argument_name"] = argument_name
-    if len(parts) > 1:
+    schema = parts[-2].lower() if len(parts) > 1 else ""
+    if schema:
         out["schema"] = parts[-2]
-    schema = "sys" if engine == "sqlserver" and parts[-1].lower().startswith(("sp_", "xp_")) else out.get("schema", "")
+    if len(parts) > 2 and parts[-3]:
+        out["database"] = parts[-3]
+    if engine == "sqlserver" and parts[-1].lower().startswith(("sp_", "xp_")) and schema in ("", "dbo"):
+        schema = "sys"
     for o in (resolve_list(specs, engine, version) or {}).get("objects", []):
-        if o["kind"] == "procedure" and o["name"].lower() == parts[-1].lower() and o.get("schema", "").lower() == schema.lower() \
+        if o["kind"] == "procedure" and o["name"].lower() == parts[-1].lower() and o.get("schema", "").lower() == schema \
                 and "parameters" in o:
             out["signatures"] = [{"params": o["parameters"]}]
     return out | {"outer": []}
+
+
+def _mark_calls(toks, rules) -> None:
+    """Marks the '(' of every CALL name (...): a call also with a quoted name or a space before it."""
+    for i in range(len(toks)):
+        for seq, cl in rules.clauses:
+            if seq == ["CALL"] and _match(toks, i, seq, rules.qualifier) is not None and _opener_ok(toks, i, cl, rules):
+                parts, j = _name_parts(toks, i + 1, len(toks), rules)
+                if parts and parts[-1] and j < len(toks) and toks[j].punct("("):
+                    toks[j].called = parts
 
 
 def _string_rule(toks, rules) -> dict | None:
@@ -463,7 +544,17 @@ def _signature(specs, engine, version, toks, depths, cursor_index) -> tuple[dict
             stack[-1][2] = True
     if not stack or stack[-1][0] is None:
         return None, None
-    calls = [{"function": name, "argument": None if kw else arg} for name, arg, kw, _ in reversed(stack) if name]
+    calls = []
+    for name, arg, kw, i in reversed(stack):
+        if name and toks[i].called:  # CALL [schema.]name(
+            calls.append(_procedure_signature(specs, engine, version, toks[i].called, None if kw else arg))
+        elif name:
+            calls.append({"function": name, "argument": None if kw else arg})
+    for c in calls[1:]:  # the enclosing calls: their names and arguments only
+        c.pop("signatures", None)
+        c.pop("outer", None)
+    if calls[0].get("kind") == "procedure":
+        return {**calls[0], "outer": calls[1:]}, None
     doc = resolve_list(specs, engine, version)
     funcs = {f["name"].upper(): f for f in (doc or {}).get("functions", [])}
     inner = dict(calls[0])
@@ -471,14 +562,6 @@ def _signature(specs, engine, version, toks, depths, cursor_index) -> tuple[dict
     if f:
         inner["signatures"] = f["signatures"]
     inner["outer"] = calls[1:]
-    if len(stack) == 1:  # CALL [schema.]name(
-        k = stack[0][3] - 1
-        parts = [_unquote(toks[k])]
-        while k >= 2 and toks[k - 1].text == ".":
-            k -= 2
-            parts.insert(0, _unquote(toks[k]))
-        if k >= 1 and toks[k - 1].up == "CALL":
-            return {**inner, **_procedure_signature(specs, engine, version, parts, inner["argument"])}, None
     forms = [x for x in forms_for(specs, engine, version).get(inner["function"].upper(), [])
              if x["parsed"]["parens"] != "none"]
     if not forms:
@@ -584,29 +667,22 @@ def _expression_start(last: Tok, rules: _Rules) -> bool:
             or (last.cls.startswith("keyword") and last.up != rules.alias))
 
 
-def _complete_procedure(specs, engine, version, rules, toks, depths, prev, clause, after, ci, level, answer) -> None:
+def _complete_procedure(specs, engine, version, rules, toks, depths, clause, after, ci, answer) -> None:
     """After EXEC / CALL / DROP PROCEDURE: the name of a procedure, then the arguments of EXEC."""
-    after = _skip(toks, after, rules.skip, rules.qualifier)
-    items = [toks[k] for k in prev if k >= after]
-    if clause.get("arguments"):
-        call = _procedure_call(toks, depths, after, ci, level, rules)
-        naming = call is not None and call["naming"]
-    else:
-        call = None
-        naming = not items or items[-1].text in (",", rules.qualifier)
-    if naming:
+    call = _procedure_clause(toks, depths, clause, after, ci, rules)
+    parts = call["parts"]
+    if call["state"] == "name":
         answer["slots"] = ["procedure"]
-        if len(items) >= 2 and items[-1].text == rules.qualifier and items[-2].kind in ("word", "identifier"):
-            answer["qualifier"] = {"text": _unquote(items[-2]), "relation": None}
-    elif not clause.get("arguments"):
-        answer["slots"] = ["keyword"]
-    elif call:
-        rest = call["rest"]
-        named = rest[0].text if len(rest) >= 2 and rest[0].kind == "variable" and rest[1].text == "=" else None
-        answer["slots"] = ["argument", "keyword"] if not rest else ["keyword"]
-        if call["name"]:
-            answer["signature"] = _procedure_signature(specs, engine, version, call["name"],
-                                                       None if named else call["argument"], named)
+        if parts:  # the parts before the one at the cursor
+            answer["qualifier"] = {"text": parts[-2], "relation": None}
+            if len(parts) > 2 and parts[-3]:
+                answer["qualifier"]["database"] = parts[-3]
+        return
+    begins = call["state"] == "argument"
+    answer["slots"] = (["argument"] if call["by_name"] else ["argument", "keyword"]) if begins else ["keyword"]
+    if clause.get("arguments") and parts:
+        answer["signature"] = _procedure_signature(specs, engine, version, parts,
+                                                   None if call["by_name"] else call["argument"], call["argument_name"])
 
 
 def _named_argument(specs, engine, version, rules, text, base, start, end, answer) -> dict:
@@ -615,15 +691,14 @@ def _named_argument(specs, engine, version, rules, text, base, start, end, answe
     toks = _tokens(specs, engine, version, text[:start])
     depths = _depths(toks)
     level = (depths[-1] + (1 if toks[-1].punct("(") else 0)) if toks else 0
-    found = _choose_clause(toks, depths, 0, len(toks), level, rules)
+    lo = next((k + 1 for k in range(len(toks) - 1, -1, -1) if toks[k].punct("(") and depths[k] == level - 1), 0) if level else 0
+    found = _choose_clause(toks, depths, lo, len(toks), level, rules)
     if found and found[0].get("arguments"):
-        call = _procedure_call(toks, depths, found[1], len(toks), level, rules)
-        if call and not call["naming"] and not call["rest"]:
-            answer["slots"] = ["argument"]
+        if _procedure_clause(toks, depths, found[0], found[1], len(toks), rules)["state"] == "argument":
             answer["clause"], answer["opener"] = found[0], found[2]
+            _complete_procedure(specs, engine, version, rules, toks, depths, found[0], found[1], len(toks), answer)
+            answer["slots"] = ["argument"]
             answer["replace"] = {"start": base + start, "end": base + end, "text": text[start:end]}
-            if call["name"]:
-                answer["signature"] = _procedure_signature(specs, engine, version, call["name"], call["argument"])
     return answer
 
 
@@ -649,11 +724,13 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
         inside = t.start < pos < t.end or (pos == t.end and t.unterminated)
         if inside and (c.cls in ("string", "unterminated", "number") or c.cls.startswith("comment.")):
             answer["slots"] = []
-            quote = text.find("'", t.start, t.end)
-            if quote >= 0 and pos > quote and (c.cls == "string" or t.unterminated) and not c.cls.startswith("comment."):
+            literal = STRING_START.match(text, t.start, t.end)
+            quote = literal.end() - 1 if literal else -1
+            if literal and pos > quote:
                 rule = _string_rule([x for x in _tokens(specs, engine, version, text) if x.end <= t.start], rules)
-                if rule:  # the whole content is replaced; of an open string only what stands before the cursor
-                    end = pos if t.unterminated else t.end - 1
+                if rule:  # the whole content is replaced; of an open string (one with a line break ends at a later
+                    # quote that is not its own) only what stands before the cursor
+                    end = pos if t.unterminated or "\n" in text[t.start:t.end] else t.end - 1
                     answer["slots"], answer["opener"] = [rule["slot"]], rule["after"]
                     answer["replace"] = {"start": base + quote + 1, "end": base + end, "text": text[quote + 1:end]}
             return answer
@@ -667,6 +744,7 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
             answer["slots"] = []
             return _named_argument(specs, engine, version, rules, text, base, probe.start, pos, answer)
     toks = _tokens(specs, engine, version, text)
+    _mark_calls(toks, rules)
     current = next((k for k, t in enumerate(toks) if t.start < pos <= t.end and t.kind in ("word", "identifier")), None)
     if current is not None:
         answer["replace"] = {"start": base + toks[current].start, "end": base + toks[current].end,
@@ -674,7 +752,7 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
     ci = current if current is not None else next((k for k, t in enumerate(toks) if t.start >= pos), len(toks))
     depths = _depths(toks)
     answer["signature"], form_info = _signature(specs, engine, version, toks, depths, ci)
-    if not toks[:ci]:
+    if not toks[:ci] or toks[ci - 1].kind == "terminator":
         answer["slots"] = ["keyword"]
         return answer
 
@@ -730,7 +808,7 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
         answer["opener"] = seq
 
     if clause and clause["slot"] == "procedure":
-        _complete_procedure(specs, engine, version, rules, toks, depths, prev, clause, after, ci, level, answer)
+        _complete_procedure(specs, engine, version, rules, toks, depths, clause, after, ci, answer)
         return answer
 
     # a qualifier: name '.' before the cursor
@@ -868,11 +946,12 @@ def render(answer: dict) -> dict:
     def arg(c):
         text = f"{c['function']}#{c.get('argument_name') or ('?' if c['argument'] is None else c['argument'])}"
         if c.get("kind") == "procedure":
-            text = "procedure " + ".".join(x for x in (c.get("schema"), text) if x)
+            text = "procedure " + (f"{c['database']}.{c.get('schema', '')}." if c.get("database") else
+                                   f"{c['schema']}." if c.get("schema") else "") + text
         return text + (":" + "|".join(p["name"] for p in c["params"]) if c.get("params") else "")
     return {
         "slots": answer["slots"],
-        "qualifier": q["text"] if q else None,
+        "qualifier": (f"{q['database']}." if q.get("database") else "") + q["text"] if q else None,
         "qualifier_relation": ((q["relation"].get("alias") if q["relation"].get("kind") in ("derived", "function")
                                 else q["relation"].get("name")) if q and q["relation"] else None),
         "relations": [rel(r) for r in answer["relations"]],
@@ -880,6 +959,8 @@ def render(answer: dict) -> dict:
         "replace": answer["replace"]["text"],
         "signature": (arg(sig) + (" in " + ", ".join(arg(o) for o in sig["outer"]) if sig["outer"] else "")
                       if sig else None),
+        "parameters": ([p["name"] for p in sig["signatures"][0]["params"]]
+                       if sig and sig.get("kind") == "procedure" and sig.get("signatures") else None),
     }
 
 

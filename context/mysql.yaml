@@ -67,7 +67,8 @@ completion:
     - { open: [[SET]], slot: expression, list: true, unless_after: [CHARACTER] }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, VIEW], [CREATE, DATABASE]], slot: new-name, unless_after: [SHOW] }
-    - { open: [[CALL], [DROP, PROCEDURE], [ALTER, PROCEDURE], [SHOW, CREATE, PROCEDURE]], slot: procedure }
+    - { open: [[CALL]], slot: procedure, only_after: [";", ":", ")", BEGIN, ATOMIC, THEN, ELSE, DO, LOOP, REPEAT, ROW, SQLEXCEPTION, SQLWARNING, FOUND, SQL, DATA, DETERMINISTIC, DEFINER, INVOKER] }
+    - { open: [[DROP, PROCEDURE], [ALTER, PROCEDURE], [SHOW, CREATE, PROCEDURE]], slot: procedure }
   skip: [[DISTINCT], [DISTINCTROW], [ALL], [SQL_CALC_FOUND_ROWS], [HIGH_PRIORITY], [LOW_PRIORITY], [IGNORE]]
   stop: [LIMIT, OFFSET, FOR, INTO, LOCK, WITH, PROCEDURE]
   not_alias: [WHERE, "ON", USING, JOIN, INNER, LEFT, RIGHT, CROSS, NATURAL, STRAIGHT_JOIN, GROUP, ORDER, HAVING, LIMIT, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WINDOW, LOCK, PARTITION, USE, FORCE, IGNORE, INTO]

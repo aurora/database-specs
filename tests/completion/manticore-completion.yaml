@@ -41,3 +41,7 @@ cases:
   # procedures and names in strings
   - {"sql": "CALL |", "expect": {"slots": ["procedure"]}, "complete": "KEYWORDS('a', 'c_orders')"}
   - {"sql": "CALL KEYWORDS('a', |)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure KEYWORDS#1"}, "complete": "'c_orders'"}
+  # where a procedure clause ends, and what it does not open
+  - {"sql": "CALL SNIPPETS('a', |)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure SNIPPETS#1", "parameters": null}, "complete": "'c_orders', 'a'"}
+  - {"sql": "SELECT n, call| FROM c_orders", "expect": {"slots": ["column", "function", "keyword"]}}
+  - {"sql": "SELECT call, | FROM c_orders", "expect": {"slots": ["column", "function", "keyword"]}}

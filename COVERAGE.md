@@ -375,10 +375,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 650 | 12 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 670 | 13 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 698 | 12 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 3672 | 197 | 44 | 139 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 3799 | 197 | 44 | 149 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 4057 | 197 | 45 | 151 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 4254 | 197 | 50 | 151 |  |
+| sqlserver | 14.0.3570 | 4054 (184 / 0 / 295 / 2504 / 1071) | 3674 | 197 | 44 | 139 |  |
+| sqlserver | 15.0.4510 | 4191 (184 / 0 / 298 / 2627 / 1082) | 3801 | 197 | 44 | 149 |  |
+| sqlserver | 16.0.4325 | 4452 (184 / 0 / 312 / 2855 / 1101) | 4059 | 197 | 45 | 151 |  |
+| sqlserver | 17.0.5065 | 4654 (184 / 0 / 335 / 3002 / 1133) | 4256 | 197 | 50 | 151 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -1447,6 +1447,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | engine | `cockroachdb` | CockroachDB (PostgreSQL protocol) | - |
 | low | engine | `percona` | Percona Server for MySQL | - |
 | low | engine | `tidb` | TiDB (MySQL protocol) | - |
+| low | lexical | `lexical.completion-procedures` | Completion slots for a procedure after EXEC / CALL (and its named arguments), and for the names in the strings of AT TIME ZONE and USE HINT | all |
 | low | lexical | `lexical.function-options` | Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion | all |
 | low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |

@@ -13,8 +13,12 @@ setup:
   postgresql:
   - CREATE TABLE c_orders (id int PRIMARY KEY, name varchar(10), total int)
   - CREATE TABLE c_items (id int, order_id int, qty int)
+  - "CREATE PROCEDURE c_proc (a int) LANGUAGE sql AS $$ SELECT 1 $$"
+  - "CREATE PROCEDURE c_proc2 () LANGUAGE sql AS $$ SELECT 1 $$"
 cleanup:
   postgresql:
+  - "DROP PROCEDURE IF EXISTS c_proc"
+  - "DROP PROCEDURE IF EXISTS c_proc2, c_proc3"
   - DROP TABLE IF EXISTS c_new3, c_tmp, c_tmp2, c_ul
   - DROP VIEW IF EXISTS c_v
   - DROP SCHEMA IF EXISTS c_schema
@@ -91,3 +95,10 @@ cases:
   - { "sql": "SELECT U&\"dat\".| FROM c_orders AS U&\"dat\"", "expect": {"slots": ["column"], "qualifier": "dat", "qualifier_relation": "c_orders", "relations": ["c_orders AS dat"]}, "complete": "name"}
   - { "sql": "SELECT 1 AS U&\"d!0061t\" -- it|\n UESCAPE '!' FROM c_orders", "expect": {"slots": []}}
   - { "sql": "SELECT 1 AS U&\"d!0061t\" UESC|APE '!' FROM c_orders", "expect": {"slots": []}}
+  # procedures and names in strings
+  - {"sql": "CALL |", "expect": {"slots": ["procedure"]}, "complete": "c_proc(1)"}
+  - {"sql": "CALL public.|", "expect": {"slots": ["procedure"], "qualifier": "public"}, "complete": "c_proc(1)"}
+  - {"sql": "CALL c_proc(|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure c_proc#0"}, "complete": "1"}
+  - {"sql": "ALTER PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2() RENAME TO c_proc3"}
+  - {"sql": "DROP PROCEDURE IF EXISTS |", "expect": {"slots": ["procedure"]}, "complete": "c_proc3"}
+  - {"sql": "SELECT now() AT TIME ZONE '|'", "expect": {"slots": ["time-zone"]}, "complete": "Europe/Berlin", "reject": ["No/Such"]}

@@ -25,3 +25,6 @@ cases:
   - { "sql": "SELECT * FROM probe_rt ORDER BY |", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "n ASC"}
   - { "sql": "REPLACE INTO probe_rt (id, n) VALUES (|)", "expect": {"slots": ["column", "function", "keyword"], "relations": ["probe_rt"]}, "complete": "9101, 2"}
   - { "sql": "CREATE TABLE |", "expect": {"slots": ["new-name"]}}
+  # procedures and names in strings
+  - {"sql": "CALL |", "expect": {"slots": ["procedure"]}, "complete": "KEYWORDS('a', 'probe_rt')"}
+  - {"sql": "CALL KEYWORDS('a', |)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure KEYWORDS#1"}, "complete": "'probe_rt'"}

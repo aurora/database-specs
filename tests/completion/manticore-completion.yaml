@@ -38,3 +38,6 @@ cases:
   - { "sql": "REPLACE INTO c_orders (id, n) VALUES (|)", "expect": {"slots": ["column", "function", "keyword"], "relations": ["c_orders"]}, "complete": "6, 2"}
   - { "sql": "SELECT '|' FROM c_orders", "expect": {"slots": []}}
   - { "sql": "SELECT DATE_ADD(NOW(), INTERVAL 1 |)", "expect": {"slots": ["keyword"], "signature": "DATE_ADD#1:interval|unit"}, "complete": "DAY"}
+  # procedures and names in strings
+  - {"sql": "CALL |", "expect": {"slots": ["procedure"]}, "complete": "KEYWORDS('a', 'c_orders')"}
+  - {"sql": "CALL KEYWORDS('a', |)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure KEYWORDS#1"}, "complete": "'c_orders'"}

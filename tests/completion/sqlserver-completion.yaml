@@ -13,8 +13,13 @@ setup:
   sqlserver:
   - CREATE TABLE c_orders (id int PRIMARY KEY, name varchar(10), total int)
   - CREATE TABLE c_items (id int, order_id int, qty int)
+  - "CREATE PROCEDURE c_proc @a int, @b int = 2 OUTPUT AS SELECT @a"
+  - "CREATE PROCEDURE c_proc2 AS SELECT 1"
+  - "CREATE PROCEDURE c_proc3 AS SELECT 1"
+  - "CREATE PROCEDURE c_proc4 AS SELECT 1"
 cleanup:
   sqlserver:
+  - "DROP PROCEDURE IF EXISTS c_proc, c_proc2, c_proc3, c_proc4"
   - DROP TABLE IF EXISTS c_items
   - DROP TABLE IF EXISTS c_new
   - DROP TABLE IF EXISTS c_new2
@@ -84,3 +89,27 @@ cases:
   - { "sql": "SELECT TRY_PARSE(name AS |) FROM c_orders", "expect": {"slots": ["type"], "signature": "TRY_PARSE#?:type", "relations": ["c_orders"]}, "complete": "int"}
   - { "sql": "SELECT COALESCE(name, |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "COALESCE#1:value", "relations": ["c_orders"]}, "complete": "'x'"}
   - { "sql": "SELECT IDENTITY(|, 1, 1) AS id INTO #c_id FROM c_orders", "expect": {"slots": ["type"], "signature": "IDENTITY#0:type", "relations": ["c_orders"]}, "complete": "int"}
+  # procedures and names in strings
+  - {"sql": "EXEC |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2"}
+  - {"sql": "EXECUTE sys.|", "expect": {"slots": ["procedure"], "qualifier": "sys"}, "complete": "sp_databases"}
+  - {"sql": "EXEC dbo.c_pr|", "expect": {"slots": ["procedure"], "qualifier": "dbo", "replace": "c_pr"}, "complete": "c_proc2"}
+  - {"sql": "DECLARE @r int; EXEC @r = |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2"}
+  - {"sql": "INSERT INTO c_items EXEC |", "expect": {"slots": ["procedure"]}}
+  - {"sql": "EXEC sp_who |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure sp_who#0"}, "complete": "@loginame = 'sa'"}
+  - {"sql": "EXEC c_proc @|", "expect": {"slots": ["argument"], "replace": "@", "signature": "procedure c_proc#0"}, "complete": "@a = 1"}
+  - {"sql": "EXEC c_proc @x| = 1", "expect": {"slots": ["argument"], "replace": "@x", "signature": "procedure c_proc#0"}, "complete": "@a", "reject": ["@nope"]}
+  - {"sql": "EXEC c_proc @a = |", "expect": {"slots": ["keyword"], "signature": "procedure c_proc#@a"}, "complete": "NULL"}
+  - {"sql": "EXEC c_proc 1, |", "expect": {"slots": ["argument", "keyword"], "signature": "procedure c_proc#1"}, "complete": "DEFAULT"}
+  - {"sql": "DECLARE @v int; EXEC dbo.c_proc 1, @v |", "expect": {"slots": ["keyword"], "signature": "procedure dbo.c_proc#1"}, "complete": "OUTPUT"}
+  - {"sql": "EXEC c_proc2 SELECT * FROM |", "expect": {"slots": ["relation"]}, "complete": "c_orders"}
+  - {"sql": "EXECUTE AS |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "GRANT EXECUTE |", "expect": {"slots": ["unknown"]}}
+  - {"sql": "DROP PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc3"}
+  - {"sql": "DROP PROC IF EXISTS |", "expect": {"slots": ["procedure"]}, "complete": "c_proc4"}
+  - {"sql": "ALTER PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2 AS SELECT 2"}
+  - {"sql": "ALTER PROC dbo.|", "expect": {"slots": ["procedure"], "qualifier": "dbo"}, "complete": "c_proc2 AS SELECT 3"}
+  - {"sql": "SELECT SYSDATETIME() AT TIME ZONE '|'", "expect": {"slots": ["time-zone"], "replace": ""}, "complete": "UTC", "reject": ["No Such Zone"]}
+  - {"sql": "SELECT SYSDATETIME() AT TIME ZONE N'Cent|ral X' AS t", "expect": {"slots": ["time-zone"], "replace": "Central X"}, "complete": "Central European Standard Time"}
+  - {"sql": "SELECT id FROM c_orders OPTION (USE HINT ('|'))", "expect": {"slots": ["use-hint"]}, "complete": "FORCE_LEGACY_CARDINALITY_ESTIMATION", "reject": ["NO_SUCH_HINT"]}
+  - {"sql": "SELECT id FROM c_orders OPTION (USE HINT ('FORCE_LEGACY_CARDINALITY_ESTIMATION', '|'))", "expect": {"slots": ["use-hint"]}, "complete": "DISABLE_PARAMETER_SNIFFING"}
+  - {"sql": "SELECT id FROM c_orders WHERE name = '|'", "expect": {"slots": []}, "complete": "a"}

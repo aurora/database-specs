@@ -13,8 +13,12 @@ setup:
   mysql:
   - CREATE TABLE c_orders (id INT PRIMARY KEY, name VARCHAR(10), total INT)
   - CREATE TABLE c_items (id INT, order_id INT, qty INT)
+  - "CREATE PROCEDURE c_proc (a INT) SELECT a"
+  - "CREATE PROCEDURE c_proc2 () SELECT 1"
 cleanup:
   mysql:
+  - "DROP PROCEDURE IF EXISTS c_proc"
+  - "DROP PROCEDURE IF EXISTS c_proc2"
   - DROP TABLE IF EXISTS c_new3, c_tmp
   - DROP VIEW IF EXISTS c_v
   - DROP TABLE IF EXISTS c_orders, c_items, c_new, c_new2
@@ -89,3 +93,10 @@ cases:
   - { "sql": "SELECT CAST(name AS CHAR(|)) FROM c_orders", "expect": {"slots": ["unknown"], "relations": ["c_orders"]}, "complete": "5"}
   - { "sql": "SELECT MATCH(name) AGAINST('a' |) FROM c_orders", "expect": {"slots": ["keyword"], "signature": "AGAINST#0:query", "relations": ["c_orders"]}}
   - { "sql": "SELECT EXTRACT(SQL_TSI_YEAR FROM |)", "expect": {"slots": ["column", "function", "keyword"], "signature": "EXTRACT#?:date"}, "complete": "'2024-05-06'"}
+  # procedures and names in strings
+  - {"sql": "CALL |", "expect": {"slots": ["procedure"]}, "complete": "c_proc(1)"}
+  - {"sql": "CALL sys.|", "expect": {"slots": ["procedure"], "qualifier": "sys"}}
+  - {"sql": "CALL c_proc(|)", "expect": {"slots": ["column", "function", "keyword"], "signature": "procedure c_proc#0"}, "complete": "1"}
+  - {"sql": "SHOW CREATE PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc"}
+  - {"sql": "ALTER PROCEDURE |", "expect": {"slots": ["procedure"]}, "complete": "c_proc COMMENT 'x'"}
+  - {"sql": "DROP PROCEDURE IF EXISTS |", "expect": {"slots": ["procedure"]}, "complete": "c_proc2"}

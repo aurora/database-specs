@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-31 - format_version 15 (breaking): completion of procedures and of names in strings
+
+- `context.*.completion.clauses[].slot` has the new value `procedure`, with the new field `arguments` (T-SQL EXEC); `unless_after`
+  can name punctuation (`","`). New `completion.strings`: `[{after, slot: time-zone | use-hint, list?}]`.
+- The answer has the new slots `procedure`, `argument`, `time-zone` and `use-hint`, and `signature` the fields `kind`, `schema` and
+  `argument_name`; the corpus writes such a signature as `procedure schema.name#1` or `#@name`.
+- Consumer: implement README "Completion" (`strings`, `arguments`), or skip clauses with the slot `procedure`; positions after EXEC
+  and CALL then stay `unknown` as before.
+- Why, decisions, tests and known limits: `docs/handover/2026-12-31-format-15-completion-of-procedures.md`.
+
 ### 2026-12-31 - format_version 14 (additive): system objects
 
 - New top-level section `objects` (README, "System objects"): per engine `{complete, notes, versions, objects, names?}`; each object

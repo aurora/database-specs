@@ -700,7 +700,11 @@ def validate(specs: Specs) -> list[str]:
                         errors += [f"{rel}: {p}" for p in check_completion(specs, case, eid, version, used)]
     # every clause opener of a dialect's completion rules decides at least one case
     for dialect, used in deciding.items():
-        for cl in ((specs.docs["context"].get(dialect) or {}).get("completion") or {}).get("clauses", []):
+        rules = (specs.docs["context"].get(dialect) or {}).get("completion") or {}
+        for rule in rules.get("strings", []):
+            if id(rule["after"]) not in used:
+                errors.append(f"context/{dialect}.yaml: no completion case is decided by the string rule {' '.join(rule['after'])}")
+        for cl in rules.get("clauses", []):
             errors += [f"context/{dialect}.yaml: no completion case is decided by the opener {' '.join(map(str, seq))}"
                        for seq in cl["open"] if id(seq) not in used]
 

@@ -16,5 +16,6 @@ completion:
     - { open: [[SELECT], [GROUP, BY], [ORDER, BY], [SET], [VALUES]], slot: expression, list: true }
     - { open: [[WHERE]], slot: expression }
     - { open: [[CREATE, TABLE]], slot: new-name, unless_after: [SHOW] }
+    - { open: [[CALL]], slot: procedure }
   stop: [LIMIT, OPTION, FACET]
   not_alias: [WHERE, GROUP, ORDER, LIMIT, OPTION, FACET, WITHIN, VALUES]

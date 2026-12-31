@@ -50,6 +50,9 @@ completion:
     - { open: [[SET]], slot: expression, list: true }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, TEMPORARY, TABLE], [CREATE, TEMP, TABLE], [CREATE, UNLOGGED, TABLE], [CREATE, VIEW], [CREATE, SCHEMA]], slot: new-name }
+    - { open: [[CALL], [DROP, PROCEDURE], [ALTER, PROCEDURE]], slot: procedure }
+  strings:
+    - { after: [AT, TIME, ZONE], slot: time-zone }
   skip: [[DISTINCT], [ALL]]
   stop: [LIMIT, OFFSET, FETCH, FOR, INTO, WINDOW]
   not_alias: [WHERE, "ON", USING, JOIN, INNER, LEFT, RIGHT, FULL, CROSS, NATURAL, GROUP, ORDER, HAVING, LIMIT, OFFSET, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WINDOW, RETURNING, TABLESAMPLE, FETCH]

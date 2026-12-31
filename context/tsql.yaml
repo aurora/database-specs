@@ -45,6 +45,11 @@ completion:
     - { open: [[SET]], slot: expression, list: true }
     - { open: [[WHERE], ["ON"], [HAVING]], slot: expression }
     - { open: [[CREATE, TABLE], [CREATE, VIEW]], slot: new-name }
+    - { open: [[EXEC], [EXECUTE]], slot: procedure, arguments: true, unless_after: [GRANT, DENY, REVOKE, FOR, WITH, ","] }
+    - { open: [[DROP, PROCEDURE], [DROP, PROC], [ALTER, PROCEDURE], [ALTER, PROC]], slot: procedure, unless_after: [OR] }
+  strings:
+    - { after: [AT, TIME, ZONE], slot: time-zone }
+    - { after: [USE, HINT, "("], slot: use-hint, list: true }
   skip: [[TOP, $number, PERCENT], [TOP, $number], [DISTINCT], [ALL]]
   stop: [TOP, OFFSET, FETCH, OPTION, FOR]
   not_alias: [WHERE, "ON", JOIN, INNER, LEFT, RIGHT, FULL, CROSS, OUTER, APPLY, GROUP, ORDER, HAVING, UNION, EXCEPT, INTERSECT, SET, VALUES, FOR, WITH, OPTION, OUTPUT, PIVOT, UNPIVOT, USING, WHEN]

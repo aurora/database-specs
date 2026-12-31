@@ -432,13 +432,14 @@ o.| FROM orders o'` (the cursor written as `|`; another marker with `--param cur
 contain `|` themselves; reference `tooling/dbspecs/completion.py`). The answer:
 
 - `slots`: what fits at the cursor, from a fixed list: `keyword`, `function`, `type`, `schema`, `table`, `column`,
-  `relation` (a table reference: schema or table), `new-name`, `new-alias`, `unknown`. The client fills them from its
+  `relation` (a table reference: schema or table), `procedure` (the name of a procedure), `argument` (the name of a parameter
+  in an EXEC call: `@name =`), `time-zone` and `use-hint` (a name inside a string), `new-name`, `new-alias`, `unknown`. The client fills them from its
   schema cache, the function catalogue ("Functions") and the data types ("Data types"). An empty list means nothing
-  to complete: the cursor is inside a string, a comment, a number or a variable (also right after `@` / `@@` where
+  to complete: the cursor is inside a string (but see `strings` below), a comment, a number or a variable (also right after `@` / `@@` where
   the dialect starts a variable with them). `unknown` means the rules do not know the position.
 - `qualifier`: the name before a `.` at the cursor and the relation in scope it names (columns of that relation);
   aliases are looked up first, then table names without alias. In a relation position (`FROM sales.|`) the qualifier
-  is a schema and the relation is null: tables of that schema.
+  is a schema and the relation is null: tables of that schema. So it is for a procedure (`EXEC sys.|`).
 - `relations`: the relations in scope (`name`, `alias`, `kind` table / cte / derived / function, and `columns` where
   the statement names them: a CTE's column list or select list, a derived table's select list with plain names and
   aliases, `AS x (a, b)` after a derived table or table function).
@@ -452,13 +453,19 @@ contain `|` themselves; reference `tooling/dbspecs/completion.py`). The answer:
   offers its values), keywords of the form that may come next add `keyword`, a parameter that goes on keeps the
   expression rules. `argument` is null after a keyword that separates
   arguments (`CAST(x AS |`, `TRIM(LEADING 'x' FROM |`, `EXTRACT(YEAR FROM |`): the position is no plain argument.
+- `signature` of a procedure (`CALL p(1, |`, `EXEC p 1, |`) has `kind: procedure`, `schema` when written, and `signatures` when
+  it is a system procedure with known parameters; the client has those of its own procedures. In EXEC the parameter in
+  `@name = |` is in `argument_name`, and `argument` is null.
 
 The rules are the `completion` section of `context/<dialect>.yaml`:
 
 - `clauses`: sequences that open a clause (`open`, words, `$name` for any name, `$number`), with the slot of its items
-  (`relation`, `expression` = column / function / keyword, `column`, `new-name`); `list` when a comma starts the next
+  (`relation`, `expression` = column / function / keyword, `column`, `new-name`, `procedure`); `arguments` when the arguments of
+  a procedure follow its name without parentheses (EXEC); `list` when a comma starts the next
   item; `alias: false` when a relation clause takes no alias (INSERT INTO, TRUNCATE); `unless_after` (words before the
   opener that rule it out: `CHARACTER SET`) and `in` (statement starts the opener applies in: INTO only in INSERT).
+- `strings`: literals that hold a name (`after`, the tokens before the literal; `slot`; `list` when more follow after commas). The
+  answer is that slot, and `replace` is the content between the quotes, of an unclosed literal what stands before the cursor.
 - `alias` (the alias keyword), `not_alias` (words after a table reference that are no alias), `skip` (words after an
   opener that are no item: DISTINCT, TOP n), `stop` (words that end a clause into a position the rules do not describe:
   LIMIT, OFFSET, FOR UPDATE, `INTO` of SELECT ... INTO), `set_operators` (UNION / EXCEPT / INTERSECT and dialect
@@ -482,7 +489,10 @@ after a terminator is the next statement), per parenthesis level:
    new alias after the alias keyword, `new-alias` or `keyword` after a table reference, `keyword` after its alias,
    `unknown` after a `not_alias` word; in an `expression` clause an expression at the start, after a comma, `(`, an
    operator or a keyword, a new alias after the alias keyword, else `keyword`; in a `new-name` clause `new-name` right
-   after the opener. A `stop` word between the opener and the cursor, or no opener: `unknown`.
+   after the opener. In a `procedure` clause: `procedure` at the start, after a `.` or a comma, then `keyword`. With `arguments`
+   (T-SQL: `EXEC [@status =] name [@parameter =] value [OUTPUT], ...`): `argument` and `keyword` (DEFAULT, NULL) where an argument
+   begins; only `argument` while a word with `@` is typed there (it can be a variable as well; `replace` includes the `@`);
+   `keyword` after `@name =` and after a value; `unknown` for `EXEC (...)` and `EXECUTE AS`. A `stop` word between the opener and the cursor, or no opener: `unknown`.
 
 Relations in scope: those of the cursor's branch of a set operation (`SELECT ... UNION SELECT |` sees only its own
 FROM) and of the enclosing levels (a correlated subquery sees the outer tables), but a derived table in FROM does not
@@ -657,8 +667,9 @@ How a consumer fills the slots of "Completion":
 | `relation` after a system schema | its tables, views and table functions |
 | `relation` without a qualifier | PostgreSQL: those of `pg_catalog`. SQLite: all. Elsewhere the schema names. SQL Server finds the table functions `fn_...` and the compatibility views (`sysobjects`, `sysprocesses`) too, but not `objects`, the `dm_...` views and functions or `INFORMATION_SCHEMA` |
 | `function` after a system schema | objects of kind `function` (`sys.format_bytes` in MySQL) |
-| after `EXEC` / `CALL` | objects of kind `procedure`; SQL Server also runs `sp_...` and `xp_...` without the schema. There is no slot for it yet (roadmap `lexical.completion-procedures`): a consumer recognises the statement itself |
-| in the string of `AT TIME ZONE` / `USE HINT` | `names`; no slot either |
+| `procedure` | objects of kind `procedure`: after `sys.`, on SQL Server `sp_...` and `xp_...` also without a schema. Manticore and Sphinx: the functions of kind `procedure` of the function list |
+| `argument` | the parameters in `signature`, or those of the client's own procedure |
+| `time-zone`, `use-hint` | `names` on SQL Server. PostgreSQL: the view `pg_timezone_names` of the server (`time-zone` only) |
 
 The columns of a system object come from the server as for any table, with `introspection.list-columns` and the system schema
 (SQLite: `main`, also for table functions). Exceptions: that query has no variant for MySQL 5.6 and PostgreSQL 11, returns

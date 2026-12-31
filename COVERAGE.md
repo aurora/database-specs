@@ -375,10 +375,10 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | sqlite | 3.40.1 | 665 (147 / 265 / 129 / 81 / 43) | 650 | 12 |  | 3 |  |
 | sqlite | 3.46.1 | 686 (147 / 266 / 148 / 82 / 43) | 670 | 13 |  | 3 |  |
 | sqlite | 3.53.1 | 714 (148 / 272 / 172 / 79 / 43) | 698 | 12 |  | 4 |  |
-| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 1330 | 2540 | 44 | 138 |  |
-| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 1361 | 2636 | 44 | 148 |  |
-| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 1414 | 2841 | 45 | 150 |  |
-| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 1480 | 2972 | 50 | 150 |  |
+| sqlserver | 14.0.3570 | 4052 (184 / 0 / 295 / 2502 / 1071) | 3672 | 197 | 44 | 139 |  |
+| sqlserver | 15.0.4510 | 4189 (184 / 0 / 298 / 2625 / 1082) | 3799 | 197 | 44 | 149 |  |
+| sqlserver | 16.0.4325 | 4450 (184 / 0 / 312 / 2853 / 1101) | 4057 | 197 | 45 | 151 |  |
+| sqlserver | 17.0.5065 | 4652 (184 / 0 / 335 / 3000 / 1133) | 4254 | 197 | 50 | 151 |  |
 
 ### manticore 25.0.0: open and planned
 
@@ -1389,11 +1389,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
-| planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2186 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
-| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | Names of the hints in OPTION (USE HINT (...)): data for completion inside the string; the syntax is in dml.select. | 15 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ### sqlserver 15.0.4510: open and planned
 
@@ -1409,11 +1405,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
-| planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2274 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
-| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | Names of the hints in OPTION (USE HINT (...)): data for completion inside the string; the syntax is in dml.select. | 23 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ### sqlserver 16.0.4325: open and planned
 
@@ -1429,11 +1421,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
-| planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2471 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
-| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 141 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | Names of the hints in OPTION (USE HINT (...)): data for completion inside the string; the syntax is in dml.select. | 31 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ### sqlserver 17.0.5065: open and planned
 
@@ -1449,11 +1437,7 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | open | Synonyms are object-tree objects (sys.synonyms) with no spec yet. | 2 | `docs:statements: CREATE SYNONYM`; `docs:statements: DROP SYNONYM` |
 | open | Session diagnostics a query editor runs (last statement of a session, open transactions); candidates for session.list-processes. | 2 | `docs:database-console-commands: DBCC INPUTBUFFER`; `docs:database-console-commands: DBCC OPENTRAN` |
 | open | No spec describes ALTER SEQUENCE (RESTART WITH, INCREMENT BY, CYCLE, CACHE) or sp_sequence_get_range. | 1 | `docs:statements: ALTER SEQUENCE` |
-| planned | Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above. | 2595 | `object:view: INFORMATION_SCHEMA.CHECK_CONSTRAINTS`; `object:view: INFORMATION_SCHEMA.COLUMN_DOMAIN_USAGE`; `object:view: INFORMATION_SCHEMA.COLUMN_PRIVILEGES` |
 | planned | Methods of the geography, geometry and xml types (col.STDistance(...), x.value(...)), XML DML and WITH XMLNAMESPACES: no function lists hold them. | 197 | `docs:xml: BINDING RELATIONAL DATA INSIDE XML DATA`; `docs:xml: DELETE XML DML`; `docs:xml: EXIST METHOD XML DATA TYPE` |
-| planned | AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal. | 144 | `opt:AT TIME ZONE: Dateline Standard Time`; `opt:AT TIME ZONE: UTC-11`; `opt:AT TIME ZONE: Aleutian Standard Time` |
-| planned | Names of the hints in OPTION (USE HINT (...)): data for completion inside the string; the syntax is in dml.select. | 35 | `opt:USE HINT: DISABLE_OPTIMIZED_NESTED_LOOP`; `opt:USE HINT: FORCE_LEGACY_CARDINALITY_ESTIMATION`; `opt:USE HINT: ENABLE_QUERY_OPTIMIZER_HOTFIXES` |
-| planned | xml_schema_namespace is a function of the sys schema. | 1 | `docs:xml: XML SCHEMA NAMESPACE` |
 
 ## Planned
 
@@ -1465,7 +1449,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | engine | `tidb` | TiDB (MySQL protocol) | - |
 | low | lexical | `lexical.function-options` | Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion | all |
 | low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
-| low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |
 | low | protocol | `tds-type-codes-verified` | Verify the TDS / ODBC type codes against msodbcsql (currently unverified) | all |
 | low | syntax | `ddl.create-virtual-table` | The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |

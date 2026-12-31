@@ -25,14 +25,17 @@ objects:
 - schema: information_schema
   name: administrable_role_authorizations
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-administrable-role-authorizations.html
   columns: {grantee: information_schema.sql_identifier, role_name: information_schema.sql_identifier, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: applicable_roles
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-applicable-roles.html
   columns: {grantee: information_schema.sql_identifier, role_name: information_schema.sql_identifier, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: attributes
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-attributes.html
   columns: {udt_catalog: information_schema.sql_identifier, udt_schema: information_schema.sql_identifier, udt_name: information_schema.sql_identifier, attribute_name: information_schema.sql_identifier,
     ordinal_position: information_schema.cardinal_number, attribute_default: information_schema.character_data, is_nullable: information_schema.yes_or_no, data_type: information_schema.character_data,
     character_maximum_length: information_schema.cardinal_number, character_octet_length: information_schema.cardinal_number, character_set_catalog: information_schema.sql_identifier,
@@ -46,57 +49,68 @@ objects:
 - schema: information_schema
   name: character_sets
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-character-sets.html
   columns: {character_set_catalog: information_schema.sql_identifier, character_set_schema: information_schema.sql_identifier, character_set_name: information_schema.sql_identifier,
     character_repertoire: information_schema.sql_identifier, form_of_use: information_schema.sql_identifier, default_collate_catalog: information_schema.sql_identifier,
     default_collate_schema: information_schema.sql_identifier, default_collate_name: information_schema.sql_identifier}
 - schema: information_schema
   name: check_constraint_routine_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-check-constraint-routine-usage.html
   columns: {constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier,
     specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier}
 - schema: information_schema
   name: check_constraints
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-check-constraints.html
   columns: {constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier,
     check_clause: information_schema.character_data}
 - schema: information_schema
   name: collation_character_set_applicability
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-collation-character-set-applicab.html
   columns: {collation_catalog: information_schema.sql_identifier, collation_schema: information_schema.sql_identifier, collation_name: information_schema.sql_identifier,
     character_set_catalog: information_schema.sql_identifier, character_set_schema: information_schema.sql_identifier, character_set_name: information_schema.sql_identifier}
 - schema: information_schema
   name: collations
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-collations.html
   columns: {collation_catalog: information_schema.sql_identifier, collation_schema: information_schema.sql_identifier, collation_name: information_schema.sql_identifier,
     pad_attribute: information_schema.character_data}
 - schema: information_schema
   name: column_column_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-column-column-usage.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier,
     dependent_column: information_schema.sql_identifier}
 - schema: information_schema
   name: column_domain_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-column-domain-usage.html
   columns: {domain_catalog: information_schema.sql_identifier, domain_schema: information_schema.sql_identifier, domain_name: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier,
     table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier}
 - schema: information_schema
   name: column_options
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-column-options.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier,
     option_name: information_schema.sql_identifier, option_value: information_schema.character_data}
 - schema: information_schema
   name: column_privileges
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-column-privileges.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier,
     table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: column_udt_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-column-udt-usage.html
   columns: {udt_catalog: information_schema.sql_identifier, udt_schema: information_schema.sql_identifier, udt_name: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier,
     table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier}
 - schema: information_schema
   name: columns
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-columns.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier,
     ordinal_position: information_schema.cardinal_number, column_default: information_schema.character_data, is_nullable: information_schema.yes_or_no, data_type: information_schema.character_data,
     character_maximum_length: information_schema.cardinal_number, character_octet_length: information_schema.cardinal_number, numeric_precision: information_schema.cardinal_number,
@@ -113,32 +127,38 @@ objects:
 - schema: information_schema
   name: constraint_column_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-constraint-column-usage.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier,
     constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier}
 - schema: information_schema
   name: constraint_table_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-constraint-table-usage.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, constraint_catalog: information_schema.sql_identifier,
     constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier}
 - schema: information_schema
   name: data_type_privileges
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-data-type-privileges.html
   columns: {object_catalog: information_schema.sql_identifier, object_schema: information_schema.sql_identifier, object_name: information_schema.sql_identifier, object_type: information_schema.character_data,
     dtd_identifier: information_schema.sql_identifier}
 - schema: information_schema
   name: domain_constraints
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-domain-constraints.html
   columns: {constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier,
     domain_catalog: information_schema.sql_identifier, domain_schema: information_schema.sql_identifier, domain_name: information_schema.sql_identifier, is_deferrable: information_schema.yes_or_no,
     initially_deferred: information_schema.yes_or_no}
 - schema: information_schema
   name: domain_udt_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-domain-udt-usage.html
   columns: {udt_catalog: information_schema.sql_identifier, udt_schema: information_schema.sql_identifier, udt_name: information_schema.sql_identifier, domain_catalog: information_schema.sql_identifier,
     domain_schema: information_schema.sql_identifier, domain_name: information_schema.sql_identifier}
 - schema: information_schema
   name: domains
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-domains.html
   columns: {domain_catalog: information_schema.sql_identifier, domain_schema: information_schema.sql_identifier, domain_name: information_schema.sql_identifier, data_type: information_schema.character_data,
     character_maximum_length: information_schema.cardinal_number, character_octet_length: information_schema.cardinal_number, character_set_catalog: information_schema.sql_identifier,
     character_set_schema: information_schema.sql_identifier, character_set_name: information_schema.sql_identifier, collation_catalog: information_schema.sql_identifier,
@@ -150,6 +170,7 @@ objects:
 - schema: information_schema
   name: element_types
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-element-types.html
   columns: {object_catalog: information_schema.sql_identifier, object_schema: information_schema.sql_identifier, object_name: information_schema.sql_identifier, object_type: information_schema.character_data,
     collection_type_identifier: information_schema.sql_identifier, data_type: information_schema.character_data, character_maximum_length: information_schema.cardinal_number,
     character_octet_length: information_schema.cardinal_number, character_set_catalog: information_schema.sql_identifier, character_set_schema: information_schema.sql_identifier,
@@ -162,51 +183,61 @@ objects:
 - schema: information_schema
   name: enabled_roles
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-enabled-roles.html
   columns: {role_name: information_schema.sql_identifier}
 - schema: information_schema
   name: foreign_data_wrapper_options
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-foreign-data-wrapper-options.html
   columns: {foreign_data_wrapper_catalog: information_schema.sql_identifier, foreign_data_wrapper_name: information_schema.sql_identifier, option_name: information_schema.sql_identifier,
     option_value: information_schema.character_data}
 - schema: information_schema
   name: foreign_data_wrappers
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-foreign-data-wrappers.html
   columns: {foreign_data_wrapper_catalog: information_schema.sql_identifier, foreign_data_wrapper_name: information_schema.sql_identifier, authorization_identifier: information_schema.sql_identifier,
     library_name: information_schema.character_data, foreign_data_wrapper_language: information_schema.character_data}
 - schema: information_schema
   name: foreign_server_options
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-foreign-server-options.html
   columns: {foreign_server_catalog: information_schema.sql_identifier, foreign_server_name: information_schema.sql_identifier, option_name: information_schema.sql_identifier,
     option_value: information_schema.character_data}
 - schema: information_schema
   name: foreign_servers
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-foreign-servers.html
   columns: {foreign_server_catalog: information_schema.sql_identifier, foreign_server_name: information_schema.sql_identifier, foreign_data_wrapper_catalog: information_schema.sql_identifier,
     foreign_data_wrapper_name: information_schema.sql_identifier, foreign_server_type: information_schema.character_data, foreign_server_version: information_schema.character_data,
     authorization_identifier: information_schema.sql_identifier}
 - schema: information_schema
   name: foreign_table_options
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-foreign-table-options.html
   columns: {foreign_table_catalog: information_schema.sql_identifier, foreign_table_schema: information_schema.sql_identifier, foreign_table_name: information_schema.sql_identifier,
     option_name: information_schema.sql_identifier, option_value: information_schema.character_data}
 - schema: information_schema
   name: foreign_tables
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-foreign-tables.html
   columns: {foreign_table_catalog: information_schema.sql_identifier, foreign_table_schema: information_schema.sql_identifier, foreign_table_name: information_schema.sql_identifier,
     foreign_server_catalog: information_schema.sql_identifier, foreign_server_name: information_schema.sql_identifier}
 - schema: information_schema
   name: information_schema_catalog_name
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-information-schema-catalog-name.html
   columns: {catalog_name: information_schema.sql_identifier}
 - schema: information_schema
   name: key_column_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-key-column-usage.html
   columns: {constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier,
     table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier,
     ordinal_position: information_schema.cardinal_number, position_in_unique_constraint: information_schema.cardinal_number}
 - schema: information_schema
   name: parameters
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-parameters.html
   columns: {specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier,
     ordinal_position: information_schema.cardinal_number, parameter_mode: information_schema.character_data, is_result: information_schema.yes_or_no, as_locator: information_schema.yes_or_no,
     parameter_name: information_schema.sql_identifier, data_type: information_schema.character_data, character_maximum_length: information_schema.cardinal_number,
@@ -220,67 +251,79 @@ objects:
 - schema: information_schema
   name: referential_constraints
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-referential-constraints.html
   columns: {constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier,
     unique_constraint_catalog: information_schema.sql_identifier, unique_constraint_schema: information_schema.sql_identifier, unique_constraint_name: information_schema.sql_identifier,
     match_option: information_schema.character_data, update_rule: information_schema.character_data, delete_rule: information_schema.character_data}
 - schema: information_schema
   name: role_column_grants
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-role-column-grants.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier,
     table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: role_routine_grants
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-role-routine-grants.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier,
     specific_name: information_schema.sql_identifier, routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier,
     privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: role_table_grants
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-role-table-grants.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier,
     table_name: information_schema.sql_identifier, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no, with_hierarchy: information_schema.yes_or_no}
 - schema: information_schema
   name: role_udt_grants
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-role-udt-grants.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, udt_catalog: information_schema.sql_identifier, udt_schema: information_schema.sql_identifier,
     udt_name: information_schema.sql_identifier, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: role_usage_grants
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-role-usage-grants.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, object_catalog: information_schema.sql_identifier, object_schema: information_schema.sql_identifier,
     object_name: information_schema.sql_identifier, object_type: information_schema.character_data, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: routine_column_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-routine-column-usage.html
   columns: {specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier,
     routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier,
     table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier}
 - schema: information_schema
   name: routine_privileges
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-routine-privileges.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier,
     specific_name: information_schema.sql_identifier, routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier,
     privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: routine_routine_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-routine-routine-usage.html
   columns: {specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier,
     routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier}
 - schema: information_schema
   name: routine_sequence_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-routine-sequence-usage.html
   columns: {specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier,
     routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier, sequence_catalog: information_schema.sql_identifier,
     sequence_schema: information_schema.sql_identifier, sequence_name: information_schema.sql_identifier}
 - schema: information_schema
   name: routine_table_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-routine-table-usage.html
   columns: {specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier,
     routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier,
     table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier}
 - schema: information_schema
   name: routines
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-routines.html
   columns: {specific_catalog: information_schema.sql_identifier, specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier,
     routine_catalog: information_schema.sql_identifier, routine_schema: information_schema.sql_identifier, routine_name: information_schema.sql_identifier, routine_type: information_schema.character_data,
     module_catalog: information_schema.sql_identifier, module_schema: information_schema.sql_identifier, module_name: information_schema.sql_identifier, udt_catalog: information_schema.sql_identifier,
@@ -308,11 +351,13 @@ objects:
 - schema: information_schema
   name: schemata
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-schemata.html
   columns: {catalog_name: information_schema.sql_identifier, schema_name: information_schema.sql_identifier, schema_owner: information_schema.sql_identifier, default_character_set_catalog: information_schema.sql_identifier,
     default_character_set_schema: information_schema.sql_identifier, default_character_set_name: information_schema.sql_identifier, sql_path: information_schema.character_data}
 - schema: information_schema
   name: sequences
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-sequences.html
   columns: {sequence_catalog: information_schema.sql_identifier, sequence_schema: information_schema.sql_identifier, sequence_name: information_schema.sql_identifier,
     data_type: information_schema.character_data, numeric_precision: information_schema.cardinal_number, numeric_precision_radix: information_schema.cardinal_number,
     numeric_scale: information_schema.cardinal_number, start_value: information_schema.character_data, minimum_value: information_schema.character_data, maximum_value: information_schema.character_data,
@@ -320,36 +365,43 @@ objects:
 - schema: information_schema
   name: sql_features
   kind: table
+  docs: https://www.postgresql.org/docs/16/infoschema-sql-features.html
   columns: {feature_id: information_schema.character_data, feature_name: information_schema.character_data, sub_feature_id: information_schema.character_data, sub_feature_name: information_schema.character_data,
     is_supported: information_schema.yes_or_no, is_verified_by: information_schema.character_data, comments: information_schema.character_data}
 - schema: information_schema
   name: sql_implementation_info
   kind: table
+  docs: https://www.postgresql.org/docs/16/infoschema-sql-implementation-info.html
   columns: {implementation_info_id: information_schema.character_data, implementation_info_name: information_schema.character_data, integer_value: information_schema.cardinal_number,
     character_value: information_schema.character_data, comments: information_schema.character_data}
 - schema: information_schema
   name: sql_parts
   kind: table
+  docs: https://www.postgresql.org/docs/16/infoschema-sql-parts.html
   columns: {feature_id: information_schema.character_data, feature_name: information_schema.character_data, is_supported: information_schema.yes_or_no, is_verified_by: information_schema.character_data,
     comments: information_schema.character_data}
 - schema: information_schema
   name: sql_sizing
   kind: table
+  docs: https://www.postgresql.org/docs/16/infoschema-sql-sizing.html
   columns: {sizing_id: information_schema.cardinal_number, sizing_name: information_schema.character_data, supported_value: information_schema.cardinal_number, comments: information_schema.character_data}
 - schema: information_schema
   name: table_constraints
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-table-constraints.html
   columns: {constraint_catalog: information_schema.sql_identifier, constraint_schema: information_schema.sql_identifier, constraint_name: information_schema.sql_identifier,
     table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, constraint_type: information_schema.character_data,
     is_deferrable: information_schema.yes_or_no, initially_deferred: information_schema.yes_or_no, enforced: information_schema.yes_or_no, nulls_distinct: information_schema.yes_or_no}
 - schema: information_schema
   name: table_privileges
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-table-privileges.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier,
     table_name: information_schema.sql_identifier, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no, with_hierarchy: information_schema.yes_or_no}
 - schema: information_schema
   name: tables
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-tables.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, table_type: information_schema.character_data,
     self_referencing_column_name: information_schema.sql_identifier, reference_generation: information_schema.character_data, user_defined_type_catalog: information_schema.sql_identifier,
     user_defined_type_schema: information_schema.sql_identifier, user_defined_type_name: information_schema.sql_identifier, is_insertable_into: information_schema.yes_or_no,
@@ -357,17 +409,20 @@ objects:
 - schema: information_schema
   name: transforms
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-transforms.html
   columns: {udt_catalog: information_schema.sql_identifier, udt_schema: information_schema.sql_identifier, udt_name: information_schema.sql_identifier, specific_catalog: information_schema.sql_identifier,
     specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier, group_name: information_schema.sql_identifier, transform_type: information_schema.character_data}
 - schema: information_schema
   name: triggered_update_columns
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-triggered-update-columns.html
   columns: {trigger_catalog: information_schema.sql_identifier, trigger_schema: information_schema.sql_identifier, trigger_name: information_schema.sql_identifier,
     event_object_catalog: information_schema.sql_identifier, event_object_schema: information_schema.sql_identifier, event_object_table: information_schema.sql_identifier,
     event_object_column: information_schema.sql_identifier}
 - schema: information_schema
   name: triggers
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-triggers.html
   columns: {trigger_catalog: information_schema.sql_identifier, trigger_schema: information_schema.sql_identifier, trigger_name: information_schema.sql_identifier,
     event_manipulation: information_schema.character_data, event_object_catalog: information_schema.sql_identifier, event_object_schema: information_schema.sql_identifier,
     event_object_table: information_schema.sql_identifier, action_order: information_schema.cardinal_number, action_condition: information_schema.character_data,
@@ -377,16 +432,19 @@ objects:
 - schema: information_schema
   name: udt_privileges
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-udt-privileges.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, udt_catalog: information_schema.sql_identifier, udt_schema: information_schema.sql_identifier,
     udt_name: information_schema.sql_identifier, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: usage_privileges
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-usage-privileges.html
   columns: {grantor: information_schema.sql_identifier, grantee: information_schema.sql_identifier, object_catalog: information_schema.sql_identifier, object_schema: information_schema.sql_identifier,
     object_name: information_schema.sql_identifier, object_type: information_schema.character_data, privilege_type: information_schema.character_data, is_grantable: information_schema.yes_or_no}
 - schema: information_schema
   name: user_defined_types
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-user-defined-types.html
   columns: {user_defined_type_catalog: information_schema.sql_identifier, user_defined_type_schema: information_schema.sql_identifier, user_defined_type_name: information_schema.sql_identifier,
     user_defined_type_category: information_schema.character_data, is_instantiable: information_schema.yes_or_no, is_final: information_schema.yes_or_no, ordering_form: information_schema.character_data,
     ordering_category: information_schema.character_data, ordering_routine_catalog: information_schema.sql_identifier, ordering_routine_schema: information_schema.sql_identifier,
@@ -399,30 +457,36 @@ objects:
 - schema: information_schema
   name: user_mapping_options
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-user-mapping-options.html
   columns: {authorization_identifier: information_schema.sql_identifier, foreign_server_catalog: information_schema.sql_identifier, foreign_server_name: information_schema.sql_identifier,
     option_name: information_schema.sql_identifier, option_value: information_schema.character_data}
 - schema: information_schema
   name: user_mappings
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-user-mappings.html
   columns: {authorization_identifier: information_schema.sql_identifier, foreign_server_catalog: information_schema.sql_identifier, foreign_server_name: information_schema.sql_identifier}
 - schema: information_schema
   name: view_column_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-view-column-usage.html
   columns: {view_catalog: information_schema.sql_identifier, view_schema: information_schema.sql_identifier, view_name: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier,
     table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, column_name: information_schema.sql_identifier}
 - schema: information_schema
   name: view_routine_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-view-routine-usage.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, specific_catalog: information_schema.sql_identifier,
     specific_schema: information_schema.sql_identifier, specific_name: information_schema.sql_identifier}
 - schema: information_schema
   name: view_table_usage
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-view-table-usage.html
   columns: {view_catalog: information_schema.sql_identifier, view_schema: information_schema.sql_identifier, view_name: information_schema.sql_identifier, table_catalog: information_schema.sql_identifier,
     table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier}
 - schema: information_schema
   name: views
   kind: view
+  docs: https://www.postgresql.org/docs/16/infoschema-views.html
   columns: {table_catalog: information_schema.sql_identifier, table_schema: information_schema.sql_identifier, table_name: information_schema.sql_identifier, view_definition: information_schema.character_data,
     check_option: information_schema.character_data, is_updatable: information_schema.yes_or_no, is_insertable_into: information_schema.yes_or_no, is_trigger_updatable: information_schema.yes_or_no,
     is_trigger_deletable: information_schema.yes_or_no, is_trigger_insertable_into: information_schema.yes_or_no}
@@ -509,7 +573,7 @@ objects:
 - schema: pg_catalog
   name: pg_config
   kind: view
-  docs: https://www.postgresql.org/docs/16/app-pgconfig.html
+  docs: https://www.postgresql.org/docs/16/view-pg-config.html
   columns: {name: text, setting: text}
 - schema: pg_catalog
   name: pg_constraint
@@ -532,7 +596,7 @@ objects:
 - schema: pg_catalog
   name: pg_database
   kind: table
-  docs: https://www.postgresql.org/docs/16/manage-ag-templatedbs.html
+  docs: https://www.postgresql.org/docs/16/catalog-pg-database.html
   columns: {oid: oid, datname: name, datdba: oid, encoding: integer, datlocprovider: '"char"', datistemplate: boolean, datallowconn: boolean, datconnlimit: integer,
     datfrozenxid: xid, datminmxid: xid, dattablespace: oid, datcollate: text, datctype: text, daticulocale: text, daticurules: text, datcollversion: text, datacl: 'aclitem[]'}
 - schema: pg_catalog
@@ -827,20 +891,20 @@ objects:
 - schema: pg_catalog
   name: pg_stat_activity
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-ACTIVITY-VIEW
   columns: {datid: oid, datname: name, pid: integer, leader_pid: integer, usesysid: oid, usename: name, application_name: text, client_addr: inet, client_hostname: text,
     client_port: integer, backend_start: timestamp with time zone, xact_start: timestamp with time zone, query_start: timestamp with time zone, state_change: timestamp
       with time zone, wait_event_type: text, wait_event: text, state: text, backend_xid: xid, backend_xmin: xid, query_id: bigint, query: text, backend_type: text}
 - schema: pg_catalog
   name: pg_stat_all_indexes
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-ALL-INDEXES-VIEW
   columns: {relid: oid, indexrelid: oid, schemaname: name, relname: name, indexrelname: name, idx_scan: bigint, last_idx_scan: timestamp with time zone, idx_tup_read: bigint,
     idx_tup_fetch: bigint}
 - schema: pg_catalog
   name: pg_stat_all_tables
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-ALL-TABLES-VIEW
   columns: {relid: oid, schemaname: name, relname: name, seq_scan: bigint, last_seq_scan: timestamp with time zone, seq_tup_read: bigint, idx_scan: bigint, last_idx_scan: timestamp
       with time zone, idx_tup_fetch: bigint, n_tup_ins: bigint, n_tup_upd: bigint, n_tup_del: bigint, n_tup_hot_upd: bigint, n_tup_newpage_upd: bigint, n_live_tup: bigint,
     n_dead_tup: bigint, n_mod_since_analyze: bigint, n_ins_since_vacuum: bigint, last_vacuum: timestamp with time zone, last_autovacuum: timestamp with time zone,
@@ -848,20 +912,20 @@ objects:
 - schema: pg_catalog
   name: pg_stat_archiver
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-ARCHIVER-VIEW
   columns: {archived_count: bigint, last_archived_wal: text, last_archived_time: timestamp with time zone, failed_count: bigint, last_failed_wal: text, last_failed_time: timestamp
       with time zone, stats_reset: timestamp with time zone}
 - schema: pg_catalog
   name: pg_stat_bgwriter
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-BGWRITER-VIEW
   columns: {checkpoints_timed: bigint, checkpoints_req: bigint, checkpoint_write_time: double precision, checkpoint_sync_time: double precision, buffers_checkpoint: bigint,
     buffers_clean: bigint, maxwritten_clean: bigint, buffers_backend: bigint, buffers_backend_fsync: bigint, buffers_alloc: bigint, stats_reset: timestamp with time
       zone}
 - schema: pg_catalog
   name: pg_stat_database
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-DATABASE-VIEW
   columns: {datid: oid, datname: name, numbackends: integer, xact_commit: bigint, xact_rollback: bigint, blks_read: bigint, blks_hit: bigint, tup_returned: bigint,
     tup_fetched: bigint, tup_inserted: bigint, tup_updated: bigint, tup_deleted: bigint, conflicts: bigint, temp_files: bigint, temp_bytes: bigint, deadlocks: bigint,
     checksum_failures: bigint, checksum_last_failure: timestamp with time zone, blk_read_time: double precision, blk_write_time: double precision, session_time: double
@@ -870,17 +934,17 @@ objects:
 - schema: pg_catalog
   name: pg_stat_database_conflicts
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-DATABASE-CONFLICTS-VIEW
   columns: {datid: oid, datname: name, confl_tablespace: bigint, confl_lock: bigint, confl_snapshot: bigint, confl_bufferpin: bigint, confl_deadlock: bigint, confl_active_logicalslot: bigint}
 - schema: pg_catalog
   name: pg_stat_gssapi
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-GSSAPI-VIEW
   columns: {pid: integer, gss_authenticated: boolean, principal: text, encrypted: boolean, credentials_delegated: boolean}
 - schema: pg_catalog
   name: pg_stat_io
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-IO-VIEW
   columns: {backend_type: text, object: text, context: text, reads: bigint, read_time: double precision, writes: bigint, write_time: double precision, writebacks: bigint,
     writeback_time: double precision, extends: bigint, extend_time: double precision, op_bytes: bigint, hits: bigint, evictions: bigint, reuses: bigint, fsyncs: bigint,
     fsync_time: double precision, stats_reset: timestamp with time zone}
@@ -928,26 +992,26 @@ objects:
 - schema: pg_catalog
   name: pg_stat_replication
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-REPLICATION-VIEW
   columns: {pid: integer, usesysid: oid, usename: name, application_name: text, client_addr: inet, client_hostname: text, client_port: integer, backend_start: timestamp
       with time zone, backend_xmin: xid, state: text, sent_lsn: pg_lsn, write_lsn: pg_lsn, flush_lsn: pg_lsn, replay_lsn: pg_lsn, write_lag: interval, flush_lag: interval,
     replay_lag: interval, sync_priority: integer, sync_state: text, reply_time: timestamp with time zone}
 - schema: pg_catalog
   name: pg_stat_replication_slots
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-REPLICATION-SLOTS-VIEW
   columns: {slot_name: text, spill_txns: bigint, spill_count: bigint, spill_bytes: bigint, stream_txns: bigint, stream_count: bigint, stream_bytes: bigint, total_txns: bigint,
     total_bytes: bigint, stats_reset: timestamp with time zone}
 - schema: pg_catalog
   name: pg_stat_slru
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-SLRU-VIEW
   columns: {name: text, blks_zeroed: bigint, blks_hit: bigint, blks_read: bigint, blks_written: bigint, blks_exists: bigint, flushes: bigint, truncates: bigint, stats_reset: timestamp
       with time zone}
 - schema: pg_catalog
   name: pg_stat_ssl
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-SSL-VIEW
   columns: {pid: integer, ssl: boolean, version: text, cipher: text, bits: integer, client_dn: text, client_serial: numeric, issuer_dn: text}
 - schema: pg_catalog
   name: pg_stat_subscription
@@ -977,7 +1041,7 @@ objects:
 - schema: pg_catalog
   name: pg_stat_user_functions
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-USER-FUNCTIONS-VIEW
   columns: {funcid: oid, schemaname: name, funcname: name, calls: bigint, total_time: double precision, self_time: double precision}
 - schema: pg_catalog
   name: pg_stat_user_indexes
@@ -996,13 +1060,13 @@ objects:
 - schema: pg_catalog
   name: pg_stat_wal
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-WAL-VIEW
   columns: {wal_records: bigint, wal_fpi: bigint, wal_bytes: numeric, wal_buffers_full: bigint, wal_write: bigint, wal_sync: bigint, wal_write_time: double precision,
     wal_sync_time: double precision, stats_reset: timestamp with time zone}
 - schema: pg_catalog
   name: pg_stat_wal_receiver
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STAT-WAL-RECEIVER-VIEW
   columns: {pid: integer, status: text, receive_start_lsn: pg_lsn, receive_start_tli: integer, written_lsn: pg_lsn, flushed_lsn: pg_lsn, received_tli: integer, last_msg_send_time: timestamp
       with time zone, last_msg_receipt_time: timestamp with time zone, latest_end_lsn: pg_lsn, latest_end_time: timestamp with time zone, slot_name: text, sender_host: text,
     sender_port: integer, conninfo: text}
@@ -1032,17 +1096,17 @@ objects:
 - schema: pg_catalog
   name: pg_statio_all_indexes
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STATIO-ALL-INDEXES-VIEW
   columns: {relid: oid, indexrelid: oid, schemaname: name, relname: name, indexrelname: name, idx_blks_read: bigint, idx_blks_hit: bigint}
 - schema: pg_catalog
   name: pg_statio_all_sequences
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STATIO-ALL-SEQUENCES-VIEW
   columns: {relid: oid, schemaname: name, relname: name, blks_read: bigint, blks_hit: bigint}
 - schema: pg_catalog
   name: pg_statio_all_tables
   kind: view
-  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-STATS-VIEWS
+  docs: https://www.postgresql.org/docs/16/monitoring-stats.html#MONITORING-PG-STATIO-ALL-TABLES-VIEW
   columns: {relid: oid, schemaname: name, relname: name, heap_blks_read: bigint, heap_blks_hit: bigint, idx_blks_read: bigint, idx_blks_hit: bigint, toast_blks_read: bigint,
     toast_blks_hit: bigint, tidx_blks_read: bigint, tidx_blks_hit: bigint}
 - schema: pg_catalog
@@ -1080,7 +1144,7 @@ objects:
 - schema: pg_catalog
   name: pg_statistic
   kind: table
-  docs: https://www.postgresql.org/docs/16/planner-stats.html#PLANNER-STATS-SINGLE-COLUMN
+  docs: https://www.postgresql.org/docs/16/catalog-pg-statistic.html
   columns: {starelid: oid, staattnum: smallint, stainherit: boolean, stanullfrac: real, stawidth: integer, stadistinct: real, stakind1: smallint, stakind2: smallint,
     stakind3: smallint, stakind4: smallint, stakind5: smallint, staop1: oid, staop2: oid, staop3: oid, staop4: oid, staop5: oid, stacoll1: oid, stacoll2: oid, stacoll3: oid,
     stacoll4: oid, stacoll5: oid, stanumbers1: 'real[]', stanumbers2: 'real[]', stanumbers3: 'real[]', stanumbers4: 'real[]', stanumbers5: 'real[]', stavalues1: anyarray,
@@ -1088,7 +1152,7 @@ objects:
 - schema: pg_catalog
   name: pg_statistic_ext
   kind: table
-  docs: https://www.postgresql.org/docs/16/planner-stats.html#PLANNER-STATS-EXTENDED
+  docs: https://www.postgresql.org/docs/16/catalog-pg-statistic-ext.html
   columns: {oid: oid, stxrelid: oid, stxname: name, stxnamespace: oid, stxowner: oid, stxstattarget: integer, stxkeys: int2vector, stxkind: '"char"[]', stxexprs: pg_node_tree}
 - schema: pg_catalog
   name: pg_statistic_ext_data
@@ -1098,7 +1162,7 @@ objects:
 - schema: pg_catalog
   name: pg_stats
   kind: view
-  docs: https://www.postgresql.org/docs/16/planner-stats.html#PLANNER-STATS-SINGLE-COLUMN
+  docs: https://www.postgresql.org/docs/16/view-pg-stats.html
   columns: {schemaname: name, tablename: name, attname: name, inherited: boolean, null_frac: real, avg_width: integer, n_distinct: real, most_common_vals: anyarray,
     most_common_freqs: 'real[]', histogram_bounds: anyarray, correlation: real, most_common_elems: anyarray, most_common_elem_freqs: 'real[]', elem_count_histogram: 'real[]'}
 - schema: pg_catalog

@@ -3,7 +3,8 @@ engine: mysql
 version: 9.5.0
 generated_at: '2026-12-31'
 complete: true
-notes: ['information_schema, mysql, performance_schema and sys as root sees them. The x$ views of sys (raw values for programs) are internal.']
+notes: ['information_schema, mysql, performance_schema and sys as root sees them. Tables that a plugin or component brings are missing unless the image loads it.
+    The x$ views of sys (raw values for programs) are internal.']
 objects:
 - schema: information_schema
   name: ADMINISTRABLE_ROLE_AUTHORIZATIONS

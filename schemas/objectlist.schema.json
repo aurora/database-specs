@@ -30,10 +30,12 @@
           "name": { "type": "string" },
           "kind": { "enum": ["table", "view", "table-function", "function", "procedure"] },
           "internal": { "type": "boolean", "description": "Exists, but not meant to be used directly or not documented; listed without columns and parameters." },
+          "build_dependent": { "type": "boolean", "description": "Comes with a compile option of the library: a version does not say whether it exists (SQLite)." },
           "docs": { "type": "string", "format": "uri" },
           "columns": { "$ref": "#/$defs/columns" },
           "parameters": {
             "type": "array",
+            "description": "Empty: it takes none. Missing on a routine that is not internal: the server does not tell them (extended procedures of SQL Server).",
             "items": {
               "type": "object",
               "required": ["name"],
@@ -41,7 +43,8 @@
               "properties": {
                 "name": { "type": "string", "description": "SQL Server: with its @, as a named argument is written." },
                 "type": { "type": "string" },
-                "mode": { "enum": ["out", "inout"], "description": "Missing: in." }
+                "mode": { "enum": ["out", "inout"], "description": "Missing: in." },
+                "optional": { "type": "boolean", "description": "The source of the procedure gives it a default (SQL Server)." }
               }
             }
           },

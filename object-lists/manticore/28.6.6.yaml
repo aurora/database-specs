@@ -3,7 +3,8 @@ engine: manticore
 version: 28.6.6
 generated_at: '2026-12-31'
 complete: false
-notes: ['What SHOW TABLES FROM information_schema answers: an emulation for MySQL tools. Its columns cannot be asked for.']
+notes: ['What SHOW TABLES FROM information_schema answers: an emulation for MySQL tools. It answers more names than it lists (SCHEMATA, ROUTINES, STATISTICS, VIEWS,
+    ...). The columns cannot be asked for.']
 objects:
 - {schema: information_schema, name: COLUMNS, kind: view}
 - {schema: information_schema, name: COLUMN_STATISTICS, kind: view}

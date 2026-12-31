@@ -27,12 +27,14 @@ files and fields involved), and what a consumer has to do.
 
 ### 2026-12-31 - format_version 14 (additive): system objects
 
-- New top-level section `objects` (README, "System objects"): per engine `{complete, versions, objects, names?}`; each object
-  `{schema?, name, kind, versions, parameters?, returns?, docs?, internal?}` with `kind` table, view, table-function,
-  function or procedure; parameters have `versions` only where they differ from the object's. `names` (SQL Server):
+- New top-level section `objects` (README, "System objects"): per engine `{complete, notes, versions, objects, names?}`; each object
+  `{schema?, name, kind, versions, parameters?, returns?, docs?, internal?, build_dependent?}` with `kind` table, view, table-function,
+  function or procedure; a parameter is
+  `{name, type?, mode?, optional?, versions?}`, with `versions` only where they differ from the object's. `parameters: []` = takes
+  none; missing on a routine that is not internal = unknown. `names` (SQL Server):
   `time-zones` and `use-hints`, each a list of `{name, versions?}`. About 0.7 MB. Columns are not
   in it: read them with `introspection.list-columns`, which now lists those of SQL Server's system objects too.
-- Consumer: candidates for `relation` and `table` slots and for procedures after EXEC / CALL. It can be ignored.
+- Consumer: a name that is not listed is a hint, never an error. Candidates for `relation` and `table` slots and for procedures after EXEC / CALL. It can be ignored.
 
 ### 2026-12-31 - format_version 14 (additive): whitespace, line breaks and continued strings per dialect
 

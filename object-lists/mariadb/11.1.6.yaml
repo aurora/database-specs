@@ -3,8 +3,8 @@ engine: mariadb
 version: 11.1.6
 generated_at: '2026-12-31'
 complete: true
-notes: ['information_schema, mysql, performance_schema and sys (since 10.6) as root sees them. Views of plugins that the image does not load are missing. The x$ views
-    of sys (raw values for programs) are internal.']
+notes: ['information_schema, mysql, performance_schema and sys (since 10.6) as root sees them. Tables of plugins that the image does not load are missing (METADATA_LOCK_INFO,
+    QUERY_RESPONSE_TIME, SPIDER_*, ROCKSDB_*). The x$ views of sys (raw values for programs) are internal.']
 objects:
 - schema: information_schema
   name: ALL_PLUGINS

@@ -53,10 +53,10 @@ def fetch(repo: str, commit: str, path: str) -> str:
 
 def resolve_commit(repo: str, short: str) -> str:
     """The commit of a tag or branch. A release tag does not move, so it is cached under dist/cache (the GitHub API
-    allows 60 unauthenticated requests an hour); "live" refs (branches) are asked every time."""
+    allows 60 unauthenticated requests an hour); branches (main) are asked every time."""
     import json
     target = CACHE_DIR / repo.replace("/", "_") / "refs" / f"{short}.sha"
-    if target.exists() and short != "live":
+    if target.exists() and short != "main":
         return target.read_text().strip()
     url = f"https://api.github.com/repos/{repo}/commits/{short}"
     req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
@@ -836,8 +836,18 @@ MSDOCS_KEYWORDS = "docs/t-sql/language-elements/reserved-keywords-transact-sql.m
 SQLSERVER_OBJECTS_SQL = """
 SELECT s.name, o.name, o.type FROM sys.all_objects o JOIN sys.schemas s ON s.schema_id = o.schema_id
 WHERE o.is_ms_shipped = 1 AND s.name IN ('sys', 'INFORMATION_SCHEMA')
-  AND o.type IN ('V', 'FN', 'IF', 'TF', 'AF', 'FS', 'FT', 'P', 'X', 'PC')
+  AND o.type IN ('U', 'V', 'FN', 'IF', 'TF', 'AF', 'FS', 'FT', 'P', 'X', 'PC')
 ORDER BY 1, 2"""
+
+
+def msdocs_ref(version: str) -> str:
+    """The commit of the T-SQL reference for a server version: that of its stored inventory, so that generating it again
+    changes only what the server says; the newest one for a new version (or after deleting the inventory)."""
+    path = ROOT / "inventory" / "sqlserver" / f"{version}.yaml"
+    m = re.search(r"(?m)^  commit: ([0-9a-f]{40})$", path.read_text(encoding="utf-8")) if path.exists() else None
+    return m[1] if m else resolve_commit(MSDOCS_REPO, "main")
+
+
 SQLSERVER_TYPES_SQL = "SELECT name FROM sys.types WHERE is_user_defined = 0 ORDER BY 1"
 SQLSERVER_CONFIG_SQL = "SELECT name FROM sys.configurations ORDER BY 1"
 
@@ -950,10 +960,10 @@ def probe_sqlserver_functions(cur, names: list[str]) -> list[str]:
 
 def generate_sqlserver(version: str, objects: list[tuple], types: list[tuple], configs: list[tuple],
                        functions: list[str] = (), lists: dict[str, list[tuple]] | None = None) -> dict:
-    ref = resolve_commit(MSDOCS_REPO, "live")
+    ref = msdocs_ref(version)
     major = int(version.split(".")[0])
     kw_items = [{"id": f"kw:{w}", "kind": "keyword"} for w in msdocs_keywords(fetch(MSDOCS_REPO, ref, MSDOCS_KEYWORDS))]
-    kinds = {"V": "view", "FN": "function", "IF": "function", "TF": "function", "AF": "function", "FS": "function",
+    kinds = {"U": "table", "V": "view", "FN": "function", "IF": "function", "TF": "function", "AF": "function", "FS": "function",
              "FT": "function", "P": "procedure", "X": "procedure", "PC": "procedure"}
     objs = [{"id": f"object:{kinds[t.strip()]}: {schema}.{name}", "kind": "object"} for schema, name, t in objects]
     tys = [{"id": f"type:{name.upper()}", "kind": "type"} for (name,) in types]

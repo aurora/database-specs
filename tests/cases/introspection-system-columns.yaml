@@ -5,6 +5,15 @@ description: >
   reads them with this query (README, "System objects").
 engines: [mysql, mariadb, postgresql, sqlserver, sqlite]
 
+setup:
+  sqlserver:
+    - CREATE FUNCTION dbo.f_syscols () RETURNS TABLE AS RETURN (SELECT 1 AS a)
+    - CREATE TABLE dbo.sysobjects (own_column int)
+cleanup:
+  sqlserver:
+    - DROP FUNCTION IF EXISTS dbo.f_syscols
+    - DROP TABLE IF EXISTS dbo.sysobjects
+
 steps:
   - query: introspection.list-columns
     engines: { mysql: {}, mariadb: {} }
@@ -14,6 +23,20 @@ steps:
         - match: { column_name: TABLE_NAME }
           values: { schema_name: information_schema }
         - match: { column_name: TABLE_ROWS }
+          count: 1
+  - query: introspection.list-columns
+    engines: { mysql: {}, mariadb: {} }
+    params: { schema: performance_schema, table: threads }
+    expect:
+      rows:
+        - match: { column_name: THREAD_ID }
+          values: { ordinal_position: 1, is_nullable: false }
+  - query: introspection.list-columns
+    engines: { mysql: {}, mariadb: {} }
+    params: { schema: mysql, table: proxies_priv }
+    expect:
+      rows:
+        - match: { column_name: Proxied_user }
           count: 1
   - query: introspection.list-columns
     engines: { postgresql: {} }
@@ -51,3 +74,24 @@ steps:
       rows:
         - match: { column_name: tbl_name }
           matches: { data_type: '^(TEXT|text)$' }  # the case differs by version
+  # a user's own table-valued function is not a table
+  - query: introspection.list-columns
+    engines: { sqlserver: {} }
+    params: { schema: dbo, table: f_syscols }
+    expect: { row_count: 0 }
+  # a user table with the name of a system view
+  - query: introspection.list-columns
+    engines: { sqlserver: {} }
+    params: { schema: dbo, table: sysobjects }
+    expect:
+      row_count: 1
+      rows:
+        - match: { column_name: own_column }
+          values: { data_type: int }
+  - query: introspection.list-columns
+    engines: { sqlite: {} }
+    params: { schema: main, table: pragma_table_info }
+    expect:
+      rows:
+        - match: { column_name: name }
+          count: 1

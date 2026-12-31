@@ -351,6 +351,8 @@ def resolve_objects(specs: Specs, engine: str, version: str, name: str | None) -
     want = name.lower() if name else None
     objects = [o for o in found["objects"]
                if not want or want in (o["name"].lower(), f"{o.get('schema', '')}.{o['name']}".lower())]
+    if want and not objects:
+        raise ShowError(f"no system object {name} in the list of {engine} {found['version']}")
     return {"kind": "objects", "engine": engine, "version": version, "data_version": found["version"],
             "exact": found["version"] == version, "complete": found["complete"], "objects": objects,
             **({"names": found["names"]} if "names" in found and not want else {})}
@@ -636,7 +638,7 @@ def render_text(res: dict) -> str:
             if o.get("internal") and not single:
                 continue
             name = f"{o['schema']}.{o['name']}" if "schema" in o else o["name"]
-            args = ", ".join(" ".join(x for x in (p["name"], p.get("type"), p.get("mode")) if x) for p in o.get("parameters", []))
+            args = ", ".join(" ".join(x for x in (p["name"], p.get("type"), p.get("mode"), "optional" if p.get("optional") else None) if x) for p in o.get("parameters", []))
             out.append(f"  {o['kind']:<14} {name}" + (f"({args})" if args else "") + (f" -> {o['returns']}" if "returns" in o else "")
                        + (" [internal]" if o.get("internal") else ""))
             if single:

@@ -65,6 +65,10 @@ added to the bundle later without a format bump. `introspection.list-columns` ha
 
 Other differences in the result: internal objects have no columns in the lists either; the names of strings are a map `names` in the list; Sphinx has no system tables, so it has no list.
 
+After the audit (`dist/audit/system-objects.md`, 14 findings): boundary targets have lists too, otherwise everything added inside
+MySQL 8.0 began at 8.0.46; optional parameters come from the source of the procedures; `parameters: []` and an unknown parameter
+list differ; SQLite's build-dependent tables are marked; the bundle carries the notes.
+
 ## Open questions
 
 1. **How much per object?** Proposal: names, columns with types, and parameters. Smaller: names and kinds only (about 130 KB

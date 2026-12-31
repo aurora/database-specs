@@ -46,6 +46,11 @@ items:
     title: Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover
     priority: low
     notes: ["PostgreSQL: pg_operator (op: inventory items); MySQL / MariaDB: the Operators topics of the help tables. lexical/<dialect>.yaml lists only what the tokenizer must know."]
+  - id: lexical.completion-procedures
+    kind: lexical
+    title: Completion slots for a procedure after EXEC / CALL (and its named arguments), and for the names in the strings of AT TIME ZONE and USE HINT
+    priority: low
+    notes: ["The candidates are in the bundle section objects (README, 'System objects'); today EXEC | is unknown and CALL sys.| gives table, column, function. A new slot name changes the consumer interface (BUNDLE-FORMAT.md)."]
   - id: lexical.type-methods
     kind: lexical
     title: Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot

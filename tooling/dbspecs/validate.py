@@ -586,6 +586,29 @@ def validate(specs: Specs) -> list[str]:
         for o in d["objects"]:
             if o["kind"] in ("table", "view") and "parameters" in o or o["kind"] == "procedure" and "columns" in o:
                 errors.append(f"{rel}: {o['name']}: a {o['kind']} with {'parameters' if 'parameters' in o else 'columns'}")
+            if o["kind"] == "function" and "columns" in o:
+                errors.append(f"{rel}: {o['name']}: a function with columns")
+            if o.get("internal"):
+                if "columns" in o or "parameters" in o:
+                    errors.append(f"{rel}: {o['name']}: internal, but listed with columns or parameters")
+            elif o["kind"] in ("table", "view", "table-function") and not o.get("columns") and d["engine"] != "manticore":
+                errors.append(f"{rel}: {o['name']}: a {o['kind']} without columns")
+            if ("schema" in o) != (d["engine"] != "sqlite"):
+                errors.append(f"{rel}: {o['name']}: {'schema missing' if 'schema' not in o else 'SQLite has no schema here'}")
+            pnames = [p["name"].lower() for p in o.get("parameters", [])]
+            if len(set(pnames)) != len(pnames):
+                errors.append(f"{rel}: {o['name']}: a parameter is listed twice")
+        if not d["objects"]:
+            errors.append(f"{rel}: no objects")
+        folded = [tuple(x.lower() for x in k) for k in keys]
+        if len(set(folded)) != len(set(keys)):
+            errors.append(f"{rel}: two objects differ only in upper and lower case")
+    for engine, versions in object_lists(specs).items():  # a list that shrinks a lot was generated from a broken server
+        ordered = sorted(versions, key=parse_version)
+        for a, b in zip(ordered, ordered[1:]):
+            if len(versions[b]["objects"]) < 0.9 * len(versions[a]["objects"]):
+                errors.append(f"object-lists/{engine}/{b}.yaml: {len(versions[b]['objects'])} objects, {a} has "
+                              f"{len(versions[a]['objects'])}")
     # inventory items that scope covers by the object lists must be in the newest list of the engine
     for engine, versions in object_lists(specs).items():
         invs, scope_doc = (all_invs or _inventories(specs)).get(engine, {}), specs.docs["scope"].get(engine)

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -18,20 +20,21 @@ from .specs import ROOT, Specs, parse_version
 
 LIST_DIR = ROOT / "object-lists"
 GENERATORS = ("mysql", "mariadb", "postgresql", "sqlserver", "sqlite", "manticore")
-# the commit of the T-SQL reference whose page names say what is documented (pinned, so a list does not change with it)
-MSDOCS_REF = "ec5c1800da9b33e6198052f756a7666e4813c245"
+# the commit (2026-12-28) of the T-SQL reference whose pages say what is documented (pinned, so a list does not change
+# with it; move it when a new version is added)
+MSDOCS_REF = "28064c4cdbf77365b03bc3d8a988d23f1cbd4a69"
 MSDOCS_DIRS = ["system-catalog-views", "system-compatibility-views", "system-dynamic-management-objects", "system-functions",
-               "system-information-schema-views", "system-stored-procedures", "system-views"]
+               "system-information-schema-views", "system-stored-procedures", "system-tables", "system-views"]
 
 NOTES = {
-    "mysql": ["information_schema, mysql, performance_schema and sys as root sees them. The x$ views of sys (raw values for programs) are internal."],
-    "mariadb": ["information_schema, mysql, performance_schema and sys (since 10.6) as root sees them. Views of plugins that the image does not load are missing. The x$ views of sys (raw values for programs) are internal."],
+    "mysql": ["information_schema, mysql, performance_schema and sys as root sees them. Tables that a plugin or component brings are missing unless the image loads it. The x$ views of sys (raw values for programs) are internal."],
+    "mariadb": ["information_schema, mysql, performance_schema and sys (since 10.6) as root sees them. Tables of plugins that the image does not load are missing (METADATA_LOCK_INFO, QUERY_RESPONSE_TIME, SPIDER_*, ROCKSDB_*). The x$ views of sys (raw values for programs) are internal."],
     "postgresql": ["Tables and views of pg_catalog and information_schema; the functions of pg_catalog are in the function list. Objects of information_schema whose name starts with _pg_ are internal."],
-    "sqlserver": ["Views, functions and procedures of sys and INFORMATION_SCHEMA in a user database. Without what no session can select or call: system base tables and internal tables. Objects without a page in the reference and sp_MS... procedures are internal.",
+    "sqlserver": [f"Views, functions and procedures of sys and INFORMATION_SCHEMA in a user database. Without what no session can select or call: system base tables and internal tables. Objects without a page in the reference (commit {MSDOCS_REF[:7]}), or with a page for Azure or Fabric only, are internal. Developer edition on Linux.",
                   "Objects of master.dbo and msdb (sp_add_job, backupset) are not listed.",
-                  "The catalog does not say which parameters of a procedure are optional, and it has none for extended procedures (sp_executesql, sp_cursoropen, sp_prepare): no parameters here does not mean that there are none."],
-    "sqlite": ["The schema tables and the eponymous virtual tables of the library (pragma_* and the JSON functions, whose hidden columns are the arguments). They depend on the build, not only on the version. Before 3.30 the library cannot list them: the names of newer versions were tried. sqlite_sequence and sqlite_stat1 exist only after AUTOINCREMENT and ANALYZE."],
-    "manticore": ["What SHOW TABLES FROM information_schema answers: an emulation for MySQL tools. Its columns cannot be asked for."],
+                  "Parameters of a procedure are optional when its source gives them a default; a procedure can still reject the call. The catalog has no parameters of extended procedures (sp_executesql, sp_cursoropen, sp_prepare): they have no field parameters here."],
+    "sqlite": ["The schema tables and the eponymous virtual tables of the library (pragma_* and the JSON functions, whose hidden columns are the arguments). They depend on the build, not only on the version. Those with build_dependent come with a compile option. Before 3.30 the library cannot list them: the names of newer versions were tried. sqlite_sequence and sqlite_stat1 exist only after AUTOINCREMENT and ANALYZE."],
+    "manticore": ["What SHOW TABLES FROM information_schema answers: an emulation for MySQL tools. It answers more names than it lists (SCHEMATA, ROUTINES, STATISTICS, VIEWS, ...). The columns cannot be asked for."],
 }
 
 
@@ -92,10 +95,27 @@ def _mysql_objects(conn) -> list[dict]:
 
 # --- PostgreSQL -----------------------------------------------------------------------------------------------------
 
-def _pg_objects(server: Server, conn) -> list[dict]:
-    from .functions import _pg_docs
+def _pg_links(major: int) -> dict[tuple[str, str], str]:
+    """Schema and name -> documentation URL. In the book index a relation can stand beside a program or a chapter of
+    the same name: its own page or section (named after it) wins, then the first entry."""
+    from .functions import fetch_doc
 
-    docs = _pg_docs(parse_version(server.version)[0])
+    base = f"https://www.postgresql.org/docs/{major}/"
+    out = {}
+    for name, links in re.findall(r"<dt[^>]*>(pg_[a-z0-9_]+), (.*?)</dt>", fetch_doc(base + "bookindex.html"), re.S):
+        dashed = name.replace("_", "-")
+        hrefs = re.findall(r'href="([^"]+)"', links)
+        own = [h for h in hrefs if h in (f"view-{dashed}.html", f"catalog-{dashed}.html")
+               or h.lower().endswith(f"#monitoring-{dashed}-view")]
+        if hrefs:
+            out.setdefault(("pg_catalog", name), base + (own or hrefs)[0])
+    for page, dashed in re.findall(r'href="(infoschema-([a-z0-9-]+)\.html)"', fetch_doc(base + "information-schema.html")):
+        out["information_schema", dashed.replace("-", "_").replace("_applicab", "_applicability")] = base + page
+    return out
+
+
+def _pg_objects(server: Server, conn) -> list[dict]:
+    docs = _pg_links(parse_version(server.version)[0])
     out = {}
     for schema, name, kind in _rows(conn, """
             SELECT n.nspname, c.relname, c.relkind::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -103,8 +123,8 @@ def _pg_objects(server: Server, conn) -> list[dict]:
         o = {"schema": schema, "name": name, "kind": "view" if kind == "v" else "table"}
         if schema == "information_schema" and name.startswith("_pg_"):
             o["internal"] = True
-        elif schema == "pg_catalog" and name in docs:
-            o["docs"] = docs[name]
+        elif (schema, name) in docs:
+            o["docs"] = docs[schema, name]
         out[schema, name] = o
     for schema, name, column, ctype in _rows(conn, """
             SELECT n.nspname, c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
@@ -123,7 +143,7 @@ def _pg_objects(server: Server, conn) -> list[dict]:
 
 # --- SQL Server -----------------------------------------------------------------------------------------------------
 
-MS_KINDS = {"V": "view", "IF": "table-function", "TF": "table-function", "FT": "table-function", "FN": "function",
+MS_KINDS = {"U": "table", "V": "view", "IF": "table-function", "TF": "table-function", "FT": "table-function", "FN": "function",
             "FS": "function", "AF": "function", "P": "procedure", "X": "procedure", "PC": "procedure"}
 
 
@@ -151,13 +171,37 @@ def _ms_page(pages: dict[str, str], schema: str, name: str) -> str | None:
     exact = pages.get(full) or (pages.get(short) if not short.startswith("sys-") else None)
     if exact:
         return exact
-    grouped = [stem for stem in pages if stem.endswith("-" + full)]
+    ends = ("-" + full, "-" + short) if short.startswith(("sp-", "xp-")) else ("-" + full,)
+    grouped = [stem for stem in pages if stem.endswith(ends)]
     return pages[min(grouped, key=lambda s: (len(s), s))] if grouped else None
+
+
+_MSDOCS_LOCK = threading.Lock()
+
+
+def _for_sqlserver(urls: set[str]) -> set[str]:
+    """The pages that apply to SQL Server, not only to Azure or Fabric."""
+    from .inventory import MSDOCS_REPO, fetch, msdocs_sqlserver_floor
+
+    def applies(url: str) -> bool:
+        path = url.removeprefix("https://learn.microsoft.com/sql/")
+        return msdocs_sqlserver_floor(fetch(MSDOCS_REPO, MSDOCS_REF, f"docs/{path}.md")) is not None
+
+    with _MSDOCS_LOCK, ThreadPoolExecutor(16) as pool:  # one server at a time fills the cache
+        ordered = sorted(urls)
+        return {u for u, ok in zip(ordered, pool.map(applies, ordered)) if ok}
+
+
+def _ms_optional(definition: str, name: str) -> bool:
+    """Whether the declaration of a parameter in the source of a procedure has a default."""
+    source = re.sub(r"/\*.*?\*/|--[^\n]*", " ", definition, flags=re.S)
+    m = re.search(re.escape(name) + r"\s+(?:as\s+)?[\w.\[\]]+(?:\s*\([^)]*\))?(?:\s+varying)?\s*(=)?", source, re.I)
+    return bool(m and m[1])
 
 
 def _ms_objects(conn) -> list[dict]:
     pages = _msdocs_pages()
-    out = {}
+    out, unknown = {}, set()
     for oid, schema, name, kind in _rows(conn, """
             SELECT o.object_id, s.name, o.name, RTRIM(o.type) FROM sys.all_objects o JOIN sys.schemas s ON s.schema_id = o.schema_id
             WHERE o.is_ms_shipped = 1 AND s.name IN ('sys', 'INFORMATION_SCHEMA')"""):
@@ -165,11 +209,21 @@ def _ms_objects(conn) -> list[dict]:
             continue
         o = {"schema": schema, "name": name, "kind": MS_KINDS[kind]}
         page = _ms_page(pages, schema, name)
-        if page and not name.startswith("sp_MS"):
+        if page:
             o["docs"] = page
-        else:
-            o["internal"] = True
         out[oid] = o
+        if kind == "X":
+            unknown.add(oid)
+    wanted = _for_sqlserver({o["docs"] for o in out.values() if "docs" in o})
+    for oid, o in out.items():
+        if o.get("docs") not in wanted:
+            o.pop("docs", None)
+            o["internal"] = True
+        elif o["kind"] not in ("table", "view") and oid not in unknown:
+            o["parameters"] = []
+    sources = {oid: text for oid, text in _rows(conn, "SELECT object_id, definition FROM sys.all_sql_modules "
+                                                      "WHERE OBJECTPROPERTY(object_id, 'IsProcedure') = 1")
+               if text and oid in out and not out[oid].get("internal")}
     for oid, column, ctype in _rows(conn, """
             SELECT c.object_id, c.name, t.name FROM sys.all_columns c
             LEFT JOIN sys.types t ON t.user_type_id = c.user_type_id ORDER BY c.object_id, c.column_id"""):
@@ -191,6 +245,8 @@ def _ms_objects(conn) -> list[dict]:
             p["type"] = ptype
         if is_out:
             p["mode"] = "inout"  # an OUTPUT parameter of T-SQL also takes a value
+        if oid in sources and _ms_optional(sources[oid], pname):
+            p["optional"] = True
         o.setdefault("parameters", []).append(p)
     return list(out.values())
 
@@ -224,7 +280,7 @@ def _sqlite_objects(conn) -> list[dict]:
         from .functions import _inventories
 
         items = {i["id"] for inv in _inventories("sqlite").values() for i in inv["items"]}
-        modules = {i[8:] for i in items if i.startswith("module: ")}
+        modules = {i[7:].lower() for i in items if i.startswith("module:")}
         pragmas = {"pragma_" + i[12:].lower() for i in items if i.startswith("opt:PRAGMA: ")}
     # registered only when first used, so not in module_list
     modules |= {"json_each", "json_tree", "jsonb_each", "jsonb_tree"}
@@ -234,6 +290,8 @@ def _sqlite_objects(conn) -> list[dict]:
             continue
         o = {"name": name, "kind": "table-function", "columns": {c[1]: c[2] or "" for c in columns if not c[6]}}
         o["parameters"] = [{"name": c[1]} for c in columns if c[6]]
+        if not name.startswith(("pragma_", "json")):
+            o["build_dependent"] = True
         out.append(o)
     return out
 
@@ -290,6 +348,9 @@ def compare(stored: dict, fresh: dict) -> list[str]:
         problems.append(f"changed: {['.'.join(k[:2]) for k in changed[:5]]}")
     if stored.get("names", {}) != fresh.get("names", {}):
         problems.append("names differ")
+    for field in ("complete", "notes"):
+        if stored.get(field) != fresh.get(field):
+            problems.append(f"{field} differs")
     return problems
 
 
@@ -327,7 +388,8 @@ def _merge(found: list[list[dict] | None], versions: list[str], present: list[di
 
 def bundle_section(specs: Specs) -> dict:
     """Per engine: the versions of the lists and per object its kind, docs, internal flag and result type (of the newest
-    version that has it), the version ranges it exists in and its parameters; and the names of strings. The columns stay
+    version that has it), the version ranges it exists in and its parameters; the notes of the newest list;
+    and the names of strings. An object that depends on the build has no end. The columns stay
     in the lists: a client reads them from the server like those of any table (docs/design/2026-12-31-system-objects.md)."""
     from .types import ranges
 
@@ -340,14 +402,19 @@ def bundle_section(specs: Specs) -> dict:
             found = [d.get(k) for d in lists]
             latest = next(o for o in reversed(found) if o)
             present = ranges(versions, [bool(o) for o in found])
-            entry = {f: latest[f] for f in ("schema", "name", "kind", "docs", "internal", "returns") if f in latest}
+            if latest.get("build_dependent"):  # a library without it says nothing about the version
+                present = present[:1] if "until" not in present[0] else [{"since": present[0]["since"]}]
+                found = [latest] * len(versions)
+            entry = {f: latest[f] for f in ("schema", "name", "kind", "docs", "internal", "build_dependent", "returns") if f in latest}
             entry["versions"] = present
             if not latest.get("internal"):
-                params = _merge([o.get("parameters") if o else None for o in found], versions, present)
+                params = _merge([o.get("parameters") if o else None for o in found], versions,
+                                ranges(versions, [bool(o) for o in found]))
                 if params or any("parameters" in o for o in found if o):
                     entry["parameters"] = params
             objects.append(entry)
-        out[engine] = {"complete": all(docs[v]["complete"] for v in versions), "versions": versions, "objects": objects}
+        out[engine] = {"complete": all(docs[v]["complete"] for v in versions), "versions": versions,
+                       "notes": docs[versions[-1]].get("notes", []), "objects": objects}
         names = {}
         for kind in sorted({n for d in docs.values() for n in d.get("names", {})}):
             sets = [set(docs[v].get("names", {}).get(kind, [])) for v in versions]

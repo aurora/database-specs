@@ -447,9 +447,14 @@ def cmd_objects(args) -> int:
 
     from .objects import GENERATORS, generate, write
 
-    targets = [t for t in select_targets(args.target, args.extended)
-               if t["engine"] in GENERATORS and t.get("role") != "connect"
-               and (t.get("role") != "boundary" or t["id"] in (args.target or []))]
+    selected = select_targets(args.target, args.extended)
+    targets = [t for t in selected if t["engine"] in GENERATORS]
+    for name in args.target or []:
+        if not any(name in (t["id"], t["engine"]) for t in selected):
+            print(f"error: --target {name}: no such target or engine", file=sys.stderr)
+            return 2
+    for engine in sorted({t["engine"] for t in selected} - set(GENERATORS)):
+        print(f"{engine}: no generator for system objects (tooling/dbspecs/objects.py)", flush=True)
 
     def one(target):
         with running(target) as server:
@@ -525,7 +530,7 @@ def cmd_inventory(args) -> int:
                         lists[label] = cur.fetchall()
                     except Exception:  # noqa: BLE001 - view missing in older versions
                         pass
-                ref = inv.resolve_commit(inv.MSDOCS_REPO, "live")
+                ref = inv.msdocs_ref(version)
                 functions = inv.probe_sqlserver_functions(cur, inv.msdocs_function_candidates(ref))
             doc = inv.generate_sqlserver(version, objects, types, configs, functions, lists)
             path = inv.write(doc)
@@ -761,7 +766,7 @@ def main(argv=None) -> int:
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")
     p.set_defaults(func=cmd_functions)
-    p = sub.add_parser("objects", help="generate object-lists/<engine>/<version>.yaml (system tables, views, procedures) from the test targets, without the boundary targets unless named")
+    p = sub.add_parser("objects", help="generate object-lists/<engine>/<version>.yaml (system tables, views, procedures) from the test targets")
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include the tier: extended targets")
     p.add_argument("-j", "--jobs", type=int, default=4, help="targets at the same time (default 4)")

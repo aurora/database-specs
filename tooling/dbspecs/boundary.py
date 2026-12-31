@@ -19,7 +19,7 @@ from pathlib import Path
 from .specs import ROOT, Specs, load_yaml
 
 # results a boundary target always runs: generated lists and server-level checks, cheap and version-exact
-ALWAYS = ("keywords", "types", "functions", "inventory", "error-codes", "protocol", "connect", "ident")
+ALWAYS = ("keywords", "types", "functions", "objects", "inventory", "error-codes", "protocol", "connect", "ident")
 
 # result kind -> spec kind (Specs.docs) whose documents produce those results, one result id per document id
 SPEC_KINDS = {

@@ -4,8 +4,8 @@ version: 3.46.1
 generated_at: '2026-12-31'
 complete: true
 notes: ['The schema tables and the eponymous virtual tables of the library (pragma_* and the JSON functions, whose hidden columns are the arguments). They depend
-    on the build, not only on the version. Before 3.30 the library cannot list them: the names of newer versions were tried. sqlite_sequence and sqlite_stat1 exist
-    only after AUTOINCREMENT and ANALYZE.']
+    on the build, not only on the version. Those with build_dependent come with a compile option. Before 3.30 the library cannot list them: the names of newer versions
+    were tried. sqlite_sequence and sqlite_stat1 exist only after AUTOINCREMENT and ANALYZE.']
 objects:
 - name: dbstat
   kind: table-function
@@ -13,10 +13,12 @@ objects:
   parameters:
   - {name: schema}
   - {name: aggregate}
+  build_dependent: true
 - name: fts3tokenize
   kind: table-function
   columns: {input: '', token: '', start: '', end: '', position: ''}
   parameters: []
+  build_dependent: true
 - name: json_each
   kind: table-function
   columns: {key: '', value: '', type: '', atom: '', id: '', parent: '', fullkey: '', path: ''}
@@ -301,6 +303,7 @@ objects:
   columns: {pgno: INTEGER, data: BLOB}
   parameters:
   - {name: schema}
+  build_dependent: true
 - name: sqlite_master
   kind: table
   columns: {type: TEXT, name: TEXT, tbl_name: TEXT, rootpage: INT, sql: TEXT}
@@ -311,6 +314,7 @@ objects:
   kind: table-function
   columns: {sql: '', ncol: '', ro: '', busy: '', nscan: '', nsort: '', naidx: '', nstep: '', reprep: '', run: '', mem: ''}
   parameters: []
+  build_dependent: true
 - name: sqlite_temp_master
   kind: table
   columns: {type: TEXT, name: TEXT, tbl_name: TEXT, rootpage: INT, sql: TEXT}

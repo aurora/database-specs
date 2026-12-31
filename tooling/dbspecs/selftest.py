@@ -6,7 +6,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from .ebnf import GrammarError, matches, tokenize
+from .ebnf import GrammarError, failure, matches, parse_grammar, tokenize
 from .specs import Specs
 
 
@@ -120,4 +120,15 @@ def check(specs: Specs) -> list[str]:
     expect([t.text for t in tokenize("a=-1", pg)] == ["a", "=", "-", "1"], "a=-1 strips the trailing sign")
     expect([t.text for t in tokenize("x@-@y", pg)] == ["x", "@-@", "y"], "@-@ is one operator")
     expect([t.text for t in tokenize("$1.f", pg)] == ["$", "1", ".", "f"], "$1.f spells the parameter out")
+    # where a grammar stops
+    def stop(text, sql, reserved=frozenset({"SELECT", "ORDER", "FROM"})):
+        f = failure(parse_grammar(text).for_version("0"), "s", tokenize(sql, pg), set(reserved))
+        return f and (f.index, f.expected, f.loose)
+
+    expect(stop("s ::= 'A' 'B'? ( ',' | 'C' )\n", "a x") == (1, ["','", "'B'", "'C'"], False), "all tokens tried are expected")
+    expect(stop("s ::= 'A' number?\n", "a b") == (1, ["number", "end"], False), "end where the statement can end")
+    expect(stop("s ::= 'A' identifier - 'B' 'C'\n", "a b c")[:2] == (1, ["identifier"]), "B of A - B is not expected")
+    expect(stop("s ::= 'A' expression 'B' | 'A' 'X' 'C'\n", "a x d")[2], "a loose way to the token is loose")
+    expect(not stop("s ::= 'A' ( expression 'B' | 'X' ) 'C'\n", "z")[2], "a loose way elsewhere is not")
+    expect(stop("s ::= 'A' ( label '.' )? unreserved_identifier\n", "a order x")[0] == 1, "a reserved word only as a qualifier")
     return problems

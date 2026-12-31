@@ -13,7 +13,7 @@ from pathlib import Path
 from .build import build
 from .connect import run_connect
 from .runner import (Report, report_json, run_error_codes, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_completion, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_objects, run_split, run_syntax, run_tests, run_types)
+                     run_completion, run_diagnostics, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_objects, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -209,6 +209,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
             run_split(specs, server, report, only)
             run_highlight(specs, server, report, only)
             run_completion(specs, server, report, only)
+            run_diagnostics(specs, server, report, only)
             run_errors(specs, server, report, only)
             run_error_classes(specs, server, report, only)
             run_statements(specs, server, report, only)
@@ -705,6 +706,8 @@ kinds:
   complete                    completion at the | in --sql: slots, qualifier, relations, replace range, signature
   statement                   class and facts of each statement of --sql / --file (rows, writes, transaction,
                               changes); without --sql the rules (README, "Statement classification")
+  diagnose                    syntax check of each statement of --sql / --file: status, range, expected tokens
+                              (README, "Syntax diagnostics")
   errors                      location and class rules for server errors; --param code= (message=): name and class;
                               with --sql and --param code=/message= (position=,
                               line=; --setting for the session's settings): the range of the statement the server's
@@ -742,7 +745,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, objects, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, objects, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], diagnostics[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.add_argument("--resume", action="store_true",
                    help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")

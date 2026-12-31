@@ -25,6 +25,16 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-31 - format_version 15 (additive): syntax diagnostics
+
+- `syntax.*.grammars.*.coverage`: a strict gap makes a grammar `incomplete` only when its example has `expect: valid` (a
+  `semantic-error` is rejected by the server as well). Same values and meaning ("a rejection is a sure error"), but 19 MariaDB
+  grammars and others now say `partial` or `complete`.
+- No new data in the bundle: README "Syntax diagnostics" describes how a matcher finds the failing token, the expected tokens and
+  the status from the grammars, the coverage and the reserved words. `dist/fixtures.json` has the new section `diagnostics`.
+- Consumer: nothing to do; to report syntax errors, implement that section and check it with the fixtures.
+- Why, decisions and known limits: `docs/handover/2026-12-31-syntax-diagnostics.md`.
+
 ### 2026-12-31 - format_version 15 (breaking): completion of procedures and of names in strings
 
 - `context.*.completion.clauses[].slot` has the new value `procedure`, with the new field `arguments` (T-SQL EXEC); `unless_after`

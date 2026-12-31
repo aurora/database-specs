@@ -97,9 +97,9 @@ def _end(series: list[str], tested: list[str]) -> str:
 
 def coverage(specs: Specs, syn_id: str, engine: str) -> list[dict]:
     """[{since, until, level, loose?}] from the grammar's since to just after the newest tested version (`_end`).
-    level: complete (no loose built-in reachable, no strict gap, no scope rule naming the spec or a spec it uses),
+    level: complete (no loose built-in reachable, no strict gap with a valid statement, no scope rule naming the spec or a spec it uses),
     partial (the rules in `loose` reach a loose built-in; an error is only sure on a path through none of them),
-    incomplete (forms missing, a strict gap, or a series without a test target: no error is sure). Versions outside
+    incomplete (forms missing, such a strict gap, or a series without a test target: no error is sure). Versions outside
     every range: no claim (unknown)."""
     syn = specs.get("syntax", syn_id)
     entry = syn["grammars"][engine]
@@ -111,7 +111,7 @@ def coverage(specs: Specs, syn_id: str, engine: str) -> list[dict]:
         return []
     chain = used_specs(specs, syn_id, engine)
     stricts = [ex["engines"][engine] for sid in chain for ex in specs.get("syntax", sid)["examples"]
-               if ex.get("gap") == "strict" and engine in ex["engines"]]
+               if ex.get("gap") == "strict" and ex["expect"] == "valid" and engine in ex["engines"]]
     untested = {s for s in series if not any(_series_of(v, series) == s for v in tested)}
     points = {first} | set(series)
     for sid in chain:

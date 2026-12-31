@@ -18,7 +18,7 @@ attribute ::= ( identifier | 'FROM' ) ( '=' value )?
 /* no N'' / B'' / X'' prefixes (syntax error). A bare or quoted name is a value too: unquoted it is folded to lower
    case, quoted it keeps its case (locale = "en_US.utf8"). The parser also takes type names and operators here
    (int[], +), which no collation attribute accepts; they are left out */
-value ::= sconst | ( '+' | '-' )? number | identifier ( '.' identifier )*
+value ::= sconst | ( '+' | '-' )? number | label ( '.' label )* /* def_arg: a reserved word too (false) */
 
 /* REFRESH VERSION records the provider's current version after an OS / ICU upgrade (rebuild dependent indexes first) */
 alter_collation ::= 'ALTER' 'COLLATION' name

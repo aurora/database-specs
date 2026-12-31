@@ -29,6 +29,7 @@ SPEC_KINDS = {
     "split": "split",
     "highlight": "highlight",
     "completion": "completion",
+    "diagnostics": "diagnostics-test",
     "errors": "errors-test",
     "error-classes": "error-classes-test",
     "statements": "statements-test",
@@ -139,7 +140,7 @@ def spec_files(specs: Specs, kind: str, doc_id: str, engine: str) -> list[Path]:
             if (spec_kind, ref_id) in specs.paths:
                 p = specs.path(spec_kind, ref_id)
                 files += _files_of_dir(p) if spec_kind == "query" else [p]  # query.yaml + its SQL variants
-    if kind in ("split", "highlight", "completion"):
+    if kind in ("split", "highlight", "completion", "diagnostics"):
         files += [ROOT / "lexical" / f"{engine}.yaml", ROOT / "context" / f"{engine}.yaml"]
     if kind in ("errors", "error-classes"):
         files.append(ROOT / "errors" / f"{engine}.yaml")

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 
-from .ebnf import Grammar, GrammarError, matches, parse_grammar, tokenize
+from .ebnf import Grammar, GrammarError, Unterminated, matches, parse_grammar, tokenize
 from .specs import Specs, in_range, parse_version, quote_literal, render
 
 
@@ -110,7 +111,7 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
     g = versioned_grammar(specs, syn_id, engine, version)
     try:
         lexical = specs.get("lexical", entry["lexical"]) if entry.get("lexical") else lexical_for(specs, engine)
-        tokens = _fragment_tokens(entry, sql, lexical, version)
+        tokens = fragment_tokens(entry, sql, lexical, version)
     except ValueError:  # e.g. unterminated string: not a valid statement
         return False
     # embedded languages (own lexical) have no reserved-word list: all their keywords stay keywords
@@ -119,20 +120,23 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
     return matches(g, entry["start"], tokens, reserved, every)
 
 
-def _fragment_tokens(entry: dict, sql: str, lexical: dict, version: str) -> list:
+def fragment_tokens(entry: dict, sql: str, lexical: dict, version: str, terminators: list | None = None) -> list:
     """The grammar tokens of an example. A fragment with a {{sql}} wrap is tokenized inside its wrap, as the server
     sees it (a fragment alone may lex differently: a leading word such as system is a mysql client command), and the
-    wrap's own tokens are cut off again."""
+    wrap's own tokens are cut off again. Offsets are those of `sql`; `terminators` gets the trailing ';'."""
     wrap = entry.get("wrap") or ""
     word_pattern = entry.get("word_pattern")
     if "{{sql}}" not in wrap or "{{literal}}" in wrap or entry.get("lexical"):
-        return tokenize(sql, lexical, word_pattern, version)
+        return tokenize(sql, lexical, word_pattern, version, terminators=terminators)
     prefix, suffix = wrap.split("{{sql}}", 1)
     pre, suf = tokenize(prefix, lexical, word_pattern, version), tokenize(suffix, lexical, word_pattern, version)
-    full = tokenize(prefix + sql + suffix, lexical, word_pattern, version)
+    try:
+        full = tokenize(prefix + sql + suffix, lexical, word_pattern, version)
+    except Unterminated as exc:
+        raise Unterminated(exc.kind, max(exc.start - len(prefix), 0), exc.end - len(prefix)) from None
     if len(full) >= len(pre) + len(suf) and full[:len(pre)] == pre and (not suf or full[len(full) - len(suf):] == suf):
-        return full[len(pre):len(full) - len(suf)]
-    return tokenize(sql, lexical, word_pattern, version)
+        return [replace(t, start=t.start - len(prefix), end=t.end - len(prefix)) for t in full[len(pre):len(full) - len(suf)]]
+    return tokenize(sql, lexical, word_pattern, version, terminators=terminators)
 
 
 @lru_cache(maxsize=None)

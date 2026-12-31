@@ -92,7 +92,7 @@ In this order, each with its tests (README sections in parentheses):
 4. `statements/<engine>.yaml` with `tests/statements/` ("Statement classification");
 5. `errors/<engine>.yaml` with `tests/errors/` and `tests/error-classes/` ("Server errors", "Error
    catalogue and classes");
-6. `tests/completion/` cases ("Completion").
+6. `tests/completion/` cases ("Completion") and `tests/diagnostics/` cases ("Syntax diagnostics").
 
 Observe before asserting: every expectation comes from running it on the targets. Commit per file.
 

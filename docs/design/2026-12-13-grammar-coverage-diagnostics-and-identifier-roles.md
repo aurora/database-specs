@@ -1,6 +1,8 @@
 # Grammar coverage, matcher diagnostics and identifier roles
 
 - Status: Accepted (2026-12-14); coverage implemented 2026-12-27 (README "Grammar coverage": generated, not curated; the
+  diagnostics implemented 2026-12-31, README "Syntax diagnostics": a corpus of its own, `tests/diagnostics/`, instead of
+  `error_at` in the examples, since the place differs by engine; the
   inventory condition is an `open` scope rule naming the spec; `incomplete` added for missing forms and strict gaps)
 - Date: 2026-12-13
 - Deciders: Harald Lapp (project owner)

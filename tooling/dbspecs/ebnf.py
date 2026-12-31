@@ -344,10 +344,20 @@ class Tok:
     kind: str  # word | qident | string | number | punct
     text: str
     sub: str = ""  # strings: the lexical kind (string, national, hex, escape-string, dollar-quoted, ...)
+    start: int = field(default=-1, compare=False)  # where it stands in the text (string indices)
+    end: int = field(default=-1, compare=False)
 
 
 GRAMMAR_TOKEN = {"word": "word", "identifier": "qident", "string": "string", "number": "number",
                  "operator": "punct", "punctuation": "punct", "terminator": "punct", "parameter": "punct"}
+
+
+class Unterminated(ValueError):
+    """A quote or comment without its end."""
+
+    def __init__(self, kind: str, start: int, end: int):
+        super().__init__(f"unterminated {kind}")
+        self.kind, self.start, self.end = kind, start, end
 
 
 def _may_stay_open(t) -> bool:
@@ -357,9 +367,9 @@ def _may_stay_open(t) -> bool:
 
 
 def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: str = "0",
-             settings: dict | None = None) -> list[Tok]:
+             settings: dict | None = None, terminators: list[Tok] | None = None) -> list[Tok]:
     """Grammar tokens: the reference lexer (lexer.py) without variables (grammars spell them out), comments and
-    client commands dropped, a trailing ';' removed. A parameter is spelled out as its sign (one character) and the
+    client commands dropped, a trailing ';' removed (into `terminators`). A parameter is spelled out as its sign (one character) and the
     rest ($1: '$' and the integer 1; the lexer finds where it ends, so $1.f is $ 1 . f). Operator tokens of the
     lexer keep sub "operator" (built-in operator). word_pattern overrides what a bare word is (languages embedded
     in strings). An unterminated quote or comment raises ValueError (a comment not where the dialect allows it:
@@ -371,79 +381,105 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: 
     out: list[Tok] = []
     for t in lexer.tokens(sql):
         if t.unterminated and not _may_stay_open(t):
-            raise ValueError(f"unterminated {t.kind}")
+            raise Unterminated(t.kind, t.start, t.end)
         kind = GRAMMAR_TOKEN.get(t.kind)
         if kind is None:
             continue
         text = sql[t.start:t.end]
         if t.kind == "parameter":
-            out.append(Tok("punct", text[0]))  # ? $ : @ - one character in every dialect
+            out.append(Tok("punct", text[0], "", t.start, t.start + 1))  # ? $ : @ - one character in every dialect
             rest = text[1:]
             if rest:
-                out.append(Tok("number" if re.fullmatch("[0-9]+", rest) else "word", rest))
+                out.append(Tok("number" if re.fullmatch("[0-9]+", rest) else "word", rest, "", t.start + 1, t.end))
             continue
         if kind == "qident":
-            out.append(Tok("qident", t.value))
+            out.append(Tok("qident", t.value, "", t.start, t.end))
         elif kind == "string":
-            out.append(Tok("string", t.value, t.sub or "string"))
+            out.append(Tok("string", t.value, t.sub or "string", t.start, t.end))
         else:
-            out.append(Tok(kind, text, "operator" if t.kind == "operator" else ""))
+            out.append(Tok(kind, text, "operator" if t.kind == "operator" else "", t.start, t.end))
     while out and out[-1] == Tok("punct", ";"):
-        out.pop()
+        last = out.pop()
+        if terminators is not None:
+            terminators.insert(0, last)
     return out
 
 
 # --- matching ---------------------------------------------------------------
 
+LOOSE, WAY_BITS = 1, 1
+
+
+class Trace:
+    """What the matcher tried (diagnose): per position and way to it the terminals tried there. A way is LOOSE when a
+    loose built-in took part, else 0."""
+
+    def __init__(self):
+        self.tried: dict[int, dict[int, dict[str, None]]] = {}  # position -> way -> terminals in EBNF notation
+        self.over_excluded = False  # a loose built-in inside B of A - B ruled something out
+
+    def add(self, state: int, terminal: str):
+        self.tried.setdefault(state >> WAY_BITS, {}).setdefault(state & LOOSE, {})[terminal] = None
+
+
 def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None,
-            engine_keywords: set[str] | None = None) -> bool:
+            engine_keywords: set[str] | None = None, trace: Trace | None = None) -> bool:
     """reserved: the engine's reserved words; when given, only grammar keywords in it are not names.
     engine_keywords: every keyword of the engine (complete keyword list), for plain_identifier.
 
     Every node maps a start position to the set of end positions it can reach. The evaluation runs on an
     explicit stack (one generator per pending node) instead of Python recursion, so nesting depth is bounded
     by memory, not by the interpreter's recursion limit. A rule that reaches itself at the same position
-    (left recursion) never terminates and raises GrammarError."""
+    (left recursion) never terminates and raises GrammarError.
+
+    Rules are only evaluated where the tokens before match, so the furthest position a terminal was tried at is the
+    first token the grammar cannot take. With a trace, a position is `2 * index + way`: the ways through a loose
+    built-in are kept apart from the others."""
+    shift = WAY_BITS if trace is not None else 0
+    loose = LOOSE if trace is not None else 0
+    step = 1 << shift
+    quiet = 0  # > 0 inside B of A - B: what is tried there is not expected
     all_keywords = grammar.keywords()
     keywords = all_keywords & reserved if reserved is not None else all_keywords
     toks = tuple(tokens)
     fold = (lambda w: w) if grammar.case_sensitive else str.upper
-    memo: dict[tuple[str, int], frozenset] = {}  # (rule, start) -> ends
-    active: set[tuple[str, int]] = set()  # rules being evaluated
+    memo: dict[tuple[str, int, int], frozenset] = {}  # (rule, start, quiet) -> ends
+    active: set[tuple[str, int, int]] = set()  # rules being evaluated
 
-    def builtin(name, pos) -> frozenset:
+    def builtin(name, state) -> frozenset:
+        pos = state >> shift
         if pos >= len(toks):
             return frozenset()
         t = toks[pos]
         if name == "identifier":
             ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in keywords)
-            return frozenset({pos + 1}) if ok else frozenset()
+            return frozenset({state + step}) if ok else frozenset()
         if name == "unreserved_identifier":
             excluded = keywords | (reserved or set())
             ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in excluded)
-            return frozenset({pos + 1}) if ok else frozenset()
+            return frozenset({state + step}) if ok else frozenset()
         if name == "plain_identifier":
             excluded = keywords | (reserved or set()) | (engine_keywords or set())
             ok = t.kind == "qident" or (t.kind == "word" and fold(t.text) not in excluded)
-            return frozenset({pos + 1}) if ok else frozenset()
+            return frozenset({state + step}) if ok else frozenset()
         if name == "word":
             ok = t.kind == "word" and fold(t.text) not in all_keywords
-            return frozenset({pos + 1}) if ok else frozenset()
+            return frozenset({state + step}) if ok else frozenset()
         if name == "label":
-            return frozenset({pos + 1}) if t.kind in ("word", "qident") else frozenset()
+            return frozenset({state + step}) if t.kind in ("word", "qident") else frozenset()
         if name == "operator":
-            return frozenset({pos + 1}) if t.sub == "operator" else frozenset()
+            return frozenset({state + step}) if t.sub == "operator" else frozenset()
         if name == "string_literal":
-            return frozenset({pos + 1}) if t.kind == "string" else frozenset()
+            return frozenset({state + step}) if t.kind == "string" else frozenset()
         if name == "text_string":
-            return frozenset({pos + 1}) if t.kind == "string" and t.sub in TEXT_STRING_KINDS else frozenset()
+            return frozenset({state + step}) if t.kind == "string" and t.sub in TEXT_STRING_KINDS else frozenset()
         if name == "integer":
-            return frozenset({pos + 1}) if t.kind == "number" and t.text.isdigit() else frozenset()
+            return frozenset({state + step}) if t.kind == "number" and t.text.isdigit() else frozenset()
         if name == "number":
-            return frozenset({pos + 1}) if t.kind == "number" else frozenset()
+            return frozenset({state + step}) if t.kind == "number" else frozenset()
         if name == "token":
             ok = t.kind != "punct" or t.text not in ("(", ")", ",", ";", "[", "]")
-            return frozenset({pos + 1}) if ok else frozenset()
+            return frozenset({state + step | loose}) if ok else frozenset()
         if name in ("expression", "tokens"):
             commas = name == "tokens"
             ends, depth = set(), 0
@@ -458,36 +494,44 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
                 elif tj == Tok("punct", ",") and depth == 0 and not commas:
                     break
                 if depth == 0 and tj != Tok("punct", ","):
-                    ends.add(j + 1)
+                    ends.add((j + 1) << shift | loose)
+            if depth and trace is not None and not quiet:  # ends inside parentheses
+                trace.add(len(toks) << shift | loose, "')'")
             return frozenset(ends)
         raise GrammarError(f"unknown rule '{name}'")
 
     def leaf(n, pos) -> frozenset | None:
         """The ends of a node that needs no sub-evaluation (terminals, built-in or memoised rules), else None."""
         kind = n[0]
-        if kind == "kw":
-            ok = pos < len(toks) and toks[pos].kind == "word" and fold(toks[pos].text) == n[1]
-            return frozenset({pos + 1}) if ok else frozenset()
-        if kind == "punct":
-            ok = pos < len(toks) and toks[pos].kind == "punct" and toks[pos].text == n[1]
-            return frozenset({pos + 1}) if ok else frozenset()
+        if kind in ("kw", "punct"):
+            i = pos >> shift
+            if trace is not None and not quiet:
+                trace.add(pos, to_ebnf(n))
+            if i >= len(toks):
+                return frozenset()
+            t = toks[i]
+            ok = (t.kind == "word" and fold(t.text) == n[1]) if kind == "kw" else (t.kind == "punct" and t.text == n[1])
+            return frozenset({pos + step}) if ok else frozenset()
         if kind == "ref":
             name = n[1]
             if name not in grammar.rules:
-                key = (name, pos)
+                key = (name, pos, quiet)
                 if key not in memo:
+                    if trace is not None and not quiet:
+                        trace.add(pos, name)
                     memo[key] = builtin(name, pos)
                 return memo[key]
-            return memo.get((name, pos))
+            return memo.get((name, pos, quiet))
         if kind == "ver":
             raise GrammarError("unfiltered version annotation; call for_version() first")
         return None
 
     def node(n, pos):
         """Generator: yields (child, start) for every sub-node to evaluate, receives its ends, returns the ends."""
+        nonlocal quiet
         kind = n[0]
         if kind == "ref":
-            key = (n[1], pos)
+            key = (n[1], pos, quiet)
             if key in active:
                 raise GrammarError(f"rule '{n[1]}' is left-recursive")
             active.add(key)
@@ -526,7 +570,18 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             return frozenset(seen)
         if kind == "minus":
             base = yield n[1], pos
-            return base - (yield n[2], pos) if base else base
+            if not base:
+                return base
+            quiet += 1
+            excluded = yield n[2], pos
+            quiet -= 1
+            if trace is None:
+                return base - excluded
+            gone = {e >> shift for e in excluded}
+            sure = {e >> shift for e in excluded if not e & LOOSE}
+            if not pos & LOOSE and any(e >> shift in gone - sure for e in base):
+                trace.over_excluded = True
+            return frozenset(e for e in base if e >> shift not in gone)
         raise GrammarError(f"bad node {n!r}")
 
     def evaluate(n, pos) -> frozenset:
@@ -548,4 +603,40 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
                 stack.append(node(child, p))
         return value
 
-    return len(toks) in evaluate(("ref", start), 0)
+    ends = evaluate(("ref", start), 0)
+    if trace is not None:
+        for e in ends:
+            trace.add(e, END)
+    return any(e >> shift == len(toks) for e in ends)
+
+
+END = "end"  # among the expected tokens: the statement can end there
+
+
+@dataclass
+class Failure:
+    """Where the grammar stops: `index` of the token it cannot take (len(tokens): the input ends too early)."""
+    index: int
+    expected: list[str]  # EBNF notation: 'FROM' in quotes, a built-in by its name, `end`
+    loose: bool  # a loose built-in took part of the way there
+    qualifier: bool = False  # the token is a reserved word that can only be the qualifier of a name here
+
+
+def failure(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None,
+            engine_keywords: set[str] | None = None) -> Failure | None:
+    """None when the tokens match, else the first token the grammar cannot take."""
+    trace = Trace()
+    if matches(grammar, start, tokens, reserved, engine_keywords, trace):
+        return None
+    at = max(trace.tried, default=0)
+
+    def expected_at(p: int) -> set[str]:
+        return {t for tried in trace.tried.get(p, {}).values() for t in tried}
+
+    # a reserved word taken only as the qualifier of a name (DROP TABLE left: label '.' ...): the error is the word
+    qualifier = False
+    if at - 1 in trace.tried and expected_at(at) == {"'.'"} and tokens[at - 1].kind == "word" \
+            and tokens[at - 1].text.upper() in (reserved or ()) and not (at > 1 and tokens[at - 2].text == "."):
+        at, qualifier = at - 1, True
+    expected = sorted(expected_at(at), key=lambda x: (x == END, x[0] == "'", x))
+    return Failure(at, expected, any(w & LOOSE for w in trace.tried.get(at, ())) or trace.over_excluded, qualifier)

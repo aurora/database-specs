@@ -103,11 +103,29 @@ def build_fixtures(specs: Specs, verification: dict | None = None) -> dict:
                    "versions": t.get("versions", {}), "cases": t["cases"]}
                   for test_id, t in sorted(specs.docs["completion"].items())]
     return {"format_version": FORMAT_VERSION, "split": split, "highlight": highlight, "completion": completion,
+            "diagnostics": _diagnostics_fixtures(specs),
             "errors": _error_fixtures(specs, verification),
             "error_classes": _error_class_fixtures(specs, verification),
             "statements": [{"id": tid, "engines": t["engines"], "cases": [
                 {k: c[k] for k in ("sql", "class", "rule", "statements", "engines") if k in c} for c in t["cases"]]}
                 for tid, t in sorted(specs.docs.get("statements-test", {}).items())]}
+
+
+def _diagnostics_fixtures(specs: Specs) -> list[dict]:
+    """The cases of tests/diagnostics with the expected range in UTF-8 bytes."""
+    from .errors import parse_case, to_bytes
+
+    out = []
+    for test_id, t in sorted(specs.docs["diagnostics-test"].items()):
+        cases = []
+        for c in t["cases"]:
+            sql, rng = parse_case(c["sql"])
+            cases.append({"sql": sql, **({"start": to_bytes(sql, rng[0]), "end": to_bytes(sql, rng[1])} if rng else {}),
+                          **{k: c[k] for k in ("syntax", "status", "code", "reason", "severity", "expected", "expected_has",
+                                                     "engines")
+                             if k in c}})
+        out.append({"id": test_id, "engines": t["engines"], "versions": t.get("versions", {}), "cases": cases})
+    return out
 
 
 def _error_class_fixtures(specs: Specs, verification: dict | None) -> list[dict]:

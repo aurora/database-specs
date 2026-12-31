@@ -521,6 +521,60 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
                           "; ".join(problems)))
 
 
+def run_diagnostics(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Syntax diagnostics (tests/diagnostics): the reference answer at the server's version, and the server's own: it
+    runs an `ok` statement (or rejects it for another reason than its syntax), and reports a syntax error for the
+    others, at the same place (or at the one the case gives as `server`)."""
+    from .diagnostics import check_case, sent_statement, server_range
+    from .errorcodes import classify
+    from .errors import case_applies, locate, mark, parse_case
+
+    for test_id, test in sorted(specs.docs["diagnostics-test"].items()):
+        if not selected(only, "diagnostics", test_id) or server.engine not in test["engines"]:
+            continue
+        problems = []
+        try:
+            for case in test["cases"]:
+                if not case_applies(case, server.engine, server.version):
+                    continue
+                problems += check_case(specs, case, server.engine, server.version)
+                sent, offset = sent_statement(specs, case, server.engine, server.version)
+                syn = specs.get("syntax", case["syntax"])
+                fixture = syn if syn["grammars"][server.engine].get("wrap") else {}  # what the wrap refers to
+                with server.connect() as conn:
+                    _exec_all(conn, test.get("setup", {}).get(server.engine, [])
+                              + _statements(fixture.get("setup", {}).get(server.engine), server.version))
+                    try:
+                        _exec_all(conn, [sent])
+                        warned = _first_warning(conn) if case.get("severity") == "warning" else None
+                        error = (warned["code"], warned["message"], {}) if warned else None
+                    except Exception as exc:
+                        error = server.error_info(exc)
+                _cleanup(server, _statements(fixture.get("cleanup", {}).get(server.engine), server.version)
+                         + test.get("cleanup", {}).get(server.engine, []))
+                code, message, fields = error or (None, "", {})
+                if error and code is None and server.engine == "sqlite":
+                    code = 1
+                syntax = bool(error) and classify(specs, server.engine, server.version, code, message)["class"] == "syntax"
+                if syntax != (case["status"] != "ok"):
+                    problems.append(f"{case['sql']!r}: status {case['status']}, but the server "
+                                    + (f"reports {code} {message!r}" if error else "runs it"))
+                    continue
+                if not syntax or offset is None or case.get("server") == "none":
+                    continue
+                got = locate(specs, server.engine, server.version, sent, code, message, fields)
+                rng = (got["start"] - offset, got["end"] - offset) if got and "start" in got else None
+                sql, want = parse_case(case["sql"])[0], server_range(specs, case, server.engine)
+                if rng and want and rng[0] >= len(sql.rstrip(" \t\n;")) and want[0] >= len(sql.rstrip(" \t\n;")):
+                    continue  # both at the end of the text
+                if rng != want:
+                    problems.append(f"{case['sql']!r}: the server's error is at {mark(sql, rng)!r} ({code} {message!r})")
+        except Exception as exc:
+            problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+        report.add(Result(server.target["id"], server.version, "diagnostics", test_id, "fail" if problems else "pass",
+                          "; ".join(problems)))
+
+
 def run_errors(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     """Error location tests (tests/errors): each statement fails on the server with the expected code, and the
     location rules give the marked range from what the server sent (README, "Server errors"). The errors as sent are

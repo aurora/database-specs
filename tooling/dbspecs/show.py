@@ -262,9 +262,11 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
     if sql is not None:
         if not version:
             raise ShowError("--sql needs --version")
+        from .diagnostics import diagnose, public
         from .syntax import grammar_accepts  # the entry's own tokenizer lexical (embedded languages)
         ok = grammar_accepts(specs, syn_id, engine, version, sql)
         res["check"] = {"sql": sql, "grammar_accepts": ok,
+                        "diagnosis": public(diagnose(specs, syn_id, engine, version, sql), sql),
                         "hint": "grammar only - the server may still reject it (names, types, semantics)"}
         if g.get("severity") == "warning":
             res["check"]["hint"] = ("the statement runs either way: the server reports a mismatch as a warning and "
@@ -451,6 +453,22 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         return {"kind": "complete", "engine": engine, "version": version, "sql": plain,
                 "offsets": "UTF-8 bytes of the whole input without the cursor marker; end exclusive",
                 **public(complete_marked(specs, engine, version, sql, marker), plain)}
+    if kind in ("diagnose", "diagnostics"):
+        from .diagnostics import diagnose_unit, public
+        from .lexer import lexer_for, split
+
+        if not (engine and version) or sql is None:
+            raise ShowError("diagnose needs --engine, --version and --sql / --file")
+        out = []
+        for unit in split(lexer_for(specs, engine, version, settings or {}), sql):
+            if unit.kind != "client-command":
+                before, text = sql[:unit.start], sql[unit.start:unit.end]
+                for part in diagnose_unit(specs, engine, version, text, settings or {}):
+                    out.append({"start": len((before + text[:part["start"]]).encode()),
+                                "end": len((before + text[:part["end"]]).encode()), "class": part["class"],
+                                "diagnosis": public(part["diagnosis"], text, before)})
+        return {"kind": "diagnose", "engine": engine, "version": version, "offsets": "UTF-8 bytes; end exclusive",
+                "statements": out}
     if kind in ("errors", "error"):
         return resolve_errors(specs, engine, version, sql, params or {}, settings or {})
     if kind in ("statement", "statements"):
@@ -537,6 +555,15 @@ def _bullets(lines, indent="  "):
     return [f"{indent}- {line}" for line in lines]
 
 
+def _diagnosis_lines(d: dict) -> list[str]:
+    out = [d["status"] + (f" ({d['code']})" if "code" in d else "") + (f", {d['reason']}" if "reason" in d else "")]
+    if "start" in d:
+        out[0] += f" at {d['start']}-{d['end']}" + (f" {d['found']!r}" if d["found"] else "")
+        if d["expected"]:
+            out.append("expected: " + " ".join(d["expected"]))
+    return out
+
+
 def render_text(res: dict) -> str:
     import yaml
 
@@ -572,6 +599,11 @@ def render_text(res: dict) -> str:
                 out.append(f"  {line(u['statement'])}")
             if u.get("changes_setting"):
                 out.append(f"  changes {', '.join(u['changes_setting'])}: later units need the new value (--setting)")
+        return "\n".join(out)
+    if k == "diagnose":
+        for s in res["statements"]:
+            out.append(f"bytes {s['start']}-{s['end']}, {s['class'] or 'unknown statement'}:")
+            out += [f"  {line}" for line in _diagnosis_lines(s["diagnosis"])]
         return "\n".join(out)
     if k == "errors":
         if "error" in res:
@@ -892,6 +924,7 @@ def render_text(res: dict) -> str:
             if "check" in res:
                 c = res["check"]
                 out.append(f"check: grammar {'ACCEPTS' if c['grammar_accepts'] else 'REJECTS'}: {c['sql']}")
+                out += [f"  {line}" for line in _diagnosis_lines(c["diagnosis"])]
                 out.append(f"  ({c['hint']})")
 
     else:  # engine / lexical / protocol: the document itself

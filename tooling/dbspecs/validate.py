@@ -14,7 +14,8 @@ from .ebnf import GrammarError
 from .patterns import check_specs as check_patterns
 from .specs import KINDS, Specs, in_range, load_yaml, parse_version, statement_for
 from .ebnf import BUILTINS
-from .syntax import WRAP_PARAMETERS, late_rules, load_grammar, offline_check, operator_problems, own_grammar
+from .grammar_coverage import tested_versions
+from .syntax import WRAP_PARAMETERS, examples_for, late_rules, load_grammar, offline_check, operator_problems, own_grammar
 
 BASE = "https://db-specs.invalid/schemas/"
 
@@ -707,6 +708,30 @@ def validate(specs: Specs) -> list[str]:
         for cl in rules.get("clauses", []):
             errors += [f"context/{dialect}.yaml: no completion case is decided by the opener {' '.join(map(str, seq))}"
                        for seq in cl["open"] if id(seq) not in used]
+
+    # syntax diagnostics: the corpus at every version, and valid statements cut off are never errors
+    from .diagnostics import CODES, check_case as check_diagnosis, prefix_problems
+
+    codes = set()
+    for doc_id, test in specs.docs["diagnostics-test"].items():
+        rel = specs.path("diagnostics-test", doc_id).relative_to(specs.root)
+        for eid in test["engines"]:
+            check_engine(rel, eid)
+            for case in test["cases"]:
+                if eid not in engines or eid not in specs.docs["syntax"].get(case["syntax"], {"grammars": {}})["grammars"]:
+                    errors.append(f"{rel}: no {case['syntax']} grammar for {eid}")
+                    continue
+                codes.add(case.get("code"))
+                for version in offline_versions(test, eid):
+                    if case_applies(case, eid, version):
+                        errors += [f"{rel}: {p}" for p in check_diagnosis(specs, case, eid, version)]
+    errors += [f"tests/diagnostics: no case has the code {code}" for code in CODES if code not in codes]
+    for syn_id, syn in specs.docs["syntax"].items():
+        for eid in syn["grammars"]:
+            tested = tested_versions(specs, eid)
+            for _, ex in examples_for(syn, eid, tested[-1]) if tested else ():
+                if ex["expect"] != "invalid" and not ex.get("gap"):
+                    errors += prefix_problems(specs, syn_id, eid, tested[-1], ex["sql"])
 
     # server errors: location rules and the corpus that names each of them (README, "Server errors")
     errors += _check_errors(specs, check_engine)

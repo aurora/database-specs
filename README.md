@@ -156,13 +156,14 @@ independent completeness review). See the [tutorial](docs/skills.md).
   next release: 9.7.4 → 9.7.5): nothing is claimed for later versions, which have no test target. A series without
   any tested version is `incomplete`. `level`:
   - `complete`: no loose built-in (`expression`, `tokens`, `token`) is reachable from the start rule at that version
-    (both sides of `A - B` count: a loose exclusion can reject too much), there is no strict gap and no scope rule
-    names the spec. A rejection is a sure error.
+    (both sides of `A - B` count: a loose exclusion can reject too much), there is no strict gap with `expect: valid`
+    and no scope rule names the spec. (A strict gap with `expect: semantic-error` is a statement the server rejects too, only
+    for another reason: MariaDB `SELECT RANK (1)` asks for a stored function of that name.) A rejection is a sure error.
   - `partial`: the rules in `loose` refer to a loose built-in themselves. A rejection is a sure error only if no way
     of matching the statement up to the failing token went through one of them; otherwise the answer is "unknown"
-    (the reference matcher's diagnostics, roadmap `syntax.matcher-diagnostics`, will tell the path).
+    ("Syntax diagnostics" describes how to tell).
   - `incomplete`: the grammar lacks forms of the statement (a scope rule with status `open`, `planned` or
-    `out-of-scope` names the spec in `specs`) or has a strict gap in that range. It may reject valid SQL: no
+    `out-of-scope` names the spec in `specs`) or has such a strict gap in that range. It may reject valid SQL: no
     rejection is a sure error.
   - All of this holds for the grammar with everything it imports (`uses`): a strict gap or a scope rule of an
     imported spec makes the importing grammar incomplete too, and its loose rules count.
@@ -857,6 +858,50 @@ failure. `validate` checks:
 
 `build` puts the errors the targets sent into `dist/fixtures.json` (`error_classes`).
 
+## Syntax diagnostics
+
+What the grammar of a statement says about it: where it stops, what it expected there, and how sure that is. Reference:
+`tooling/dbspecs/diagnostics.py` over the matcher in `ebnf.py`; `dbspecs show diagnose -e <engine> -v <version> --sql ...` checks
+every statement of the input with the grammar of its class ("Statement classification"), `dbspecs show syntax <id> ... --sql`
+one statement against one grammar.
+
+| Field | Meaning |
+|---|---|
+| `status` | `ok`; `error`: the server rejects the statement, whatever follows the range; `incomplete`: right so far, but it ends too early; `unknown`: the grammar stops there but cannot be sure |
+| `code` | `unexpected-token`; `reserved-word` (a reserved word where a name fits: with quotes it would be one, or something is missing before it: `SELECT a, FROM t`); `unexpected-end`; `unterminated` (a quote or comment without its end) |
+| `start`, `end` | the token (a variable or parameter as a whole), for `unexpected-end` an empty range after the last token; UTF-8 bytes in `show` |
+| `expected` | the tokens that fit there, in the notation of the grammars: `'FROM'`, `','`, a built-in by its name, `end` when the statement can end there |
+| `reason` | of `unknown`: `loose` (a way through `expression` / `tokens` / `token` leads there), `coverage` (the grammar's level at that version is `incomplete` or `unknown`), `no-grammar` (no spec for the class; no range) |
+| `severity` | `warning` from the grammar's entry (optimizer hints) |
+
+A client shows `error`, shows `incomplete` only when the user is not typing at the end, and leaves `unknown` to the server. While
+a word is being typed at the cursor, an `unexpected-token` that ends there is that word, not an error.
+
+**Where the grammar stops.** The matcher follows every way through the grammar from left to right and tries a terminal
+only where the tokens before it matched. The furthest token a terminal was tried at is the one the grammar cannot take;
+all terminals tried there are `expected` (`end` where the start rule ends). What B of `A - B` tries does not count.
+
+- The ways through a loose built-in are kept apart from the others. The status is `unknown` when one of them reaches the
+  furthest token, or when a loose built-in in B of `A - B` ruled something out. A loose run that ends inside open
+  parentheses expects `')'` at the end of the input.
+- When only `'.'` is expected and the token before is an unquoted reserved word not after a `.`, the word is the error: the
+  grammar took it as a qualifier (`CHECK TABLE left`). As the last token it is `incomplete`, since `left.t` would be right.
+- `reserved-word`: the token is a word, a name built-in is among the expected, and with the word as a quoted name the grammar
+  gets past the token after it.
+- A trailing `;` is not part of the statement. When the statement ends too early, the `;` is matched too: it belongs to a routine's
+  body (then `incomplete`), or it is the `unexpected-token`.
+- An unterminated quote or comment answers alone, unless the dialect allows it (`may_stay_open`).
+
+**How exact it is.** A valid statement is `ok` and cut off after any token never an `error`: `validate` checks the first for every
+example and the second at three places of each. The position is that of the server's own error in more than nine of ten invalid
+examples whose message has one (SQL Server 85 %, Manticore 81 %). Otherwise it is mostly a token earlier, where the server's parser covers more forms
+(`CREATE OR REPLACE «TABLE»` in MySQL, here `«OR»`), sometimes later, where a grammar is loose.
+
+**The corpus** (`tests/diagnostics/*.yaml`, `schemas/diagnostics-test.schema.json`, `diagnostics` in `dist/fixtures.json`): `« »` mark the range.
+`validate` compares the answer at every tested version; `test` needs a syntax error from the server for everything but
+`ok`, at the marked range or the one in `server` (`none`: its message has no unique place). SQL Server names the last token when a
+statement ends too early.
+
 ## Statement classification
 
 What kind of statement a unit is, and what a client needs to know about it before it sends it
@@ -1149,6 +1194,7 @@ image, or the local Python). Against it, `test` runs:
 | `split` | scripts in `tests/split/`: the reference splitter gives the expected units, and every unit runs on the server | `<test>` |
 | `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
 | `completion` | cursor positions in `tests/completion/`: the answer at the server's version, and every completed statement runs on the server (README, "Completion") | `<test>` |
+| `diagnostics` | statements in `tests/diagnostics/`: status, range and expected tokens at the server's version, and the server's own error at the same place (README, "Syntax diagnostics") | `<test>` |
 | `errors` | statements in `tests/errors/`: the server's error code, and the range the location rules give (README, "Server errors") | `<test>` |
 | `error-classes` | scenarios in `tests/error-classes/`: the errors provoked, their codes and the class the rules give (README, "Error catalogue and classes") | `<test>` |
 | `statements` | statements in `tests/statements/`: the class and rule, and the rule's facts on the server (README, "Statement classification") | `<test>` |
@@ -1299,6 +1345,7 @@ selection costs little more than the syntax part it needs.
 | `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
 | `tooling/dbspecs/highlight.py`, `context.py`, `context/<dialect>.yaml` | `test --extended -j 4 --only highlight --only completion` |
 | `tooling/dbspecs/completion.py`, `tests/completion/<test>.yaml` | `test --extended -j 4 --only completion` |
+| `tooling/dbspecs/diagnostics.py`, `tests/diagnostics/<test>.yaml` | `test --extended -j 4 --only diagnostics` |
 | `errors/<engine>.yaml`, `tests/errors/<test>.yaml`, `tooling/dbspecs/errors.py`, `Server.error_info` in `servers.py` | `test --extended -j 4 --only errors` (the error rules read the lexer's tokens: also after lexer changes) |
 | `errors/<engine>.yaml` `classes`, `tests/error-classes/<test>.yaml`, `tooling/dbspecs/errorcodes.py` (`classify`) | `test --extended -j 4 --only error-classes` |
 | `statements/<engine>.yaml`, `tests/statements/<test>.yaml`, `tooling/dbspecs/statements.py` | `test --extended -j 4 --only statements` (the rules read the lexer's tokens: also after lexer changes) |
@@ -1311,7 +1358,7 @@ selection costs little more than the syntax part it needs.
 | `tooling/dbspecs/specs.py` query / operation / template / quoting code, `servers.py` placeholder translation | `test --extended -j 4 --only 'test:*' --only 'syntax:fulltext.*'` (test cases run every query and operation; quoting also wraps the embedded full-text examples) |
 | `tooling/dbspecs/lexer.py` tokenizer (`Lexer`: everything above the `splitting` marker) | `test --extended -j 4 --only syntax --only split --only 'test:*' --only highlight` (the grammar checks match its tokens; setup scripts are split too) |
 | `tooling/dbspecs/lexer.py` splitter only (`Unit`, `split`, `setting_changes`: below the `splitting` marker) | `test --extended -j 4 --only split --only 'test:*' --only highlight` (the grammar checks call only `Lexer.tokens`, never `split`) |
-| `tooling/dbspecs/ebnf.py` (grammar matcher) | `test --extended -j 4 --only syntax` |
+| `tooling/dbspecs/ebnf.py` (grammar matcher) | `test --extended -j 4 --only syntax --only diagnostics` |
 | `tooling/dbspecs/validate.py`, `show.py`, `cli.py` (help, output) | `validate` only; no server test |
 | `role: boundary` in `tests/targets.yaml`, `tooling/dbspecs/boundary.py` | `test --extended -j 4 --target <engine>` (the boundary selections of that engine's targets) |
 | `syntax.py` `server_sql`, how `run_syntax` executes examples, connection settings in `servers.py` | bump `CACHE_VERSION` in `syncache.py`, then `test --extended -j 4 --only syntax` |

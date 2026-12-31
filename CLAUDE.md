@@ -28,6 +28,7 @@ uv run dbspecs show types -e mysql -v 8.4                         # data types, 
 uv run dbspecs show functions string_agg -e postgresql -v 16       # built-in functions with signatures
 uv run dbspecs show objects pg_locks -e postgresql -v 16  # system tables, views, procedures with columns / parameters
 uv run dbspecs show complete -e mysql -v 8.4 --sql 'SELECT o.| FROM orders o'   # completion at the | (README, "Completion")
+uv run dbspecs show diagnose -e mysql -v 8.4 --sql 'SELECT a FROM t WHERE'   # syntax check: status, range, expected tokens (README, "Syntax diagnostics")
 uv run dbspecs show errors -e postgresql -v 17 --sql 'SELECT 1 FORM t' --param code=42601 --param position=15   # where a server error points
 uv run dbspecs show errors -e mysql -v 8.4 --param code=1213     # an error's name and class (deadlock, retry the transaction)
 uv run dbspecs show statement -e mysql -v 8.4 --sql 'CREATE TABLE t (a INT)'   # class and facts (rows, implicit commit, ...)
@@ -113,7 +114,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   `tests/cases/` (integration tests), `tests/split/` (scripts the reference splitter splits; every unit runs on the server), `tests/highlight/` (token classes
   per dialect; together they cover every entry of its lexical spec and every rule of `context/<dialect>.yaml`, the
   context rules that refine the classes), `tests/completion/` (cursor positions with the expected completion answer;
-  every completed statement runs on the server). Embedded engines
+  every completed statement runs on the server), `tests/diagnostics/` (unfinished and wrong statements with the place
+  where the grammar stops and the server's own error). Embedded engines
   (SQLite) run `tooling/dbspecs/sqlite_worker.py` inside a `python:*-slim` image (that Debian's
   libsqlite3) or locally; setup entries can be `{sql, since, until}` for version-specific DDL.
 - `schemas/` JSON Schemas; `tooling/dbspecs/` Python tooling.

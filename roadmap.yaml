@@ -29,11 +29,6 @@ items:
   # Shape and open questions: docs/design/. Listed in libdbspec's step order.
   # Step 3: statements and server errors
   # Step 4: syntax check with positions
-  - id: syntax.matcher-diagnostics
-    kind: syntax
-    title: Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges
-    priority: low
-    notes: ["libdbspec step 4.2: tooling/dbspecs/ebnf.py answers only match / no match today. The invalid examples need the error position the server reports (errors.location-patterns) to confirm the expected range."]
   - id: syntax.identifier-roles
     kind: syntax
     title: Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition)

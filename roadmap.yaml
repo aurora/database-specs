@@ -56,15 +56,6 @@ items:
     title: Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion
     priority: low
     notes: ["The forms of functions/manticore.yaml keep an option map ({name=value, ...}) as one opaque parameter."]
-  - id: lexical.system-objects
-    kind: lexical
-    title: Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete)
-    priority: low
-    notes:
-      - "SQL Server: object: items of inventory/sqlserver (sys.*, INFORMATION_SCHEMA.*); PostgreSQL pg_catalog / information_schema views are not inventoried yet."
-      - "libdbspec step 2a: these are spec candidates for a table slot (ADR-0004), next to the names from the client's schema cache; system procedures are candidates after EXEC / CALL."
-      - "Includes the system procedures and schema-qualified system functions the function catalogue (README 'Functions') leaves out, decision 5 of docs/design/2026-12-13-function-and-type-catalogue.md: SQL Server sp_* / sys.fn_* with parameters (sys.all_objects, sys.all_parameters), the sys schema of MySQL / MariaDB (information_schema.ROUTINES / PARAMETERS)."
-      - "Also names that stand in a string: SQL Server time zones (AT TIME ZONE) and the hints of OPTION (USE HINT ('...'))."
   - id: tds-type-codes-verified
     kind: protocol
     title: Verify the TDS / ODBC type codes against msodbcsql (currently unverified)

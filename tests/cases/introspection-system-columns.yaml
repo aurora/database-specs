@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../schemas/test.schema.json
+id: introspection-system-columns
+description: >
+  list-columns for tables and views of the system schemas: the bundle's list of system objects names no columns, a client
+  reads them with this query (README, "System objects").
+engines: [mysql, mariadb, postgresql, sqlserver, sqlite]
+
+steps:
+  - query: introspection.list-columns
+    engines: { mysql: {}, mariadb: {} }
+    params: { schema: information_schema, table: TABLES }
+    expect:
+      rows:
+        - match: { column_name: TABLE_NAME }
+          values: { schema_name: information_schema }
+        - match: { column_name: TABLE_ROWS }
+          count: 1
+  - query: introspection.list-columns
+    engines: { postgresql: {} }
+    params: { schema: pg_catalog, table: pg_locks }
+    expect:
+      rows:
+        - match: { column_name: locktype }
+          values: { ordinal_position: 1, data_type: text }
+        - match: { column_name: granted }
+          values: { data_type: boolean }
+  - query: introspection.list-columns
+    engines: { sqlserver: {} }
+    params: { schema: sys, table: dm_exec_requests }
+    expect:
+      rows:
+        - match: { column_name: session_id }
+          values: { schema_name: sys, ordinal_position: 1, data_type: smallint }
+        - match: { column_name: wait_type }
+          values: { data_type: nvarchar(60), is_nullable: true }
+  - query: introspection.list-columns
+    engines: { sqlserver: {} }
+    params: { schema: INFORMATION_SCHEMA, table: TABLES }
+    expect: { row_count: 4 }
+  - query: introspection.list-columns
+    engines: { sqlserver: {} }
+    params: { schema: sys, table: dm_exec_sql_text }
+    expect:
+      rows:
+        - match: { column_name: text }
+          values: { data_type: nvarchar(max) }
+  - query: introspection.list-columns
+    engines: { sqlite: {} }
+    params: { schema: main, table: sqlite_master }
+    expect:
+      rows:
+        - match: { column_name: tbl_name }
+          matches: { data_type: '^(TEXT|text)$' }  # the case differs by version

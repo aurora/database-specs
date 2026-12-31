@@ -1,6 +1,6 @@
 # System objects
 
-- Status: Proposed
+- Status: Accepted (2026-12-31), implemented with format 14
 - Date: 2026-12-31
 - Deciders: the owner
 - Requested by: libdbspec step 2a (spec candidates for a table slot, its ADR-0004)
@@ -53,7 +53,17 @@ depend on the installation (plugins, optional components, the edition) are found
 ## Format and scope impact
 
 A new section, additive: no format version bump. Roadmap item `lexical.system-objects` is done with it, for SQLite with
-`sqlite_schema` and the PRAGMA table functions. Sphinx has no system tables that can be selected (to be checked).
+`sqlite_schema` and the PRAGMA table functions.
+
+## Decisions
+
+Both proposals below were accepted on 2026-12-31, the first one corrected the same day after the owner questioned it: **the
+bundle has no columns**, only the lists in the repository do. A client needs a cache of tables and columns for user tables
+anyway and can fill it for a system table on demand, with the server's own version; the columns would have been 0.75 of
+1.43 MB. What is lost: columns without a connection, and knowing that a column exists in another version only. They can be
+added to the bundle later without a format bump. `introspection.list-columns` had to learn SQL Server's system objects for it.
+
+Other differences in the result: internal objects have no columns in the lists either; the names of strings are a map `names` in the list; Sphinx has no system tables, so it has no list.
 
 ## Open questions
 

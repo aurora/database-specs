@@ -26,8 +26,8 @@ SELECT
     END                                                   AS generation_kind,
     c.collation_name                                      AS collation,
     CAST(ep.value AS nvarchar(max))                       AS comment
-FROM sys.columns c
-JOIN sys.objects o               ON o.object_id = c.object_id
+FROM sys.all_columns c
+JOIN sys.all_objects o           ON o.object_id = c.object_id
 JOIN sys.schemas s               ON s.schema_id = o.schema_id
 JOIN sys.types ty                ON ty.user_type_id = c.user_type_id
 LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id
@@ -36,5 +36,5 @@ LEFT JOIN sys.extended_properties ep ON ep.class = 1 AND ep.major_id = c.object_
                                     AND ep.minor_id = c.column_id AND ep.name = 'MS_Description'
 WHERE s.name = :schema
   AND o.name = :table
-  AND o.type IN ('U', 'V')
+  AND (o.type IN ('U', 'V') OR o.is_ms_shipped = 1 AND o.type IN ('IF', 'TF'))
 ORDER BY c.column_id

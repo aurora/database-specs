@@ -1094,6 +1094,9 @@ def spec_applies(specs, ref: str, engine: str) -> str | None:
     if kind == "functions":
         from .functions import stored_lists
         return None if sid == engine and sid in stored_lists(specs) else f"no function list for {engine}"
+    if kind == "objects":
+        from .objects import stored_lists as object_lists
+        return None if sid == engine and sid in object_lists(specs) else f"no object list for {engine}"
     if sid not in specs.docs.get(kind, {}):
         return f"unknown {kind} '{sid}'"
     doc = specs.get(kind, sid)

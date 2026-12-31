@@ -782,20 +782,25 @@ def stored_lists(specs: Specs) -> dict[str, dict[str, dict]]:
     return out
 
 
-def resolve_list(specs: Specs, engine: str, version: str) -> dict | None:
-    """The list for a version by the rule of the keyword lists (README, "Keyword lists")."""
+def nearest_version(versions: list[str], version: str) -> str | None:
+    """Which of the listed versions stands for a version, by the rule of the keyword lists (README, "Keyword lists")."""
     from .keywords import _series
 
-    versions = stored_lists(specs).get(engine, {})
     want = parse_version(version)
-    for v, doc in versions.items():
+    for v in versions:
         if parse_version(v) == want:
-            return doc
+            return v
     same = [v for v in versions if want[:len(_series(v))] == _series(v)]
     if same:
-        return versions[min(same, key=lambda v: (abs(int(v.split(".")[-1]) - want[len(_series(v))]), parse_version(v)))]
-    older = [v for v in versions if parse_version(v) < want]
-    return versions[max(older, key=parse_version)] if older else None
+        return min(same, key=lambda v: (abs(int(v.split(".")[-1]) - want[len(_series(v))]), parse_version(v)))
+    return max((v for v in versions if parse_version(v) < want), key=parse_version, default=None)
+
+
+def resolve_list(specs: Specs, engine: str, version: str) -> dict | None:
+    """The function list that stands for a version."""
+    versions = stored_lists(specs).get(engine, {})
+    found = nearest_version(list(versions), version)
+    return versions[found] if found else None
 
 
 def _bundle_form(form: dict) -> dict:

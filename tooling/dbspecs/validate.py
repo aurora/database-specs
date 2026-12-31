@@ -573,6 +573,32 @@ def validate(specs: Specs) -> list[str]:
                     and item_id[5:].upper().lstrip("@") not in listed):
                 errors.append(f"scope/{engine}.yaml: {item_id} is covered by functions:{engine} but in no list "
                               f"of function-lists/{engine}/ (classify it otherwise, with a reason)")
+    from .objects import key as object_key, stored_lists as object_lists
+
+    for doc_id, d in specs.docs["objectlist"].items():
+        path = specs.path("objectlist", doc_id)
+        rel = path.relative_to(specs.root)
+        if path.parent.name != d["engine"] or path.stem != d["version"]:
+            errors.append(f"{rel}: must be object-lists/{d['engine']}/{d['version']}.yaml")
+        keys = [object_key(o) for o in d["objects"]]
+        if len(set(keys)) != len(keys):
+            errors.append(f"{rel}: an object is listed twice")
+        for o in d["objects"]:
+            if o["kind"] in ("table", "view") and "parameters" in o or o["kind"] == "procedure" and "columns" in o:
+                errors.append(f"{rel}: {o['name']}: a {o['kind']} with {'parameters' if 'parameters' in o else 'columns'}")
+    # inventory items that scope covers by the object lists must be in the newest list of the engine
+    for engine, versions in object_lists(specs).items():
+        invs, scope_doc = (all_invs or _inventories(specs)).get(engine, {}), specs.docs["scope"].get(engine)
+        if not invs or not scope_doc:
+            continue
+        newest = versions[max(versions, key=parse_version)]
+        listed = {".".join(x for x in (o.get("schema"), o["name"]) if x) for o in newest["objects"]}
+        listed |= {n for names in newest.get("names", {}).values() for n in names}
+        for item_id, rule in inv_mod.classify(invs[max(invs, key=parse_version)], scope_doc, None).items():
+            if (item_id.startswith(("object:", "opt:")) and rule and f"objects:{engine}" in rule.get("specs", [])
+                    and item_id.split(": ", 1)[1] not in listed):
+                errors.append(f"scope/{engine}.yaml: {item_id} is covered by objects:{engine} but not in "
+                              f"object-lists/{engine}/{newest['version']}.yaml")
     for doc_id, d in specs.docs["typelist"].items():
         path = specs.path("typelist", doc_id)
         rel = path.relative_to(specs.root)

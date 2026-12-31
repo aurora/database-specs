@@ -13,7 +13,7 @@ from pathlib import Path
 from .build import build
 from .connect import run_connect
 from .runner import (Report, report_json, run_error_codes, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_completion, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_split, run_syntax, run_tests, run_types)
+                     run_completion, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_objects, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -212,7 +212,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
             run_errors(specs, server, report, only)
             run_error_classes(specs, server, report, only)
             run_statements(specs, server, report, only)
-            for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions),
+            for kind, run in (("keywords", run_keywords), ("types", run_types), ("functions", run_functions), ("objects", run_objects),
                               ("inventory", run_inventory), ("error-codes", run_error_codes),
                               ("protocol", run_protocol), ("connect", run_connect), ("ident", run_identification)):
                 if selected(only, kind):
@@ -439,6 +439,26 @@ def cmd_functions(args) -> int:
                 specs = Specs.load()
                 print(f"{target['id']:16} {server.version:10} {doc['method']:10} functions {len(doc['functions']):5}  "
                       f"-> {path.relative_to(ROOT)}", flush=True)
+    return 0
+
+
+def cmd_objects(args) -> int:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .objects import GENERATORS, generate, write
+
+    targets = [t for t in select_targets(args.target, args.extended)
+               if t["engine"] in GENERATORS and t.get("role") != "connect"
+               and (t.get("role") != "boundary" or t["id"] in (args.target or []))]
+
+    def one(target):
+        with running(target) as server:
+            doc = generate(server)
+        path = write(doc)
+        print(f"{target['id']:16} {doc['version']:10} objects {len(doc['objects']):5}  -> {path.relative_to(ROOT)}", flush=True)
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        list(pool.map(one, targets))
     return 0
 
 
@@ -672,6 +692,7 @@ kinds:
   syntax ID                   EBNF (filtered with --version), examples; --sql checks a statement
   keywords [WORD]             keyword lists for --engine/--version (README, "Keyword lists")
   types [NAME]                data types of --engine/--version with their spellings (README, "Data types")
+  objects [NAME]              system tables, views and procedures of --engine/--version (README, "System objects")
   functions [NAME]            built-in functions of --engine/--version with kinds and signatures (README, "Functions")
   tokens                      the tokens of --sql / --file (reference lexer; --setting NAME=VALUE for session settings)
   split                       the statements (or T-SQL batches) of --sql / --file a client sends
@@ -716,7 +737,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, objects, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.add_argument("--resume", action="store_true",
                    help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")
@@ -740,6 +761,11 @@ def main(argv=None) -> int:
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")
     p.set_defaults(func=cmd_functions)
+    p = sub.add_parser("objects", help="generate object-lists/<engine>/<version>.yaml (system tables, views, procedures) from the test targets, without the boundary targets unless named")
+    p.add_argument("--target", action="append", help="target id or engine (repeatable)")
+    p.add_argument("--extended", action="store_true", help="include the tier: extended targets")
+    p.add_argument("-j", "--jobs", type=int, default=4, help="targets at the same time (default 4)")
+    p.set_defaults(func=cmd_objects)
     p = sub.add_parser("error-codes", help="generate error-lists/<engine>/<version>.yaml (sources at the inventoried versions; SQL Server: the targets)")
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets (SQL Server)")

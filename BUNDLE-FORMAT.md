@@ -25,6 +25,15 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-31 - format_version 14 (additive): system objects
+
+- New top-level section `objects` (README, "System objects"): per engine `{complete, versions, objects, names?}`; each object
+  `{schema?, name, kind, versions, parameters?, returns?, docs?, internal?}` with `kind` table, view, table-function,
+  function or procedure; parameters have `versions` only where they differ from the object's. `names` (SQL Server):
+  `time-zones` and `use-hints`, each a list of `{name, versions?}`. About 0.7 MB. Columns are not
+  in it: read them with `introspection.list-columns`, which now lists those of SQL Server's system objects too.
+- Consumer: candidates for `relation` and `table` slots and for procedures after EXEC / CALL. It can be ignored.
+
 ### 2026-12-31 - format_version 14 (additive): whitespace, line breaks and continued strings per dialect
 
 - Lexical `whitespace` (`schemas/lexical.schema.json`, new, optional): a regex for one whitespace character that replaces the

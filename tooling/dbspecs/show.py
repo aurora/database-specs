@@ -341,6 +341,21 @@ def resolve_functions(specs: Specs, engine: str, version: str, name: str | None)
             "exact": found["version"] == version, "complete": found["complete"], "functions": funcs}
 
 
+def resolve_objects(specs: Specs, engine: str, version: str, name: str | None) -> dict:
+    """The system objects of a version (README, "System objects"); NAME with or without its schema."""
+    from .objects import resolve_list as resolve_object_list
+
+    found = resolve_object_list(specs, engine, version)
+    if found is None:
+        raise ShowError(f"no object list for {engine} <= {version}")
+    want = name.lower() if name else None
+    objects = [o for o in found["objects"]
+               if not want or want in (o["name"].lower(), f"{o.get('schema', '')}.{o['name']}".lower())]
+    return {"kind": "objects", "engine": engine, "version": version, "data_version": found["version"],
+            "exact": found["version"] == version, "complete": found["complete"], "objects": objects,
+            **({"names": found["names"]} if "names" in found and not want else {})}
+
+
 def resolve_profile(specs: Specs, engine: str, version: str) -> dict:
     """Everything relevant for one engine/version at a glance (also usable as LLM context)."""
     eng = specs.get("engine", engine)
@@ -477,6 +492,10 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         if not (engine and version):
             raise ShowError("connection needs --engine and --version")
         return resolve_connection(specs, engine, version)
+    if kind in ("objects", "object"):
+        if not (engine and version):
+            raise ShowError("objects needs --engine and --version")
+        return resolve_objects(specs, engine, version, ident)
     if kind in ("functions", "function"):
         if not (engine and version):
             raise ShowError("functions needs --engine and --version")
@@ -608,6 +627,23 @@ def render_text(res: dict) -> str:
                 out.append(f"parameter:  {p['name']} ({p['slot']}" + (": " + ", ".join(p["values"]) if p.get("values") else "") + ")")
         for c in res.get("ctes", []):
             out.append(f"cte:        {c['name']}" + (f" ({', '.join(c['columns'])})" if c.get("columns") else ""))
+        return "\n".join(out)
+    if k == "objects":
+        approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"
+        out.append(f"{res['engine']} {res['version']}: object list from {res['data_version']}{approx}")
+        single = len(res["objects"]) <= 3
+        for o in res["objects"]:
+            if o.get("internal") and not single:
+                continue
+            name = f"{o['schema']}.{o['name']}" if "schema" in o else o["name"]
+            args = ", ".join(" ".join(x for x in (p["name"], p.get("type"), p.get("mode")) if x) for p in o.get("parameters", []))
+            out.append(f"  {o['kind']:<14} {name}" + (f"({args})" if args else "") + (f" -> {o['returns']}" if "returns" in o else "")
+                       + (" [internal]" if o.get("internal") else ""))
+            if single:
+                out += [f"    {c} {t}".rstrip() for c, t in o.get("columns", {}).items()]
+                out += [f"    {o['docs']}"] if "docs" in o else []
+        for label, names in res.get("names", {}).items():
+            out.append(f"  {label}: {', '.join(names)}")
         return "\n".join(out)
     if k == "functions":
         approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"

@@ -25,6 +25,7 @@ KINDS = {
     "type-lists": "typelist",
     "functions": "functions",
     "function-lists": "functionlist",
+    "object-lists": "objectlist",
     "error-lists": "errorlist",
     "inventory": "inventory",
     "scope": "scope",

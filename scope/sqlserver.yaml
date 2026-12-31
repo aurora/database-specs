@@ -90,8 +90,8 @@ rules:
     status: covered
     specs: ["syntax:ddl.comment-on"]
   - match: ["object:*"]
-    status: planned
-    roadmap: lexical.system-objects
+    status: covered
+    specs: ["objects:sqlserver"]
     reason: "Catalog views, DMVs, INFORMATION_SCHEMA views and system procedures / functions shipped with the server (names for autocomplete); the introspection queries use the sys catalog views above."
 
   # --- corrections from the SQL Server audit -----------------------------------------------------------
@@ -123,12 +123,12 @@ rules:
     status: covered
     specs: ["functions:sqlserver"]
   - match: ["opt:AT TIME ZONE: *"]
-    status: planned
-    roadmap: lexical.system-objects
+    status: covered
+    specs: ["objects:sqlserver"]
     reason: "AT TIME ZONE names (sys.time_zone_info): data for completion inside the AT TIME ZONE literal."
   - match: ["opt:USE HINT: *"]
-    status: planned
-    roadmap: lexical.system-objects
+    status: covered
+    specs: ["objects:sqlserver"]
     reason: "Names of the hints in OPTION (USE HINT (...)): data for completion inside the string; the syntax is in dml.select."
   - match: ["opt:database scoped configuration: *"]
     status: covered
@@ -349,9 +349,8 @@ rules:
     status: covered
     specs: ["functions:sqlserver"]
   - match: ["docs:xml: XML SCHEMA NAMESPACE"]
-    status: planned
-    roadmap: lexical.system-objects
-    reason: "xml_schema_namespace is a function of the sys schema."
+    status: out-of-scope
+    reason: "xml_schema_namespace is documented as a function, but the catalog does not list it, so it is in neither generated list."
   - match: ["docs:spatial-geography: *", "docs:spatial-geometry: *", "docs:xml: *"]
     status: planned
     roadmap: lexical.type-methods

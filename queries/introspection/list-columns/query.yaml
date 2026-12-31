@@ -69,6 +69,7 @@ variants:
       - "comment comes from the extended property MS_Description (the SSMS convention)."
       - "generation_expression is the computed column definition; persisted = stored, otherwise virtual."
       - "collation: set for every character column."
+      - "System objects too: views and table-valued functions of sys and INFORMATION_SCHEMA (sys.dm_exec_requests, sys.dm_exec_sql_text). A user's own table-valued functions are not listed."
   - engine: sqlite
     since: "3.26"
     file: sqlite.sql

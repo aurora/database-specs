@@ -48,6 +48,8 @@ def build(specs: Specs, out: Path, verification: Path | None = None) -> Path:
     bundle["context"] = specs.docs["context"]
     from .functions import bundle_section as functions_section
     bundle["functions"] = functions_section(specs)
+    from .objects import bundle_section as objects_section
+    bundle["objects"] = objects_section(specs)
     bundle["errors"] = {doc["engine"]: doc for doc in specs.docs["errors"].values()}
     from .errorcodes import bundle_section as error_codes_section
     bundle["error_codes"] = error_codes_section(specs)

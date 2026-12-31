@@ -1193,6 +1193,25 @@ def run_types(specs: Specs, server: Server, report: Report):
                       "fail" if problems else "pass", "; ".join(problems)))
 
 
+def run_objects(specs: Specs, server: Server, report: Report):
+    """The stored list of system objects for this exact version must still match the server."""
+    from . import objects as ob
+
+    if server.engine not in ob.GENERATORS:
+        return
+    stored = ob.stored_lists(specs).get(server.engine, {}).get(server.version)
+    if stored is None:
+        report.add(Result(server.target["id"], server.version, "objects", server.engine, "observed",
+                          f"no object-lists/{server.engine}/{server.version}.yaml - run `dbspecs objects --target {server.target['id']}`"))
+        return
+    try:
+        problems = ob.compare(stored, ob.generate(server))
+    except Exception as exc:
+        problems = [f"{type(exc).__name__}: {exc}".splitlines()[0]]
+    report.add(Result(server.target["id"], server.version, "objects", server.engine,
+                      "fail" if problems else "pass", "; ".join(problems)))
+
+
 def run_functions(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     """The stored function list for this exact version must still match the server; the curated forms' examples
     run (`--only functions:<engine>.forms` runs only those)."""

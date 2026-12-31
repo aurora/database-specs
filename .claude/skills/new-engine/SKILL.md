@@ -70,6 +70,7 @@ uv run dbspecs inventory --target <engine> --extended
 uv run dbspecs keywords --target <engine> --extended
 uv run dbspecs types --target <engine> --extended
 uv run dbspecs functions --target <engine> --extended
+uv run dbspecs objects --target <engine> --extended
 uv run dbspecs error-codes --target <engine> --extended
 ```
 

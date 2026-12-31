@@ -180,31 +180,31 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 
 | syntax | mysql | mariadb | postgresql | sqlserver | sqlite | manticore | sphinx | loose rules |
 |---|---|---|---|---|---|---|---|---|
-| `admin.explain` | complete | incomplete | partial |  | complete |  |  | postgresql: group_item, grouping_call |
-| `admin.maintenance` | complete | incomplete | complete | incomplete | complete | complete | complete |  |
+| `admin.explain` | complete | partial | partial |  | complete |  |  | mariadb: history_table, jt_column, leading_interval, option_start, query_primary, quick_table, time_point; postgresql: group_item, grouping_call |
+| `admin.maintenance` | complete | complete | complete | incomplete | complete | complete | complete |  |
 | `admin.row-security` |  |  | partial | partial |  |  |  | postgresql: group_item, grouping_call; sqlserver: query |
-| `admin.show` | complete | incomplete | complete |  |  | partial | complete | manticore: show_buddy, show_mysql |
+| `admin.show` | complete | partial | complete |  |  | partial | complete | mariadb: jt_column, leading_interval, option_start, query_primary, time_point; manticore: show_buddy, show_mysql |
 | `admin.user-management` | complete | complete | partial | partial |  |  |  | postgresql: routine, set_reset; sqlserver: login_source |
-| `ddl.alter-table` | partial | incomplete | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; sqlserver: query |
+| `ddl.alter-table` | partial | partial | incomplete | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; mariadb: has_variable, interval_sum, jt_column, keyword_column, leading_interval, option_start, query_primary, time_point; sqlserver: query |
 | `ddl.collation` |  |  | complete |  |  |  |  |  |
 | `ddl.comment-on` | partial | partial | partial | complete |  |  |  | mysql: alter_event, comment_action; mariadb: alter_event, comment_action; postgresql: object, op_type, type_name |
-| `ddl.create-event` | partial | incomplete |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement |
-| `ddl.create-index` | complete | incomplete | partial | incomplete | complete |  |  | postgresql: group_item, grouping_call |
-| `ddl.create-routine` | partial | incomplete | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: case_expression, group_item, grouping_call, other_statement; sqlserver: body, create_function, create_table_as, function_block, loose_statement, loose_token, permission_token, waitfor |
+| `ddl.create-event` | partial | partial |  |  |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; mariadb: history_table, jt_column, leading_interval, option_start, other_set, other_statement, query_primary, quick_table, set_statement_for, time_point |
+| `ddl.create-index` | complete | complete | partial | incomplete | complete |  |  | postgresql: group_item, grouping_call |
+| `ddl.create-routine` | partial | partial | partial | partial |  |  |  | mysql: data_type, number_or_word, other_set, other_statement; mariadb: history_table, jt_column, leading_interval, option_start, other_set, other_statement, query_primary, quick_table, set_statement_for, time_point; postgresql: case_expression, group_item, grouping_call, other_statement; sqlserver: body, create_function, create_table_as, function_block, loose_statement, loose_token, permission_token, waitfor |
 | `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
-| `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: group_item, grouping_call; sqlserver: create_table_as, query |
-| `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
-| `ddl.create-type` |  |  | partial | incomplete |  |  |  | postgresql: group_item, grouping_call |
-| `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: group_item, grouping_call |
+| `ddl.create-table` | partial | partial | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; mariadb: create_table, has_variable, interval_sum, jt_column, leading_interval, option_start, query_primary, time_point; postgresql: group_item, grouping_call; sqlserver: create_table_as, query |
+| `ddl.create-trigger` | partial | partial | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; mariadb: history_table, jt_column, leading_interval, option_start, other_set, other_statement, query_primary, quick_table, set_statement_for, time_point; postgresql: group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
+| `ddl.create-type` |  |  | partial | partial |  |  |  | postgresql: group_item, grouping_call; sqlserver: create_type, query, type_index_option |
+| `ddl.create-view` | complete | partial | partial | complete | complete |  |  | mariadb: jt_column, leading_interval, option_start, query_primary, time_point; postgresql: group_item, grouping_call |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
-| `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: group_item, grouping_call |
+| `dml.call` | complete | partial | partial | complete |  | incomplete | complete | mariadb: jt_column, leading_interval, option_start, query_primary, time_point; postgresql: group_item, grouping_call |
 | `dml.cursors` |  |  | partial | complete |  |  |  | postgresql: group_item, grouping_call |
-| `dml.delete` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: group_item, grouping_call |
-| `dml.insert` | complete | incomplete | partial | complete | complete | partial | complete | postgresql: group_item, grouping_call; manticore: statement |
-| `dml.load-data` | partial | incomplete | partial | complete |  | complete |  | mysql: no_file; postgresql: group_item, grouping_call |
+| `dml.delete` | complete | partial | partial | complete | complete | complete | complete | mariadb: history_table, jt_column, leading_interval, option_start, query_primary, quick_table, time_point; postgresql: group_item, grouping_call |
+| `dml.insert` | complete | partial | partial | complete | complete | partial | complete | mariadb: jt_column, leading_interval, option_start, query_primary, time_point; postgresql: group_item, grouping_call; manticore: statement |
+| `dml.load-data` | partial | partial | partial | complete |  | complete |  | mysql: no_file; mariadb: jt_column, leading_interval, no_file, option_start, query_primary, time_point; postgresql: group_item, grouping_call |
 | `dml.merge` |  |  | partial | complete |  |  |  | postgresql: group_item, grouping_call |
-| `dml.select` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: group_item, grouping_call |
-| `dml.update` | complete | incomplete | partial | complete | complete | complete | complete | postgresql: group_item, grouping_call |
+| `dml.select` | complete | partial | partial | complete | complete | complete | complete | mariadb: jt_column, leading_interval, option_start, query_primary, time_point; postgresql: group_item, grouping_call |
+| `dml.update` | complete | partial | partial | complete | complete | complete | complete | mariadb: jt_column, leading_interval, option_start, query_primary, time_point; postgresql: group_item, grouping_call |
 | `fulltext.manticore-query` |  |  |  |  |  | complete | complete |  |
 | `fulltext.mysql-boolean-query` | complete | complete |  |  |  |  |  |  |
 | `fulltext.postgresql-tsquery` |  |  | complete |  |  |  |  |  |
@@ -214,8 +214,8 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `query.fulltext-select` | complete | complete |  |  |  | complete | complete |  |
 | `query.optimizer-hints` | complete | complete |  |  |  | partial |  | manticore: column |
 | `query.search-extensions` |  |  |  |  |  | complete | complete |  |
-| `session.set-variable` | complete | incomplete | complete | complete | complete | incomplete | complete |  |
-| `transactions.control` | complete | incomplete | complete | complete | complete | complete | complete |  |
+| `session.set-variable` | complete | partial | complete | complete | complete | incomplete | complete | mariadb: jt_column, leading_interval, option_start, query_primary, set_statement_for, time_point |
+| `transactions.control` | complete | partial | complete | complete | complete | complete | complete | mariadb: jt_column, leading_interval, option_start, query_primary, time_point |
 | `transactions.isolation-levels` | complete | complete | complete | complete | complete | complete | complete |  |
 | `transactions.savepoints` | complete | complete | complete | complete | complete | complete |  |  |
 
@@ -1454,4 +1454,3 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | syntax | `ddl.create-virtual-table` | The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |
 | low | syntax | `ddl.kafka-integration` | Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW) | manticore |
 | low | syntax | `syntax.identifier-roles` | Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition) | all |
-| low | syntax | `syntax.matcher-diagnostics` | Reference matcher with diagnostics (first token the grammar cannot take, expected-token set, incomplete vs. wrong here, stable codes) and a corpus of invalid statements with expected ranges | all |

@@ -130,7 +130,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `ddl.create-schema` | CREATE / ALTER / DROP DATABASE or SCHEMA | ✅ | ✅ | ✅ | ◐ | ◐ | ➖ | ➖ | sqlserver: known grammar gaps: 5 loose; sqlite: known grammar gaps: 1 loose |
 | `ddl.create-table` | CREATE TABLE | ◐ | ◐ | ✅ | ◐ | ◐ | ✅ | ✅ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 27 loose; sqlserver: known grammar gaps: 7 loose; sqlite: known grammar gaps: 2 loose |
 | `ddl.create-trigger` | CREATE / ALTER / DROP TRIGGER | ◐ | ✅ | ✅ | ◐ | ✅ | ➖ | ➖ | mysql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 1 loose |
-| `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN | ➖ | ➖ | ◐ | ◐ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 1 strict, 2 loose; sqlserver: known grammar gaps: 5 strict, 7 loose |
+| `ddl.create-type` | CREATE / ALTER / DROP TYPE and DOMAIN | ➖ | ➖ | ◐ | ◐ | ➖ | ➖ | ➖ | postgresql: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 5 strict, 7 loose |
 | `ddl.create-view` | CREATE / ALTER / DROP VIEW | ◐ | ◐ | ✅ | ✅ | ✅ | ⬜ | ➖ | mysql: known grammar gaps: 1 loose; mariadb: known grammar gaps: 3 loose; manticore: no grammar |
 | `ddl.extension` | CREATE / ALTER / DROP EXTENSION | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |  |
 | `dml.call` | CALL / EXECUTE | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ✅ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 2 loose |
@@ -139,7 +139,7 @@ Planned items come from [roadmap.yaml](roadmap.yaml).
 | `dml.insert` | INSERT and REPLACE | ✅ | ◐ | ✅ | ◐ | ✅ | ✅ | ✅ | mariadb: known grammar gaps: 6 loose; sqlserver: known grammar gaps: 1 loose |
 | `dml.load-data` | Bulk import / export (LOAD DATA, SELECT ... INTO OUTFILE, COPY, BULK INSERT) | ✅ | ◐ | ✅ | ◐ | ➖ | ✅ | ➖ | mariadb: known grammar gaps: 2 loose; sqlserver: known grammar gaps: 4 loose |
 | `dml.merge` | MERGE | ➖ | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ |  |
-| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 1 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose; manticore: known grammar gaps: 1 strict, 1 loose |
+| `dml.select` | SELECT | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ✅ | mysql: known grammar gaps: 3 loose; mariadb: known grammar gaps: 2 strict, 40 loose; postgresql: known grammar gaps: 5 loose; sqlserver: known grammar gaps: 13 loose; sqlite: known grammar gaps: 8 loose; manticore: known grammar gaps: 1 strict, 1 loose |
 | `dml.update` | UPDATE | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ◐ | mariadb: known grammar gaps: 7 loose; sphinx: known grammar gaps: 2 loose |
 | `fulltext.manticore-query` | Manticore full-text query language (MATCH argument) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |  |
 | `fulltext.mysql-boolean-query` | MySQL / MariaDB boolean full-text query language (AGAINST ... IN BOOLEAN MODE) | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ |  |
@@ -194,7 +194,7 @@ Where a grammar may report an error, for the newest tested series (README "Gramm
 | `ddl.create-schema` | complete | complete | partial | partial | complete |  |  | postgresql: group_item, grouping_call, routine; sqlserver: create_table_as, db_option, schema_element, set_option |
 | `ddl.create-table` | partial | incomplete | partial | partial | complete | complete | complete | mysql: has_query, has_variable, table_option; postgresql: group_item, grouping_call; sqlserver: create_table_as, query |
 | `ddl.create-trigger` | partial | incomplete | partial | partial | complete |  |  | mysql: data_type, number_or_word, other_set, other_statement; postgresql: group_item, grouping_call; sqlserver: create_table_as, loose_statement, loose_token, permission_token, trigger_body, waitfor |
-| `ddl.create-type` |  |  | incomplete | incomplete |  |  |  |  |
+| `ddl.create-type` |  |  | partial | incomplete |  |  |  | postgresql: group_item, grouping_call |
 | `ddl.create-view` | complete | incomplete | partial | complete | complete |  |  | postgresql: group_item, grouping_call |
 | `ddl.extension` |  |  | partial |  |  |  |  | postgresql: member, op_type, type_name |
 | `dml.call` | complete | incomplete | partial | complete |  | incomplete | complete | postgresql: group_item, grouping_call |
@@ -1467,7 +1467,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
 | low | lexical | `lexical.system-objects` | Names of system catalog views, DMVs and system procedures per version (query-editor autocomplete) | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |
-| low | lexical | `lexical.unicode-names` | PostgreSQL names with an escape character of their own (U&"d!0061t" UESCAPE '!') as one identifier | all |
 | low | protocol | `tds-type-codes-verified` | Verify the TDS / ODBC type codes against msodbcsql (currently unverified) | all |
 | low | syntax | `ddl.create-virtual-table` | The module arguments of CREATE VIRTUAL TABLE of FTS5 / FTS3/4 / R*Tree (tokenize, prefix, content, ...) and FTS5 special INSERT commands | sqlite |
 | low | syntax | `ddl.kafka-integration` | Kafka sources and materialized views (CREATE / SHOW / DROP SOURCE, CREATE / ALTER / DROP MATERIALIZED VIEW) | manticore |

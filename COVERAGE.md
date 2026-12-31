@@ -1447,7 +1447,6 @@ Everything the engine has, from its own parser grammar and the manual's referenc
 | low | engine | `cockroachdb` | CockroachDB (PostgreSQL protocol) | - |
 | low | engine | `percona` | Percona Server for MySQL | - |
 | low | engine | `tidb` | TiDB (MySQL protocol) | - |
-| low | lexical | `lexical.completion-procedures` | Completion slots for a procedure after EXEC / CALL (and its named arguments), and for the names in the strings of AT TIME ZONE and USE HINT | all |
 | low | lexical | `lexical.function-options` | Option names inside option-map arguments (Manticore HIGHLIGHT / SNIPPET options, DATE_HISTOGRAM, GEODIST, BM25F) for completion | all |
 | low | lexical | `lexical.operators` | Operator catalogue per engine and version (names, operand and result types, precedence) for highlighting, completion and hover | all |
 | low | lexical | `lexical.type-methods` | Methods of data types (SQL Server xml / geography / geometry / hierarchyid methods, XML DML) for completion after a value and a dot | all |

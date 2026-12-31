@@ -25,12 +25,26 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2026-12-31 - format_version 14 (additive): whitespace, line breaks and continued strings per dialect
+
+- Lexical `whitespace` (`schemas/lexical.schema.json`, new, optional): a regex for one whitespace character that replaces the
+  Unicode `White_Space` characters. All dialects but SQL Server: there a no-break space or U+2003 belongs to a word.
+- Lexical `line_breaks` (new, optional; PostgreSQL, SQL Server): the characters that end a line comment and count as the line
+  break between continued literals. Missing: the line feed.
+- `strings[].continuation_comments` (new, optional; PostgreSQL): `'a' -- c` and `'b'` on the next line are one literal.
+- Consumer: apply them in the lexer (README, "Lexing", steps 3, 6 and 7). One that ignores them behaves as before: it accepts
+  a no-break space the server rejects, and misreads the rare statements with a lone carriage return after `--` or a comment
+  between continued literals.
+- Completion: the name of a quoted identifier is its content with doubled quotes resolved, without its prefix
+  (`U&"dat"` is `dat`).
+
 ### 2026-12-30 - format_version 14 (additive): names with an escape character of their own
 
 - `identifiers.quotes[].escape_clause` (`{keyword, string_kinds, character, notes}`, `schemas/lexical.schema.json`, new,
   optional; PostgreSQL): `U&"d!0061t" UESCAPE '!'` is one identifier token (README, "Lexing", step 7).
 - Consumer: extend the token of the quoted identifier. One that ignores the field reads `UESCAPE` and the string as tokens
-  of their own, as before, and the grammars keep rejecting such names. The value of the token is what stands between the
+  of their own, and the grammars reject such names (the option lists of EXPLAIN and VACUUM too, which took
+  them before). The string after the keyword need not be decoded: one with a backslash escape is accepted unchecked. The value of the token is what stands between the
   quotes; its escapes are not decoded.
 
 ### 2026-12-30 - format_version 14 (additive): the word pattern of older servers

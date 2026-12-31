@@ -816,3 +816,8 @@ examples:
   - { sql: "RELOAD TABLE nosuch FROM '/x'", expect: invalid, engines: { sphinx: {} } }
   - { sql: "RELOAD PLUGINS FROM SONAME nosuch", expect: invalid, engines: { sphinx: {} } }
   - { sql: "RELOAD USERS x", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "VACUUM (FULL 'off' UESCAPE '!')", expect: invalid, engines: { postgresql: { until: "12" } }, notes: ["UESCAPE only after U&'...'."] }
+  - { sql: "VACUUM (FULL 'off' UESCAPE '!')", expect: invalid, gap: loose, engines: { postgresql: { since: "12" } }, notes: ["UESCAPE only after U&'...'."] }
+  - { sql: "VACUUM (FULL off UESCAPE '!')", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "VACUUM (FULL U&'!006fff' UESCAPE '!')", expect: valid, engines: { postgresql: { since: "12" } } }
+  - { sql: "VACUUM (FULL U&\"!006fff\" UESCAPE '!')", expect: valid, engines: { postgresql: { since: "12" } } }

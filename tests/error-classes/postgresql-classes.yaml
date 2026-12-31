@@ -56,6 +56,46 @@ scenarios:
     class: syntax
     code: "42601"
     steps: [{sql: "DO $$ DECLARE <<b>> x int; BEGIN END $$"}]
+  - id: syntax-uescape-character
+    class: syntax
+    code: "42601"
+    steps: [{sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE 'a'"}]
+  - id: syntax-uescape-word
+    class: syntax
+    code: "42601"
+    steps: [{sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE x"}]
+  - id: syntax-unicode-escape
+    class: syntax
+    code: "42601"
+    steps: [{sql: 'SELECT 1 AS U&"\zz"'}]
+  - id: syntax-unicode-surrogate
+    class: syntax
+    code: "42601"
+    steps: [{sql: 'SELECT 1 AS U&"\d800"'}]
+  - id: syntax-operator-too-long
+    class: syntax
+    code: "42601"
+    steps: [{sql: "SELECT 1 <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 2"}]
+  - id: syntax-parameter-number
+    class: syntax
+    code: "42601"
+    engines: {postgresql: {since: "18"}}
+    steps: [{sql: "SELECT $99999999999"}]
+  - id: unistr-escape
+    class: syntax
+    code: "42601"
+    engines: {postgresql: {since: "14"}}
+    steps: [{sql: "SELECT unistr('\\zz')"}]
+    notes: ["A wrong value; the code and message are those of the lexer."]
+  - id: string-unicode-escape
+    class: invalid-data
+    code: "22025"
+    steps: [{sql: "SELECT E'\\u12'"}]
+  - id: jsonpath-unicode-escape
+    class: invalid-data
+    code: "42601"
+    engines: {postgresql: {since: "12"}}
+    steps: [{sql: "SELECT '$.\"\\u12\"'::jsonpath"}]
   - id: tsquery-literal
     class: invalid-data
     code: "42601"

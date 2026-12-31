@@ -1,12 +1,15 @@
 # yaml-language-server: $schema=../../schemas/highlight.schema.json
 id: postgresql-escape-clause
-description: A quoted name with an escape character of its own is one identifier; without the clause UESCAPE is a word.
+description: A quoted name with an escape character of its own is one identifier; without the clause UESCAPE is a word. Continued strings with a comment between them are one string.
 engines: [postgresql]
 script: |
-  SELECT 1 AS U&"d!0061t" UESCAPE '!', 2 AS U&"b" -- c
+  SELECT 'a' -- c
+    'b', 1 AS U&"d!0061t" UESCAPE '!', 2 AS U&"b" -- c
     uescape '?', 3 AS uescape;
 tokens:
   - ["SELECT", keyword.reserved]
+  - ["'a' -- c\n  'b'", string]
+  - [",", punctuation]
   - ["1", number]
   - ["AS", keyword.reserved]
   - ["U&\"d!0061t\" UESCAPE '!'", identifier.quoted]

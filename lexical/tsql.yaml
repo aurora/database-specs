@@ -26,6 +26,7 @@ identifiers:
 
 # U+0001 - U+0008, U+000E - U+001F and U+200B (zero width space) separate tokens like a space (observed 14.0.3570 and
 # 17.0.5065); U+0000, U+007F and U+0080 - U+009F (except U+0085) are syntax errors
+line_breaks: "\n\r"
 extra_whitespace: '[\u0001-\u0008\u000E-\u001F\u200B]'
 
 strings:

@@ -2183,3 +2183,49 @@ examples:
   - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!' UESCAPE '!'", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT 1 AS \"dat\" UESCAPE '!'", expect: invalid, engines: { postgresql: {} } }
   - { sql: "SELECT 1 AS dat UESCAPE '!'", expect: invalid, engines: { postgresql: {} } }
+  # --- PostgreSQL: names with UESCAPE, characters and forms ---
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE E'\\x21'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE E'\\041'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE E'\\u0021'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE E'\\n'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["Backslash escapes are not decoded: a line feed."] }
+  - { sql: "SELECT 1 AS U&\"d\v0061t\" UESCAPE '\v'", expect: valid, engines: { postgresql: { until: "17" } } }
+  - { sql: "SELECT 1 AS U&\"d\v0061t\" UESCAPE '\v'", expect: invalid, gap: loose, engines: { postgresql: { since: "17" } }, notes: ["The vertical tab is white space since 17."] }
+  - { sql: "SELECT 1 AS U&\"d\u00E90061t\" UESCAPE '\u00E9'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["Valid only in a database with a single-byte encoding."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!'\n''", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!'\n''", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 no continued string."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE ''\n'!'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE ''\n'!'", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 no continued string."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!' -- c\n''", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!' -- c\n''", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 no continued string."] }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPES '!'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" UESCAPE '!", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 AS U&\"d!0061t\" --c\rUESCAPE--e\r'!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 1 FROM U&\"pg_class\" uescape", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "SELECT 1 FROM U&\"pg_class\" uescape", expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ["Since 13 UESCAPE after such a name is always the clause."] }
+  - { sql: "SELECT U&'a' uescape", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "SELECT U&'a' uescape", expect: invalid, engines: { postgresql: { since: "13", until: "14" } } }
+  - { sql: "SELECT U&'a' uescape", expect: invalid, gap: loose, engines: { postgresql: { since: "14" } }, notes: ["Since 13 UESCAPE after such a string is always the clause."] }
+  - { sql: "SELECT 1 AS U&\"d!zz\" UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["The escapes in the name are not checked."] }
+  - { sql: "SELECT 1 AS U&\"d\\zz\"", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["The escapes in the name are not checked."] }
+  - { sql: "SELECT 1 AS U&\"d!d800\" UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["The escapes in the name are not checked."] }
+  - { sql: "SELECT 1 AS U&\"d!0000\" UESCAPE '!'", expect: semantic-error, engines: { postgresql: { until: "13" } }, notes: ["22021 (invalid byte sequence)."] }
+  - { sql: "SELECT 1 AS U&\"d!0000\" UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ["The escapes in the name are not checked."] }
+  - { sql: "SELECT 1 AS U&\"\"", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["A name of length zero."] }
+  # --- PostgreSQL: white space, line breaks, continued strings ---
+  - { sql: "SELECT 1 -- c\r+ 1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 'a' -- c\n'b'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 'a'\n-- c\n -- d\n'b'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 'a'\r'b'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT E'a' -- c\n'b'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT 'a' /* c */\n'b'", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "SELECT\u00A01", expect: invalid, engines: { postgresql: {} }, notes: ["A no-break space is a character of a word."] }
+  - { sql: "SELECT\v1", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "SELECT\v1", expect: invalid, gap: loose, engines: { postgresql: { until: "17" } }, notes: ["The vertical tab is white space since 17."] }
+  # --- other engines: white space and line breaks ---
+  - { sql: "SELECT\u00A01", expect: invalid, engines: { mysql: {}, mariadb: {}, sqlite: {}, manticore: {}, sphinx: {} }, notes: ["A no-break space is a character of a word."] }
+  - { sql: "SELECT\u00A01", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 -- c\r+ 1", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "SELECT 1 -- c\rFROM FROM", expect: valid, engines: { mysql: {}, mariadb: {}, sqlite: {} }, notes: ["A carriage return does not end the comment."] }
+  - { sql: "SELECT 1 -- c\rFROM FROM", expect: invalid, engines: { postgresql: {}, sqlserver: {} } }
+  - { sql: "SELECT \uFEFF1", expect: semantic-error, engines: { sqlite: { until: "3.35" } }, notes: ["A character of a word up to 3.34: no such column."] }
+  - { sql: "SELECT \uFEFF1", expect: valid, engines: { sqlite: { since: "3.40" } }, notes: ["A byte order mark is white space."] }

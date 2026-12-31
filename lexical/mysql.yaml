@@ -23,6 +23,9 @@ identifiers:
     - "Unquoted identifiers may start with a digit but must not consist of digits only (and '1e3' style is ambiguous)."
     - "Case sensitivity of database and table names depends on lower_case_table_names (and the OS); column names are case-insensitive."
 
+# a no-break space and other characters outside ASCII belong to a word (observed 5.6, 8.4)
+whitespace: '[\x09-\x0D\x20]'
+
 strings:
   - kind: string
     open: "'"

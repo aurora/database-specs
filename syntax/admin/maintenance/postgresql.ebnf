@@ -48,9 +48,9 @@ utility_options ::= utility_option ( ',' utility_option )*
 utility_option ::= ( 'VERBOSE' | 'CONCURRENTLY' | 'TABLESPACE' | analyze | option_word ) option_value?
 
 /* the values are checked after parsing: TRUE, ON, 1, FALSE, OFF, 0 (42601). UESCAPE belongs to a U&'...'
-   string or U&"..." name; this grammar takes it after any */
+   string; this grammar takes it after any (after a U&"..." name it is part of the name's token) */
 option_value ::= 'TRUE' | 'FALSE' | 'ON' | 'OFF' | option_word | text_string | ( '+' | '-' )? number
-               | ( unreserved_identifier | text_string ) 'UESCAPE' text_string
+               | text_string 'UESCAPE' text_string
 
 /* any word but a reserved one */
 option_word ::= unreserved_identifier | non_reserved_word

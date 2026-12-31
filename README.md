@@ -212,14 +212,16 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
 2. the close of an open **executable comment** (its `close`).
 3. **whitespace**: a run of characters with the Unicode `White_Space` property (whitespace everywhere in this
    section; Python's `str.isspace` is wider) or a match of the lexical spec's `extra_whitespace` (SQL Server: control
-   characters and U+200B).
+   characters and U+200B). With `whitespace` (every dialect but SQL Server's), only the characters that regex matches:
+   a no-break space is then a character of a word, as on those servers.
 4. a **delimiter command** (`statements.client_delimiter_command`): at the start of a statement (only whitespace and
    comments since the start of the input, the last terminator, command or separator) and the first thing on its line,
    the keyword followed by spaces or tabs and a run of non-whitespace characters, which becomes the terminator; the
    token ends at the end of the line.
 5. the current **terminator** (`statements.terminator` until a delimiter command changes it).
 6. a **comment**, the longest `open` first. `requires_trailing_whitespace`: the next character must be whitespace or a
-   control character (U+0000-U+001F), or the input must end. A line comment ends before the next line feed. A block
+   control character (U+0000-U+001F), or the input must end. A line comment ends before the next character of
+   `line_breaks` (PostgreSQL, SQL Server: line feed or carriage return; missing: line feed). A block
    comment ends at `close`, counting nested opens if `nestable`; unterminated, it runs to the end of the input (a syntax
    error when a statement is checked against a grammar, unless `may_stay_open` is `always`, or `with-content` and a character follows `open`). An
    executable comment takes `version_digits` after `open` (the longest run of digits up to `max`, if at least `min` long: major is the
@@ -232,10 +234,13 @@ combination modes (`ANSI`, `ORACLE`) expanded in `@@sql_mode`. Escapes can carry
    of `tag` (possibly empty) and `close`, and ends at the next occurrence of exactly that delimiter text, with no
    escapes. Otherwise the content runs to `close`: with `backslash`, a backslash takes the next character literally;
    with `double`, `close` twice is one `close`. With `continuation: newline`, literals separated only by whitespace
-   containing a line feed are one token; only the first has the prefix. With `escape_clause` (PostgreSQL
-   `U&"d!0061t" UESCAPE '!'`) the identifier's token goes on over its `keyword` (case ignored) and a string of one of its
-   `string_kinds` whose whole value matches `character`, with any whitespace and comments between the parts; if one of
-   them is missing, the token ends at `close`. Unterminated, the literal runs to the end of the input.
+   containing a character of `line_breaks` are one token, with `continuation_comments` line comments between them too;
+   only the first has the prefix. With `escape_clause` (PostgreSQL
+   `U&"d!0061t" UESCAPE '!'`) the identifier's token goes on over its `keyword` (a whole word, the case of A-Z ignored) and a
+   string by the rules of `strings` (continuation included), with any whitespace and comments between the parts. The
+   string must be terminated, of one of the `string_kinds`, and its whole value must match `character`; the value is not
+   checked if the string has a backslash while `backslash` applies to it (`E'\x21'`: escapes are not decoded). If any of
+   this fails, the token ends at `close`. Unterminated, the literal runs to the end of the input.
 8. with `escape_outside_quotes: backslash`, a backslash and the next character, as two tokens.
 9. a **number, variable, parameter or word**: every pattern of `numbers`, `variables`, `parameters` and
    `identifiers.word_pattern` (on an older server the first of `identifiers.older_word_patterns` whose `until` is later
@@ -461,7 +466,9 @@ The rules are the `completion` section of `context/<dialect>.yaml`:
 The reference works over the tokens of the unit around the cursor (the statement or batch the splitter gives; text
 after a terminator is the next statement), per parenthesis level:
 
-1. Inside a string, comment, number or variable: no slots. After a terminator or at the start: `keyword`.
+1. Inside a string, comment, number or variable, or in the escape clause after a quoted name: no slots. The name of a
+   quoted identifier is its content with doubled quotes resolved, without prefix and escape clause; Unicode escapes
+   (`U&"d\0061t"`) are not decoded. After a terminator or at the start: `keyword`.
 2. A `.` before the cursor: see `qualifier`; unknown qualifier: `table`, `column`, `function`.
 3. A type position of the context rules ("Highlighting", "Context rules": a type spelling placed at the cursor would be
    `type`): `type`.

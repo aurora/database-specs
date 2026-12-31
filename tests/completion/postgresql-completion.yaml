@@ -87,3 +87,7 @@ cases:
   - { "sql": "SELECT * FROM JSON_TABLE(jsonb '[1]', '$[*] ? (@ > $x)' PASSING 0 AS x |) AS t", "expect": {"slots": ["keyword"], "signature": "JSON_TABLE#?:variables", "relations": ["JSON_TABLE AS t [function]"]}, "complete": "COLUMNS (v int PATH '$')", "engines": {"postgresql": {"since": "17"}}}
   - { "sql": "SELECT JSON_OBJECTAGG(o.name VALUE o.total |) FROM c_orders o", "expect": {"slots": ["keyword"], "signature": "JSON_OBJECTAGG#0:value", "relations": ["c_orders AS o"]}, "complete": "ABSENT ON NULL", "engines": {"postgresql": {"since": "16"}}}
   - { "sql": "SELECT SUBSTRING(name FOR 2 FROM |) FROM c_orders", "expect": {"slots": ["column", "function", "keyword"], "signature": "SUBSTRING#?:start", "relations": ["c_orders"]}, "complete": "1"}
+  - { "sql": "SELECT U&\"d!0061t\" UESCAPE '!'.| FROM c_orders AS U&\"d!0061t\" UESCAPE '!'", "expect": {"slots": ["column"], "qualifier": "d!0061t", "qualifier_relation": "c_orders", "relations": ["c_orders AS d!0061t"]}, "complete": "name"}
+  - { "sql": "SELECT U&\"dat\".| FROM c_orders AS U&\"dat\"", "expect": {"slots": ["column"], "qualifier": "dat", "qualifier_relation": "c_orders", "relations": ["c_orders AS dat"]}, "complete": "name"}
+  - { "sql": "SELECT 1 AS U&\"d!0061t\" -- it|\n UESCAPE '!' FROM c_orders", "expect": {"slots": []}}
+  - { "sql": "SELECT 1 AS U&\"d!0061t\" UESC|APE '!' FROM c_orders", "expect": {"slots": []}}

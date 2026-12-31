@@ -10,6 +10,7 @@ location:
     notes:
       - "The ErrorResponse's P field (statement position): a 1-based offset in characters into the statement as sent; one past the last character for an error at the end of the input. The message (\"at or near ...\") is not needed."
       - "Syntax errors in the body of CREATE FUNCTION / CREATE PROCEDURE / DO have the position in the statement as sent if the body is a dollar-quoted or plain string ('' included) that occurs once in the statement. With E'...' and an escape, U&'...', a string continued on the next line, a second literal with the same text or a body inside a body there is only an internal position (p field), counted in the body, which is the internal query (q field). The rule does not locate those."
+      - "An error in the text of a type name that a function parses (to_regtype('U&\"\\zz\"'), since 14) has a position in that text, not in the statement; the rule marks the wrong token then."
       - "While a body runs, only errors of parsing and analysing one of its statements carry an internal position, in the text of that statement; others (22012, RAISE) have none. They are not located."
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/protocol-error-fields.html" }]
 classes:
@@ -76,7 +77,7 @@ classes:
   - id: invalid-literal
     class: invalid-data
     codes: ["42601"]  # syntax_error
-    pattern: "syntax error in tsquery|syntax error at .*jsonpath input"
+    pattern: "syntax error in tsquery|syntax error at .*jsonpath input| of jsonpath input|invalid Unicode code point"
     notes: ["The text of a tsquery or jsonpath value is wrong, not the statement (jsonpath since 12)."]
     sources: [{ evidence: tested, url: "https://www.postgresql.org/docs/current/datatype-textsearch.html" }]
   - id: syntax
@@ -84,8 +85,8 @@ classes:
     codes: ["42601"]  # syntax_error
     # only what the parser and the lexer raise; 42601 also covers checks in grammar actions and later (conflicting or
     # redundant options, DEFAULT is not allowed in this context, too many dotted names, ...), which are class other
-    pattern: "syntax error(?: at or near | at end of input|, expected)|unterminated |zero-length delimited identifier|trailing junk after |UESCAPE must be followed by|invalid Unicode (?:escape|surrogate pair)|invalid (?:hexadecimal|octal|binary) integer|mismatched parentheses|missing expression|missing SQL statement|missing \"[^\"]*\"(?: or \"[^\"]*\")? at end of SQL |block label must be placed before DECLARE|cannot specify REVERSE in query FOR loop|missing data type declaration|incomplete data type declaration|unexpected end of function definition|expected FROM or IN|unrecognized GET DIAGNOSTICS item|unrecognized RAISE statement option|INTO specified more than once"
-    notes: ["The messages from 'mismatched parentheses' on come from the PL/pgSQL parser (CREATE FUNCTION / PROCEDURE, DO). 'invalid type name' is not among them: until 13 it is also the answer to a missing table in t.c%TYPE.", "SQLSTATE 42601 is also used for checks of a statement that the grammar accepts (in grammar actions and parse analysis: conflicting or redundant options, unrecognized option names, DEFAULT is not allowed in this context, ...); only errors of the parser and the lexer are class syntax."]
+    pattern: "syntax error(?: at or near | at end of input|, expected)|unterminated |zero-length delimited identifier|trailing junk after |operator too long|parameter number too large|Unicode escape values cannot be used|UESCAPE must be followed by|invalid Unicode (?:escape|surrogate pair)|invalid (?:hexadecimal|octal|binary) integer|mismatched parentheses|missing expression|missing SQL statement|missing \"[^\"]*\"(?: or \"[^\"]*\")? at end of SQL |block label must be placed before DECLARE|cannot specify REVERSE in query FOR loop|missing data type declaration|incomplete data type declaration|unexpected end of function definition|expected FROM or IN|unrecognized GET DIAGNOSTICS item|unrecognized RAISE statement option|INTO specified more than once"
+    notes: ["The messages from 'mismatched parentheses' on come from the PL/pgSQL parser (CREATE FUNCTION / PROCEDURE, DO). 'invalid type name' is not among them: until 13 it is also the answer to a missing table in t.c%TYPE.", "SQLSTATE 42601 is also used for checks of a statement that the grammar accepts (in grammar actions and parse analysis: conflicting or redundant options, unrecognized option names, DEFAULT is not allowed in this context, ...); only errors of the parser and the lexer are class syntax.", "unistr('\\zz') (since 14) reports a wrong value with the same code and message as the lexer reports U&'\\zz' (invalid Unicode escape, invalid Unicode surrogate pair), so it is class syntax too; only the missing position tells it apart. A wrong E'\\u12' is 22025, class invalid-data."]
     sources: [{ evidence: tested, url: "https://github.com/postgres/postgres/blob/master/src/backend/parser/scan.l" }]
   - id: unknown-object
     class: unknown-object

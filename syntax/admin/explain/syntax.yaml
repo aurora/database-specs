@@ -311,7 +311,7 @@ examples:
   - { sql: "EXPLAIN (U&\"!0063osts\" UESCAPE '!') SELECT 1", expect: valid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN (COSTS E'o'\n'n') SELECT 1", expect: valid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN (COSTS 'on' UESCAPE '!') SELECT 1", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&."] }
-  - { sql: "EXPLAIN (COSTS off UESCAPE '!') SELECT 1", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&."] }
+  - { sql: "EXPLAIN (COSTS off UESCAPE '!') SELECT 1", expect: invalid, engines: { postgresql: {} }, notes: ["UESCAPE only after U&."] }
   - { sql: "EXPLAIN (COSTS \"\") SELECT 1", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["A zero-length identifier; the lexer rule accepts it."] }
   - { sql: "EXPLAIN CREATE UNLOGGED MATERIALIZED VIEW ex_n AS SELECT 1 AS x", expect: semantic-error, engines: { postgresql: {} }, notes: ["0A000."] }
   - { sql: "EXPLAIN CREATE TABLE ex_t AS SELECT 1 AS x", expect: semantic-error, engines: { postgresql: { since: "14" } }, notes: ["42P07."] }
@@ -397,3 +397,5 @@ examples:
   - { sql: "EXPLAIN DROP TABLE ex_t, ex_u", expect: invalid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN DROP TABLE if", expect: invalid, engines: { sqlite: {} } }
   - { sql: "SELECT * FROM (EXPLAIN SELECT 1)", expect: invalid, engines: { sqlite: {} } }
+  - { sql: "EXPLAIN (costs UESCAPE '!') SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN (U&\"costs\" UESCAPE 'aa') SELECT 1", expect: invalid, engines: { postgresql: {} } }

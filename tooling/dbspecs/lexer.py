@@ -22,6 +22,11 @@ def is_space(ch: str) -> bool:
     return ch in WHITESPACE
 
 
+def _same_ascii(a: str, b: str) -> bool:
+    """Equal ignoring the case of A-Z only (str.upper also maps other characters to ASCII letters)."""
+    return a.isascii() and a.upper() == b.upper()
+
+
 # --- conditions ---------------------------------------------------------------
 
 
@@ -63,6 +68,7 @@ class Token:
     end: int
     sub: str | None = None  # string / identifier / number / parameter / variable / comment kind
     value: str | None = None  # strings and quoted identifiers: the content, escapes resolved
+    name_end: int | None = None  # quoted identifiers with an escape clause: just after the closing quote
     unterminated: bool = False
     version: str | None = None  # executable-open: the version gate (x.y.z) if any
     terminator: str | None = None  # delimiter-command: the new terminator
@@ -99,6 +105,8 @@ class Lexer:
         self.word_re = re.compile(word) if word else None
         extra = lex.get("extra_whitespace")
         self.extra_space = re.compile(extra) if extra else None
+        self.space = re.compile(lex["whitespace"]) if "whitespace" in lex else None
+        self.line_breaks = lex.get("line_breaks", "\n")
         self.idents = [q for q in lex["identifiers"]["quotes"] if ok(q)]
         self.strings = [q for q in lex["strings"] if ok(q)]
         self.comments = sorted((c for c in lex["comments"] if ok(c)), key=lambda c: -len(c["open"]))
@@ -121,6 +129,8 @@ class Lexer:
             self.batch_re = re.compile(rf"[ \t]*{kw}{count}[ \t]*(?=\r?\n|$)", flags)
 
     def is_space(self, ch: str) -> bool:
+        if self.space:
+            return bool(self.space.match(ch))
         return ch in WHITESPACE or bool(self.extra_space and self.extra_space.match(ch))
 
     # -- quotes --
@@ -152,7 +162,8 @@ class Lexer:
         return n, "".join(buf), True
 
     def _escape_clause(self, sql: str, i: int, clause: dict) -> int | None:
-        """The end of `UESCAPE '!'` after a quoted identifier that ends at i; None if it is not (completely) there."""
+        """The end of `UESCAPE '!'` after a quoted identifier that ends at i; None if it is not (completely) there.
+        A backslash escape in the string (E'\\x21') is not decoded: such a string is accepted unchecked."""
         def skip(k: int) -> int:
             while k < len(sql):
                 comment = self._comment(sql, k, False)
@@ -166,17 +177,33 @@ class Lexer:
 
         k = skip(i)
         word = self._word(sql, k)
-        if not word or sql[k:word.end].upper() != clause["keyword"]:
+        if not word or not _same_ascii(sql[k:word.end], clause["keyword"]):
             return None
         k = skip(word.end)
-        tok = self._quote(sql, k)
-        if tok and tok.kind == "string" and tok.sub in clause["string_kinds"] and not tok.unterminated \
-                and re.fullmatch(clause["character"], tok.value or ""):
-            return tok.end
-        return None
+        tok = self._quote(sql, k, strings_only=True)
+        if not tok or tok.sub not in clause["string_kinds"] or tok.unterminated:
+            return None
+        escaped = "backslash" in active_escapes(tok.rule, self.settings) and "\\" in sql[tok.start:tok.end]
+        return tok.end if escaped or re.fullmatch(clause["character"], tok.value or "") else None
 
-    def _quote(self, sql: str, i: int) -> Token | None:
+    def _continues_at(self, sql: str, end: int, q: dict) -> int | None:
+        """Where the next literal that continues the one ending at `end` opens, or None."""
+        k, broken = end, False
+        while k < len(sql):
+            if self.is_space(sql[k]):
+                broken = broken or sql[k] in self.line_breaks
+                k += 1
+                continue
+            comment = self._comment(sql, k, False) if q.get("continuation_comments") else None
+            if not comment or comment.sub != "line":
+                break
+            k = comment.end
+        return k if broken and sql.startswith(q["open"], k) else None
+
+    def _quote(self, sql: str, i: int, strings_only: bool = False) -> Token | None:
         for kind, q in self._quote_order():
+            if strings_only and kind != "string":
+                continue
             j = i
             if "prefix" in q:
                 p = q["prefix"]
@@ -204,16 +231,16 @@ class Lexer:
                 return Token(kind, i, k + len(delim), sub, sql[after + len(q["close"]):k], rule=q)
             end, value, unterminated = self._read_quoted(sql, j + len(q["open"]), q)
             while q.get("continuation") == "newline" and not unterminated:
-                k = end
-                while k < len(sql) and self.is_space(sql[k]):
-                    k += 1
-                if "\n" not in sql[end:k] or not sql.startswith(q["open"], k):
+                k = self._continues_at(sql, end, q)
+                if k is None:
                     break
                 end, more, unterminated = self._read_quoted(sql, k + len(q["open"]), q)
                 value += more
+            name_end = None
             if "escape_clause" in q and not unterminated:
+                name_end = end
                 end = self._escape_clause(sql, end, q["escape_clause"]) or end
-            return Token(kind, i, end, sub, value, unterminated, rule=q)
+            return Token(kind, i, end, sub, value, unterminated=unterminated, name_end=name_end, rule=q)
         return None
 
     # -- comments --
@@ -228,8 +255,10 @@ class Lexer:
                 continue
             kind = c["kind"]
             if kind == "line":
-                k = sql.find("\n", j)
-                return Token("comment", i, n if k < 0 else k, "line", rule=c)
+                k = j
+                while k < n and sql[k] not in self.line_breaks:
+                    k += 1
+                return Token("comment", i, k, "line", rule=c)
             if kind == "executable":
                 if in_executable:
                     continue

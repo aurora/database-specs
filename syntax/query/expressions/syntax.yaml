@@ -2186,3 +2186,10 @@ examples:
   - { sql: "~n + 1", expect: invalid, engines: { sphinx: { until: "3.0.3" } } }
   - { sql: "~n + 1", expect: valid, engines: { sphinx: { since: "3.0.3" } } }
   - { sql: "j.1a", expect: valid, engines: { sphinx: {} } }
+  # --- PostgreSQL: UESCAPE after strings ---
+  - { sql: "'a' UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&'...'."] }
+  - { sql: "X'1f' UESCAPE '!'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["UESCAPE only after U&'...'."] }
+  - { sql: "U&'a' UESCAPE 'xx'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["One character."] }
+  - { sql: "U&'d!0061t' UESCAPE N'!'", expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ["A simple string literal."] }
+  - { sql: "U&'d!0061t' UESCAPE E'\\x21'", expect: valid, engines: { postgresql: { since: "13" } } }
+  - { sql: "U&'d!0061t' UESCAPE E'\\x21'", expect: invalid, gap: loose, engines: { postgresql: { until: "13" } }, notes: ["Up to 12 only a plain string."] }

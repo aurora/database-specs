@@ -24,6 +24,9 @@ identifiers:
     - "Float literals inf, -inf and nan are accepted in filters (WHERE f < inf)."
     - "cluster:table addresses a table of a replication cluster; INSERT / REPLACE / UPDATE / DELETE on a replicated table must use it. JSON attributes are addressed as json.key.sub, json['key'], json.arr[0]; t.@table and @@system.x are system names."
 
+# a no-break space and other characters outside ASCII belong to a word (observed 25.0, 32.1)
+whitespace: '[\x09\x0A\x0D\x20]'
+
 strings:
   - kind: string
     open: "'"

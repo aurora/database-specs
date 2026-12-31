@@ -350,3 +350,18 @@ examples:
   - { sql: 'DECLARE r record; BEGIN FOR r IN c LOOP NULL; END LOOP; END', expect: invalid, gap: loose, engines: { postgresql: {} }, notes: ['An undeclared cursor; names are not resolved here.'] }
   - { sql: 'DECLARE c CURSOR FOR ; BEGIN END', expect: invalid, engines: { postgresql: {} } }
   - { sql: 'DECLARE c CURSOR (a int) FOR SELECT a; BEGIN OPEN c(1; END', expect: invalid, engines: { postgresql: {} } }
+  # --- PostgreSQL: U& strings and names ---
+  - { sql: "BEGIN RAISE NOTICE U&'a' UESCAPE '!'; END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "BEGIN RAISE NOTICE U&'a' UESCAPE '!'; END", expect: invalid, engines: { postgresql: { since: "13" } } }
+  - { sql: "BEGIN RAISE SQLSTATE U&'22012' UESCAPE '!'; END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "BEGIN RAISE SQLSTATE U&'22012' UESCAPE '!'; END", expect: invalid, engines: { postgresql: { since: "13" } } }
+  - { sql: "BEGIN NULL; EXCEPTION WHEN SQLSTATE U&'22012' UESCAPE '!' THEN NULL; END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "BEGIN NULL; EXCEPTION WHEN SQLSTATE U&'22012' UESCAPE '!' THEN NULL; END", expect: invalid, engines: { postgresql: { since: "13" } } }
+  - { sql: "DECLARE U&\"dat\" int; BEGIN END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "DECLARE U&\"dat\" int; BEGIN END", expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ["Not since 13 for the names of PL/pgSQL itself."] }
+  - { sql: "DECLARE U&\"d!0061t\" UESCAPE '!' int; BEGIN END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "DECLARE U&\"d!0061t\" UESCAPE '!' int; BEGIN END", expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ["Not since 13 for the names of PL/pgSQL itself."] }
+  - { sql: "<<U&\"d!0061t\" UESCAPE '!'>> BEGIN END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "<<U&\"d!0061t\" UESCAPE '!'>> BEGIN END", expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ["Not since 13 for the names of PL/pgSQL itself."] }
+  - { sql: "BEGIN FOR U&\"d!0061t\" UESCAPE '!' IN 1..2 LOOP END LOOP; END", expect: valid, engines: { postgresql: { until: "13" } } }
+  - { sql: "BEGIN FOR U&\"d!0061t\" UESCAPE '!' IN 1..2 LOOP END LOOP; END", expect: invalid, gap: loose, engines: { postgresql: { since: "13" } }, notes: ["Not since 13 for the names of PL/pgSQL itself."] }

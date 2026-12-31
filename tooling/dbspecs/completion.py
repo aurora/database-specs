@@ -30,6 +30,7 @@ class Tok:
     start: int
     end: int
     cls: str = ""
+    value: str | None = None  # quoted names: the name between the quotes
 
     def punct(self, text: str) -> bool:
         return self.kind in ("punctuation", "operator") and self.text == text
@@ -49,7 +50,7 @@ def _tokens(specs: Specs, engine: str, version: str, sql: str) -> list[Tok]:
             continue
         t = c.token
         out.append(Tok(sql[t.start:t.end], sql[t.start:t.end].upper() if t.kind == "word" else None, t.kind,
-                       t.start, t.end, c.cls))
+                       t.start, t.end, c.cls, t.value if t.kind == "identifier" else None))
     return out
 
 
@@ -137,9 +138,7 @@ def _depths(toks) -> list[int]:
 
 
 def _unquote(t: Tok) -> str:
-    if t.kind == "identifier" and len(t.text) >= 2:
-        return t.text[1:-1]
-    return t.text
+    return t.text if t.value is None else t.value
 
 
 def _close(toks, depths, i) -> int:
@@ -530,6 +529,9 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
     for c in _classified(specs, engine, version, text) if text else []:
         t = c.token
         if t.kind == "identifier":
+            if t.name_end is not None and t.name_end < pos < t.end:  # in UESCAPE '!' after the name
+                answer["slots"] = []
+                return answer
             continue
         inside = t.start < pos < t.end or (pos == t.end and t.unterminated)
         if inside and (c.cls in ("string", "unterminated", "number") or c.cls.startswith("comment.")):

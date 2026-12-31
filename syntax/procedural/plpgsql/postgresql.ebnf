@@ -39,7 +39,7 @@ variable_type ::= type_name - ( ( 'SETOF' | 'CONSTANT' | 'CURSOR' ) pl_text )
 exception_section ::= 'EXCEPTION' ( 'WHEN' error_condition ( 'OR' error_condition )* 'THEN' pl_statement* )+
 
 /* a condition name (unique_violation, others) or a five-character code */
-error_condition ::= ( pl_name - 'SQLSTATE' ) | 'SQLSTATE' text_string
+error_condition ::= ( pl_name - 'SQLSTATE' ) | 'SQLSTATE' text_string /* @until 13 */ ( 'UESCAPE' text_string )?
 
 /* ELSEIF is the same as ELSIF. CASE without WHEN hit and without ELSE fails when it runs */
 pl_statement ::= block ';'
@@ -118,7 +118,7 @@ using_arguments ::= 'USING' pl_expression ( ',' pl_expression )*
 
 /* the format is a string literal, not an expression, with one % for each argument; no level means EXCEPTION; RAISE alone
    repeats the error in an exception handler */
-raise_statement ::= 'RAISE' ( raise_level? ( text_string ( ',' ( pl_expression - ( pl_text 'USING' pl_text ) ) )* raise_using? | raise_using )
+raise_statement ::= 'RAISE' ( raise_level? ( text_string /* @until 13 */ ( 'UESCAPE' text_string )? ( ',' ( pl_expression - ( pl_text 'USING' pl_text ) ) )* raise_using? | raise_using )
                              | raise_level error_condition raise_using?
                              | ( error_condition - raise_level ) raise_using? )? ';'
 

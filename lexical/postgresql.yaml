@@ -14,8 +14,8 @@ identifiers:
       escape_clause:
         keyword: UESCAPE
         string_kinds: [string, escape-string, dollar-quoted]
-        character: '[\x01-\x08\x0E-\x1F\x21\x23-\x26\x28-\x2A\x2C-\x2F\x3A-\x40\x47-\x60\x67-\x7F]'
-        notes: ["Up to 12 only whitespace and line comments may stand between the parts and only a plain '...' may follow (observed 11.16, 12); since 13 comments of both kinds, E'!' and $$!$$ too (observed 13, 16, 18). Not a hex digit, +, a quote or whitespace.", "Strings (U&'...' UESCAPE '!') have the same clause; there UESCAPE and its string are tokens of their own, which the grammars take after a string."]
+        character: '[^\x00\x09\x0A\x0C\x0D\x20\x22\x27\x2B\x30-\x39\x41-\x46\x61-\x66]'
+        notes: ["Up to 12 only whitespace and line comments may stand between the parts and only a plain '...' of exactly one character, not continued, may follow (observed 11.16, 12); since 13 comments of both kinds, E'!' and $$!$$ too (observed 13, 16, 18). Not a hex digit, +, a quote or whitespace.", "The server checks one byte in its own encoding: a character outside ASCII is valid in a database with a single-byte encoding (LATIN1), never in UTF-8. A vertical tab is valid up to 16, whitespace since 17.", "Up to 12 with standard_conforming_strings = off, UESCAPE '\\' is valid too (the clause has no escapes there); the rules read an unterminated string.", "In PL/pgSQL's own names (variables, labels, loop variables) U&\"...\" is a syntax error since 13; in the SQL inside a body it works.", "Strings (U&'...' UESCAPE '!') have the same clause; there UESCAPE and its string are tokens of their own, which the grammars take after a string."]
   preferred_quote: '"'
   word_pattern: '[^\x00-\x40\x5B-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\x7F]*'
   unquoted_pattern: '^[^\x00-\x5E\x60\x7B-\x7F][^\x00-\x23\x25-\x2F\x3A-\x5E\x60\x7B-\x7F]*$'
@@ -26,18 +26,23 @@ identifiers:
     - "Unquoted identifiers are folded to lower case; an identifier containing upper case letters must be quoted to round-trip."
     - "Longer identifiers are silently truncated to NAMEDATALEN-1 (63) bytes."
 
+# white space since 17 also the vertical tab (a syntax error before); every other character outside ASCII belongs to a word
+whitespace: '[\x09-\x0D\x20]'
+line_breaks: "\n\r"
+
 strings:
   - kind: string
     open: "'"
     close: "'"
     escape: [double, { kind: backslash, when: { setting: standard_conforming_strings, value: "off", effect: enables } }]
     continuation: newline
+    continuation_comments: true
     notes: ["Backslash is literal while standard_conforming_strings = on (default since 9.1)."]
-  - { kind: escape-string, prefix: "E", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash], continuation: newline }
-  - { kind: unicode, prefix: "U&", prefix_case_insensitive: true, open: "'", close: "'", escape: [double], continuation: newline }
-  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double], continuation: newline }
-  - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'", continuation: newline }
-  - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'", continuation: newline }
+  - { kind: escape-string, prefix: "E", prefix_case_insensitive: true, open: "'", close: "'", escape: [double, backslash], continuation: newline, continuation_comments: true }
+  - { kind: unicode, prefix: "U&", prefix_case_insensitive: true, open: "'", close: "'", escape: [double], continuation: newline, continuation_comments: true }
+  - { kind: national, prefix: "N", prefix_case_insensitive: true, open: "'", close: "'", escape: [double], continuation: newline, continuation_comments: true }
+  - { kind: bit, prefix: "B", prefix_case_insensitive: true, open: "'", close: "'", continuation: newline, continuation_comments: true }
+  - { kind: hex, prefix: "X", prefix_case_insensitive: true, open: "'", close: "'", continuation: newline, continuation_comments: true }
   - kind: dollar-quoted
     open: "$"
     close: "$"

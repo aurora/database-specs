@@ -16,6 +16,9 @@ identifiers:
   notes:
     - "Index (table) and column names are case-insensitive."
 
+# a no-break space and other characters outside ASCII belong to a word (observed 2.2.11, 3)
+whitespace: '[\x09\x0A\x0D\x20]'
+
 strings:
   - kind: string
     open: "'"

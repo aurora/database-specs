@@ -28,10 +28,13 @@ files and fields involved), and what a consumer has to do.
 ### 2026-12-31 - format_version 15 (additive): syntax diagnostics
 
 - `syntax.*.grammars.*.coverage`: a strict gap makes a grammar `incomplete` only when its example has `expect: valid` (a
-  `semantic-error` is rejected by the server as well). Same values and meaning ("a rejection is a sure error"), but 19 MariaDB
+  `semantic-error` is rejected by the server as well). Same values and meaning ("a rejection is a sure error"), but 18 MariaDB
   grammars and others now say `partial` or `complete`.
-- No new data in the bundle: README "Syntax diagnostics" describes how a matcher finds the failing token, the expected tokens and
-  the status from the grammars, the coverage and the reserved words. `dist/fixtures.json` has the new section `diagnostics`.
+- `lexical.*.other_grammar`: session settings (`{setting, value, effect}`, as in `when`) under which the grammars do not describe
+  the server's parser (MariaDB `sql_mode=ORACLE`).
+- README "Syntax diagnostics" describes how a matcher finds the failing token, the expected tokens and the status from the grammars,
+  the coverage, the reserved words and the statement classes, for one statement and for a unit as a client sends it. `dist/fixtures.json`
+  has the new section `diagnostics`; its cases without `syntax` are units.
 - Consumer: nothing to do; to report syntax errors, implement that section and check it with the fixtures.
 - Why, decisions and known limits: `docs/handover/2026-12-31-syntax-diagnostics.md`.
 

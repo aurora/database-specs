@@ -223,11 +223,44 @@ def _prepare(specs: Specs, engine: str, version: str, sql: str, settings: dict[s
     return doc, toks, _words(sql, toks)
 
 
-def _statements(doc: dict, words: list, rules: list[dict], first_only: bool = False):
-    """(first index, main statement index, end index, rule) per statement. A unit that is no batch is one statement;
+def starts_statement(words: list, i: int, rules: list[dict]) -> bool:
+    """The word at i starts a statement: a rule names it (not one for any name, such as a T-SQL call without EXEC)."""
+    return any(seq[0] != NAME and _is_name(words[i]) and match_at(words, i, seq) is not None
+               for r in rules for seq in r["match"])
+
+
+def could_become(words: list, i: int, rules: list[dict], typing: bool = False) -> list[str]:
+    """The classes of the rules the words from i to the end are only the start of (OPEN SYMMETRIC ... KEY). `typing`: the
+    last word may go on (OPEN SYMM)."""
+    def fits(el, k) -> bool:
+        return _element_fits(el, words[k]) or typing and k == len(words) - 1 and _is_name(words[k]) and any(
+            e.startswith(words[k]) for e in (el if isinstance(el, list) else [el]))
+
+    def begins(seq) -> bool:
+        k, gap = i, 0
+        for el in seq:
+            if k >= len(words):
+                return True
+            if el == GAP:
+                gap = MAX_GAP
+                continue
+            while gap and k < len(words) and not fits(el, k) and words[k] not in ("(", *GAP_STOP):
+                k, gap = k + 1, gap - 1
+            if k >= len(words):
+                return True
+            if not fits(el, k):
+                return False
+            k, gap = k + 1, 0
+        return k >= len(words)
+
+    return [r["class"] for r in rules if any(begins(seq) for seq in r["match"])]
+
+
+def _statements(doc: dict, words: list, rules: list[dict], first_only: bool = False, i: int = 0):
+    """From word i on: (first index, main statement index, end index, rule) per statement. A unit that is no batch is one statement;
     its classification uses the words up to the first terminator outside parentheses."""
     batch = doc.get("batch")
-    i, n = 0, len(words)
+    n = len(words)
     while i < n:
         while i < n and words[i] == TERMINATOR:
             i += 1

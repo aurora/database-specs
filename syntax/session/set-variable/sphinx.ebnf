@@ -19,7 +19,7 @@ sign ::= /* @until 3 */ '-'
 
 session_value ::= sign? integer | string_literal | 'TRUE' | 'FALSE' | 'NULL' | identifier
 
-global_value ::= sign? integer | string_literal | /* @until 3 */ 'NULL'
+global_value ::= sign? integer | string_literal | unreserved_identifier | /* @until 3 */ 'NULL'
 
 sysvar_value ::= number | string_literal | identifier
 

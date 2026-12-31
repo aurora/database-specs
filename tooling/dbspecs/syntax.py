@@ -120,23 +120,25 @@ def grammar_accepts(specs: Specs, syn_id: str, engine: str, version: str, sql: s
     return matches(g, entry["start"], tokens, reserved, every)
 
 
-def fragment_tokens(entry: dict, sql: str, lexical: dict, version: str, terminators: list | None = None) -> list:
+def fragment_tokens(entry: dict, sql: str, lexical: dict, version: str, terminators: list | None = None,
+                    settings: dict | None = None) -> list:
     """The grammar tokens of an example. A fragment with a {{sql}} wrap is tokenized inside its wrap, as the server
     sees it (a fragment alone may lex differently: a leading word such as system is a mysql client command), and the
     wrap's own tokens are cut off again. Offsets are those of `sql`; `terminators` gets the trailing ';'."""
     wrap = entry.get("wrap") or ""
     word_pattern = entry.get("word_pattern")
     if "{{sql}}" not in wrap or "{{literal}}" in wrap or entry.get("lexical"):
-        return tokenize(sql, lexical, word_pattern, version, terminators=terminators)
+        return tokenize(sql, lexical, word_pattern, version, settings, terminators)
     prefix, suffix = wrap.split("{{sql}}", 1)
-    pre, suf = tokenize(prefix, lexical, word_pattern, version), tokenize(suffix, lexical, word_pattern, version)
+    pre, suf = tokenize(prefix, lexical, word_pattern, version, settings), tokenize(suffix, lexical, word_pattern, version, settings)
     try:
-        full = tokenize(prefix + sql + suffix, lexical, word_pattern, version)
+        full = tokenize(prefix + sql + suffix, lexical, word_pattern, version, settings)
     except Unterminated as exc:
-        raise Unterminated(exc.kind, max(exc.start - len(prefix), 0), exc.end - len(prefix)) from None
+        before = [replace(t, start=t.start - len(prefix), end=t.end - len(prefix)) for t in exc.tokens[len(pre):]]
+        raise Unterminated(exc.kind, max(exc.start - len(prefix), 0), exc.end - len(prefix), before) from None
     if len(full) >= len(pre) + len(suf) and full[:len(pre)] == pre and (not suf or full[len(full) - len(suf):] == suf):
         return [replace(t, start=t.start - len(prefix), end=t.end - len(prefix)) for t in full[len(pre):len(full) - len(suf)]]
-    return tokenize(sql, lexical, word_pattern, version, terminators=terminators)
+    return tokenize(sql, lexical, word_pattern, version, settings, terminators)
 
 
 @lru_cache(maxsize=None)

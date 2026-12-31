@@ -773,3 +773,9 @@ examples:
   # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
   - { sql: "SET search_path = U&'a' UESCAPE '!', U&'b' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
   - { sql: "SET TIME ZONE INTERVAL U&'1' UESCAPE '!' HOUR TO MINUTE", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET CHAR SET utf8mb4", expect: valid, engines: { mysql: {} } }
+  - { sql: "SET GLOBAL log_level = info", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SET GLOBAL query_log_format = sphinxql", expect: valid, engines: { sphinx: {} } }
+  - { sql: "SET GLOBAL log_level = from", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SET GLOBAL log_level = a.b", expect: invalid, engines: { sphinx: {} } }
+  - { sql: "SET GLOBAL log_level = 1.5", expect: invalid, engines: { sphinx: {} } }

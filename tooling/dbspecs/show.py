@@ -227,7 +227,8 @@ def resolve_operation(specs: Specs, op_id: str, engine: str | None, version: str
     return res
 
 
-def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str | None, sql: str | None) -> dict:
+def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str | None, sql: str | None,
+                   settings: dict[str, str] | None = None) -> dict:
     syn = specs.get("syntax", syn_id)
     res = {"kind": "syntax", "id": syn_id, "title": syn["title"]}
     if not engine:
@@ -266,7 +267,7 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
         from .syntax import grammar_accepts  # the entry's own tokenizer lexical (embedded languages)
         ok = grammar_accepts(specs, syn_id, engine, version, sql)
         res["check"] = {"sql": sql, "grammar_accepts": ok,
-                        "diagnosis": public(diagnose(specs, syn_id, engine, version, sql), sql),
+                        "diagnosis": public(diagnose(specs, syn_id, engine, version, sql, settings), sql),
                         "hint": "grammar only - the server may still reject it (names, types, semantics)"}
         if g.get("severity") == "warning":
             res["check"]["hint"] = ("the statement runs either way: the server reports a mismatch as a warning and "
@@ -545,7 +546,7 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
             raise ShowError("--param needs --engine and --version")
         return resolve_operation(specs, ident, engine, version, params, settings)
     if kind == "syntax":
-        return resolve_syntax(specs, ident, engine, version, sql)
+        return resolve_syntax(specs, ident, engine, version, sql, settings)
     return resolve_doc(specs, kind, ident)
 
 

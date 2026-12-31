@@ -399,3 +399,5 @@ examples:
   - { sql: "SELECT * FROM (EXPLAIN SELECT 1)", expect: invalid, engines: { sqlite: {} } }
   - { sql: "EXPLAIN (costs UESCAPE '!') SELECT 1", expect: invalid, engines: { postgresql: {} } }
   - { sql: "EXPLAIN (U&\"costs\" UESCAPE 'aa') SELECT 1", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "EXPLAIN INTO @v FORMAT=JSON SELECT 1", expect: invalid, engines: { mysql: { since: "8.1", until: "8.2" } } }
+  - { sql: "EXPLAIN INTO @v FORMAT=JSON SELECT 1", expect: semantic-error, gap: strict, engines: { mysql: { since: "8.2" } }, notes: ["6006: INTO needs FORMAT=JSON before it."] }

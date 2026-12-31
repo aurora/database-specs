@@ -718,7 +718,7 @@ def validate(specs: Specs) -> list[str]:
         for eid in test["engines"]:
             check_engine(rel, eid)
             for case in test["cases"]:
-                if eid not in engines or eid not in specs.docs["syntax"].get(case["syntax"], {"grammars": {}})["grammars"]:
+                if eid not in engines or "syntax" in case and eid not in specs.docs["syntax"].get(case["syntax"], {"grammars": {}})["grammars"]:
                     errors.append(f"{rel}: no {case['syntax']} grammar for {eid}")
                     continue
                 codes.add(case.get("code"))

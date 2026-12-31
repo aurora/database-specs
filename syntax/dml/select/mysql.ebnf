@@ -66,7 +66,7 @@ first_primary ::= query_specification
 
 paren_query ::= '(' locked_query ')'
 
-set_operator ::= ( 'UNION' | /* @since 8.0.31 */ ( 'EXCEPT' | 'INTERSECT' ) ) ( 'ALL' | 'DISTINCT' )?
+set_operator ::= ( 'UNION' | /* @since 8.0.31 */ ( 'EXCEPT' | 'INTERSECT' ) ) ( 'ALL' | 'DISTINCT' | 'DISTINCTROW' )?
 
 query_primary ::= query_specification
                 | paren_query
@@ -172,7 +172,7 @@ jt_on ::= json_on_response 'ON' 'EMPTY' ( json_on_response 'ON' 'ERROR' )?
         | json_on_response 'ON' 'ERROR' ( json_on_response 'ON' 'EMPTY' )?
 
 jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? | string_literal ( ',' string_literal )* ) ')' )?
-            ( ( 'CHARSET' | 'CHARACTER' 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
+            ( ( 'CHARSET' | ( 'CHARACTER' | 'CHAR' ) 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
 
 /* next to the dot any word, also a reserved one (db.select, order.t; looser: spaces, and a quoted name after a reserved
    word); .t is the table of the default database */

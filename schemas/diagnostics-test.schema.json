@@ -18,23 +18,26 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["sql", "syntax", "status"],
+        "required": ["sql", "status"],
         "additionalProperties": false,
         "properties": {
           "sql": { "type": "string", "description": "The statement; « and » around the expected range (adjacent: an empty range), none for status ok." },
-          "syntax": { "$ref": "common.schema.json#/$defs/id", "description": "The syntax spec whose grammar checks it." },
+          "syntax": { "$ref": "common.schema.json#/$defs/id", "description": "The syntax spec whose grammar checks it. Without it the text is a unit as a client sends it: every statement with the grammar of its class; the answer is that of the first statement that is not `ok`." },
+          "statements": { "type": "integer", "minimum": 1, "description": "How many statements the unit has (default 1)." },
+          "settings": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Session settings, as in `show --setting`." },
           "status": { "enum": ["ok", "error", "incomplete", "unknown"] },
           "code": { "enum": ["unexpected-token", "reserved-word", "unexpected-end", "unterminated"] },
-          "reason": { "enum": ["loose", "coverage"], "description": "Why the status is unknown." },
+          "reason": { "enum": ["loose", "coverage", "settings", "no-grammar"], "description": "Why the status is unknown." },
           "severity": { "const": "warning" },
           "expected": { "type": "array", "items": { "type": "string" }, "description": "All expected tokens, in order: literals in quotes, built-ins by name, `end`." },
           "expected_has": { "type": "array", "items": { "type": "string" }, "description": "Some of the expected tokens." },
-          "server": { "type": "string", "description": "The statement with the range the server reports where it differs, or `none` when its error has no location." },
+          "server": { "type": "string", "description": "The statement with the range the server reports where it differs, or a word: `none` (its error has no unique place), `runs` (it runs the statement), `other-error` (it rejects the statement, but not for its syntax)." },
           "engines": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/rangeFields" }, "description": "Only these engines / ranges (default: all of the file)." },
           "notes": { "$ref": "common.schema.json#/$defs/notes" }
         },
         "allOf": [
-          { "if": { "properties": { "status": { "const": "ok" } } }, "then": { "not": { "anyOf": [{ "required": ["code"] }, { "required": ["server"] }] } }, "else": { "required": ["code"] } },
+          { "if": { "properties": { "status": { "const": "ok" } } }, "then": { "not": { "required": ["code"] }, "properties": { "server": { "const": "other-error" } } } },
+          { "if": { "not": { "anyOf": [{ "properties": { "status": { "const": "ok" } } }, { "properties": { "reason": { "const": "no-grammar" } }, "required": ["reason"] }] } }, "then": { "required": ["code"] } },
           { "if": { "properties": { "status": { "const": "unknown" } } }, "then": { "required": ["reason"] }, "else": { "not": { "required": ["reason"] } } }
         ]
       }

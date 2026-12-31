@@ -27,7 +27,7 @@ cases:
   - {"sql": "SELECT 'äöü😀' FROM dg_t WERE «a» = 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'WHERE'", "'GROUP'"]}
   - {"sql": "SELECT a FROM dg_t WHERE b = «'x»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT a FROM dg_t «/* open»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated", "server": "none"}
-  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "label"], "server": "SELECT a FROM dg_t WHERE;«»"}
   - {"sql": "SELECT a FROM «order»", "syntax": "dml.select", "status": "incomplete", "code": "reserved-word", "expected_has": ["unreserved_identifier", "label"]}
   - {"sql": "SELECT a FROM dg_t GROUP BY a HAVING«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
   - {"sql": "SELECT CASE WHEN a = 1 THEN 2 «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'AND'", "'END'"]}
@@ -43,3 +43,18 @@ cases:
   - {"sql": "UPDATE dg_t a «=» 1", "syntax": "dml.update", "status": "error", "code": "unexpected-token", "expected_has": ["','"]}
   - {"sql": "DELETE dg_t «WERE» a = 1", "syntax": "dml.delete", "status": "error", "code": "unexpected-token", "expected": ["','", "'.'", "'FROM'"]}
   - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
+  # --- units as a client sends them: every statement with the grammar of its class ---
+  - {"sql": "SET STATEMENT max_statement_time = 1 FOR SELECT a FROM dg_t", "status": "ok"}
+  - {"sql": "SET STATEMENT max_statement_time = 1 FOR UPDATE dg_t SET a = 1", "status": "ok"}
+  - {"sql": "SET STATEMENT max_statement_time = 1 FOR SELECT a FROM dg_t WERE «a» = 1", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
+  - {"sql": "SET STATEMENT max_statement_time = 1«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'!='", "'%'"]}
+  - {"sql": "/*M! SELECT a FROM dg_t */", "status": "ok"}
+  - {"sql": "/*!40000 ALTER TABLE dg_t DISABLE KEYS */;", "status": "ok"}
+  - {"sql": "BEGIN NOT«»", "status": "incomplete", "code": "unexpected-end", "expected": ["'ATOMIC'"]}
+  - {"sql": "EXPLAIN EXTENDED ALL«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'SELECT'", "'DELETE'"], "engines": {"mariadb": {"since": "10.4"}}}
+  - {"sql": "BEGIN «WRK»", "status": "error", "code": "unexpected-token", "expected": ["'WORK'", "end"]}
+  - {"sql": "SELECT \"a\" FROM \"dg_t\"", "settings": {"sql_mode": "ANSI_QUOTES"}, "status": "ok"}
+  - {"sql": "SELECT 'c:\\', 1", "settings": {"sql_mode": "NO_BACKSLASH_ESCAPES"}, "status": "ok"}
+  - {"sql": "CREATE PROCEDURE dg_p (a IN «INT») AS x INT; BEGIN x := 1; END", "settings": {"sql_mode": "ORACLE"}, "status": "unknown", "code": "unexpected-token", "reason": "settings", "expected_has": ["'('", "')'"], "server": "runs", "engines": {"mariadb": {"since": "10.5"}}}
+  - {"sql": "SELECT a FROM dg_t", "settings": {"sql_mode": "ORACLE"}, "status": "ok"}
+  - {"sql": "WITH x AS (SELECT 1)«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'SELECT'"]}

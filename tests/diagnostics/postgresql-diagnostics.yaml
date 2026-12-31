@@ -43,3 +43,20 @@ cases:
   - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
   - {"sql": "DECLARE c CURSOR (a int) FOR SELECT a; BEGIN OPEN c(1«;» END", "syntax": "procedural.plpgsql", "status": "error", "code": "unexpected-token", "expected_has": ["')'", "','"]}
   - {"sql": "ALTER EXTENSION hstore ADD FUNCTION f(numeric(10«»", "syntax": "ddl.extension", "status": "unknown", "code": "unexpected-end", "reason": "loose", "expected": ["')'"]}
+  # --- units as a client sends them: every statement with the grammar of its class ---
+  - {"sql": "SELECT 'a\\'b', 1", "settings": {"standard_conforming_strings": "off"}, "status": "ok"}
+  - {"sql": "SELECT 'a\\'«b', 1»", "status": "incomplete", "code": "unterminated"}
+  - {"sql": "SET session_authorization = DEFAULT", "status": "ok"}
+  - {"sql": "SET session_authorization«»", "status": "incomplete", "code": "unexpected-end", "expected": ["'.'", "'='", "'FROM'", "'TO'"]}
+  - {"sql": "WITH x AS (SELECT 1)«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'SELECT'", "'DELETE'", "'TABLE'"]}
+  - {"sql": "SELECT 1 AS U&\"a\" UESCAPE «'!»", "status": "incomplete", "code": "unterminated", "engines": {"postgresql": {"since": "13"}}}
+  - {"sql": "SELECT a FORM «dg_t» x WHERE b = 'x", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
+  - {"sql": "CREATE", "status": "unknown", "reason": "no-grammar"}
+  - {"sql": "CREATE UNIQUE", "status": "unknown", "reason": "no-grammar"}
+  - {"sql": "SELECT 'ä', a FROM dg_t WHERE «ORDER» BY 1", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "SELECT $1 «$2»", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
+  - {"sql": "(SELECT 1«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'WHERE'"]}
+  - {"sql": "MERGE INTO dg_t USING dg_t x ON true WHEN MATCHED THEN DELETE", "status": "unknown", "reason": "no-grammar", "engines": {"postgresql": {"until": "15"}}}
+  - {"sql": "a = «'x»", "syntax": "query.expressions", "status": "incomplete", "code": "unterminated"}
+  - {"sql": "a = $1 «$2»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}
+  - {"sql": "a = 1«;»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"], "server": "a = 1;«»"}

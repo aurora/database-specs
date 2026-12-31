@@ -353,11 +353,11 @@ GRAMMAR_TOKEN = {"word": "word", "identifier": "qident", "string": "string", "nu
 
 
 class Unterminated(ValueError):
-    """A quote or comment without its end."""
+    """A quote or comment without its end; `tokens`: the grammar tokens before it."""
 
-    def __init__(self, kind: str, start: int, end: int):
+    def __init__(self, kind: str, start: int, end: int, tokens: list[Tok] = ()):
         super().__init__(f"unterminated {kind}")
-        self.kind, self.start, self.end = kind, start, end
+        self.kind, self.start, self.end, self.tokens = kind, start, end, list(tokens)
 
 
 def _may_stay_open(t) -> bool:
@@ -381,7 +381,7 @@ def tokenize(sql: str, lexical: dict, word_pattern: str | None = None, version: 
     out: list[Tok] = []
     for t in lexer.tokens(sql):
         if t.unterminated and not _may_stay_open(t):
-            raise Unterminated(t.kind, t.start, t.end)
+            raise Unterminated(t.kind, t.start, t.end, out)
         kind = GRAMMAR_TOKEN.get(t.kind)
         if kind is None:
             continue
@@ -579,7 +579,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
                 return base - excluded
             gone = {e >> shift for e in excluded}
             sure = {e >> shift for e in excluded if not e & LOOSE}
-            if not pos & LOOSE and any(e >> shift in gone - sure for e in base):
+            if any(e >> shift in gone - sure for e in base):
                 trace.over_excluded = True
             return frozenset(e for e in base if e >> shift not in gone)
         raise GrammarError(f"bad node {n!r}")
@@ -613,6 +613,11 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
 END = "end"  # among the expected tokens: the statement can end there
 
 
+def in_order(expected: set[str]) -> list[str]:
+    """Built-ins, then quoted tokens, each by code point, then `end`."""
+    return sorted(expected, key=lambda x: (x == END, x[0] == "'", x))
+
+
 @dataclass
 class Failure:
     """Where the grammar stops: `index` of the token it cannot take (len(tokens): the input ends too early)."""
@@ -638,5 +643,4 @@ def failure(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
     if at - 1 in trace.tried and expected_at(at) == {"'.'"} and tokens[at - 1].kind == "word" \
             and tokens[at - 1].text.upper() in (reserved or ()) and not (at > 1 and tokens[at - 2].text == "."):
         at, qualifier = at - 1, True
-    expected = sorted(expected_at(at), key=lambda x: (x == END, x[0] == "'", x))
-    return Failure(at, expected, any(w & LOOSE for w in trace.tried.get(at, ())) or trace.over_excluded, qualifier)
+    return Failure(at, in_order(expected_at(at)), any(w & LOOSE for w in trace.tried.get(at, ())) or trace.over_excluded, qualifier)

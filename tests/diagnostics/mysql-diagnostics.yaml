@@ -28,7 +28,7 @@ cases:
   - {"sql": "SELECT 'äöü😀' FROM dg_t WERE «a» = 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'WHERE'", "'GROUP'"]}
   - {"sql": "SELECT a FROM dg_t WHERE b = «'x»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT a FROM dg_t «/* open»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated", "server": "none"}
-  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "label"], "server": "SELECT a FROM dg_t WHERE;«»"}
   - {"sql": "SELECT a FROM «order»", "syntax": "dml.select", "status": "incomplete", "code": "reserved-word", "expected_has": ["unreserved_identifier", "label"]}
   - {"sql": "SELECT a FROM dg_t GROUP BY a HAVING«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
   - {"sql": "SELECT CASE WHEN a = 1 THEN 2 «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'AND'", "'END'"]}
@@ -46,3 +46,27 @@ cases:
   - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
   - {"sql": "ROLLBACK TO SAVEPOINT«»", "syntax": "transactions.savepoints", "status": "incomplete", "code": "unexpected-end", "expected": ["unreserved_identifier"]}
   - {"sql": "BKA(t1 «t2»)", "syntax": "query.optimizer-hints", "status": "error", "code": "unexpected-token", "severity": "warning", "expected": ["')'", "','", "'@'"], "server": "none", "engines": {"mysql": {"since": "8.0"}}}
+  # --- units as a client sends them: every statement with the grammar of its class ---
+  - {"sql": "/*!40000 SELECT a FROM dg_t */", "status": "ok"}
+  - {"sql": "/*!40000 ALTER TABLE dg_t DISABLE KEYS */;", "status": "ok"}
+  - {"sql": "/*!50003 CREATE*/ /*!50003 TRIGGER dg_g BEFORE INSERT ON dg_t FOR EACH ROW SET @a = 1 */", "status": "ok"}
+  - {"sql": "/*!40000 SELECT a FROM dg_t WERE «a» = 1 */", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
+  - {"sql": "CREATE PROCEDURE dg_p() BEGIN SELECT 1;«;»", "status": "error", "code": "unexpected-token", "expected_has": ["'END'"], "server": "CREATE PROCEDURE dg_p() BEGIN SELECT 1;;«»"}
+  - {"sql": "SELECT «/*!» a FROM dg_t", "status": "incomplete", "code": "unterminated", "server": "SELECT /*! a FROM dg_t«»"}
+  - {"sql": "SELECT \"a\" FROM \"dg_t\"", "settings": {"sql_mode": "ANSI_QUOTES"}, "status": "ok"}
+  - {"sql": "SELECT \"a\" FROM «\"dg_t\"»", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier"]}
+  - {"sql": "SELECT \"a\" FROM \"dg_t\" WERE «\"a\"» = 1", "settings": {"sql_mode": "ANSI_QUOTES"}, "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
+  - {"sql": "SELECT 'c:\\', 1", "settings": {"sql_mode": "NO_BACKSLASH_ESCAPES"}, "status": "ok"}
+  - {"sql": "SELECT «'c:\\', 1»", "status": "incomplete", "code": "unterminated"}
+  - {"sql": "WITH x AS (SELECT 1)«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'SELECT'", "'DELETE'"], "engines": {"mysql": {"since": "8.0"}}}
+  - {"sql": "(SELECT a FROM dg_t) UNION«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'ALL'"]}
+  - {"sql": "SELECT a FORM «dg_t» x WHERE b = 'x", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}
+  - {"sql": "SELECT /* äöü */ b FROM dg_t AS ö WHERE «ORDER» BY 1", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "SELECT @a, @@max_connections «@b»", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}
+  - {"sql": "CREATE", "status": "unknown", "reason": "no-grammar"}
+  - {"sql": "DROP TABLE", "status": "unknown", "reason": "no-grammar"}
+  - {"sql": "CREATE PROCEDURE dg_p() PREPARE s FROM @a.b", "status": "ok"}
+  - {"sql": "SELECT a FROM dg_t; ;", "status": "ok"}
+  - {"sql": "a = «'x»", "syntax": "query.expressions", "status": "incomplete", "code": "unterminated"}
+  - {"sql": "a = ? «?»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"], "server": "a = «?» ?"}
+  - {"sql": "BKA(@sub«,» t3)", "syntax": "query.optimizer-hints", "status": "error", "code": "unexpected-token", "severity": "warning", "expected_has": ["identifier", "')'"], "server": "none", "engines": {"mysql": {"since": "8.0"}}}

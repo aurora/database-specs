@@ -112,11 +112,15 @@ drop_owned ::= 'DROP' 'OWNED' 'BY' role_list ( 'CASCADE' | 'RESTRICT' )?
 
 /* SET ROLE needs membership (42501), an unknown role is 22023; NONE / RESET go back to the session user. role is
    also a setting: SET ROLE TO / = x, SHOW ROLE */
-set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( 'TO' | '=' )? ( 'NONE' | identifier | sconst ) | 'RESET' 'ROLE'
+set_role ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'ROLE' ( ( 'TO' | '=' )? ( 'NONE' | identifier | sconst ) | ( 'TO' | '=' ) 'DEFAULT' | 'FROM' 'CURRENT' )
+           | 'RESET' 'ROLE'
            | 'SHOW' 'ROLE'
 
-/* superusers only (42501); an unknown role is 22023 */
+/* superusers only (42501); an unknown role is 22023; session_authorization is also a setting */
 set_session_authorization ::= 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION' 'AUTHORIZATION' ( 'DEFAULT' | identifier | sconst )
+                            | 'SET' ( 'SESSION' | 'LOCAL' )? 'SESSION_AUTHORIZATION'
+                              ( ( 'TO' | '=' ) ( 'DEFAULT' | identifier | sconst ) | 'FROM' 'CURRENT' )
+                            | ( 'RESET' | 'SHOW' ) 'SESSION_AUTHORIZATION'
                             | 'RESET' 'SESSION' 'AUTHORIZATION' | 'SHOW' 'SESSION' 'AUTHORIZATION'
 
 /* --- names --------------------------------------------------------------------------------------------------- */

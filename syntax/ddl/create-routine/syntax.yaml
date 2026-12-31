@@ -905,3 +905,7 @@ examples:
   - { sql: "CREATE FUNCTION rt_f() RETURNS int LANGUAGE U&'sql' UESCAPE '!' SET TIME ZONE U&'UTC' UESCAPE '!' SET work_mem = U&'4MB' UESCAPE '!' AS U&'SELECT 1' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
   - { sql: "DO LANGUAGE U&'plpgsql' UESCAPE '!' U&'BEGIN END' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE AGGREGATE rt_a(int) (SFUNC = coalesce, STYPE = int)", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() PREPARE s FROM @a.b", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() EXECUTE s USING @a.b.c, @d, @'e f'", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = @a.b", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE PROCEDURE rt_p() GET DIAGNOSTICS @a.b = NUMBER", expect: valid, engines: { mysql: {} } }

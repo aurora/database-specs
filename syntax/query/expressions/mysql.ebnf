@@ -242,11 +242,13 @@ json_on_response ::= 'ERROR' | 'NULL' | 'DEFAULT' ( literal_value | ( '+' | '-' 
 
 /* aggregates (OVER since 8.0): DISTINCT for AVG / COUNT / MIN / MAX / SUM / GROUP_CONCAT / ST_COLLECT, ALL anywhere,
    COUNT(*), COUNT(DISTINCT a, b), GROUP_CONCAT(... ORDER BY ... SEPARATOR '...'); the JSON aggregates since 5.7 */
-aggregate ::= ( 'AVG' | 'MIN' | 'MAX' | 'SUM' | /* @since 8.0.24 */ 'ST_COLLECT' ) '(' ( 'ALL' | 'DISTINCT' )? expr ')' over_clause?
+distinct ::= 'DISTINCT' | 'DISTINCTROW'
+
+aggregate ::= ( 'AVG' | 'MIN' | 'MAX' | 'SUM' | /* @since 8.0.24 */ 'ST_COLLECT' ) '(' ( 'ALL' | distinct )? expr ')' over_clause?
             | ( 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'STD' | 'STDDEV' | 'STDDEV_POP' | 'STDDEV_SAMP' | 'VARIANCE' | 'VAR_POP'
               | 'VAR_SAMP' ) '(' 'ALL'? expr ')' over_clause?
-            | 'COUNT' '(' ( 'ALL'? ( '*' | expr ) | 'DISTINCT' expr_list ) ')' over_clause?
-            | 'GROUP_CONCAT' '(' 'DISTINCT'? expr_list ( 'ORDER' 'BY' order_list )? ( 'SEPARATOR' ( string_literal | number ) )? ')'
+            | 'COUNT' '(' ( 'ALL'? ( '*' | expr ) | distinct expr_list ) ')' over_clause?
+            | 'GROUP_CONCAT' '(' distinct? expr_list ( 'ORDER' 'BY' order_list )? ( 'SEPARATOR' ( string_literal | number ) )? ')'
               over_clause?
             | /* @since 5.7 */ ( 'JSON_ARRAYAGG' '(' 'ALL'? expr /* @since 9.4 */ ( ( 'NULL' | 'ABSENT' ) 'ON' 'NULL' )? ')'
                                  over_clause? )

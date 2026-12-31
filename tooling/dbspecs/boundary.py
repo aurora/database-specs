@@ -142,6 +142,10 @@ def spec_files(specs: Specs, kind: str, doc_id: str, engine: str) -> list[Path]:
                 files += _files_of_dir(p) if spec_kind == "query" else [p]  # query.yaml + its SQL variants
     if kind in ("split", "highlight", "completion", "diagnostics"):
         files += [ROOT / "lexical" / f"{engine}.yaml", ROOT / "context" / f"{engine}.yaml"]
+    if kind == "diagnostics":
+        files.append(ROOT / "statements" / f"{engine}.yaml")
+        for spec in {c["syntax"] for c in specs.get(doc_kind, doc_id)["cases"] if "syntax" in c}:
+            files.append(specs.path("syntax", spec).parent / f"{engine}.ebnf")
     if kind in ("errors", "error-classes"):
         files.append(ROOT / "errors" / f"{engine}.yaml")
     if kind == "statements":

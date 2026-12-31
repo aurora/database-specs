@@ -1752,3 +1752,5 @@ examples:
   - { sql: "CREATE TABLE t_ct ([😀] int)", expect: valid, engines: { sqlserver: {}, sqlite: {} } }
   - { sql: "CREATE TABLE t_ct (😀 int, 😁 int)", expect: semantic-error, engines: { mysql: {} }, notes: ["1060: both names become ?."] }
   - { sql: "CREATE TABLE t_ct (a❤️ int)", expect: semantic-error, engines: { manticore: { since: "29.3" } }, notes: ["Unsafe Unicode character U+FE0F in identifier."] }
+  - { sql: "CREATE TABLE t_ct (a VARCHAR(5) CHAR SET latin1) CHAR SET utf8mb4", expect: valid, engines: { mysql: {} } }
+  - { sql: "CREATE TABLE t_ct (a INT) DEFAULT CHAR SET = utf8mb4", expect: valid, engines: { mysql: {} } }

@@ -59,7 +59,7 @@ length ::= '(' integer ( ',' integer )? ')'
 
 numeric_flag ::= 'UNSIGNED' | 'SIGNED' | 'ZEROFILL'
 
-charset ::= ( 'CHARACTER' 'SET' | 'CHARSET' ) charset_name
+charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) charset_name
           | 'COLLATE' collation_name
           | 'BINARY' | 'ASCII' | 'UNICODE' | 'BYTE'
 
@@ -143,7 +143,7 @@ table_options ::= table_option ( ','? table_option )*
 table_option ::= 'ENGINE' '='? ( identifier | string_literal )
                | 'AUTO_INCREMENT' '='? integer
                | 'KEY_BLOCK_SIZE' '='? integer
-               | 'DEFAULT'? ( 'CHARACTER' 'SET' | 'CHARSET' ) '='? charset_name
+               | 'DEFAULT'? ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) '='? charset_name
                | 'DEFAULT'? 'COLLATE' '='? collation_name
                | 'COMMENT' '='? string_literal
                | ( 'DATA' | 'INDEX' ) 'DIRECTORY' '='? string_literal

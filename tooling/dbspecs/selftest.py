@@ -131,4 +131,12 @@ def check(specs: Specs) -> list[str]:
     expect(stop("s ::= 'A' expression 'B' | 'A' 'X' 'C'\n", "a x d")[2], "a loose way to the token is loose")
     expect(not stop("s ::= 'A' ( expression 'B' | 'X' ) 'C'\n", "z")[2], "a loose way elsewhere is not")
     expect(stop("s ::= 'A' ( label '.' )? unreserved_identifier\n", "a order x")[0] == 1, "a reserved word only as a qualifier")
+    expect(stop("s ::= 'A' label '.' label '.' label\n", "a x.order y")[0] == 4, "not the word after a dot")
+    expect(stop("s ::= 'A' label '.' label\n", "a b c")[0] == 2, "a word that is not reserved is no wrong qualifier")
+    expect(stop("s ::= 'A' token 'B' | 'A' 'X' 'C'\n", "a x d")[2], "a way through token is loose")
+    expect(stop("s ::= 'A' ( identifier - token ) 'B' | 'A' 'X' 'C'\n", "a x d")[2], "a loose B of A - B makes the answer loose")
+    expect(stop("s ::= token ( identifier - token ) 'Z' | 'A' 'B' 'C'\n", "a b z")[2], "also on a way that is loose already")
+    expect(not stop("s ::= 'A' ( identifier - 'X' ) 'B' | 'A' 'X' 'C'\n", "a x d")[2], "a sure B does not")
+    expect(stop("s ::= 'A' ( ( identifier - r ) | r )\nr ::= 'B' 'C'\n", "a b d") == (2, ["'C'", "end"], False),
+           "what a rule tries inside B is not remembered as expected or as not expected")
     return problems

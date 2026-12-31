@@ -41,3 +41,12 @@ cases:
   - {"sql": "DELETE «dg_t» WERE a = 1", "syntax": "dml.delete", "status": "error", "code": "unexpected-token", "expected": ["'FROM'"]}
   - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
   - {"sql": "ROLLBACK TO SAVEPOINT«»", "syntax": "transactions.savepoints", "status": "incomplete", "code": "unexpected-end", "expected": ["text_string", "unreserved_identifier"]}
+  # --- units as a client sends them: every statement with the grammar of its class ---
+  - {"sql": "SELECT $a::b(c) IS NULL", "status": "ok", "server": "other-error"}
+  - {"sql": "WITH x AS (SELECT 1)«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'SELECT'", "'DELETE'"]}
+  - {"sql": "CREATE«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'TABLE'", "'INDEX'"]}
+  - {"sql": "CREATE TEMP«»", "status": "incomplete", "code": "unexpected-end", "expected": ["'TABLE'", "'TRIGGER'", "'VIEW'"]}
+  - {"sql": "SELECT a FORM «dg_t» x WHERE b = 'x", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
+  - {"sql": "EXPLAIN QUERY«»", "status": "incomplete", "code": "unexpected-end", "expected": ["'PLAN'"]}
+  - {"sql": "SELECT 'ä', a FROM dg_t WHERE «ORDER» BY 1", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "a = ?1 «?2»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}

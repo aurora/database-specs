@@ -2229,3 +2229,7 @@ examples:
   - { sql: "SELECT 1 -- c\rFROM FROM", expect: invalid, engines: { postgresql: {}, sqlserver: {} } }
   - { sql: "SELECT \uFEFF1", expect: semantic-error, engines: { sqlite: { until: "3.35" } }, notes: ["A character of a word up to 3.34: no such column."] }
   - { sql: "SELECT \uFEFF1", expect: valid, engines: { sqlite: { since: "3.40" } }, notes: ["A byte order mark is white space."] }
+  - { sql: "SELECT 1 UNION DISTINCTROW SELECT 2", expect: valid, engines: { mysql: {} } }
+  - { sql: "SELECT 1 INTERSECT DISTINCTROW SELECT 1", expect: valid, engines: { mysql: { since: "8.0.31" } } }
+  - { sql: "SELECT x FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x VARCHAR(5) CHAR SET utf8mb4 PATH '$')) t", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT 'a' COLLATE Data", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["448: invalid collation; no collation is named like a word of the grammar."] }

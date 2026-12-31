@@ -19,3 +19,8 @@ cases:
   - {"sql": "SELECT id FROM dg_t OPTION ranker=«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label", "number"]}
   - {"sql": "CALL KEYWORDS('a',«» ", "syntax": "dml.call", "status": "unknown", "code": "unexpected-end", "reason": "coverage", "expected": ["number", "string_literal", "'('", "'-'"]}
   - {"sql": "SET GLOBAL =«»", "syntax": "session.set-variable", "status": "unknown", "code": "unexpected-end", "reason": "coverage", "expected_has": ["integer"]}
+  # --- units as a client sends them: every statement with the grammar of its class ---
+  - {"sql": "SELECT 1 UNION", "status": "ok"}
+  - {"sql": "CREATE", "status": "unknown", "reason": "no-grammar"}
+  - {"sql": "SHOW«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'TABLE'", "'INDEX'"], "server": "«SHOW»"}
+  - {"sql": "SET GLOBAL«»", "status": "unknown", "code": "unexpected-end", "reason": "coverage", "expected": ["identifier", "':='", "'='", "'@'"]}

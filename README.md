@@ -158,7 +158,8 @@ independent completeness review). See the [tutorial](docs/skills.md).
   - `complete`: no loose built-in (`expression`, `tokens`, `token`) is reachable from the start rule at that version
     (both sides of `A - B` count: a loose exclusion can reject too much), there is no strict gap with `expect: valid`
     and no scope rule names the spec. (A strict gap with `expect: semantic-error` is a statement the server rejects too, only
-    for another reason: MariaDB `SELECT RANK (1)` asks for a stored function of that name.) A rejection is a sure error.
+    for another reason: MariaDB `SELECT RANK (1)` asks for a stored function of that name.) A rejection is a sure error
+    (with a function of the user's own of such a name it is not: "Syntax diagnostics", "How exact it is").
   - `partial`: the rules in `loose` refer to a loose built-in themselves. A rejection is a sure error only if no way
     of matching the statement up to the failing token went through one of them; otherwise the answer is "unknown"
     ("Syntax diagnostics" describes how to tell).
@@ -295,6 +296,9 @@ and, with `word`, whitespace, `;` or the end of the line follows. It reaches to 
 before it (mysql `\g`), `discards-statement` drops it (mysql `\c`), `other` changes nothing for splitting. A command
 of effect `other` inside a statement is not recognised (the units of a script are contiguous ranges), so it is part of
 the statement and the server rejects it.
+
+**Other grammars** (`other_grammar`). Session settings, each like a `when`, under which the server reads a grammar the syntax
+specs do not describe; only "Syntax diagnostics" uses them.
 
 **Setting changes** (`setting_changes`). A unit that changes, for the session, a setting that a `when` reads gets
 `changes_setting` (the setting names) in `show split --json`. The client runs it, reads the new value with the entry's
@@ -871,36 +875,61 @@ one statement against one grammar.
 | `code` | `unexpected-token`; `reserved-word` (a reserved word where a name fits: with quotes it would be one, or something is missing before it: `SELECT a, FROM t`); `unexpected-end`; `unterminated` (a quote or comment without its end) |
 | `start`, `end` | the token (a variable or parameter as a whole), for `unexpected-end` an empty range after the last token; UTF-8 bytes in `show` |
 | `expected` | the tokens that fit there, in the notation of the grammars: `'FROM'`, `','`, a built-in by its name, `end` when the statement can end there |
-| `reason` | of `unknown`: `loose` (a way through `expression` / `tokens` / `token` leads there), `coverage` (the grammar's level at that version is `incomplete` or `unknown`), `no-grammar` (no spec for the class; no range) |
+| `reason` | of `unknown`: `loose` (a way through `expression` / `tokens` / `token` leads there), `settings` (the session's parser reads another grammar), `coverage` (the grammar's level at that version is `incomplete` or `unknown`), `no-grammar` (no spec for the class; no range) |
 | `severity` | `warning` from the grammar's entry (optimizer hints) |
 
 A client shows `error`, shows `incomplete` only when the user is not typing at the end, and leaves `unknown` to the server. While
-a word is being typed at the cursor, an `unexpected-token` that ends there is that word, not an error.
+the user types, it does not show an `error` (of any code) when no white space lies between its start and the cursor: that is the word
+being typed (`SELECT a FROM t WHE`, `SELECT a FROM as`, `SELECT $::`).
 
-**Where the grammar stops.** The matcher follows every way through the grammar from left to right and tries a terminal
-only where the tokens before it matched. The furthest token a terminal was tried at is the one the grammar cannot take;
-all terminals tried there are `expected` (`end` where the start rule ends). What B of `A - B` tries does not count.
+**One statement against one grammar.** The matcher follows every way through the grammar from left to right and tries a
+terminal only where the tokens before it matched. The furthest token a terminal was tried at is the one the grammar cannot
+take; all terminals tried there are `expected` (`end` where the start rule ends): built-ins, then quoted tokens, each by code point, then
+`end`. What B of `A - B` tries does not count, and what B takes away again stays in `expected`.
 
 - The ways through a loose built-in are kept apart from the others. The status is `unknown` when one of them reaches the
-  furthest token, or when a loose built-in in B of `A - B` ruled something out. A loose run that ends inside open
-  parentheses expects `')'` at the end of the input.
+  furthest token, or when a loose built-in in B of `A - B` ruled something out anywhere. A loose run that ends inside open
+  parentheses expects `')'` at the end of the input. `reason` is the first that holds of `settings`, `coverage`, `loose`.
 - When only `'.'` is expected and the token before is an unquoted reserved word not after a `.`, the word is the error: the
-  grammar took it as a qualifier (`CHECK TABLE left`). As the last token it is `incomplete`, since `left.t` would be right.
-- `reserved-word`: the token is a word, a name built-in is among the expected, and with the word as a quoted name the grammar
-  gets past the token after it.
-- A trailing `;` is not part of the statement. When the statement ends too early, the `;` is matched too: it belongs to a routine's
-  body (then `incomplete`), or it is the `unexpected-token`.
-- An unterminated quote or comment answers alone, unless the dialect allows it (`may_stay_open`).
+  grammar took it as a qualifier (`CHECK TABLE left`). As the last token of the text it is `incomplete`, since `left.t` would be right.
+- `reserved-word`: the token is a word, a name built-in (`identifier`, `unreserved_identifier`, `plain_identifier`, `word`) is
+  among the expected, and with the word as a quoted name the grammar gets past the token after it. Not in embedded languages.
+- Trailing `;` are not part of the statement. When it ends too early, they are matched too: the first belongs to a routine's
+  body (then `incomplete`), or it is the `unexpected-token`. In a fragment (`wrap`) a `;` is a token like any other.
+- A quote or comment without its end is `unterminated`, unless the dialect allows it (`may_stay_open`) or the grammar
+  already stops before it, more than one token away (the token before may be one with it: `U&"x" UESCAPE '!`).
+- The session's settings apply to the lexer (`ANSI_QUOTES`). Under a condition of the lexical spec's `other_grammar` (MariaDB
+  `sql_mode=ORACLE`) the server parses another grammar: whatever is not `ok` is `unknown` with the reason `settings`.
 
-**How exact it is.** A valid statement is `ok` and cut off after any token never an `error`: `validate` checks the first for every
-example and the second at three places of each. The position is that of the server's own error in more than nine of ten invalid
+**The statements of a unit** (what a client sends; reference `diagnose_unit`). The unit is lexed once, as a whole: its tokens are divided, never
+its text (a statement may stand in an executable comment, `/*!40000 ALTER TABLE ... */`).
+
+1. The next statement and its class come from "Statement classification", with the trailing `;` up to the next word. A `SET STATEMENT ... FOR`
+   in front is skipped unchecked; a WITH clause or parenthesis is part of the statement.
+2. The grammar is that of the class: the syntax spec of that id with an entry for the engine whose range has the version and that has no `wrap`
+   and no `lexical`. Without one: `unknown`, `no-grammar`.
+3. The class comes from the first words and can be wrong while they are typed (`SET TRANSACTION` before `ISOLATION`, `BEGIN NOT` before
+   `ATOMIC`). When the answer is `error` or `incomplete` (but not `unterminated`), all other such grammars of the engine are asked: one that says `ok` wins; else
+   the one that gets furthest, and at the same token `incomplete` before `error`. The `expected` of all that end there `incomplete` are united. Almost all
+   grammars stop at the first word, so this is cheap. When no rule gives a class, the same is done, and only `ok` and
+   `incomplete` count.
+4. T-SQL needs no `;` between statements. In a batch, an `error` ends the statement instead when `end` is expected at a word that starts a statement (a
+   rule of the classification matches there and does not begin with `<name>`): the statement is `ok`, and the next one begins at that word.
+5. An `error` in the last statement, without `;`, is `unknown` (`no-grammar`) when its words, the last one perhaps unfinished, are the
+   start of a `match` whose class has no grammar (`OPEN SYMMETRIC` before `KEY`).
+
+**How exact it is.** `validate` sends every valid example through `diagnose_unit`, whole and cut off at three tokens and inside one: never an
+`error` (inside a token: none but the word being typed). The position is that of the server's own error in more than nine of ten invalid
 examples whose message has one (SQL Server 85 %, Manticore 81 %). Otherwise it is mostly a token earlier, where the server's parser covers more forms
-(`CREATE OR REPLACE «TABLE»` in MySQL, here `«OR»`), sometimes later, where a grammar is loose.
+(`CREATE OR REPLACE «TABLE»` in MySQL, here `«OR»`), sometimes later, where a grammar is loose. An `error` can be wrong in one known case: MySQL and
+MariaDB take the name of a built-in function with a space before the parenthesis as that of a stored function, the grammars do not see the space. With a
+function of the user's own named SUM, `SELECT SUM (1, 2)` runs.
 
-**The corpus** (`tests/diagnostics/*.yaml`, `schemas/diagnostics-test.schema.json`, `diagnostics` in `dist/fixtures.json`): `« »` mark the range.
-`validate` compares the answer at every tested version; `test` needs a syntax error from the server for everything but
-`ok`, at the marked range or the one in `server` (`none`: its message has no unique place). SQL Server names the last token when a
-statement ends too early.
+**The corpus** (`tests/diagnostics/*.yaml`, `schemas/diagnostics-test.schema.json`, `diagnostics` in `dist/fixtures.json`): `« »` mark the range. A case with
+`syntax` is checked against that grammar, one without is a unit: `statements` is their number, the answer that of the first one that is not `ok`; `settings` are the
+session's. `validate` compares the answer at every tested version. `test` sends the text: an `ok` one must run, every other one must give a syntax error at the marked range.
+`server` says where the server differs: the text with its range, or `none` (its error has no unique place), `runs`, `other-error` (rejected, not for its syntax).
+SQL Server names the last token when a statement ends too early.
 
 ## Statement classification
 
@@ -1339,7 +1368,7 @@ selection costs little more than the syntax part it needs.
 | `engines/*.yaml` identification, `protocols/*.yaml` `detection_order` | `test --extended -j 4 --only ident` (all targets of the protocol) |
 | protocol `type_mapping`, engine `type_probe` | `test --extended -j 4 --only protocol --target <engine>` |
 | protocol `connection` / `authentication`, engine `connection`, `tooling/dbspecs/connect.py` | `test --extended -j 4 --only connect` |
-| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split --only highlight` (the lexer and reserved words affect every grammar, the splitter and the token classes) |
+| `lexical/*.yaml`, `keywords/` | `test --extended -j 4 --only syntax --only keywords --only split --only highlight --only diagnostics` (the lexer and reserved words affect every grammar, the splitter and the token classes) |
 | only `setting_changes` or `statements.blocks` in `lexical/*.yaml` | `test --extended -j 4 --only split --only 'test:*' --only highlight` (only the splitter reads them; setup scripts and highlight scripts are split too) |
 | `tests/split/<test>.yaml` | `test --extended -j 4 --only split:<test>` |
 | `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
@@ -1348,7 +1377,7 @@ selection costs little more than the syntax part it needs.
 | `tooling/dbspecs/diagnostics.py`, `tests/diagnostics/<test>.yaml` | `test --extended -j 4 --only diagnostics` |
 | `errors/<engine>.yaml`, `tests/errors/<test>.yaml`, `tooling/dbspecs/errors.py`, `Server.error_info` in `servers.py` | `test --extended -j 4 --only errors` (the error rules read the lexer's tokens: also after lexer changes) |
 | `errors/<engine>.yaml` `classes`, `tests/error-classes/<test>.yaml`, `tooling/dbspecs/errorcodes.py` (`classify`) | `test --extended -j 4 --only error-classes` |
-| `statements/<engine>.yaml`, `tests/statements/<test>.yaml`, `tooling/dbspecs/statements.py` | `test --extended -j 4 --only statements` (the rules read the lexer's tokens: also after lexer changes) |
+| `statements/<engine>.yaml`, `tests/statements/<test>.yaml`, `tooling/dbspecs/statements.py` | `test --extended -j 4 --only statements --only diagnostics` (the rules read the lexer's tokens: also after lexer changes) |
 | a new engine version, `tooling/dbspecs/errorcodes.py` (the generators) | `error-codes --target <engine>` (sources at the inventoried versions; SQL Server: `--extended` starts the targets), then `test --extended -j 4 --only error-codes --only error-classes` |
 | `types/<engine>.yaml` | `dbspecs types --extended --target <engine>`, then `validate` (new spellings are probed only by regenerating) |
 | `tooling/dbspecs/types.py` | `test --extended -j 4 --only types` |

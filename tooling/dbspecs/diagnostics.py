@@ -5,16 +5,18 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .ebnf import Unterminated, failure
+from .ebnf import END, Tok, Unterminated, failure, in_order, tokenize
 from .errors import CLOSE, OPEN, mark, parse_case, to_bytes
-from .lexer import lexer_for
+from .lexer import condition_holds, lexer_for
 from .specs import Specs, in_range
+from .statements import TERMINATOR
 from .syntax import engine_keywords, fragment_tokens, lexical_for, reserved_words, server_sql, versioned_grammar
 
 STATUSES = ("ok", "error", "incomplete", "unknown")
 CODES = ("unexpected-token", "reserved-word", "unexpected-end", "unterminated")
 NAME_BUILTINS = {"identifier", "unreserved_identifier", "plain_identifier", "word"}
 _levels: dict = {}
+_names: dict = {}
 
 
 def _level(specs: Specs, syn_id: str, engine: str, version: str) -> str:
@@ -26,33 +28,34 @@ def _level(specs: Specs, syn_id: str, engine: str, version: str) -> str:
     return next((c["level"] for c in _levels[key][1] if in_range(version, c)), "unknown")
 
 
-def diagnose(specs: Specs, syn_id: str, engine: str, version: str, sql: str) -> dict:
-    """One statement against one grammar: {status} or {status, code, start, end, expected[, reason]}; offsets are string
-    indices. status: ok; error (the server rejects the statement, whatever follows the range); incomplete (it ends too
-    early); unknown (the grammar stops there but cannot be sure: `reason` loose or coverage)."""
+def _grammar_describes(specs: Specs, engine: str, settings: dict | None) -> bool:
+    """False in a session whose parser reads another grammar (`other_grammar` of the lexical spec: MariaDB ORACLE)."""
+    return not any(condition_holds(when, settings or {}) for when in lexical_for(specs, engine).get("other_grammar", []))
+
+
+def _answer(specs: Specs, syn_id: str, engine: str, version: str, tokens: list, terminators: list, lexed: list,
+            unterminated: tuple[int, int] | None = None) -> tuple[dict, int]:
+    """The answer for grammar tokens, and how many of them the grammar takes. `lexed`: the lexer's tokens (empty for an
+    embedded language); `unterminated`: a quote or comment without its end after the tokens."""
     entry = specs.get("syntax", syn_id)["grammars"][engine]
     embedded = bool(entry.get("lexical"))
-    lexical = specs.get("lexical", entry["lexical"]) if embedded else lexical_for(specs, engine)
     grammar = versioned_grammar(specs, syn_id, engine, version)
     # embedded languages have no reserved-word list: all their keywords stay keywords
     reserved = None if embedded else reserved_words(engine, version)
     every = None if embedded else engine_keywords(engine, version)
 
-    def stops(tokens):
-        return failure(grammar, entry["start"], tokens, reserved, every)
+    def stops(toks):
+        return failure(grammar, entry["start"], toks, reserved, every)
 
-    terminators: list = []
-    try:
-        tokens = fragment_tokens(entry, sql, lexical, version, terminators)
-    except Unterminated as exc:
-        return {"status": "incomplete", "code": "unterminated", "start": min(exc.start, len(sql)),
-                "end": min(exc.end, len(sql)), "expected": []}
     stop = stops(tokens)
+    if unterminated and (stop is None or stop.index >= len(tokens) - 1):  # U&"x" UESCAPE '...: one token with it
+        return {"status": "incomplete", "code": "unterminated", "start": unterminated[0], "end": unterminated[1],
+                "expected": []}, len(tokens)
     if stop is not None and stop.index == len(tokens) and terminators:
         tokens = [*tokens, *terminators]  # inside a routine's body the last ';' belongs to the statement
         stop = stops(tokens)
     if stop is None:
-        return {"status": "ok"}
+        return {"status": "ok"}, len(tokens)
     out: dict = {"status": "error", "code": "unexpected-token"}
     if stop.index == len(tokens):
         end = tokens[-1].end if tokens else 0
@@ -65,12 +68,11 @@ def diagnose(specs: Specs, syn_id: str, engine: str, version: str, sql: str) -> 
             further = stops([*tokens[:stop.index], replace(tok, kind="qident"), *tokens[stop.index + 1:]])
             if further is None or further.index > stop.index + 1:
                 out["code"] = "reserved-word"
-        if stop.qualifier and stop.index == len(tokens) - 1 and not terminators:  # DROP TABLE order: '.' can still follow
-            out["status"] = "incomplete"
-        if not embedded:  # grammars spell variables and parameters out: the lexer's whole token
-            for t in lexer_for(specs, engine, version).tokens(sql):
-                if t.start <= tok.start < t.end and t.kind in ("variable", "parameter"):
-                    out |= {"start": t.start, "end": t.end}
+        if stop.qualifier and stop.index == len(tokens) - 1 and not terminators and not unterminated:
+            out["status"] = "incomplete"  # DROP TABLE order: '.' can still follow
+        for t in lexed:  # grammars spell variables and parameters out: the lexer's whole token
+            if t.start <= tok.start < t.end and t.kind in ("variable", "parameter"):
+                out |= {"start": t.start, "end": t.end}
     out["expected"] = stop.expected
     if _level(specs, syn_id, engine, version) not in ("complete", "partial"):
         out |= {"status": "unknown", "reason": "coverage"}
@@ -78,27 +80,112 @@ def diagnose(specs: Specs, syn_id: str, engine: str, version: str, sql: str) -> 
         out |= {"status": "unknown", "reason": "loose"}
     if entry.get("severity"):
         out["severity"] = entry["severity"]
-    return out
+    return out, stop.index
+
+
+def _other_session(got: dict) -> dict:
+    return got if got["status"] == "ok" else {**got, "status": "unknown", "reason": "settings"}
+
+
+def diagnose(specs: Specs, syn_id: str, engine: str, version: str, sql: str, settings: dict | None = None) -> dict:
+    """One statement against one grammar: {status} or {status, code, start, end, expected[, reason]}; offsets are string
+    indices. status: ok; error (the server rejects the statement, whatever follows the range); incomplete (it ends too
+    early); unknown (the grammar stops there but cannot be sure: `reason` loose, coverage or settings)."""
+    entry = specs.get("syntax", syn_id)["grammars"][engine]
+    embedded = bool(entry.get("lexical"))
+    lexical = specs.get("lexical", entry["lexical"]) if embedded else lexical_for(specs, engine)
+    terminators: list = []
+    unterminated = None
+    try:
+        tokens = fragment_tokens(entry, sql, lexical, version, terminators, settings)
+    except Unterminated as exc:
+        tokens, unterminated = exc.tokens, (min(exc.start, len(sql)), min(exc.end, len(sql)))
+    lexed = [] if embedded else lexer_for(specs, engine, version, settings).tokens(sql)
+    got = _answer(specs, syn_id, engine, version, tokens, terminators, lexed, unterminated)[0]
+    return got if embedded or _grammar_describes(specs, engine, settings) else _other_session(got)
+
+
+def _statement_grammars(specs: Specs, engine: str, version: str) -> tuple[str, ...]:
+    """The specs whose grammar for the engine and version describes whole statements."""
+    key = (id(specs), engine, version)
+    if key not in _names:
+        _names[key] = (specs, tuple(
+            sid for sid, syn in sorted(specs.docs["syntax"].items()) if (e := syn["grammars"].get(engine))
+            and in_range(version, e) and not e.get("wrap") and not e.get("lexical")))
+    return _names[key][1]
+
+
+def _by_class(specs: Specs, engine: str, version: str, cls: str | None, *args) -> tuple[dict, int]:
+    """The answer of the class's grammar; where that is not `ok`, of the grammar that gets furthest. Without a class
+    (no rule fits) only that a grammar takes the whole text counts."""
+    names = _statement_grammars(specs, engine, version)
+    got, at, expected = {"status": "unknown", "reason": "no-grammar"}, len(args[0]) - 1, set()
+    if cls in names:
+        got, at = _answer(specs, cls, engine, version, *args)
+        if got["status"] not in ("error", "incomplete") or got.get("code") == "unterminated":
+            return got, at
+        expected = set(got["expected"])
+    elif cls or not args[0]:
+        return got, 0
+    for name in names:
+        if name == cls:
+            continue
+        other, index = _answer(specs, name, engine, version, *args)
+        if other["status"] == "ok":
+            return other, index
+        if index > at or index == at and got["status"] == "error" and other["status"] == "incomplete":
+            got, at, expected = other, index, set(other["expected"])
+        elif index == at and got["status"] == other["status"] == "incomplete" and other["code"] == got["code"]:
+            expected |= set(other["expected"])
+    if "expected" in got:
+        got = {**got, "expected": in_order(expected)}
+    return got, at
 
 
 def diagnose_unit(specs: Specs, engine: str, version: str, sql: str, settings: dict | None = None) -> list[dict]:
     """Every statement of a unit (T-SQL: a batch) with the grammar of its class (README, "Statement classification"):
     [{start, end, class, diagnosis}]; a class without a grammar is {status: unknown, reason: no-grammar}."""
-    from .statements import classify_unit
+    from .statements import _prepare, _statements, could_become, main_start, rules_for, starts_statement
 
-    parts = classify_unit(specs, engine, version, sql, settings or {})
+    doc, toks, words = _prepare(specs, engine, version, sql, settings or {})
+    if not doc:
+        return []
+    rules = rules_for(specs, engine, version)
+    unterminated = None
+    ends: list = []
+    try:
+        tokens = tokenize(sql, lexical_for(specs, engine), None, version, settings, ends)
+    except Unterminated as exc:
+        tokens, unterminated = exc.tokens, (min(exc.start, len(sql)), min(exc.end, len(sql)))
+    tokens += ends
+    described = _grammar_describes(specs, engine, settings)
     out = []
-    for i, part in enumerate(parts):
-        until = parts[i + 1]["start"] if i + 1 < len(parts) else len(sql)
-        cls = (part["statement"] or {}).get("class")
-        entry = (specs.docs["syntax"].get(cls) or {"grammars": {}})["grammars"].get(engine)
-        if entry is None or not in_range(version, entry):
-            got: dict = {"status": "unknown", "reason": "no-grammar"}
-        else:
-            got = diagnose(specs, cls, engine, version, sql[part["start"]:until])
-            if "start" in got:
-                got |= {"start": got["start"] + part["start"], "end": got["end"] + part["start"]}
-        out.append({"start": part["start"], "end": part["end"], "class": cls, "diagnosis": got})
+    i = 0
+    while (found := next(_statements(doc, words, rules, i=i), None)) is not None:
+        i, main, end, rule = found
+        # SET STATEMENT ... FOR: the grammar is that of the statement after it
+        first = main_start(words, {"set_statement": doc.get("prefix", {}).get("set_statement")}, i)
+        until = next((toks[k].start for k in range(end, len(words)) if words[k] != TERMINATOR), len(sql) + 1)
+        part = [t for t in tokens if first < len(toks) and toks[first].start <= t.start < until]
+        last: list = []
+        while part and part[-1] == Tok("punct", ";"):
+            last.insert(0, part.pop())
+        open_here = unterminated if unterminated and unterminated[0] < until else None
+        cls = rule["class"] if rule else None
+        got, _ = _by_class(specs, engine, version, cls, part, last, toks, open_here)
+        stop = next((k for k in range(first + 1, end) if toks[k].start == got.get("start")), None)
+        if doc.get("batch") and got["status"] == "error" and END in got["expected"] and stop \
+                and starts_statement(words, stop, rules):
+            got, end = {"status": "ok"}, stop  # T-SQL needs no ';' between statements
+        elif got["status"] == "error" and until > len(sql) and not last and not open_here \
+                and set(could_become(words, main, rules, toks[-1].end == len(sql))) - set(_statement_grammars(specs, engine, version)):
+            got = {"status": "unknown", "reason": "no-grammar"}
+        if not described:
+            got = _other_session(got)
+        out.append({"start": toks[i].start, "end": toks[end - 1].end, "class": cls, "diagnosis": got})
+        if not doc.get("batch"):
+            break
+        i = end
     return out
 
 
@@ -115,9 +202,15 @@ def public(got: dict, sql: str, base: str = "") -> dict:
 
 def check_case(specs: Specs, case: dict, engine: str, version: str) -> list[str]:
     sql, want = parse_case(case["sql"])
-    got = diagnose(specs, case["syntax"], engine, version, sql)
-    rng = (got["start"], got["end"]) if "start" in got else None
     problems = []
+    if "syntax" in case:
+        got = diagnose(specs, case["syntax"], engine, version, sql, case.get("settings"))
+    else:
+        parts = diagnose_unit(specs, engine, version, sql, case.get("settings"))
+        got = next((p["diagnosis"] for p in parts if p["diagnosis"]["status"] != "ok"), {"status": "ok"})
+        if len(parts) != case.get("statements", 1):
+            problems.append(f"{len(parts)} statements, expected {case.get('statements', 1)}")
+    rng = (got["start"], got["end"]) if "start" in got else None
     if rng != want:
         problems.append(f"the range is {mark(sql, rng)!r}")
     for key in ("status", "code", "reason", "severity"):
@@ -133,7 +226,7 @@ def check_case(specs: Specs, case: dict, engine: str, version: str) -> list[str]
 def server_range(specs: Specs, case: dict, engine: str) -> tuple[int, int] | None:
     """Where the server must report the error: `server`, else the case's own range. SQL Server names the last token of
     a statement that ends too early."""
-    if "server" in case:
+    if "server" in case:  # a marked text (the words none / runs / other-error have no place to compare)
         return parse_case(case["server"])[1]
     sql, want = parse_case(case["sql"])
     if engine == "sqlserver" and case.get("code") == "unexpected-end":
@@ -145,29 +238,44 @@ def server_range(specs: Specs, case: dict, engine: str) -> tuple[int, int] | Non
 def sent_statement(specs: Specs, case: dict, engine: str, version: str) -> tuple[str, int | None]:
     """The statement for the server and where the case's text starts in it (None: quoted as a literal)."""
     sql = parse_case(case["sql"])[0]
+    if "syntax" not in case:
+        return sql, 0
     wrap = specs.get("syntax", case["syntax"])["grammars"][engine].get("wrap") or "{{sql}}"
     return (server_sql(specs, case["syntax"], engine, sql, version),
             None if "{{literal}}" in wrap else len(wrap.split("{{sql}}")[0]))
 
 
 def prefix_problems(specs: Specs, syn_id: str, engine: str, version: str, sql: str, picks: int = 3) -> list[str]:
-    """A valid statement cut off after a token is unfinished, never an error (`picks` places, spread by its text)."""
+    """A valid statement is no error, and unfinished when it is cut off (`picks` places after a token and one inside a
+    token, spread by its text). Whole statements are checked as a client does it (`diagnose_unit`): the class may change
+    while they are typed. Cut inside a token, an error must be in the word being typed."""
     import hashlib
 
     entry = specs.get("syntax", syn_id)["grammars"][engine]
     lexical = specs.get("lexical", entry["lexical"]) if entry.get("lexical") else lexical_for(specs, engine)
     try:
-        ends = [t.end for t in fragment_tokens(entry, sql, lexical, version)[:-1]]
+        tokens = fragment_tokens(entry, sql, lexical, version)
     except ValueError:
         return []
-    out = []
     first = int(hashlib.sha256(sql.encode()).hexdigest(), 16)
-    for i in sorted({(first + k * max(len(ends) // picks, 1)) % len(ends) for k in range(picks)} if ends else ()):
-        cut = sql[:ends[i]]
-        got = diagnose(specs, syn_id, engine, version, cut)
-        if got["status"] == "error":
-            out.append(f"{syn_id} on {engine} {version}: the start of a valid statement is an error at "
-                       f"{mark(cut, (got['start'], got['end']))!r} (of {sql!r})")
+    ends = [t.end for t in tokens[:-1]]
+    cuts = {ends[(first + k * max(len(ends) // picks, 1)) % len(ends)] for k in range(picks)} if ends else set()
+    whole = not entry.get("wrap") and not entry.get("lexical")
+    if whole:
+        cuts.add(len(sql))
+        t = tokens[first % len(tokens)] if tokens else None
+        if t and t.end - t.start > 1:
+            cuts.add(t.start + 1 + first % (t.end - t.start - 1))
+    out = []
+    for at in sorted(cuts):
+        cut = sql[:at]
+        answers = ([p["diagnosis"] for p in diagnose_unit(specs, engine, version, cut)] if whole
+                   else [diagnose(specs, syn_id, engine, version, cut)])
+        for got in answers:
+            typed = at not in ends and at < len(sql) and "start" in got and not any(c.isspace() for c in cut[got["start"]:])
+            if got["status"] == "error" and not typed:
+                out.append(f"{syn_id} on {engine} {version}: a valid statement or its start is an error at "
+                           f"{mark(cut, (got['start'], got['end']))!r} (of {sql!r})")
     return out
 
 

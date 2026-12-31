@@ -18,7 +18,7 @@ assignment ::= scope? system_variable assign value
              | '@' '@' ( scope '.' )? system_variable assign value
              | user_variable assign expr
              | 'NAMES' ( charset_name | 'DEFAULT' ) ( 'COLLATE' ( collation_name | 'DEFAULT' ) )?
-             | ( 'CHARACTER' 'SET' | 'CHARSET' ) ( charset_name | 'DEFAULT' )
+             | ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( charset_name | 'DEFAULT' )
 
 /* LOCAL = SESSION; PERSIST also writes the value to mysqld-auto.cnf, PERSIST_ONLY only writes it (read-only variables,
    effective after a restart) */

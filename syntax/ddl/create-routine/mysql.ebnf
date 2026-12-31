@@ -152,7 +152,7 @@ signal_item ::= 'CLASS_ORIGIN' | 'SUBCLASS_ORIGIN' | 'MESSAGE_TEXT' | 'MYSQL_ERR
               | 'CURSOR_NAME'
 
 /* a literal (adjacent strings concatenate), a variable or a routine parameter: no expressions, no sign */
-signal_value ::= string_literal+ | number_or_word | '@' identifier | '@' '@' identifier
+signal_value ::= string_literal+ | number_or_word | user_variable | '@' '@' identifier
 
 number_or_word ::= token - ( ',' | ';' )
 
@@ -161,13 +161,13 @@ get_diagnostics ::= 'GET' ( 'CURRENT' | /* @since 5.7 */ 'STACKED' )? 'DIAGNOSTI
                     ( diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) ( ',' diag_target '=' ( 'NUMBER' | 'ROW_COUNT' ) )*
                     | 'CONDITION' signal_value diag_target '=' signal_item_name ( ',' diag_target '=' signal_item_name )* )
 
-diag_target ::= identifier | '@' identifier
+diag_target ::= identifier | user_variable
 
 signal_item_name ::= signal_item | 'RETURNED_SQLSTATE'
 
 /* PREPARE / EXECUTE / DEALLOCATE also work outside stored programs (not in functions and triggers: 1336) */
-dynamic_sql ::= 'PREPARE' identifier 'FROM' ( text_string | '@' identifier )
-              | 'EXECUTE' identifier ( 'USING' '@' identifier ( ',' '@' identifier )* )?
+dynamic_sql ::= 'PREPARE' identifier 'FROM' ( text_string | user_variable )
+              | 'EXECUTE' identifier ( 'USING' user_variable ( ',' user_variable )* )?
               | ( 'DEALLOCATE' | 'DROP' ) 'PREPARE' identifier
 
 /* a statement of the dml / session grammars, or any other statement up to the ';' of the enclosing block (loose:

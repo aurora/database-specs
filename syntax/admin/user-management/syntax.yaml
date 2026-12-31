@@ -449,3 +449,11 @@ examples:
   # --- PostgreSQL: Unicode strings with UESCAPE ---------------------------------------------------------
   - { sql: "SET ROLE U&'none' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
   - { sql: "CREATE ROLE um_v PASSWORD U&'!0061' UESCAPE '!' VALID UNTIL U&'2030-01-01' UESCAPE '!'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET session_authorization = DEFAULT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET LOCAL session_authorization TO 'postgres'", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET session_authorization FROM CURRENT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "RESET session_authorization", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SHOW session_authorization", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET role TO DEFAULT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET role FROM CURRENT", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SET ROLE DEFAULT", expect: invalid, engines: { postgresql: {} } }

@@ -92,6 +92,9 @@ variables:
 operators: [":=", "<=>", "->", "->>", "&&", "||", "<=", ">=", "<>", "!=", "<<", ">>"]
 operator_words: [DIV, MOD, XOR]
 
+other_grammar:
+  - { setting: sql_mode, value: ORACLE, effect: enables }  # its parser has rules of its own (routines, packages); the grammars are those of the default mode
+
 setting_changes:
   - setting: sql_mode
     read: "SELECT @@SESSION.sql_mode"

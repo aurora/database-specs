@@ -523,8 +523,8 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
 
 def run_diagnostics(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     """Syntax diagnostics (tests/diagnostics): the reference answer at the server's version, and the server's own: it
-    runs an `ok` statement (or rejects it for another reason than its syntax), and reports a syntax error for the
-    others, at the same place (or at the one the case gives as `server`)."""
+    runs an `ok` statement, and reports a syntax error for the others, at the same place - unless the case says
+    otherwise (`server`)."""
     from .diagnostics import check_case, sent_statement, server_range
     from .errorcodes import classify
     from .errors import case_applies, locate, mark, parse_case
@@ -539,11 +539,13 @@ def run_diagnostics(specs: Specs, server: Server, report: Report, only: list[str
                     continue
                 problems += check_case(specs, case, server.engine, server.version)
                 sent, offset = sent_statement(specs, case, server.engine, server.version)
-                syn = specs.get("syntax", case["syntax"])
-                fixture = syn if syn["grammars"][server.engine].get("wrap") else {}  # what the wrap refers to
+                syn = specs.get("syntax", case["syntax"]) if "syntax" in case else {}
+                fixture = syn if syn and syn["grammars"][server.engine].get("wrap") else {}  # what the wrap refers to
                 with server.connect() as conn:
                     _exec_all(conn, test.get("setup", {}).get(server.engine, [])
                               + _statements(fixture.get("setup", {}).get(server.engine), server.version))
+                    _exec_all(conn, [f"SET {k} {v}" if server.engine == "sqlserver" else f"SET {k} = '{v}'"
+                                     for k, v in case.get("settings", {}).items()])
                     try:
                         _exec_all(conn, [sent])
                         warned = _first_warning(conn) if case.get("severity") == "warning" else None
@@ -556,16 +558,26 @@ def run_diagnostics(specs: Specs, server: Server, report: Report, only: list[str
                 if error and code is None and server.engine == "sqlite":
                     code = 1
                 syntax = bool(error) and classify(specs, server.engine, server.version, code, message)["class"] == "syntax"
-                if syntax != (case["status"] != "ok"):
+                told = case.get("server") if case.get("server") in ("none", "runs", "other-error") else None
+                want_error = {"runs": "none", "other-error": "other"}.get(told, "none" if case["status"] == "ok" else "syntax")
+                if ("syntax" if syntax else "other" if error else "none") != want_error:
                     problems.append(f"{case['sql']!r}: status {case['status']}, but the server "
                                     + (f"reports {code} {message!r}" if error else "runs it"))
                     continue
-                if not syntax or offset is None or case.get("server") == "none":
+                if not syntax or offset is None:
                     continue
                 got = locate(specs, server.engine, server.version, sent, code, message, fields)
-                rng = (got["start"] - offset, got["end"] - offset) if got and "start" in got else None
+                rng = None
+                if got and "start" in got:  # what a wrap has after the text is its end
+                    rng = tuple(min(got[k] - offset, len(parse_case(case["sql"])[0])) for k in ("start", "end"))
+                if told == "none":
+                    if rng and not case.get("severity"):
+                        problems.append(f"{case['sql']!r}: the server's error has a place: {mark(parse_case(case['sql'])[0], rng)!r}")
+                    continue
                 sql, want = parse_case(case["sql"])[0], server_range(specs, case, server.engine)
-                if rng and want and rng[0] >= len(sql.rstrip(" \t\n;")) and want[0] >= len(sql.rstrip(" \t\n;")):
+                if want is None:  # no-grammar: the answer has no place
+                    continue
+                if rng and want[0] == want[1] and rng[0] >= want[0] and not sql[want[0]:rng[1]].strip():
                     continue  # both at the end of the text
                 if rng != want:
                     problems.append(f"{case['sql']!r}: the server's error is at {mark(sql, rng)!r} ({code} {message!r})")

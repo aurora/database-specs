@@ -121,7 +121,7 @@ def _diagnostics_fixtures(specs: Specs) -> list[dict]:
         for c in t["cases"]:
             sql, rng = parse_case(c["sql"])
             cases.append({"sql": sql, **({"start": to_bytes(sql, rng[0]), "end": to_bytes(sql, rng[1])} if rng else {}),
-                          **{k: c[k] for k in ("syntax", "status", "code", "reason", "severity", "expected", "expected_has",
+                          **{k: c[k] for k in ("syntax", "settings", "statements", "status", "code", "reason", "severity", "expected", "expected_has",
                                                      "engines")
                              if k in c}})
         out.append({"id": test_id, "engines": t["engines"], "versions": t.get("versions", {}), "cases": cases})

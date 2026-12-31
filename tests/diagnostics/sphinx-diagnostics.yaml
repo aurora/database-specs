@@ -11,3 +11,8 @@ cases:
   - {"sql": "SELECT id FROM probe_rt WHERE n = 1", "syntax": "query.fulltext-select", "status": "ok"}
   - {"sql": "SELECT id FROM probe_rt LIMIT«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["integer"]}
   - {"sql": "SELECT id FROM probe_rt OPTION ranker=«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["integer", "label", "string_literal", "'('"]}
+  # --- units as a client sends them: every statement with the grammar of its class ---
+  - {"sql": "SET GLOBAL log_level = info", "status": "ok"}
+  - {"sql": "CREATE", "status": "unknown", "reason": "no-grammar"}
+  - {"sql": "SHOW«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'TABLE'", "'INDEX'"]}
+  - {"sql": "SET GLOBAL«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["identifier", "':='"]}

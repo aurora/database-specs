@@ -2233,3 +2233,11 @@ examples:
   - { sql: "SELECT 1 INTERSECT DISTINCTROW SELECT 1", expect: valid, engines: { mysql: { since: "8.0.31" } } }
   - { sql: "SELECT x FROM JSON_TABLE('[1]', '$[*]' COLUMNS (x VARCHAR(5) CHAR SET utf8mb4 PATH '$')) t", expect: valid, engines: { mysql: { since: "8.0" } } }
   - { sql: "SELECT 'a' COLLATE Data", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["448: invalid collation; no collation is named like a word of the grammar."] }
+  - { sql: "WITH c AS (SELECT a FROM t1 FOR UPDATE) SELECT * FROM c", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "WITH c AS (SELECT a FROM t1 LOCK IN SHARE MODE) SELECT * FROM c", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "WITH RECURSIVE c AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM c WHERE a < 3 FOR UPDATE) SELECT * FROM c", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "WITH c AS (SELECT a FROM t1 FOR SHARE SKIP LOCKED) SELECT * FROM c", expect: valid, engines: { mysql: { since: "8.0" } } }
+  - { sql: "SELECT * FROM t1 TABLESAMPLE pg_catalog.bernoulli(10)", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT dbspecs.public.t1.a, dbspecs.public.t1.* FROM t1", expect: valid, engines: { postgresql: {} } }
+  - { sql: "SELECT a FROM t1 FOR UPDATE OF public.t1", expect: invalid, engines: { postgresql: {} }, notes: ["42601, raised after parsing: only the name without its schema."] }
+  - { sql: "SELECT * FROM t1 UNPIVOT (x.v FOR k IN (id, a)) AS p", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["275: a new column has no prefix."] }

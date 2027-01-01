@@ -129,7 +129,7 @@ json_table_column ::= unreserved_identifier:new-column 'FOR' 'ORDINALITY'
                     | unreserved_identifier:new-column type_name 'EXISTS' ( 'PATH' sconst )? ( json_behavior 'ON' 'ERROR' )?
                     | 'NESTED' 'PATH'? sconst ( 'AS' unreserved_identifier:new-name )? json_table_columns
 
-tablesample ::= 'TABLESAMPLE' unreserved_identifier:function '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
+tablesample ::= 'TABLESAMPLE' func_name:function '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 
 /* after a dot any word is a name (public.case) */
 table_name ::= unreserved_identifier:table | unreserved_identifier:schema '.' label:table | unreserved_identifier:database '.' label:schema '.' label:table
@@ -187,9 +187,8 @@ locking_clause ::= 'FOR' ( 'UPDATE' | 'NO' 'KEY' 'UPDATE' | 'SHARE' | 'KEY' 'SHA
                    ( 'OF' locked_table ( ',' locked_table )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )?
                  | 'FOR' 'READ' 'ONLY'
 
-/* a table of FROM: its alias where it has one (a schema is a server error, not a syntax error) */
-locked_table ::= unreserved_identifier:alias | unreserved_identifier:schema '.' label:table
-               | unreserved_identifier:database '.' label:schema '.' label:table
+/* a table of FROM: its alias where it has one; never with a schema (42601, raised after parsing) */
+locked_table ::= unreserved_identifier:alias
 
 /* the hooks of query.expressions: a subquery is a full query expression */
 subquery ::= '(' query_expression ')'

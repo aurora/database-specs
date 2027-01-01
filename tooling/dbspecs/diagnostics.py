@@ -9,7 +9,7 @@ from .ebnf import END, Tok, Unterminated, expected_next, failure, in_order, toke
 from .errors import CLOSE, OPEN, mark, parse_case, to_bytes
 from .lexer import condition_holds, lexer_for
 from .specs import Specs, in_range
-from .statements import TERMINATOR
+from .statements import NAME, TERMINATOR
 from .syntax import engine_keywords, fragment_tokens, lexical_for, reserved_words, server_sql, versioned_grammar
 
 STATUSES = ("ok", "error", "incomplete", "unknown")
@@ -189,6 +189,12 @@ def diagnose_unit(specs: Specs, engine: str, version: str, sql: str, settings: d
     return out
 
 
+def _first_words(rules: list[dict]) -> set[str]:
+    """The words the classification's rules start with."""
+    firsts = [seq[0] for r in rules for seq in r["match"] if seq[0] != NAME]
+    return {w for el in firsts for w in (el if isinstance(el, list) else [el]) if w[0].isalpha()}
+
+
 def expected_after(specs: Specs, engine: str, version: str, prefix: str) -> dict | None:
     """What the grammars expect after `prefix`, the text of a unit before the cursor (README, "Completion", "From the
     grammar"): {syntax: [spec ids], expected, loose}; None when no grammar takes the prefix."""
@@ -201,8 +207,9 @@ def expected_after(specs: Specs, engine: str, version: str, prefix: str) -> dict
         return None
     names = _statement_grammars(specs, engine, version)
     reserved, every = reserved_words(engine, version), engine_keywords(engine, version)
+    rules = rules_for(specs, engine, version)
 
-    def ask(ids, toks) -> dict | None:
+    def ask(ids, toks, own=None) -> dict | None:
         found = {}
         for sid in ids:
             got = expected_next(versioned_grammar(specs, sid, engine, version),
@@ -211,44 +218,70 @@ def expected_after(specs: Specs, engine: str, version: str, prefix: str) -> dict
                 found[sid] = got
         if not found:
             return None
+        # UPDATE: whether UPDATE STATISTICS is covered says nothing about the grammar of the statement's own class
         loose = any(way for _, way in found.values()) or any(
-            _level(specs, sid, engine, version) not in ("complete", "partial") for sid in found)
+            _level(specs, sid, engine, version) not in ("complete", "partial") for sid in ([own] if own in found else found))
         return {"syntax": sorted(found), "expected": in_order({t for exp, _ in found.values() for t in exp}), "loose": loose}
+
+    def with_words(got: dict, words) -> dict:
+        return {**got, "expected": in_order({*got["expected"], *(f"'{w}'" for w in words)})}
+
+    def starts() -> dict | None:
+        got = ask(names, [])
+        return with_words(got, _first_words(rules)) if got else None
 
     doc, toks, words = _prepare(specs, engine, version, prefix, {})
     tokens += last
     if not doc or not tokens:
-        return ask(names, [])
-    rules = rules_for(specs, engine, version)
+        return starts()
+    batch = doc.get("batch")
     found = None
     guessed = False
     i = 0
     while (one := next(_statements(doc, words, rules, i=i), None)) is not None:
         i, main, end, rule = one
+        cls = rule["class"] if rule else None
+        found = None
+        if end < len(words) and any(w != TERMINATOR for w in words[end:]):
+            i = end  # ended by a terminator: only the last statement counts
+            continue
         first = main_start(words, {"set_statement": doc.get("prefix", {}).get("set_statement")}, i)
-        until = next((toks[k].start for k in range(end, len(words)) if words[k] != TERMINATOR), len(prefix) + 1)
-        part = [t for t in tokens if first < len(toks) and toks[first].start <= t.start < until]
-        classes = {rule["class"]} if rule else set()
-        classes |= set(could_become(words, main, rules, False))
-        found = ask([n for n in names if n in classes], part) or ask(names, part)
+        part = [t for t in tokens if first < len(toks) and toks[first].start <= t.start]
+        become = set(could_become(words, main, rules, False))
+        if become - {cls}:
+            found = ask([n for n in names if n in become or n == cls], part, cls)
+        if found is None and batch:  # T-SQL needs no ';' between statements
+            stop = None
+            if cls in names:
+                got = _answer(specs, cls, engine, version, part, [], toks)[0]
+                if END in got.get("expected", ()):
+                    stop = next((k for k in range(first + 1, end) if toks[k].start == got.get("start")), None)
+                    if stop and not starts_statement(words, stop, rules):
+                        stop = None
+            else:
+                # a statement without a grammar (DECLARE @x int) ends where a word outside parentheses can start the next
+                depth = 0
+                for k in range(main + 1, end):
+                    depth += {"(": 1, ")": -1}.get(words[k], 0)
+                    if depth == 0 and starts_statement(words, k, rules):
+                        stop = k
+                        break
+                if stop and (found := ask(names, part)):
+                    stop = None  # CREATE of a kind the classification does not name
+                guessed = guessed or stop is not None
+            if stop:
+                i = stop
+                continue
+        if found is None:
+            found = ask([cls] if cls in names else [], part, cls) or ask(names, part)
+        if found and cls and cls not in names:
+            found["loose"] = True
         if found is None and part and part[-1] == Tok("punct", ";"):
-            found = ask(names, [])  # after a terminator: the next statement
-        if not doc.get("batch"):
-            break
-        if found is None and rule and rule["class"] in names:  # T-SQL needs no ';' between statements
-            got = _answer(specs, rule["class"], engine, version, part, [], toks)[0]
-            stop = next((k for k in range(first + 1, end) if toks[k].start == got.get("start")), None)
-            if stop and END in got.get("expected", ()) and starts_statement(words, stop, rules):
-                end = stop
-        elif found is None and (not rule or rule["class"] not in names):
-            # a statement without a grammar (DECLARE @x int): it ends where a word outside parentheses can start the next
-            depth = 0
-            for k in range(main + 1, end):
-                depth += {"(": 1, ")": -1}.get(words[k], 0)
-                if depth == 0 and starts_statement(words, k, rules):
-                    end, guessed = k, True
-                    break
-        i = end
+            found = starts()  # after a terminator: the next statement
+        elif found and batch and END in found["expected"] and not (rule and rule["id"] in batch.get("rest_of_batch", [])):
+            # the next statement without ';': its first word is reserved (else it would be an alias); WITH needs the ';'
+            found = with_words(found, (_first_words(rules) & reserved) - {"WITH"})
+        break
     return {**found, "loose": True} if found and guessed else found
 
 

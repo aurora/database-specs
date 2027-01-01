@@ -34,6 +34,7 @@ KINDS = {
     "tests/highlight": "highlight",
     "tests/completion": "completion",
     "tests/diagnostics": "diagnostics-test",
+    "tests/name-roles": "name-roles-test",
     "errors": "errors",
     "tests/errors": "errors-test",
     "tests/error-classes": "error-classes-test",

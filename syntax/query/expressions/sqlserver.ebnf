@@ -79,6 +79,7 @@ function_name ::= unreserved_identifier:function - special_function_name
 
 /* these have a form of their own; TRIM and the JSON functions also take a plain argument list */
 special_function_name ::= 'CAST' | 'TRY_CAST' | 'PARSE' | 'TRY_PARSE' | 'IIF' | /* @since 16 */ 'JSON_OBJECT'
+                        | 'DATEADD' | 'DATEDIFF' | 'DATEDIFF_BIG' | 'DATENAME' | 'DATEPART' | /* @since 16 */ 'DATETRUNC' | /* @since 16 */ 'DATE_BUCKET'
 
 user_function ::= unreserved_identifier:schema '.' unreserved_identifier:function | unreserved_identifier:database '.' unreserved_identifier:schema ( '.' unreserved_identifier:function )+
 
@@ -124,6 +125,9 @@ frame_bound ::= 'CURRENT' 'ROW' | integer ( 'PRECEDING' | 'FOLLOWING' )
 special_function ::= ( 'CAST' | 'TRY_CAST' ) '(' expr 'AS' type ')'
                    | ( 'CONVERT' | 'TRY_CONVERT' ) '(' type ',' expr ( ',' expr )? ')'
                    | ( 'PARSE' | 'TRY_PARSE' ) '(' expr 'AS' type ( 'USING' expr )? ')'
+                   | ( 'DATEADD' | 'DATEDIFF' | 'DATEDIFF_BIG' ) '(' datepart ',' expr ',' expr ')'
+                   | ( 'DATENAME' | 'DATEPART' | /* @since 16 */ 'DATETRUNC' ) '(' datepart ',' expr ')'
+                   | /* @since 16 */ ( 'DATE_BUCKET' '(' datepart ',' expr ',' expr ( ',' expr )? ')' )
                    | 'COALESCE' '(' expr ( ',' expr )+ ')'
                    | 'NULLIF' '(' expr ',' expr ')'
                    | ( 'LEFT' | 'RIGHT' ) '(' expr ',' expr ')'
@@ -165,7 +169,7 @@ niladic_function ::= 'CURRENT_TIMESTAMP' | 'CURRENT_USER' | 'SESSION_USER' | 'SY
                    | /* @since 17 */ 'CURRENT_DATE'
 
 /* a static method or property of a CLR type: geometry::Point(1, 2, 0), hierarchyid::GetRoot() */
-static_member ::= qualified_name:type '::' unreserved_identifier:field ( '(' argument_list? ')' )?
+static_member ::= '.'* type_name '::' unreserved_identifier:field ( '(' argument_list? ')' )?
 
 /* the value of a sequence, a named window since 2022; no COLLATE and no member after it */
 next_value ::= 'NEXT' 'VALUE' 'FOR' qualified_name:sequence ( 'OVER' ( '(' order_by ')' | /* @since 16 */ unreserved_identifier:window | /* @since 16 */ ( '(' unreserved_identifier:window order_by ')' ) ) )?
@@ -188,12 +192,18 @@ case_expr ::= 'CASE' ( ( 'WHEN' condition 'THEN' expr )+ | expr ( 'WHEN' expr 'T
 
 /* a system type, an alias or CLR type (one schema prefix); the xml type takes a schema collection, vector (2025) a base
    type */
-type ::= qualified_name:type type_length?
+type ::= type_name type_length?
        | 'DOUBLE' 'PRECISION' type_length?
        | ( 'CHARACTER' | 'CHAR' | 'NCHAR' | 'NCHARACTER' | 'BINARY' ) 'VARYING' type_length?
        | 'NATIONAL' ( ( 'CHARACTER' | 'CHAR' ) 'VARYING'? | 'TEXT' ) type_length?
        | ( unreserved_identifier:schema '.' )? xml_type '(' ( 'CONTENT' | 'DOCUMENT' )? qualified_name:object ')'
        | /* @since 17 */ ( ( unreserved_identifier:schema '.' )? 'VECTOR' '(' integer ',' word:type ')' )
+
+/* one prefix at most (error 117) */
+type_name ::= ( unreserved_identifier:schema '.' )? unreserved_identifier:type
+
+/* YEAR, MONTH, DAY, ... and their short forms: also quoted or in parentheses, never a string or variable (error 1023) */
+datepart ::= unreserved_identifier:option | '(' datepart ')'
 
 type_length ::= '(' ( integer ( ',' integer )? | 'MAX' ) ')'
 

@@ -8,7 +8,7 @@
 
 Every name in the grammars was an `identifier`. The matcher could say that a name fits at the cursor, not whether a table, an index or a
 new alias is meant. The completion rules (level 1) know that only for the clauses they describe; after `USE INDEX (`, `PARTITION (`,
-`OVER`, `FOR UPDATE OF`, `ON CONFLICT ON CONSTRAINT` or `UNION` they answer `unknown`.
+`FOR UPDATE OF` or `UNION` they answer `unknown`, after `OVER` and `ON CONFLICT ON CONSTRAINT` wrongly columns and functions.
 
 ## Decisions
 
@@ -21,7 +21,7 @@ new alias is meant. The completion rules (level 1) know that only for the clause
 - Names with several possible kinds are alternatives in the grammar. `a.b` in an expression is alias and column, or schema and
   function, or column and field; the grammar cannot know, the client resolves it with its schema.
 - Level 2 is an addition (`grammar`), `slots` is unchanged: a consumer without the matcher keeps its level 1 and its fixtures.
-- The grammars match the same statements as before. Roles are for completion, not for errors: a name of the wrong kind is no
+- The roles do not change what matches. Roles are for completion, not for errors: a name of the wrong kind is no
   syntax error.
 
 ## Tests
@@ -29,12 +29,22 @@ new alias is meant. The completion rules (level 1) know that only for the clause
 - `validate`: every name in `dml.*` and `query.*` has a role; the self tests check how roles are inherited and that they do not match.
 - `tests/completion/*-grammar-names.yaml`: positions with the expected roles and words at every tested version. The completed
   statement runs on every target, and names of another kind in the same place fail there.
-- One-time check on the newest versions (SQL Server 2022): in the valid examples of `dml.*` and `query.expressions` each name was replaced by
-  one that does not exist, and the kind the server missed ("Unknown column", "Table ... doesn't exist") compared with the roles. In about 6,300
-  replacements the server confirmed about 4,100 roles. What was wrong was corrected (the target of `SELECT INTO`, the
-  procedure in CALL, `table.column` in Manticore, UNPIVOT); about 140 messages still differ from the role, grouped by message and role, with two read of each group, these
-  are ones that word it otherwise ("relation" for a sequence, "Must declare" for a variable, a missing column of the missing table). The rest ran (new names, tables whose
-  name is checked later) or gave an error that says nothing about the name. This check is not part of `dbspecs test`.
+- `tests/name-roles/` (format-neutral, not in the bundle): every place of these grammars that gives a role and that a valid or
+  semantically wrong example reaches at the newest version, except the optimizer hints. The name was replaced by one that does not exist, and where the server says what it misses, that confirms the role. Of 909
+  cases the message confirms 418, 115 are new names with which any text runs; for the other 376 the role is only recorded.
+- An audit replaced each role by a wrong one. The completion and diagnostics corpora noticed 29 %, with `tests/name-roles/` it is 80 % (494 of 617). Of the 123 others 26
+  are in optimizer hints; most of the rest no example reaches at the newest version (SQL Server 2022, not 2025), or another place gives the name the same roles.
+- The audit compared old and new grammars on 201,071 token sequences before the corrections below: the same answers.
+
+## Corrected after the audit
+
+- `SELECT a, FROM |` in MySQL and MariaDB expected only `'.'`, as a sure answer; now there is none, and the client uses the `slots`.
+- SQL Server: the first argument of DATEADD, DATEDIFF, ... is an `option`, no expression; after a complete statement the starts of the next one are expected;
+  no prefixes where the server takes none (types, MERGE INSERT, new columns of PIVOT / UNPIVOT); `UPDATE |` is not `loose`.
+- Manticore: `t.weight()` is alias and function, `UPDATE Manticore.t1` schema and table.
+- PostgreSQL: `FOR UPDATE OF` takes no schema, a column can have its database in front.
+- Valid statements that were a sure error, from before the roles: MySQL `FOR UPDATE` in a CTE; PostgreSQL `x COLLATE "C" IS NULL`, `a = b IS NULL = c` and
+  `TABLESAMPLE pg_catalog.bernoulli(10)`.
 
 ## Known limits
 
@@ -46,6 +56,10 @@ new alias is meant. The completion rules (level 1) know that only for the clause
 - T-SQL statements without a grammar (`DECLARE @x int`) and without `;` end at the first word that can start a statement: a guess,
   marked `loose`.
 - Only the text before the cursor counts: a CTE or alias defined after it is not seen by the grammar; `relations` has them.
+- The reference matches the last statement again at every call: 1 to 20 ms for everyday statements, about 0.1 s in a
+  T-SQL batch of 100 UPDATE, 4 s in an INSERT of 3,000 rows (README, "From the grammar", says what a client can keep).
+- After every FROM of SQL Server `alias` and `column` are expected (`x.nodes(...)` of a correlated subquery); the grammar does not tell the first table of the
+  outermost query apart.
 
 ## For the consumer
 

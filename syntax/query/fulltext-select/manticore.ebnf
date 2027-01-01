@@ -23,7 +23,9 @@ select_from ::= 'SELECT' select_item ( ',' select_item )*
 
 /* @@system.sessions / @@system.threads: built-in system tables (connections incl. idle ones,
    worker threads). @@system.tables crashes 32.1.3 - see engine notes. */
-from_target ::= table_name table_part* | name:schema '.' label:table | table_name ( '.' label:field )? ( ',' table_name ( '.' label:field )? )+ | system_variable
+from_target ::= table_name table_part* | name:schema '.' label:table | listed_table ( ',' listed_table )+ | system_variable
+
+listed_table ::= table_name ( '.' label:field )? | name:schema '.' label:table
 
 /* cluster:table addresses a table of a replication cluster */
 table_name ::= ( name:schema ':' )? name:table
@@ -84,7 +86,7 @@ order_item ::= filter_value ( 'ASC' | 'DESC' )
 limit_clause ::= 'LIMIT' integer ( ( ',' | 'OFFSET' ) integer )?
 
 /* OPTION(table) sets the options of one table of a JOIN (an unknown table is a server error) */
-option_clause ::= ( 'OPTION' ( '(' table_name ( '.' label:field )? ')' )? option ( ',' option )* )+
+option_clause ::= ( 'OPTION' ( '(' listed_table ')' )? option ( ',' option )* )+
 
 /* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000,
    comment = 'x', scroll = '<token from SHOW SCROLL>', fuzzy = 1, layouts = 'us,ru'. The value is a number (floats only for

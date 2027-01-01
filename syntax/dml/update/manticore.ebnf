@@ -6,8 +6,10 @@
 statement ::= 'UPDATE' target 'SET' assignment ( ',' assignment )* where_clause option_clause?
 
 /* several tables at once, or disk chunks of a real-time table: t.0, t CHUNK 0, t.0.1 */
-target ::= table_name ( '.' label:field )? ( ',' table_name ( '.' label:field )? )*
+target ::= target_table ( ',' target_table )*
          | table_name table_part*
+
+target_table ::= table_name ( '.' label:field )? | name:schema '.' label:table
 
 /* full-text fields cannot be updated (use REPLACE); a JSON attribute takes a new document as a string, a path into it
    (j.k, j['k'], j.k[0]) a number */

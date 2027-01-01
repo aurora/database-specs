@@ -70,3 +70,4 @@ cases:
   - {"sql": "a = «'x»", "syntax": "query.expressions", "status": "incomplete", "code": "unterminated"}
   - {"sql": "a = ? «?»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"], "server": "a = «?» ?"}
   - {"sql": "BKA(@sub«,» t3)", "syntax": "query.optimizer-hints", "status": "error", "code": "unexpected-token", "severity": "warning", "expected_has": ["identifier:alias", "')'"], "server": "none", "engines": {"mysql": {"since": "8.0"}}}
+  - {"sql": "WITH c AS (SELECT a FROM dg_t FOR UPDATE) SELECT * FROM c", "status": "ok", "engines": {"mysql": {"since": "8.0"}}}

@@ -713,6 +713,14 @@ def validate(specs: Specs) -> list[str]:
             errors += [f"context/{dialect}.yaml: no completion case is decided by the opener {' '.join(map(str, seq))}"
                        for seq in cl["open"] if id(seq) not in used]
 
+    # name roles: what the grammars say about the recorded names
+    from .name_roles import problems as role_problems
+
+    for doc_id, test in specs.docs["name-roles-test"].items():
+        rel = specs.path("name-roles-test", doc_id).relative_to(specs.root)
+        check_engine(rel, test["engine"])
+        errors += [f"{rel}: {p}" for p in role_problems(specs, test)]
+
     # syntax diagnostics: the corpus at every version, and valid statements cut off are never errors
     from .diagnostics import CODES, check_case as check_diagnosis, prefix_problems
 

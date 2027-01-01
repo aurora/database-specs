@@ -31,9 +31,10 @@ not_expr ::= 'NOT' not_expr | distinct_expr
 /* IS [NOT] DISTINCT FROM does not chain (a IS DISTINCT FROM b IS DISTINCT FROM c is 42601) */
 distinct_expr ::= comparison ( 'IS' 'NOT'? 'DISTINCT' 'FROM' comparison )?
 
-/* < > = <= >= <> != do not chain (a < b = c is 42601); the right side may be a quantified array or subquery. Rows of
+/* < > = <= >= <> != do not chain (a < b = c is 42601), except after an IS test, which ends the comparison before it
+   (a = b IS NULL = c); the right side may be a quantified array or subquery. Rows of
    two values each overlap (other sizes: 42601 'wrong number of parameters', raised by the parser) */
-comparison ::= pattern ( comparison_op ( pattern | quantified closed_tail ) )?
+comparison ::= pattern ( comparison_op pattern is_test )* ( comparison_op ( pattern | quantified closed_tail ) )?
              | overlaps_row 'OVERLAPS' overlaps_row closed_tail
 
 comparison_op ::= '<' | '>' | '=' | '<=' | '>=' | '<>' | '!='
@@ -53,8 +54,9 @@ pattern_test ::= 'NOT'? ( 'BETWEEN' ( 'SYMMETRIC' | 'ASYMMETRIC' )? b_expr 'AND'
                         | ( 'LIKE' | 'ILIKE' ) other_expr ( 'ESCAPE' other_expr )?
                         | 'SIMILAR' 'TO' other_expr ( 'ESCAPE' other_expr )? )
 
-/* after a closed form (it ends in a closing parenthesis): casts, IS tests, operators and further predicates */
-closed_tail ::= ( '::' type_name | is_test )* ( closed_op pattern | pattern_suffix )?
+/* after a closed form (it ends in a closing parenthesis): casts, IS tests, COLLATE, AT TIME ZONE, operators and further
+   predicates */
+closed_tail ::= ( postfix | 'AT' 'TIME' 'ZONE' unary )* ( closed_op pattern | pattern_suffix )?
 
 closed_op ::= comparison_op | '+' | '-' | '*' | '/' | '%' | '^' | generic_op
 
@@ -72,16 +74,16 @@ multiplicative ::= power ( ( '*' | '/' | '%' ) ( power | quantified ) )*
 
 power ::= at_expr ( '^' ( at_expr | quantified ) )*
 
-/* AT LOCAL (the session time zone) since 17 */
-at_expr ::= collate_expr ( 'AT' ( 'TIME' 'ZONE' collate_expr | /* @since 17 */ 'LOCAL' ) )*
-
-collate_expr ::= unary ( 'COLLATE' collation_name )*
+at_expr ::= unary ( 'AT' 'TIME' 'ZONE' unary )*
 
 /* unary minus binds tighter than ^ (- 2 ^ 2 is 4) */
 unary ::= ( '+' | '-' ) unary | postfix_expr
 
-/* casts and the IS tests may follow any operand */
-postfix_expr ::= primary ( '::' type_name | is_test )*
+/* casts, IS tests, COLLATE and AT LOCAL (the session time zone, since 17) end an operand, so each of them may follow any
+   other (x COLLATE "C" IS NULL) */
+postfix_expr ::= primary postfix*
+
+postfix ::= '::' type_name | is_test | 'COLLATE' collation_name | /* @since 17 */ ( 'AT' 'LOCAL' )
 
 /* IS OF (type) up to 13; IS [form] NORMALIZED since 13; IS JSON since 16 */
 is_test ::= 'ISNULL' | 'NOTNULL'
@@ -141,9 +143,10 @@ c_expr ::= column_ref | constant | parameter | '(' expr ')' indirection* | subqu
          | func_expr | 'EXISTS' subquery | 'ARRAY' ( subquery | array_constructor ) | row_constructor
          | 'GROUPING' '(' expr_list ')'
 
-/* name, table.name, schema.table.name, record.*, array[1], array[1:2]; four or more names are 42601 'improper
-   qualified name' */
-column_ref ::= ( unreserved_identifier:column | unreserved_identifier:alias '.' ( label:column | '*' ) | unreserved_identifier:schema '.' label:table '.' ( label:column | '*' ) ) indirection*
+/* name, table.name, schema.table.name, database.schema.table.name (only the current database, else 0A000), record.*,
+   array[1], array[1:2]; five or more names are 42601 'improper qualified name' */
+column_ref ::= ( unreserved_identifier:column | unreserved_identifier:alias '.' ( label:column | '*' ) | unreserved_identifier:schema '.' label:table '.' ( label:column | '*' )
+                 | unreserved_identifier:database '.' label:schema '.' label:table '.' ( label:column | '*' ) ) indirection*
 
 /* after a dot any word is a name (t.select) */
 indirection ::= '.' ( label:field | '*' ) | '[' ( expr | expr? ':' expr? ) ']'

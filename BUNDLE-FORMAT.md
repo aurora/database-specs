@@ -33,7 +33,8 @@ files and fields involved), and what a consumer has to do.
 - Expected tokens ("Syntax diagnostics") name the role: `identifier:column` instead of `identifier`.
 - `dist/fixtures.json`: the cases of `completion` can expect `names` (null: no answer from the grammar), `words` and `not_words`; their `setup` and
   `cleanup` can contain `{sql, since, until}`.
-- New in README: "From the grammar" (completion level 2).
+- New in README: "From the grammar" (completion level 2), with the steps of the algorithm, when the answer is null, and what goes before it
+  (`signature.params`).
 - Consumer: read the role. One that only matches can drop everything from the `:` on. To report expected tokens as the fixtures
   have them, a role on a rule has to reach the names inside it. Ignore the three new expectations until level 2 is implemented.
 - Why, decisions, tests and known limits: `docs/handover/2027-01-01-format-16-name-roles.md`.

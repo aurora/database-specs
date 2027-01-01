@@ -521,6 +521,22 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
                           "; ".join(problems)))
 
 
+def run_name_roles(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
+    """Name roles (tests/name-roles): on the target the cases were collected from, the server misses the same kinds of
+    names (README, "Name roles")."""
+    from .name_roles import server_problems
+
+    for doc_id, doc in sorted(specs.docs["name-roles-test"].items()):
+        if doc["target"] != server.target["id"] or not selected(only, "name-roles", doc_id):
+            continue
+        try:
+            problems = server_problems(specs, server, doc)
+        except Exception as exc:
+            problems = [f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"]
+        report.add(Result(server.target["id"], server.version, "name-roles", doc_id, "fail" if problems else "pass",
+                          "; ".join(problems)))
+
+
 def run_diagnostics(specs: Specs, server: Server, report: Report, only: list[str] | None = None):
     """Syntax diagnostics (tests/diagnostics): the reference answer at the server's version, and the server's own: it
     runs an `ok` statement, and reports a syntax error for the others, at the same place - unless the case says

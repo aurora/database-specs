@@ -13,7 +13,7 @@ from pathlib import Path
 from .build import build
 from .connect import run_connect
 from .runner import (Report, report_json, run_error_codes, run_identification, run_inventory, run_keywords, run_protocol, run_probes,
-                     run_completion, run_diagnostics, run_error_classes, run_errors, run_statements, run_functions, run_highlight, run_objects, run_split, run_syntax, run_tests, run_types)
+                     run_completion, run_diagnostics, run_error_classes, run_errors, run_name_roles, run_statements, run_functions, run_highlight, run_objects, run_split, run_syntax, run_tests, run_types)
 from .servers import running
 from .specs import ROOT, Specs, load_yaml
 from .validate import validate
@@ -210,6 +210,7 @@ def test_target(specs: Specs, target: dict, only: list[str] | None, run_id: str,
             run_highlight(specs, server, report, only)
             run_completion(specs, server, report, only)
             run_diagnostics(specs, server, report, only)
+            run_name_roles(specs, server, report, only)
             run_errors(specs, server, report, only)
             run_error_classes(specs, server, report, only)
             run_statements(specs, server, report, only)
@@ -465,6 +466,29 @@ def cmd_objects(args) -> int:
 
     with ThreadPoolExecutor(args.jobs) as pool:
         list(pool.map(one, targets))
+    return 0
+
+
+def cmd_name_roles(args) -> int:
+    from .name_roles import TARGETS, generate, write
+
+    specs = Specs.load()
+    by_id = {t["id"]: t for t in load_yaml(ROOT / "tests" / "targets.yaml")["targets"]}
+    for name in args.target or []:
+        if name not in TARGETS and name not in TARGETS.values():
+            print(f"error: --target {name}: no such engine", file=sys.stderr)
+            return 2
+    for engine, target in TARGETS.items():
+        if args.target and not {engine, target} & set(args.target):
+            continue
+        with running(by_id[target]) as server:
+            got = generate(specs, server)
+        path = write(got["doc"])
+        cases = got["doc"]["cases"]
+        print(f"{target:16} {got['doc']['version']:10} names {got['names']:4}, confirmed {got['confirmed']:4}, cases {len(cases):4}  "
+              f"-> {path.relative_to(ROOT)}", flush=True)
+        for doubt in got["doubts"]:
+            print(f"   check: {doubt}")
     return 0
 
 
@@ -745,7 +769,7 @@ def main(argv=None) -> int:
     p.add_argument("--only", action="append", metavar="KIND[:ID]",
                    help="run only these checks (repeatable, fnmatch): syntax:dml.update, probe:dml.*, test:ddl-*, "
                         "query:introspection.list-columns / operation:ddl.* (the test cases using them), keywords, "
-                        "types, functions, objects, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], diagnostics[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
+                        "types, functions, objects, inventory, protocol, connect, ident, split[:id], highlight[:id], completion[:id], diagnostics[:id], name-roles[:id], errors[:id], error-classes[:id], error-codes, statements[:id]; results are merged into the stored ones (README, Testing)")
     p.add_argument("-j", "--jobs", type=int, default=1, help="targets tested in parallel (default 1)")
     p.add_argument("--resume", action="store_true",
                    help="continue the last (interrupted) run with the same --only / --extended / --full: skip targets it finished")
@@ -778,6 +802,9 @@ def main(argv=None) -> int:
     p.add_argument("--target", action="append", help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets (SQL Server)")
     p.set_defaults(func=cmd_error_codes)
+    p = sub.add_parser("name-roles", help="generate tests/name-roles/<engine>.yaml: what the newest server of each engine says about the name roles")
+    p.add_argument("--target", action="append", metavar="ENGINE", help="engine (repeatable; default: all)")
+    p.set_defaults(func=cmd_name_roles)
     p = sub.add_parser("inventory", help="generate inventory/<engine>/<version>.yaml from the engine's sources")
     p.add_argument("--target", action="append", required=True, help="target id or engine (repeatable)")
     p.add_argument("--extended", action="store_true", help="include tier: extended targets")

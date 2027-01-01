@@ -63,7 +63,7 @@ AST nodes are tuples:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .specs import in_range
 
@@ -509,7 +509,8 @@ class Trace:
     """What the matcher tried (diagnose): per position and way to it the terminals tried there. A way is LOOSE when a
     loose built-in took part, else 0."""
 
-    def __init__(self):
+    def __init__(self, at: int | None = None):
+        self.at = at  # only what is tried at this position is of interest
         self.tried: dict[int, dict[int, dict[str, None]]] = {}  # position -> way -> terminals in EBNF notation
         self.over_excluded = False  # a loose built-in inside B of A - B ruled something out
 
@@ -517,8 +518,33 @@ class Trace:
         self.tried.setdefault(state >> WAY_BITS, {}).setdefault(state & LOOSE, {})[terminal] = None
 
 
+@dataclass
+class NameProbe:
+    """Which name built-ins of a grammar take the token at `index`: `tried` collects them (by id), `only` lets one of
+    them take it."""
+    index: int
+    only: int | None = None
+    tried: dict[int, tuple] = field(default_factory=dict)
+
+
+def name_leaves(grammar: Grammar, start: str, tokens: list[Tok], index: int, reserved: set[str] | None = None,
+                engine_keywords: set[str] | None = None) -> dict[int, tuple]:
+    """The name built-ins ('ref', name[, role]), by id, that can stand for the token at `index` in a statement the
+    grammar takes."""
+    probe = NameProbe(index)
+    matches(grammar, start, tokens[:index + 1], reserved, engine_keywords, None, probe)
+    out = {}
+    for key, node in probe.tried.items():
+        toks = list(tokens)
+        if node[1] != "word":  # not the word as a keyword
+            toks[index] = replace(toks[index], kind="qident")
+        if matches(grammar, start, toks, reserved, engine_keywords, None, NameProbe(index, key)):
+            out[key] = node
+    return out
+
+
 def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None,
-            engine_keywords: set[str] | None = None, trace: Trace | None = None) -> bool:
+            engine_keywords: set[str] | None = None, trace: Trace | None = None, probe: NameProbe | None = None) -> bool:
     """reserved: the engine's reserved words; when given, only grammar keywords in it are not names.
     engine_keywords: every keyword of the engine (complete keyword list), for plain_identifier.
 
@@ -533,6 +559,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
     shift = WAY_BITS if trace is not None else 0
     loose = LOOSE if trace is not None else 0
     step = 1 << shift
+    watched = trace.at if trace is not None else None
     quiet = 0  # > 0 inside B of A - B: what is tried there is not expected
     grammar = grammar.with_roles()
     all_keywords = grammar.keywords()
@@ -601,7 +628,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         kind = n[0]
         if kind in ("kw", "punct"):
             i = pos >> shift
-            if trace is not None and not quiet:
+            if trace is not None and not quiet and (watched is None or watched == i):
                 trace.add(pos, to_ebnf(n))
             if i >= len(toks):
                 return frozenset()
@@ -611,8 +638,12 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         if kind == "ref":
             name = n[1]
             if name not in grammar.rules:
+                if probe is not None and not quiet and name in NAMES and pos >> shift == probe.index:
+                    probe.tried[id(n)] = n
+                    if probe.only is not None and probe.only != id(n):
+                        return frozenset()
                 key = (name, pos, quiet)
-                if trace is not None and not quiet:
+                if trace is not None and not quiet and (watched is None or watched == pos >> shift):
                     trace.add(pos, to_ebnf(n))
                 if key not in memo:
                     memo[key] = builtin(name, pos)
@@ -735,20 +766,27 @@ def failure(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
         return {t for tried in trace.tried.get(p, {}).values() for t in tried}
 
     # a reserved word taken only as the qualifier of a name (DROP TABLE left: label '.' ...): the error is the word
-    qualifier = False
-    if at - 1 in trace.tried and expected_at(at) == {"'.'"} and tokens[at - 1].kind == "word" \
-            and tokens[at - 1].text.upper() in (reserved or ()) and not (at > 1 and tokens[at - 2].text == "."):
-        at, qualifier = at - 1, True
+    qualifier = at - 1 in trace.tried and _only_qualifier(expected_at(at), tokens, at, reserved)
+    at -= qualifier
     return Failure(at, in_order(expected_at(at)), any(w & LOOSE for w in trace.tried.get(at, ())) or trace.over_excluded, qualifier)
+
+
+def _only_qualifier(expected: set[str], tokens: list[Tok], at: int, reserved: set[str] | None) -> bool:
+    """Only '.' fits at `at`, after an unquoted reserved word that no dot precedes."""
+    return expected == {"'.'"} and at > 0 and tokens[at - 1].kind == "word" \
+        and tokens[at - 1].text.upper() in (reserved or ()) and not (at > 1 and tokens[at - 2].text == ".")
 
 
 def expected_next(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None,
                   engine_keywords: set[str] | None = None) -> tuple[list[str], bool] | None:
     """What can come after the tokens (also `end`), and whether a loose built-in took part of the way; None when the
-    grammar does not take them."""
-    trace = Trace()
+    grammar does not take them, or only with a reserved word at the end as the qualifier of a name (SELECT a, FROM)."""
+    trace = Trace(len(tokens))
     matches(grammar, start, tokens, reserved, engine_keywords, trace)
     ways = trace.tried.get(len(tokens))
     if not ways:
         return None
-    return in_order({t for tried in ways.values() for t in tried}), any(w & LOOSE for w in ways) or trace.over_excluded
+    expected = {t for tried in ways.values() for t in tried}
+    if _only_qualifier(expected, tokens, len(tokens), reserved):
+        return None
+    return in_order(expected), any(w & LOOSE for w in ways) or trace.over_excluded

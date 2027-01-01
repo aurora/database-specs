@@ -82,9 +82,7 @@ row_value ::= 'DEFAULT' | expr
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
-cte ::= unreserved_identifier:new-cte column_list:new-column? 'AS' '(' cte_query ')'
-
-cte_query ::= /* @until 8.0.19 */ ( query_expression - into_anywhere ) | /* @since 8.0.19 */ query_expression
+cte ::= unreserved_identifier:new-cte column_list:new-column? 'AS' '(' inner_query ')'
 
 /* without FROM nothing may follow until 5.7 (WHERE / GROUP BY / HAVING without FROM since 8.0) */
 query_specification ::= 'SELECT' select_option* select_list into_clause? ( from_clause clauses | /* @since 8.0 */ clauses )?

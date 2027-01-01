@@ -17,7 +17,7 @@ cases:
   - {"sql": "SELECT n FROM |", "expect": {"names": ["schema", "table"], "not_words": ["WHERE"]}, "complete": "g_t", "reject": ["n"]}
   - {"sql": "SELECT id FROM g_t |", "expect": {"names": ["new-alias"], "words": ["WHERE", "ORDER", "GROUP", "LIMIT", "OPTION", "FACET"], "not_words": ["SET"]}, "complete": "WHERE n = 1", "engines": {"manticore": {"since": "28.4"}}}
   - {"sql": "SELECT id FROM g_t |", "expect": {"names": [], "words": ["WHERE", "ORDER", "GROUP", "LIMIT", "OPTION", "FACET"], "not_words": ["SET"]}, "complete": "WHERE n = 1", "engines": {"manticore": {"until": "28.4"}}}
-  - {"sql": "SELECT id FROM g_t ORDER BY | ASC", "expect": {"names": ["alias", "column", "function", "schema"]}, "complete": "n", "reject": ["m", "title_x"]}
+  - {"sql": "SELECT id FROM g_t ORDER BY | ASC", "expect": {"names": ["alias", "column", "function"]}, "complete": "n", "reject": ["m", "title_x"]}
   - {"sql": "SELECT id FROM g_t OPTION |", "expect": {"names": ["option"]}, "complete": "max_matches = 10", "reject": ["n = 10"]}
   - {"sql": "INSERT INTO g_t (|) VALUES (1)", "expect": {"names": ["column"]}, "complete": "n", "reject": ["g_t"]}
   - {"sql": "UPDATE g_t SET |", "expect": {"names": ["alias", "column"]}, "complete": "n = 1 WHERE id = 1", "reject": ["m = 1 WHERE id = 1"]}

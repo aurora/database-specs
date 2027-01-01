@@ -147,6 +147,10 @@ def check(specs: Specs) -> list[str]:
             pass
     expect(expected_next(parse_grammar("s ::= 'A' identifier:column ( ',' 'B' )?\n").for_version("0"), "s", tokenize("a x", pg))
            == (["','", "end"], False), "what can follow a complete statement")
+    dotted = parse_grammar("s ::= 'A' ( label:alias '.' )? unreserved_identifier:column\n").for_version("0")
+    expect(expected_next(dotted, "s", tokenize("a order", pg), {"ORDER"}) is None
+           and expected_next(dotted, "s", tokenize("a x", pg), {"ORDER"}) == (["'.'", "end"], False),
+           "a reserved word at the end is not taken as the qualifier of a name only")
     expect(expected_next(parse_grammar("s ::= 'A' 'B'\n").for_version("0"), "s", tokenize("a c", pg)) is None, "no answer after an error")
     expect(stop("s ::= 'A' number?\n", "a b") == (1, ["number", "end"], False), "end where the statement can end")
     expect(stop("s ::= 'A' identifier - 'B' 'C'\n", "a b c")[:2] == (1, ["identifier"]), "B of A - B is not expected")

@@ -2200,3 +2200,19 @@ examples:
   - { sql: "SUM(ALL DISTINCTROW a)", expect: invalid, engines: { mysql: {} } }
   - { sql: "SUM (1, 2)", expect: semantic-error, gap: strict, engines: { mysql: {} }, notes: ["1630: with a space the word is the name of a stored function; the grammar does not see spaces (without it: 1064)."] }
   - { sql: "CAST (1)", expect: semantic-error, gap: strict, engines: { mysql: {} }, notes: ["1630: with a space the word is the name of a stored function; the grammar does not see spaces (without it: 1064)."] }
+  - { sql: "b COLLATE \"C\" IS NULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b COLLATE \"C\" ISNULL", expect: valid, engines: { postgresql: {} } }
+  - { sql: "b COLLATE \"C\" :: text", expect: valid, engines: { postgresql: {} } }
+  - { sql: "d AT LOCAL IS NULL", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "d AT LOCAL :: text", expect: valid, engines: { postgresql: { since: "17" } } }
+  - { sql: "a = 1 IS NULL = c", expect: valid, engines: { postgresql: {} } }
+  - { sql: "a < 1 < c", expect: invalid, engines: { postgresql: {} } }
+  - { sql: "DATEADD((day), 1, d)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DATEADD([day], 1, d)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DATEDIFF_BIG(ms, d, d)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DATENAME(weekday, d)", expect: valid, engines: { sqlserver: {} } }
+  - { sql: "DATEADD(a, 1, d)", expect: semantic-error, engines: { sqlserver: {} }, notes: ["155: not a part of a date."] }
+  - { sql: "DATEADD('day', 1, d)", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["1023: the part is a bare word."] }
+  - { sql: "DATE_BUCKET(week, 2, d)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "DATETRUNC(hour, d)", expect: valid, engines: { sqlserver: { since: "16" } } }
+  - { sql: "CAST(a AS master.sys.int)", expect: semantic-error, gap: strict, engines: { sqlserver: {} }, notes: ["117: one prefix at most."] }

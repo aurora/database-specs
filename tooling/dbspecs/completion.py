@@ -721,7 +721,8 @@ def complete(specs: Specs, engine: str, version: str, sql: str, offset: int) -> 
                 answer["slots"] = []
                 return answer
             continue
-        inside = t.start < pos < t.end or (pos == t.end and t.unterminated)
+        inside = t.start < pos < t.end or (pos == t.end and (
+            t.unterminated or c.cls == "comment.line" and not text[t.start:t.end].endswith("\n")))
         if inside and (c.cls in ("string", "unterminated", "number") or c.cls.startswith("comment.")):
             answer["slots"] = []
             literal = STRING_START.match(text, t.start, t.end)
@@ -926,7 +927,7 @@ def grammar_at(specs: Specs, engine: str, version: str, sql: str, offset: int, a
     `complete`; None inside strings, comments, numbers and variables and where no grammar takes the text before."""
     from .diagnostics import expected_after
 
-    if not answer["slots"] or answer["slots"][0] in ("time-zone", "use-hint"):
+    if not answer["slots"] or answer["slots"][0] in ("time-zone", "use-hint") or answer["replace"]["text"].startswith("@"):
         return None
     text, base = _unit(specs, engine, version, sql, max(0, min(offset, len(sql))))
     at = answer["replace"]["start"] if answer["replace"]["text"] else offset

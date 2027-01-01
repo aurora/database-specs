@@ -23,7 +23,14 @@ cleanup:
 cases:
   - {"sql": "SELECT a FROM |", "expect": {"names": ["alias", "column", "database", "function", "schema", "table"], "words": ["(", "OPENJSON"], "not_words": ["WHERE"]}, "complete": "g_t", "reject": ["a"]}
   - {"sql": "DECLARE @x int SELECT a FROM dbo.|", "expect": {"names": ["column", "database", "field", "function", "schema", "table"]}, "complete": "g_t", "reject": ["a", "g_p1"]}
-  - {"sql": "SELECT a FROM g_t |", "expect": {"names": ["new-alias"], "words": ["WHERE", "JOIN", "ORDER", "UNION", "WITH"], "not_words": ["LIMIT"]}, "complete": "WHERE a = 1"}
+  - {"sql": "SELECT a FROM g_t |", "expect": {"names": ["new-alias"], "words": ["WHERE", "JOIN", "ORDER", "UNION", "WITH", "SELECT", "INSERT", "DECLARE"], "not_words": ["LIMIT", "THROW"]}, "complete": "WHERE a = 1"}
+  - {"sql": "UPDATE g_t SET b = 1 SEL|", "expect": {"names": [], "words": ["SELECT", "WHERE", "MERGE"], "not_words": ["THROW", "ENABLE"]}, "complete": "SELECT 1"}
+  - {"sql": "SELECT DATEADD(|, 1, '2024-05-06')", "expect": {"names": ["option"], "not_words": ["CASE"]}, "complete": "day", "reject": ["a", "g_t"]}
+  - {"sql": "SELECT DATEDIFF(|, '2024-05-01', '2024-05-06')", "expect": {"names": ["option"]}, "complete": "month", "reject": ["a"]}
+  - {"sql": "SELECT DATEPART(day, |) FROM g_t", "expect": {"names": ["alias", "column", "database", "function", "schema", "type"]}, "complete": "'2024-05-06'"}
+  - {"sql": "MERGE g_t AS x USING g_u AS y ON x.id = y.id WHEN NOT MATCHED THEN INSERT (|) VALUES (y.id);", "expect": {"names": ["column"]}, "complete": "id", "reject": ["x.id", "c"]}
+  - {"sql": "SELECT * FROM g_t PIVOT (SUM(b) FOR a IN (|)) AS p", "expect": {"names": ["new-column"]}, "complete": "[1]", "reject": ["dbo.x"]}
+  - {"sql": "EXEC g_p1 @x|", "expect": {"names": null}}
   - {"sql": "DECLARE @t TABLE (id int); DECLARE @y int = (SELECT 1) UPDATE g_t SET b = @y WHERE |", "expect": {"names": ["alias", "column", "database", "function", "schema", "type"]}, "complete": "id = 1", "reject": ["c = 1", "g_u.c = 1"]}
   - {"sql": "SELECT 1 SELECT a INTO #g FROM |", "expect": {"names": ["alias", "column", "database", "function", "schema", "table"], "words": ["("]}, "complete": "g_t"}
   - {"sql": "SELECT x.| FROM g_t x", "expect": {"names": ["alias", "column", "database", "field", "function", "schema", "table", "type"]}, "complete": "a", "reject": ["g_t", "c"]}
@@ -33,8 +40,8 @@ cases:
   - {"sql": "SELECT NEXT VALUE FOR |", "expect": {"names": ["database", "schema", "sequence"]}, "complete": "g_s", "reject": ["g_t", "g_p1"]}
   - {"sql": "INSERT INTO g_t (id, a) |", "expect": {"names": [], "words": ["SELECT", "VALUES", "OUTPUT"], "not_words": ["SET", "WHERE"]}, "complete": "VALUES (2, 2)"}
   - {"sql": "UPDATE g_t SET |", "expect": {"names": ["alias", "column", "schema"], "words": ["@"]}, "complete": "a = 1", "reject": ["c = 1", "g_t = 1"]}
-  - {"sql": "DELETE x FROM g_t AS x WHERE x.|", "expect": {"names": ["column", "database", "field", "function", "schema", "table", "type"]}, "complete": "id = 99", "reject": ["g_t = 1", "c = 1"]}
+  - {"sql": "DELETE x FROM g_t AS x WHERE x.|", "expect": {"names": ["column", "field", "function", "schema", "table", "type"]}, "complete": "id = 99", "reject": ["g_t = 1", "c = 1"]}
   - {"sql": "EXEC |", "expect": {"names": ["database", "procedure", "schema"]}, "complete": "g_p1", "reject": ["g_t"]}
-  - {"sql": "SELECT CAST(a AS |) FROM g_t", "expect": {"names": ["database", "schema", "type"]}, "complete": "bigint", "reject": ["a", "g_t"]}
+  - {"sql": "SELECT CAST(a AS |) FROM g_t", "expect": {"names": ["schema", "type"]}, "complete": "bigint", "reject": ["a", "g_t"]}
   - {"sql": "SELECT 'a' COLLATE |", "expect": {"names": ["collation"], "words": ["DATABASE_DEFAULT"]}, "complete": "Latin1_General_BIN2", "reject": ["a", "g_t"]}
   - {"sql": "SELECT 'a|'", "expect": {"names": null}}

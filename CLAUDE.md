@@ -56,6 +56,7 @@ uv run dbspecs keywords     # regenerate keywords/<engine>/<version>.yaml from t
 uv run dbspecs types --extended --target mysql   # regenerate type-lists/<engine>/<version>.yaml (after editing types/)
 uv run dbspecs functions --extended --target postgresql   # regenerate function-lists/<engine>/<version>.yaml
 uv run dbspecs objects --extended --target sqlserver      # regenerate object-lists/<engine>/<version>.yaml (system tables, views, procedures)
+uv run dbspecs name-roles --target mysql   # regenerate tests/name-roles/<engine>.yaml (after changing roles; read what it prints)
 uv run dbspecs error-codes --extended --target mysql      # regenerate error-lists/<engine>/<version>.yaml (sources; SQL Server: server)
 uv run dbspecs coverage     # COVERAGE.md + dist/coverage.html (also written after every test run)
 uv run dbspecs inventory --target manticore --extended   # inventory/<engine>/<version>.yaml from each server's sources (all engines)
@@ -114,7 +115,8 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   `tests/cases/` (integration tests), `tests/split/` (scripts the reference splitter splits; every unit runs on the server), `tests/highlight/` (token classes
   per dialect; together they cover every entry of its lexical spec and every rule of `context/<dialect>.yaml`, the
   context rules that refine the classes), `tests/completion/` (cursor positions with the expected completion answer;
-  every completed statement runs on the server), `tests/diagnostics/` (unfinished and wrong statements with the place
+  every completed statement runs on the server), `tests/name-roles/` (generated: what the
+  server misses when a name does not exist, for every name role), `tests/diagnostics/` (unfinished and wrong statements with the place
   where the grammar stops and the server's own error). Embedded engines
   (SQLite) run `tooling/dbspecs/sqlite_worker.py` inside a `python:*-slim` image (that Debian's
   libsqlite3) or locally; setup entries can be `{sql, since, until}` for version-specific DDL.

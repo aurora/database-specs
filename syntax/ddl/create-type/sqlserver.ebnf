@@ -7,10 +7,13 @@
 statement ::= create_type | drop_type
 
 create_type ::= 'CREATE' 'TYPE' type_ref
-                ( 'FROM' ( type - ( '.' tokens ) ) ( 'NOT'? 'NULL' )?
+                ( 'FROM' ( type | too_many_prefixes ) ( 'NOT'? 'NULL' )?
                 | 'EXTERNAL' 'NAME' unreserved_identifier ( '.' unreserved_identifier )?
                 | 'AS' 'TABLE' '(' ( type_other ',' )* type_column ( ',' ( type_column | type_other ) )* ')'
                   ( 'WITH' '(' type_table_option ( ',' type_table_option )* ')' )? )
+
+/* error 117, not a syntax error */
+too_many_prefixes ::= unreserved_identifier '.' unreserved_identifier ( '.' unreserved_identifier )+
 
 /* one name only, no CASCADE */
 drop_type ::= 'DROP' 'TYPE' ( 'IF' 'EXISTS' )? type_ref

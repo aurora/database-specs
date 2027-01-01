@@ -22,5 +22,7 @@ when_clause ::= 'WHEN' ( 'MATCHED' | 'NOT' 'MATCHED' ( 'BY' ( 'TARGET' | 'SOURCE
 matched_action ::= 'UPDATE' 'SET' assignment ( ',' assignment )* | 'DELETE'
 
 /* one row only (no VALUES list, no SELECT); column names without a prefix (error 10739) */
-insert_action ::= 'INSERT' ( '(' set_column ( ',' set_column )* ')' )?
+insert_action ::= 'INSERT' ( '(' merge_column ( ',' merge_column )* ')' )?
                   ( 'VALUES' '(' argument_list ')' | 'DEFAULT' 'VALUES' )
+
+merge_column ::= unreserved_identifier:column | '$' ( 'IDENTITY' | unreserved_identifier:option )

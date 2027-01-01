@@ -539,26 +539,57 @@ Level 2: what the grammars take at the cursor, as `grammar` in the answer of `db
 - `expected`: words, signs and names with their roles, in the notation and order of "Syntax diagnostics"; `end` where the statement can
   end. It is also there after a complete statement (`SELECT a FROM t |`: `WHERE`, `JOIN`, `new-alias`, ...).
 - `syntax`: the specs whose grammars took the text before the cursor.
-- `loose`: a loose built-in took part of the way, or the coverage of one of the specs is neither `complete` nor `partial`: other
-  tokens can fit too.
+- `loose`: the answer is not sure, other tokens can fit too (the cases are named below).
 
-`grammar` is null inside strings, comments, numbers and variables, and where no grammar takes the text before the cursor. It adds to the
-answer above and replaces nothing in it: the grammar knows the position (index, partition, window, collation, the words that can
-follow), the rules know the relations in scope. A client uses the names of the grammar where there is an answer that is not `loose`,
-else the `slots`.
+It adds to the answer above and replaces nothing in it: the grammar knows the position (index, partition, window, collation, the words that
+can follow), the rules know the relations in scope. Which one a client uses for the names:
 
-How it is found: the text of the unit before the cursor, or before the word being typed (`replace`), is divided into tokens and, in
-T-SQL, into statements as in "Syntax diagnostics"; the last statement counts. The grammars of its class and of the classes it could still
-become are asked, and where none of them takes the text, all grammars of statements. In a T-SQL batch a statement without a grammar
-(`DECLARE @x int`) ends at the first word outside parentheses that starts a statement; that is a guess, so the answer is `loose`. The answer is the union of what those that take
-it tried after the last token. Nothing before the cursor, or only a terminator: the starts of all statements.
+1. `signature.params` where a parameter is a `keyword` or `type`: its `values` (`DATEADD(|`).
+2. The names of the grammar, where there is an answer that is not `loose`. Names and words of `expected` are kinds, not a promise: after every FROM of
+   SQL Server `alias` and `column` are among them, for `x.nodes(...)` in a correlated subquery.
+3. The `slots`.
+
+`grammar` is null
+
+- inside strings, comments and numbers, at the end of a line comment, and in and directly after a variable or parameter (`EXEC p @x|`). At the end
+  of a number or of a closed `/* */` there is an answer;
+- where no grammar takes the text before the cursor;
+- where a grammar takes it only with a reserved word at its end as the qualifier of a name, so that nothing but `'.'` is expected (`SELECT a, FROM |`,
+  the rule of "Syntax diagnostics"). This counts per grammar.
+
+**How it is found.** The text is that of the unit before the cursor, or before the word being typed (`replace`). It is divided into tokens, and the last
+statement of it counts.
+
+1. Nothing before the cursor: the starts of all statements. These are what the grammars of whole statements expect at the beginning, and the first words
+   of all `match` lists of the "Statement classification" (also of statements without a grammar: `USE`).
+2. The statement and its class come from "Statement classification", with the `;` after it, if there is one. In a T-SQL batch one ended by `;` is left
+   behind when a word follows.
+3. Asked are the grammars of the class and of the classes the text could still become: those with a rule of which the words from the main statement to the
+   end are only the beginning (gaps included; here the last word is complete, unlike in step 5 of "The statements of a unit").
+   `expected` is the union of what the grammars that take the text tried after the last token.
+4. T-SQL, when none of them takes it: the statement ends where step 4 of "The statements of a unit" ends it, and the next one is looked at from there. A
+   statement whose class has no grammar (`DECLARE @x int`) ends at the first word outside parentheses that starts a statement, unless some grammar takes the
+   whole text. That end is a guess: `loose`.
+5. Else all grammars of statements are asked. When none takes the text and it ends in `;` (`SELECT 1;|` in a T-SQL batch): step 1. The `;` is tried
+   first because it can belong to the statement (the body of a routine).
+6. T-SQL: where `end` is expected, the next statement can begin, so the first words of step 1 that are reserved are added (`SELECT a FROM t SEL|`), except
+   `WITH`, which needs a `;` before it. The others would be read as an alias, or need the `;` too (`THROW`). Not for a statement that takes the rest of
+   the batch (`rest_of_batch`).
+
+`loose` is true when a loose built-in took part in one of the ways, when an end was guessed (step 4), when the class has no grammar, and when the coverage of
+the class's grammar is neither `complete` nor `partial`. If that grammar did not take the text, the coverage of all that did counts.
+
+The answer is for the default settings. In a session with `other_grammar` (MariaDB `sql_mode=ORACLE`) treat it as `loose`.
+
+Long input: the time grows with the length of the last statement. A client that asks at every key can keep the end of the statement before it, which
+does not change while the text before the cursor only grows after it, and need not ask inside a word: the answer is that of its start.
 
 **The corpus** (`tests/completion/*.yaml`, `schemas/completion.schema.json`): per dialect statements with a cursor and
 the expected answer in a compact form (`slots`, `qualifier`, `qualifier_relation`, `relations` as `name AS alias
 [cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument:param|param in outer#argument`, `?` for a null argument, a
-procedure as `procedure schema.name#1` or `#@name`; `parameters`: the names in the `signatures` of a procedure);
-`names`, `words`, `not_words`: the roles of the
-names the grammar takes, and words it takes or does not take); only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
+procedure as `procedure schema.name#1` or `#@name`; `parameters`: the names in the `signatures` of a procedure;
+`names`: the roles of the names in `grammar.expected`, sorted, a name without a role by its built-in, null without an answer; `words`, `not_words`: words
+and signs that are or are not in it); only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
 with a keyword list and fails when an opener of a dialect's `clauses` or a rule of its `strings` decides no case. `dbspecs test --only completion`
 also runs each case's `complete` text at the cursor on the targets (a completed statement the server rejects means a
 wrong slot or relation) and each `reject` text, which must fail there (a column of another branch or of the outer
@@ -589,6 +620,12 @@ changes what matches; it is reported with the built-in where a name is expected 
   A role says what the grammar allows, not what exists: that is the client's schema.
 - Every name in the grammars of `dml.*` and `query.*` has a role (`validate` checks it). In the other areas a name can be without one:
   its kind is then unknown.
+
+**Checked on servers** (`tests/name-roles/<engine>.yaml`, `schemas/name-roles-test.schema.json`): `dbspecs name-roles` takes names in the examples until every place
+in the grammars that gives a role, and that an example reaches, has a case, replaces each name by one that does not exist, and keeps which role the server's message confirms
+("Unknown column", "Table ... doesn't exist"). `runs`: a new name, any will do. Without `server` the message does not say it, and the role is only recorded.
+Messages that contradict the role are printed, not stored: read them. `validate` compares the roles, `test` the messages on the target the file names.
+Regenerate the file after a change of roles or of the examples in it; review the difference. Optimizer hints are not in it (a server ignores a wrong name there).
 
 ## Data types
 
@@ -1274,6 +1311,7 @@ image, or the local Python). Against it, `test` runs:
 | `highlight` | scripts in `tests/highlight/`: the token classes at the server's version, and the script runs on the server (README, "Highlighting") | `<test>` |
 | `completion` | cursor positions in `tests/completion/`: the answer at the server's version, and every completed statement runs on the server (README, "Completion") | `<test>` |
 | `diagnostics` | statements in `tests/diagnostics/`: status, range and expected tokens at the server's version, and the server's own error at the same place (README, "Syntax diagnostics") | `<test>` |
+| `name-roles` | names in the examples replaced by one that does not exist: what the server misses fits the role (README, "Name roles"); one target per engine | `<engine>` |
 | `errors` | statements in `tests/errors/`: the server's error code, and the range the location rules give (README, "Server errors") | `<test>` |
 | `error-classes` | scenarios in `tests/error-classes/`: the errors provoked, their codes and the class the rules give (README, "Error catalogue and classes") | `<test>` |
 | `statements` | statements in `tests/statements/`: the class and rule, and the rule's facts on the server (README, "Statement classification") | `<test>` |
@@ -1424,7 +1462,8 @@ selection costs little more than the syntax part it needs.
 | `tests/highlight/<test>.yaml` | `test --extended -j 4 --only highlight:<test>` |
 | `tooling/dbspecs/highlight.py`, `context.py`, `context/<dialect>.yaml` | `test --extended -j 4 --only highlight --only completion` |
 | `tooling/dbspecs/completion.py`, `tests/completion/<test>.yaml` | `test --extended -j 4 --only completion` |
-| `tooling/dbspecs/diagnostics.py`, `tests/diagnostics/<test>.yaml` | `test --extended -j 4 --only diagnostics` |
+| `tooling/dbspecs/diagnostics.py`, `tests/diagnostics/<test>.yaml` | `test --extended -j 4 --only diagnostics --only completion` |
+| name roles in `dml.*` / `query.*`, `tooling/dbspecs/name_roles.py` | `name-roles`, read its output, then `test --only name-roles --only completion` |
 | `errors/<engine>.yaml`, `tests/errors/<test>.yaml`, `tooling/dbspecs/errors.py`, `Server.error_info` in `servers.py` | `test --extended -j 4 --only errors` (the error rules read the lexer's tokens: also after lexer changes) |
 | `errors/<engine>.yaml` `classes`, `tests/error-classes/<test>.yaml`, `tooling/dbspecs/errorcodes.py` (`classify`) | `test --extended -j 4 --only error-classes` |
 | `statements/<engine>.yaml`, `tests/statements/<test>.yaml`, `tooling/dbspecs/statements.py` | `test --extended -j 4 --only statements --only diagnostics` (the rules read the lexer's tokens: also after lexer changes) |

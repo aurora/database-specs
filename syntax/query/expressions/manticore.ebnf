@@ -76,7 +76,7 @@ argument_function ::= 'BIGINT' | 'DOUBLE' | 'INTEGER' | 'INTERVAL' | 'REGEX' | t
 time_unit ::= 'SECOND' | 'MINUTE' | 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR'
 
 /* a function of one table of a JOIN: t2.weight() */
-table_function_call ::= name:schema '.' label:table '(' ')'
+table_function_call ::= name:alias '.' label:function '(' ')'
 
 argument_list ::= argument ( ',' argument )*
 

@@ -75,7 +75,7 @@ into_clause ::= 'INTO' object_name:new-name ( 'ON' ( unreserved_identifier:objec
 
 from_clause ::= 'FROM' table_reference ( ',' table_reference )*
 
-/* PIVOT / UNPIVOT applies to everything before it, joins included */
+/* PIVOT / UNPIVOT applies to everything before it, joins included; its new columns have no prefix (errors 254, 275) */
 table_reference ::= table_factor ( join | pivot )*
 
 /* join hints (LOOP / HASH / MERGE / REMOTE) force the join algorithm (REMOTE only for an inner join, error 1072; the
@@ -132,8 +132,8 @@ values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' expr ( 'PERCENT' | 'ROWS' )? ')' ( 'REPEATABLE' '(' expr ')' )?
 
 pivot ::= 'PIVOT' '(' pivot_function '(' pivot_column:column ( ',' pivot_column:column )* ')' 'FOR' pivot_column:column
-          'IN' '(' pivot_column:new-column ( ',' pivot_column:new-column )* ')' ')' table_alias
-        | 'UNPIVOT' '(' pivot_column:new-column 'FOR' pivot_column:new-column 'IN' '(' pivot_column:column ( ',' pivot_column:column )* ')' ')' table_alias
+          'IN' '(' unreserved_identifier:new-column ( ',' unreserved_identifier:new-column )* ')' ')' table_alias
+        | 'UNPIVOT' '(' unreserved_identifier:new-column 'FOR' unreserved_identifier:new-column 'IN' '(' pivot_column:column ( ',' pivot_column:column )* ')' ')' table_alias
 
 /* one aggregate function (no COUNT(*), no DISTINCT), also a user-defined one */
 pivot_function ::= qualified_name:function

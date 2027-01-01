@@ -60,3 +60,5 @@ cases:
   - {"sql": "a = «'x»", "syntax": "query.expressions", "status": "incomplete", "code": "unterminated"}
   - {"sql": "a = $1 «$2»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}
   - {"sql": "a = 1«;»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"], "server": "a = 1;«»"}
+  - {"sql": "SELECT 'x' COLLATE \"C\" IS NULL", "status": "ok"}
+  - {"sql": "SELECT 1 = 1 IS NULL = true", "status": "ok"}

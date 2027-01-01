@@ -9,7 +9,7 @@ cleanup:
   manticore:
     - DROP TABLE IF EXISTS dg_t
 cases:
-  - {"sql": "SELECT id FROM dg_t WHERE«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label:alias", "label:column", "label:schema", "integer"]}
+  - {"sql": "SELECT id FROM dg_t WHERE«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label:alias", "label:column", "integer"]}
   - {"sql": "SELECT id FROM dg_t WERE «a» = 1", "syntax": "query.fulltext-select", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'", "'GROUP'"], "engines": {"manticore": {"since": "28.4"}}}
   - {"sql": "SELECT id FROM dg_t WHERE MATCH('a'«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["')'", "','"]}
   - {"sql": "SELECT id FROM dg_t WHERE MATCH(«'a»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unterminated"}

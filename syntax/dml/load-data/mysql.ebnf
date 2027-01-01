@@ -17,7 +17,7 @@ load ::= 'LOAD' ( 'DATA' | 'XML' ) ( 'LOW_PRIORITY' | 'CONCURRENT' )? /* @since 
          /* @since 8.4 */ ( 'COMPRESSION' '=' string_literal )?
          ( 'ROWS' 'IDENTIFIED' 'BY' separator )?
          fields? lines? ( 'IGNORE' integer ( 'LINES' | 'ROWS' ) )? load_columns? set_list?
-         /* @since 8.2 */ ( 'PARALLEL' '=' integer )? /* @since 8.2 */ ( 'MEMORY' '=' ( integer | identifier ) )?
+         /* @since 8.2 */ ( 'PARALLEL' '=' integer )? /* @since 8.2 */ ( 'MEMORY' '=' ( integer | identifier:option ) )?
          /* @since 8.0.32 */ ( 'ALGORITHM' '=' 'BULK' )?
 
 /* ROWS IDENTIFIED BY '<row>' is for LOAD XML */

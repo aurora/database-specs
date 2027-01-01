@@ -121,10 +121,10 @@ b_test ::= '::' type_name | 'IS' 'NOT'? 'DOCUMENT' | /* @until 14 */ ( 'IS' 'NOT
 /* an operator other than the arithmetic and comparison ones: one operator token (the lexer reads a run of operator
    characters as one), or OPERATOR(schema.op) */
 generic_op ::= any_op - ( '+' | '-' | '*' | '/' | '%' | '^' | '<' | '>' | '=' | '<=' | '>=' | '<>' | '!=' )
-             | 'OPERATOR' '(' ( unreserved_identifier '.' )* any_op ')'
+             | 'OPERATOR' '(' ( unreserved_identifier:schema '.' )* any_op ')'
 
 /* any operator (ORDER BY ... USING) */
-qual_all_op ::= any_op | 'OPERATOR' '(' ( unreserved_identifier '.' )* any_op ')'
+qual_all_op ::= any_op | 'OPERATOR' '(' ( unreserved_identifier:schema '.' )* any_op ')'
 
 /* :: (cast), => and := (named arguments) and .. (PL/pgSQL) are tokens of their own, no operators */
 any_op ::= operator - ( '::' | '=>' | ':=' | '..' )
@@ -143,10 +143,10 @@ c_expr ::= column_ref | constant | parameter | '(' expr ')' indirection* | subqu
 
 /* name, table.name, schema.table.name, record.*, array[1], array[1:2]; four or more names are 42601 'improper
    qualified name' */
-column_ref ::= unreserved_identifier indirection*
+column_ref ::= ( unreserved_identifier:column | unreserved_identifier:alias '.' ( label:column | '*' ) | unreserved_identifier:schema '.' label:table '.' ( label:column | '*' ) ) indirection*
 
 /* after a dot any word is a name (t.select) */
-indirection ::= '.' ( label | '*' ) | '[' ( expr | expr? ':' expr? ) ']'
+indirection ::= '.' ( label:field | '*' ) | '[' ( expr | expr? ':' expr? ) ']'
 
 /* $1: outside a prepared statement 42P02 */
 parameter ::= '$' integer indirection*
@@ -155,7 +155,7 @@ parameter ::= '$' integer indirection*
    INTERVAL '1' DAY, TIMESTAMP WITH TIME ZONE '...'). UESCAPE names the escape character of a Unicode string
    (U&'d!0061t' UESCAPE '!'); this grammar takes it after any string */
 constant ::= number | string_literal ( 'UESCAPE' string_literal )? | 'TRUE' | 'FALSE' | 'NULL'
-           | func_name ( '(' func_arg_list sort_clause? ')' )? sconst
+           | func_name:type ( '(' func_arg_list sort_clause? ')' )? sconst
            | const_type sconst
            | 'INTERVAL' ( sconst interval_qualifier? | '(' integer ')' sconst )
 
@@ -177,7 +177,7 @@ query ::= ( 'SELECT' | 'VALUES' | 'WITH' | 'TABLE' ) tokens? | '(' tokens ')' to
 /* --- function calls ------------------------------------------------------------------------------------------ */
 
 /* aggregates: DISTINCT / ALL, ORDER BY inside, WITHIN GROUP, FILTER; window functions: OVER */
-func_expr ::= func_name '(' ( '*' | func_args )? ')' within_group? filter_clause? over_clause?
+func_expr ::= func_name:function '(' ( '*' | func_args )? ')' within_group? filter_clause? over_clause?
             | special_function
             | /* @since 16 */ ( json_aggregate filter_clause? over_clause? )
 
@@ -189,11 +189,11 @@ func_args ::= ( 'ALL' | 'DISTINCT' ) func_arg_list sort_clause?
 func_arg_list ::= func_arg ( ',' func_arg )*
 
 /* named arguments: name => value (name := value is the older spelling) */
-func_arg ::= ( type_func_word ( '=>' | ':=' ) )? expr
+func_arg ::= ( type_func_word:parameter ( '=>' | ':=' ) )? expr
 
 /* a function name: no reserved word and no column-name keyword (between(1), int(5): 42601) unless qualified; the
    type / function keywords (left, right, similar, ...) are fine */
-func_name ::= type_func_word | unreserved_identifier ( '.' label )+
+func_name ::= type_func_word | unreserved_identifier:schema ( '.' label )+
 
 type_func_word ::= unreserved_identifier - col_name_keyword
                  | 'AUTHORIZATION' | 'BINARY' | 'COLLATION' | 'CONCURRENTLY' | 'CROSS' | 'CURRENT_SCHEMA' | 'FREEZE'
@@ -224,10 +224,10 @@ within_group ::= 'WITHIN' 'GROUP' '(' sort_clause ')'
 
 filter_clause ::= 'FILTER' '(' 'WHERE' expr ')'
 
-over_clause ::= 'OVER' ( unreserved_identifier | window_specification )
+over_clause ::= 'OVER' ( unreserved_identifier:window | window_specification )
 
 /* an existing window, PARTITION BY, ORDER BY and a frame (GROUPS and EXCLUDE since 11) */
-window_specification ::= '(' unreserved_identifier? ( 'PARTITION' 'BY' expr_list )? sort_clause? frame_clause? ')'
+window_specification ::= '(' unreserved_identifier:window? ( 'PARTITION' 'BY' expr_list )? sort_clause? frame_clause? ')'
 
 frame_clause ::= ( 'RANGE' | 'ROWS' | 'GROUPS' ) ( frame_bound | 'BETWEEN' frame_bound 'AND' frame_bound )
                  ( 'EXCLUDE' ( 'CURRENT' 'ROW' | 'GROUP' | 'TIES' | 'NO' 'OTHERS' ) )?
@@ -267,20 +267,20 @@ substring_args ::= expr ( 'FROM' expr ( 'FOR' expr )? | 'FOR' expr ( 'FROM' expr
 
 /* the field of EXTRACT: a name that is no keyword (epoch, "epoch"), one of the six field keywords or a string;
    other keywords (value, time) are 42601 */
-extract_field ::= plain_identifier | 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' | sconst
+extract_field ::= plain_identifier:option | 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' | sconst
 
 /* PASSING BY VALUE since 12 (BY REF only before) */
-xml_function ::= 'XMLELEMENT' '(' 'NAME' label ( ',' ( xml_attributes ( ',' expr_list )? | expr_list ) )? ')'
+xml_function ::= 'XMLELEMENT' '(' 'NAME' label:new-name ( ',' ( xml_attributes ( ',' expr_list )? | expr_list ) )? ')'
                | 'XMLFOREST' '(' xml_attribute ( ',' xml_attribute )* ')'
                | 'XMLEXISTS' '(' primary 'PASSING' xml_by? primary xml_by? ')'
                | 'XMLPARSE' '(' ( 'DOCUMENT' | 'CONTENT' ) expr ( ( 'PRESERVE' | 'STRIP' ) 'WHITESPACE' )? ')'
-               | 'XMLPI' '(' 'NAME' label ( ',' expr )? ')'
+               | 'XMLPI' '(' 'NAME' label:new-name ( ',' expr )? ')'
                | 'XMLROOT' '(' expr ',' 'VERSION' ( expr | 'NO' 'VALUE' ) ( ',' 'STANDALONE' ( 'YES' | 'NO' 'VALUE'? ) )? ')'
                | 'XMLSERIALIZE' '(' ( 'DOCUMENT' | 'CONTENT' ) expr 'AS' simple_type /* @since 16 */ ( 'NO'? 'INDENT' )? ')'
 
 xml_attributes ::= 'XMLATTRIBUTES' '(' xml_attribute ( ',' xml_attribute )* ')'
 
-xml_attribute ::= expr ( 'AS' label )?
+xml_attribute ::= expr ( 'AS' label:new-name )?
 
 xml_by ::= 'BY' ( 'REF' | /* @since 12 */ 'VALUE' )
 
@@ -303,7 +303,7 @@ json_pair ::= c_expr 'VALUE' json_value | expr ':' json_value
 
 json_value ::= expr json_format?
 
-json_format ::= 'FORMAT' 'JSON' ( 'ENCODING' label )?
+json_format ::= 'FORMAT' 'JSON' ( 'ENCODING' label:option )?
 
 json_null ::= ( 'NULL' | 'ABSENT' ) 'ON' 'NULL'
 
@@ -317,7 +317,7 @@ json_query_function ::= 'JSON_EXISTS' '(' json_value ',' expr json_passing? ( js
                       | 'JSON_QUERY' '(' json_value ',' expr json_passing? json_returning? json_wrapper? json_quotes?
                                      json_on_empty_error? ')'
 
-json_passing ::= 'PASSING' json_value 'AS' label ( ',' json_value 'AS' label )*
+json_passing ::= 'PASSING' json_value 'AS' label:new-name ( ',' json_value 'AS' label:new-name )*
 
 json_wrapper ::= 'WITHOUT' 'ARRAY'? 'WRAPPER' | 'WITH' ( 'CONDITIONAL' | 'UNCONDITIONAL' )? 'ARRAY'? 'WRAPPER'
 
@@ -344,7 +344,7 @@ const_type ::= 'INT' | 'INTEGER' | 'SMALLINT' | 'BIGINT' | 'REAL' | 'BOOLEAN' | 
              | 'JSON'
 
 /* other types are names, optionally qualified, with modifiers (varchar2(10) of an extension, pg_catalog.int4) */
-generic_type ::= type_func_word ( '.' label )* type_modifiers?
+generic_type ::= ( type_func_word:type | type_func_word:schema ( '.' label:type )+ ) type_modifiers?
 
 type_modifiers ::= '(' expr_list ')'
 
@@ -355,7 +355,7 @@ interval_qualifier ::= 'YEAR' ( 'TO' 'MONTH' )? | 'MONTH' | 'DAY' ( 'TO' ( 'HOUR
 interval_second ::= 'SECOND' ( '(' integer ')' )?
 
 /* any number of parts (gram.y any_name); a name in another database fails after parsing */
-collation_name ::= unreserved_identifier ( '.' label )*
+collation_name ::= unreserved_identifier:collation | unreserved_identifier:schema ( '.' label:collation )+
 
 /* gram.y Sconst: U&'d!0061t' UESCAPE '!' names the escape character of a Unicode string; taken after any string (looser) */
 sconst ::= text_string ( 'UESCAPE' text_string )?

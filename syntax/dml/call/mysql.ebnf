@@ -8,4 +8,4 @@ statement ::= call_statement
 call_statement ::= 'CALL' procedure_name ( '(' expr_list? ')' )?
 
 /* db.procedure */
-procedure_name ::= unreserved_identifier | label '.' label
+procedure_name ::= unreserved_identifier:procedure | label:schema '.' label:procedure

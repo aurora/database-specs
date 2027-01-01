@@ -17,10 +17,10 @@ insert_execute ::= ( 'EXEC' | 'EXECUTE' ) ( module_call ( 'WITH' 'RECOMPILE' )? 
 
 /* announces the rows of a bulk copy that the client then sends in the protocol (SqlBulkCopy, bcp); alone it waits for
    them (error 4022) */
-insert_bulk ::= 'INSERT' 'BULK' object_name '(' insert_bulk_column ( ',' insert_bulk_column )* ')'
+insert_bulk ::= 'INSERT' 'BULK' object_name:table '(' insert_bulk_column ( ',' insert_bulk_column )* ')'
                 ( 'WITH' '(' insert_bulk_option ( ',' insert_bulk_option )* ')' )?
 
-insert_bulk_column ::= ( unreserved_identifier type | 'TIMESTAMP' ) collation? ( 'NOT'? 'NULL' )?
+insert_bulk_column ::= ( unreserved_identifier:column type | 'TIMESTAMP' ) collation? ( 'NOT'? 'NULL' )?
 
 insert_bulk_option ::= 'CHECK_CONSTRAINTS' | 'FIRE_TRIGGERS' | 'KEEP_NULLS' | 'TABLOCK' | 'ALLOW_ENCRYPTED_VALUE_MODIFICATIONS'
                      | 'KILOBYTES_PER_BATCH' '=' integer | 'ROWS_PER_BATCH' '=' number | 'ORDER' '(' bulk_order ( ',' bulk_order )* ')'
@@ -40,9 +40,9 @@ row ::= '(' argument_list ')'
    SELECT (error 10727) */
 table_factor ::= base_table
                | local_variable table_alias?
-               | '(' query ')' /* @since 15 */ graph_path? table_alias column_list?
-               | '(' ( insert_statement | update_statement | delete_statement | merge_statement ) ')' table_alias column_list?
-               | '(' values_constructor ')' table_alias column_list?
+               | '(' query ')' /* @since 15 */ graph_path? table_alias column_list:new-column?
+               | '(' ( insert_statement | update_statement | delete_statement | merge_statement ) ')' table_alias column_list:new-column?
+               | '(' values_constructor ')' table_alias column_list:new-column?
                | table_function
                | rowset_function
                | '(' joined_table ')'

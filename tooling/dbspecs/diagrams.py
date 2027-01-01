@@ -90,9 +90,9 @@ def to_railroad(node, anchor_prefix: str, grammar: Grammar):
         return rr.Terminal(node[1])
     if kind == "ref":
         if node[1] in BUILTINS and node[1] not in grammar.rules:
-            return rr.NonTerminal(node[1], cls="builtin")
+            return rr.NonTerminal(to_ebnf(node), cls="builtin")
         prefix = grammar.imported.get(node[1], anchor_prefix)  # a rule of a used grammar: its own diagram
-        return rr.NonTerminal(node[1], href=f"#{prefix}-{node[1]}")
+        return rr.NonTerminal(to_ebnf(node), href=f"#{prefix}-{node[1]}")
     if kind == "list":
         return rr.OneOrMore(rec(node[1]), rr.Terminal(node[2]))
     if kind == "seq":

@@ -30,10 +30,10 @@ change_context ::= 'CHANGE_TRACKING_CONTEXT' '(' ( number | variable ) ')'
 
 xml_namespaces ::= 'XMLNAMESPACES' '(' xml_namespace ( ',' xml_namespace )* ')'
 
-xml_namespace ::= string_literal 'AS' unreserved_identifier | 'DEFAULT' string_literal
+xml_namespace ::= string_literal 'AS' unreserved_identifier:new-name | 'DEFAULT' string_literal
 
 /* recursion needs no RECURSIVE keyword */
-cte ::= ( unreserved_identifier - ( 'XMLNAMESPACES' | 'CHANGE_TRACKING_CONTEXT' ) ) column_list? 'AS' '(' query ')'
+cte ::= ( unreserved_identifier:new-cte - ( 'XMLNAMESPACES' | 'CHANGE_TRACKING_CONTEXT' ) ) column_list:new-column? 'AS' '(' query ')'
 
 query_specification ::= 'SELECT' ( 'ALL' | 'DISTINCT' )? top? select_list table_expression
 
@@ -54,7 +54,7 @@ assignment_list ::= assignment_item ( ',' assignment_item )*
 select_list ::= select_item ( ',' select_item )*
 
 /* alias = expression names the column too */
-select_item ::= ( qualified_name '.' )? '*' | expr ( 'AS'? column_alias )? | column_alias '=' expr
+select_item ::= ( qualified_name:alias '.' )? '*' | expr ( 'AS'? column_alias )? | column_alias '=' expr
 
 statement_item ::= select_item | identity_function 'AS'? column_alias | column_alias '=' identity_function
 
@@ -63,13 +63,13 @@ assignment_item ::= local_variable ( '=' | compound_operator ) expr
 
 compound_operator ::= '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|=' | /* @since 17 */ '||='
 
-column_alias ::= unreserved_identifier | string_literal
+column_alias ::= unreserved_identifier:new-column | string_literal
 
 /* only in SELECT ... INTO: numbers the rows (seed, increment) */
 identity_function ::= 'IDENTITY' '(' type ( ',' ( '-' | '+' )? number ',' ( '-' | '+' )? number )? ')'
 
 /* creates a table, on a filegroup or partition scheme */
-into_clause ::= 'INTO' object_name ( 'ON' ( unreserved_identifier | string_literal ) column_list? )?
+into_clause ::= 'INTO' object_name:new-name ( 'ON' ( unreserved_identifier:object | string_literal ) column_list:column? )?
 
 /* --- FROM ------------------------------------------------------------------------------------------------------------ */
 
@@ -90,8 +90,8 @@ join_hint ::= 'LOOP' | 'HASH' | 'MERGE' | 'REMOTE' | 'REDUCE' | 'REPLICATE' | 'R
 /* a derived table needs an alias; only a join can stand in parentheses without one */
 table_factor ::= base_table
                | local_variable table_alias?
-               | '(' query ')' /* @since 15 */ graph_path? table_alias column_list?
-               | '(' values_constructor ')' table_alias column_list?
+               | '(' query ')' /* @since 15 */ graph_path? table_alias column_list:new-column?
+               | '(' values_constructor ')' table_alias column_list:new-column?
                | table_function
                | rowset_function
                | '(' joined_table ')'
@@ -103,20 +103,20 @@ odbc_outer_join ::= '{' 'OJ' ( table_factor ( join | pivot )* join_on | odbc_out
 
 /* the alias comes before TABLESAMPLE and the hints; (hint) without WITH is an old form: several hints only directly after
    the name, then with the alias behind them */
-base_table ::= object_name '(' old_hint ( ',' old_hint )* ')' table_alias?
-             | object_name ( for_system_time table_alias? | /* @since 15 */ ( graph_path table_alias? )
-                           | ( 'AS'? unreserved_identifier )? )
+base_table ::= object_name:table '(' old_hint ( ',' old_hint )* ')' table_alias?
+             | object_name:table ( for_system_time table_alias? | /* @since 15 */ ( graph_path table_alias? )
+                           | ( 'AS'? unreserved_identifier:new-alias )? )
                ( tablesample? ( table_hints | '(' old_hint ')' )? )
 
 old_hint ::= hint_word | 'FORCESEEK'
 
-table_alias ::= 'AS'? unreserved_identifier
+table_alias ::= 'AS'? unreserved_identifier:new-alias
 
 /* the table as a path of any length in MATCH(SHORTEST_PATH(...)) */
 graph_path ::= 'FOR' 'PATH'
 
 /* server.database.schema.object; parts between the dots can be empty */
-object_name ::= '.'* unreserved_identifier ( '.' '.'* unreserved_identifier )*
+object_name ::= '.'* ( unreserved_identifier:database '.'+ )* ( unreserved_identifier:schema '.'+ )? unreserved_identifier
 
 /* temporal tables (system-versioned; on another table error 13544): a point in time is a string or number literal,
    a variable (also @@DBTS) or an ODBC literal ({d '...'}, {ts '...'}); a function call or any other expression is a
@@ -131,12 +131,12 @@ values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
 tablesample ::= 'TABLESAMPLE' 'SYSTEM'? '(' expr ( 'PERCENT' | 'ROWS' )? ')' ( 'REPEATABLE' '(' expr ')' )?
 
-pivot ::= 'PIVOT' '(' pivot_function '(' pivot_column ( ',' pivot_column )* ')' 'FOR' pivot_column
-          'IN' '(' pivot_column ( ',' pivot_column )* ')' ')' table_alias
-        | 'UNPIVOT' '(' pivot_column 'FOR' pivot_column 'IN' '(' pivot_column ( ',' pivot_column )* ')' ')' table_alias
+pivot ::= 'PIVOT' '(' pivot_function '(' pivot_column:column ( ',' pivot_column:column )* ')' 'FOR' pivot_column:column
+          'IN' '(' pivot_column:new-column ( ',' pivot_column:new-column )* ')' ')' table_alias
+        | 'UNPIVOT' '(' pivot_column:new-column 'FOR' pivot_column:new-column 'IN' '(' pivot_column:column ( ',' pivot_column:column )* ')' ')' table_alias
 
 /* one aggregate function (no COUNT(*), no DISTINCT), also a user-defined one */
-pivot_function ::= qualified_name
+pivot_function ::= qualified_name:function
 
 pivot_column ::= qualified_name
 
@@ -146,46 +146,46 @@ column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
 /* user-defined and built-in table functions (STRING_SPLIT, GENERATE_SERIES, ...), the nodes() method of an xml column or
    variable (needs alias and column list, error 318), and those with a syntax of their own. No table hints */
-table_function ::= ( qualified_name - own_table_function | '::' unreserved_identifier | variable '.' unreserved_identifier )
-                   '(' argument_list? ')' ( table_alias column_list? | column_list )?
+table_function ::= ( qualified_name:function - own_table_function | ( unreserved_identifier:alias '.' )? unreserved_identifier:column '.' unreserved_identifier:field | '::' unreserved_identifier:function | variable '.' unreserved_identifier:field )
+                   '(' argument_list? ')' ( table_alias column_list:new-column? | column_list:new-column )?
                  | 'OPENJSON' '(' expr ( ',' expr )? ')' ( 'WITH' '(' json_column ( ',' json_column )* ')' )? table_alias?
                  | 'OPENXML' '(' variable ',' ( string_literal | variable ) ( ',' ( number | variable ) )? ')'
-                   ( 'WITH' ( '(' xml_column ( ',' xml_column )* ')' | object_name ) )? table_alias?
-                 | ( 'CONTAINSTABLE' | 'FREETEXTTABLE' ) '(' object_name ',' table_columns ',' ( string_literal | variable )
+                   ( 'WITH' ( '(' xml_column ( ',' xml_column )* ')' | object_name:table ) )? table_alias?
+                 | ( 'CONTAINSTABLE' | 'FREETEXTTABLE' ) '(' object_name:table ',' table_columns ',' ( string_literal | variable )
                    ( ',' 'LANGUAGE' full_text_language )? ( ',' ( integer | variable ) )? ')' table_alias?
                  | semantic_function table_alias?
-                 | 'CHANGETABLE' '(' ( 'CHANGES' object_name ',' ( '-'? number | variable | 'NULL' )
-                                     | 'VERSION' object_name ',' column_list ',' '(' expr_list ')' ) ( ',' 'FORCESEEK' )? ')'
-                   table_alias column_list?
+                 | 'CHANGETABLE' '(' ( 'CHANGES' object_name:table ',' ( '-'? number | variable | 'NULL' )
+                                     | 'VERSION' object_name:table ',' column_list:column ',' '(' expr_list ')' ) ( ',' 'FORCESEEK' )? ')'
+                   table_alias column_list:new-column?
                  | 'PREDICT' '(' ( predict_model ',' predict_data | predict_data ',' predict_model ) ')' 'WITH' '(' xml_column ( ',' xml_column )* ')' table_alias?
                  | /* @since 17 */ ( 'AI_GENERATE_CHUNKS' '(' chunk_options ')' table_alias? )
                  | /* @since 17 */ vector_search
 
 predict_model ::= 'MODEL' '=' ( expr - ( /* @since 16 */ '(' query ')' ) )
 
-predict_data ::= 'DATA' '=' ( object_name | '(' query ')' ) table_alias?
+predict_data ::= 'DATA' '=' ( object_name:table | '(' query ')' ) table_alias?
 
 own_table_function ::= 'OPENJSON' | 'CHANGETABLE' | 'PREDICT' | /* @since 17 */ 'AI_GENERATE_CHUNKS'
 
 /* approximate nearest neighbours through a vector index; a preview feature: without ALTER DATABASE SCOPED CONFIGURATION
    SET PREVIEW_FEATURES = ON it is a syntax error (156) */
-vector_search ::= 'VECTOR_SEARCH' '(' 'TABLE' '=' object_name table_alias? ',' 'COLUMN' '=' unreserved_identifier ','
+vector_search ::= 'VECTOR_SEARCH' '(' 'TABLE' '=' object_name:table table_alias? ',' 'COLUMN' '=' unreserved_identifier:column ','
                   'SIMILAR_TO' '=' expr ',' 'METRIC' '=' string_literal ',' 'TOP_N' '=' expr ')' table_alias?
 
 /* a column of the result: its type, the path in the document and AS JSON for an object or array */
-json_column ::= unreserved_identifier type collation? string_literal? ( 'AS' 'JSON' )?
+json_column ::= unreserved_identifier:new-column type collation? string_literal? ( 'AS' 'JSON' )?
 
-xml_column ::= unreserved_identifier type collation? string_literal?
+xml_column ::= unreserved_identifier:new-column type collation? string_literal?
 
-table_columns ::= '*' | '(' '*' ')' | unreserved_identifier | column_list | 'PROPERTY' '(' unreserved_identifier ',' string_literal ')'
+table_columns ::= '*' | '(' '*' ')' | unreserved_identifier:column | column_list:column | 'PROPERTY' '(' unreserved_identifier:column ',' string_literal ')'
 
 /* semantic search over a full-text index */
-semantic_function ::= 'SEMANTICKEYPHRASETABLE' '(' object_name ',' semantic_columns ( ',' semantic_key )? ')'
-                    | 'SEMANTICSIMILARITYTABLE' '(' object_name ',' semantic_columns ',' semantic_key ')'
-                    | 'SEMANTICSIMILARITYDETAILSTABLE' '(' object_name ',' unreserved_identifier ',' semantic_key ','
-                      unreserved_identifier ',' semantic_key ')'
+semantic_function ::= 'SEMANTICKEYPHRASETABLE' '(' object_name:table ',' semantic_columns ( ',' semantic_key )? ')'
+                    | 'SEMANTICSIMILARITYTABLE' '(' object_name:table ',' semantic_columns ',' semantic_key ')'
+                    | 'SEMANTICSIMILARITYDETAILSTABLE' '(' object_name:table ',' unreserved_identifier:column ',' semantic_key ','
+                      unreserved_identifier:column ',' semantic_key ')'
 
-semantic_columns ::= '*' | '(' '*' ')' | unreserved_identifier | column_list
+semantic_columns ::= '*' | '(' '*' ')' | unreserved_identifier:column | column_list:column
 
 semantic_key ::= '-'? number | string_literal | variable | 'NULL'
 
@@ -197,13 +197,13 @@ chunk_options ::= 'SOURCE' '=' expr ',' 'CHUNK_TYPE' '=' 'FIXED' ',' 'CHUNK_SIZE
 rowset_function ::= provider_table table_alias?
                   | 'OPENROWSET' '(' 'BULK' ( string_literal | /* @since 17 */ ( '(' string_literal ( ',' string_literal )* ')' ) )
                     ( ',' bulk_option )* ')' /* @since 16 */ ( 'WITH' '(' bulk_column ( ',' bulk_column )* ')' )?
-                    table_alias column_list?
+                    table_alias column_list:new-column?
 
 /* the part that INSERT / UPDATE / DELETE / MERGE can write to */
-provider_table ::= 'OPENQUERY' '(' unreserved_identifier ',' string_literal ')'
+provider_table ::= 'OPENQUERY' '(' unreserved_identifier:object ',' string_literal ')'
                  | 'OPENROWSET' '(' string_literal ',' ( string_literal ';' string_literal ';' string_literal | string_literal ) ','
-                   ( string_literal | object_name ) ')'
-                 | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' '.' object_name
+                   ( string_literal | object_name:table ) ')'
+                 | 'OPENDATASOURCE' '(' string_literal ',' string_literal ')' '.' object_name:table
 
 /* the server checks which options fit together (error 472) */
 bulk_option ::= 'SINGLE_BLOB' | 'SINGLE_CLOB' | 'SINGLE_NCLOB' | 'ORDER' '(' bulk_order ( ',' bulk_order )* ')' 'UNIQUE'?
@@ -211,9 +211,9 @@ bulk_option ::= 'SINGLE_BLOB' | 'SINGLE_CLOB' | 'SINGLE_NCLOB' | 'ORDER' '(' bul
                 | 'FORMAT' | 'FIELDQUOTE' | /* @since 16 */ ( 'FIELDTERMINATOR' | 'ROWTERMINATOR' | 'DATAFILETYPE' ) | /* @since 17 */ 'ESCAPECHAR' ) '=' string_literal
               | ( 'FIRSTROW' | 'LASTROW' | 'MAXERRORS' | 'ROWS_PER_BATCH' ) '=' number
 
-bulk_order ::= unreserved_identifier ( 'ASC' | 'DESC' )?
+bulk_order ::= unreserved_identifier:column ( 'ASC' | 'DESC' )?
 
-bulk_column ::= unreserved_identifier type collation? ( integer | string_literal )?
+bulk_column ::= unreserved_identifier:new-column type collation? ( integer | string_literal )?
 
 /* --- hints --------------------------------------------------------------------------------------------------------------- */
 
@@ -223,10 +223,10 @@ table_hints ::= 'WITH' '(' ( table_hint ( ','? table_hint )* | integer ) ')'
 
 table_hint ::= hint_word
              | 'INDEX' ( '(' index_value ( ',' index_value )* ')' | '=' index_value )
-             | 'FORCESEEK' ( '(' index_value '(' unreserved_identifier ( ',' unreserved_identifier )* ')' ')' )?
+             | 'FORCESEEK' ( '(' index_value '(' unreserved_identifier:column ( ',' unreserved_identifier:column )* ')' ')' )?
              | 'SPATIAL_WINDOW_MAX_CELLS' '=' integer
 
-index_value ::= unreserved_identifier | integer
+index_value ::= unreserved_identifier:index | integer
 
 /* the last four only on the target of INSERT ... SELECT * FROM OPENROWSET(BULK ...) */
 hint_word ::= 'NOLOCK' | 'READUNCOMMITTED' | 'READCOMMITTED' | 'READCOMMITTEDLOCK' | 'REPEATABLEREAD' | 'SERIALIZABLE' | 'HOLDLOCK'
@@ -247,7 +247,7 @@ query_hint ::= ( 'HASH' | 'ORDER' ) 'GROUP'
              | 'OPTIMIZE' 'FOR' ( 'UNKNOWN' | '(' optimize_value ( ',' optimize_value )* ')' )
              | 'USE' 'HINT' '(' string_literal ( ',' string_literal )* ')'
              | 'USE' 'PLAN' string_literal
-             | 'TABLE' 'HINT' '(' object_name ( ',' table_hint ( ','? table_hint )* )? ')'
+             | 'TABLE' 'HINT' '(' object_name:alias ( ',' table_hint ( ','? table_hint )* )? ')'
              | /* @since 15 @until 16 */ ( ( 'FORCE' | 'DISABLE' ) 'SCALEOUTEXECUTION' )
 
 optimize_value ::= variable ( 'UNKNOWN' | '=' constant )
@@ -275,7 +275,7 @@ having_clause ::= 'HAVING' condition
 window_clause ::= 'WINDOW' window_definition ( ',' window_definition )*
 
 /* here a frame needs no ORDER BY, and a window can be another name for one */
-window_definition ::= unreserved_identifier 'AS' '(' unreserved_identifier? partition_by? order_by? frame? ')'
+window_definition ::= unreserved_identifier:new-window 'AS' '(' unreserved_identifier:window? partition_by? order_by? frame? ')'
 
 /* paging: OFFSET n ROWS [FETCH FIRST | NEXT n ROWS ONLY], only after ORDER BY; no FETCH without OFFSET */
 order_clause ::= order_by ( 'OFFSET' expr ( 'ROW' | 'ROWS' ) ( 'FETCH' ( 'FIRST' | 'NEXT' ) expr ( 'ROW' | 'ROWS' ) 'ONLY' )? )?

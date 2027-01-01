@@ -18,7 +18,7 @@ update_tail ::= where_clause? order_clause? ( 'LIMIT' limit_value )?
 portion_target ::= table_name partition? portion table_alias? index_hint*
 
 /* operands without comparisons or logic (FROM 1 = 1 is 1064) */
-portion ::= 'FOR' 'PORTION' 'OF' unreserved_identifier 'FROM' portion_bound 'TO' portion_bound
+portion ::= 'FOR' 'PORTION' 'OF' unreserved_identifier:object 'FROM' portion_bound 'TO' portion_bound
 
 portion_bound ::= bit_expr | 'INTERVAL' expr interval_unit '+' expr
 

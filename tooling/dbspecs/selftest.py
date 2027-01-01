@@ -6,7 +6,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from .ebnf import GrammarError, failure, matches, parse_grammar, tokenize
+from .ebnf import GrammarError, expected_next, failure, matches, parse_grammar, tokenize
 from .specs import Specs
 
 
@@ -126,6 +126,28 @@ def check(specs: Specs) -> list[str]:
         return f and (f.index, f.expected, f.loose)
 
     expect(stop("s ::= 'A' 'B'? ( ',' | 'C' )\n", "a x") == (1, ["','", "'B'", "'C'"], False), "all tokens tried are expected")
+    # roles of names: reported, never part of what matches
+    def takes(text, sql):
+        return matches(parse_grammar(text).for_version("0"), "s", tokenize(sql, pg), {"SELECT", "ORDER", "FROM"})
+
+    expect(stop("s ::= 'A' identifier:table | 'A' label:schema '.' label:table\n", "a")[1] == ["identifier:table", "label:schema"],
+           "names are reported with their roles")
+    expect(stop("s ::= 'A' n:table '.' n\nn ::= ( identifier - 'X' ) | text_string\n", "a b .")[1] == ["identifier", "text_string"]
+           and stop("s ::= 'A' n:table '.' n\nn ::= ( identifier - 'X' ) | text_string\n", "a")[1] == ["identifier:table", "text_string"],
+           "a role on a rule goes to its names, only there")
+    expect(stop("s ::= 'A' q:table\nq ::= ( p:schema '.' )? p\np ::= label\n", "a")[1] == ["label:schema", "label:table"],
+           "through rules, except where a rule is referred to with its own role")
+    expect(takes("s ::= 'A' n:table\nn ::= identifier '(' n:column ')' | identifier\n", "a f(f(b))"), "a role on a recursive rule")
+    expect(not takes("s ::= 'A' unreserved_identifier:table\n", "a order"), "a role does not change what matches")
+    for bad in ("s ::= identifier:nothing\n", "s ::= number:column\n"):
+        try:
+            parse_grammar(bad)
+            expect(False, f"{bad.strip()} is an error")
+        except GrammarError:
+            pass
+    expect(expected_next(parse_grammar("s ::= 'A' identifier:column ( ',' 'B' )?\n").for_version("0"), "s", tokenize("a x", pg))
+           == (["','", "end"], False), "what can follow a complete statement")
+    expect(expected_next(parse_grammar("s ::= 'A' 'B'\n").for_version("0"), "s", tokenize("a c", pg)) is None, "no answer after an error")
     expect(stop("s ::= 'A' number?\n", "a b") == (1, ["number", "end"], False), "end where the statement can end")
     expect(stop("s ::= 'A' identifier - 'B' 'C'\n", "a b c")[:2] == (1, ["identifier"]), "B of A - B is not expected")
     expect(stop("s ::= 'A' expression 'B' | 'A' 'X' 'C'\n", "a x d")[2], "a loose way to the token is loose")

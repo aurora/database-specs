@@ -2,11 +2,11 @@
    JSON documents, TRUE / FALSE and arrays since 3, and BULK UPDATE (3.2.1). No expressions as values, WHERE is required.
    where_clause, option_clause and names come from query.fulltext-select (`uses`). Built-ins: number, string_literal. */
 
-statement ::= 'UPDATE' /* @since 3.5.1 */ 'INPLACE'? name ( ',' name )* 'SET' assignment ( ',' assignment )* where_clause option_clause?
+statement ::= 'UPDATE' /* @since 3.5.1 */ 'INPLACE'? name:table ( ',' name:table )* 'SET' assignment ( ',' assignment )* where_clause option_clause?
             | /* @since 3.2.1 */ bulk_update
 
 /* full-text fields cannot be updated (not attributes) */
-assignment ::= name equals value
+assignment ::= name:column equals value
              | json_path equals ( '-'? number | /* @since 3.8.1 */ string_literal | /* @since 3 */ json_or_boolean )
 
 /* a list for a multi-value attribute, integers only; an array: all integers or all floats. INPLACE takes only values that
@@ -18,6 +18,6 @@ value ::= '-'? number | /* @since 3 */ string_literal | '(' ( '-'? integer ( ','
 json_or_boolean ::= 'JSON' '(' string_literal ')' | 'TRUE' | 'FALSE'
 
 /* one row per document: the id first, then the new values of the listed attributes */
-bulk_update ::= 'BULK' 'UPDATE' /* @since 3.5.1 */ 'INPLACE'? name '(' name ( ',' ( name | json_path ) )* ')' 'VALUES' bulk_row ( ',' bulk_row )*
+bulk_update ::= 'BULK' 'UPDATE' /* @since 3.5.1 */ 'INPLACE'? name:table '(' name:column ( ',' ( name:column | json_path ) )* ')' 'VALUES' bulk_row ( ',' bulk_row )*
 
 bulk_row ::= '(' value ( ',' value )* ')'

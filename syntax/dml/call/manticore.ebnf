@@ -3,7 +3,7 @@
    not described). Arguments are literals; options follow as value [AS] name.
    Built-ins: unreserved_identifier, identifier, number, string_literal. */
 
-statement ::= 'CALL' identifier '(' arguments ( ',' option )* ')'
+statement ::= 'CALL' identifier:procedure '(' arguments ( ',' option )* ')'
 
 /* strings and numbers, at most one list of strings (several documents for SNIPPETS / PQ; a second list is a syntax
    error); no NULL, no expressions */
@@ -15,4 +15,4 @@ value ::= string_literal | '-'? number
 
 /* AS is optional for searchd; AUTOCOMPLETE (parsed by Buddy) needs it. Unknown names and wrong value types are errors
    of the procedure (semantic); reserved words are syntax errors, except LIMIT and QUERY (the PQ option) */
-option ::= value 'AS'? ( unreserved_identifier | 'LIMIT' | 'QUERY' )
+option ::= value 'AS'? ( unreserved_identifier:option | 'LIMIT' | 'QUERY' )

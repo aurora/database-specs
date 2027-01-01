@@ -31,6 +31,9 @@ Built-in terminals (not defined in grammar files):
     label           any unquoted word, keywords and reserved words included, or a quoted identifier (slots where
                     the server takes every word as a name: an alias after AS, a field after '.')
     A grammar may not define a rule with the name of a built-in.
+    roles           label:table: a name built-in with what the name stands for (ROLES); it changes nothing in what
+                    matches, only what is reported as expected. On a rule (name:table) the role goes to every name in it
+                    that has none of its own, through the rules it refers to; names in B of A - B have no role
     "keyword of this grammar": with imports (syntax entry uses) the keywords of the merged grammar
     operator        one operator token of the dialect's lexer: an entry of its operators list, or with
                     generic_operators (PostgreSQL) any run of operator characters it reads as one token, a single
@@ -54,7 +57,7 @@ Built-in terminals (not defined in grammar files):
 
 AST nodes are tuples:
     ("seq", [nodes]) ("alt", [nodes]) ("opt", node) ("star", node) ("plus", node)
-    ("kw", text) ("punct", text) ("ref", name) ("ver", {"since"/"until"}, node) ("minus", node, node)
+    ("kw", text) ("punct", text) ("ref", name[, role]) ("ver", {"since"/"until"}, node) ("minus", node, node)
 """
 
 from __future__ import annotations
@@ -83,11 +86,17 @@ _EBNF_TOKEN = re.compile(
   | (?P<comment>/\*.*?\*/)
   | (?P<define>::=)
   | (?P<quoted>'[^']*'|"[^"]*")
-  | (?P<name>[A-Za-z_][A-Za-z0-9_]*)
+  | (?P<name>[A-Za-z_][A-Za-z0-9_]*(?::[a-z][a-z-]*)?)
   | (?P<op>[()|?*+-])
     """,
     re.S | re.X,
 )
+# the name built-ins, and what a name in a statement can stand for (README, "Name roles")
+NAMES = ("identifier", "unreserved_identifier", "plain_identifier", "word", "label")
+ROLES = ("database", "schema", "table", "alias", "column", "field", "function", "procedure", "type", "index", "partition",
+         "constraint", "collation", "charset", "cursor", "window", "variable", "parameter", "option", "object", "sequence", "query-block",
+         "new-alias", "new-column", "new-cte", "new-window", "new-name")
+
 _ANNOTATION = re.compile(r"@(since|until)\s+([0-9]+(?:\.[0-9]+){0,2})")
 
 
@@ -123,6 +132,7 @@ class Grammar:
     # rules taken from grammars this one uses (syntax entry `uses`): rule -> anchor prefix "<syntax id>-<engine>" of
     # the grammar that defines it; `order` lists the grammar's own rules only
     imported: dict[str, str] = field(default_factory=dict)
+    _roles: "Grammar | None" = field(default=None, repr=False, compare=False)
 
     def keywords(self) -> set[str]:
         if self.all_versions_keywords is not None:
@@ -169,6 +179,86 @@ class Grammar:
 
     def undefined(self) -> set[str]:
         return {r for r in self.references() if r not in self.rules and r not in BUILTINS}
+
+    def with_roles(self) -> "Grammar":
+        """The grammar the matcher reads: a rule referred to with a role becomes a rule of its own, `name:table`, whose
+        names have that role. Rules without names stay shared."""
+        if self._roles is not None:
+            return self._roles
+        rules: dict[str, tuple] = {}
+        reaches: dict[str, bool] = {}
+
+        def has_names(rule: str) -> bool:
+            if rule not in reaches:
+                seen, todo, found = {rule}, [rule], False
+                while todo and not found:
+                    for name in sorted(Grammar({"r": self.rules[todo.pop()]}, []).references()):
+                        found = found or name in NAMES
+                        if name in self.rules and name not in seen:
+                            seen.add(name)
+                            todo.append(name)
+                reaches[rule] = found
+            return reaches[rule]
+
+        todo: list[tuple[str, str | None]] = [(name, None) for name in self.rules]
+
+        def give(n, role):
+            kind = n[0]
+            if kind == "ref":
+                name, own = n[1], n[2] if len(n) > 2 else role
+                if name not in self.rules:
+                    return ("ref", name, own) if own and name in NAMES else ("ref", name)
+                if not own or not has_names(name):
+                    return ("ref", name)
+                todo.append((name, own))
+                return ("ref", f"{name}:{own}")
+            if kind in ("seq", "alt"):
+                return (kind, [give(c, role) for c in n[1]])
+            if kind in ("opt", "star", "plus"):
+                return (kind, give(n[1], role))
+            if kind == "ver":
+                return ("ver", n[1], give(n[2], role))
+            if kind == "minus":
+                return ("minus", give(n[1], role), give(n[2], None))
+            return n
+
+        while todo:
+            name, role = todo.pop()
+            key = f"{name}:{role}" if role else name
+            if key not in rules:
+                rules[key] = ()  # being built
+                rules[key] = give(self.rules[name], role)
+        self._roles = Grammar(rules, self.order, frozenset(self.keywords()), self.case_sensitive, self.imported)
+        self._roles._roles = self._roles
+        return self._roles
+
+    def without_role(self, start: str) -> list[str]:
+        """Rules reachable from start with a name that has no role (outside B of A - B), `rule:role` as the matcher
+        names them."""
+        rules = self.with_roles().rules
+        seen, todo, out = {start}, [start], set()
+
+        def walk(n, rule):
+            kind = n[0]
+            if kind == "ref":
+                if n[1] in rules:
+                    if n[1] not in seen:
+                        seen.add(n[1])
+                        todo.append(n[1])
+                elif n[1] in NAMES and len(n) < 3:
+                    out.add(rule)
+            elif kind in ("seq", "alt"):
+                for c in n[1]:
+                    walk(c, rule)
+            elif kind in ("opt", "star", "plus", "minus"):
+                walk(n[1], rule)
+            elif kind == "ver":
+                walk(n[2], rule)
+
+        while todo:
+            rule = todo.pop()
+            walk(rules[rule], rule)
+        return sorted(out)
 
     def for_version(self, version: str) -> "Grammar":
         return Grammar({k: normalize(filter_version(v, version) or ("seq", [])) for k, v in self.rules.items()},
@@ -220,7 +310,12 @@ def parse_grammar(text: str, case_sensitive: bool = False) -> Grammar:
             node = ("kw", word) if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", text) else ("punct", text)
             i += 1
         elif kind == "name":
-            node = ("ref", val)
+            name, _, role = val.partition(":")
+            if role and role not in ROLES:
+                raise GrammarError(f"unknown role '{role}' in {val} (ROLES in ebnf.py)")
+            if role and name in BUILTINS and name not in NAMES:
+                raise GrammarError(f"{val}: {name} is no name")
+            node = ("ref", name, role) if role else ("ref", val)
             i += 1
         elif (kind, val) == ("op", "("):
             i += 1
@@ -312,7 +407,7 @@ def to_ebnf(node, ctx: str = "top") -> str:
         q = '"' if "'" in node[1] else "'"
         return f"{q}{node[1]}{q}"
     if kind == "ref":
-        return node[1]
+        return ":".join(node[1:])
     if kind == "seq":
         if not node[1]:
             return "()"
@@ -439,6 +534,7 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
     loose = LOOSE if trace is not None else 0
     step = 1 << shift
     quiet = 0  # > 0 inside B of A - B: what is tried there is not expected
+    grammar = grammar.with_roles()
     all_keywords = grammar.keywords()
     keywords = all_keywords & reserved if reserved is not None else all_keywords
     toks = tuple(tokens)
@@ -516,9 +612,9 @@ def matches(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             name = n[1]
             if name not in grammar.rules:
                 key = (name, pos, quiet)
+                if trace is not None and not quiet:
+                    trace.add(pos, to_ebnf(n))
                 if key not in memo:
-                    if trace is not None and not quiet:
-                        trace.add(pos, name)
                     memo[key] = builtin(name, pos)
                 return memo[key]
             return memo.get((name, pos, quiet))
@@ -644,3 +740,15 @@ def failure(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] 
             and tokens[at - 1].text.upper() in (reserved or ()) and not (at > 1 and tokens[at - 2].text == "."):
         at, qualifier = at - 1, True
     return Failure(at, in_order(expected_at(at)), any(w & LOOSE for w in trace.tried.get(at, ())) or trace.over_excluded, qualifier)
+
+
+def expected_next(grammar: Grammar, start: str, tokens: list[Tok], reserved: set[str] | None = None,
+                  engine_keywords: set[str] | None = None) -> tuple[list[str], bool] | None:
+    """What can come after the tokens (also `end`), and whether a loose built-in took part of the way; None when the
+    grammar does not take them."""
+    trace = Trace()
+    matches(grammar, start, tokens, reserved, engine_keywords, trace)
+    ways = trace.tried.get(len(tokens))
+    if not ways:
+        return None
+    return in_order({t for tried in ways.values() for t in tried}), any(w & LOOSE for w in ways) or trace.over_excluded

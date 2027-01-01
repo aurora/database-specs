@@ -9,13 +9,13 @@ statement ::= copy_from | copy_to
 
 /* WHERE filters the rows read (since 12), after the options. The table: database.schema.table, the database must be
    the current one; the column list is that of dml.select (ColId names) */
-copy_from ::= 'COPY' 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' file
+copy_from ::= 'COPY' 'BINARY'? table_name column_list:column? /* @until 12 */ ( 'WITH' 'OIDS' )? 'FROM' file
               legacy_delimiter? options? /* @since 12 */ ( 'WHERE' expr )?
 
 /* COPY (query) TO: a query, or INSERT / UPDATE / DELETE with RETURNING (without: 0A000 after parsing). MERGE parses
    since 15 (0A000 on 15 / 16) and works with RETURNING since 17.
    USING DELIMITERS belongs to the table form only */
-copy_to ::= 'COPY' ( 'BINARY'? table_name column_list? /* @until 12 */ ( 'WITH' 'OIDS' )? 'TO' file legacy_delimiter?
+copy_to ::= 'COPY' ( 'BINARY'? table_name column_list:column? /* @until 12 */ ( 'WITH' 'OIDS' )? 'TO' file legacy_delimiter?
                    | '(' ( query_expression | insert_statement | update_statement | delete_statement
                          | /* @since 15 */ merge_statement ) ')' 'TO' file )
             options?
@@ -33,16 +33,16 @@ option_list ::= '(' option ( ',' option )* ')'
 
 /* the name is any word; a word as value is any but a reserved keyword (the type / function keywords such as verbose
    count as names here) */
-option ::= label option_value?
+option ::= label:option option_value?
 
-option_value ::= list_item | ( '+' | '-' )? number | '*' | '(' list_item ( ',' list_item )* ')'
+option_value ::= list_item | '(' column_names:column ')' | ( '+' | '-' )? number | '*' | '(' list_item ( ',' list_item )* ')'
                | /* @since 17 */ 'DEFAULT'
 
 /* a plain string (no B'' / X''), TRUE / FALSE / ON, or a word that is not reserved */
-list_item ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word | sconst
+list_item ::= 'TRUE' | 'FALSE' | 'ON' | non_reserved_word:option | sconst
 
 /* the pre-9.0 option syntax, still accepted */
 legacy_option ::= 'BINARY' | /* @until 12 */ 'OIDS' | 'CSV' | 'HEADER' | 'FREEZE'
                 | ( 'DELIMITER' | 'NULL' | 'QUOTE' | 'ESCAPE' ) 'AS'? sconst
                 | 'ENCODING' sconst
-                | 'FORCE' ( 'QUOTE' ( column_names | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names | /* @since 17 */ '*' ) )
+                | 'FORCE' ( 'QUOTE' ( column_names:column | '*' ) | ( 'NOT' 'NULL' | 'NULL' ) ( column_names:column | /* @since 17 */ '*' ) )

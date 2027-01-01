@@ -59,14 +59,14 @@ bit_xor ::= simple_expr ( '^' simple_expr )*
 
 /* unary + - ~ ! and BINARY (a binary string) apply to a simple operand; COLLATE follows one */
 simple_expr ::= ( '+' | '-' | '~' | '!' | 'BINARY' ) simple_expr
-              | primary ( 'COLLATE' ( unreserved_identifier | text_string ) )*
+              | primary ( 'COLLATE' ( unreserved_identifier:collation | text_string ) )*
 
 primary ::= literal | column_ref | /* @since 5.7 */ json_extract | variable | variable_assignment | '?'
           | '(' expr ')' | '(' expr ',' expr_list ')' | 'ROW' '(' expr ',' expr_list ')' | subquery | 'EXISTS' subquery
           | case_expr | cast_expr | function_call | 'DEFAULT' '(' column_ref ')' | 'VALUES' '(' column_ref ')'
           | 'INTERVAL' expr interval_unit '+' expr
           | 'MATCH' ( match_columns | '(' match_columns ')' ) 'AGAINST' '(' bit_expr fulltext_options ')'
-          | '{' unreserved_identifier expr '}'
+          | '{' unreserved_identifier:option expr '}'
 
 /* --- literals and names -------------------------------------------------------------------------------------- */
 
@@ -88,7 +88,8 @@ introducer ::= '_armscii8' | '_ascii' | '_big5' | '_binary' | '_cp1250' | '_cp12
 
 /* a column, table.column or schema.table.column; next to a dot any word (t.select, order.a; looser: spaces, and a quoted
    name after a reserved word) */
-column_ref ::= unreserved_identifier | label '.' label ( '.' label )? | /* @until 8.0 */ ( '.' label '.' label )
+column_ref ::= unreserved_identifier:column | label:alias '.' label:column | label:schema '.' label:table '.' label:column
+             | /* @until 8.0 */ ( '.' label:alias '.' label:column )
 
 match_columns ::= column_ref ( ',' column_ref )*
 
@@ -96,10 +97,10 @@ match_columns ::= column_ref ( ',' column_ref )*
 json_extract ::= column_ref ( '->' | '->>' ) text_string
 
 /* @name (the lexer reads dots into the name: @a.b), @'name', @@name, @@global.name (also session / local) */
-variable ::= user_variable | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label ( '.' label )?
+variable ::= user_variable | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' )? label:variable ( '.' label:variable )?
 
 /* a bare @ is a user variable with an empty name (NULL) */
-user_variable ::= '@' variable_name?
+user_variable ::= '@' variable_name:variable?
 
 /* the server's lexer reads letters, digits, '.', '_' and '$' after the @ as one name: @a.b, @1, @1.2, @select; no space
    inside (looser) */
@@ -158,7 +159,7 @@ char_options ::= 'ASCII' 'BINARY'? | 'BINARY' ( 'ASCII' | 'UNICODE' | character_
 
 character_set ::= ( 'CHAR' | 'CHARACTER' ) 'SET' | 'CHARSET'
 
-charset_name ::= unreserved_identifier | text_string | 'BINARY'
+charset_name ::= unreserved_identifier:charset | text_string | 'BINARY'
 
 /* --- function calls ------------------------------------------------------------------------------------------ */
 
@@ -167,10 +168,10 @@ function_call ::= keyword_function | aggregate | /* @since 8.0 */ window_functio
 
 /* a name that is no keyword and no function word of the lexer: its arguments may carry an alias (UDF arguments:
    f(a AS x)); a qualified name (schema.f) takes plain arguments */
-generic_call ::= ( plain_identifier - function_word ) '(' ( udf_argument ( ',' udf_argument )* )? ')'
-               | label '.' label '(' expr_list? ')'
+generic_call ::= ( plain_identifier:function - function_word ) '(' ( udf_argument ( ',' udf_argument )* )? ')'
+               | label:schema '.' label:function '(' expr_list? ')'
 
-udf_argument ::= expr ( 'AS'? ( unreserved_identifier | text_string ) )?
+udf_argument ::= expr ( 'AS'? ( unreserved_identifier:new-name | text_string ) )?
 
 /* the lexer's function words: tokens of their own only when a ( follows */
 function_word ::= 'ADDDATE' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT' | 'CURDATE' | 'CURTIME' | 'DATE_ADD'
@@ -268,13 +269,13 @@ window_function ::= ( 'ROW_NUMBER' | 'RANK' | 'DENSE_RANK' | 'CUME_DIST' | 'PERC
                   | ( 'FIRST_VALUE' | 'LAST_VALUE' ) '(' expr ')' null_treatment? over_window
                   | 'NTH_VALUE' '(' expr ',' simple_expr ')' ( 'FROM' ( 'FIRST' | 'LAST' ) )? null_treatment? over_window
 
-stable_integer ::= integer | '?' | unreserved_identifier | user_variable
+stable_integer ::= integer | '?' | unreserved_identifier:variable | user_variable
 
 null_treatment ::= ( 'RESPECT' | 'IGNORE' ) 'NULLS'
 
-over_window ::= 'OVER' ( unreserved_identifier | window_specification )
+over_window ::= 'OVER' ( unreserved_identifier:window | window_specification )
 
-window_specification ::= '(' unreserved_identifier? ( 'PARTITION' 'BY' expr_list )? ( 'ORDER' 'BY' order_list )? frame_clause? ')'
+window_specification ::= '(' unreserved_identifier:window? ( 'PARTITION' 'BY' expr_list )? ( 'ORDER' 'BY' order_list )? frame_clause? ')'
 
 frame_clause ::= ( 'ROWS' | 'RANGE' | 'GROUPS' ) ( frame_start | 'BETWEEN' frame_bound 'AND' frame_bound )
                  ( 'EXCLUDE' ( 'CURRENT' 'ROW' | 'GROUP' | 'TIES' | 'NO' 'OTHERS' ) )?

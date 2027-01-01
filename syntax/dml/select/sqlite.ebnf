@@ -17,10 +17,10 @@ query_member ::= select_core | values_constructor
 values_constructor ::= 'VALUES' '(' expr_list ')' ( ',' '(' expr_list ')' )*
 
 /* without the word RECURSIVE the first table may not be called so */
-with_clause ::= 'WITH' ( 'RECURSIVE' name | name - 'RECURSIVE' ) cte_body ( ',' name cte_body )*
+with_clause ::= 'WITH' ( 'RECURSIVE' name:new-cte | name:new-cte - 'RECURSIVE' ) cte_body ( ',' name:new-cte cte_body )*
 
 /* [NOT] MATERIALIZED since 3.35 */
-cte_body ::= column_list? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' query ')'
+cte_body ::= column_list:new-column? 'AS' /* @since 3.35 */ ( 'NOT'? 'MATERIALIZED' )? '(' query ')'
 
 /* HAVING without GROUP BY is an error before 3.39, since then it needs an aggregate query */
 select_core ::= 'SELECT' ( 'DISTINCT' | 'ALL' )? select_list from_clause? where_clause? group_clause? having_clause?
@@ -29,10 +29,10 @@ select_core ::= 'SELECT' ( 'DISTINCT' | 'ALL' )? select_list from_clause? where_
 /* * may stand anywhere in the list */
 select_list ::= select_item ( ',' select_item )*
 
-select_item ::= '*' | ( name - own_form ) '.' '*' | expr select_alias?
+select_item ::= '*' | ( name:alias - own_form ) '.' '*' | expr select_alias?
 
 /* without AS no word that could continue the expression */
-select_alias ::= 'AS' name | short_name - like_operator
+select_alias ::= 'AS' name:new-column | short_name:new-column - like_operator
 
 from_clause ::= 'FROM' table_references
 
@@ -43,14 +43,14 @@ table_references ::= table_item ( ( ',' | join_type? 'JOIN' ) table_item )*
 table_item ::= table_source join_condition?
 
 table_source ::= table_name table_alias? index_choice?
-               | table_name '(' expr_list? ')' table_alias?
+               | ( name:function | name:schema '.' name:function ) '(' expr_list? ')' table_alias?
                | '(' ( query | table_references ) ')' table_alias?
 
-table_name ::= name ( '.' name )?
+table_name ::= name:table | name:schema '.' name:table
 
-table_alias ::= 'AS' name | short_name
+table_alias ::= 'AS' name:new-alias | short_name:new-alias
 
-index_choice ::= 'INDEXED' 'BY' name | 'NOT' 'INDEXED'
+index_choice ::= 'INDEXED' 'BY' name:index | 'NOT' 'INDEXED'
 
 /* up to three words in any order (LEFT NATURAL JOIN, OUTER FULL JOIN); INNER / CROSS not with LEFT / RIGHT / FULL / OUTER,
    OUTER not alone. RIGHT and FULL parse in all versions, but are rejected until 3.39 (not supported) */
@@ -63,7 +63,7 @@ outer_word ::= 'NATURAL' | 'LEFT' | 'RIGHT' | 'FULL' | 'OUTER'
 outer_alone ::= ( 'NATURAL' | 'OUTER' )+
 
 /* before 3.39 both parse together */
-join_condition ::= 'ON' expr /* @until 3.39 */ ( 'USING' column_list )? | 'USING' column_list
+join_condition ::= 'ON' expr /* @until 3.39 */ ( 'USING' column_list:column )? | 'USING' column_list:column
 
 column_list ::= '(' name ( ',' name )* ')'
 
@@ -74,7 +74,7 @@ group_clause ::= 'GROUP' 'BY' expr_list
 having_clause ::= 'HAVING' expr
 
 /* only the first name may not be FILTER or INDEXED */
-window_clause ::= 'WINDOW' window_name 'AS' '(' window ')' ( ',' name 'AS' '(' window ')' )*
+window_clause ::= 'WINDOW' window_name:new-window 'AS' '(' window ')' ( ',' name:new-window 'AS' '(' window ')' )*
 
 /* LIMIT count [OFFSET skip] or LIMIT skip, count; both are expressions (a negative count means no limit) */
 limit_clause ::= 'LIMIT' expr ( ( 'OFFSET' | ',' ) expr )?

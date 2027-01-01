@@ -4,10 +4,10 @@
    string_literal, integer, number. */
 
 /* the file can also be a quoted name or a single word (FROM [/data/f.csv]) */
-statement ::= 'BULK' 'INSERT' table_name 'FROM' ( string_literal | unreserved_identifier ) ( 'WITH' '(' option ( ',' option )* ')' )?
+statement ::= 'BULK' 'INSERT' table_name 'FROM' ( string_literal | unreserved_identifier:option ) ( 'WITH' '(' option ( ',' option )* ')' )?
 
 /* parts before and between the dots can be empty: database..table takes the default schema */
-table_name ::= '.'* unreserved_identifier ( '.'+ unreserved_identifier )*
+table_name ::= '.'* ( unreserved_identifier:database '.'+ )* ( unreserved_identifier:schema '.'+ )? unreserved_identifier:table
 
 /* names outside this list are a syntax error (102), as is an option given twice; CODEPAGE is not supported on Linux
    (16202). The numbers can have decimals (not 1e3 or 0x1, looser here), MAXERRORS and KILOBYTES_PER_BATCH cannot */
@@ -20,4 +20,4 @@ option ::= ( 'BATCHSIZE' | 'FIRSTROW' | /* @since 16 */ 'FIRST_ROW' | 'LASTROW' 
          | 'CHECK_CONSTRAINTS' | 'FIRE_TRIGGERS' | 'KEEPIDENTITY' | 'KEEPNULLS' | 'TABLOCK'
          | 'ORDER' '(' order_column ( ',' order_column )* ')'
 
-order_column ::= unreserved_identifier ( 'ASC' | 'DESC' )?
+order_column ::= unreserved_identifier:column ( 'ASC' | 'DESC' )?

@@ -25,6 +25,19 @@ When in doubt, treat it as breaking.
 Newest first. Each entry: date, `format_version` after the change, breaking or additive, what changed (the schema
 files and fields involved), and what a consumer has to do.
 
+### 2027-01-01 - format_version 16 (breaking): name roles in the grammars
+
+- EBNF: a name built-in or a rule reference can have a role, `label:table`, `name:new-alias` (README, "Name roles", with the
+  list of roles). New lexical form of a name in the grammars: `[A-Za-z_][A-Za-z0-9_]*(:[a-z][a-z-]*)?`. The grammars of `dml.*` and
+  `query.*` use it. Some of their rules are divided into more alternatives than before; they match the same statements.
+- Expected tokens ("Syntax diagnostics") name the role: `identifier:column` instead of `identifier`.
+- `dist/fixtures.json`: the cases of `completion` can expect `names` (null: no answer from the grammar), `words` and `not_words`; their `setup` and
+  `cleanup` can contain `{sql, since, until}`.
+- New in README: "From the grammar" (completion level 2).
+- Consumer: read the role. One that only matches can drop everything from the `:` on. To report expected tokens as the fixtures
+  have them, a role on a rule has to reach the names inside it. Ignore the three new expectations until level 2 is implemented.
+- Why, decisions, tests and known limits: `docs/handover/2027-01-01-format-16-name-roles.md`.
+
 ### 2026-12-31 - format_version 15 (additive): syntax diagnostics
 
 - `syntax.*.grammars.*.coverage`: a strict gap makes a grammar `incomplete` only when its example has `expect: valid` (a

@@ -23,25 +23,25 @@ select_from ::= 'SELECT' select_item ( ',' select_item )*
 
 /* @@system.sessions / @@system.threads: built-in system tables (connections incl. idle ones,
    worker threads). @@system.tables crashes 32.1.3 - see engine notes. */
-from_target ::= table_name table_part* | table_name ( '.' label )? ( ',' table_name ( '.' label )? )+ | system_variable
+from_target ::= table_name table_part* | name:schema '.' label:table | table_name ( '.' label:field )? ( ',' table_name ( '.' label:field )? )+ | system_variable
 
 /* cluster:table addresses a table of a replication cluster */
-table_name ::= ( name ':' )? name
+table_name ::= ( name:schema ':' )? name:table
 
 /* t.0, t CHUNK 0: a disk chunk of a real-time table; t.@status, t.@files: properties of the table as rows (t.@table
    crashes most versions). The same form takes the database (Manticore.t) and information_schema.tables; another
    qualifier is an unknown table */
-table_part ::= '.' '@'? label | number - integer | 'CHUNK' integer
+table_part ::= '.' '@'? label:field | number - integer | 'CHUNK' integer
 
 /* an alias for the FROM table works only as a column prefix in the select list:
    WHERE a.v, ORDER BY a.v and JOIN ON a.id fail, a JOIN table takes no alias. No keyword is an alias */
-table_alias ::= 'AS'? '@'? plain_name
+table_alias ::= 'AS'? '@'? plain_name:new-alias
 
 /* without FROM: no *, COUNT() or GROUPBY() (syntax errors); a string only alone, without alias */
 value_item ::= ( expr | system_variable | aggregate_call - ( 'COUNT' '(' ( '*' | 'DISTINCT' distinct_column ) ')' | 'GROUPBY' '(' ')' ) ) ( 'AS'? alias )?
 
 /* t.* since 28.4 */
-select_item ::= '*' | /* @since 28.4 */ ( plain_name '.' '*' ) | select_value ( 'AS'? alias )?
+select_item ::= '*' | /* @since 28.4 */ ( plain_name:alias '.' '*' ) | select_value ( 'AS'? alias )?
 
 /* MATCH() items belong to the top-level AND chain only (not in OR, not under NOT; parentheses
    only around a single MATCH). Several MATCH items need a JOIN: one per table, named by the
@@ -56,11 +56,11 @@ match_items ::= match_item ( 'AND' match_item )*
 
 match_item ::= ( match_call | '(' match_call ')' ) ( 'AS' alias )?
 
-match_call ::= 'MATCH' '(' string_literal ( ',' name )? ')'
+match_call ::= 'MATCH' '(' string_literal ( ',' name:table )? ')'
 
 /* one JOIN at most; without INNER / LEFT it is an inner join. The conditions compare columns of the two tables
    (t.a = u.b, INT(t.json.key) = u.b) or a column with a constant */
-join_clause ::= ( 'INNER' | 'LEFT' )? 'JOIN' name 'ON' predicate ( 'AND' predicate )*
+join_clause ::= ( 'INNER' | 'LEFT' )? 'JOIN' name:table 'ON' predicate ( 'AND' predicate )*
 
 /* GROUP n BY: up to n rows per group; WITHIN GROUP ORDER BY picks which rows. GROUP BY takes columns, JSON paths (meta.a.b; missing keys form a NULL group) and MVAs, no expressions */
 group_clause ::= 'GROUP' integer? 'BY' filter_value ( ',' filter_value )*
@@ -84,7 +84,7 @@ order_item ::= filter_value ( 'ASC' | 'DESC' )
 limit_clause ::= 'LIMIT' integer ( ( ',' | 'OFFSET' ) integer )?
 
 /* OPTION(table) sets the options of one table of a JOIN (an unknown table is a server error) */
-option_clause ::= ( 'OPTION' ( '(' table_name ( '.' label )? ')' )? option ( ',' option )* )+
+option_clause ::= ( 'OPTION' ( '(' table_name ( '.' label:field )? ')' )? option ( ',' option )* )+
 
 /* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm25'), max_matches = 2000,
    comment = 'x', scroll = '<token from SHOW SCROLL>', fuzzy = 1, layouts = 'us,ru'. The value is a number (floats only for
@@ -92,21 +92,21 @@ option_clause ::= ( 'OPTION' ( '(' table_name ( '.' label )? ')' )? option ( ','
    a word with a string argument, a string or a list of name = value; a negative number is a syntax error as an option
    value, not inside a list. An unknown
    name is an error ('unknown option'); the value type is not always checked */
-option ::= ( name - 'OPTION' ) equals ( '(' named_value ( ',' named_value )* ')' | name ( '(' string_literal ')' )? | number | string_literal )
+option ::= ( name:option - 'OPTION' ) equals ( '(' named_value:column ( ',' named_value:column )* ')' | name:option ( '(' string_literal ')' )? | number | string_literal )
 
 /* each FACET returns an extra result set: the facet values with count(*). FILTERS chooses the filters of WHERE that
    apply to the facet */
 facet_clause ::= 'FACET' facet_item ( ',' facet_item )*
                  ( 'BY' facet_item ( ',' facet_item )* )?
-                 /* @since 27.1 */ ( 'ALL' 'FILTERS' | 'EXCLUDE'? 'FILTERS' filter_name subkey* ( ',' filter_name subkey* )* )?
+                 /* @since 27.1 */ ( 'ALL' 'FILTERS' | 'EXCLUDE'? 'FILTERS' filter_name:column subkey* ( ',' filter_name:column subkey* )* )?
                  /* @since 28.4 */ 'ZEROES'?
-                 /* @since 27.1 */ ( 'MODE' name )?
-                 ( 'DISTINCT' name? )?
+                 /* @since 27.1 */ ( 'MODE' name:option )?
+                 ( 'DISTINCT' name:column? )?
                  order_clause?
                  limit_clause?
 
 /* FACET brand, FACET INTERVAL(price, 200, 400) AS range; the words of the FACET clause need AS as an alias since 27.1 */
 facet_item ::= expr ( 'AS' alias | /* @until 27.1 */ alias
-                    | /* @since 27.1 */ ( name - facet_word ) ( ':' name )* )?
+                    | /* @since 27.1 */ ( name:new-column - facet_word ) ( ':' name:new-column )* )?
 
 facet_word ::= 'ALL' | 'EXCLUDE' | 'FILTERS' | 'MODE' | 'OPTION' | /* @since 28.4 */ 'ZEROES'

@@ -3,6 +3,6 @@
    import left behind (OPTION clear_sessions = 1 also cancels an open shared HTTP import). There is no statement that
    reads a file. Unknown option names are a server error. Built-ins: identifier, integer, string_literal. */
 
-statement ::= 'PURGE' 'BULK_IMPORT' 'FROM' 'TABLE' identifier ( 'OPTION' option ( ',' option )* )?
+statement ::= 'PURGE' 'BULK_IMPORT' 'FROM' 'TABLE' identifier:table ( 'OPTION' option ( ',' option )* )?
 
-option ::= identifier '=' ( integer | identifier | string_literal )
+option ::= identifier:option '=' ( integer | identifier:option | string_literal )

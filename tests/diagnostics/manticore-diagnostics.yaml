@@ -9,14 +9,14 @@ cleanup:
   manticore:
     - DROP TABLE IF EXISTS dg_t
 cases:
-  - {"sql": "SELECT id FROM dg_t WHERE«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label", "integer"]}
+  - {"sql": "SELECT id FROM dg_t WHERE«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label:alias", "label:column", "label:schema", "integer"]}
   - {"sql": "SELECT id FROM dg_t WERE «a» = 1", "syntax": "query.fulltext-select", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'", "'GROUP'"], "engines": {"manticore": {"since": "28.4"}}}
   - {"sql": "SELECT id FROM dg_t WHERE MATCH('a'«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["')'", "','"]}
   - {"sql": "SELECT id FROM dg_t WHERE MATCH(«'a»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT id FROM dg_t ORDER «a»", "syntax": "query.fulltext-select", "status": "error", "code": "unexpected-token", "expected": ["'BY'"]}
   - {"sql": "SELECT id FROM dg_t WHERE a = 1", "syntax": "query.fulltext-select", "status": "ok"}
   - {"sql": "SELECT id FROM dg_t LIMIT«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["integer"]}
-  - {"sql": "SELECT id FROM dg_t OPTION ranker=«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label", "number"]}
+  - {"sql": "SELECT id FROM dg_t OPTION ranker=«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label:option", "number"]}
   - {"sql": "CALL KEYWORDS('a',«» ", "syntax": "dml.call", "status": "unknown", "code": "unexpected-end", "reason": "coverage", "expected": ["number", "string_literal", "'('", "'-'"]}
   - {"sql": "SET GLOBAL =«»", "syntax": "session.set-variable", "status": "unknown", "code": "unexpected-end", "reason": "coverage", "expected_has": ["integer"]}
   # --- units as a client sends them: every statement with the grammar of its class ---

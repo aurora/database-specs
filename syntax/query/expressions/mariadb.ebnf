@@ -28,7 +28,7 @@ and_expr ::= not_expr ( ( 'AND' | '&&' ) not_expr )*
 
 /* NOT binds looser than the comparisons (NOT a = b is NOT (a = b)); ! binds like a unary minus. OLD_VALUE(column)
    (13.0, the value before an UPDATE in its RETURNING list) is a whole condition: no operator may precede it */
-not_expr ::= 'NOT' not_expr | boolean_test | /* @since 13.0 */ ( 'OLD_VALUE' '(' unreserved_identifier ')' )
+not_expr ::= 'NOT' not_expr | boolean_test | /* @since 13.0 */ ( 'OLD_VALUE' '(' unreserved_identifier:column ')' )
 
 /* comparisons and IS tests chain from the left in any order; a quantified comparison takes a subquery (ANY / SOME /
    ALL), not with <=> */
@@ -83,7 +83,7 @@ bit_operator ::= '|' | '&' | '<<' | '>>' | '+' | '-' | '*' | '/' | '%' | 'DIV' |
    10.3 INTERVAL 1 DAY + x is no operand of ~, ! and BINARY */
 simple_expr ::= ( '+' | '-' ) simple_expr
               | ( '~' | '!' | 'BINARY' ) ( /* @until 10.3 */ simple_expr | /* @since 10.3 */ ( simple_expr - leading_interval ) )
-              | primary ( 'COLLATE' ( unreserved_identifier | text_string ) )*
+              | primary ( 'COLLATE' ( unreserved_identifier:collation | text_string ) )*
 
 leading_interval ::= 'INTERVAL' ( token | '(' tokens ')' )+ interval_unit '+' ( token | '(' tokens? ')' )+
 
@@ -97,7 +97,7 @@ primary_base ::= literal | column_ref | variable | variable_assignment | '?'
                | /* @since 10.3 */ sequence_function
                | 'INTERVAL' expr interval_unit '+' ( simple_expr | 'NOT' not_expr )
                | 'MATCH' ( match_columns | '(' match_columns ')' ) 'AGAINST' '(' bit_expr fulltext_options ')'
-               | '{' unreserved_identifier expr '}'
+               | '{' unreserved_identifier:option expr '}'
 
 /* the value of an INSERT row; VALUES(col) too in ON DUPLICATE KEY UPDATE (dml.insert replaces this rule) */
 inserted_value ::= /* @until 10.3 */ ( 'VALUES' '(' column_ref ')' ) | /* @since 10.3 */ ( 'VALUE' '(' column_ref ')' )
@@ -122,17 +122,18 @@ introducer ::= '_armscii8' | '_ascii' | '_big5' | '_binary' | '_cp1250' | '_cp12
 
 /* a column, table.column or schema.table.column, also .table.column. Next to a dot any word is a name, also a reserved
    one (t.select, order.id); looser: with a space before the dot (order . id) the server reads the reserved word (1064) */
-column_ref ::= unreserved_identifier | label '.' label ( '.' label )? | '.' label '.' label
+column_ref ::= unreserved_identifier:column | label:alias '.' label:column | label:schema '.' label:table '.' label:column
+             | '.' label:alias '.' label:column
 
 match_columns ::= column_ref ( ',' column_ref )*
 
 /* @name, @'name', @@name, @@global.name (also session / local; after them any word or a string), @@cache.key_buffer_size */
 variable ::= user_variable
-           | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' ( label | text_string ) ( '.' label )?
-                     | ( unreserved_identifier - ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) | /* @since 10.6 */ 'OFFSET' ) ( '.' label )? )
+           | '@' '@' ( ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) '.' ( label:variable | text_string ) ( '.' label:variable )?
+                     | ( unreserved_identifier:variable - ( 'GLOBAL' | 'SESSION' | 'LOCAL' ) | /* @since 10.6 */ 'OFFSET' ) ( '.' label:variable )? )
 
 /* a bare @ (an empty name) is accepted up to 10.6 (1064 since 10.7) */
-user_variable ::= '@' variable_name | /* @until 10.7 */ '@'
+user_variable ::= '@' variable_name:variable | /* @until 10.7 */ '@'
 
 /* the server's lexer reads letters, digits, '.', '_' and '$' after the @ as one name: @a.b, @1, @1.2, @.a, @a..b,
    @select; no space inside (looser) */
@@ -174,7 +175,7 @@ sequence_function ::= ( 'NEXT' | 'PREVIOUS' ) 'VALUE' 'FOR' sequence_name
                     | 'SETVAL' '(' sequence_name ',' ( '+' | '-' )? integer ( ',' boolean_value ( ',' ulong_num )? )? ')'
 
 /* seq, schema.seq or .seq */
-sequence_name ::= unreserved_identifier | label '.' label | '.' label
+sequence_name ::= unreserved_identifier:sequence | label:schema '.' label:sequence | '.' label:sequence
 
 boolean_value ::= 'TRUE' | 'FALSE' | ulong_num
 
@@ -205,7 +206,7 @@ int_word ::= 'INT' | 'INTEGER' | 'INT4'
    data type keyword (CAST(x AS JSON / YEAR / TEXT / BOOLEAN / REAL / BIGINT) is 1064), with no length. A qualified
    name is 1064 (CAST(1 AS INET6.x)); the grammar takes it (looser), because the server reports CAST(1 AS d.INET6) as
    the unknown type d (4161) before it reaches the dot */
-type_name ::= ( label - ( 'BINARY' | 'CHAR' | 'NCHAR' | 'VARCHAR' | 'INT' | 'INTEGER' | 'SIGNED' | 'UNSIGNED' | 'DECIMAL'
+type_name ::= ( label:type - ( 'BINARY' | 'CHAR' | 'NCHAR' | 'VARCHAR' | 'INT' | 'INTEGER' | 'SIGNED' | 'UNSIGNED' | 'DECIMAL'
                         | 'DEC' | 'DOUBLE' | 'FLOAT' | 'DATE' | 'TIME' | 'DATETIME' | 'BIT' | 'BOOLEAN'
                         | 'BOOL' | 'CLOB' | 'ENUM' | 'FIXED' | 'JSON' | 'MEDIUM' | 'NATIONAL' | 'NUMBER' | 'NVARCHAR'
                         | 'RAW' | 'ROW' | 'SERIAL' | 'TEXT' | 'TIMESTAMP' | 'VARCHAR2' | 'YEAR' | 'BIGINT' | 'BLOB'
@@ -216,7 +217,7 @@ type_name ::= ( label - ( 'BINARY' | 'CHAR' | 'NCHAR' | 'VARCHAR' | 'INT' | 'INT
                         | 'TINYBLOB' | 'TINYINT' | 'TINYTEXT' | 'VARBINARY' | 'VARCHARACTER' | 'WRITE' | /* @since 10.11 */ ( 'MASTER_DEMOTE_TO_REPLICA' | 'MASTER_DEMOTE_TO_SLAVE' )
                         | /* @since 11.4 */ ( 'SQL_AFTER_GTIDS' | 'SQL_BEFORE_GTIDS' ) | /* @since 11.8 */ 'LOCALTIMESTAMP'
                         | /* @since 12.3 */ 'CONVERSION' | /* @since 13.1 */ 'DENY' ) )
-              ( '.' label )?
+              ( '.' label:type )?
 
 /* a length (a number, also 1.5: the parser takes any numeric token) */
 field_length ::= '(' number ')'
@@ -230,7 +231,7 @@ char_options ::= 'BYTE' | charset_option ( 'BINARY' | cast_collate )? | 'BINARY'
 cast_collate ::= /* @until 10.3 */ cast_collation | /* @since 10.3.28 @until 10.4 */ cast_collation
                | /* @since 10.4.18 @until 10.5 */ cast_collation | /* @since 10.5.9 */ cast_collation
 
-cast_collation ::= 'COLLATE' ( unreserved_identifier | text_string | 'DEFAULT' | binary_collation )
+cast_collation ::= 'COLLATE' ( unreserved_identifier:collation | text_string | 'DEFAULT' | binary_collation )
 
 /* COLLATE binary: written as an exception, so that the rule matches nothing (and not an empty run) before that */
 binary_collation ::= 'BINARY' - no_binary_collation
@@ -242,9 +243,9 @@ charset_option ::= character_set charset_name | 'ASCII' | 'UNICODE'
 
 character_set ::= ( 'CHAR' | 'CHARACTER' ) 'SET' | 'CHARSET'
 
-charset_name ::= unreserved_identifier | text_string | 'BINARY'
+charset_name ::= unreserved_identifier:charset | text_string | 'BINARY'
 
-collation_name ::= unreserved_identifier | text_string | 'DEFAULT' | 'BINARY'
+collation_name ::= unreserved_identifier:collation | text_string | 'DEFAULT' | 'BINARY'
 
 /* --- function calls ------------------------------------------------------------------------------------------ */
 
@@ -257,8 +258,8 @@ function_call ::= keyword_function | dynamic_column_function | aggregate | windo
    a function result (1054 for an unknown one). A stored function with OVER (10.4) is a stored aggregate function (any
    other: 1064, looser than the server). schema.TRIM / SUBSTRING / MID with their own operands came with the releases of
    function_name (10.4 / 10.5: 10.4.34 / 10.5.29 with, 10.4.25 / 10.5.16 without; taken from 10.4.26 / 10.5.17) */
-generic_call ::= function_name '(' ( udf_argument ( ',' udf_argument )* )? ')' /* @since 12.1 */ ( '.' label )?
-               | label '.' label '(' expr_list? ')'
+generic_call ::= function_name '(' ( udf_argument ( ',' udf_argument )* )? ')' /* @since 12.1 */ ( '.' label:field )?
+               | label:schema '.' label:function '(' expr_list? ')'
                | /* @since 10.3.35 @until 10.4 */ package_call | /* @since 10.4.25 @until 10.5 */ package_call
                | /* @since 10.5.16 @until 10.6 */ package_call | /* @since 10.6.8 @until 10.7 */ package_call
                | /* @since 10.7.4 */ package_call
@@ -268,9 +269,9 @@ generic_call ::= function_name '(' ( udf_argument ( ',' udf_argument )* )? ')' /
                | /* @since 11.2.3 */ schema_special_call
 
 /* schema.package.function(...) */
-package_call ::= label '.' label '.' label '(' expr_list? ')'
+package_call ::= label:schema '.' label:object '.' label:function '(' expr_list? ')'
 
-schema_special_call ::= label '.' ( 'TRIM' '(' trim_operands ')' | ( 'SUBSTRING' | 'SUBSTR' | 'MID' ) '('
+schema_special_call ::= label:schema '.' ( 'TRIM' '(' trim_operands ')' | ( 'SUBSTRING' | 'SUBSTR' | 'MID' ) '('
                                                     substring_operands ')' )
 
 /* a plain name (IDENT_sys), and since the releases of February 2024 (10.6.17, 10.11.7, 11.0.5, 11.1.4, 11.2.3; 10.6.16,
@@ -281,11 +282,11 @@ function_name ::= /* @until 10.6.17 */ plain_function_name | /* @since 10.6.17 @
                 | /* @since 11.1 @until 11.1.4 */ plain_function_name | /* @since 11.1.4 @until 11.2 */ keyword_function_name
                 | /* @since 11.2 @until 11.2.3 */ plain_function_name | /* @since 11.2.3 */ keyword_function_name
 
-plain_function_name ::= plain_identifier - function_word
+plain_function_name ::= plain_identifier:function - function_word
 
-keyword_function_name ::= unreserved_identifier - ( function_word | special_function_word | no_function_word )
+keyword_function_name ::= unreserved_identifier:function - ( function_word | special_function_word | no_function_word )
 
-udf_argument ::= expr ( 'AS'? ( unreserved_identifier | text_string ) )?
+udf_argument ::= expr ( 'AS'? ( unreserved_identifier:new-name | text_string ) )?
 
 /* the lexer's function words: tokens of their own only when a ( follows */
 function_word ::= 'ADDDATE' | 'AVG' | 'BIT_AND' | 'BIT_OR' | 'BIT_XOR' | 'CAST' | 'COUNT' | 'CUME_DIST' | 'CURDATE' | 'CURTIME'
@@ -426,7 +427,7 @@ separator_string ::= string_literal | ( number - integer )
 /* a number, ? or (in stored programs) a local variable */
 group_limit ::= 'LIMIT' group_limit_value ( ( ',' | 'OFFSET' ) group_limit_value )?
 
-group_limit_value ::= integer | '?' | unreserved_identifier | label '.' label
+group_limit_value ::= integer | '?' | unreserved_identifier:variable | label:variable '.' label:field
 
 order_list ::= expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DESC' )? )*
 
@@ -443,9 +444,9 @@ percentile_function ::= ( 'MEDIAN' '(' expr ')'
                           ( 'ASC' | 'DESC' )? ')' )
                         'OVER' '(' ( 'PARTITION' 'BY' order_list )? ')'
 
-over_window ::= 'OVER' ( unreserved_identifier | window_specification )
+over_window ::= 'OVER' ( unreserved_identifier:window | window_specification )
 
-window_specification ::= '(' unreserved_identifier? ( 'PARTITION' 'BY' order_list )? ( 'ORDER' 'BY' order_list )?
+window_specification ::= '(' unreserved_identifier:window? ( 'PARTITION' 'BY' order_list )? ( 'ORDER' 'BY' order_list )?
                          frame_clause? ')'
 
 /* ROWS / RANGE (no GROUPS); EXCLUDE parses (4022 not supported, except NO OTHERS) */

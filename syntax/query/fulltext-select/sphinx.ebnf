@@ -9,7 +9,7 @@
 select ::= select_from facet_clause*
          | 'SELECT' variable_item ( ',' variable_item )* limit_clause?
          | 'SELECT' expr
-         | /* @since 3.5.1 */ ( 'SELECT' '@' name ( binary_operator operand )* )
+         | /* @since 3.5.1 */ ( 'SELECT' '@' name:variable ( binary_operator operand )* )
 
 select_from ::= 'SELECT' select_item ( ',' select_item )*
                 'FROM' from_target
@@ -20,7 +20,7 @@ select_from ::= 'SELECT' select_item ( ',' select_item )*
                 limit_clause?
                 option_clause?
 
-from_target ::= name ( ',' name )*
+from_target ::= name:table ( ',' name:table )*
 
 select_item ::= '*' | select_value ( 'AS'? alias )?
 
@@ -71,10 +71,10 @@ option_clause ::= 'OPTION' option ( ',' option )*
 /* field_weights = (title = 10, body = 1), ranker = expr('sum(lcs) * 1000 + bm15'), max_matches = 2000, comment = 'x',
    sort_mem = 50M (3: one word, no space);
    a negative number or a float is a syntax error as an option value */
-option ::= name equals ( '(' named_value ( ',' named_value )* ')' | name ( '(' string_literal ')' )? | integer | string_literal )
+option ::= name:option equals ( '(' named_value ( ',' named_value )* ')' | name:option ( '(' string_literal ')' )? | integer | string_literal )
 
 /* integers only (a float or string is a syntax error) */
-named_value ::= name equals '-'? integer
+named_value ::= name:column equals '-'? integer
 
 /* each FACET returns an extra result set: the facet values with count(*) */
 facet_clause ::= 'FACET' facet_item ( ',' facet_item )*

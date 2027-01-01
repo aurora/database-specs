@@ -11,7 +11,7 @@ delete_option ::= 'LOW_PRIORITY' | 'QUICK' | 'IGNORE'
 
 /* ORDER BY / LIMIT only for a single table; LIMIT takes a count only (no offset); an alias since 8.0.16, before the
    partition list; no index hints. No WHERE CURRENT OF */
-delete_single ::= 'FROM' table_name /* @since 8.0.16 */ ( 'AS'? unreserved_identifier )? partition? where_clause?
+delete_single ::= 'FROM' table_name /* @since 8.0.16 */ ( 'AS'? unreserved_identifier:new-alias )? partition? where_clause?
                   order_clause? ( 'LIMIT' limit_value )?
 
 /* the listed tables (names or aliases of the FROM list) lose their matching rows; no ORDER BY / LIMIT */
@@ -20,4 +20,4 @@ delete_multi ::= table_wild ( ',' table_wild )* 'FROM' table_reference ( ',' tab
 delete_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_reference ( ',' table_reference )* where_clause?
 
 /* t, t.*, db.t, db.t.* - no alias here */
-table_wild ::= ( unreserved_identifier | label '.' label ) ( '.' '*' )?
+table_wild ::= ( unreserved_identifier:alias | label:schema '.' label:table ) ( '.' '*' )?

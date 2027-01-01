@@ -86,6 +86,6 @@ drop_event_trigger ::= 'DROP' 'EVENT' 'TRIGGER' ( 'IF' 'EXISTS' )? trigger_name 
 trigger_name ::= unreserved_identifier
 
 /* a function name as in a call: unqualified a type / function keyword (left) but no column-name keyword (int: 42601) */
-function_name ::= func_name
+function_name ::= func_name:function
 
 role ::= non_reserved_word | 'CURRENT_USER' | 'SESSION_USER' | /* @since 14 */ 'CURRENT_ROLE'

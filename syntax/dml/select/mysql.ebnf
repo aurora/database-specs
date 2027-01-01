@@ -82,7 +82,7 @@ row_value ::= 'DEFAULT' | expr
 
 with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 
-cte ::= unreserved_identifier column_list? 'AS' '(' cte_query ')'
+cte ::= unreserved_identifier:new-cte column_list:new-column? 'AS' '(' cte_query ')'
 
 cte_query ::= /* @until 8.0.19 */ ( query_expression - into_anywhere ) | /* @since 8.0.19 */ query_expression
 
@@ -101,14 +101,14 @@ select_list ::= ( '*' | select_item ) ( ',' select_item )*
 
 select_item ::= qualified_wild | expr ( 'AS'? alias )?
 
-qualified_wild ::= ( unreserved_identifier | label '.' label ) '.' '*'
+qualified_wild ::= ( unreserved_identifier:alias | label:schema '.' label:table ) '.' '*'
 
 /* a quoted string works as an alias too */
-alias ::= unreserved_identifier | text_string
+alias ::= unreserved_identifier:new-column | text_string
 
 /* user variables (local variables exist only in stored programs), or a file (SELECT ... INTO OUTFILE / DUMPFILE: the
    export of syntax dml.load-data) */
-into_clause ::= 'INTO' ( '@' variable_name ( ',' '@' variable_name )* | into_file )
+into_clause ::= 'INTO' ( '@' variable_name:variable ( ',' '@' variable_name:variable )* | into_file )
 
 /* the file must not exist (1086) */
 into_file ::= ( 'DUMPFILE' text_string
@@ -119,12 +119,12 @@ outfile_target ::= text_string | /* @since 9.2 */ ( 'URL' string_literal ) | /* 
 
 /* FORMAT / HEADER / COMPRESSION only for exports to object storage (a server error for a file on disk) */
 outfile_option ::= file_charset
-                 | /* @since 9.2 */ ( 'FORMAT' ( identifier | /* @since 9.5 */ string_literal ) )
+                 | /* @since 9.2 */ ( 'FORMAT' ( identifier:option | /* @since 9.5 */ string_literal ) )
                  | /* @since 9.2 */ ( 'HEADER' ( 'ON' | 'OFF' ) )
-                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 */ identifier | string_literal ) )
+                 | /* @since 9.2 */ ( 'COMPRESSION' ( /* @since 9.5 **/ identifier:option | string_literal ) )
 
 /* the character set of a file */
-file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( ( identifier - 'DEFAULT' ) | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
+file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( ( identifier:charset - 'DEFAULT' ) | string_literal | 'BINARY' | /* @until 8.0 */ 'DEFAULT' )
 
 /* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
 separator ::= string_literal | ( number - integer )
@@ -148,48 +148,48 @@ from_clause ::= 'FROM' ( 'DUAL' | table_reference ( ',' table_reference )* )
 table_reference ::= table_factor join*
 
 /* until 5.7 also FROM .t; FROM t = alias until 8.0.15 */
-table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unreserved_identifier )? index_hint*
+table_factor ::= table_name partition? ( ( 'AS' | /* @until 8.0.16 */ '=' )? unreserved_identifier:new-alias )? index_hint*
                  /* @since 8.4 */ tablesample?
-               | /* @since 8.0.14 */ 'LATERAL'? '(' inner_query ')' ( 'AS'? unreserved_identifier /* @since 8.0 */ column_list? )?
+               | /* @since 8.0.14 */ 'LATERAL'? '(' inner_query ')' ( 'AS'? unreserved_identifier:new-alias /* @since 8.0 */ column_list:new-column? )?
                | '(' table_reference ( ',' table_reference )* ')'
-               | '{' ( 'OJ' | /* @until 8.0.16 */ unreserved_identifier ) table_reference '}'
+               | '{' ( 'OJ' | /* @until 8.0.16 **/ unreserved_identifier:option ) table_reference '}'
                | /* @since 8.0 */ json_table
 
 /* JSON_TABLE(document, path COLUMNS (...)) [AS] alias (8.0.4); the column types are loose: any words with a length
    or ENUM / SET values, CHARSET / COLLATE and sign flags. ON ERROR before ON EMPTY is deprecated but parses */
-json_table ::= 'JSON_TABLE' '(' expr ',' jt_path jt_columns ')' ( 'AS'? unreserved_identifier )?
+json_table ::= 'JSON_TABLE' '(' expr ',' jt_path jt_columns ')' ( 'AS'? unreserved_identifier:new-alias )?
 
 /* a plain string until 8.0.18; since 8.0.19 any string literal (N'..', _charset'..', adjacent strings) */
 jt_path ::= /* @until 8.0.19 */ text_string | /* @since 8.0.19 */ ( string_literal text_string* )
 
 jt_columns ::= 'COLUMNS' '(' jt_column ( ',' jt_column )* ')'
 
-jt_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
-            | unreserved_identifier jt_type 'EXISTS'? 'PATH' jt_path jt_on?
+jt_column ::= unreserved_identifier:new-column 'FOR' 'ORDINALITY'
+            | unreserved_identifier:new-column jt_type 'EXISTS'? 'PATH' jt_path jt_on?
             | 'NESTED' 'PATH' jt_path jt_columns
 
 jt_on ::= json_on_response 'ON' 'EMPTY' ( json_on_response 'ON' 'ERROR' )?
         | json_on_response 'ON' 'ERROR' ( json_on_response 'ON' 'EMPTY' )?
 
-jt_type ::= ( label - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? | string_literal ( ',' string_literal )* ) ')' )?
-            ( ( 'CHARSET' | ( 'CHARACTER' | 'CHAR' ) 'SET' | 'COLLATE' ) label | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
+jt_type ::= ( label:type - ( 'PATH' | 'EXISTS' ) )+ ( '(' ( integer ( ',' integer )? | string_literal ( ',' string_literal )* ) ')' )?
+            ( ( 'CHARSET' | ( 'CHARACTER' | 'CHAR' ) 'SET' ) label:charset | 'COLLATE' label:collation | 'UNSIGNED' | 'SIGNED' | 'ZEROFILL' | 'BINARY' )*
 
 /* next to the dot any word, also a reserved one (db.select, order.t; looser: spaces, and a quoted name after a reserved
    word); .t is the table of the default database */
-table_name ::= unreserved_identifier | label '.' label | /* @until 8.0 */ ( '.' label )
+table_name ::= unreserved_identifier:table | label:schema '.' label:table | /* @until 8.0 */ ( '.' label:table )
 
 /* parsed since 8.4, rejected (error 3889) unless the hypergraph optimizer is used; the percentage is an unsigned
    decimal number, a user variable or a ? placeholder (loose: number also takes 0x10 / 0b1, a syntax error) */
 tablesample ::= 'TABLESAMPLE' ( 'SYSTEM' | 'BERNOULLI' ) '(' ( number | user_variable | '?' ) ')'
 
-partition ::= 'PARTITION' '(' identifier ( ',' identifier )* ')'
+partition ::= 'PARTITION' '(' identifier:partition ( ',' identifier:partition )* ')'
 
 /* an empty list only for USE */
 index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
              | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
 
 /* the primary key is PRIMARY, a reserved word */
-hint_index ::= identifier | 'PRIMARY'
+hint_index ::= identifier:index | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 
@@ -200,11 +200,11 @@ index_for ::= 'FOR' ( 'JOIN' | 'ORDER' 'BY' | 'GROUP' 'BY' )
    joins take none. No FULL JOIN */
 join ::= ( 'CROSS' | 'INNER' )? 'JOIN' table_factor join_condition?
        | /* @since 8.0 */ ( ( 'CROSS' | 'INNER' )? 'JOIN' table_reference join_condition )
-       | 'STRAIGHT_JOIN' table_factor ( 'ON' expr | /* @since 8.0 */ ( 'USING' column_list ) )?
+       | 'STRAIGHT_JOIN' table_factor ( 'ON' expr | /* @since 8.0 */ ( 'USING' column_list:column ) )?
        | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' table_reference join_condition
        | 'NATURAL' ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | /* @since 8.0 */ 'INNER' )? 'JOIN' table_factor
 
-join_condition ::= 'ON' expr | 'USING' column_list
+join_condition ::= 'ON' expr | 'USING' column_list:column
 
 column_list ::= '(' identifier ( ',' identifier )* ')'
 
@@ -223,7 +223,7 @@ group_item ::= expr /* @until 8.0.13 */ ( 'ASC' | 'DESC' )?
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' window_specification ( ',' unreserved_identifier 'AS' window_specification )*
+window_clause ::= 'WINDOW' unreserved_identifier:new-window 'AS' window_specification ( ',' unreserved_identifier:new-window 'AS' window_specification )*
 
 /* parsed since 8.3, but rejected (error 6037) unless the hypergraph optimizer is used; TABLESAMPLE (8.4) likewise (3889) */
 qualify_clause ::= 'QUALIFY' expr
@@ -236,14 +236,17 @@ order_item ::= expr ( 'ASC' | 'DESC' )?
    local variables and parameters - no @user variables, no expressions */
 limit_clause ::= 'LIMIT' limit_value ( ( ',' | 'OFFSET' ) limit_value )?
 
-limit_value ::= integer | '?' | identifier
+limit_value ::= integer | '?' | identifier:variable
 
 /* FOR SHARE, OF, NOWAIT, SKIP LOCKED since 8.0; LOCK IN SHARE MODE = FOR SHARE */
 locking_clause ::= 'FOR' 'UPDATE' lock_options
                  | /* @since 8.0 */ ( 'FOR' 'SHARE' lock_options )
                  | 'LOCK' 'IN' 'SHARE' 'MODE'
 
-lock_options ::= /* @since 8.0 */ ( ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )? )
+/* a table of FROM: its alias where it has one */
+locked_table ::= unreserved_identifier:alias | label:schema '.' label:table
+
+lock_options ::= /* @since 8.0 */ ( ( 'OF' locked_table ( ',' locked_table )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )? )
 
 /* the hooks of query.expressions: a subquery is a full query expression, with locking clauses (a IN (SELECT ... FOR
    UPDATE)) */

@@ -6,6 +6,6 @@
    follows them. */
 
 /* ORDER BY only together with LIMIT (without it: error at prepare time) */
-update_statement ::= with_clause? 'UPDATE' ( 'OR' conflict_resolution )? table_name ( 'AS' name )? index_choice?
+update_statement ::= with_clause? 'UPDATE' ( 'OR' conflict_resolution )? table_name ( 'AS' name:new-alias )? index_choice?
                      set_clause /* @since 3.33 */ from_clause? where_clause? /* @since 3.35 */ returning?
                      ( order_by? limit_clause )?

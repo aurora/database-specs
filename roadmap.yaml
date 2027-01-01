@@ -31,9 +31,9 @@ items:
   # Step 4: syntax check with positions
   - id: syntax.identifier-roles
     kind: syntax
-    title: Identifier roles in the grammars (table, column, schema, function reference; alias, CTE and column-alias definition)
+    title: Name roles in the remaining grammars (DDL, transactions, session, administration, procedural languages)
     priority: low
-    notes: ["libdbspec step 4.4, ADR-0004 level 2: today every name is the built-in identifier, so the grammar cannot say what fits at a position. Changes the EBNF dialect; docs/design/2026-12-13-grammar-coverage-diagnostics-and-identifier-roles.md."]
+    notes: ["README, Name roles: done for dml.* and query.*. Adding an area means a role for every name in its grammars and its entry in ROLE_AREAS (validate.py)."]
 
   # --- lexical / protocol ------------------------------------------------------------
   - id: lexical.operators

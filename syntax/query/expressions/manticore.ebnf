@@ -38,16 +38,16 @@ reserved_word ::= 'AND' | 'AS' | 'BY' | 'COLUMNARSCAN' | 'DISTINCT' | 'DIV' | 'D
                 | 'TRUE' | /* @since 27.1 */ 'TOKEN'
 
 /* the name of a result column; colons join several names (SELECT a x:y) */
-alias ::= name ( ':' name )*
+alias ::= name:new-column ( ':' name:new-column )*
 
 /* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[a + 1] (after a word .0 is a point and a
    name, after a bracket one number).
    table.column needs the alias of the table (28.4+) or a JOIN */
-column_ref ::= name subkey*
+column_ref ::= name:column subkey* | name:alias '.' label:column subkey*
 
-json_path ::= name subkey+
+json_path ::= name:column subkey+ | name:alias '.' label:column subkey*
 
-subkey ::= '.' label | number - integer | '[' ( expr | string_literal ) ']'
+subkey ::= '.' label:field | number - integer | '[' ( expr | string_literal ) ']'
 
 /* --- function calls ------------------------------------------------------------------------------------------------ */
 
@@ -59,12 +59,12 @@ function_call ::= function_name '(' argument_list? ')'
                 | 'IN' '(' argument ',' constant_list ')'
                 | 'REMAP' '(' expr ',' expr ',' '(' number_list ')' ',' '(' number_list ')' ')'
                 | ( 'DATE_ADD' | 'DATE_SUB' ) '(' expr ',' 'INTERVAL' expr time_unit ')'
-                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' expr 'FOR' name 'IN' column_ref ')'
+                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' expr 'FOR' name:new-name 'IN' column_ref ')'
                 | table_function_call
 
 /* a built-in function without a form of its own, or a UDF (a plugin); an unknown one is a syntax error at the
    parenthesis */
-function_name ::= plain_name
+function_name ::= plain_name:function
 
 /* a word that is no keyword of the statement parser (these few have a role elsewhere) */
 plain_name ::= ( plain_identifier - ( 'INF' | 'NAN' | 'SYSTEM' ) ) | 'CONTAINS' | 'CURRENT_USER' | 'DATABASE' | 'DATE' | 'GREATEST' | 'HISTOGRAM' | 'IF' | 'LEAST'
@@ -76,16 +76,16 @@ argument_function ::= 'BIGINT' | 'DOUBLE' | 'INTEGER' | 'INTERVAL' | 'REGEX' | t
 time_unit ::= 'SECOND' | 'MINUTE' | 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR'
 
 /* a function of one table of a JOIN: t2.weight() */
-table_function_call ::= name '.' label '(' ')'
+table_function_call ::= name:schema '.' label:table '(' ')'
 
 argument_list ::= argument ( ',' argument )*
 
 argument ::= expr | string_literal | '{' ','? ( map_entry ( ',' map_entry )* )? '}'
 
 /* the parser takes a stray comma after the brace. HIGHLIGHT({limit = 50, before_match = '['}), GEODIST(..., {in = deg, out = km}) */
-map_entry ::= ( name | 'IN' | 'LIMIT' ) '=' ( integer | name | string_literal )
+map_entry ::= ( name:option | 'IN' | 'LIMIT' ) '=' ( integer | name:option | string_literal )
 
-constant_list ::= number_list | string_list | '@' name
+constant_list ::= number_list | string_list | '@' name:variable
 
 number_list ::= '-'? number ( ',' '-'? number )*
 
@@ -101,19 +101,19 @@ aggregate_call ::= ( 'AVG' | 'MAX' | 'MIN' | 'SUM' ) '(' expr ')'
                  | 'GROUPBY' '(' ')'
                  | 'GROUP_CONCAT' '(' expr /* @since 28.6 */ group_concat_options? ')'
                  | /* @since 27.1 */ ( ( 'PERCENTILES' | 'PERCENTILE_RANKS' | 'MEDIAN_ABSOLUTE_DEVIATION' )
-                                       '(' expr ( ',' '{' named_value ( ',' named_value )* '}' )? ')' )
+                                       '(' expr ( ',' '{' named_value:option ( ',' named_value:option )* '}' )? ')' )
 
 /* ORDER BY needs LIMIT, LIMIT needs ORDER BY; the statement then needs GROUP BY */
 group_concat_options ::= 'SEPARATOR' string_literal
                        | 'ORDER' 'BY' filter_value ( 'ASC' | 'DESC' )? ( ',' filter_value ( 'ASC' | 'DESC' )? )*
                          ( 'SEPARATOR' string_literal )? 'LIMIT' integer
 
-distinct_column ::= filter_name ( '.' label )*
+distinct_column ::= filter_name:column ( '.' label:field )*
 
 named_value ::= filter_name equals ( string_literal | signed_number )
 
 /* @@version_comment, @@session.last_insert_id, @@system.sessions */
-system_variable ::= '@' '@' label ( '.' label | number - integer )*
+system_variable ::= '@' '@' label:variable ( '.' label:variable | number - integer )*
 
 /* --- filters: WHERE, HAVING, ON ------------------------------------------------------------------------------------ */
 
@@ -138,7 +138,7 @@ filter_name ::= name ( ':' name )*
 
 /* what a filter, ORDER BY and GROUP BY can name: a column, an alias of the select list, a JSON path (INTEGER / DOUBLE /
    BIGINT give it a type), or one of the calls without arguments */
-filter_value ::= filter_name subkey* | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' ) '(' json_path ')'
+filter_value ::= filter_name:column subkey* | filter_name:alias '.' label:column subkey* | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' ) '(' json_path ')'
                | 'COUNT' '(' '*' ')' | ( 'WEIGHT' | 'GROUPBY' | 'FACET' | /* @until 27.1 */ 'USER' | function_name ) '(' ')'
                | table_function_call
 
@@ -146,7 +146,7 @@ filter_value ::= filter_name subkey* | ( 'INTEGER' | 'DOUBLE' | 'BIGINT' ) '(' j
 filter_test ::= ( equals | '!=' | '<>' ) ( signed_number | string_literal | 'TRUE' | 'FALSE' )
               | equals ( filter_value | join_cast )
               | ( '<' | '<=' | '>' | '>=' ) ( signed_number | string_literal )
-              | 'NOT'? 'IN' ( '(' ( filter_numbers | string_list ) ')' | name )
+              | 'NOT'? 'IN' ( '(' ( filter_numbers | string_list ) ')' | name:column )
               | 'NOT'? ( 'ANY' | 'ALL' ) '(' string_list ')'
               | 'BETWEEN' signed_number 'AND' signed_number
               | 'NOT' 'BETWEEN' '-'? integer 'AND' '-'? integer
@@ -160,7 +160,7 @@ signed_number ::= '-'? ( number | 'INF' | 'NAN' )
 join_cast ::= ( 'INT' | 'FLOAT' | 'STRING' ) '(' filter_value ')'
 
 /* any / every element of a MULTI attribute; integers only */
-multi_value ::= ( 'ANY' | 'ALL' ) '(' name ')'
+multi_value ::= ( 'ANY' | 'ALL' ) '(' name:column ')'
 
 multi_value_test ::= ( comparison_operator | ':=' ) '-'? integer
                    | 'NOT'? 'IN' '(' filter_numbers ')'

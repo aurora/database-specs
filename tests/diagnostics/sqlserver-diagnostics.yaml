@@ -13,25 +13,25 @@ cases:
   - {"sql": "CREATE INDEX i «dg_t» (a)", "syntax": "ddl.create-index", "status": "unknown", "code": "unexpected-token", "reason": "coverage", "expected": ["'ON'"]}
   - {"sql": "SELECT a FROM dg_t WHERE a = 1 «@y»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'GROUP'", "'AND'"]}
   - {"sql": "SELECT a FROM dg_t WHERE a = 1", "syntax": "dml.select", "status": "ok"}
-  - {"sql": "SELECT a FROM dg_t WHERE«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
-  - {"sql": "SELECT a FROM«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier"]}
-  - {"sql": "SELECT a dg_t WHERE a = 1 AND«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "SELECT a FROM dg_t WHERE«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
+  - {"sql": "SELECT a FROM«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:table"]}
+  - {"sql": "SELECT a dg_t WHERE a = 1 AND«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
   - {"sql": "SELECT a FROM dg_t WERE «a» = 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'", "'GROUP'"], "server": "none"}
   - {"sql": "SELECT a FROM dg_t ORDER «a»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected": ["'BY'"], "server": "none"}
-  - {"sql": "SELECT a, «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier", "number"]}
-  - {"sql": "SELECT a FROM dg_t WHERE a = «=» 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"], "server": "none"}
+  - {"sql": "SELECT a, «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:new-column", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
+  - {"sql": "SELECT a FROM dg_t WHERE a = «=» 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"], "server": "none"}
   - {"sql": "SELECT a FROM dg_t WHERE (a = 1«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'AND'", "')'"]}
   - {"sql": "SELECT a FROM dg_t WHERE a = 1«)»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'GROUP'", "'AND'"]}
   - {"sql": "SELECT 'äöü😀' FROM dg_t WERE «a» = 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'WHERE'", "'GROUP'"]}
   - {"sql": "SELECT a FROM dg_t WHERE b = «'x»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT a FROM dg_t «/* open»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated"}
-  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"]}
-  - {"sql": "SELECT a FROM «order»", "syntax": "dml.select", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier"]}
-  - {"sql": "SELECT a FROM dg_t GROUP BY a HAVING«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
+  - {"sql": "SELECT a FROM «order»", "syntax": "dml.select", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:table"]}
+  - {"sql": "SELECT a FROM dg_t GROUP BY a HAVING«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
   - {"sql": "SELECT CASE WHEN a = 1 THEN 2 «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'END'"]}
   - {"sql": "CREATE TABLE dg_n (a int«»", "syntax": "ddl.create-table", "status": "incomplete", "code": "unexpected-end", "expected_has": ["')'", "','"]}
   - {"sql": "CREATE TABLE dg_n «a» int)", "syntax": "ddl.create-table", "status": "error", "code": "unexpected-token", "expected_has": ["'('", "'AS'"]}
-  - {"sql": "CREATE TABLE «select» (a int)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected": ["unreserved_identifier", "'.'"]}
+  - {"sql": "CREATE TABLE «select» (a int)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected": ["unreserved_identifier", "unreserved_identifier:database", "unreserved_identifier:schema", "'.'"]}
   - {"sql": "CREATE TABLE dg_n («select» int)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier"]}
   - {"sql": "INSERT INTO dg_t (a) «VALUE» (1", "syntax": "dml.insert", "status": "error", "code": "unexpected-token", "expected_has": ["'SELECT'"]}
   - {"sql": "INSERT INTO dg_t (a) VALUES«»", "syntax": "dml.insert", "status": "incomplete", "code": "unexpected-end", "expected": ["'('"]}
@@ -39,7 +39,7 @@ cases:
   - {"sql": "UPDATE dg_t SET a «1»", "syntax": "dml.update", "status": "error", "code": "unexpected-token", "expected_has": ["'%='"]}
   - {"sql": "UPDATE dg_t «a» = 1", "syntax": "dml.update", "status": "error", "code": "unexpected-token", "expected": ["'('", "'.'", "'SET'", "'WITH'"]}
   - {"sql": "DELETE dg_t «WERE» a = 1", "syntax": "dml.delete", "status": "error", "code": "unexpected-token", "expected_has": ["'WHERE'"]}
-  - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
   - {"sql": "ROLLBACK «TO» SAVEPOINT", "syntax": "transactions.savepoints", "status": "error", "code": "unexpected-token", "expected": ["'TRAN'", "'TRANSACTION'"]}
   # --- units as a client sends them: every statement with the grammar of its class ---
   - {"sql": "SELECT 1 SELECT 2", "statements": 2, "status": "ok"}
@@ -48,8 +48,8 @@ cases:
   - {"sql": "CREATE TABLE #x (a int)\nCREATE INDEX i ON #x (a)\n«DROP» TABLE #x", "statements": 2, "status": "unknown", "code": "unexpected-token", "reason": "coverage", "expected_has": ["end", "'WHERE'"], "server": "runs"}
   - {"sql": "SELECT a FROM dg_t RETURN", "statements": 2, "status": "unknown", "reason": "no-grammar", "server": "runs"}
   - {"sql": "SELECT a FROM dg_t x «y»", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
-  - {"sql": "SELECT 1 SELECT a FROM dg_t WHERE«»", "statements": 2, "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "number"]}
-  - {"sql": "SELECT 1; SELECT a FROM dg_t WHERE «ORDER» BY 1; SELECT 2", "statements": 3, "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "SELECT 1 SELECT a FROM dg_t WHERE«»", "statements": 2, "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
+  - {"sql": "SELECT 1; SELECT a FROM dg_t WHERE «ORDER» BY 1; SELECT 2", "statements": 3, "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"]}
   - {"sql": "SELECT 1; SELECT a FROM dg_t WHERE a = «'x»", "statements": 2, "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT 'ä' SELECT 'ö' FORM «x» y", "statements": 2, "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
   - {"sql": "SELECT a FORM «dg_t» x SELECT 2", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
@@ -60,12 +60,12 @@ cases:
   - {"sql": "OPEN SYMM", "status": "ok", "server": "other-error"}
   - {"sql": "END CONV", "status": "unknown", "reason": "no-grammar"}
   - {"sql": "SELECT \"a\" FROM dg_t", "settings": {"QUOTED_IDENTIFIER": "OFF"}, "status": "ok"}
-  - {"sql": "SELECT a FROM «\"dg_t\"»", "settings": {"QUOTED_IDENTIFIER": "OFF"}, "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier"]}
+  - {"sql": "SELECT a FROM «\"dg_t\"»", "settings": {"QUOTED_IDENTIFIER": "OFF"}, "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:table"]}
   - {"sql": "SELECT a FROM \"dg_t\"", "status": "ok"}
   - {"sql": "SELECT 1 foo SELECT 2", "statements": 2, "status": "ok"}
   - {"sql": "SELECT 1 a «b»", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
-  - {"sql": "SELECT a FROM«;» SELECT 'x", "statements": 2, "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier"]}
-  - {"sql": "SELECT a FROM dg_t WHERE «SELECT» 2", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"], "server": "none"}
+  - {"sql": "SELECT a FROM«;» SELECT 'x", "statements": 2, "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:table"]}
+  - {"sql": "SELECT a FROM dg_t WHERE «SELECT» 2", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "unreserved_identifier:database", "unreserved_identifier:function", "unreserved_identifier:schema", "unreserved_identifier:type", "number"], "server": "none"}
   - {"sql": "IF 1 = 1 SELECT 1 ELSE SELECT 2", "status": "unknown", "reason": "no-grammar", "server": "runs"}
   - {"sql": "EXEC sp_who\nEXEC sp_who", "statements": 2, "status": "ok"}
   - {"sql": "'ä' + «N'x»", "syntax": "query.expressions", "status": "incomplete", "code": "unterminated"}

@@ -21,12 +21,12 @@ binary_operator ::= '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^' | /* @since 17
                   | /* @since 16 */ '<<' | /* @since 16 */ '>>'
 
 /* the name is not quoted (looser here); DATABASE_DEFAULT and CATALOG_DEFAULT are names too */
-collation ::= 'COLLATE' ( word | 'DATABASE_DEFAULT' | 'CATALOG_DEFAULT' )
+collation ::= 'COLLATE' ( word:collation | 'DATABASE_DEFAULT' | 'CATALOG_DEFAULT' )
 
 value ::= pseudo_column | primary member*
 
 /* a property or method of an xml, geometry, geography, hierarchyid or other CLR value */
-member ::= '.' unreserved_identifier ( '(' argument_list? ')' )?
+member ::= '.' unreserved_identifier:field ( '(' argument_list? ')' )?
 
 primary ::= literal | variable | column_ref | function_call | special_function | niladic_function | case_expr | odbc_escape
           | static_member | '(' expr ')' | '(' query ')'
@@ -36,10 +36,10 @@ primary ::= literal | variable | column_ref | function_call | special_function |
 literal ::= string_literal | number | '$' | 'NULL'
 
 /* a local variable or a system function (@@SPID); every word and also digits are a name, even none (DECLARE @ int) */
-variable ::= '@' '@'* ( label | integer )?
+variable ::= '@' '@'* ( label:variable | integer )?
 
 /* a variable that can be assigned: @@name too, unless it is a system function */
-local_variable ::= '@' ( label | integer )? | '@' '@' '@'* ( label - system_function | integer )?
+local_variable ::= '@' ( label:variable | integer )? | '@' '@' '@'* ( label:variable - system_function | integer )?
 
 system_function ::= 'CONNECTIONS' | 'CPU_BUSY' | 'CURSOR_ROWS' | 'DATEFIRST' | 'DBTS' | 'DEFAULT_LANGID' | 'DEF_SORTORDER_ID' | 'ERROR'
                   | 'FETCH_STATUS' | 'IDENTITY' | 'IDLE' | 'IO_BUSY' | 'LANGID' | 'LANGUAGE' | 'LOCK_TIMEOUT' | 'MAX_CONNECTIONS'
@@ -54,14 +54,15 @@ odbc_literal ::= '{' ( 'D' | 'T' | 'TS' | 'GUID' ) string_literal '}'
 
 /* any number of parts; leading ones and those between dots can be empty (db..t.c, .c); more than four parts read as
    properties of a CLR value */
-column_ref ::= '.'* ( unreserved_identifier - own_form ) ( '.'+ unreserved_identifier )*
+column_ref ::= '.'* ( ( unreserved_identifier:column - own_form ) | ( unreserved_identifier:alias - own_form ) '.'+ unreserved_identifier:column | ( unreserved_identifier:column - own_form ) '.' unreserved_identifier:field
+                     | ( unreserved_identifier:schema - own_form ) '.'+ unreserved_identifier:table ( '.'+ unreserved_identifier:column )+ )
 
 /* the word is a column name only before anything but ( */
 own_form ::= 'LEFT' | 'RIGHT'
 
 /* the column with the IDENTITY / ROWGUIDCOL property, the hidden columns of graph tables and, in MERGE, the action;
    after the dollar sign no space (looser here) */
-pseudo_column ::= ( unreserved_identifier '.' ( unreserved_identifier? '.' ( unreserved_identifier? '.' )? )? )?
+pseudo_column ::= ( unreserved_identifier:alias '.' | unreserved_identifier:schema '.' unreserved_identifier:table? '.' ( unreserved_identifier:table? '.' )? )?
                   ( 'IDENTITYCOL' | 'ROWGUIDCOL'
                   | '$' ( 'IDENTITY' | 'ROWGUID' | 'ACTION' | 'NODE_ID' | 'EDGE_ID' | 'FROM_ID' | 'TO_ID' ) )
 
@@ -71,15 +72,15 @@ pseudo_column ::= ( unreserved_identifier '.' ( unreserved_identifier? '.' ( unr
    user-defined scalar or aggregate function, or a method of a column */
 function_call ::= function_name '(' ( set_quantifier expr | expr_list )? ')' within_group? window_function?
                 | ( 'COUNT' | 'COUNT_BIG' | 'CHECKSUM' | 'BINARY_CHECKSUM' ) '(' '*' ')' over_clause?
-                | user_function '(' argument_list? ')' ( 'OVER' ( '(' partition_by? ')' | /* @since 16 */ ( '(' unreserved_identifier partition_by ')' ) | /* @since 16 */ unreserved_identifier ) )?
-                | unreserved_identifier '.' ( unreserved_identifier '.' )? unreserved_identifier '(' set_quantifier expr_list ')'
+                | user_function '(' argument_list? ')' ( 'OVER' ( '(' partition_by? ')' | /* @since 16 */ ( '(' unreserved_identifier:window partition_by ')' ) | /* @since 16 */ unreserved_identifier:window ) )?
+                | ( unreserved_identifier:schema '.' | unreserved_identifier:database '.' unreserved_identifier:schema '.' ) unreserved_identifier:function '(' set_quantifier expr_list ')'
 
-function_name ::= unreserved_identifier - special_function_name
+function_name ::= unreserved_identifier:function - special_function_name
 
 /* these have a form of their own; TRIM and the JSON functions also take a plain argument list */
 special_function_name ::= 'CAST' | 'TRY_CAST' | 'PARSE' | 'TRY_PARSE' | 'IIF' | /* @since 16 */ 'JSON_OBJECT'
 
-user_function ::= unreserved_identifier ( '.' unreserved_identifier )+
+user_function ::= unreserved_identifier:schema '.' unreserved_identifier:function | unreserved_identifier:database '.' unreserved_identifier:schema ( '.' unreserved_identifier:function )+
 
 set_quantifier ::= 'DISTINCT' | 'ALL'
 
@@ -97,11 +98,11 @@ within_group ::= 'WITHIN' 'GROUP' '(' ( order_by | /* @since 15 */ ( 'GRAPH' 'PA
 window_function ::= /* @since 16 */ ( ( 'IGNORE' | 'RESPECT' ) 'NULLS' )? over_clause
 
 /* the name of a window of the WINDOW clause since 2022 */
-over_clause ::= 'OVER' ( '(' window ')' | /* @since 16 */ unreserved_identifier )
+over_clause ::= 'OVER' ( '(' window ')' | /* @since 16 */ unreserved_identifier:window )
 
 /* a frame needs ORDER BY (error 10756) unless a named window is extended; (name) alone is a syntax error */
 window ::= partition_by? ( order_by frame? )?
-         | /* @since 16 */ ( unreserved_identifier ( partition_by order_by? frame? | order_by frame? | frame ) )
+         | /* @since 16 **/ ( unreserved_identifier:window ( partition_by order_by? frame? | order_by frame? | frame ) )
 
 partition_by ::= 'PARTITION' 'BY' expr_list
 
@@ -131,7 +132,7 @@ special_function ::= ( 'CAST' | 'TRY_CAST' ) '(' expr 'AS' type ')'
                    | partition_function
                    | /* @since 16 */ json_constructor
                    | /* @since 17 */ json_function
-                   | /* @since 17 */ ( 'AI_GENERATE_EMBEDDINGS' '(' expr 'USE' 'MODEL' qualified_name ( 'PARAMETERS' expr )? ')' )
+                   | /* @since 17 */ ( 'AI_GENERATE_EMBEDDINGS' '(' expr 'USE' 'MODEL' qualified_name:object ( 'PARAMETERS' expr )? ')' )
 
 /* LEADING / TRAILING / BOTH since 2022 (then no longer a column name here) */
 trim_characters ::= /* @since 16 */ ( trim_side expr ) | expr - ( /* @since 16 */ trim_side )
@@ -139,7 +140,7 @@ trim_characters ::= /* @since 16 */ ( trim_side expr ) | expr - ( /* @since 16 *
 trim_side ::= 'LEADING' | 'TRAILING' | 'BOTH'
 
 /* the partition number a partition function gives for a value */
-partition_function ::= ( unreserved_identifier '.' )? '$' 'PARTITION' '.' unreserved_identifier '(' expr_list ')'
+partition_function ::= ( unreserved_identifier:database '.' )? '$' 'PARTITION' '.' unreserved_identifier:function '(' expr_list ')'
 
 /* 2022 also takes the NULL clause without a member (JSON_OBJECT(NULL ON NULL)); RETURNING since 2025 */
 json_constructor ::= 'JSON_OBJECT' '(' ( json_member ( ',' json_member )* json_nulls? json_returning?
@@ -156,7 +157,7 @@ json_returning ::= /* @since 17 */ ( 'RETURNING' 'JSON' )
 /* JSON_VALUE ... RETURNING needs an argument of type json (after a string it is error 102) */
 json_function ::= 'JSON_OBJECTAGG' '(' json_member json_nulls? json_returning? ')' over_clause?
                 | 'JSON_ARRAYAGG' '(' expr ( order_by json_nulls? json_returning? | json_nulls json_returning? | json_returning ) ')' over_clause?
-                | 'JSON_VALUE' '(' expr ',' expr 'RETURNING' unreserved_identifier type_length? ')'
+                | 'JSON_VALUE' '(' expr ',' expr 'RETURNING' unreserved_identifier:type type_length? ')'
                 | 'JSON_QUERY' '(' expr ( ',' expr )? 'WITH' 'ARRAY' 'WRAPPER' ')' over_clause?
 
 /* without parentheses; CURRENT_DATE since 2025 */
@@ -164,19 +165,19 @@ niladic_function ::= 'CURRENT_TIMESTAMP' | 'CURRENT_USER' | 'SESSION_USER' | 'SY
                    | /* @since 17 */ 'CURRENT_DATE'
 
 /* a static method or property of a CLR type: geometry::Point(1, 2, 0), hierarchyid::GetRoot() */
-static_member ::= qualified_name '::' unreserved_identifier ( '(' argument_list? ')' )?
+static_member ::= qualified_name:type '::' unreserved_identifier:field ( '(' argument_list? ')' )?
 
 /* the value of a sequence, a named window since 2022; no COLLATE and no member after it */
-next_value ::= 'NEXT' 'VALUE' 'FOR' qualified_name ( 'OVER' ( '(' order_by ')' | /* @since 16 */ unreserved_identifier | /* @since 16 */ ( '(' unreserved_identifier order_by ')' ) ) )?
+next_value ::= 'NEXT' 'VALUE' 'FOR' qualified_name:sequence ( 'OVER' ( '(' order_by ')' | /* @since 16 */ unreserved_identifier:window | /* @since 16 */ ( '(' unreserved_identifier:window order_by ')' ) ) )?
 
 /* {fn UCASE('a')}, {d '2024-01-02'}, {t '10:00:00'}, {ts '2024-01-02 10:00:00'}, {guid '...'}: the server reads them */
 odbc_escape ::= '{' 'FN' odbc_function '}' | odbc_literal
 
 /* the ODBC names of the functions (UCASE, LCASE, NOW, IFNULL, ...) work only here; the type is SQL_VARCHAR,
    SQL_INTEGER, ... */
-odbc_function ::= ( unreserved_identifier - ( 'EXTRACT' | 'CONVERT' ) | odbc_reserved_name ) '(' expr_list? ')'
+odbc_function ::= ( unreserved_identifier:function - ( 'EXTRACT' | 'CONVERT' ) | odbc_reserved_name ) '(' expr_list? ')'
                 | ( 'CURRENT_DATE' | 'DATABASE' | 'USER' ) '(' ')' | ( 'CURRENT_TIME' | 'CURRENT_TIMESTAMP' ) '(' expr? ')'
-                | 'CONVERT' '(' expr ',' word ')'
+                | 'CONVERT' '(' expr ',' word:type ')'
                 | 'EXTRACT' '(' ( 'YEAR' | 'MONTH' | 'DAY' | 'HOUR' | 'MINUTE' | 'SECOND' ) 'FROM' expr ')'
 
 odbc_reserved_name ::= 'LEFT' | 'RIGHT' | 'INSERT' | 'TRUNCATE'
@@ -187,20 +188,20 @@ case_expr ::= 'CASE' ( ( 'WHEN' condition 'THEN' expr )+ | expr ( 'WHEN' expr 'T
 
 /* a system type, an alias or CLR type (one schema prefix); the xml type takes a schema collection, vector (2025) a base
    type */
-type ::= qualified_name type_length?
+type ::= qualified_name:type type_length?
        | 'DOUBLE' 'PRECISION' type_length?
        | ( 'CHARACTER' | 'CHAR' | 'NCHAR' | 'NCHARACTER' | 'BINARY' ) 'VARYING' type_length?
        | 'NATIONAL' ( ( 'CHARACTER' | 'CHAR' ) 'VARYING'? | 'TEXT' ) type_length?
-       | ( unreserved_identifier '.' )? xml_type '(' ( 'CONTENT' | 'DOCUMENT' )? qualified_name ')'
-       | /* @since 17 */ ( ( unreserved_identifier '.' )? 'VECTOR' '(' integer ',' word ')' )
+       | ( unreserved_identifier:schema '.' )? xml_type '(' ( 'CONTENT' | 'DOCUMENT' )? qualified_name:object ')'
+       | /* @since 17 */ ( ( unreserved_identifier:schema '.' )? 'VECTOR' '(' integer ',' word:type ')' )
 
 type_length ::= '(' ( integer ( ',' integer )? | 'MAX' ) ')'
 
 /* xml or [xml] (any other quoted type name too: looser) */
-xml_type ::= 'XML' | unreserved_identifier - word
+xml_type ::= 'XML' | unreserved_identifier:type - word
 
 /* parts before and between the dots can be empty (db..t, .t) */
-qualified_name ::= '.'* unreserved_identifier ( '.'+ unreserved_identifier )*
+qualified_name ::= '.'* ( unreserved_identifier:database '.'+ )* ( unreserved_identifier:schema '.'+ )? unreserved_identifier
 
 /* --- conditions ------------------------------------------------------------------------------------------------------ */
 
@@ -212,7 +213,7 @@ predicate ::= '(' condition ')'
             | 'EXISTS' '(' query ')'
             | full_text_predicate
             | 'MATCH' '(' graph_pattern ( 'AND' graph_pattern )* ')'
-            | 'UPDATE' '(' unreserved_identifier ')'
+            | 'UPDATE' '(' unreserved_identifier:column ')'
             | 'TSEQUAL' '(' expr ',' expr ')'
             | /* @since 17 */ ( 'REGEXP_LIKE' '(' expr ',' expr ( ',' expr )? ')' )
 
@@ -247,7 +248,7 @@ full_text_columns ::= full_text_column | '(' ( full_text_star | full_text_column
 
 full_text_column ::= column_ref | pseudo_column
 
-full_text_star ::= ( qualified_name '.' )? '*'
+full_text_star ::= ( qualified_name:alias '.' )? '*'
 
 full_text_language ::= number | string_literal | variable
 
@@ -257,11 +258,11 @@ graph_pattern ::= graph_node ( graph_edge graph_node )+
                 | /* @since 15 */ ( 'SHORTEST_PATH' '(' ( graph_node '(' ( graph_edge graph_node )+ ')' path_length
                                                         | '(' ( graph_node graph_edge )+ ')' path_length graph_node ) ')' )
 
-graph_node ::= unreserved_identifier | /* @since 15 */ last_node
+graph_node ::= unreserved_identifier:alias | /* @since 15 */ last_node
 
-last_node ::= 'LAST_NODE' '(' unreserved_identifier ')'
+last_node ::= 'LAST_NODE' '(' unreserved_identifier:alias ')'
 
-graph_edge ::= '-' '(' unreserved_identifier ')' '-' '>' | '<' '-' '(' unreserved_identifier ')' '-'
+graph_edge ::= '-' '(' unreserved_identifier:alias ')' '-' '>' | '<' '-' '(' unreserved_identifier:alias ')' '-'
 
 /* one or more, or up to n (the first number must be 1, error 13942) */
 path_length ::= '+' | '{' integer ',' integer? '}'

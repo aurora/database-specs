@@ -34,7 +34,7 @@ primary ::= ( number | '(' expr ')' | column_ref ( column_test | /* @since 3.4.1
 
 column_test ::= 'IS' 'NOT'? 'NULL' | /* @since 3.1.1 */ in_test
 
-in_test ::= 'NOT'? 'IN' ( '(' in_list ')' | '@' name )
+in_test ::= 'NOT'? 'IN' ( '(' in_list ')' | '@' name:variable )
 
 between_test ::= 'BETWEEN' '-'? number 'AND' '-'? number
 
@@ -42,7 +42,7 @@ between_test ::= 'BETWEEN' '-'? number 'AND' '-'? number
 in_list ::= '-'? integer ( ',' '-'? integer )* | string_list
 
 /* any / every element of a multi-value attribute, compared with constants; it starts an expression or follows AND / OR */
-multi_value_test ::= ( 'ANY' | 'ALL' ) '(' name ')'
+multi_value_test ::= ( 'ANY' | 'ALL' ) '(' name:column ')'
                      ( comparison_operator ( '-'? number | string_literal ) | 'NOT'? 'IN' '(' in_list ')' | 'NOT'? between_test )
 
 /* --- names --------------------------------------------------------------------------------------------------------- */
@@ -51,7 +51,7 @@ multi_value_test ::= ( 'ANY' | 'ALL' ) '(' name ')'
 name ::= label - reserved_word
 
 /* the name of a result column */
-alias ::= name
+alias ::= name:new-column
 
 reserved_word ::= 'AND' | 'AS' | 'BY' | 'DIV' | 'FACET' | 'FALSE' | 'FROM' | 'IN' | 'IS' | 'LIMIT' | 'MOD' | 'NOT' | 'NULL' | 'OR'
                 | 'ORDER' | 'SELECT' | 'TRUE'
@@ -61,11 +61,11 @@ reserved_word ::= 'AND' | 'AS' | 'BY' | 'DIV' | 'FACET' | 'FALSE' | 'FROM' | 'IN
 
 /* a column, or a path into a JSON attribute: j.key, j['key'], j[0], j.0, j[n + 1] (after a word .0 is a point
    and a name, after a bracket one number) */
-column_ref ::= ( name | 'ID' ) subkey*
+column_ref ::= ( name:column | 'ID' ) subkey*
 
-json_path ::= name subkey+
+json_path ::= name:column subkey+
 
-subkey ::= '.' label | number - integer | '[' ( expr | string_literal ) ']'
+subkey ::= '.' label:field | number - integer | '[' ( expr | string_literal ) ']'
 
 /* --- function calls ------------------------------------------------------------------------------------------------ */
 
@@ -77,13 +77,13 @@ function_call ::= function_name '(' argument_list? ')'
                 | 'WEIGHT' '(' ')'
                 | /* @since 3 */ ( 'RAND' '(' argument_list? ')' )
                 | ( 'MIN' | 'MAX' ) '(' expr ',' expr ')'
-                | 'IN' '(' argument ',' ( number_list | string_list | '@' name ) ')'
+                | 'IN' '(' argument ',' ( number_list | string_list | '@' name:variable ) ')'
                 | 'REMAP' '(' expr ',' expr ',' '(' number_list ')' ',' '(' number_list ')' ')'
-                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' ( expr 'FOR' name 'IN' column_ref | /* @until 3.8.1 */ argument_list ) ')'
+                | ( 'ANY' | 'ALL' | 'INDEXOF' ) '(' ( expr 'FOR' name:new-name 'IN' column_ref | /* @until 3.8.1 */ argument_list ) ')'
 
 /* a built-in function without a form of its own, or a UDF (a plugin); an unknown one is a syntax error at the
    parenthesis */
-function_name ::= word
+function_name ::= word:function
 
 argument_function ::= 'BIGINT' | 'DOUBLE' | 'INTEGER' | /* @since 3 */ 'FLOAT' | 'UINT'
 
@@ -92,7 +92,7 @@ argument_list ::= argument ( ',' argument )*
 argument ::= expr | string_literal | '{' map_entry ( ',' map_entry )* '}'
 
 /* GEODIST(..., {in = deg, out = km}); since 3 also names alone: SNIPPET({title, body}, 'x') */
-map_entry ::= ( name | 'IN' ) '=' ( integer | name ) | /* @since 3 */ name
+map_entry ::= ( name:option | 'IN' ) '=' ( integer | name:option ) | /* @since 3 */ name:option
 
 number_list ::= '-'? number ( ',' '-'? number )*
 
@@ -104,14 +104,14 @@ string_list ::= string_literal ( ',' string_literal )*
 select_value ::= expr | aggregate_call
 
 aggregate_call ::= ( 'AVG' | 'MAX' | 'MIN' | 'SUM' ) '(' expr ')'
-                 | 'COUNT' '(' ( '*' | 'DISTINCT' name ) ')'
+                 | 'COUNT' '(' ( '*' | 'DISTINCT' name:column ) ')'
                  | 'GROUPBY' '(' ')'
                  | 'GROUP_CONCAT' '(' expr /* @since 3.8.1 */ ( ',' integer )? ')'
-                 | /* @since 3.5.1 */ ( 'GROUP_COUNT' '(' name ',' integer ')' )
+                 | /* @since 3.5.1 */ ( 'GROUP_COUNT' '(' name:column ',' integer ')' )
                  | /* @since 3.9.1 */ ( 'TDIGEST' '(' expr ( ',' '[' number_list ']' )? ')' )
 
 /* @@version_comment, @@session.last_insert_id: only in a SELECT without FROM, not in an expression */
-system_variable ::= '@' '@' label ( '.' label )?
+system_variable ::= '@' '@' label:variable ( '.' label:variable )?
 
 /* --- filters ------------------------------------------------------------------------------------------------------- */
 
@@ -121,13 +121,13 @@ equals ::= '=' | ':='
 /* the constant stands on the right (1 = n is a syntax error) */
 predicate ::= filter_value ( ( '=' | /* @until 3 */ ':=' | '!=' | '<>' ) ( '-'? number | string_literal )
                            | ( '<' | '<=' | '>' | '>=' ) '-'? number
-                           | 'NOT'? 'IN' ( '(' in_list ')' | '@' name )
+                           | 'NOT'? 'IN' ( '(' in_list ')' | '@' name:variable )
                            | 'BETWEEN' '-'? number 'AND' '-'? number
                            | /* @since 3 */ ( 'NOT' 'BETWEEN' '-'? number 'AND' '-'? number )
                            | 'IS' 'NOT'? 'NULL' )
 
 /* HAVING of 3 names no JSON path and no WEIGHT() */
-filter_value ::= name | 'ID' | 'COUNT' '(' '*' ')' | 'GROUPBY' '(' ')' | /* @until 3.8.1 */ sort_value
+filter_value ::= name:column | 'ID' | 'COUNT' '(' '*' ')' | 'GROUPBY' '(' ')' | /* @until 3.8.1 */ sort_value
 
 /* what ORDER BY and GROUP BY can name: a column, an alias of the select list, a JSON path (the casts give it a type), or
    one of the calls without arguments */

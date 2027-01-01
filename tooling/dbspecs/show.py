@@ -246,7 +246,7 @@ def resolve_syntax(specs: Specs, syn_id: str, engine: str | None, version: str |
     res.update({"engine": engine, "version": version, "start": g["start"], "notes": g.get("notes", []),
                 "case_sensitive_keywords": bool(g.get("case_sensitive_keywords")),
                 "severity": g.get("severity", "error"), "ebnf": grammar_to_ebnf(grammar),
-                "builtins": "identifier (not reserved), unreserved_identifier (no reserved word at all), word (no grammar keyword), label (any word or quoted identifier), operator (one operator token of the lexer), string_literal, text_string (no national / hex / bit / charset prefix), integer, number, expression (loose: balanced tokens), tokens (balanced, with commas), token (one token, no bracket, comma or semicolon); A - B: A except B; keywords: those of the merged grammar"})
+                "builtins": "identifier (not reserved), unreserved_identifier (no reserved word at all), word (no grammar keyword), label (any word or quoted identifier), operator (one operator token of the lexer), string_literal, text_string (no national / hex / bit / charset prefix), integer, number, expression (loose: balanced tokens), tokens (balanced, with commas), token (one token, no bracket, comma or semicolon); A - B: A except B; name:role (label:table): what the name stands for (README, Name roles); keywords: those of the merged grammar"})
     if g.get("uses"):
         res["uses"] = g["uses"]
         res["overrides"] = g.get("overrides", [])
@@ -444,7 +444,7 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
     if kind == "list":
         return resolve_list(specs, KIND_ALIASES.get(ident) if ident else None)
     if kind == "complete":
-        from .completion import CURSOR, complete_marked, public
+        from .completion import CURSOR, complete_marked, grammar_at, public
 
         marker = (params or {}).get("cursor", CURSOR) if isinstance(params, dict) else CURSOR
         if not (engine and version) or sql is None or marker not in sql:
@@ -453,7 +453,8 @@ def resolve(specs: Specs, kind: str, ident: str | None, engine: str | None, vers
         plain = sql.replace(marker, "", 1)
         return {"kind": "complete", "engine": engine, "version": version, "sql": plain,
                 "offsets": "UTF-8 bytes of the whole input without the cursor marker; end exclusive",
-                **public(complete_marked(specs, engine, version, sql, marker), plain)}
+                **public(answer := complete_marked(specs, engine, version, sql, marker), plain),
+                "grammar": grammar_at(specs, engine, version, plain, sql.index(marker), answer)}
     if kind in ("diagnose", "diagnostics"):
         from .diagnostics import diagnose_unit, public
         from .lexer import lexer_for, split
@@ -662,6 +663,8 @@ def render_text(res: dict) -> str:
                 out.append(f"parameter:  {p['name']} ({p['slot']}" + (": " + ", ".join(p["values"]) if p.get("values") else "") + ")")
         for c in res.get("ctes", []):
             out.append(f"cte:        {c['name']}" + (f" ({', '.join(c['columns'])})" if c.get("columns") else ""))
+        if res["grammar"]:
+            out.append(f"grammar:    {' '.join(res['grammar']['expected'])}" + (" (loose: others can fit)" if res["grammar"]["loose"] else ""))
         return "\n".join(out)
     if k == "objects":
         approx = "" if res["exact"] else " - approximate: other patch levels / series can differ"

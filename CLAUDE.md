@@ -160,6 +160,7 @@ uv run dbspecs inventory-diff manticore 27.1.5 28.4.4    # grammar items added (
   from the server is an example with `gap: strict | loose` (README, "Known grammar gaps"), never prose alone; when a
   case cannot be described exactly, prefer accepting too much (loose) over rejecting valid SQL (strict = a bug). Operators of the dialect's lexer
   are one literal in a grammar (`'+='`, not `'+' '='`); `validate` checks it.
+  Names carry a role (`label:table`, README "Name roles"); in `dml.*` and `query.*` every name needs one.
 - **Operations are tested by their effect**: run the operation in a test case, then verify with
   introspection queries or an ad-hoc `sql` step. Operations that return DDL (`result_column`)
   need a `roundtrip` step (snapshot, drop, re-run the DDL, compare) - that is what proves the

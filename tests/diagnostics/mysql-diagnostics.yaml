@@ -9,41 +9,41 @@ cleanup:
   mysql:
     - DROP TABLE IF EXISTS dg_t
 cases:
-  - {"sql": "CHECK TABLE «left»", "syntax": "admin.maintenance", "status": "incomplete", "code": "reserved-word", "expected_has": ["label", "unreserved_identifier"]}
-  - {"sql": "CHECK TABLE «left»;", "syntax": "admin.maintenance", "status": "error", "code": "reserved-word", "expected_has": ["label", "unreserved_identifier"]}
-  - {"sql": "DELETE FROM dg_t WHERE a = 0 LIMIT «@x»", "syntax": "dml.delete", "status": "error", "code": "unexpected-token", "expected": ["identifier", "integer", "'?'"]}
+  - {"sql": "CHECK TABLE «left»", "syntax": "admin.maintenance", "status": "incomplete", "code": "reserved-word", "expected_has": ["label:schema", "unreserved_identifier:table"]}
+  - {"sql": "CHECK TABLE «left»;", "syntax": "admin.maintenance", "status": "error", "code": "reserved-word", "expected_has": ["label:schema", "unreserved_identifier:table"]}
+  - {"sql": "DELETE FROM dg_t WHERE a = 0 LIMIT «@x»", "syntax": "dml.delete", "status": "error", "code": "unexpected-token", "expected": ["identifier:variable", "integer", "'?'"]}
   - {"sql": "CREATE PROCEDURE dg_p() BEGIN SELECT 1;«»", "syntax": "ddl.create-routine", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "'END'"]}
-  - {"sql": "CREATE PROCEDURE dg_p() BEGIN SELECT «FROM» dg_t; END", "syntax": "ddl.create-routine", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "CREATE PROCEDURE dg_p() BEGIN SELECT «FROM» dg_t; END", "syntax": "ddl.create-routine", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "label:alias", "label:schema"]}
   - {"sql": "ALTER TABLE dg_t MODIFY a int COMMENT 1«»", "syntax": "ddl.comment-on", "status": "unknown", "code": "unexpected-end", "reason": "loose", "expected": ["'COMMENT'"], "server": "ALTER TABLE dg_t MODIFY a int COMMENT «1»"}
   - {"sql": "SELECT a FROM dg_t WHERE a = 1", "syntax": "dml.select", "status": "ok"}
-  - {"sql": "SELECT a FROM dg_t WHERE«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
-  - {"sql": "SELECT a FROM«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
-  - {"sql": "SELECT a dg_t WHERE a = 1 AND«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"], "engines": {"mysql": {"since": "8.0"}}}
+  - {"sql": "SELECT a FROM dg_t WHERE«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:column", "label:alias", "label:schema"]}
+  - {"sql": "SELECT a FROM«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:table", "label:schema"]}
+  - {"sql": "SELECT a dg_t WHERE a = 1 AND«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:column", "label:alias", "label:schema"], "engines": {"mysql": {"since": "8.0"}}}
   - {"sql": "SELECT a FROM dg_t WERE «a» = 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'", "'GROUP'"]}
   - {"sql": "SELECT a FROM dg_t ORDER «a»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected": ["'BY'"]}
-  - {"sql": "SELECT a, «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier", "label"]}
-  - {"sql": "SELECT a FROM dg_t WHERE a = «=» 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "SELECT a, «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "label:alias", "label:schema"]}
+  - {"sql": "SELECT a FROM dg_t WHERE a = «=» 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:column", "label:alias", "label:schema"]}
   - {"sql": "SELECT a FROM dg_t WHERE (a = 1«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'AND'", "')'"]}
   - {"sql": "SELECT a FROM dg_t WHERE a = 1«)»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'GROUP'", "'AND'"]}
   - {"sql": "SELECT 'äöü😀' FROM dg_t WERE «a» = 1", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'WHERE'", "'GROUP'"]}
   - {"sql": "SELECT a FROM dg_t WHERE b = «'x»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT a FROM dg_t «/* open»", "syntax": "dml.select", "status": "incomplete", "code": "unterminated", "server": "none"}
-  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "label"], "server": "SELECT a FROM dg_t WHERE;«»"}
-  - {"sql": "SELECT a FROM «order»", "syntax": "dml.select", "status": "incomplete", "code": "reserved-word", "expected_has": ["unreserved_identifier", "label"]}
-  - {"sql": "SELECT a FROM dg_t GROUP BY a HAVING«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "SELECT a FROM dg_t WHERE«;»", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:column", "label:alias", "label:schema"], "server": "SELECT a FROM dg_t WHERE;«»"}
+  - {"sql": "SELECT a FROM «order»", "syntax": "dml.select", "status": "incomplete", "code": "reserved-word", "expected_has": ["unreserved_identifier:table", "label:schema"]}
+  - {"sql": "SELECT a FROM dg_t GROUP BY a HAVING«»", "syntax": "dml.select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:column", "label:alias", "label:schema"]}
   - {"sql": "SELECT CASE WHEN a = 1 THEN 2 «FROM» dg_t", "syntax": "dml.select", "status": "error", "code": "unexpected-token", "expected_has": ["'AND'", "'END'"]}
   - {"sql": "CREATE TABLE dg_n (a int«»", "syntax": "ddl.create-table", "status": "incomplete", "code": "unexpected-end", "expected_has": ["')'", "','"]}
   - {"sql": "CREATE TABLE dg_n (a int, b«»", "syntax": "ddl.create-table", "status": "incomplete", "code": "unexpected-end", "expected_has": ["word"]}
   - {"sql": "CREATE TABLE dg_n a «int»)", "syntax": "ddl.create-table", "status": "error", "code": "unexpected-token", "expected_has": ["integer"], "server": "CREATE TABLE dg_n «a» int)"}
-  - {"sql": "CREATE TABLE «select» (a int)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected_has": ["'IF'", "unreserved_identifier"]}
-  - {"sql": "CREATE TABLE dg_n (select «int»)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "CREATE TABLE «select» (a int)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected_has": ["'IF'", "unreserved_identifier:table"]}
+  - {"sql": "CREATE TABLE dg_n (select «int»)", "syntax": "ddl.create-table", "status": "error", "code": "reserved-word", "expected_has": ["unreserved_identifier:alias", "unreserved_identifier:column", "label:alias", "label:schema"]}
   - {"sql": "INSERT INTO dg_t (a) VALUE (1«»", "syntax": "dml.insert", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'AND'", "')'"]}
   - {"sql": "INSERT INTO dg_t (a) VALUES«»", "syntax": "dml.insert", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'('"]}
   - {"sql": "INSERT dg_t «INTO» (a) VALUES (1)", "syntax": "dml.insert", "status": "error", "code": "unexpected-token", "expected_has": ["'SELECT'"]}
   - {"sql": "UPDATE dg_t SET a «1»", "syntax": "dml.update", "status": "error", "code": "unexpected-token", "expected": ["'.'", "':='", "'='"]}
   - {"sql": "UPDATE dg_t a «=» 1", "syntax": "dml.update", "status": "error", "code": "unexpected-token", "expected_has": ["','"]}
   - {"sql": "DELETE dg_t «WERE» a = 1", "syntax": "dml.delete", "status": "error", "code": "unexpected-token", "expected": ["','", "'.'", "'FROM'"]}
-  - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier", "label"]}
+  - {"sql": "DELETE FROM dg_t WHERE a =«»", "syntax": "dml.delete", "status": "incomplete", "code": "unexpected-end", "expected_has": ["unreserved_identifier:column", "label:alias", "label:schema"]}
   - {"sql": "ROLLBACK TO SAVEPOINT«»", "syntax": "transactions.savepoints", "status": "incomplete", "code": "unexpected-end", "expected": ["unreserved_identifier"]}
   - {"sql": "BKA(t1 «t2»)", "syntax": "query.optimizer-hints", "status": "error", "code": "unexpected-token", "severity": "warning", "expected": ["')'", "','", "'@'"], "server": "none", "engines": {"mysql": {"since": "8.0"}}}
   # --- units as a client sends them: every statement with the grammar of its class ---
@@ -54,14 +54,14 @@ cases:
   - {"sql": "CREATE PROCEDURE dg_p() BEGIN SELECT 1;«;»", "status": "error", "code": "unexpected-token", "expected_has": ["'END'"], "server": "CREATE PROCEDURE dg_p() BEGIN SELECT 1;;«»"}
   - {"sql": "SELECT «/*!» a FROM dg_t", "status": "incomplete", "code": "unterminated", "server": "SELECT /*! a FROM dg_t«»"}
   - {"sql": "SELECT \"a\" FROM \"dg_t\"", "settings": {"sql_mode": "ANSI_QUOTES"}, "status": "ok"}
-  - {"sql": "SELECT \"a\" FROM «\"dg_t\"»", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier"]}
+  - {"sql": "SELECT \"a\" FROM «\"dg_t\"»", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:table"]}
   - {"sql": "SELECT \"a\" FROM \"dg_t\" WERE «\"a\"» = 1", "settings": {"sql_mode": "ANSI_QUOTES"}, "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'"]}
   - {"sql": "SELECT 'c:\\', 1", "settings": {"sql_mode": "NO_BACKSLASH_ESCAPES"}, "status": "ok"}
   - {"sql": "SELECT «'c:\\', 1»", "status": "incomplete", "code": "unterminated"}
   - {"sql": "WITH x AS (SELECT 1)«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'SELECT'", "'DELETE'"], "engines": {"mysql": {"since": "8.0"}}}
   - {"sql": "(SELECT a FROM dg_t) UNION«»", "status": "incomplete", "code": "unexpected-end", "expected_has": ["'ALL'"]}
   - {"sql": "SELECT a FORM «dg_t» x WHERE b = 'x", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}
-  - {"sql": "SELECT /* äöü */ b FROM dg_t AS ö WHERE «ORDER» BY 1", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier", "number"]}
+  - {"sql": "SELECT /* äöü */ b FROM dg_t AS ö WHERE «ORDER» BY 1", "status": "error", "code": "unexpected-token", "expected_has": ["unreserved_identifier:column", "number"]}
   - {"sql": "SELECT @a, @@max_connections «@b»", "status": "error", "code": "unexpected-token", "expected_has": ["end"]}
   - {"sql": "CREATE", "status": "unknown", "reason": "no-grammar"}
   - {"sql": "DROP TABLE", "status": "unknown", "reason": "no-grammar"}
@@ -69,4 +69,4 @@ cases:
   - {"sql": "SELECT a FROM dg_t; ;", "status": "ok"}
   - {"sql": "a = «'x»", "syntax": "query.expressions", "status": "incomplete", "code": "unterminated"}
   - {"sql": "a = ? «?»", "syntax": "query.expressions", "status": "error", "code": "unexpected-token", "expected_has": ["end"], "server": "a = «?» ?"}
-  - {"sql": "BKA(@sub«,» t3)", "syntax": "query.optimizer-hints", "status": "error", "code": "unexpected-token", "severity": "warning", "expected_has": ["identifier", "')'"], "server": "none", "engines": {"mysql": {"since": "8.0"}}}
+  - {"sql": "BKA(@sub«,» t3)", "syntax": "query.optimizer-hints", "status": "error", "code": "unexpected-token", "severity": "warning", "expected_has": ["identifier:alias", "')'"], "server": "none", "engines": {"mysql": {"since": "8.0"}}}

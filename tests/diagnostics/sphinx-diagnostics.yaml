@@ -3,14 +3,14 @@ id: sphinx-diagnostics
 description: What the Sphinx Search grammars say about unfinished and wrong statements (README, "Syntax diagnostics"); « » mark where they stop.
 engines: [sphinx]
 cases:
-  - {"sql": "SELECT id FROM probe_rt WHERE«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label", "'('"]}
+  - {"sql": "SELECT id FROM probe_rt WHERE«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected_has": ["label:column", "'('"]}
   - {"sql": "SELECT id FROM probe_rt «WERE» a = 1", "syntax": "query.fulltext-select", "status": "error", "code": "unexpected-token", "expected_has": ["end", "'WHERE'", "'GROUP'"]}
   - {"sql": "SELECT id FROM probe_rt WHERE MATCH('a'«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["')'"]}
   - {"sql": "SELECT id FROM probe_rt WHERE MATCH(«'a»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unterminated"}
   - {"sql": "SELECT id FROM probe_rt ORDER «a»", "syntax": "query.fulltext-select", "status": "error", "code": "unexpected-token", "expected": ["'BY'"]}
   - {"sql": "SELECT id FROM probe_rt WHERE n = 1", "syntax": "query.fulltext-select", "status": "ok"}
   - {"sql": "SELECT id FROM probe_rt LIMIT«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["integer"]}
-  - {"sql": "SELECT id FROM probe_rt OPTION ranker=«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["integer", "label", "string_literal", "'('"]}
+  - {"sql": "SELECT id FROM probe_rt OPTION ranker=«»", "syntax": "query.fulltext-select", "status": "incomplete", "code": "unexpected-end", "expected": ["integer", "label:option", "string_literal", "'('"]}
   # --- units as a client sends them: every statement with the grammar of its class ---
   - {"sql": "SET GLOBAL log_level = info", "status": "ok"}
   - {"sql": "CREATE", "status": "unknown", "reason": "no-grammar"}

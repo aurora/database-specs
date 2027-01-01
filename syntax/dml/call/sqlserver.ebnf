@@ -21,28 +21,30 @@ exec_options ::= 'WITH' ( 'RECOMPILE' ( ',' result_sets )? | result_sets ( ',' '
 procedure ::= procedure_name ( ';' integer )?
 
 /* up to four-part names (117): server.database.schema.procedure */
-procedure_name ::= qualified_name
+procedure_name ::= qualified_name:procedure
 
 /* positional, then named (@name = value); after the first named argument all must be named (error 119); OUTPUT / OUT
    passes a variable back (after a constant it is error 179) */
-exec_argument ::= ( variable '=' )? exec_value ( 'OUTPUT' | 'OUT' )?
+exec_argument ::= ( parameter_name '=' )? exec_value ( 'OUTPUT' | 'OUT' )?
+
+parameter_name ::= '@' '@'* ( label:parameter | integer )?
 
 /* an unquoted word is a string (EXEC sp_help sysobjects); $1.00 is a money constant, @@SPID a system function */
-exec_value ::= constant | variable | 'DEFAULT' | unreserved_identifier
+exec_value ::= constant | variable | 'DEFAULT' | unreserved_identifier:option
 
 /* RESULT SETS describes the result sets the procedure must return (NONE: none, else error 11535) */
 result_sets ::= 'RESULT' 'SETS' ( 'UNDEFINED' | 'NONE' | '(' result_set ( ',' result_set )* ')' )
 
-result_set ::= '(' result_column ( ',' result_column )* ')' | 'AS' 'OBJECT' qualified_name | 'AS' 'TYPE' qualified_name
+result_set ::= '(' result_column ( ',' result_column )* ')' | 'AS' 'OBJECT' qualified_name:table | 'AS' 'TYPE' qualified_name:type
              | 'AS' 'FOR' 'XML'
 
-result_column ::= unreserved_identifier type collation? ( 'NOT'? 'NULL' )?
+result_column ::= unreserved_identifier:new-column type collation? ( 'NOT'? 'NULL' )?
 
 /* a string (or a concatenation of strings / variables) run as a batch; AS LOGIN / USER runs it in another security
    context, AT on a linked server (only there values can follow the string: they fill its ? placeholders), AT DATA_SOURCE
    (since 2019) on an external data source */
 dynamic_sql ::= '(' sql_part ( '+' sql_part )* ')' sql_context?
-              | '(' sql_part ( '+' sql_part )* ( ',' exec_argument )* ')' sql_context? 'AT' ( /* @since 15 */ 'DATA_SOURCE' )? unreserved_identifier
+              | '(' sql_part ( '+' sql_part )* ( ',' exec_argument )* ')' sql_context? 'AT' ( /* @since 15 */ 'DATA_SOURCE' )? unreserved_identifier:object
 
 sql_context ::= 'AS' ( 'LOGIN' | 'USER' ) '=' string_literal
 

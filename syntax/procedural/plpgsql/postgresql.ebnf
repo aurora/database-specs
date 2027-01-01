@@ -203,7 +203,7 @@ cursor_query ::= sql_statement | ( 'FETCH' | 'MOVE' | 'COMMIT' | 'END' | 'ROLLBA
 sql_statement ::= query_expression into_clause?
                 | moved_into
                 | ( insert_statement | update_statement | delete_statement ) into_clause? | /* @since 15 */ merge_statement
-                | 'CALL' func_name '(' ( '*' | func_args )? ')'
+                | 'CALL' func_name:procedure '(' ( '*' | func_args )? ')'
                 | 'CREATE' ( 'OR' 'REPLACE' )? ( 'FUNCTION' | 'PROCEDURE' ) sql_text /* @since 14 */ routine_body?
                 | sql_command sql_text
 

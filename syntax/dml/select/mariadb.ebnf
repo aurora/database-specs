@@ -50,7 +50,7 @@ query_tail ::= order_clause? ( limit_clause | /* @since 10.6 */ fetch_clause )?
 
 /* ANALYSE is the only procedure, with two optional numbers (field / memory limits); any name and any expressions parse
    (1106, 1107, 1108) */
-procedure_analyse ::= 'PROCEDURE' unreserved_identifier '(' expr_list? ')'
+procedure_analyse ::= 'PROCEDURE' unreserved_identifier:procedure '(' expr_list? ')'
 
 /* INTERSECT binds tighter than UNION / EXCEPT; DISTINCT is the default. Until 10.3 each SELECT may have a locking clause */
 query_body ::= ( ( query_primary | /* @until 10.4 */ ( query_specification locking_clause ) ) set_operator )* query_primary
@@ -80,10 +80,10 @@ row_value ::= expr | 'DEFAULT' | 'IGNORE'
 
 with_clause ::= 'WITH' ( cte ( ',' cte )* | 'RECURSIVE' recursive_cte ( ',' recursive_cte )* )
 
-cte ::= ( unreserved_identifier - ( 'CUBE' | 'ROLLUP' | /* @since 10.3 */ 'SYSTEM' ) ) column_list? 'AS' '(' locked_query ')'
+cte ::= ( unreserved_identifier:new-cte - ( 'CUBE' | 'ROLLUP' | /* @since 10.3 */ 'SYSTEM' ) ) column_list:new-column? 'AS' '(' locked_query ')'
 
 /* CYCLE columns RESTRICT ends the recursion at a row whose columns were seen before; no parentheses */
-recursive_cte ::= cte /* @since 10.5 */ ( 'CYCLE' unreserved_identifier ( ',' unreserved_identifier )* 'RESTRICT' )?
+recursive_cte ::= cte /* @since 10.5 */ ( 'CYCLE' unreserved_identifier:column ( ',' unreserved_identifier:column )* 'RESTRICT' )?
 
 /* without FROM nothing may follow until 10.3 (WHERE / GROUP BY / HAVING without FROM since 10.4,
    WINDOW only after one of them) */
@@ -103,21 +103,21 @@ option_start ::= ( 'SQL_BUFFER_RESULT' | 'SQL_CACHE' | 'SQL_NO_CACHE' ) ( ( ( to
 /* a bare * only as the first item */
 select_list ::= ( '*' | select_item ) ( ',' select_item )*
 
-select_item ::= qualified_wild | expr ( 'AS'? text_string | 'AS' unreserved_identifier | unreserved_identifier - 'SOUNDS' )?
+select_item ::= qualified_wild | expr ( 'AS'? text_string | 'AS' unreserved_identifier:new-column | unreserved_identifier:new-column - 'SOUNDS' )?
 
 /* a reserved word is a name next to a dot between names (select.t.*), not directly before .* (select.*: 1064) */
-qualified_wild ::= ( unreserved_identifier | label '.' label ) '.' '*'
+qualified_wild ::= ( unreserved_identifier:alias | label:schema '.' label:table ) '.' '*'
 
 /* user variables or a file (the file must not exist). A name (INTO x) is a local variable of a stored program: outside of
    one 1327, so it is not taken here */
 into_clause ::= 'INTO' ( into_target ( ',' into_target )* | into_file )
 
 /* a plain name is a variable of a stored program (1327 elsewhere) */
-into_target ::= '@' variable_name | unreserved_identifier
+into_target ::= '@' variable_name:variable | unreserved_identifier:variable
 
 into_file ::= 'DUMPFILE' text_string | 'OUTFILE' text_string file_charset? fields? lines?
 
-file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( unreserved_identifier | text_string | 'BINARY' | 'DEFAULT' )
+file_charset ::= ( ( 'CHARACTER' | 'CHAR' ) 'SET' | 'CHARSET' ) ( unreserved_identifier:charset | text_string | 'BINARY' | 'DEFAULT' )
 
 /* a string, X'..' / B'..' or 0x.. / 0b.. (not a decimal number) */
 separator ::= string_literal | ( number - integer )
@@ -133,19 +133,19 @@ lines ::= 'LINES' ( 'STARTING' 'BY' separator | 'TERMINATED' 'BY' separator )+
 from_clause ::= 'FROM' ( 'DUAL' | table_item ( ',' table_item )* )
 
 /* the ODBC form { oj a LEFT JOIN b ON ... }: a whole item of the list, not the operand of a join and not nested */
-table_item ::= table_reference | '{' unreserved_identifier table_reference '}'
+table_item ::= table_reference | '{' unreserved_identifier:option table_reference '}'
 
 table_reference ::= table_factor join*
 
 /* PARTITION, then FOR SYSTEM_TIME (system-versioned tables, since 10.3), then the alias; a derived table needs an alias, its
    column list since 11.7 */
 table_factor ::= table_name partition? /* @since 10.3 */ system_time? table_alias? index_hint*
-               | '(' locked_query ')' /* @since 10.3 */ system_time? table_alias /* @since 11.7 */ column_list?
+               | '(' locked_query ')' /* @since 10.3 */ system_time? table_alias /* @since 11.7 */ column_list:new-column?
                | '(' ( table_reference ( ',' table_reference )* | /* @until 10.4 */ ( table_item ( ',' table_item )* ) ) ')'
                | /* @since 10.6 */ json_table
 
 /* the server also takes = as the AS of a table alias (FROM t = x) */
-table_alias ::= ( 'AS' | '=' )? ( unreserved_identifier - ( 'WINDOW' | /* @since 13.0 */ 'REF' ) )
+table_alias ::= ( 'AS' | '=' )? ( unreserved_identifier:new-alias - ( 'WINDOW' | /* @since 13.0 */ 'REF' ) )
 
 /* No ENUM / SET columns. JSON_TABLE(document, path COLUMNS | FIELDS (...)) [AS] alias (without an alias error 4177); a column is a name, a type
    and any run of tokens (the type's attributes, PATH, ON EMPTY / ON ERROR) */
@@ -154,11 +154,11 @@ json_table ::= 'JSON_TABLE' '(' expr ',' string_literal jt_columns ')' table_ali
 jt_columns ::= ( 'COLUMNS' | 'FIELDS' ) '(' jt_column ( ',' jt_column )* ')'
 
 jt_column ::= 'NESTED' 'PATH' text_string jt_columns
-            | unreserved_identifier 'FOR' 'ORDINALITY'
-            | unreserved_identifier ( label - ( 'ENUM' | 'SET' | 'PATH' | 'EXISTS' ) ) expression
+            | unreserved_identifier:new-column 'FOR' 'ORDINALITY'
+            | unreserved_identifier:new-column ( label:type - ( 'ENUM' | 'SET' | 'PATH' | 'EXISTS' ) ) expression
 
 /* next to the dot any word, also a reserved one (db.select, order.t); .t is the table of the default database */
-table_name ::= unreserved_identifier | label '.' label | '.' label
+table_name ::= unreserved_identifier:table | label:schema '.' label:table | '.' label:table
 
 system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' time_point 'AND' time_point
                                     | 'FROM' time_point 'TO' time_point )
@@ -167,14 +167,14 @@ system_time ::= 'FOR' 'SYSTEM_TIME' ( 'ALL' | 'AS' 'OF' time_point | 'BETWEEN' t
    function, and nothing follows it (TIMESTAMP(x) + INTERVAL 1 DAY: 1064) */
 time_point ::= 'TIMESTAMP' '(' expr ( ',' expr )? ')' | ( ( 'TIMESTAMP' | 'TRANSACTION' )? bit_expr ) - ( 'TIMESTAMP' '(' tokens ')' tokens? )
 
-partition ::= 'PARTITION' '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
+partition ::= 'PARTITION' '(' unreserved_identifier:partition ( ',' unreserved_identifier:partition )* ')'
 
 /* an empty list only for USE */
 index_hint ::= 'USE' index_or_key index_for? '(' ( hint_index ( ',' hint_index )* )? ')'
              | ( 'IGNORE' | 'FORCE' ) index_or_key index_for? '(' hint_index ( ',' hint_index )* ')'
 
 /* the primary key is PRIMARY, a reserved word */
-hint_index ::= unreserved_identifier | 'PRIMARY'
+hint_index ::= unreserved_identifier:index | 'PRIMARY'
 
 index_or_key ::= 'INDEX' | 'KEY'
 
@@ -189,14 +189,14 @@ join ::= inner_join table_factor join_condition?
        | /* @since 10.3.17 @until 10.4 */ ( inner_join table_reference join_condition )
        | /* @since 10.4 @until 10.4.7 */ ( inner_join table_factor natural_join+ join_condition )
        | /* @since 10.4.7 */ ( inner_join table_reference join_condition )
-       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' ( table_reference 'ON' expr | table_factor 'USING' column_list )
+       | ( 'LEFT' | 'RIGHT' ) 'OUTER'? 'JOIN' ( table_reference 'ON' expr | table_factor 'USING' column_list:column )
        | natural_join
 
 inner_join ::= ( 'CROSS' | 'INNER' )? 'JOIN' | 'STRAIGHT_JOIN'
 
 natural_join ::= 'NATURAL' ( ( ( 'LEFT' | 'RIGHT' ) 'OUTER'? | 'INNER' )? 'JOIN' | 'STRAIGHT_JOIN' ) table_factor
 
-join_condition ::= 'ON' expr | 'USING' column_list
+join_condition ::= 'ON' expr | 'USING' column_list:column
 
 column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
@@ -207,7 +207,7 @@ group_clause ::= 'GROUP' 'BY' expr ( 'ASC' | 'DESC' )? ( ',' expr ( 'ASC' | 'DES
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' window_specification ( ',' unreserved_identifier 'AS' window_specification )*
+window_clause ::= 'WINDOW' unreserved_identifier:new-window 'AS' window_specification ( ',' unreserved_identifier:new-window 'AS' window_specification )*
 
 order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
 
@@ -218,7 +218,7 @@ limit_clause ::= 'LIMIT' ( limit_value ( ( ',' | 'OFFSET' ) limit_value )? ( 'RO
                          | 'ROWS' 'EXAMINED' limit_value )
 
 /* literals, ? placeholders or (in stored programs) local variables, also row.field - no @user variables */
-limit_value ::= integer | '?' | unreserved_identifier | label '.' label
+limit_value ::= integer | '?' | unreserved_identifier:variable | label:variable '.' label:field
 
 /* standard form: OFFSET n ROW[S] and / or FETCH FIRST | NEXT [n] ROW[S] ONLY | WITH TIES (WITH TIES needs ORDER BY) */
 fetch_clause ::= 'OFFSET' limit_value ( 'ROW' | 'ROWS' ) fetch_first?

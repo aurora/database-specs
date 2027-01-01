@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../schemas/completion.schema.json
+id: postgresql-grammar-names
+description: >-
+  What the grammars expect at a cursor (README, "From the grammar"): the roles of the names that fit (`names`), words that
+  fit and words that do not. `complete` must run on the server; each text of `reject` names something of another kind (or
+  nothing) there and must fail.
+engines: [postgresql]
+setup:
+  postgresql:
+  - "CREATE TABLE g_t (id int PRIMARY KEY, a int, b int)"
+  - "CREATE TABLE g_u (id int, c int)"
+  - "ALTER TABLE g_t ADD CONSTRAINT g_c UNIQUE (a)"
+  - "INSERT INTO g_t VALUES (1, 1, 1)"
+  - "CREATE PROCEDURE g_p1 () LANGUAGE sql AS $$ SELECT 1 $$"
+cleanup:
+  postgresql:
+  - "DROP PROCEDURE IF EXISTS g_p1"
+  - "DROP TABLE IF EXISTS g_t, g_u, g_n"
+cases:
+  - {"sql": "SELECT a FROM |", "expect": {"names": ["database", "function", "schema", "table"], "words": ["(", "ONLY", "LATERAL"], "not_words": ["WHERE"]}, "complete": "g_t", "reject": ["a"]}
+  - {"sql": "SELECT a FROM g_t |", "expect": {"names": ["new-alias"], "words": ["WHERE", "JOIN", "ORDER", "LIMIT", "UNION"], "not_words": ["SELECT", "SET"]}, "complete": "WHERE a = 1"}
+  - {"sql": "SELECT x.| FROM g_t x", "expect": {"names": ["column", "field", "function", "table", "type"], "words": ["*"]}, "complete": "a", "reject": ["g_t", "c"]}
+  - {"sql": "SELECT a::| FROM g_t", "expect": {"names": ["schema", "type"], "words": ["BIGINT"]}, "complete": "text", "reject": ["a", "g_p1"]}
+  - {"sql": "SELECT b INTO | FROM g_t", "expect": {"names": ["database", "new-name", "schema"], "words": ["TEMP", "TABLE"]}, "complete": "g_n", "reject": ["g_t"]}
+  - {"sql": "SELECT a FROM g_t x JOIN g_u USING (|)", "expect": {"names": ["column"]}, "complete": "id", "reject": ["a", "x"]}
+  - {"sql": "SELECT sum(a) OVER | FROM g_t WINDOW w AS (ORDER BY id)", "expect": {"names": ["window"], "words": ["("]}, "complete": "w", "reject": ["a", "g_t"]}
+  - {"sql": "SELECT 'a' COLLATE |", "expect": {"names": ["collation", "schema"]}, "complete": "\"C\"", "reject": ["text", "g_t"]}
+  - {"sql": "WITH |", "expect": {"names": ["new-cte"], "words": ["RECURSIVE"]}, "complete": "c AS (SELECT 1) SELECT * FROM c"}
+  - {"sql": "SELECT x.a FROM g_t AS x FOR UPDATE OF |", "expect": {"names": ["alias", "database", "schema"]}, "complete": "x", "reject": ["g_t", "a"]}
+  - {"sql": "INSERT INTO g_t (id) VALUES (1) ON CONFLICT ON CONSTRAINT |", "expect": {"names": ["constraint"]}, "complete": "g_t_pkey DO NOTHING", "reject": ["a DO NOTHING", "g_t DO NOTHING"]}
+  - {"sql": "INSERT INTO g_t (id) VALUES (1) ON CONFLICT (|) DO NOTHING", "expect": {"names": ["column", "function", "schema"]}, "complete": "id", "reject": ["c", "g_t"]}
+  - {"sql": "INSERT INTO g_t (id, a) |", "expect": {"names": [], "words": ["SELECT", "VALUES", "OVERRIDING"], "not_words": ["SET", "WHERE"]}, "complete": "VALUES (2, 2)"}
+  - {"sql": "UPDATE g_t SET |", "expect": {"names": ["column"], "words": ["("]}, "complete": "b = 1", "reject": ["c = 1", "g_t = 1"]}
+  - {"sql": "DELETE FROM g_t WHERE id = 99 RETURNING |", "expect": {"names": ["alias", "column", "function", "schema", "type"], "words": ["*"]}, "complete": "a", "reject": ["c"]}
+  - {"sql": "CALL |", "expect": {"names": ["procedure", "schema"]}, "complete": "g_p1()", "reject": ["lower('a')", "g_t"]}
+  - {"sql": "SELECT 'a|'", "expect": {"names": null}}

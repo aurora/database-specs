@@ -2,4 +2,4 @@
    (where_clause of query.fulltext-select, `uses`); OR, NOT and arithmetic only since 3 (2.2 compares attributes with
    constants). No ORDER BY, LIMIT or OPTION. */
 
-statement ::= 'DELETE' 'FROM' name ( ',' name )* where_clause
+statement ::= 'DELETE' 'FROM' name:table ( ',' name:table )* where_clause

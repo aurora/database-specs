@@ -88,13 +88,18 @@ statements need them. The matcher reports the role with the expected token, so c
    path that reaches no loose built-in. `validate` computes the reachability itself.
 2. **`complete`** is claimed only for versions with a test target (inventory and examples checked); between targets
    the usual range rules apply, versions outside the tested ones answer `partial`.
-3. **Identifier roles become new built-ins** (`table_ref`, `column_ref`, ...), not annotations. This changes the
+3. *(Replaced on 2027-01-01, below.)* **Identifier roles become new built-ins** (`table_ref`, `column_ref`, ...), not annotations. This changes the
    built-in list: a breaking change of the bundle format (`BUNDLE-FORMAT.md` entry and a `FORMAT_VERSION` bump when it
    lands).
 4. **Expected tokens**: a flat list of literals plus built-in classes and roles, without duplicates and without further
    grouping; how to present them is the client's choice.
 5. **Order**: coverage and diagnostics first (they work at once for statements and clauses without expressions:
    DDL, FROM, transactions); `query.expressions` next, then roles inside expressions.
+
+**Replaces decision 3 (2027-01-01):** a role is a suffix of the name, `label:table`, on a built-in or a rule. Since the decision
+the grammars got five kinds of names that differ in the words they allow (`identifier`, `unreserved_identifier`, `plain_identifier`, `word`,
+`label`); a built-in per role would lose that or need five variants of each. Still breaking (format 16). Done for `dml.*` and
+`query.*`; README "Name roles", `docs/handover/2027-01-01-format-16-name-roles.md`.
 
 ## Open questions
 

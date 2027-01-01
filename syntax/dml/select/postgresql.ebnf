@@ -24,7 +24,7 @@ with_clause ::= 'WITH' 'RECURSIVE'? cte ( ',' cte )*
 /* [NOT] MATERIALIZED since 12; a CTE may also hold INSERT / UPDATE / DELETE ... RETURNING (MERGE parses since 15 but
    is rejected there by 15 and 16, 0A000; runs since 17, also with RETURNING). SEARCH / CYCLE (since 14) mark the rows of a recursive CTE: the columns without parentheses, SET names
    the added column; CYCLE ... TO / DEFAULT take constants */
-cte ::= unreserved_identifier column_list? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' cte_body ')'
+cte ::= unreserved_identifier:new-cte column_list:new-column? 'AS' /* @since 12 */ ( 'NOT'? 'MATERIALIZED' )? '(' cte_body ')'
         /* @since 14 */ search_clause? /* @since 14 */ cycle_clause?
 
 cte_body ::= query_expression | cte_dml
@@ -32,10 +32,10 @@ cte_body ::= query_expression | cte_dml
 /* with RETURNING to be referenced; MERGE since 15, its RETURNING since 17 */
 cte_dml ::= insert_statement | update_statement | delete_statement | /* @since 15 */ merge_statement
 
-search_clause ::= 'SEARCH' ( 'DEPTH' | 'BREADTH' ) 'FIRST' 'BY' column_names 'SET' unreserved_identifier
+search_clause ::= 'SEARCH' ( 'DEPTH' | 'BREADTH' ) 'FIRST' 'BY' column_names:column 'SET' unreserved_identifier:new-column
 
-cycle_clause ::= 'CYCLE' column_names 'SET' unreserved_identifier ( 'TO' constant 'DEFAULT' constant )?
-                 'USING' unreserved_identifier
+cycle_clause ::= 'CYCLE' column_names:column 'SET' unreserved_identifier:new-column ( 'TO' constant 'DEFAULT' constant )?
+                 'USING' unreserved_identifier:new-column
 
 column_names ::= unreserved_identifier ( ',' unreserved_identifier )*
 
@@ -48,13 +48,13 @@ distinct_clause ::= 'ALL' | 'DISTINCT' ( 'ON' '(' expr_list ')' )?
 /* * may stand anywhere in the list */
 select_list ::= select_item ( ',' select_item )*
 
-select_item ::= '*' | qualified_wild | expr ( 'AS' label | bare_label )?
+select_item ::= '*' | qualified_wild | expr ( 'AS' label:new-column | bare_label )?
 
-qualified_wild ::= unreserved_identifier ( '.' label )* '.' '*'
+qualified_wild ::= ( unreserved_identifier:alias | unreserved_identifier:schema ( '.' label:table )+ ) '.' '*'
 
 /* after AS any word, keywords included (SELECT 1 AS select). Without AS: up to 13 no keyword at all (SELECT 1 name is
    42601); since 14 every keyword except these (pg_get_keywords barelabel = false, the same list 14 - 18) */
-bare_label ::= /* @until 14 */ plain_identifier | /* @since 14 */ ( label - non_bare_label )
+bare_label ::= /* @until 14 **/ plain_identifier:new-column | /* @since 14 */ ( label:new-column - non_bare_label )
 
 non_bare_label ::= 'ARRAY' | 'AS' | 'CHAR' | 'CHARACTER' | 'CREATE' | 'DAY' | 'EXCEPT' | 'FETCH' | 'FILTER' | 'FOR'
                  | 'FROM' | 'GRANT' | 'GROUP' | 'HAVING' | 'HOUR' | 'INTERSECT' | 'INTO' | 'ISNULL' | 'LIMIT'
@@ -64,7 +64,9 @@ non_bare_label ::= 'ARRAY' | 'AS' | 'CHAR' | 'CHARACTER' | 'CREATE' | 'DAY' | 'E
 
 /* SELECT INTO creates a table (as CREATE TABLE AS); only in the outermost query - in a subquery, a CTE or the query of
    INSERT the server reports 42601 after parsing (this grammar takes it everywhere) */
-into_clause ::= 'INTO' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )? 'TABLE'? table_name
+into_clause ::= 'INTO' ( 'TEMPORARY' | 'TEMP' | 'UNLOGGED' )? 'TABLE'? new_table
+
+new_table ::= unreserved_identifier:new-name | unreserved_identifier:schema '.' label:new-name | unreserved_identifier:database '.' label:schema '.' label:new-name
 
 from_clause ::= 'FROM' table_reference ( ',' table_reference )*
 
@@ -82,24 +84,24 @@ table_factor ::= ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*
 /* parentheses hold a join, not a single table: FROM (t1) is 42601 */
 parenthesized_join ::= '(' ( table_factor join+ | parenthesized_join ) ')'
 
-table_alias ::= 'AS'? unreserved_identifier column_list?
+table_alias ::= 'AS'? unreserved_identifier:new-alias column_list:new-column?
 
 /* a function in FROM: a call without WITHIN GROUP / FILTER / OVER (gram.y func_expr_windowless: 42601), or ROWS FROM
    (several functions side by side, each with its own column definition list). Aggregates parse (42803 after parsing) */
 function_table ::= function_call | 'ROWS' 'FROM' '(' rows_from_item ( ',' rows_from_item )* ')'
 
-function_call ::= func_name '(' ( '*' | func_args )? ')' | special_function | /* @since 16 */ json_aggregate
+function_call ::= func_name:function '(' ( '*' | func_args )? ')' | special_function | /* @since 16 */ json_aggregate
 
 rows_from_item ::= function_call ( 'AS' coldef_list )?
 
 /* a record-returning function needs a column definition list: AS (a int), AS x (a int), x (a int) - not a bare
    (a int); after parsing the server refuses one for other functions, with WITH ORDINALITY and after a ROWS FROM of
    several functions (42601) */
-function_alias ::= table_alias | 'AS' unreserved_identifier? coldef_list | unreserved_identifier coldef_list
+function_alias ::= table_alias | 'AS' unreserved_identifier:new-alias? coldef_list | unreserved_identifier:new-alias coldef_list
 
 coldef_list ::= '(' coldef ( ',' coldef )* ')'
 
-coldef ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
+coldef ::= unreserved_identifier:new-column type_name ( 'COLLATE' collation_name )?
 
 /* XMLTABLE: the row expression and the document are simple operands (PASSING '<a/>'::xml is 42601, ('<a/>'::xml)
    works); a column option is DEFAULT / PATH value, [NOT] NULL, or another word with a value (unknown words: 42601
@@ -107,37 +109,37 @@ coldef ::= unreserved_identifier type_name ( 'COLLATE' collation_name )?
 xml_table ::= 'XMLTABLE' '(' ( 'XMLNAMESPACES' '(' xml_namespace ( ',' xml_namespace )* ')' ',' )?
               c_expr 'PASSING' xml_by? c_expr xml_by? 'COLUMNS' xml_table_column ( ',' xml_table_column )* ')'
 
-xml_namespace ::= b_expr 'AS' label | 'DEFAULT' b_expr
+xml_namespace ::= b_expr 'AS' label:new-name | 'DEFAULT' b_expr
 
-xml_table_column ::= unreserved_identifier ( 'FOR' 'ORDINALITY' | type_name xml_column_option* )
+xml_table_column ::= unreserved_identifier:new-column ( 'FOR' 'ORDINALITY' | type_name xml_column_option* )
 
-xml_column_option ::= ( 'DEFAULT' | 'PATH' | plain_identifier ) b_expr | 'NOT'? 'NULL'
+xml_column_option ::= ( 'DEFAULT' | 'PATH' | plain_identifier:option ) b_expr | 'NOT'? 'NULL'
 
 /* JSON_TABLE (17+): the document, a path (with an optional name), PASSING variables, the columns (FOR ORDINALITY,
    regular with FORMAT JSON / wrapper / quotes / ON EMPTY / ON ERROR, EXISTS, NESTED [PATH] with their own columns),
    then ON ERROR for the whole table */
-json_table ::= 'JSON_TABLE' '(' json_value ',' expr ( 'AS' unreserved_identifier )? json_passing?
+json_table ::= 'JSON_TABLE' '(' json_value ',' expr ( 'AS' unreserved_identifier:new-name )? json_passing?
                json_table_columns ( json_behavior 'ON' 'ERROR' )? ')'
 
 json_table_columns ::= 'COLUMNS' '(' json_table_column ( ',' json_table_column )* ')'
 
-json_table_column ::= unreserved_identifier 'FOR' 'ORDINALITY'
-                    | unreserved_identifier type_name json_format? ( 'PATH' sconst )? json_wrapper? json_quotes?
+json_table_column ::= unreserved_identifier:new-column 'FOR' 'ORDINALITY'
+                    | unreserved_identifier:new-column type_name json_format? ( 'PATH' sconst )? json_wrapper? json_quotes?
                       json_on_empty_error?
-                    | unreserved_identifier type_name 'EXISTS' ( 'PATH' sconst )? ( json_behavior 'ON' 'ERROR' )?
-                    | 'NESTED' 'PATH'? sconst ( 'AS' unreserved_identifier )? json_table_columns
+                    | unreserved_identifier:new-column type_name 'EXISTS' ( 'PATH' sconst )? ( json_behavior 'ON' 'ERROR' )?
+                    | 'NESTED' 'PATH'? sconst ( 'AS' unreserved_identifier:new-name )? json_table_columns
 
-tablesample ::= 'TABLESAMPLE' unreserved_identifier '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
+tablesample ::= 'TABLESAMPLE' unreserved_identifier:function '(' expr_list ')' ( 'REPEATABLE' '(' expr ')' )?
 
 /* after a dot any word is a name (public.case) */
-table_name ::= unreserved_identifier ( '.' label ( '.' label )? )?
+table_name ::= unreserved_identifier:table | unreserved_identifier:schema '.' label:table | unreserved_identifier:database '.' label:schema '.' label:table
 
 /* USING ... AS alias (a name for the join columns) since 14 */
 join ::= 'CROSS' 'JOIN' table_factor
        | ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_reference join_condition
        | 'NATURAL' ( 'INNER' | ( 'LEFT' | 'RIGHT' | 'FULL' ) 'OUTER'? )? 'JOIN' table_factor
 
-join_condition ::= 'ON' expr | 'USING' column_list /* @since 14 */ ( 'AS' unreserved_identifier )?
+join_condition ::= 'ON' expr | 'USING' column_list:column /* @since 14 */ ( 'AS' unreserved_identifier:new-alias )?
 
 column_list ::= '(' unreserved_identifier ( ',' unreserved_identifier )* ')'
 
@@ -156,7 +158,7 @@ grouping_call ::= ( 'ROLLUP' | 'CUBE' ) '(' tokens? ')'
 
 having_clause ::= 'HAVING' expr
 
-window_clause ::= 'WINDOW' unreserved_identifier 'AS' window_specification ( ',' unreserved_identifier 'AS' window_specification )*
+window_clause ::= 'WINDOW' unreserved_identifier:new-window 'AS' window_specification ( ',' unreserved_identifier:new-window 'AS' window_specification )*
 
 order_clause ::= 'ORDER' 'BY' order_item ( ',' order_item )*
 
@@ -182,8 +184,12 @@ fetch_value ::= c_expr | ( '+' | '-' ) number
 
 /* several clauses allowed, for different tables; FOR READ ONLY locks nothing */
 locking_clause ::= 'FOR' ( 'UPDATE' | 'NO' 'KEY' 'UPDATE' | 'SHARE' | 'KEY' 'SHARE' )
-                   ( 'OF' table_name ( ',' table_name )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )?
+                   ( 'OF' locked_table ( ',' locked_table )* )? ( 'NOWAIT' | 'SKIP' 'LOCKED' )?
                  | 'FOR' 'READ' 'ONLY'
+
+/* a table of FROM: its alias where it has one (a schema is a server error, not a syntax error) */
+locked_table ::= unreserved_identifier:alias | unreserved_identifier:schema '.' label:table
+               | unreserved_identifier:database '.' label:schema '.' label:table
 
 /* the hooks of query.expressions: a subquery is a full query expression */
 subquery ::= '(' query_expression ')'
@@ -194,14 +200,14 @@ query ::= query_expression
 
 /* DEFAULT VALUES takes no column list and no OVERRIDING; VALUES is a full query (set operations, ORDER BY / LIMIT
    may follow), DEFAULT stands for a column's default inside it */
-insert_statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifier )?
+insert_statement ::= with_clause? 'INSERT' 'INTO' table_name ( 'AS' unreserved_identifier:new-alias )?
                      ( 'DEFAULT' 'VALUES' | target_columns? ( 'OVERRIDING' ( 'SYSTEM' | 'USER' ) 'VALUE' )? query_expression )
                      on_conflict? returning?
 
 /* plain column names; a field or element of a composite / array column: col.field, col[1] */
 target_columns ::= '(' target_column ( ',' target_column )* ')'
 
-target_column ::= unreserved_identifier indirection*
+target_column ::= unreserved_identifier:column indirection*
 
 /* DO UPDATE needs a conflict target (columns / expressions of a unique index, or ON CONSTRAINT name; without one the
    server reports it after parsing, with SQLSTATE 42601); EXCLUDED is the row proposed for insertion. One ON CONFLICT
@@ -209,18 +215,18 @@ target_column ::= unreserved_identifier indirection*
 on_conflict ::= 'ON' 'CONFLICT' conflict_target? 'DO' ( 'NOTHING' | 'UPDATE' set_clause where_clause? )
 
 /* the elements of a CREATE INDEX column list, with an optional index predicate */
-conflict_target ::= '(' conflict_element ( ',' conflict_element )* ')' where_clause? | 'ON' 'CONSTRAINT' unreserved_identifier
+conflict_target ::= '(' conflict_element ( ',' conflict_element )* ')' where_clause? | 'ON' 'CONSTRAINT' unreserved_identifier:constraint
 
 /* a column (unqualified), a call without OVER / FILTER / WITHIN GROUP or a parenthesized expression; COLLATE and the
    operator class (with options since 13) take part in the inference, ASC / DESC / NULLS parse but are 42P10 */
-conflict_element ::= ( unreserved_identifier | function_call | '(' expr ')' ) ( 'COLLATE' collation_name )?
+conflict_element ::= ( unreserved_identifier:column | function_call | '(' expr ')' ) ( 'COLLATE' collation_name )?
                      ( opclass_name /* @since 13 */ ( '(' opclass_option ( ',' opclass_option )* ')' )? )?
                      ( 'ASC' | 'DESC' )? ( 'NULLS' ( 'FIRST' | 'LAST' ) )?
 
-opclass_name ::= unreserved_identifier ( '.' label )*
+opclass_name ::= unreserved_identifier:object | unreserved_identifier:schema ( '.' label:object )+
 
 /* gram.y reloption_elem: name [. name] [= value] */
-opclass_option ::= label ( '.' label )? ( '=' ( ( '+' | '-' )? number | sconst | label ) )?
+opclass_option ::= label:option ( '.' label:option )? ( '=' ( ( '+' | '-' )? number | sconst | label:option ) )?
 
 /* (a, b) = (...) needs a row constructor or a sub-select on the right (the server reports anything else after
    parsing); DEFAULT for a column's default. The target column is never qualified with the table (SET t.a = 1 means
@@ -235,23 +241,23 @@ assignment ::= target_column '=' expr | '(' target_column ( ',' target_column )*
 returning ::= 'RETURNING' /* @since 18 */ ( 'WITH' '(' returning_option ( ',' returning_option )* ')' )?
               select_item ( ',' select_item )*
 
-returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier
+returning_option ::= ( 'OLD' | 'NEW' ) 'AS' unreserved_identifier:new-alias
 
 /* --- UPDATE --- */
 
 /* further tables in FROM are joined to the target (the join condition goes into WHERE) */
 update_statement ::= with_clause? 'UPDATE' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
                      target_alias? set_clause from_clause?
-                     ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )? returning?
+                     ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier:cursor | expr ) )? returning?
 
 /* an unquoted SET right after the target is never an alias without AS (gram.y resolves UPDATE t set SET ... by
    precedence: 42601); AS set works */
-target_alias ::= 'AS' unreserved_identifier | unreserved_identifier - 'SET'
+target_alias ::= 'AS' unreserved_identifier:new-alias | unreserved_identifier:new-alias - 'SET'
 
 /* --- DELETE --- */
 
 delete_statement ::= with_clause? 'DELETE' 'FROM' ( 'ONLY' table_name | 'ONLY' '(' table_name ')' | table_name '*'? )
-                     target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier | expr ) )?
+                     target_alias? using_clause? ( 'WHERE' ( 'CURRENT' 'OF' unreserved_identifier:cursor | expr ) )?
                      returning?
 
 /* further tables joined to the target (the join condition goes into WHERE); the target itself may appear only under

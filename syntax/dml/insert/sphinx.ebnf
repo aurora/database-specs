@@ -2,10 +2,10 @@
    Built-ins: identifier, number, string_literal. */
 
 /* OPTION (e.g. token_filter_options) only in 2.2 */
-statement ::= ( 'INSERT' | 'REPLACE' ) 'INTO' identifier column_list? 'VALUES' row ( ',' row )*
-              /* @until 3 */ ( 'OPTION' identifier '=' string_literal ( ',' identifier '=' string_literal )* )?
+statement ::= ( 'INSERT' | 'REPLACE' ) 'INTO' identifier:table column_list? 'VALUES' row ( ',' row )*
+              /* @until 3 */ ( 'OPTION' identifier:option '=' string_literal ( ',' identifier:option '=' string_literal )* )?
 
-column_list ::= '(' identifier ( ',' identifier )* ')'
+column_list ::= '(' identifier:column ( ',' identifier:column )* ')'
 
 row ::= '(' literal ( ',' literal )* ')'
 

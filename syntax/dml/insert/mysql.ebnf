@@ -37,6 +37,6 @@ insert_set ::= 'SET' insert_assignment ( ',' insert_assignment )*
 insert_assignment ::= target_column ( '=' | ':=' ) row_value
 
 /* AS alias [(col, ...)] names the new row for ON DUPLICATE KEY UPDATE (replaces VALUES(col), deprecated since 8.0.20) */
-row_alias ::= 'AS' unreserved_identifier column_list?
+row_alias ::= 'AS' unreserved_identifier:new-alias column_list:new-column?
 
 on_duplicate ::= 'ON' 'DUPLICATE' 'KEY' 'UPDATE' insert_assignment ( ',' insert_assignment )*

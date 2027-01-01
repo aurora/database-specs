@@ -96,7 +96,7 @@ independent completeness review). See the [tutorial](docs/skills.md).
 - **Templates**: mustache subset - `{{param}}`, `{{#param}}...{{/param}}` (only if set) and
   `{{^param}}...{{/param}}` (only if not set). Identifier parameters are quoted by the consumer using the
   engine's lexical spec ("Queries and templates").
-- **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui). Version
+- **Syntax (EBNF)**: W3C notation (pastes into https://www.bottlecaps.de/rr/ui once the name roles, `:table`, are removed). Version
   annotations in comments apply to the next item: `/* @since 8.0.13 */ ( '(' expression ')' )`.
   Built-ins: `identifier`, `unreserved_identifier`, `plain_identifier` (no keyword of the engine at all, by its
   complete keyword list, or a quoted identifier: slots where the parser takes only a plain name), `word`, `label`
@@ -107,6 +107,7 @@ independent completeness review). See the [tutorial](docs/skills.md).
   run), and `token` (any single token except brackets, commas and semicolons). `A - B` (W3C exception) matches what A matches except what B matches, e.g.
   `unreserved_identifier - 'SAVEPOINT'` for a slot where the server does not take that word as a name. A grammar
   may not define a rule with a built-in's name.
+  A name built-in or a rule can carry a role (`label:table`): what the name stands for, see "Name roles".
   Grammars match the tokens of the dialect's lexer (`lexical/<dialect>.yaml`, `operators` / `generic_operators`): an
   operator the lexer reads as one token is written as one literal (`'+='`, `':='`, `'=>'`, `'&&'`, PostgreSQL
   `'-|-'`), never as two (`'+' '='`), and a multi-character literal must be one token of the lexer. `validate`
@@ -530,15 +531,64 @@ INSERT target is not in scope in the SELECT that fills it; in T-SQL `UPDATE x SE
 alias of `t`. A CTE (`WITH [RECURSIVE] name [(columns)] AS [[NOT] MATERIALIZED] (...)`) is known everywhere in the
 statement. `USING` columns and the special cases of each dialect answer `unknown` or nothing at level 1.
 
+### From the grammar
+
+Level 2: what the grammars take at the cursor, as `grammar` in the answer of `dbspecs show complete` (reference `grammar_at`,
+`expected_after` in `tooling/dbspecs/diagnostics.py`):
+
+- `expected`: words, signs and names with their roles, in the notation and order of "Syntax diagnostics"; `end` where the statement can
+  end. It is also there after a complete statement (`SELECT a FROM t |`: `WHERE`, `JOIN`, `new-alias`, ...).
+- `syntax`: the specs whose grammars took the text before the cursor.
+- `loose`: a loose built-in took part of the way, or the coverage of one of the specs is neither `complete` nor `partial`: other
+  tokens can fit too.
+
+`grammar` is null inside strings, comments, numbers and variables, and where no grammar takes the text before the cursor. It adds to the
+answer above and replaces nothing in it: the grammar knows the position (index, partition, window, collation, the words that can
+follow), the rules know the relations in scope. A client uses the names of the grammar where there is an answer that is not `loose`,
+else the `slots`.
+
+How it is found: the text of the unit before the cursor, or before the word being typed (`replace`), is divided into tokens and, in
+T-SQL, into statements as in "Syntax diagnostics"; the last statement counts. The grammars of its class and of the classes it could still
+become are asked, and where none of them takes the text, all grammars of statements. In a T-SQL batch a statement without a grammar
+(`DECLARE @x int`) ends at the first word outside parentheses that starts a statement; that is a guess, so the answer is `loose`. The answer is the union of what those that take
+it tried after the last token. Nothing before the cursor, or only a terminator: the starts of all statements.
+
 **The corpus** (`tests/completion/*.yaml`, `schemas/completion.schema.json`): per dialect statements with a cursor and
 the expected answer in a compact form (`slots`, `qualifier`, `qualifier_relation`, `relations` as `name AS alias
 [cte] (columns)`, `ctes`, `replace`, `signature` as `function#argument:param|param in outer#argument`, `?` for a null argument, a
 procedure as `procedure schema.name#1` or `#@name`; `parameters`: the names in the `signatures` of a procedure);
-only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
+`names`, `words`, `not_words`: the roles of the
+names the grammar takes, and words it takes or does not take); only the fields given are compared. `cursor` names another marker than `|`. `validate` compares them at every version
 with a keyword list and fails when an opener of a dialect's `clauses` or a rule of its `strings` decides no case. `dbspecs test --only completion`
 also runs each case's `complete` text at the cursor on the targets (a completed statement the server rejects means a
 wrong slot or relation) and each `reject` text, which must fail there (a column of another branch or of the outer
 query, which the answer leaves out). The cases are in `dist/fixtures.json` as `completion`.
+
+## Name roles
+
+In a grammar a name can say what it stands for: `label:schema '.' label:table`. The built-in (`identifier`, `unreserved_identifier`,
+`plain_identifier`, `word`, `label`) decides which words are a name there, the role what kind of name it is. A role never
+changes what matches; it is reported with the built-in where a name is expected ("Syntax diagnostics", "From the grammar").
+
+| Role | The name is |
+|---|---|
+| `database`, `schema`, `table` | that object; `table` also a view, a CTE, or the search index of Sphinx and Manticore |
+| `alias` | a table of this statement: its alias, or its name when it has none |
+| `column`, `field` | a column (also an alias of the select list where the server takes one); a part of a value: composite field, JSON key, method or property |
+| `function`, `procedure`, `parameter`, `type`, `sequence` | that object; `parameter` in `name => value`, `@name = value` |
+| `index`, `partition`, `constraint`, `collation`, `charset`, `cursor`, `window` | that object |
+| `variable` | a user, system or local variable, without its sign |
+| `query-block` | the name of a query block in an optimizer hint |
+| `object` | another named object (linked server, filegroup, operator class, period, package, ...) |
+| `option` | a word of a set the server knows: an option, a format, a unit |
+| `new-alias`, `new-column`, `new-cte`, `new-window`, `new-name` | a name given here: to a table of the statement, to a column of a result or relation, to a CTE, to a window, to anything else. Nothing to offer, but a name to remember |
+
+- A role on a rule (`name:table`, `column_list:new-column`) goes to every name in the rule that has no role of its own, through the
+  rules it refers to, each only for this reference. Read it as a copy of the rule per role. Names in B of `A - B` have none.
+- Where a name can be several things there is an alternative for each: `SELECT |` expects `column`, `alias`, `schema`, `function`.
+  A role says what the grammar allows, not what exists: that is the client's schema.
+- Every name in the grammars of `dml.*` and `query.*` has a role (`validate` checks it). In the other areas a name can be without one:
+  its kind is then unknown.
 
 ## Data types
 
@@ -874,7 +924,7 @@ one statement against one grammar.
 | `status` | `ok`; `error`: the server rejects the statement, whatever follows the range; `incomplete`: right so far, but it ends too early; `unknown`: the grammar stops there but cannot be sure |
 | `code` | `unexpected-token`; `reserved-word` (a reserved word where a name fits: with quotes it would be one, or something is missing before it: `SELECT a, FROM t`); `unexpected-end`; `unterminated` (a quote or comment without its end) |
 | `start`, `end` | the token (a variable or parameter as a whole), for `unexpected-end` an empty range after the last token; UTF-8 bytes in `show` |
-| `expected` | the tokens that fit there, in the notation of the grammars: `'FROM'`, `','`, a built-in by its name, `end` when the statement can end there |
+| `expected` | the tokens that fit there, in the notation of the grammars: `'FROM'`, `','`, a built-in by its name with its role (`label:table`, "Name roles"), `end` when the statement can end there |
 | `reason` | of `unknown`: `loose` (a way through `expression` / `tokens` / `token` leads there), `settings` (the session's parser reads another grammar), `coverage` (the grammar's level at that version is `incomplete` or `unknown`), `no-grammar` (no spec for the class; no range) |
 | `severity` | `warning` from the grammar's entry (optimizer hints) |
 
@@ -892,7 +942,7 @@ take; all terminals tried there are `expected` (`end` where the start rule ends)
   parentheses expects `')'` at the end of the input. `reason` is the first that holds of `settings`, `coverage`, `loose`.
 - When only `'.'` is expected and the token before is an unquoted reserved word not after a `.`, the word is the error: the
   grammar took it as a qualifier (`CHECK TABLE left`). As the last token of the text it is `incomplete`, since `left.t` would be right.
-- `reserved-word`: the token is a word, a name built-in (`identifier`, `unreserved_identifier`, `plain_identifier`, `word`) is
+- `reserved-word`: the token is a word, a name built-in, with any role (`identifier`, `unreserved_identifier`, `plain_identifier`, `word`) is
   among the expected, and with the word as a quoted name the grammar gets past the token after it. Not in embedded languages.
 - Trailing `;` are not part of the statement. When it ends too early, they are matched too: the first belongs to a routine's
   body (then `incomplete`), or it is the `unexpected-token`. In a fragment (`wrap`) a `;` is a token like any other.

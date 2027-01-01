@@ -10,7 +10,7 @@ hint ::= table_hint | index_hint | subquery_hint | join_order_hint | qb_name_hin
        | 'MAX_EXECUTION_TIME' '(' integer ')'
 
 /* on tables; without a table on the whole query block */
-table_hint ::= table_hint_name '(' ( table_list | at_block ( name ( ',' name )* )? ) ')'
+table_hint ::= table_hint_name '(' ( table_list | at_block ( name:alias ( ',' name:alias )* )? ) ')'
 
 table_hint_name ::= 'BKA' | 'NO_BKA' | 'BNL' | 'NO_BNL'
                   | /* @since 12.1 */ ( 'MERGE' | 'NO_MERGE' | 'DERIVED_CONDITION_PUSHDOWN'
@@ -19,10 +19,10 @@ table_hint_name ::= 'BKA' | 'NO_BKA' | 'BNL' | 'NO_BNL'
 table_list ::= ( table ( ',' table )* )?
 
 /* the alias of the table, if it has one; never schema.table */
-table ::= name at_block?
+table ::= name:alias at_block?
 
 /* on one table, and on the listed indexes only (PRIMARY is the primary key) */
-index_hint ::= index_hint_name '(' ( table | at_block name ) ( name ( ',' name )* )? ')'
+index_hint ::= index_hint_name '(' ( table | at_block name:alias ) ( name:index ( ',' name:index )* )? ')'
 
 index_hint_name ::= 'MRR' | 'NO_MRR' | 'NO_ICP' | 'NO_RANGE_OPTIMIZATION'
                   | /* @since 12.1 */ ( 'INDEX' | 'NO_INDEX' | 'JOIN_INDEX' | 'NO_JOIN_INDEX' | 'GROUP_INDEX'
@@ -36,15 +36,15 @@ semijoin_strategy ::= 'FIRSTMATCH' | 'LOOSESCAN' | 'MATERIALIZATION' | 'DUPSWEED
 
 /* one body for all four: JOIN_ORDER () and JOIN_FIXED_ORDER (t1) parse, but are ignored as malformed (4224) */
 join_order_hint ::= ( 'JOIN_ORDER' | 'JOIN_PREFIX' | 'JOIN_SUFFIX' | 'JOIN_FIXED_ORDER' )
-                    '(' ( table_list | at_block ( name ( ',' name )* )? | /* @since 12.3 */ ( at_block table_list ) ) ')'
+                    '(' ( table_list | at_block ( name:alias ( ',' name:alias )* )? | /* @since 12.3 */ ( at_block table_list ) ) ')'
 
 /* the path leads to the query block of a view, derived table or CTE: view@sel_1 .@sel_2 */
-qb_name_hint ::= 'QB_NAME' '(' name /* @since 13.0 */ ( ',' ( path_element ( '.' path_element )* )? )? ')'
+qb_name_hint ::= 'QB_NAME' '(' name:new-name /* @since 13.0 */ ( ',' ( path_element ( '.' path_element )* )? )? ')'
 
-path_element ::= '@' name | name ( '@' name )?
+path_element ::= '@' name:query-block | name:alias ( '@' name:query-block )?
 
 /* white space around the @ is allowed */
-at_block ::= '@' name
+at_block ::= '@' name:query-block
 
 /* a hint name is a word like any other in the versions that do not have the hint */
 name ::= identifier

@@ -18,6 +18,7 @@ from .grammar_coverage import tested_versions
 from .syntax import WRAP_PARAMETERS, examples_for, late_rules, load_grammar, offline_check, operator_problems, own_grammar
 
 BASE = "https://db-specs.invalid/schemas/"
+ROLE_AREAS = ("dml", "query")  # areas whose grammars give every name a role (the others: roadmap syntax.identifier-roles)
 
 
 def _registry(root: Path) -> tuple[Registry, dict[str, dict]]:
@@ -313,6 +314,9 @@ def validate(specs: Specs) -> list[str]:
             for name in sorted(own.references() - set(grammar.rules) - set(BUILTINS)):
                 errors.append(f"{rel}: {g['file']}: rule '{name}' referenced but not defined")
                 parse_ok = False
+            if doc_id.split(".")[0] in ROLE_AREAS and g["start"] in grammar.rules:
+                errors += [f"{rel}: {eid} grammar: rule '{name}' has a name without a role (README, \"Name roles\")"
+                           for name in grammar.without_role(g["start"])]
             lex_id = g.get("lexical") or engines[eid].get("lexical")
             if lex_id in specs.docs.get("lexical", {}):
                 errors += [f"{rel}: {g['file']}: {p}" for p in operator_problems(own, specs.get("lexical", lex_id))]

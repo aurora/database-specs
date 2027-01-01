@@ -5,11 +5,11 @@
 
 statement ::= select | outer_select | table_function
 
-from_target ::= name ( ',' name )* /* @since 3 */ index_hint*
+from_target ::= name:table ( ',' name:table )* /* @since 3 */ index_hint*
 
 /* which attribute indexes the query may use: USE / FORCE / IGNORE INDEX (index name, ...) right after FROM (names are not
    checked); the universal index (on JSON keys) since 3.9 */
-index_hint ::= ( 'USE' | 'FORCE' | 'IGNORE' ) ( 'INDEX' '(' name ( ',' name )* ')' | /* @since 3.9 */ ( 'UNIVERSAL' 'INDEX' ) )
+index_hint ::= ( 'USE' | 'FORCE' | 'IGNORE' ) ( 'INDEX' '(' name:index ( ',' name:index )* ')' | /* @since 3.9 */ ( 'UNIVERSAL' 'INDEX' ) )
 
 /* re-sorting sub-select: the outer select list is a single *, the outer ORDER BY is required; no WHERE, GROUP BY or
    OPTION outside; FACET outside until 3.7.1 (changelog; 2.2.11 accepts it, 3.9.1 does not) */
@@ -18,4 +18,4 @@ outer_select ::= 'SELECT' '*' 'FROM' '(' select_from facet_clause* ')'
 
 /* 2.2: REMOVE_REPEATS((SELECT ...), column, offset, limit); 3.9.1: REMOVE_REPEATS((SELECT ...), column) with LIMIT
    after it, PESSIMIZE_RANK((SELECT ...), key, rank, coefficient, fraction) (both since 3.7.1 per the changelog) */
-table_function ::= 'SELECT' name '(' '(' ( select_from facet_clause* | outer_select ) ')' ( ',' ( name | integer | /* @since 3.7.1 */ number ) )* ')' /* @since 3.7.1 */ limit_clause?
+table_function ::= 'SELECT' name:function '(' '(' ( select_from facet_clause* | outer_select ) ')' ( ',' ( name:column | integer | /* @since 3.7.1 */ number ) )* ')' /* @since 3.7.1 */ limit_clause?

@@ -2,7 +2,7 @@
    are literals; options follow as value [AS] name. Built-ins: unreserved_identifier, identifier, number,
    string_literal. */
 
-statement ::= 'CALL' identifier '(' arguments ( ',' option )* ')'
+statement ::= 'CALL' identifier:procedure '(' arguments ( ',' option )* ')'
 
 /* at most one list of strings (a second list is a syntax error) */
 arguments ::= ( value ',' )* ( string_list ( ',' value )* | value )
@@ -12,4 +12,4 @@ string_list ::= '(' string_literal ( ',' string_literal )* ')'
 value ::= string_literal | '-'? number
 
 /* option names: no reserved word except LIMIT and QUERY */
-option ::= value 'AS'? ( unreserved_identifier | 'LIMIT' | 'QUERY' )
+option ::= value 'AS'? ( unreserved_identifier:option | 'LIMIT' | 'QUERY' )

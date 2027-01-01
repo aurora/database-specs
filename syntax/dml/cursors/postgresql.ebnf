@@ -7,7 +7,7 @@ statement ::= declare | fetch | close
 /* NO SCROLL / SCROLL and (since 14) ASENSITIVE / INSENSITIVE may not both appear, and FOR UPDATE / FOR SHARE in the
    query excludes SCROLL, INSENSITIVE and WITH HOLD (server errors, not syntax errors); without SCROLL, backward
    fetches work where the plan allows it */
-declare ::= 'DECLARE' name cursor_option* 'CURSOR' ( ( 'WITH' | 'WITHOUT' ) 'HOLD' )? 'FOR' query
+declare ::= 'DECLARE' name:new-name cursor_option* 'CURSOR' ( ( 'WITH' | 'WITHOUT' ) 'HOLD' )? 'FOR' query
 
 /* BINARY: rows in binary format, also over the text protocol */
 cursor_option ::= 'BINARY' | /* @since 14 */ 'ASENSITIVE' | 'INSENSITIVE' | 'NO'? 'SCROLL'
@@ -18,7 +18,7 @@ cursor_option ::= 'BINARY' | /* @since 14 */ 'ASENSITIVE' | 'INSENSITIVE' | 'NO'
 
 /* FETCH returns the rows, MOVE only positions the cursor (command tag MOVE n). Without a direction: NEXT; FROM / IN
    is optional (FETCH FORWARD 3 c) */
-fetch ::= ( 'FETCH' | 'MOVE' ) direction? ( 'FROM' | 'IN' )? name
+fetch ::= ( 'FETCH' | 'MOVE' ) direction? ( 'FROM' | 'IN' )? name:cursor
 
 direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST'
             | ( 'ABSOLUTE' | 'RELATIVE' ) count
@@ -29,6 +29,6 @@ direction ::= 'NEXT' | 'PRIOR' | 'FIRST' | 'LAST'
 count ::= ( '+' | '-' )? integer
 
 /* CLOSE ALL closes every cursor of the session, holdable ones too */
-close ::= 'CLOSE' ( name | 'ALL' )
+close ::= 'CLOSE' ( name:cursor | 'ALL' )
 
 name ::= unreserved_identifier

@@ -28,7 +28,7 @@ delete_single ::= 'FROM' table_name /* @since 11.6 */ table_alias? /* @since 11.
                   partition? /* @since 10.4 */ portion? where_clause? order_clause? ( 'LIMIT' limit_value )? returning?
 
 /* operands without comparisons or logic (FROM 1 = 1 is 1064) */
-portion ::= 'FOR' 'PORTION' 'OF' unreserved_identifier 'FROM' portion_bound 'TO' portion_bound
+portion ::= 'FOR' 'PORTION' 'OF' unreserved_identifier:object 'FROM' portion_bound 'TO' portion_bound
 
 portion_bound ::= bit_expr | 'INTERVAL' expr interval_unit '+' expr
 
@@ -41,7 +41,7 @@ delete_using ::= 'FROM' table_wild ( ',' table_wild )* 'USING' table_item ( ',' 
                  /* @since 11.8 */ ( order_clause? ( limit_clause | fetch_clause )? )
 
 /* t, t.*, db.t, db.t.* - no alias here; next to the dot between the names any word (db.select) */
-table_wild ::= ( unreserved_identifier | label '.' label ) ( '.' '*' )?
+table_wild ::= ( unreserved_identifier:alias | label:schema '.' label:table ) ( '.' '*' )?
 
 /* rows of the history of a system-versioned table (all, or those that ended before a point in time / a transaction);
    no WHERE and no delete options (DELETE LOW_PRIORITY HISTORY FROM t is a multi-table DELETE of a table HISTORY) */

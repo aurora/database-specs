@@ -921,6 +921,18 @@ def complete_marked(specs: Specs, engine: str, version: str, sql_with_cursor: st
     return complete(specs, engine, version, sql_with_cursor[:offset] + sql_with_cursor[offset + len(marker):], offset)
 
 
+def grammar_at(specs: Specs, engine: str, version: str, sql: str, offset: int, answer: dict) -> dict | None:
+    """What the grammars expect at the cursor (README, "Completion", "From the grammar"), for the answer of
+    `complete`; None inside strings, comments, numbers and variables and where no grammar takes the text before."""
+    from .diagnostics import expected_after
+
+    if not answer["slots"] or answer["slots"][0] in ("time-zone", "use-hint"):
+        return None
+    text, base = _unit(specs, engine, version, sql, max(0, min(offset, len(sql))))
+    at = answer["replace"]["start"] if answer["replace"]["text"] else offset
+    return expected_after(specs, engine, version, text[:max(at - base, 0)])
+
+
 def public(answer: dict, sql: str) -> dict:
     """The answer as show / consumers see it: the replace range in UTF-8 bytes of the whole input, without internals."""
     r = answer["replace"]
@@ -976,8 +988,26 @@ def check_case(specs: Specs, case: dict, engine: str, version: str, used: set | 
     if used is not None and a.get("opener"):
         used.add(id(a["opener"]))
     got = render(a)
+    if {"names", "words", "not_words"} & set(case["expect"]):
+        got |= grammar_parts(specs, engine, version, case, a)
+        for key in ("words", "not_words"):  # only these are compared, in the order of the case
+            want = case["expect"].get(key, [])
+            got[key] = [w for w in want if (w in got["all_words"]) == (key == "words")]
     return [f"{case['sql']!r} on {engine} {version}: {k} is {got[k]!r}, expected {v!r}"
             for k, v in case["expect"].items() if got[k] != v]
+
+
+def grammar_parts(specs: Specs, engine: str, version: str, case: dict, answer: dict) -> dict:
+    """The grammar's answer in the corpus' form: `names` (the roles of the names that fit), and all words and signs."""
+    from .ebnf import NAMES
+
+    marker = case.get("cursor", CURSOR)
+    offset = case["sql"].index(marker)
+    got = grammar_at(specs, engine, version, case["sql"].replace(marker, "", 1), offset, answer)
+    if got is None:
+        return {"names": None, "all_words": []}
+    return {"names": sorted({x.split(":")[-1] for x in got["expected"] if x.split(":")[0] in NAMES}),
+            "all_words": [x[1:-1] for x in got["expected"] if x[0] in "'\""]}
 
 
 def completed_sql(specs: Specs, engine: str, version: str, case: dict, text: str) -> str:

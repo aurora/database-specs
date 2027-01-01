@@ -5,18 +5,18 @@
 /* partial replace (SET ... WHERE id = n), REPLACE ... SELECT and the automatic table creation are answered by the Buddy
    sidecar; a partial replace of a missing id inserts it */
 statement ::= ( 'INSERT' | 'REPLACE' ) 'INTO' table_name column_list? 'VALUES' row ( ',' row )* option_clause?
-            | 'REPLACE' 'INTO' table_name 'SET' identifier '=' literal ( ',' identifier '=' literal )* 'WHERE' 'ID' '=' integer
+            | 'REPLACE' 'INTO' table_name 'SET' identifier:column '=' literal ( ',' identifier:column '=' literal )* 'WHERE' 'ID' '=' integer
             | 'REPLACE' 'INTO' table_name column_list? 'SELECT' tokens
 
 /* e.g. token_filter_options; an unknown name is an error */
-option_clause ::= 'OPTION' identifier '=' literal ( ',' identifier '=' literal )*
+option_clause ::= 'OPTION' identifier:option '=' literal ( ',' identifier:option '=' literal )*
 
 /* cluster:table addresses a table of a replication cluster */
-table_name ::= ( identifier ':' )? identifier
+table_name ::= ( identifier:schema ':' )? identifier:table
 
 /* without id the server generates one; a duplicate id is an error for INSERT and replaces the document for REPLACE.
    An INSERT into a table that does not exist creates it, with a schema guessed from the values (Buddy sidecar) */
-column_list ::= '(' identifier ( ',' identifier )* ')'
+column_list ::= '(' identifier:column ( ',' identifier:column )* ')'
 
 row ::= '(' literal ( ',' literal )* ')'
 

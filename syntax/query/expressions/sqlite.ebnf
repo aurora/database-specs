@@ -46,10 +46,10 @@ sign ::= '+' | '-' | '~'
 
 not_operand ::= operand ( tie_operator operand | predicate | collation )*
 
-collation ::= 'COLLATE' short_name
+collation ::= 'COLLATE' short_name:collation
 
 /* the list may be empty; a table or a table-valued function stands for SELECT * FROM it */
-in_source ::= '(' ( query | value_list )? ')' | name ( '.' name )? ( '(' expr_list? ')' )?
+in_source ::= '(' ( query | value_list )? ')' | ( name:table | name:schema '.' name:table ) ( '(' expr_list? ')' )?
 
 expr_list ::= expr ( ',' expr )*
 
@@ -69,15 +69,16 @@ time_word ::= 'CURRENT_DATE' | 'CURRENT_TIME' | 'CURRENT_TIMESTAMP'
 
 /* ?, ?1, :name, @name, $name; a name may start with or hold '::' and $, and end in a suffix like (x.y) (Tcl syntax; the
    lexer reads all of it after the sign as one word). Looser: the grammar does not see a space after ? : @ $ */
-parameter ::= '?' integer? | ( ':' | '@' | '$' ) ( label | integer )
+parameter ::= '?' integer? | ( ':' | '@' | '$' ) ( label:variable | integer )
 
 /* CAST and RAISE start their own forms (a column of that name: quoted or after a dot) */
-column_ref ::= plain_name - own_form | ( name - own_form ) '.' name ( '.' name )?
+column_ref ::= plain_name:column - own_form | ( name:alias - own_form ) '.' name:column
+             | ( name:schema - own_form ) '.' name:table '.' name:column
 
 own_form ::= 'CAST' | 'RAISE' | time_word
 
 /* the join words LEFT, RIGHT, ... as function names since 3.42 */
-function_name ::= plain_name - ( own_form | /* @until 3.42 */ join_word )
+function_name ::= plain_name:function - ( own_form | /* @until 3.42 */ join_word )
 
 /* ORDER BY among the arguments since 3.44; FILTER without OVER since 3.30 (before it only with a window) */
 function_call ::= function_name '(' ( '*' | ( 'DISTINCT' | 'ALL' )? expr_list? /* @since 3.44 */ order_by? ) ')' within_group?
@@ -88,12 +89,12 @@ within_group ::= /* @since 3.47 */ ( 'WITHIN' 'GROUP' '(' 'ORDER' 'BY' expr ')' 
 
 filter_clause ::= 'FILTER' '(' 'WHERE' expr ')'
 
-over_clause ::= 'OVER' ( window_name | '(' window ')' )
+over_clause ::= 'OVER' ( window_name:window | '(' window ')' )
 
 window_name ::= name - ( 'FILTER' | 'INDEXED' )
 
 /* the name of a window of the WINDOW clause to extend since 3.28 */
-window ::= /* @since 3.28 */ ( name - ( 'PARTITION' | frame_unit ) )? ( 'PARTITION' 'BY' expr_list )? order_by? frame?
+window ::= /* @since 3.28 */ ( name:window - ( 'PARTITION' | frame_unit ) )? ( 'PARTITION' 'BY' expr_list )? order_by? frame?
 
 /* GROUPS and EXCLUDE since 3.28 */
 frame ::= frame_unit ( frame_start | 'BETWEEN' frame_start 'AND' frame_end )
@@ -108,7 +109,7 @@ frame_end ::= 'UNBOUNDED' 'FOLLOWING' | frame_bound
 frame_bound ::= 'CURRENT' 'ROW' | ( expr - bound_word_expr ) ( 'PRECEDING' | 'FOLLOWING' )
 
 /* a first word CURRENT or UNBOUNDED is the keyword */
-bound_word_expr ::= ( 'CURRENT' | 'UNBOUNDED' ) ( '.' name ( '.' name )? | '(' expr_list? ')' ( filter_clause? over_clause | filter_clause )? )? expr_rest
+bound_word_expr ::= ( 'CURRENT' | 'UNBOUNDED' ) ( '.' name:column | '.' name:table '.' name:column | '(' expr_list? ')' ( filter_clause? over_clause | filter_clause )? )? expr_rest
 
 order_by ::= 'ORDER' 'BY' sort_list
 
@@ -121,12 +122,12 @@ case_expr ::= 'CASE' expr? ( 'WHEN' expr 'THEN' expr )+ ( 'ELSE' expr )? 'END'
 /* the type is free text and may even be missing (CAST(a AS)); only its affinity counts */
 cast_expr ::= 'CAST' '(' expr 'AS' type_name? ')'
 
-type_name ::= short_name+ ( '(' signed_number ( ',' signed_number )? ')' )?
+type_name ::= short_name:type+ ( '(' signed_number ( ',' signed_number )? ')' )?
 
 signed_number ::= ( '+' | '-' )? number
 
 /* only inside a trigger (else an error after parsing); the message is a name or string before 3.47, any expression since */
-raise ::= 'RAISE' '(' ( 'IGNORE' | ( 'ROLLBACK' | 'ABORT' | 'FAIL' ) ',' ( /* @until 3.47 */ name | /* @since 3.47 */ expr ) ) ')'
+raise ::= 'RAISE' '(' ( 'IGNORE' | ( 'ROLLBACK' | 'ABORT' | 'FAIL' ) ',' ( /* @until 3.47 **/ name:option | /* @since 3.47 */ expr ) ) ')'
 
 /* --- names ------------------------------------------------------------------------------------------------------ */
 

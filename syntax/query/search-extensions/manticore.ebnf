@@ -17,16 +17,16 @@ match_item ::= ( match_call | '(' match_call ')' | knn_call | hybrid_call ) ( 'A
    knn(column, k, id) (documents similar to the document with that id, which is left out; a Buddy rewrite that needs
    the lower-case spelling), and a string instead of the vector, which needs a column with auto-embeddings
    ('embeddings are not loaded' otherwise). Options: {ef = 100, rescore = 1, oversampling = 2.0, ...} */
-knn_call ::= 'KNN' '(' name ',' ( '-'? integer ',' ( vector | string_literal | integer ) | vector | string_literal )
+knn_call ::= 'KNN' '(' name:column ',' ( '-'? integer ',' ( vector | string_literal | integer ) | vector | string_literal )
              ( ',' named_options )? ')'
 
 vector ::= '(' filter_numbers ')'
 
 /* full-text and vector search fused; needs a column with auto-embeddings (a server error otherwise). The map takes
    KNN options; the fusion is set in the OPTION clause (fusion_method, fusion_weights, rank_constant, window_size) */
-hybrid_call ::= 'HYBRID_MATCH' '(' string_literal ( ',' name )? ( ',' named_options )? ')'
+hybrid_call ::= 'HYBRID_MATCH' '(' string_literal ( ',' name:table )? ( ',' named_options )? ')'
 
-named_options ::= '{' named_value ( ',' named_value )* '}'
+named_options ::= '{' named_value:option ( ',' named_value:option )* '}'
 
 /* re-sorting sub-select: the inner SELECT selects and limits, the outer one re-sorts (ORDER BY is required) and may
    cut again and add facets; the outer select list is a single * ('outer select list must be a single star'), no
@@ -34,7 +34,7 @@ named_options ::= '{' named_value ( ',' named_value )* '}'
 outer_select ::= 'SELECT' '*' 'FROM' '(' select_from ')' 'ORDER' 'BY' order_list limit_clause? facet_clause*
 
 /* REMOVE_REPEATS((SELECT ...), column, offset, limit): drops rows whose column repeats the previous row's value */
-table_function ::= 'SELECT' plain_name '(' '(' ( select_from | outer_select ) ')' ( ',' ( name | integer ) )* ')' facet_clause*
+table_function ::= 'SELECT' plain_name:function '(' '(' ( select_from | outer_select ) ')' ( ',' ( name:column | integer ) )* ')' facet_clause*
 
 /* the token for the next page of the session's last SELECT with ORDER BY ... id ... LIMIT (pass it as OPTION scroll);
    the server also parses an OPTION clause here */

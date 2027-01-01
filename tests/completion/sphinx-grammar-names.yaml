@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../schemas/completion.schema.json
+id: sphinx-grammar-names
+description: >-
+  What the grammars expect at a cursor (README, "From the grammar"): the roles of the names that fit (`names`), words that
+  fit and words that do not. `complete` must run on the server; each text of `reject` names something of another kind (or
+  nothing) there and must fail.
+engines: [sphinx]
+setup:
+  sphinx:
+  - "REPLACE INTO probe_rt (id, title, n) VALUES (9102, 'x', 1)"
+cleanup:
+  sphinx:
+  - "DELETE FROM probe_rt WHERE id = 9102"
+cases:
+  - {"sql": "SELECT n FROM |", "expect": {"names": ["table"], "not_words": ["WHERE"]}, "complete": "probe_rt", "reject": ["n"]}
+  - {"sql": "SELECT id FROM probe_rt |", "expect": {"names": [], "words": ["WHERE", "ORDER", "GROUP", "LIMIT", "OPTION"], "not_words": ["SET"]}, "complete": "WHERE n = 1"}
+  - {"sql": "SELECT id FROM probe_rt ORDER BY | ASC", "expect": {"names": ["column"]}, "complete": "n", "reject": ["zz"]}
+  - {"sql": "SELECT id FROM probe_rt OPTION |", "expect": {"names": ["option"]}, "complete": "max_matches = 10", "reject": ["n = 10"]}
+  - {"sql": "UPDATE probe_rt SET |", "expect": {"names": ["column"]}, "complete": "n = 2 WHERE id = 9102", "reject": ["zz = 1 WHERE id = 9102"]}
+  - {"sql": "SELECT id FROM probe_rt WHERE MATCH('a|')", "expect": {"names": null}}

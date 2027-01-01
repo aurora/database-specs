@@ -498,7 +498,7 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
             problems += check_case(specs, case, server.engine, server.version)
         try:
             with server.connect() as conn:
-                _exec_all(conn, test.get("setup", {}).get(server.engine, []))
+                _exec_all(conn, _statements(test.get("setup", {}).get(server.engine), server.version))
                 for case in cases:
                     if "complete" in case:
                         sql = completed_sql(specs, server.engine, server.version, case, case["complete"])
@@ -516,7 +516,7 @@ def run_completion(specs: Specs, server: Server, report: Report, only: list[str]
         except Exception as exc:
             problems.append(f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
         finally:
-            _cleanup(server, test.get("cleanup", {}).get(server.engine))
+            _cleanup(server, _statements(test.get("cleanup", {}).get(server.engine), server.version))
         report.add(Result(server.target["id"], server.version, "completion", test_id, "fail" if problems else "pass",
                           "; ".join(problems)))
 

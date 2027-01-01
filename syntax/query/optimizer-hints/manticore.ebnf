@@ -9,4 +9,4 @@ hint ::= ( 'SecondaryIndex' | 'NO_SecondaryIndex' | 'ColumnarScan' | 'NO_Columna
          '(' column ( ',' column )* ')'
 
 /* with the path of a JSON field: j.a, j['a'], j.a[0].b, j[1+1]. A number after the dot is one token with it (.0) */
-column ::= unreserved_identifier ( '.' label | number - integer | '[' expression ']' )*
+column ::= unreserved_identifier:column ( '.' label:field | number - integer | '[' expression ']' )*

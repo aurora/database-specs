@@ -5,7 +5,7 @@
 
 /* REPLACE = INSERT OR REPLACE */
 insert_statement ::= with_clause? ( 'INSERT' ( 'OR' conflict_resolution )? | 'REPLACE' ) 'INTO' table_name
-                     ( 'AS' name )? column_list? ( insert_source /* @since 3.35 */ returning?
+                     ( 'AS' name:new-alias )? column_list:column? ( insert_source /* @since 3.35 */ returning?
                                                  | 'DEFAULT' 'VALUES' /* @since 3.35 */ returning? )
 
 /* after a table without ON / USING the server reads the next ON as its join condition: add WHERE true before ON CONFLICT */
@@ -29,7 +29,7 @@ upsert_action ::= 'DO' ( 'NOTHING' | 'UPDATE' set_clause where_clause? )
 /* columns unqualified; no DEFAULT; a column assigned twice keeps the last value */
 set_clause ::= 'SET' assignment ( ',' assignment )*
 
-assignment ::= ( name | column_list ) ( '=' | '==' ) expr
+assignment ::= ( name:column | column_list:column ) ( '=' | '==' ) expr
 
 /* no table.* (an error after the grammar) */
 returning ::= 'RETURNING' returning_item ( ',' returning_item )*

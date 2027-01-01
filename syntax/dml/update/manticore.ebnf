@@ -6,12 +6,12 @@
 statement ::= 'UPDATE' target 'SET' assignment ( ',' assignment )* where_clause option_clause?
 
 /* several tables at once, or disk chunks of a real-time table: t.0, t CHUNK 0, t.0.1 */
-target ::= table_name ( '.' label )? ( ',' table_name ( '.' label )? )*
+target ::= table_name ( '.' label:field )? ( ',' table_name ( '.' label:field )? )*
          | table_name table_part*
 
 /* full-text fields cannot be updated (use REPLACE); a JSON attribute takes a new document as a string, a path into it
    (j.k, j['k'], j.k[0]) a number */
-assignment ::= name equals value
+assignment ::= name:column equals value
              | json_path equals signed_number
 
 /* MVA and float_vector as ( ... ), multi-vector values (float_vector_array, 29.9+) as [[...], [...]]; an attribute

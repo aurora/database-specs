@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/completion.schema.json
+id: sqlite-grammar-names
+description: >-
+  What the grammars expect at a cursor (README, "From the grammar"): the roles of the names that fit (`names`), words that
+  fit and words that do not. `complete` must run on the server; each text of `reject` names something of another kind (or
+  nothing) there and must fail.
+engines: [sqlite]
+setup:
+  sqlite:
+  - "CREATE TABLE g_t (id int PRIMARY KEY, a int, b int)"
+  - "CREATE TABLE g_u (id int, c int)"
+  - "CREATE INDEX g_i ON g_t (a)"
+  - "INSERT INTO g_t VALUES (1, 1, 1)"
+cleanup:
+  sqlite:
+  - "DROP TABLE IF EXISTS g_t"
+  - "DROP TABLE IF EXISTS g_u"
+cases:
+  - {"sql": "SELECT a FROM |", "expect": {"names": ["function", "schema", "table"], "words": ["("], "not_words": ["WHERE"]}, "complete": "g_t", "reject": ["a"]}
+  - {"sql": "SELECT a FROM g_t |", "expect": {"names": ["new-alias"], "words": ["WHERE", "JOIN", "ORDER", "LIMIT", "UNION", "INDEXED"], "not_words": ["SELECT", "SET"]}, "complete": "WHERE a = 1"}
+  - {"sql": "SELECT x.| FROM g_t x", "expect": {"names": ["column", "table"], "words": ["*"]}, "complete": "a", "reject": ["g_t", "c"]}
+  - {"sql": "SELECT a FROM g_t INDEXED BY | WHERE a = 1", "expect": {"names": ["index"]}, "complete": "g_i", "reject": ["a", "g_t"]}
+  - {"sql": "SELECT a FROM g_t x JOIN g_u USING (|)", "expect": {"names": ["column"]}, "complete": "id", "reject": ["a", "x"]}
+  - {"sql": "SELECT sum(a) OVER | FROM g_t WINDOW w AS (ORDER BY id)", "expect": {"names": ["window"], "words": ["("]}, "complete": "w", "reject": ["a", "g_t"]}
+  - {"sql": "SELECT a FROM g_t ORDER BY b COLLATE |", "expect": {"names": ["collation"]}, "complete": "nocase", "reject": ["b", "g_t"]}
+  - {"sql": "WITH |", "expect": {"names": ["new-cte"], "words": ["RECURSIVE"]}, "complete": "c AS (SELECT 1) SELECT * FROM c"}
+  - {"sql": "INSERT INTO g_t (|) VALUES (2)", "expect": {"names": ["column"]}, "complete": "id", "reject": ["c", "g_t"]}
+  - {"sql": "INSERT INTO g_t (id, a) |", "expect": {"names": [], "words": ["SELECT", "VALUES", "DEFAULT"], "not_words": ["SET", "WHERE"]}, "complete": "VALUES (3, 3)"}
+  - {"sql": "UPDATE g_t SET |", "expect": {"names": ["column"], "words": ["("]}, "complete": "a = 1", "reject": ["c = 1", "g_t = 1"]}
+  - {"sql": "SELECT 'a|'", "expect": {"names": null}}

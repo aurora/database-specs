@@ -12,33 +12,35 @@ dml_top ::= 'TOP' '(' ( expr | query ) ')' 'PERCENT'?
 
 /* a table (with hints), a view, a CTE, a table variable, or the alias of a table in FROM (UPDATE x SET ... FROM t AS x);
    an inline table function; a rowset function of a linked server / OLE DB provider. No alias here */
-dml_target ::= object_name table_hints? | local_variable | qualified_name '(' ( target_argument ( ',' target_argument )* )? ')'
+dml_target ::= unreserved_identifier:alias table_hints? | object_name:table table_hints? | local_variable | qualified_name:function '(' ( target_argument ( ',' target_argument )* )? ')'
              | provider_table
 
 /* no expressions */
 target_argument ::= constant | local_variable | 'DEFAULT'
 
-dml_where ::= 'WHERE' ( condition | 'CURRENT' 'OF' ( 'GLOBAL'? unreserved_identifier | local_variable ) )
+dml_where ::= 'WHERE' ( condition | 'CURRENT' 'OF' ( 'GLOBAL'? unreserved_identifier:cursor | local_variable ) )
 
 /* col += expr etc.; col.WRITE(expr, offset, length) changes part of a (max) value, col.Method(...) calls a mutator of a
    CLR user-defined type or modify() of xml (col.prop = expr sets a property); @v = col = expr / @v = col += expr also
    stores the new value in a variable, @v += expr changes only the variable */
 assignment ::= set_column ( '=' | compound_operator ) ( 'DEFAULT' | expr )
-             | unreserved_identifier '.' unreserved_identifier '(' argument_list? ')'
-             | local_variable '=' ( object_name ( '=' | compound_operator ) ( 'DEFAULT' | expr ) | expr )
+             | unreserved_identifier:column '.' unreserved_identifier:field '(' argument_list? ')'
+             | local_variable '=' ( set_target ( '=' | compound_operator ) ( 'DEFAULT' | expr ) | expr )
              | local_variable compound_operator expr
 
 /* $IDENTITY, $ROWGUID and the graph columns are names too */
-set_column ::= object_name | '$' ( 'IDENTITY' | unreserved_identifier )
+set_column ::= set_target | '$' ( 'IDENTITY' | unreserved_identifier:option )
+
+set_target ::= '.'* ( unreserved_identifier:column | unreserved_identifier:alias '.'+ unreserved_identifier:column | unreserved_identifier:column '.' unreserved_identifier:field | unreserved_identifier:schema '.'+ unreserved_identifier:table ( '.'+ unreserved_identifier:column )+ )
 
 /* inserted.col: new value, deleted.col: old value; after OUTPUT ... INTO a second OUTPUT without INTO may follow */
 output_clause ::= 'OUTPUT' output_item ( ',' output_item )*
                   ( 'INTO' output_target into_columns? ( 'OUTPUT' output_item ( ',' output_item )* )? )?
 
-output_target ::= object_name | local_variable
+output_target ::= object_name:table | local_variable
 
 /* names may carry the table as prefix (MERGE: error 10739) */
 into_columns ::= '(' set_column ( ',' set_column )* ')'
 
 /* no alias = expr here; a subquery is error 10705 */
-output_item ::= qualified_name '.' '*' | expr ( 'AS'? column_alias )?
+output_item ::= qualified_name:alias '.' '*' | expr ( 'AS'? column_alias )?

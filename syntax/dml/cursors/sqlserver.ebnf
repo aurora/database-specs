@@ -6,7 +6,7 @@
 statement ::= declare | open | fetch | close | deallocate
 
 /* a plain name (no @) after DECLARE is always a cursor; the two option forms cannot be mixed (error 1049) */
-declare ::= 'DECLARE' name ( iso_cursor | tsql_cursor )
+declare ::= 'DECLARE' name:new-name ( iso_cursor | tsql_cursor )
 
 /* in any order, also repeated */
 iso_cursor ::= ( 'INSENSITIVE' | 'SCROLL' )* 'CURSOR' 'FOR' cursor_query
@@ -46,6 +46,6 @@ close ::= 'CLOSE' ( cursor - ( 'MASTER' | 'SYMMETRIC' ) )
 
 deallocate ::= 'DEALLOCATE' cursor
 
-cursor ::= 'GLOBAL'? name | local_variable
+cursor ::= 'GLOBAL'? name:cursor | local_variable
 
 name ::= unreserved_identifier
